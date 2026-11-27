@@ -13,10 +13,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import com.example.scanpro.core.designsystem.LoadingShimmer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -132,6 +135,8 @@ internal fun MergeEditor(
     val thumbPx = with(androidx.compose.ui.platform.LocalDensity.current) { 88.dp.roundToPx() }
     val orderNow = order.toList()
     LaunchedEffect(orderNow) {
+        val active = orderNow.toSet()
+        infos.keys.filter { it !in active }.forEach { infos.remove(it) }
         for (uri in orderNow) {
             if (uri !in infos) infos[uri] = withContext(BackgroundWork.thumbnails) { loadMergeInfo(context, uri, displayName(uri), thumbPx) }
         }
@@ -185,27 +190,49 @@ internal fun MergeEditor(
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { ToolDemoCard("merge") }
-                    ReorderHintBanner(
-                        stringResource(R.string.tools_merge_hint),
-                        com.example.scanpro.core.designsystem.DragHintLayout.List,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                    )
-                    ReorderablePageGrid(
-                        items = order.toList(),
-                        key = { it.toString() },
-                        onMove = { from, to -> if (from in order.indices) order.add(to.coerceIn(0, order.lastIndex), order.removeAt(from)) },
-                        columns = GridCells.Fixed(1),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                    ) { uri, index, dragging ->
-                        MergeFileCard(
-                            info = infos[uri],
-                            position = index + 1,
-                            lifted = dragging,
-                            onRemove = { order.remove(uri) },
-                            onMoveUp = if (index > 0) ({ order.add(index - 1, order.removeAt(index)) }) else null,
-                            onMoveDown = if (index < order.lastIndex) ({ order.add(index + 1, order.removeAt(index)) }) else null,
-                            context = context
+                    if (order.isEmpty()) {
+                        Column(
+                            Modifier.fillMaxSize().padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                stringResource(R.string.tools_merge_need_two),
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            OutlinedButton(onClick = { addFiles.launch(arrayOf("application/pdf")) }) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.tools_merge_add_files))
+                            }
+                        }
+                    } else {
+                        ReorderHintBanner(
+                            stringResource(R.string.tools_merge_hint),
+                            com.example.scanpro.core.designsystem.DragHintLayout.List,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                         )
+                        ReorderablePageGrid(
+                            items = order.toList(),
+                            key = { it.toString() },
+                            onMove = { from, to -> if (from in order.indices) order.add(to.coerceIn(0, order.lastIndex), order.removeAt(from)) },
+                            columns = GridCells.Fixed(1),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                        ) { uri, index, dragging ->
+                            MergeFileCard(
+                                info = infos[uri],
+                                position = index + 1,
+                                lifted = dragging,
+                                onRemove = { order.remove(uri) },
+                                onMoveUp = if (index > 0) ({ order.add(index - 1, order.removeAt(index)) }) else null,
+                                onMoveDown = if (index < order.lastIndex) ({ order.add(index + 1, order.removeAt(index)) }) else null,
+                                context = context
+                            )
+                        }
                     }
                 }
             }

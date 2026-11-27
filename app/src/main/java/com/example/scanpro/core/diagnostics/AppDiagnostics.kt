@@ -22,6 +22,7 @@ import java.util.TimeZone
 object AppDiagnostics {
 
     private const val MAX_IN_MEMORY_LOGS = 100
+    private const val SECTION_DIVIDER = "================================================================"
     private val inMemoryLogs = ArrayDeque<String>(MAX_IN_MEMORY_LOGS)
 
     /**
@@ -154,17 +155,17 @@ object AppDiagnostics {
      */
     fun buildFullReport(context: Context): String = buildString {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).format(Date())
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("SCANPRO SYSTEM & DIAGNOSTIC REPORT")
         appendLine("Generated: $stamp")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine()
 
         appendLine(buildSystemInfo(context))
 
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("RECENT CRASH / UNCAUGHT EXCEPTION")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         val crash = getRecentCrashReport(context)
         if (!crash.isNullOrBlank()) {
             appendLine(crash.trim())
@@ -175,16 +176,16 @@ object AppDiagnostics {
 
         val inMemory = getInMemoryLogs()
         if (inMemory.isNotEmpty()) {
-            appendLine("================================================================")
+            appendLine(SECTION_DIVIDER)
             appendLine("IN-APP EVENT TRAIL (${inMemory.size} events)")
-            appendLine("================================================================")
+            appendLine(SECTION_DIVIDER)
             inMemory.forEach { appendLine(redact(context, it)) }
             appendLine()
         }
 
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("SYSTEM LOGCAT (RECENT)")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         val logcat = redact(context, collectLogcat(150))
         if (logcat.isNotBlank()) {
             appendLine(logcat.trim())
@@ -192,9 +193,9 @@ object AppDiagnostics {
             appendLine("Logcat output unavailable or empty.")
         }
         appendLine()
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("END OF REPORT")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
     }
 
     /**

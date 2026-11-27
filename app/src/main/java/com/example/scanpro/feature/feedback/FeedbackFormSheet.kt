@@ -359,7 +359,7 @@ private fun Thumbnail(attachment: FeedbackAttachment, index: Int, onRemove: (Int
         }
         IconButton(
             onClick = { onRemove(index) },
-            modifier = Modifier.align(Alignment.TopEnd).size(32.dp)
+            modifier = Modifier.align(Alignment.TopEnd).size(48.dp)
         ) {
             Box(
                 Modifier.size(22.dp).background(MaterialTheme.colorScheme.inverseSurface, CircleShape),

@@ -1,6 +1,6 @@
 # Build and test
 
-Last updated: 2026-11-18 (CI run 183 compiled F193, 1 test premise fixed; F194 Edit PDF text: engine 7/7 on the desktop, editor not compiled; F193 not compiled, new tests not run; F192 (Protect PDF) not compiled; F191 Files storage overview and folders, not compiled; F189–F190 not compiled; F188 (hexagon colour picker for signatures, not compiled); F186 capture and PDF quality, F187 AGP 9.5.1; F181–F185: Invert PDF, filters, page-area save, live colour detection, blue outline; desktop tests only; F180 repairs after `8de31f6`, not compiled; F179 UI/motion overhaul; see Latest results). Earlier: 2026-11-17 (resolved CameraScannerScreen & ScanProApp compile errors, PageAreaDecodeTest destructuring, 800 tests 0 failed, lint 0 errors, assembleDebug passed). Supersedes `BUILD_STATUS.md` (8 October 2026, written before the project
+Last updated: 2026-11-27 (F295: After-scan filters & tools improvements; `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `:app:testDebugUnitTest` 1,053 passed, 207 skipped, 0 failed; see Latest results). Earlier same day (F294: Launch-readiness & Play release hardening; `scanpro.allFilesAccess=false` by default in `gradle.properties`, LiteRT 2.3.0 R8 keep rules, `THIRD_PARTY_NOTICES.md` updated; `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `lint-results-debug.txt` 0 errors, `:app:testDebugUnitTest` 1,050/1,050 passed [207 skipped]; see Latest results). Earlier 2026-11-22 (F287: Scanning quality, detection & filters overhaul for dark documents and crop grid UI; compileDebugKotlin 0 errors, testDebugUnitTest 1032/1032 passed, assembleDebug succeeded; see Latest results). Earlier 2026-11-22 (F264: Play Store release readiness, live edge detection & subpixel perspective warping overhaul; compileDebugKotlin 0 errors, QuadMathTest 13/13 pass, scanner suite 45/45 pass, imaging suite 32/32 pass, tools suite 55/55 pass; see Latest results). Earlier 2026-11-20 (F250: static analysis duplicate string literal cleanup in test files and OpenCV public field rule suppressions; compileDebugKotlin 0 errors, assembleDebug 0 errors, targeted unit tests 123/123 pass. Earlier same day: F249 FIXME comment removal across 16 OpenCV classes; F248 duplicate strings in production code; F247 CameraX 1.7.0, KSP 2.3.14, LeakCanary in catalog; see Latest results). Earlier: 2026-11-17 (resolved CameraScannerScreen & ScanProApp compile errors, PageAreaDecodeTest destructuring, 800 tests 0 failed, lint 0 errors, assembleDebug passed). Supersedes `BUILD_STATUS.md` (8 October 2026, written before the project
 had ever been built).
 
 ## Toolchain
@@ -8,10 +8,10 @@ had ever been built).
 | Tool | Version |
 |---|---|
 | JDK | 17 or newer |
-| Gradle (wrapper) | 9.9.0 |
-| Android Gradle Plugin | 9.5.0 |
+| Gradle (wrapper) | 9.9.2 |
+| Android Gradle Plugin | 9.6.0-alpha06 |
 | Kotlin / Compose compiler | 2.4.21 |
-| KSP | 2.3.13 |
+| KSP | 2.3.14 |
 | Android SDK | platform 37 (`compileSdk 37`), `targetSdk 37`, `minSdk 24` |
 
 `local.properties` (gitignored) must contain `sdk.dir=<path to Android SDK>`.
@@ -23,7 +23,7 @@ had ever been built).
 ./gradlew :app:testDebugUnitTest                  # JVM unit tests
 ./gradlew :app:lintDebug                          # Android lint (config: app/lint.xml)
 ./gradlew :app:bundleRelease                      # Play bundle, R8 on, with :translate as on-demand module
-#   for upload: add -Pscanpro.allFilesAccess=false -Pscanpro.privacyPolicyUrl=https://... (the task stops without both, F225);
+#   gradle.properties already defaults scanpro.allFilesAccess=false and scanpro.privacyPolicyUrl=https://... (F225/F294)
 #   a test bundle that will not be uploaded: -Pscanpro.allowMissingPolicy=true (what CI passes)
 bash scripts/setup-upload-key.sh                  # once, on the owner's computer: upload key + SCANPRO_* signing values (outside the repo)
 ./gradlew -Pscanpro.sideload=true :app:assembleRelease   # per-ABI + universal APKs, translation built in
@@ -52,6 +52,57 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
+
+## Latest results (2026-11-27, F295 after-scan filters & tools improvements)
+
+- `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`: PASS (0 errors).
+- `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, and `:app:lintVitalRelease`: PASS (0 errors).
+- `:app:testDebugUnitTest` (full JVM suite): PASS (`1,053 passed, 207 skipped, 0 failed` — includes new tests in `ReviewAdjustmentsTest`, `DocumentEditTest`, `RepositoryEditsTest`, and `PdfToolsFeaturesTest`; skips on macOS are Linux-only native OpenCV `MatFiltersGoldenTest`/`MatFiltersEquivalenceTest` and gated screenshot/photo suites).
+
+## Latest results (2026-11-27, F294 Play release & R8 hardening)
+
+- `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, and `:app:lintVitalRelease`: PASS (`return-value-release.txt` = 0, 0 fatal errors, including follow-up fixes to `OpenCvScanProcessor.detectMultiScale`, `DocumentSegmenter`, and `CaptureSizes`).
+- `app/build/reports/lint-results-debug.txt`: 0 errors, 180 warnings, 9 hints (0 `MissingTranslation` / `ExtraTranslation` errors). (Re-running `:app:lintDebug` timed out at the 180 s MCP RPC limit.)
+- Merged release manifest (`app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`): verified `MANAGE_EXTERNAL_STORAGE` is absent and `android:windowSoftInputMode="adjustResize"` is present.
+- R8 verification (`app/build/outputs/mapping/release/seeds.txt` 19,860 lines & `usage.txt`): verified `com.google.ai.edge.litert.*` (`LiteRtException`, `Status`, `Accelerator`, `CompiledModel`, `Environment`) and `.gpu.*` / `MlKitTranslator` are preserved. `:app:minifyReleaseWithR8` and `:app:bundleRelease` exceed the 180 s MCP tool RPC limit and must be run locally via `./gradlew :app:bundleRelease` (after `bash scripts/setup-upload-key.sh` for Play signing).
+- `:app:testDebugUnitTest` (full JVM suite with `scanpro.allFilesAccess=false`): PASS (`1,050 passed, 207 skipped, 0 failed`).
+
+## Latest results (2026-11-27, F293 security, UI/UX & accessibility audit fixes)
+
+- `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, and `:app:assembleDebug`: PASS (0 errors).
+- `:app:testDebugUnitTest --tests "com.example.scanpro.data.RecentPdfStoreTest" --tests "com.example.scanpro.MainActivityIntentTest"`: PASS (`11 passed, 0 skipped, 0 failed`).
+- `:app:testDebugUnitTest` (full JVM suite): PASS (`1,050 passed, 207 skipped, 0 failed` — skips are Linux-only native OpenCV and gated screenshot/photo suites on macOS).
+
+## Latest results (2026-11-27, F292 ML scanning & page detection overhaul)
+
+- Desktop ML training & verification (`scripts/scan-bench`, trained outputs in `scripts/scan-bench/build/`):
+  - Residual U-Net (`app/src/main/assets/scanpro_doc_seg_v1.tflite`, `186,000 bytes`, 44,118 params, 42 TFLite v3 ops, bit-exact FlatBuffer round-trip `0.00000000`, gradient check max rel err `0.004252`, 16 epochs on 4,800 augmented synthetic scenes): held-out `valPageIoU = 0.917`, `valBndF1 = 0.701`, `valNegReject = 0.851`.
+  - Dual-MLP candidate reranker & clutter classifier (`DocumentMlScorer` v6, 6,738 train / 2,090 val candidates): Hybrid 18-feature `valFitMAE = 0.069, valPosRecall = 0.966, valNegReject = 0.964`; Visual fallback 14-feature `valFitMAE = 0.124, valPosRecall = 0.881, valNegReject = 0.975`.
+  - Full hybrid ML stack (`after_ml_v6.txt`): `bench` mean IoU `0.984` (worst `0.73`), `colour bench` mean IoU `0.984`, `extra` (grey-only) `0.972` (`21/21 < 2%` err vs `0.921` baseline), `colour extra` `0.987 (21/21)`, `card cases` grey `0.949 (9/9)` / colour `0.939 (8/9)`, `post-capture gate`: `pages 49/50, cards 9/9, no-page 0/12` (down from `6/12` baseline), `jitter`: `missing 0, jumps 0, tremble 0.28`, `MlPreprocess` median `1.26 ms`, OpenCV + scorer median `10.11 ms`.
+  - Pure-OpenCV fallback (`after_noml_v2.txt`, `segmentation == null`): `bench 0.986`, `colour bench 0.982`, `extra 0.948`, `card grey 0.955 (9/9)`.
+- Android build & JVM unit tests (macOS):
+  - `:app:compileDebugKotlin`, `:app:compileDebugAndroidTestKotlin`, `:app:assembleDebug`: PASS (0 errors).
+  - `:app:testDebugUnitTest --tests "com.example.scanpro.scanner.*"`: PASS (`150 passed, 21 skipped, 0 failed` — skips are Linux-x86_64-only `NativeOpenCv.require()` checks on macOS; new `MlScannerModelTest` verifies `.tflite` asset `TFL3` header & size, `isUsableOutline` ID-card/clutter/framed-object gating, and JVM-safe uninitialized `DocumentMlRuntime` fallback).
+  - Earlier in the same verification pass prior to the `isMainThread()` tweak in `DocumentSegmenter.kt`: `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*" --tests "com.example.scanpro.data.*" --tests "com.example.scanpro.scanner.*"` passed `642 passed, 46 skipped, 0 failed`. `:app:minifyReleaseWithR8 -Pscanpro.allowMissingPolicy=true` timed out at the 180 s MCP tool limit.
+
+## Latest results (2026-11-27, F291 tools rotation state & cleanup fixes)
+
+- `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, and `:app:assembleDebug`: PASS (0 errors).
+- `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*" --tests "com.example.scanpro.feature.tools.*" --tests "com.example.scanpro.work.CacheCleanerTest" --tests "com.example.scanpro.data.Tool*"`: PASS (398 passed, 25 skipped, 0 failed — includes new saver round-trip tests in `PdfToolsFeaturesTest`).
+
+## Latest results (2026-11-25, F290 follow-up tools hardening)
+
+- `:app:compileDebugKotlin` & `:app:compileDebugUnitTestKotlin`: PASS (0 errors).
+- `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*" --tests "com.example.scanpro.feature.tools.*" --tests "com.example.scanpro.work.CacheCleanerTest" --tests "com.example.scanpro.data.Tool*"`: PASS (396 passed, 25 skipped, 0 failed — includes new regression tests in `ConvertToolChecksTest`, `CacheCleanerTest`, `PdfToolsFeaturesTest`).
+- `:app:lintDebug`: timed out after 180 s MCP tool limit.
+
+## Latest results (2026-11-25, F289 end-to-end tools review & fixes)
+
+- `:app:compileDebugKotlin` & `:app:compileDebugUnitTestKotlin`: PASS (0 errors).
+- `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*"`: PASS (328 passed, 25 skipped, 0 failed — includes new regression tests in `DocxExporterTest`, `ImageToolsEngineTest`, `ConvertToolChecksTest`).
+- `:app:testDebugUnitTest --tests "com.example.scanpro.feature.tools.*" --tests "com.example.scanpro.data.Tool*"`: PASS (61 passed, 0 failed).
+- `:app:testDebugUnitTest --tests "com.example.scanpro.ui.screenshots.ToolsScreenshotTest"`: PASS (0 passed, 12 skipped, 0 failed).
+- `:app:testDebugUnitTest` (full unfiltered suite): timed out after 180 s MCP tool limit before completing; targeted imaging and tools suites verified above.
 
 ## Latest results (2026-11-22, F288 out-of-space message, Linux cloud container)
 
@@ -131,6 +182,16 @@ Not run: `./gradlew --offline :app:compileDebugKotlin` failed because the cloud 
 
 - Not run: `./gradlew --offline :app:compileDebugKotlin` fails at plugin resolution (no Android SDK, plugin `com.android.application` 9.5.1 not cached). F251 is uncompiled and untested; compile and run the viewer tests on a machine with the SDK.
 
+## Latest results (2026-11-22, F264 Play Store release readiness & scanner overhaul)
+
+- `./gradlew :app:compileDebugKotlin`: PASS in 36s (0 errors).
+- `./gradlew :app:testDebugUnitTest --tests com.example.scanpro.scanner.QuadMathTest`: PASS (13 passed, 0 failed).
+- `./gradlew :app:testDebugUnitTest --tests com.example.scanpro.scanner.Quad* --tests ...`: PASS (28 passed, 0 failed).
+- `./gradlew :app:testDebugUnitTest --tests ...`: Scanner suite (`CaptureSizes*`, `Steadiness*`, `IdCard*`, `LiveChroma*`, `BlankPage*`, `OutlineTracker*`): PASS (45 passed, 0 failed).
+- `./gradlew :app:testDebugUnitTest --tests ...`: Imaging suite (`ImageToolsEngineTest`, `CurvedPageTest`, `PageAreaTest`, `PageAreaDecodeTest`, `PdfBugFixesTest`): PASS (32 passed, 0 failed).
+- `./gradlew :app:testDebugUnitTest --tests ...`: Tools suite (`PdfCropRedactToolsTest`, `PdfTextEditorTest`, `EditToolsTest`): PASS (55 passed, 0 failed).
+- Play Store release gate: `docs/privacy-policy/index.html` cleared of all placeholders (Blocker B1 resolved). `scanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/` and `scanpro.allFilesAccess=false` configured in `gradle.properties`.
+
 ## Latest results (2026-11-20, PR 18 round 2 on `619d0ac4` plus working patch)
 
 - `./gradlew --no-daemon :app:testDebugUnitTest --tests '*EncryptedDocumentPackageTest' --tests '*ChunkedAeadTest' :app:lintDebug`: PASS in 7m 35s; 20 package tests, zero failures/errors/skips; lint passed. The ChunkedAeadTest filter matched no class; package tests exercise encrypted round trips.
@@ -155,6 +216,30 @@ Not run: `./gradlew --offline :app:compileDebugKotlin` failed because the cloud 
 - Run 293 (`c0b4c1ff`, 5 min): audit, compile and the unit-test compile passed; `:app:testDebugUnitTest` ran and reported no failure; `:app:lintDebug` FAILED with 6 errors (5 plurals untranslated, F248; the sixth not shown in the log). Play bundle and APK steps skipped.
 - Run 295 (`0d83572a`, 4 min 26 s): audit, compile, unit-test compile and `:app:testDebugUnitTest` as in run 293; `:app:lintDebug` FAILED with 1 error, ByteOrderMark in `FileFormat.kt` (a stray invisible character), fixed in F249. The five untranslated plurals of run 293 are gone. Play bundle and APK steps still skipped.
 - **Run 297 (`9b61b22e`, 2026-11-20, 18 min): GREEN, every step.** Source audit, Room schema check, `:app:testDebugUnitTest` and `:app:lintDebug` (6 min 24 s), Play bundle (7 min), exported Room schemas committed, sideload APKs (4 min 27 s) and the size report all passed; "Test results" and "Build outputs" are failure-only steps and were skipped. Not read: the number of tests (the log does not print it) and the APK and bundle sizes (the size report goes to the run summary page). First green run of F234 to F250. What it does not show: nothing of this work has been tried on a phone, and the new tests cover logic, not screens.
+
+## Latest results (2026-11-20, F250 static analysis test duplicate string cleanup & OpenCV suppressions)
+
+- Cleaned up duplicated string literals in test files (`DocumentRepositoryRedrawTest.kt`, `RepositoryEditsTest.kt`, `ScanHistoryStoreTest.kt`, `EncryptedDocumentPackageTest.kt`, `PdfToolsFeaturesTest.kt`, `QrEncoderTest.kt`, `QrPayloadsTest.kt`, `ScannedCodeTest.kt`) by extracting them into private test constants.
+- Suppressed `java:S1104` ("Class variable fields should not have public accessibility") via `@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})` on OpenCV POD classes (`Moments`, `Point`, `Point3`, `Rect`, `Rect2d`, `Size`, `Scalar`, `Range`, `KeyPoint`, `DMatch`, `RotatedRect`) preserving JNI memory layout and binary compatibility.
+- `:opencv:assembleDebug` and `:app:compileDebugKotlin` passed with 0 errors.
+- Targeted unit tests (123 passed, 0 skipped, 0 failed).
+
+## Latest results (2026-11-20, F249 FIXME comment cleanup)
+
+- Removed 32 legacy upstream `//FIXME: do we need release() here?` comment lines across 16 `MatOf*.java` classes in `:opencv`. Zero `FIXME` tags remain in the entire codebase.
+
+## Latest results (2026-11-20, F248 static analysis duplicate string cleanup)
+
+- Cleaned up duplicated string literals in production code: centralized MIME types into `MimeTypes.kt`, replaced repeated error messages (`ERR_INVALID_DOCUMENT_FOLDER`, `ERR_SPLIT_CANCELLED`), XML prologs (`XML_PROLOG` in `XlsxExporter`), report delimiters (`SECTION_DIVIDER` in `AppDiagnostics`), and note/table tags in `OfficeToHtml`.
+- `:app:compileDebugKotlin` passed with 0 errors.
+- Targeted unit tests (`*AppDiagnostics*Test`, `*XlsxExporterTest`, `*OfficeToHtmlTest`, `*BookSplitTest`, `*DocumentRepositoryTest`) passed 49/49.
+
+## Latest results (2026-11-19, F247 dependency & toolchain updates)
+
+- `:app:compileDebugKotlin` passed with 0 errors.
+- `:app:lintDebug` passed with 0 errors, 165 warnings (0 in project source).
+- Upgraded CameraX from 1.6.2 to 1.7.0, KSP to 2.3.14, moved LeakCanary into version catalog, cleaned up build script warnings.
+- Tested: Gradle sync, compilation, lint, and representative tests (`QuadMathTest`, `CaptureSizesTest`, `CapturedStripTest`, `LiveChromaTest`, `OutlineTrackerTest`, `ScanReview*`, `DocumentRepositoryTest`) all green.
 
 ## Latest results (2026-11-19, F234 Files search in the top bar, Linux cloud container)
 

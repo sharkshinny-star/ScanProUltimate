@@ -37,7 +37,12 @@ data class DocumentDetection(
      * Sides of the outline whose inside edge is clearly darker than both the surface just outside and the middle of
      * the outline (R58): a dark rim round a brighter inside, as a laptop or a keyboard has and a page does not.
      */
-    val framedSides: Int = 0
+    val framedSides: Int = 0,
+    /**
+     * Trained ML probability (`0..1`) that the selected outline is an actual scannable document rather than clutter
+     * (silver/dark laptop, tablet screen, keyboard, notebook cover, or bare desk). `-1f` when ML scoring was not run.
+     */
+    val mlPageScore: Float = -1f
 ) {
     val isBlurry: Boolean get() = blurScore < PageQuality.BLUR_LIMIT
     val isDark: Boolean get() = brightness < PageQuality.DARK_LIMIT
@@ -55,9 +60,12 @@ data class DocumentDetection(
     val isFramedObject: Boolean get() = framedSides >= FRAMED_OBJECT_SIDES
     /**
      * The outline is trusted to be a page: confident, a real share of the frame, not just the frame edge, and not a
-     * dark-rimmed object such as a laptop or a keyboard (which score as high as pages do).
+     * dark-rimmed object or clutter distractor. When trained ML probabilities are attached, [mlPageScore] also guards
+     * against silver laptops / tablet screens (`framedSides == 0`) while rescuing printed dark-bordered pages.
      */
-    val isConvincingPage: Boolean get() = quad != null && confidence >= 0.48f && areaRatio >= MIN_READY_AREA && !fillsFrame && !isFramedObject
+    val isConvincingPage: Boolean
+        get() = quad != null && confidence >= 0.48f && areaRatio >= MIN_READY_AREA && !fillsFrame &&
+            (if (mlPageScore >= 0f) mlPageScore >= 0.48f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
 
     /**
      * Whether the outline found in a photo that is already taken is used as its crop: found with some confidence and
@@ -65,7 +73,9 @@ data class DocumentDetection(
      * kindly, but a small thing in the frame (a sticker, a phone, a card of another kind) is not the page and must not
      * cut it down. [minArea] 0 keeps even small outlines, for modes whose subject is small (an ID card).
      */
-    fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean = quad != null && confidence >= MIN_OUTLINE_CONFIDENCE && areaRatio >= minArea
+    fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
+        quad != null && confidence >= MIN_OUTLINE_CONFIDENCE && areaRatio >= minArea && !fillsFrame &&
+            (if (mlPageScore >= 0f) mlPageScore >= 0.42f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
 
     companion object {
         const val MIN_READY_AREA = 0.2f
@@ -101,6 +111,10 @@ object DocumentEdgeDetector {
     init { OpenCvRuntime.ensureLoaded() }
 
     private const val ANALYSIS_LONG_SIDE = 900.0
+
+    private val kernel3x3 by lazy { Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0)) }
+    private val kernel5x5 by lazy { Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0)) }
+    private val kernel9x9 by lazy { Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(9.0, 9.0)) }
     /**
      * 0.05, was 0.08 (2026-11-19): an ID card at arm's length covers about 7% of the frame and had no outline at all;
      * a small outline still scores under the capture gate (area is nearly half the score), so it shows and asks to
@@ -112,9 +126,9 @@ object DocumentEdgeDetector {
      * a desk of the same brightness has no brightness edge, but a colour step of 15 to 60 levels (2026-11-19).
      */
     /** [preferEnclosing]: side tolerance as a share of the frame's long side, least area growth, least share of the score. */
-    private const val PART_TOLERANCE = 0.025
+    private const val PART_TOLERANCE = 0.032
     private const val PART_MIN_GROWTH = 1.08
-    private const val PART_MIN_SCORE = 0.85f
+    private const val PART_MIN_SCORE = 0.78f
     private const val COLOUR_CANNY_LOW = 10.0
     private const val COLOUR_CANNY_HIGH = 28.0
     /** Canny limits for the faint-edge source, on a widely blurred copy where a 12-level step peaks near 5. */
@@ -124,6 +138,7 @@ object DocumentEdgeDetector {
     private const val LINE_WEIGHT = 0.95
     /** How far a snapped side may slide (px at the analysis scale), the samples per side, and the least mean step. */
     private const val SNAP_RANGE = 5
+    private const val SNAP_RANGE_ML = 8
     private const val SNAP_SAMPLES = 40
     private const val SNAP_MIN_STEP = 6.0
     /**
@@ -133,7 +148,7 @@ object DocumentEdgeDetector {
      * face under its header band, the lit part of a page under a shadow over most of one side) scores 0.50 to 0.52,
      * just over the old gate, so the whole object was never searched for.
      */
-    private const val LINE_SEARCH_BELOW = 0.56f
+    private const val LINE_SEARCH_BELOW = 0.72f
     /**
      * F175, colour source: the least gap between the mean colour strengths of the two sides of the Otsu split
      * (chroma map units: chromaticity distance from neutral times [CHROMA_SCALE]) for the split to count as page
@@ -179,12 +194,43 @@ object DocumentEdgeDetector {
     }
 
     /**
-     * Finds the page in [grayInput]. [chroma] is the colour-strength map ([chromaMap]) and [colourPlanes] the two
-     * colour-difference planes (Cb then Cr, one 2-channel 8-bit Mat, [colourPlanes]); both optional, both at any size
-     * with the frame's shape. The planes add colour edges to the brightness edges, so an edge between two surfaces of
-     * the same brightness but different colour (a card's blue header band on brown wood) is still found.
+     * Finds the page in [grayInput]. [chroma] is the colour-strength map ([chromaMap]), [colourPlanes] the two
+     * colour-difference planes (Cb then Cr), and [segmentation] the optional neural segmentation output at
+     * `[MlPreprocess.MODEL_W] x [MlPreprocess.MODEL_H]`.
      */
-    fun detect(grayInput: Mat, chroma: Mat? = null, colourPlanes: Mat? = null): DocumentDetection {
+    fun detect(
+        grayInput: Mat,
+        chroma: Mat? = null,
+        colourPlanes: Mat? = null,
+        segmentation: MlSegmentation? = null
+    ): DocumentDetection {
+        return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false).first!!
+    }
+
+    internal data class TrainingCandidate(
+        val points: List<Point>,
+        val analysisWidth: Int,
+        val analysisHeight: Int,
+        val heuristicScore: Float,
+        val features: FloatArray
+    )
+
+    internal fun collectCandidatesForTraining(
+        grayInput: Mat,
+        chroma: Mat? = null,
+        colourPlanes: Mat? = null,
+        segmentation: MlSegmentation? = null
+    ): List<TrainingCandidate> {
+        return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = true).second
+    }
+
+    private fun detectInternal(
+        grayInput: Mat,
+        chroma: Mat?,
+        colourPlanes: Mat?,
+        segmentation: MlSegmentation?,
+        collectOnly: Boolean
+    ): Pair<DocumentDetection?, List<TrainingCandidate>> {
         require(grayInput.channels() == 1) { "DocumentEdgeDetector expects a grayscale Mat" }
         require(colourPlanes == null || (colourPlanes.channels() == 2 && !colourPlanes.empty())) { "The colour planes must be a 2-channel Mat" }
         // Any size with the frame's shape: the map is brought to the working size below (the live camera passes a quarter-size one).
@@ -206,12 +252,12 @@ object DocumentEdgeDetector {
         val edgesCanny = Mat()
         val edgesAdaptive = Mat()
         val combinedEdges = Mat()
-        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0))
-        val bigKernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(9.0, 9.0))
+        val kernel = kernel5x5
+        val bigKernel = kernel9x9
         // Every per-frame Mat is released in the outer finally, so an exception part-way through a frame
         // (the analyser runs this up to 30 times a second) cannot leak native memory.
         val half = Mat()
-        val halfKernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0))
+        val halfKernel = kernel5x5
         val brightMask = Mat()
         val darkMask = Mat()
         val cannyClosed = Mat()
@@ -227,9 +273,9 @@ object DocumentEdgeDetector {
             Imgproc.GaussianBlur(working, processed, Size(5.0, 5.0), 0.0)
 
             // Method 1: Dynamic Canny
-            val median = Core.mean(processed).`val`[0].coerceIn(20.0, 230.0)
-            val lower = max(15.0, median * 0.5)
-            val upper = min(255.0, median * 1.4)
+            val meanLuma = Core.mean(processed).`val`[0].coerceIn(20.0, 230.0)
+            val lower = max(12.0, meanLuma * 0.38)
+            val upper = min(220.0, meanLuma * 1.20)
             Imgproc.Canny(processed, edgesCanny, lower, upper)
             // Colour edges (2026-11-19): Canny on each blurred colour-difference plane, added to the brightness edges.
             // Fixed limits: the planes sit near 128 whatever the light, so a page edge is a step of a known size there.
@@ -247,6 +293,8 @@ object DocumentEdgeDetector {
             Core.bitwise_not(brightMask, darkMask)
             Imgproc.morphologyEx(brightMask, brightMask, Imgproc.MORPH_CLOSE, halfKernel)
             Imgproc.morphologyEx(brightMask, brightMask, Imgproc.MORPH_OPEN, halfKernel)
+            Imgproc.morphologyEx(darkMask, darkMask, Imgproc.MORPH_CLOSE, halfKernel)
+            Imgproc.morphologyEx(darkMask, darkMask, Imgproc.MORPH_OPEN, halfKernel)
             Imgproc.resize(brightMask, brightMask, size, 0.0, 0.0, Imgproc.INTER_NEAREST)
             Imgproc.resize(darkMask, darkMask, size, 0.0, 0.0, Imgproc.INTER_NEAREST)
 
@@ -283,34 +331,56 @@ object DocumentEdgeDetector {
             Imgproc.morphologyEx(edgesCanny, thinEdges, Imgproc.MORPH_CLOSE, kernel)
 
             /** The shared page score for four corners, or null when they cannot be a page. */
-            fun scoreOf(points: Array<Point>, weight: Double): Pair<List<Point>, Double>? {
+            fun scoreOf(points: Array<Point>, weight: Double): CandidateSpecs? {
                 val ordered = order(points)
                 val geometry = ordered.map { QuadGeometry.P(it.x, it.y) }
                 if (!QuadGeometry.isPlausiblePage(geometry)) return null
                 val polygon = MatOfPoint(*ordered.toTypedArray())
+                val polygon2f = MatOfPoint2f(*ordered.toTypedArray())
                 try {
                     val polygonArea = abs(Imgproc.contourArea(polygon))
                     val areaRatio = (polygonArea / frameArea).coerceIn(0.0, 1.0)
-                    val rect = Imgproc.boundingRect(polygon)
-                    val rectangularity = if (rect.area() <= 0) 0.0 else (polygonArea / rect.area()).coerceIn(0.0, 1.0)
-                    var score = areaRatio * 0.46 + rectangularity * 0.22 + edgeBalance(ordered) * 0.14 +
-                        QuadGeometry.angleScore(geometry) * 0.18
+                    val minRect = Imgproc.minAreaRect(polygon2f)
+                    val minRectArea = (minRect.size.width * minRect.size.height).coerceAtLeast(1.0)
+                    val rectangularity = (polygonArea / minRectArea).coerceIn(0.0, 1.0)
+
+                    val areaScore = when {
+                        areaRatio < 0.15 -> areaRatio / 0.15 * 0.7
+                        areaRatio in 0.15..0.85 -> 1.0
+                        else -> (1.0 - (areaRatio - 0.85) / 0.15 * 0.5).coerceIn(0.5, 1.0)
+                    }
+                    val angleScore = QuadGeometry.angleScore(geometry)
+                    val edgeBalanceScore = edgeBalance(ordered)
+
+                    var score = areaScore * 0.28 + rectangularity * 0.32 + edgeBalanceScore * 0.18 + angleScore * 0.22
                     // An outline that is just the camera frame is the background, not a page.
                     val margin = 0.012 * max(frameWidth, frameHeight)
                     val onBorder = ordered.count {
                         it.x < margin || it.y < margin || it.x > frameWidth - margin || it.y > frameHeight - margin
                     }
                     if (areaRatio > 0.9 && onBorder >= 3) score *= 0.3
-                    return ordered to score * weight
+                    return CandidateSpecs(ordered, (score * weight).toFloat(), areaRatio, rectangularity, angleScore, edgeBalanceScore, onBorder)
                 } finally {
                     polygon.release()
+                    polygon2f.release()
                 }
             }
             // Every plausible outline is kept, so a part of the page that narrowly outscores the whole can be told apart below.
             val candidates = ArrayList<Candidate>()
-            fun consider(points: Array<Point>, weight: Double, precise: Boolean) {
-                val (ordered, score) = scoreOf(points, weight) ?: return
-                val found = Candidate(ordered, score.toFloat(), precise)
+            fun consider(points: Array<Point>, weight: Double, precise: Boolean, snapRange: Int = SNAP_RANGE) {
+                val spec = scoreOf(points, weight) ?: return
+                val found = Candidate(
+                    points = spec.ordered,
+                    score = spec.score,
+                    precise = precise,
+                    snapRange = snapRange,
+                    heuristicScore = spec.score,
+                    areaRatio = spec.areaRatio,
+                    rectangularity = spec.rectangularity,
+                    angleScore = spec.angleScore,
+                    edgeBalance = spec.edgeBalance,
+                    onBorderCount = spec.onBorderCount
+                )
                 candidates += found
                 val current = best
                 if (current == null || found.score > current.score) best = found
@@ -326,7 +396,7 @@ object DocumentEdgeDetector {
                         if (abs(Imgproc.contourArea(contour)) < frameArea * MIN_DOCUMENT_AREA_RATIO) return@forEach
                         val (points, solidity) = pageCorners(contour, frameArea) ?: return@forEach
                         // Several objects fused into one blob have a dented outline; a page is nearly solid.
-                        consider(points, weight * solidity * solidity * solidity, precise)
+                        consider(points, weight * solidity * solidity, precise)
                     }
                 } finally {
                     contours.forEach(MatOfPoint::release)
@@ -338,6 +408,7 @@ object DocumentEdgeDetector {
                 Source(cannyClosed, 1.0, Imgproc.RETR_EXTERNAL, precise = true),
                 Source(thinEdges, 0.98, Imgproc.RETR_LIST, precise = true),
                 Source(brightMask, 0.96, Imgproc.RETR_EXTERNAL, precise = false),
+                Source(darkMask, 0.96, Imgproc.RETR_EXTERNAL, precise = false),
                 Source(faintClosed, 0.97, Imgproc.RETR_EXTERNAL, precise = false)
             ))
 
@@ -391,6 +462,12 @@ object DocumentEdgeDetector {
                 }
             }
 
+            if (segmentation != null) {
+                extractMlCandidates(segmentation, working.cols(), working.rows()).forEach { mlPts ->
+                    consider(mlPts, 0.96, precise = false, snapRange = SNAP_RANGE_ML)
+                }
+            }
+
             // F168: an outline broken by a hard shadow never closes, so no contour above traces it, and the best
             // outline is then only the lit part of the page, or nothing. Rebuild the page from its straight sides,
             // weighted by how much of the perimeter really has an edge. Only when no confident outline closed: a
@@ -403,24 +480,77 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // ML feature evaluation & learned candidate reranking across all hypotheses.
+            // Hybrid neural reranking runs whenever neural segmentation is available; in pure OpenCV mode
+            // (segmentation == null) preserve the calibrated OpenCV heuristic ranking directly so offline
+            // fallback / JVM tests never regress on dark or small subjects.
+            val withMl = segmentation != null
+            val mlEnabled = collectOnly || (withMl && DocumentMlScorer.IS_TRAINED)
+            if (mlEnabled && candidates.isNotEmpty()) {
+                val grayBytes = DocumentMlScorer.obtainGrayBytes(processed)
+                val wCols = working.cols()
+                val wRows = working.rows()
+                var rerankedBest: Candidate? = null
+                val scoredList = ArrayList<Candidate>(candidates.size)
+                for (c in candidates) {
+                    val feats = DocumentMlScorer.extractFeatures(
+                        points = c.points,
+                        grayBytes = grayBytes,
+                        width = wCols,
+                        height = wRows,
+                        areaRatio = c.areaRatio,
+                        rectangularity = c.rectangularity,
+                        angleScore = c.angleScore,
+                        edgeBalance = c.edgeBalance,
+                        onBorderCount = c.onBorderCount,
+                        mlSeg = segmentation
+                    )
+                    val pred = if (withMl) DocumentMlScorer.predict(feats, true) else null
+                    val updated = if (pred != null) {
+                        val preciseBonus = if (c.precise) 0.055f else 0f
+                        val rankScore = (c.heuristicScore * 0.52f + pred.fitProb * 0.48f + preciseBonus).coerceAtMost(1.0f) *
+                            (0.20f + 0.80f * pred.isPageProb)
+                        c.copy(score = rankScore, features = feats, mlPageScore = pred.isPageProb)
+                    } else {
+                        c.copy(features = feats)
+                    }
+                    scoredList += updated
+                    if (rerankedBest == null || updated.score > rerankedBest.score) rerankedBest = updated
+                }
+                candidates.clear()
+                candidates.addAll(scoredList)
+                if (!collectOnly) {
+                    best = rerankedBest
+                }
+            }
+
+            if (collectOnly) {
+                val trainedOut = candidates.mapNotNull { c ->
+                    val f = c.features ?: return@mapNotNull null
+                    TrainingCandidate(c.points, working.cols(), working.rows(), c.heuristicScore, f)
+                }
+                return null to trainedOut
+            }
+
             // 2026-11-19: the whole before its part. A card's face below its coloured header band, the lit part of a
             // shadowed page or one page of an open book is a clean rectangle that can outscore the whole object by a
             // few hundredths, and which of the two won changed from frame to frame (the outline jumped). When another
             // outline encloses the winner, shares three of its sides and scores nearly as well, it is the object.
             best = preferEnclosing(best, candidates, PART_TOLERANCE * max(frameWidth, frameHeight))
 
-            // F170: a winner from a half-size source is up to 2 px off at the analysis scale (about 1% corner error
-            // on an A4 benchmark page). Each side is slid a few pixels along its normal onto the strongest brightness
-            // step of the full-resolution blurred frame; a side with no clear step nearby stays where it was.
+            // F170: a winner from a half-size / ML source is up to a few px off at the analysis scale.
+            // Each side is slid along its normal onto the strongest subpixel brightness + neural boundary peak;
+            // a side with no clear step nearby stays where it was.
             best?.let { chosen ->
                 if (!chosen.precise) {
-                    val snapped = snapToGradient(chosen.points, processed)
+                    val snapped = snapToGradient(chosen.points, processed, chosen.snapRange, segmentation)
                     if (snapped != null) best = chosen.copy(points = snapped)
                 }
             }
 
             val candidate = best
             val confidence = candidate?.score ?: 0f
+            val mlPageScore = candidate?.mlPageScore ?: -1f
             val quad = candidate?.let { toNormalizedQuad(it.points, working.cols(), working.rows()) }
             // One native contour and bounding box per frame, shared by sharpness, exposure and glare.
             // The prior implementation allocated the contour twice on every detector pass.
@@ -445,12 +575,14 @@ object DocumentEdgeDetector {
                 PageQuality.glareShare(working, withinFrame(pageBox, working.cols(), working.rows()), candidate.points.toList())
             }.getOrDefault(0.0)
             val framed = if (candidate == null) 0 else runCatching { PageFraming.framedSides(candidate.points, processed) }.getOrDefault(0)
+            val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
+            val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {
                 // Darkness first: a dark frame hides the outline, so "point at a document" would mislead.
                 pageBrightness < PageQuality.DARK_LIMIT -> Guidance.MORE_LIGHT
                 quad == null -> Guidance.POINT_AT_DOCUMENT
-                // R58: a laptop or a keyboard outlined as if it were a page.
-                framed >= DocumentDetection.FRAMED_OBJECT_SIDES -> Guidance.POINT_AT_DOCUMENT
+                // R58 + ML clutter gate: a laptop, tablet, or keyboard outlined as if it were a page.
+                isMlClutter || isHeuristicClutter -> Guidance.POINT_AT_DOCUMENT
                 blur < PageQuality.BLUR_LIMIT -> Guidance.HOLD_STEADY
                 confidence < 0.48f -> Guidance.MOVE_CLOSER
                 PageQuality.isGlare(glare) -> Guidance.GLARE
@@ -467,19 +599,18 @@ object DocumentEdgeDetector {
                 frameHeight = working.rows(),
                 guidance = guidance,
                 glareShare = glare,
-                framedSides = framed
-            )
+                framedSides = framed,
+                mlPageScore = mlPageScore
+            ) to emptyList()
         } finally {
             if (working !== grayInput) working.release()
             processed.release()
             edgesCanny.release()
             edgesAdaptive.release()
             combinedEdges.release()
-            kernel.release()
             chromaWork.release()
             chromaHigh.release()
             chromaLow.release()
-            bigKernel.release()
             brightMask.release()
             darkMask.release()
             cannyClosed.release()
@@ -488,7 +619,6 @@ object DocumentEdgeDetector {
             faintClosed.release()
             thinEdges.release()
             half.release()
-            halfKernel.release()
         }
     }
 
@@ -546,7 +676,7 @@ object DocumentEdgeDetector {
         }
     }
 
-    fun detect(bitmap: Bitmap): DocumentDetection {
+    fun detect(bitmap: Bitmap, segmentation: MlSegmentation? = null): DocumentDetection {
         val rgba = Mat()
         val gray = Mat()
         var chroma: Mat? = null
@@ -558,7 +688,7 @@ object DocumentEdgeDetector {
             // and colour edges where the brightness edge is missing altogether (2026-11-19).
             chroma = runCatching { chromaMap(rgba) }.getOrNull()
             planes = runCatching { colourPlanes(rgba) }.getOrNull()
-            return detect(gray, chroma, planes)
+            return detect(gray, chroma, planes, segmentation)
         } finally {
             rgba.release()
             gray.release()
@@ -586,14 +716,24 @@ object DocumentEdgeDetector {
         try {
             val hullArea = abs(Imgproc.contourArea(hull2f))
             val solidity = if (hullArea <= 0) 0.0 else (abs(Imgproc.contourArea(contour)) / hullArea).coerceIn(0.0, 1.0)
-            if (solidity < 0.8) return null
+            if (solidity < 0.58) return null
             val perimeter = Imgproc.arcLength(hull2f, true)
             for (ratio in listOf(0.015, 0.02, 0.028, 0.035, 0.045, 0.06)) {
                 val approx = MatOfPoint2f()
                 try {
                     Imgproc.approxPolyDP(hull2f, approx, perimeter * ratio, true)
                     val pts = approx.toArray()
-                    if (pts.size == 4) return pts to solidity
+                    if (pts.size == 4) {
+                        val ordered = order(pts)
+                        val geometry = ordered.map { QuadGeometry.P(it.x, it.y) }
+                        if (QuadGeometry.isPlausiblePage(geometry)) {
+                            return ordered.toTypedArray() to solidity
+                        }
+                    }
+                    if (pts.size in 5..12) {
+                        val quadPts = extractDominantQuad(pts, hullArea)
+                        if (quadPts != null) return quadPts to solidity
+                    }
                 } finally {
                     approx.release()
                 }
@@ -601,13 +741,50 @@ object DocumentEdgeDetector {
             // No clean four-sided fit: use the tightest rectangle, but only if the outline really fills it.
             val minRect: RotatedRect = Imgproc.minAreaRect(hull2f)
             val boxArea = minRect.size.width * minRect.size.height
-            if (boxArea < frameArea * MIN_DOCUMENT_AREA_RATIO || hullArea / boxArea < 0.82) return null
+            if (boxArea < frameArea * MIN_DOCUMENT_AREA_RATIO || hullArea / boxArea < 0.55) return null
             val boxPts = Array(4) { Point() }
             minRect.points(boxPts)
-            return boxPts to solidity
+            return order(boxPts).toTypedArray() to solidity
         } finally {
             hull2f.release()
         }
+    }
+
+    /**
+     * Extracts 4 dominant corners from an approximated polygon with 5 to 12 vertices (common for rounded-corner
+     * cards, passports, or slightly bevelled boundaries). Picks the quad subset that maximizes area while conforming to plausible geometry.
+     */
+    private fun extractDominantQuad(pts: Array<Point>, hullArea: Double): Array<Point>? {
+        val n = pts.size
+        if (n !in 5..12) return null
+        var bestQuad: Array<Point>? = null
+        var maxScore = 0.0
+
+        for (i in 0 until n - 3) {
+            for (j in i + 1 until n - 2) {
+                for (k in j + 1 until n - 1) {
+                    for (l in k + 1 until n) {
+                        val candidate = arrayOf(pts[i], pts[j], pts[k], pts[l])
+                        val ordered = order(candidate)
+                        val geometry = ordered.map { QuadGeometry.P(it.x, it.y) }
+                        if (!QuadGeometry.isPlausiblePage(geometry)) continue
+                        val area = 0.5 * abs(
+                            ordered[0].x * ordered[1].y + ordered[1].x * ordered[2].y +
+                            ordered[2].x * ordered[3].y + ordered[3].x * ordered[0].y -
+                            (ordered[1].x * ordered[0].y + ordered[2].x * ordered[1].y +
+                             ordered[3].x * ordered[2].y + ordered[0].x * ordered[3].y)
+                        )
+                        val angle = QuadGeometry.angleScore(geometry)
+                        val score = area * (0.65 + 0.35 * angle)
+                        if (score > maxScore && (hullArea <= 0.0 || area / hullArea >= 0.70)) {
+                            maxScore = score
+                            bestQuad = ordered.toTypedArray()
+                        }
+                    }
+                }
+            }
+        }
+        return bestQuad
     }
 
     private fun resizeForAnalysis(source: Mat): Mat {
@@ -625,21 +802,10 @@ object DocumentEdgeDetector {
     }
 
     private fun order(points: Array<Point>): List<Point> {
-        val pts = points.toList()
-        val tl = pts.minByOrNull { it.x + it.y } ?: points[0]
-        val br = pts.maxByOrNull { it.x + it.y } ?: points[2]
-        val tr = pts.maxByOrNull { it.x - it.y } ?: points[1]
-        val bl = pts.minByOrNull { it.x - it.y } ?: points[3]
-
-        // Ensure 4 distinct points in order: Top-Left, Top-Right, Bottom-Right, Bottom-Left
-        val list = listOf(tl, tr, br, bl)
-        if (list.distinct().size == 4) return list
-
-        // Centroid angle fallback if duplicate corners selected
         val cx = points.sumOf { it.x } / points.size
         val cy = points.sumOf { it.y } / points.size
         val clockwise = points.sortedBy { kotlin.math.atan2(it.y - cy, it.x - cx) }
-        val start = clockwise.indices.minByOrNull { clockwise[it].x + clockwise[it].y } ?: 0
+        val start = clockwise.indices.minByOrNull { clockwise[it].x * clockwise[it].x + clockwise[it].y * clockwise[it].y } ?: 0
         return List(4) { clockwise[(start + it) % 4] }
     }
 
@@ -650,7 +816,12 @@ object DocumentEdgeDetector {
         val left = hypot(points[0].x - points[3].x, points[0].y - points[3].y)
         val hRatio = min(top, bottom) / max(top, bottom).coerceAtLeast(1.0)
         val vRatio = min(left, right) / max(left, right).coerceAtLeast(1.0)
-        return (hRatio + vRatio) / 2.0
+        fun balance(ratio: Double): Double = when {
+            ratio >= 0.70 -> 1.0
+            ratio <= 0.35 -> (ratio / 0.35 * 0.5)
+            else -> 0.5 + (ratio - 0.35) / 0.35 * 0.5
+        }
+        return (balance(hRatio) + balance(vRatio)) / 2.0
     }
 
     private fun toNormalizedQuad(points: List<Point>, width: Int, height: Int): CropQuad {
@@ -675,16 +846,57 @@ object DocumentEdgeDetector {
 
     private data class Source(val map: Mat, val weight: Double, val retrieval: Int, val precise: Boolean)
 
+    private fun extractMlCandidates(seg: MlSegmentation, targetW: Int, targetH: Int): List<Array<Point>> {
+        val mw = seg.width
+        val mh = seg.height
+        val mlArea = mw.toDouble() * mh.toDouble()
+        val sx = targetW.toDouble() / mw
+        val sy = targetH.toDouble() / mh
+        val out = ArrayList<Array<Point>>(4)
+        val mask = Mat(mh, mw, CvType.CV_8U)
+        val bytes = ByteArray(mw * mh)
+        try {
+            for (thr in listOf(0.38f, 0.56f)) {
+                for (i in bytes.indices) bytes[i] = if (seg.pageProb[i] >= thr) 255.toByte() else 0
+                mask.put(0, 0, bytes)
+                Imgproc.morphologyEx(mask, mask, Imgproc.MORPH_CLOSE, kernel3x3)
+                val contours = mutableListOf<MatOfPoint>()
+                val hier = Mat()
+                try {
+                    Imgproc.findContours(mask, contours, hier, Imgproc.RETR_EXTERNAL, Imgproc.CHAIN_APPROX_SIMPLE)
+                    for (c in contours) {
+                        if (abs(Imgproc.contourArea(c)) < mlArea * MIN_DOCUMENT_AREA_RATIO) continue
+                        val (pts, _) = pageCorners(c, mlArea) ?: continue
+                        val scaled = Array(4) { idx -> Point(pts[idx].x * sx, pts[idx].y * sy) }
+                        val ordered = order(scaled)
+                        if (QuadGeometry.isPlausiblePage(ordered.map { QuadGeometry.P(it.x, it.y) })) {
+                            out += ordered.toTypedArray()
+                        }
+                    }
+                } finally {
+                    contours.forEach(MatOfPoint::release)
+                    hier.release()
+                }
+            }
+        } finally {
+            mask.release()
+        }
+        return out
+    }
+
     /** A reused full-frame buffer for [snapToGradient]; the detector can run on more than one thread. */
     private val grayBuffer = ThreadLocal<ByteArray>()
 
     /**
-     * The four corners with each side slid (at most [SNAP_RANGE] px) along its normal onto the strongest brightness
-     * step of [gray] near it, or null when no side moved. A side moves only to a clear step (mean central difference
-     * of at least [SNAP_MIN_STEP] grey levels) that beats the step where the side already is; the snapped quad is
-     * kept only if it is still a plausible page and no corner moved further than twice the range.
+     * Slides each side (at most [maxRange] px) along its normal onto the strongest brightness + neural boundary peak
+     * with quadratic subpixel interpolation, returning null if no side improved meaningfully.
      */
-    private fun snapToGradient(points: List<Point>, gray: Mat): List<Point>? {
+    private fun snapToGradient(
+        points: List<Point>,
+        gray: Mat,
+        maxRange: Int = SNAP_RANGE,
+        segmentation: MlSegmentation? = null
+    ): List<Point>? {
         val width = gray.cols()
         val height = gray.rows()
         var buffer = grayBuffer.get()
@@ -694,7 +906,18 @@ object DocumentEdgeDetector {
         }
         gray.get(0, 0, buffer)
 
-        /** Mean |I(p+n) - I(p-n)| along the side from [ax],[ay] to [bx],[by], or null off frame. */
+        val mw = segmentation?.width ?: 0
+        val mh = segmentation?.height ?: 0
+        val bnd = segmentation?.boundaryProb
+
+        fun bndAt(x: Double, y: Double): Double {
+            if (bnd == null) return 0.0
+            val bx = (x * mw / width).toInt().coerceIn(0, mw - 1)
+            val by = (y * mh / height).toInt().coerceIn(0, mh - 1)
+            return bnd[by * mw + bx].toDouble()
+        }
+
+        /** Mean |I(p+n) - I(p-n)| weighted gently by neural boundary peak when present, or null off frame. */
         fun ridge(ax: Double, ay: Double, bx: Double, by: Double, nx: Double, ny: Double): Double? {
             var sum = 0.0
             var inside = 0
@@ -708,7 +931,8 @@ object DocumentEdgeDetector {
                 val y1 = (y + ny * 1.5).toInt()
                 if (x0 < 0 || y0 < 0 || x1 < 0 || y1 < 0 || x0 >= width || y0 >= height || x1 >= width || y1 >= height) continue
                 inside++
-                sum += abs((buffer[y1 * width + x1].toInt() and 255) - (buffer[y0 * width + x0].toInt() and 255))
+                val step = abs((buffer[y1 * width + x1].toInt() and 255) - (buffer[y0 * width + x0].toInt() and 255)).toDouble()
+                sum += if (bnd != null) step * (0.72 + 0.56 * bndAt(x, y)) else step
             }
             return if (inside < SNAP_SAMPLES / 2) null else sum / inside
         }
@@ -722,22 +946,38 @@ object DocumentEdgeDetector {
             if (length < 8.0) return null
             val nx = -(b.y - a.y) / length
             val ny = (b.x - a.x) / length
+            val ridges = DoubleArray(maxRange * 2 + 1) { Double.NEGATIVE_INFINITY }
+            val centerRidge = ridge(a.x, a.y, b.x, b.y, nx, ny) ?: return null
             var bestShift = 0
-            var bestRidge = ridge(a.x, a.y, b.x, b.y, nx, ny) ?: return null
-            val atRest = bestRidge
-            for (shift in -SNAP_RANGE..SNAP_RANGE) {
-                if (shift == 0) continue
-                val r = ridge(a.x + nx * shift, a.y + ny * shift, b.x + nx * shift, b.y + ny * shift, nx, ny) ?: continue
+            var bestRidge = centerRidge
+            for (shift in -maxRange..maxRange) {
+                val r = if (shift == 0) centerRidge else (ridge(a.x + nx * shift, a.y + ny * shift, b.x + nx * shift, b.y + ny * shift, nx, ny) ?: Double.NEGATIVE_INFINITY)
+                ridges[shift + maxRange] = r
                 if (r > bestRidge) {
                     bestRidge = r
                     bestShift = shift
                 }
             }
-            // Move only onto a clear step that beats where the side already is; drift onto noise helps nothing.
-            val keep = bestShift != 0 && bestRidge >= SNAP_MIN_STEP && bestRidge >= atRest * 1.15
-            val use = if (keep) bestShift.toDouble() else 0.0
-            if (keep) moved = true
-            shifted += doubleArrayOf(a.x + nx * use, a.y + ny * use, b.x + nx * use, b.y + ny * use)
+            val keep = bestShift != 0 && bestRidge >= SNAP_MIN_STEP && bestRidge >= centerRidge * 1.12
+            var useShift = 0.0
+            if (keep) {
+                moved = true
+                useShift = bestShift.toDouble()
+                // Subpixel parabolic interpolation around bestShift
+                val idx = bestShift + maxRange
+                if (idx > 0 && idx < ridges.lastIndex) {
+                    val prev = ridges[idx - 1]
+                    val next = ridges[idx + 1]
+                    if (prev.isFinite() && next.isFinite()) {
+                        val denom = 2.0 * (prev - 2.0 * bestRidge + next)
+                        if (abs(denom) > 1e-6) {
+                            val sub = ((prev - next) / denom).coerceIn(-0.45, 0.45)
+                            useShift += sub
+                        }
+                    }
+                }
+            }
+            shifted += doubleArrayOf(a.x + nx * useShift, a.y + ny * useShift, b.x + nx * useShift, b.y + ny * useShift)
         }
         if (!moved) return null
 
@@ -753,14 +993,37 @@ object DocumentEdgeDetector {
             val t = ((s2[0] - s1[0]) * d2y - (s2[1] - s1[1]) * d2x) / det
             val x = s1[0] + d1x * t
             val y = s1[1] + d1y * t
-            if (!x.isFinite() || !y.isFinite() || hypot(x - points[i].x, y - points[i].y) > SNAP_RANGE * 2.0) return null
+            if (!x.isFinite() || !y.isFinite() || hypot(x - points[i].x, y - points[i].y) > maxRange * 2.2) return null
             result += Point(x, y)
         }
         return if (QuadGeometry.isPlausiblePage(result.map { QuadGeometry.P(it.x, it.y) })) result else null
     }
 
-    /** [precise] when the points came from a full-resolution edge map; a half-size source is 2 px coarse. */
-    private data class Candidate(val points: List<Point>, val score: Float, val precise: Boolean)
+    private data class CandidateSpecs(
+        val ordered: List<Point>,
+        val score: Float,
+        val areaRatio: Double,
+        val rectangularity: Double,
+        val angleScore: Double,
+        val edgeBalance: Double,
+        val onBorderCount: Int
+    )
+
+    /** [precise] when the points came from a full-resolution edge map; a half-size / ML source is snapped to full res. */
+    private data class Candidate(
+        val points: List<Point>,
+        val score: Float,
+        val precise: Boolean,
+        val snapRange: Int = SNAP_RANGE,
+        val heuristicScore: Float = score,
+        val areaRatio: Double = 0.0,
+        val rectangularity: Double = 0.0,
+        val angleScore: Double = 0.0,
+        val edgeBalance: Double = 0.0,
+        val onBorderCount: Int = 0,
+        val features: FloatArray? = null,
+        val mlPageScore: Float = -1f
+    )
 
     private fun quadArea(points: List<Point>): Double {
         var sum = 0.0
@@ -791,10 +1054,15 @@ object DocumentEdgeDetector {
                 if (other === part || other.score < part.score * PART_MIN_SCORE) return@filter false
                 if (quadArea(other.points) < area * PART_MIN_GROWTH) return@filter false
                 var shared = 0
-                for (i in 0 until 4) {
-                    val a = other.points[i]; val b = other.points[(i + 1) % 4]
-                    val d0 = lineDistance(part.points[i], a, b); val d1 = lineDistance(part.points[(i + 1) % 4], a, b)
-                    if (d0 <= tolerance && d1 <= tolerance) shared++
+                for (pSide in 0 until 4) {
+                    val p0 = part.points[pSide]
+                    val p1 = part.points[(pSide + 1) % 4]
+                    val matched = (0 until 4).any { oSide ->
+                        val a = other.points[oSide]
+                        val b = other.points[(oSide + 1) % 4]
+                        lineDistance(p0, a, b) <= tolerance && lineDistance(p1, a, b) <= tolerance
+                    }
+                    if (matched) shared++
                 }
                 if (shared < 3) return@filter false
                 // Inside the larger outline: every corner of the part on the inner side of each of its sides.

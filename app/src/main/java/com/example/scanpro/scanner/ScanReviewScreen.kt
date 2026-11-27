@@ -36,11 +36,17 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,6 +73,7 @@ import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ColorLens
+import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DoneAll
@@ -83,6 +90,7 @@ import com.example.scanpro.core.designsystem.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.ProcessingDots
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -123,6 +131,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.semantics.liveRegion
@@ -240,19 +249,25 @@ fun ScanReviewScreen(
     val pageFilter = filters[key] ?: defaultFilter
     val pageAdjustments = adjustments[key] ?: PageAdjustments.DEFAULT
     val sliders = reviewSliders(pageAdjustments)
-    fun setSliders(bri: Int, con: Int, sat: Int) {
-        val next = reviewAdjustments(bri, con, sat)
+    fun updateAdjustments(
+        bri: Int = sliders.first,
+        con: Int = sliders.second,
+        sat: Int = sliders.third,
+        removeShadows: Boolean = pageAdjustments.removeShadows,
+        removeFingers: Boolean = pageAdjustments.removeFingers
+    ) {
+        val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers)
         if (next == PageAdjustments.DEFAULT) adjustments.remove(key) else adjustments[key] = next
     }
 
-    // Filter previews follow the outline and sliders, a moment after the last change so dragging stays smooth.
-    // The previous previews stay up meanwhile.
+    // Filter previews follow the outline and sliders, a moment after the last slider/crop drag so dragging stays responsive.
+    // On first open when no previews are cached yet, start immediately instead of holding a cold shimmer.
     var previews by remember(key, rotationTick) { mutableStateOf<Map<PageFilter, Bitmap>>(emptyMap()) }
     val previewQuad = quads[key]
     LaunchedEffect(bitmap, previewQuad, pageAdjustments) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        delay(350.milliseconds)
+        if (previews.isNotEmpty()) delay(200.milliseconds)
         withContext(Dispatchers.Default) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
             ?.let { previews = it }
     }
@@ -261,22 +276,27 @@ fun ScanReviewScreen(
     var filteredView by remember(bitmap) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(bitmap, pageFilter, pageAdjustments) {
         val image = bitmap ?: return@LaunchedEffect
-        if (pageAdjustments != PageAdjustments.DEFAULT) delay(150.milliseconds)
+        if (pageAdjustments != PageAdjustments.DEFAULT && filteredView != null) delay(120.milliseconds)
         withContext(Dispatchers.Default) { runCatching { ImageProcessor.filterUncropped(image, pageFilter, pageAdjustments) }.getOrNull() }
             ?.let { filteredView = it }
     }
-    // The Result view: the page cut out along its outline, straightened and filtered, the way it will be saved
-    // (Adobe Scan, Lens and Genius Scan show the result, not the raw photo). Rendered a moment after the last
-    // change so corner drags and slider moves stay smooth; the previous render stays up meanwhile.
-    var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick) {
-        if (bitmap == null) return@LaunchedEffect
+    // Cached upright + perspective-warped base for Result mode: filter taps and slider ticks re-style it in memory
+    // without re-decoding the JPEG from disk or re-running the perspective/curve warp every time.
+    var warpedPreviewBase by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(bitmap, previewQuad, rotationTick) {
+        val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        delay(150.milliseconds)
-        withContext(Dispatchers.IO) {
-            runCatching {
-                ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = 1400)
-            }.getOrNull()
+        if (warpedPreviewBase != null) delay(100.milliseconds)
+        withContext(Dispatchers.Default) {
+            runCatching { ImageProcessor.prepareWarpedPreviewBase(image, quad, maxDimension = 1400) }.getOrNull()
+        }?.let { warpedPreviewBase = it }
+    }
+    var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(warpedPreviewBase, pageFilter, pageAdjustments) {
+        val base = warpedPreviewBase ?: return@LaunchedEffect
+        if (resultPreview != null && pageAdjustments != PageAdjustments.DEFAULT) delay(40.milliseconds)
+        withContext(Dispatchers.Default) {
+            runCatching { ImageProcessor.renderLookPreview(base, pageFilter, pageAdjustments) }.getOrNull()
         }?.let { resultPreview = it }
     }
 
@@ -473,6 +493,9 @@ fun ScanReviewScreen(
 
         // Stage: the page on its desk. Swiping sideways away from a corner changes page.
         var swipe by remember { mutableFloatStateOf(0f) }
+        var scale by remember(key, panel) { mutableFloatStateOf(1f) }
+        var offset by remember(key, panel) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        val isZoomed = scale > 1.05f
         // Pages follow the reading direction: swiping towards the end of the row (left in LTR, right in RTL) goes forward.
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val haptic = LocalHapticFeedback.current
@@ -493,28 +516,32 @@ fun ScanReviewScreen(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(desk)
-                .pointerInput(current, blocked, isRtl) {
-                    // Only drags that start away from a corner reach here; corner drags are consumed by the outline.
-                    detectHorizontalDragGestures(
-                        onDragStart = { swipe = 0f },
-                        onHorizontalDrag = { change, amount -> change.consume(); swipe += amount },
-                        onDragEnd = {
-                            if (!blocked) {
-                                val travel = if (isRtl) -swipe else swipe
-                                if (travel < -120f && current < pages.lastIndex) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onIndexChange(current + 1)
-                                } else if (travel > 120f && current > 0) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onIndexChange(current - 1)
-                                }
-                            }
-                            swipe = 0f
-                        },
-                        onDragCancel = { swipe = 0f }
-                    )
-                }
-                .padding(16.dp),
+                .then(
+                    if (panel != PANEL_CROP && !isZoomed) {
+                        Modifier.pointerInput(current, blocked, isRtl) {
+                            // Only drags that start away from a corner reach here; corner drags are consumed by the outline.
+                            detectHorizontalDragGestures(
+                                onDragStart = { swipe = 0f },
+                                onHorizontalDrag = { change, amount -> change.consume(); swipe += amount },
+                                onDragEnd = {
+                                    if (!blocked) {
+                                        val travel = if (isRtl) -swipe else swipe
+                                        if (travel < -120f && current < pages.lastIndex) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onIndexChange(current + 1)
+                                        } else if (travel > 120f && current > 0) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onIndexChange(current - 1)
+                                        }
+                                    }
+                                    swipe = 0f
+                                },
+                                onDragCancel = { swipe = 0f }
+                            )
+                        }
+                    } else Modifier
+                )
+                .padding(8.dp),
             contentAlignment = Alignment.Center
         ) {
             val image = bitmap
@@ -532,22 +559,114 @@ fun ScanReviewScreen(
                     onCropChange = { quads[key] = it }
                 )
             } else {
-                // The finished page (R27); the raw photo with its corner handles is one tap away on the Crop tool.
-                val result = resultPreview
-                if (result != null) {
-                    Image(
-                        bitmap = result.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                if (panel != PANEL_CROP) {
-                                    translationX = swipe
-                                    alpha = (1f - (kotlin.math.abs(swipe) / 500f)).coerceIn(0.5f, 1f)
+                // The finished page (R27); pinch to zoom, double tap to zoom, pan when zoomed, and press/tap to compare Original.
+                val canCompare = (pageFilter != PageFilter.ORIGINAL || !pageAdjustments.isNeutral()) && warpedPreviewBase != null
+                var holdingOriginal by remember(key, panel) { mutableStateOf(false) }
+                var lockedOriginal by remember(key, panel) { mutableStateOf(false) }
+                val comparing = canCompare && (holdingOriginal || lockedOriginal)
+                val shownBitmap = if (comparing) warpedPreviewBase else (resultPreview ?: filteredView ?: image)
+                if (shownBitmap != null) {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clipToBounds()
+                                .pointerInput(key, panel) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val newScale = (scale * zoom).coerceIn(1f, 5f)
+                                        scale = newScale
+                                        offset = if (newScale <= 1.05f) {
+                                            androidx.compose.ui.geometry.Offset.Zero
+                                        } else {
+                                            val next = offset + pan
+                                            val maxBoundX = 1400f * (newScale - 1f)
+                                            val maxBoundY = 1800f * (newScale - 1f)
+                                            androidx.compose.ui.geometry.Offset(
+                                                next.x.coerceIn(-maxBoundX, maxBoundX),
+                                                next.y.coerceIn(-maxBoundY, maxBoundY)
+                                            )
+                                        }
+                                    }
+                                }
+                                .pointerInput(key, panel) {
+                                    detectTapGestures(
+                                        onDoubleTap = {
+                                            if (scale > 1.05f) {
+                                                scale = 1f
+                                                offset = androidx.compose.ui.geometry.Offset.Zero
+                                            } else {
+                                                scale = 2.5f
+                                                offset = androidx.compose.ui.geometry.Offset.Zero
+                                            }
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                bitmap = shownBitmap.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = scale
+                                        scaleY = scale
+                                        translationX = if (isZoomed) offset.x else swipe
+                                        translationY = if (isZoomed) offset.y else 0f
+                                        if (!isZoomed) {
+                                            alpha = (1f - (kotlin.math.abs(swipe) / 500f)).coerceIn(0.5f, 1f)
+                                        }
+                                    }
+                            )
+                        }
+                        if (canCompare) {
+                            val originalLabel = stringResource(R.string.img_tool_original)
+                            val onText = stringResource(R.string.scan_review_state_on)
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (comparing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                                contentColor = if (comparing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                tonalElevation = 2.dp,
+                                shadowElevation = 2.dp,
+                                border = BorderStroke(1.dp, if (comparing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(8.dp)
+                                    .heightIn(min = 36.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .pointerInput(key, panel) {
+                                        awaitEachGesture {
+                                            val down = awaitFirstDown(requireUnconsumed = false)
+                                            val startedAt = down.uptimeMillis
+                                            holdingOriginal = true
+                                            val up = waitForUpOrCancellation()
+                                            holdingOriginal = false
+                                            if (up != null) {
+                                                lockedOriginal = if (up.uptimeMillis - startedAt < 220L) !lockedOriginal else false
+                                            }
+                                        }
+                                    }
+                                    .semantics(mergeDescendants = true) {
+                                        contentDescription = originalLabel
+                                        if (comparing) stateDescription = onText
+                                        onClick(label = originalLabel) {
+                                            lockedOriginal = !lockedOriginal
+                                            true
+                                        }
+                                    }
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.Compare, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text(originalLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                    )
+                        }
+                    }
                 } else {
                     FileLoadingAnimation()
                 }
@@ -584,7 +703,7 @@ fun ScanReviewScreen(
             },
             selected = panel,
             onSelect = { panel = it },
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)
         )
         // Each tool's controls have a different height (a row of buttons, the filter strip, four sliders). Swapped in
         // one frame, the page above jumped to its new size; the height now glides and the page follows it.
@@ -598,14 +717,14 @@ fun ScanReviewScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
                     enabled = !blocked && bitmap != null,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 38.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                     onClick = {
                         val image = bitmap ?: return@OutlinedButton
                         scope.launch {
@@ -627,8 +746,8 @@ fun ScanReviewScreen(
                 }
                 OutlinedButton(
                     enabled = !blocked && bitmap != null,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 38.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                     onClick = { quads[key] = CropQuad.DEFAULT }
                 ) {
                     Icon(Icons.Default.Fullscreen, contentDescription = null, Modifier.size(16.dp))
@@ -645,9 +764,9 @@ fun ScanReviewScreen(
                     enabled = !blocked && bitmap != null && quads[key] != null,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = 38.dp)
                         .semantics { if (curveMode) stateDescription = curveOn },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                     colors = if (curveMode) ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) else ButtonDefaults.outlinedButtonColors(),
                     onClick = {
                         val image = bitmap ?: return@OutlinedButton
@@ -683,7 +802,7 @@ fun ScanReviewScreen(
                 enabled = !blocked,
                 // One rule: a filter applies to this page only. "Use on all pages" below applies it to the whole scan.
                 onSelect = { filter -> filters[key] = filter },
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp)
             )
             if (pages.size > 1 && pages.any { (filters[it.toString()] ?: defaultFilter) != pageFilter }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -703,9 +822,30 @@ fun ScanReviewScreen(
             }
         } else if (panel == PANEL_ADJUST) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                AdjustmentRow(stringResource(R.string.doc_brightness), sliders.first, !blocked) { setSliders(it, sliders.second, sliders.third) }
-                AdjustmentRow(stringResource(R.string.doc_contrast), sliders.second, !blocked) { setSliders(sliders.first, it, sliders.third) }
-                AdjustmentRow(stringResource(R.string.doc_saturation), sliders.third, !blocked) { setSliders(sliders.first, sliders.second, it) }
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                ) {
+                    FilterChip(
+                        selected = pageAdjustments.removeShadows,
+                        enabled = !blocked,
+                        onClick = { updateAdjustments(removeShadows = !pageAdjustments.removeShadows) },
+                        leadingIcon = if (pageAdjustments.removeShadows) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
+                        label = { Text(stringResource(R.string.doc_remove_shadows)) }
+                    )
+                    FilterChip(
+                        selected = pageAdjustments.removeFingers,
+                        enabled = !blocked,
+                        onClick = { updateAdjustments(removeFingers = !pageAdjustments.removeFingers) },
+                        leadingIcon = if (pageAdjustments.removeFingers) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
+                        label = { Text(stringResource(R.string.doc_remove_fingers)) }
+                    )
+                }
+                AdjustmentRow(stringResource(R.string.doc_brightness), sliders.first, !blocked) { updateAdjustments(bri = it) }
+                AdjustmentRow(stringResource(R.string.doc_contrast), sliders.second, !blocked) { updateAdjustments(con = it) }
+                AdjustmentRow(stringResource(R.string.doc_saturation), sliders.third, !blocked) { updateAdjustments(sat = it) }
             }
             val slidersMoved = adjustments[key] != null
             val othersDiffer = pages.size > 1 && pages.any { adjustments[it.toString()] != adjustments[key] }
@@ -781,7 +921,7 @@ fun ScanReviewScreen(
         // with the Save button: under the controls in portrait, pinned beside it in landscape.
         val nameRow: @Composable () -> Unit = {
             if (onNameChange != null || onFolderChange != null) {
-                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onNameChange != null) {
                         SaveOptionCell(
                             label = stringResource(R.string.scan_review_name_label),
@@ -818,7 +958,7 @@ fun ScanReviewScreen(
             val rotateEnabled = !blocked
             Box(
                 Modifier
-                    .size(width = 52.dp, height = 48.dp)
+                    .size(48.dp)
                     .clip(RoundedCornerShape(50))
                     .border(BorderStroke(1.dp, if (rotateEnabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)), RoundedCornerShape(50))
                     .combinedClickable(
@@ -840,8 +980,8 @@ fun ScanReviewScreen(
         val saveButton: @Composable (Modifier) -> Unit = { buttonModifier ->
             Button(
                 enabled = !blocked,
-                modifier = buttonModifier,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                modifier = buttonModifier.heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 // Always saves the whole scan, from any page; the thumbnails and swiping move between pages.
                 onClick = onDone
@@ -869,7 +1009,7 @@ fun ScanReviewScreen(
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         lowerControls()
                         Row(
-                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.End
                         ) {
@@ -877,7 +1017,7 @@ fun ScanReviewScreen(
                         }
                     }
                     nameRow()
-                    saveButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp))
+                    saveButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp))
                 }
             }
         } else {
@@ -885,7 +1025,7 @@ fun ScanReviewScreen(
             lowerControls()
             nameRow()
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -1109,13 +1249,13 @@ private fun SaveOptionCell(
 ) {
     Row(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, onClickLabel = onClickLabel, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
@@ -1142,10 +1282,10 @@ private fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (In
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(scheme.surfaceContainerHigh)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         tools.forEach { tool ->
             val isSelected = tool.panel == selected
@@ -1158,24 +1298,24 @@ private fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (In
             Column(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(container)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tool.panel) })
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                    .heightIn(min = 38.dp)
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Box {
-                    Icon(tool.icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+                    Icon(tool.icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
                     if (tool.marked) {
-                        Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-2).dp).size(7.dp).background(scheme.primary, CircleShape))
+                        Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).size(6.dp).background(scheme.primary, CircleShape))
                     }
                 }
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(1.dp))
                 com.example.scanpro.core.designsystem.FitText(
                     tool.label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = content
                 )
@@ -1192,7 +1332,7 @@ private const val PANEL_REORDER = 3
 /** One slider row: label · slider · value, with the value as a whole number from −50 to 50. */
 @Composable
 private fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.width(88.dp))
         Slider(
             value = value.toFloat(),
@@ -1253,7 +1393,7 @@ private fun CropCanvas(
                         val contentHeight = (size.height - insetPx * 2f).coerceAtLeast(1f)
                         val points = handles(latest, latestCurveMode).map { Offset(insetPx + it.x * contentWidth, insetPx + it.y * contentHeight) }
                         val nearest = points.indices.minByOrNull { hypot(points[it].x - down.position.x, points[it].y - down.position.y) } ?: 0
-                        val reach = 44.dp.toPx()
+                        val reach = 48.dp.toPx()
                         val distance = hypot(points[nearest].x - down.position.x, points[nearest].y - down.position.y)
                         // Away from every corner the touch is left alone, so the page can be swiped.
                         if (distance > reach || !latestEnabled) return@awaitEachGesture
@@ -1302,6 +1442,19 @@ private fun CropCanvas(
                 close()
             }
             drawPath(path, PageOutlineBlue.copy(alpha = 0.14f))
+            // 3x3 interior alignment grid (matching professional scanner crop tools)
+            for (i in 1..2) {
+                val t = i / 3f
+                val topP = Offset(points[0].x + (points[1].x - points[0].x) * t, points[0].y + (points[1].y - points[0].y) * t)
+                val botP = Offset(points[3].x + (points[2].x - points[3].x) * t, points[3].y + (points[2].y - points[3].y) * t)
+                drawLine(Color.White.copy(alpha = 0.35f), topP, botP, strokeWidth = 1.dp.toPx())
+                drawLine(PageOutlineBlue.copy(alpha = 0.55f), topP, botP, strokeWidth = 1.dp.toPx())
+
+                val leftP = Offset(points[0].x + (points[3].x - points[0].x) * t, points[0].y + (points[3].y - points[0].y) * t)
+                val rightP = Offset(points[1].x + (points[2].x - points[1].x) * t, points[1].y + (points[2].y - points[1].y) * t)
+                drawLine(Color.White.copy(alpha = 0.35f), leftP, rightP, strokeWidth = 1.dp.toPx())
+                drawLine(PageOutlineBlue.copy(alpha = 0.55f), leftP, rightP, strokeWidth = 1.dp.toPx())
+            }
             drawPath(path, PageOutlineBlue, style = Stroke(width = 2.dp.toPx()))
             // Corner handles: 30 dp circles with a translucent primary fill, a white ring and a thin primary outer ring.
             points.forEach { centre ->
@@ -1363,9 +1516,9 @@ private fun bend(crop: CropQuad, edge: Int, dx: Float, dy: Float): CropQuad {
 
 /** Detected page outline, or the whole frame when nothing convincing is found. */
 private fun detectQuad(image: Bitmap): CropQuad {
-    val detection = runCatching { DocumentEdgeDetector.detect(image) }.getOrNull()
+    val detection = runCatching { DocumentMlRuntime.detect(image) }.getOrNull()
     val quad = detection?.quad
-    return if (quad != null && detection.confidence >= 0.34f) quad else CropQuad.DEFAULT
+    return if (detection != null && quad != null && detection.isUsableOutline(DocumentDetection.MIN_PAGE_AREA)) quad else CropQuad.DEFAULT
 }
 
 /** Memory the review filmstrip may spend on page thumbnails. */

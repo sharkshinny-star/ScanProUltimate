@@ -6,6 +6,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private const val MAILTO_A_B_COM = "mailto:a@b.com"
+private const val A_B_COM = "a@b.com"
+private const val SHOP_AT_BANK = "shop@bank"
+private const val SHOP = "Shop"
+
 class QrPayloadsTest {
     @Test
     fun `wifi escapes backslash semicolon comma colon and quote`() {
@@ -34,7 +39,7 @@ class QrPayloadsTest {
     fun `links get https when they have no scheme`() {
         assertEquals("https://example.com/a", QrPayloads.link(" example.com/a "))
         assertEquals("http://example.com", QrPayloads.link("http://example.com"))
-        assertEquals("mailto:a@b.com", QrPayloads.link("mailto:a@b.com"))
+        assertEquals(MAILTO_A_B_COM, QrPayloads.link(MAILTO_A_B_COM))
         assertNull(QrPayloads.link("   "))
         assertNull(QrPayloads.link("two words"))
     }
@@ -53,10 +58,10 @@ class QrPayloadsTest {
 
     @Test
     fun `email encodes subject and body`() {
-        assertEquals("mailto:a@b.com", QrPayloads.email("a@b.com", "", ""))
+        assertEquals(MAILTO_A_B_COM, QrPayloads.email(A_B_COM, "", ""))
         assertEquals(
-            "mailto:a@b.com?subject=Hi%20there%20%26%20you&body=Line%201%0ALine%202",
-            QrPayloads.email(" a@b.com ", "Hi there & you", "Line 1\nLine 2")
+            "$MAILTO_A_B_COM?subject=Hi%20there%20%26%20you&body=Line%201%0ALine%202",
+            QrPayloads.email(" $A_B_COM ", "Hi there & you", "Line 1\nLine 2")
         )
         assertNull(QrPayloads.email("", "s", "b"))
         assertNull(QrPayloads.email("a b@c.com", "", ""))
@@ -71,7 +76,7 @@ class QrPayloadsTest {
         )
         assertEquals("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Rao;;;;\r\nFN:Rao\r\nEND:VCARD", QrPayloads.contact("Rao", "", ""))
         assertTrue(QrPayloads.contact("Rao; Asha, Jr", "", "")!!.contains("FN:Rao\\; Asha\\, Jr"))
-        assertNull(QrPayloads.contact("  ", "123", "a@b.com"))
+        assertNull(QrPayloads.contact("  ", "123", A_B_COM))
     }
 
     @Test
@@ -85,11 +90,11 @@ class QrPayloadsTest {
 
     @Test
     fun `upi needs an address and a sensible amount`() {
-        assertNull(QrPayloads.upi("", "Shop", "10", ""))
-        assertNull(QrPayloads.upi("shop@bank", "Shop", "abc", ""))
-        assertNull(QrPayloads.upi("shop@bank", "Shop", "0", ""))
-        assertNull(QrPayloads.upi("shop@bank", "Shop", "1.234", ""))
-        assertNull(QrPayloads.upi("shop@bank", "Shop", "-5", ""))
+        assertNull(QrPayloads.upi("", SHOP, "10", ""))
+        assertNull(QrPayloads.upi(SHOP_AT_BANK, SHOP, "abc", ""))
+        assertNull(QrPayloads.upi(SHOP_AT_BANK, SHOP, "0", ""))
+        assertNull(QrPayloads.upi(SHOP_AT_BANK, SHOP, "1.234", ""))
+        assertNull(QrPayloads.upi(SHOP_AT_BANK, SHOP, "-5", ""))
         assertTrue(QrPayloads.isValidUpiAmount(""))
         assertTrue(QrPayloads.isValidUpiAmount("99"))
         assertTrue(QrPayloads.isValidUpiAmount("99.5"))

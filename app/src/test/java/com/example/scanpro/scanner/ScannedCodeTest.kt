@@ -8,6 +8,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private const val ASHA_RAO = "Asha Rao"
+private const val ASHA_EMAIL = "asha@example.com"
+private const val PHONE_NUMBER = "+911234567890"
+
 /** Scan history reopens a code from its text alone, so the standard formats must parse back to what the sheet needs. */
 class ScannedCodeTest {
     private fun parse(raw: String, hint: Int = Barcode.TYPE_UNKNOWN) = parseScannedCode(raw, Barcode.FORMAT_QR_CODE, hint)
@@ -52,34 +56,34 @@ class ScannedCodeTest {
 
     @Test
     fun vCardGivesNamePhonesAndEmails() {
-        val raw = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Rao;Asha;;;\r\nFN:Asha Rao\r\nORG:Acme\\, Inc\r\nTITLE:Engineer\r\n" +
-            "TEL;TYPE=CELL:+91 98765 43210\r\nEMAIL:asha@example.com\r\nURL:https://example.com\r\nEND:VCARD"
+        val raw = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Rao;Asha;;;\r\nFN:$ASHA_RAO\r\nORG:Acme\\, Inc\r\nTITLE:Engineer\r\n" +
+            "TEL;TYPE=CELL:+91 98765 43210\r\nEMAIL:$ASHA_EMAIL\r\nURL:https://example.com\r\nEND:VCARD"
         val code = parse(raw)
         assertEquals(Barcode.TYPE_CONTACT_INFO, code.valueType)
         val contact = code.contact!!
-        assertEquals("Asha Rao", contact.name)
+        assertEquals(ASHA_RAO, contact.name)
         assertEquals("Acme, Inc", contact.organization)
         assertEquals("Engineer", contact.title)
         assertEquals(listOf("+91 98765 43210"), contact.phones)
-        assertEquals(listOf("asha@example.com"), contact.emails)
+        assertEquals(listOf(ASHA_EMAIL), contact.emails)
         assertEquals("https://example.com", contact.website)
-        assertTrue(code.displayValue!!.contains("Asha Rao"))
+        assertTrue(code.displayValue!!.contains(ASHA_RAO))
     }
 
     @Test
     fun vCardWithoutFormattedNameUsesTheStructuredName() {
         val contact = parse("BEGIN:VCARD\nVERSION:3.0\nN:Rao;Asha;;;\nTEL:123\nEND:VCARD").contact!!
-        assertEquals("Asha Rao", contact.name)
+        assertEquals(ASHA_RAO, contact.name)
     }
 
     @Test
     fun meCardNameIsFamilyCommaGiven() {
-        val code = parse("MECARD:N:Rao,Asha;TEL:+919876543210;EMAIL:asha@example.com;;")
+        val code = parse("MECARD:N:Rao,Asha;TEL:+919876543210;EMAIL:$ASHA_EMAIL;;")
         assertEquals(Barcode.TYPE_CONTACT_INFO, code.valueType)
         val contact = code.contact!!
-        assertEquals("Asha Rao", contact.name)
+        assertEquals(ASHA_RAO, contact.name)
         assertEquals(listOf("+919876543210"), contact.phones)
-        assertEquals(listOf("asha@example.com"), contact.emails)
+        assertEquals(listOf(ASHA_EMAIL), contact.emails)
     }
 
     @Test
@@ -102,16 +106,16 @@ class ScannedCodeTest {
 
     @Test
     fun telAndSms() {
-        val phone = parse("tel:+911234567890")
+        val phone = parse("tel:$PHONE_NUMBER")
         assertEquals(Barcode.TYPE_PHONE, phone.valueType)
-        assertEquals("+911234567890", phone.phone)
+        assertEquals(PHONE_NUMBER, phone.phone)
 
-        val smsTo = parse("SMSTO:+911234567890:See you at 5").sms!!
-        assertEquals("+911234567890", smsTo.number)
+        val smsTo = parse("SMSTO:$PHONE_NUMBER:See you at 5").sms!!
+        assertEquals(PHONE_NUMBER, smsTo.number)
         assertEquals("See you at 5", smsTo.message)
 
-        val smsUri = parse("sms:+911234567890?body=Hi%20there").sms!!
-        assertEquals("+911234567890", smsUri.number)
+        val smsUri = parse("sms:$PHONE_NUMBER?body=Hi%20there").sms!!
+        assertEquals(PHONE_NUMBER, smsUri.number)
         assertEquals("Hi there", smsUri.message)
 
         assertNull(parse("smsto:12345").sms!!.message)

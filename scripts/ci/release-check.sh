@@ -21,7 +21,7 @@ echo "### 1. Native libraries in the App Bundle (LOAD segment alignment)"
 echo
 work=$(mktemp -d)
 for aab in "$aab_dir"/*.aab; do
-  echo "Bundle: \`$(basename "$aab")\` ($(stat -c %s "$aab") bytes)"
+  echo "Bundle: \`$(basename "$aab")\` ($(wc -c < "$aab" | tr -d ' ') bytes)"
   echo
   unzip -q -o "$aab" '*/lib/*' -d "$work/$(basename "$aab")" 2>/dev/null || true
 done

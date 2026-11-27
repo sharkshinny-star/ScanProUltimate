@@ -16,10 +16,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -29,47 +25,10 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.imaging.PdfInfo
-import com.example.scanpro.imaging.PdfMetadataEdit
 import java.text.DateFormat
 import java.util.Date
 
-/**
- * PDF info and metadata: the facts about the file, the four details a person can edit, and a one-tap "Remove all
- * metadata" for privacy. Both write a new copy.
- */
-@Composable
-internal fun PdfInfoDialog(
-    info: PdfInfo,
-    onDismiss: () -> Unit,
-    onSave: (PdfMetadataEdit) -> Unit,
-    onRemoveAll: () -> Unit,
-    uri: android.net.Uri? = null
-) {
-    var title by rememberSaveable { mutableStateOf(info.title) }
-    var author by rememberSaveable { mutableStateOf(info.author) }
-    var subject by rememberSaveable { mutableStateOf(info.subject) }
-    var keywords by rememberSaveable { mutableStateOf(info.keywords) }
-    val changed = title != info.title || author != info.author || subject != info.subject || keywords != info.keywords
-    // A full tool page (F211) instead of a pop-up: the facts, the fields and the button stay in reach at any font size.
-    ToolPage(
-        title = stringResource(R.string.tools_card_pdf_info),
-        onClose = onDismiss,
-        actionLabel = stringResource(R.string.tools_info_save),
-        onAction = { onSave(PdfMetadataEdit(title, author, subject, keywords)) },
-        actionEnabled = changed,
-        actionSupport = if (changed) stringResource(R.string.cvt_info_save_support) else stringResource(R.string.cvt_info_change_to_save),
-        demoToolId = "pdf_info"
-    ) {
-        if (uri != null) PickedFileRow(uri)
-        PdfInfoContent(
-            info = info, title = title, author = author, subject = subject, keywords = keywords,
-            onTitle = { title = it }, onAuthor = { author = it }, onSubject = { subject = it }, onKeywords = { keywords = it },
-            onRemoveAll = onRemoveAll
-        )
-    }
-}
-
-/** The facts and the editable details of [PdfInfoDialog], apart from the dialog so it can be drawn on its own. */
+/** Editable PDF facts and metadata fields, kept standalone for screenshot testing. */
 @Composable
 internal fun PdfInfoContent(
     info: PdfInfo,

@@ -87,7 +87,8 @@ import com.example.scanpro.core.designsystem.DarkToolAction
 import com.example.scanpro.core.designsystem.GlassIconButton
 import com.example.scanpro.core.designsystem.ScanProTheme
 import androidx.compose.ui.text.font.FontWeight
-import com.example.scanpro.scanner.DocumentEdgeDetector
+import com.example.scanpro.scanner.DocumentDetection
+import com.example.scanpro.scanner.DocumentMlRuntime
 import com.example.scanpro.scanner.translateEdge
 import com.example.scanpro.scanner.turnQuad
 import kotlinx.coroutines.launch
@@ -529,11 +530,11 @@ fun CropEditorDialog(
                         enabled = bitmap != null,
                         onClick = {
                             val image = bitmap ?: return@DarkToolAction
-                            // Outline the page with the edge detector; keep the current corners if none is found.
+                            // Outline the page with the ML + edge detector; keep the current corners if none is found.
                             scope.launch {
-                                val detection = withContext(Dispatchers.Default) { runCatching { DocumentEdgeDetector.detect(image) }.getOrNull() }
+                                val detection = withContext(Dispatchers.Default) { runCatching { DocumentMlRuntime.detect(image) }.getOrNull() }
                                 val quad = detection?.quad
-                                if (quad != null && detection.confidence >= 0.34f) {
+                                if (detection != null && quad != null && detection.isUsableOutline(DocumentDetection.MIN_PAGE_AREA)) {
                                     crop = if (curveMode) withContext(Dispatchers.Default) {
                                         runCatching { ImageProcessor.estimateCurves(image, quad) }.getOrDefault(quad)
                                     } else quad

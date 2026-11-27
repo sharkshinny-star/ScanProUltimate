@@ -16,7 +16,6 @@ public class MatOfPoint3 extends Mat {
         super(addr);
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public static MatOfPoint3 fromNativeAddr(long addr) {
@@ -27,7 +26,6 @@ public class MatOfPoint3 extends Mat {
         super(m, Range.all());
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public MatOfPoint3(Point3...a) {

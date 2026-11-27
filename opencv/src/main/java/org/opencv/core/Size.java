@@ -1,6 +1,7 @@
 package org.opencv.core;
 
 //javadoc:Size_
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class Size {
 
     public double width, height;

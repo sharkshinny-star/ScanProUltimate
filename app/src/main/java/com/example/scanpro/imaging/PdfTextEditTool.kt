@@ -16,6 +16,7 @@ import java.io.File
 import java.util.UUID
 import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -82,7 +83,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
                 PagePreview(
                     page, bitmap, size.first, size.second,
                     placed = outcome?.placed.orEmpty().map { it.copy(edit = it.edit.copy(page = page)) },
-                    moved = outcome?.moved.orEmpty().mapKeys { it.key.second }
+                    moved = outcome?.moved.orEmpty().mapKeys { it.key.second },
                 )
             } ?: plain()
         } catch (_: Exception) {
@@ -116,7 +117,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 PdfRenderer(descriptor).use { renderer ->
                     renderer.openPage(index).use { page ->
-                        val height = (width * page.height.toFloat() / page.width.toFloat()).toInt().coerceAtLeast(1)
+                        val height = ((width * page.height.toFloat()) / page.width.toFloat()).toInt().coerceAtLeast(1)
                         val bitmap = createBitmap(width, height)
                         bitmap.eraseColor(Color.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -138,7 +139,7 @@ internal class PagePreview(
     val width: Float,
     val height: Float,
     val placed: List<PdfTextEditor.Placed> = emptyList(),
-    val moved: Map<Int, Float> = emptyMap()
+    val moved: Map<Int, Float> = emptyMap(),
 )
 
 /**
@@ -183,7 +184,7 @@ internal object PhoneTextShaper : PdfTextEditor.Shaper {
                 val contour = android.graphics.Path()
                 measure.getSegment(0f, length, contour, true)
                 val approximate = contour.approximate(0.25f)
-                FloatArray(approximate.size / 3 * 2) { i -> approximate[i / 2 * 3 + 1 + i % 2] }
+                FloatArray((approximate.size / 3) * 2) { i -> approximate[i / 2 * 3 + 1 + i % 2] }
             } else {
                 val steps = (length / 1.5f).toInt().coerceIn(8, 2000)
                 FloatArray(steps * 2).also { out ->
@@ -238,12 +239,18 @@ internal object PdfTextEditTool {
     suspend fun save(context: Context, uri: Uri, edits: List<PdfTextEditor.Edit>, outputFile: File): PdfToolResult =
         withContext(BackgroundWork.tools) {
             val temp = PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_in_${UUID.randomUUID()}.pdf")
+            val parent = outputFile.parentFile ?: context.cacheDir
+            parent.mkdirs()
+            val staging = File(parent, "${outputFile.name}.tmp_${UUID.randomUUID()}")
             try {
                 val (pages, outcome) = PDDocument.load(temp, MemoryUsageSetting.setupTempFileOnly()).use { document ->
                     if (document.isEncrypted) document.isAllSecurityToBeRemoved = true
                     val outcome = PdfTextEditor.apply(document, edits, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
-                    outputFile.parentFile?.mkdirs()
-                    document.save(outputFile)
+                    java.io.FileOutputStream(staging).use { fos ->
+                        document.save(fos)
+                        fos.flush()
+                        runCatching { fos.fd.sync() }
+                    }
                     document.numberOfPages to outcome
                 }
                 val notes = buildList {
@@ -256,6 +263,10 @@ internal object PdfTextEditTool {
                 }
                 // Cancelled while saving: leave no finished-looking file behind (the catch below removes it).
                 coroutineContext[kotlinx.coroutines.Job]?.ensureActive()
+                if (!staging.renameTo(outputFile)) {
+                    staging.copyTo(outputFile, overwrite = true)
+                    staging.delete()
+                }
                 PdfToolResult(
                     outputFile = outputFile,
                     pageCount = pages,
@@ -264,9 +275,10 @@ internal object PdfTextEditTool {
                     message = notes.joinToString(" ")
                 )
             } catch (error: Throwable) {
-                outputFile.delete()
+                staging.delete()
                 throw error
             } finally {
+                staging.delete()
                 temp.delete()
             }
         }

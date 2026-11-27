@@ -38,6 +38,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+private const val LEASE_AGREEMENT = "Lease agreement"
+private const val MANIFEST_JSON = "manifest.json"
+private const val PAGES_0000_JPG = "pages/0000.jpg"
+
 /** Backup and restore, end to end on the JVM: the format, the editable settings, and what a bad or hostile file does. */
 class EncryptedDocumentPackageTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -69,7 +73,7 @@ class EncryptedDocumentPackageTest {
             )
         }
         return ScanDocument(
-            id = "d", title = "Lease agreement", createdAt = 1, updatedAt = 2, pdfPath = "", pages = pages, sizeBytes = 0,
+            id = "d", title = LEASE_AGREEMENT, createdAt = 1, updatedAt = 2, pdfPath = "", pages = pages, sizeBytes = 0,
             tags = listOf("home", "legal"), folderName = "Housing",
             pdfQuality = PdfQuality.entries.first { it != PdfQuality.BALANCED }, pdfPageSize = PdfPageSize.entries.last(),
             searchablePdf = false, pageNumbers = true, scanMode = ScanMode.RECEIPT, ocrScript = OcrScript.entries.last()
@@ -107,7 +111,7 @@ class EncryptedDocumentPackageTest {
         val original = document()
         val restored = restore(exported(original))
 
-        assertEquals("Lease agreement", restored.title)
+        assertEquals(LEASE_AGREEMENT, restored.title)
         assertEquals("Housing", restored.folderName)
         assertEquals(listOf("home", "legal"), restored.tags)
         assertEquals(original.pdfQuality, restored.quality)
@@ -155,9 +159,9 @@ class EncryptedDocumentPackageTest {
     fun `the backup does not contain the page text in the clear`() {
         val bytes = exported().readBytes()
         val haystack = String(bytes, Charsets.ISO_8859_1)
-        assertFalse(haystack.contains("Lease agreement"))
+        assertFalse(haystack.contains(LEASE_AGREEMENT))
         assertFalse(haystack.contains("text of page 0"))
-        assertFalse(haystack.contains("manifest.json"))
+        assertFalse(haystack.contains(MANIFEST_JSON))
     }
 
     @Test
@@ -242,8 +246,8 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a backup made with a six-character password and 210k rounds still restores`() {
-        val manifest = """{"title":"old","pages":[{"file":"pages/0000.jpg","ocr":"hi"}]}"""
-        val file = craft("123456", iterations = 210_000, entries = listOf("manifest.json" to manifest.toByteArray(), "pages/0000.jpg" to bytes(1, 10)))
+        val manifest = """{"title":"old","pages":[{"file":"$PAGES_0000_JPG","ocr":"hi"}]}"""
+        val file = craft("123456", iterations = 210_000, entries = listOf(MANIFEST_JSON to manifest.toByteArray(), PAGES_0000_JPG to bytes(1, 10)))
         val restored = restore(file, pass = "123456")
         assertEquals("old", restored.title)
         assertEquals("hi", restored.pages.single().ocrText)
@@ -251,7 +255,7 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a backup with too many entries is refused`() {
-        val entries = (0..20_000).map { "e/$it" to ByteArray(0) } + ("manifest.json" to "{}".toByteArray())
+        val entries = (0..20_000).map { "e/$it" to ByteArray(0) } + (MANIFEST_JSON to "{}".toByteArray())
         val file = craft(password, entries = entries)
         val outDir = File(tmp.root, "restore-many")
         try {
@@ -352,14 +356,14 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a header asking for an absurd number of rounds is refused before any key is made`() {
-        val file = craft(password, iterations = 10, entries = listOf("manifest.json" to "{}".toByteArray()))
+        val file = craft(password, iterations = 10, entries = listOf(MANIFEST_JSON to "{}".toByteArray()))
         assertRestoreFails(file, expectedCause = "Invalid backup header")
     }
 
     @Test
     fun `an entry that tries to leave the restore folder is refused`() {
         val outside = File(tmp.root, "escape.txt")
-        val file = craft(password, entries = listOf("../escape.txt" to "pwned".toByteArray(), "manifest.json" to "{}".toByteArray()))
+        val file = craft(password, entries = listOf("../escape.txt" to "pwned".toByteArray(), MANIFEST_JSON to "{}".toByteArray()))
         assertRestoreFails(file, expectedCause = "Unsafe backup entry")
         assertFalse("nothing was written outside", outside.exists())
     }
@@ -382,7 +386,7 @@ class EncryptedDocumentPackageTest {
     @Test
     fun `a manifest pointing outside the restore folder is refused`() {
         val manifest = """{"title":"x","pages":[{"file":"../../outside.jpg"}]}"""
-        val file = craft(password, entries = listOf("manifest.json" to manifest.toByteArray(), "pages/0000.jpg" to bytes(1, 10)))
+        val file = craft(password, entries = listOf(MANIFEST_JSON to manifest.toByteArray(), PAGES_0000_JPG to bytes(1, 10)))
         assertRestoreFails(file, expectedCause = "Unsafe backup path")
     }
 
@@ -392,10 +396,10 @@ class EncryptedDocumentPackageTest {
             .put(JSONObject().put("type", "TEXT").put("text", "hi").put("asset", "/data/data/com.scanpro.app/databases/library.db"))
             .put(JSONObject().put("type", "SIGNATURE").put("asset", "../../outside.png"))
             .toString()
-        val page = JSONObject().put("file", "pages/0000.jpg").put("source", "sources/0000").put("annotations", annotations)
+        val page = JSONObject().put("file", PAGES_0000_JPG).put("source", "sources/0000").put("annotations", annotations)
         val manifest = JSONObject().put("title", "x").put("pages", JSONArray().put(page)).toString()
         val file = craft(password, entries = listOf(
-            "manifest.json" to manifest.toByteArray(), "pages/0000.jpg" to bytes(1, 10), "sources/0000" to bytes(2, 10)
+            MANIFEST_JSON to manifest.toByteArray(), PAGES_0000_JPG to bytes(1, 10), "sources/0000" to bytes(2, 10)
         ))
         val restored = restore(file).pages.single().annotations
         // The text annotation survives without its path; the signature pointing outside the backup is dropped.
@@ -405,7 +409,7 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a backup with no pages is refused`() {
-        val file = craft(password, entries = listOf("manifest.json" to """{"title":"empty","pages":[]}""".toByteArray()))
+        val file = craft(password, entries = listOf(MANIFEST_JSON to """{"title":"empty","pages":[]}""".toByteArray()))
         assertRestoreFails(file, expectedCause = "Backup contains no pages")
     }
 

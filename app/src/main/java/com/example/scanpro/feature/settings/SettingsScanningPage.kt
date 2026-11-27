@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Checklist
@@ -20,10 +21,13 @@ import com.example.scanpro.data.PageFilter
 import com.example.scanpro.data.PdfQuality
 import com.example.scanpro.data.ReviewMode
 import com.example.scanpro.data.ScanMode
+import com.example.scanpro.data.ScannerEngine
 
 /** Scanning: how the camera starts, how scans are saved, and (under Advanced) the name pattern. */
 @Composable
 internal fun ScanningPage(
+    scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
+    onScannerEngineChange: (ScannerEngine) -> Unit = {},
     defaultScanMode: String,
     onDefaultScanModeChange: (String) -> Unit,
     defaultFilter: PageFilter?,
@@ -40,6 +44,16 @@ internal fun ScanningPage(
     onDefaultOcrScriptChange: (OcrScript) -> Unit
 ) = SettingsPageColumn {
     SettingsGroup(header = stringResource(R.string.settings_group_camera)) {
+        // Scanner engine: Google AI ML Kit or Native OpenCV Camera
+        SettingsChoiceDialogRow(
+            title = stringResource(R.string.settings_scanner_engine_title),
+            icon = Icons.Rounded.AutoAwesome,
+            options = ScannerEngine.entries,
+            selected = scannerEngine,
+            onSelect = onScannerEngineChange,
+            explanation = stringResource(R.string.settings_scanner_engine_subtitle)
+        ) { stringResource(it.labelRes) }
+
         // Camera start mode: every mode in the camera's strip, QR code last.
         val qrLabel = stringResource(R.string.scan_qr_code)
         SettingsMenuRow(

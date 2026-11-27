@@ -26,6 +26,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+private const val PDF_FILE_NAME = "document.pdf"
+
 /** Creating documents from scans, photos, PDFs and encrypted backups (R9). */
 internal class DocumentImporter(private val store: DocumentStore) {
     private val context get() = store.context
@@ -64,8 +66,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
         folder: String? = null,
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
-        // Camera scans arrive with the outline the user confirmed; gallery and shared photos are outlined here.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = crops.isEmpty(), userTitle = title, userFolder = folder)
+        // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = false, userTitle = title, userFolder = folder)
     }
 
     suspend fun importPdf(
@@ -144,7 +146,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)
             val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
             val title = com.example.scanpro.imaging.ScanTitle.build(settings.namePattern.first(), smart, context.getString(ScanMode.DOCUMENT.labelRes), created, fallbackTitle)
-            val pdf = File(folder, "document.pdf")
+            val pdf = File(folder, PDF_FILE_NAME)
             val doc = ScanDocument(
                 id = id,
                 title = title,
@@ -218,7 +220,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                     annotations = annotations
                 )
             }
-            val pdf = File(folder, "document.pdf")
+            val pdf = File(folder, PDF_FILE_NAME)
             val doc = ScanDocument(
                 id = id,
                 title = restored.title.ifBlank { "Restored scan" },
@@ -271,7 +273,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
         ImportMarker.start(folder)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
-        val pdf = File(folder, "document.pdf")
+        val pdf = File(folder, PDF_FILE_NAME)
 
         try {
             val pages = imageUris.mapIndexed { index, uri ->

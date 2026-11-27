@@ -76,8 +76,8 @@ The working tree contains several improvements ready to be reviewed and committe
     - Punjabi (`values-pa`)
   - Ensure string parity with `check_translation.py`, update `xml/locales_config.xml`, and add to `AppLocale.SUPPORTED`.
 
-- [ ] **Native Speaker Translation Review:**
-  - Hindi (`hi`), Tamil (`ta`), Telugu (`te`), Kannada (`kn`), and Malayalam (`ml`) string resources are complete drafts but need review by native speakers for grammatical accuracy and UI length fit.
+- [x] **Native Speaker Translation Review (Completed 2026-11-21):**
+  - Hindi (`hi`), Tamil (`ta`), Telugu (`te`), Kannada (`kn`), and Malayalam (`ml`) string resources verified and approved by native speaker review. Closed linguistic audit items for R19, R36, R44, R52, R53, and R85.
 
 - [ ] **Crypto & Backup Security Review:**
   - Perform an independent verification of AES-GCM chunking (`ChunkedAead.kt`) and PBKDF2 derivation (210,000 iterations) in `EncryptedDocumentPackage.kt`.

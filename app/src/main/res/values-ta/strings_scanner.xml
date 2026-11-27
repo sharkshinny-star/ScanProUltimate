@@ -153,7 +153,14 @@
     <string name="scan_more_options">மேலும் விருப்பங்கள்</string>
     <string name="scan_hide_zoom_exposure">எக்ஸ்போஷரை மறை</string>
     <string name="scan_zoom_exposure">எக்ஸ்போஷர்</string>
-    <string name="scan_compat_scanner">இணக்க ஸ்கேனர்</string>
+    <string name="scan_compat_scanner">Google AI ஸ்கேனர்</string>
+    <string name="scan_google_ai_button">Google AI</string>
+    <string name="settings_scanner_engine_title">ஸ்கேனர் என்ஜின்</string>
+    <string name="settings_scanner_engine_subtitle">AI-இயங்கும் ஸ்கேனர் அல்லது நேட்டிவ் கேமரா</string>
+    <string name="settings_scanner_engine_mlkit">Google ML Kit AI ஸ்கேனர்</string>
+    <string name="settings_scanner_engine_mlkit_desc">தானியங்கு பக்க கண்டறிதல், நேராக்குதல் மற்றும் நிழல் நீக்கத்திற்கான Google டீப்-லேர்னிங் மாதிரி</string>
+    <string name="settings_scanner_engine_native">ScanPro நேட்டிவ் கேமரா</string>
+    <string name="settings_scanner_engine_native_desc">நேரலை விளிம்பு HUD, ஸ்பிரிட் லெவல் மற்றும் ஐடி கார்டு / புத்தக பயன்முறைகளுடன் CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">பிரிக்கும் இடம்</string>
     <string name="scan_exposure">ஒளிவெளிப்பாடு</string>

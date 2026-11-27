@@ -20,7 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -60,16 +60,15 @@ import com.example.scanpro.imaging.FormFieldRules
  * Full-screen list of a PDF form's fields with an input suited to each. Values live in the view model, so
  * nothing typed is lost on rotation; Save writes only the fields that changed.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FormFillDialog(
     session: FormSession,
     onValueChange: (String, String) -> Unit,
     onSave: (flatten: Boolean) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
-    var flatten by rememberSaveable { mutableStateOf(false) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var flatten by rememberSaveable { mutableStateOf(value = false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(value = false) }
     val changed = session.changes.size
     val close = { if (changed > 0) confirmDiscard = true else onClose() }
 
@@ -160,7 +159,6 @@ internal fun FormFillDialog(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FieldInput(field: FormField, value: String, onChange: (String) -> Unit) {
     val enabled = !field.readOnly
@@ -237,7 +235,10 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
                         .fillMaxWidth()
                         .menuAnchor(if (field.editable) ExposedDropdownMenuAnchorType.PrimaryEditable else ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled)
                 )
-                ExposedDropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
+                ExposedDropdownMenu(
+                    expanded = expanded && enabled,
+                    onDismissRequest = { expanded = false },
+                ) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.tools_form_none)) }, onClick = { onChange(""); expanded = false })
                     field.options.forEach { option ->
                         DropdownMenuItem(text = { Text(option.label) }, onClick = { onChange(option.value); expanded = false })
@@ -282,7 +283,8 @@ internal fun OcrScriptDialog(uri: android.net.Uri, onDismiss: () -> Unit, onConf
     val surveyed by rememberPdfSurvey(uri) { com.example.scanpro.imaging.PdfTextSurvey.of(it) }
     val result = surveyed
     val survey = (result as? Survey.Ready<com.example.scanpro.imaging.PdfTextSurvey>)?.value
-    val nothingToRead = survey != null && survey.ocrPages == 0
+    val nothingToRead = (survey != null) && (survey.ocrPages == 0)
+    val unreadable = result == Survey.Locked || result == Survey.Failed
     ToolPage(
         title = stringResource(R.string.tools_ocr_title),
         onClose = onDismiss,
@@ -291,9 +293,11 @@ internal fun OcrScriptDialog(uri: android.net.Uri, onDismiss: () -> Unit, onConf
             rememberOcrScriptChoice(context, script)
             onConfirm(script)
         },
-        actionEnabled = !nothingToRead,
+        actionEnabled = !nothingToRead && !unreadable,
         actionSupport = when {
             result == null -> stringResource(R.string.cvt_checking_pages)
+            result == Survey.Locked -> stringResource(R.string.cvt_pdf_locked)
+            result == Survey.Failed -> stringResource(R.string.cvt_pdf_unreadable)
             nothingToRead -> stringResource(R.string.cvt_ocr_nothing)
             else -> stringResource(R.string.cvt_ocr_support)
         },

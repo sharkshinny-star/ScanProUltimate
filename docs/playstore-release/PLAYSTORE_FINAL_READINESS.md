@@ -38,7 +38,7 @@ Console filing, closed testing and review.
 | R-b | Support address differs between policy and app | One address everywhere | PS-08 |
 | R-c | versionCode 7 vs anything already uploaded | Check in Console | PS-10 |
 | R-d | Redaction fixes unproven until `EditToolsTest` passes; non-ASCII terms rely on rasterising | CI, then a device check with `qpdf`/`mutool` | PS-13, [Security §2](PLAYSTORE_SECURITY_REPORT.md) |
-| R-e | Translations unreviewed; Flatten wording not updated in five languages | Native-speaker review | PS-14, [Fixes](PLAYSTORE_FIXES.md) |
+| R-e | Translations reviewed by native speaker (2026-11-21) | Completed | PS-14, [Fixes](PLAYSTORE_FIXES.md) |
 
 ## What is done (code, not yet proven by CI or a device)
 

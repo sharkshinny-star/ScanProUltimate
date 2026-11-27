@@ -10,6 +10,7 @@ import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.navigation.ScanProDestinations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +18,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.FileOutputStream
+
+private const val ONE_PAGE_PDF = "one_page.pdf"
+private const val ONE_PAGE = "1 page"
+private const val ORGANISE_PDF = "Organise PDF"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -83,7 +88,7 @@ class PdfToolsFeaturesTest {
     @Test
     fun splitPdfRejectsSinglePageDocument() = kotlinx.coroutines.runBlocking {
         val dir = File(app.cacheDir, "test_split_${System.currentTimeMillis()}").apply { mkdirs() }
-        val singlePagePdf = File(dir, "one_page.pdf")
+        val singlePagePdf = File(dir, ONE_PAGE_PDF)
         val document = com.tom_roush.pdfbox.pdmodel.PDDocument()
         document.addPage(com.tom_roush.pdfbox.pdmodel.PDPage())
         document.save(singlePagePdf)
@@ -100,7 +105,7 @@ class PdfToolsFeaturesTest {
             )
         } catch (e: Exception) {
             thrown = true
-            assertTrue(e.message?.contains("1 page") == true || e is com.example.scanpro.core.text.UserFacingException)
+            assertTrue(e.message?.contains(ONE_PAGE) == true || e is com.example.scanpro.core.text.UserFacingException)
         }
         assertTrue("Splitting a 1-page PDF must be rejected", thrown)
     }
@@ -108,7 +113,7 @@ class PdfToolsFeaturesTest {
     @Test
     fun organizePagesRejectsSinglePageDocument() = kotlinx.coroutines.runBlocking {
         val dir = File(app.cacheDir, "test_organize_${System.currentTimeMillis()}").apply { mkdirs() }
-        val singlePagePdf = File(dir, "one_page.pdf")
+        val singlePagePdf = File(dir, ONE_PAGE_PDF)
         val document = com.tom_roush.pdfbox.pdmodel.PDDocument()
         document.addPage(com.tom_roush.pdfbox.pdmodel.PDPage())
         document.save(singlePagePdf)
@@ -125,7 +130,7 @@ class PdfToolsFeaturesTest {
             )
         } catch (e: Exception) {
             thrown = true
-            assertTrue(e.message?.contains("1 page") == true || e is com.example.scanpro.core.text.UserFacingException)
+            assertTrue(e.message?.contains(ONE_PAGE) == true || e is com.example.scanpro.core.text.UserFacingException)
         }
         assertTrue("Organising a 1-page PDF must be rejected", thrown)
     }
@@ -133,7 +138,7 @@ class PdfToolsFeaturesTest {
     @Test
     fun extractPagesRejectsSinglePageDocument() = kotlinx.coroutines.runBlocking {
         val dir = File(app.cacheDir, "test_extract_${System.currentTimeMillis()}").apply { mkdirs() }
-        val singlePagePdf = File(dir, "one_page.pdf")
+        val singlePagePdf = File(dir, ONE_PAGE_PDF)
         val document = com.tom_roush.pdfbox.pdmodel.PDDocument()
         document.addPage(com.tom_roush.pdfbox.pdmodel.PDPage())
         document.save(singlePagePdf)
@@ -150,7 +155,7 @@ class PdfToolsFeaturesTest {
             )
         } catch (e: Exception) {
             thrown = true
-            assertTrue(e.message?.contains("1 page") == true || e is com.example.scanpro.core.text.UserFacingException)
+            assertTrue(e.message?.contains(ONE_PAGE) == true || e is com.example.scanpro.core.text.UserFacingException)
         }
         assertTrue("Extracting from a 1-page PDF must be rejected", thrown)
     }
@@ -159,13 +164,13 @@ class PdfToolsFeaturesTest {
     fun toolsCardStringsReflectRenamedMergeAndSplitPdf() {
         assertEquals("Merge PDF", app.getString(com.example.scanpro.R.string.tools_card_merge))
         assertEquals("Split PDF", app.getString(com.example.scanpro.R.string.tools_card_split))
-        assertEquals("Organise PDF", app.getString(com.example.scanpro.R.string.tools_card_organize))
-        assertEquals("Organise PDF", app.getString(com.example.scanpro.R.string.tools_tile_organize))
+        assertEquals(ORGANISE_PDF, app.getString(com.example.scanpro.R.string.tools_card_organize))
+        assertEquals(ORGANISE_PDF, app.getString(com.example.scanpro.R.string.tools_tile_organize))
         assertEquals("Arrange", app.getString(com.example.scanpro.R.string.tools_mode_arrange))
         assertEquals("PDF to Word, Excel or text", app.getString(com.example.scanpro.R.string.tools_card_pdf2text))
-        assertTrue(app.getString(com.example.scanpro.R.string.tools_split_single_page_desc).contains("1 page"))
-        assertTrue(app.getString(com.example.scanpro.R.string.tools_organize_single_page_desc).contains("1 page"))
-        assertTrue(app.getString(com.example.scanpro.R.string.tools_extract_single_page_desc).contains("1 page"))
+        assertTrue(app.getString(com.example.scanpro.R.string.tools_split_single_page_desc).contains(ONE_PAGE))
+        assertTrue(app.getString(com.example.scanpro.R.string.tools_organize_single_page_desc).contains(ONE_PAGE))
+        assertTrue(app.getString(com.example.scanpro.R.string.tools_extract_single_page_desc).contains(ONE_PAGE))
     }
 
     @Test
@@ -341,5 +346,96 @@ class PdfToolsFeaturesTest {
         val fallbackUri = android.net.Uri.parse("content://media")
         val base3 = com.example.scanpro.imaging.PdfToolsEngine.sourceBaseName(app, fallbackUri, fallback = "CustomFallback")
         assertEquals("CustomFallback", base3)
+    }
+
+    @Test
+    fun orderedImagesRoundTripPreservesPipeDelimitersInNamesAndPaths() {
+        val edited = File("/tmp/dir|||with/edited|||pic.png")
+        val original = File("/tmp/dir|||with/orig|||pic.png")
+        val input = listOf(
+            OrderedImage(id = "id-1", file = edited, name = "Photo ||| 1.png", original = original, rotation = 90)
+        )
+        val restored = decodeOrderedImages(encodeOrderedImages(input))
+        assertEquals(1, restored.size)
+        assertEquals("id-1", restored[0].id)
+        assertEquals(edited.absolutePath, restored[0].file.absolutePath)
+        assertEquals("Photo ||| 1.png", restored[0].name)
+        assertEquals(original.absolutePath, restored[0].original.absolutePath)
+        assertEquals(90, restored[0].rotation)
+    }
+
+    @Test
+    fun orderedImagesRoundTripPreservesFilterAndUnstyledSource() {
+        val original = File("/tmp/orig.jpg")
+        val cropped = File("/tmp/cropped.jpg")
+        val filtered = File("/tmp/filtered.jpg")
+        val input = listOf(
+            OrderedImage(
+                id = "id-2",
+                file = filtered,
+                name = "Scan.jpg",
+                original = original,
+                rotation = 180,
+                filter = com.example.scanpro.data.PageFilter.WHITEBOARD,
+                unstyled = cropped
+            )
+        )
+        val restored = decodeOrderedImages(encodeOrderedImages(input))
+        assertEquals(1, restored.size)
+        assertEquals(filtered.absolutePath, restored[0].file.absolutePath)
+        assertEquals(cropped.absolutePath, restored[0].unstyled.absolutePath)
+        assertEquals(com.example.scanpro.data.PageFilter.WHITEBOARD, restored[0].filter)
+        assertEquals(180, restored[0].rotation)
+    }
+
+    @Test
+    fun editTargetAndPendingEditRoundTripPreserveState() {
+        assertNull(decodeEditTarget(encodeEditTarget(null)))
+        assertNull(decodePendingEdit(encodePendingEdit(null)))
+
+        val target = EditTarget(page = 3, index = -1, id = 42)
+        assertEquals(target, decodeEditTarget(encodeEditTarget(target)))
+
+        val edit = com.example.scanpro.imaging.PdfTextEditor.Edit(
+            page = 2,
+            index = com.example.scanpro.imaging.PdfTextEditor.NEW,
+            text = "Draft heading\nLine 2",
+            family = com.example.scanpro.imaging.PdfTextEditor.Family.INTER,
+            bold = true,
+            italic = true,
+            size = 16.5f,
+            colour = 0x3344D6,
+            x = 72f,
+            y = 140f,
+            align = com.example.scanpro.imaging.PdfTextEditor.Align.CENTRE,
+            wrap = true,
+            dx = 4.5f,
+            dy = -2.0f,
+            underline = true,
+            strike = false,
+            highlight = 0xFFF176,
+            lineSpacing = 1.4f,
+            letterSpacing = 0.5f,
+            pushBelow = true,
+            list = com.example.scanpro.imaging.PdfTextEditor.ListStyle.CHECK,
+            script = com.example.scanpro.imaging.PdfTextEditor.Script.SUPER,
+            indentLeft = 12f,
+            indentRight = 6f,
+            spaceBefore = 4f,
+            spaceAfter = 8f,
+            id = 7
+        )
+        assertEquals(edit, decodePendingEdit(encodePendingEdit(edit)))
+    }
+
+    @Test
+    fun pendingMetadataRoundTripPreservesEmptyRemovalsAndSpecialCharacters() {
+        val pending = linkedMapOf(
+            "pdf:title" to "Quarter 4 — Summary | Draft",
+            "pdf:author" to "",
+            "exif:UserComment" to "Line 1\nLine 2"
+        )
+        assertEquals(pending, decodePendingMetadata(encodePendingMetadata(pending)))
+        assertEquals(emptyMap<String, String>(), decodePendingMetadata(encodePendingMetadata(emptyMap())))
     }
 }

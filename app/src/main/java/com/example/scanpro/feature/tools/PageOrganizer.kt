@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -157,10 +158,12 @@ internal fun PdfPageOrganizerSheet(
         var opened: PdfPreviewSession? = null
         val job = scope.launch {
             try {
-                val preview = PdfPreviewSession.open(context, uri)
+                val preview = withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.IO) {
+                    PdfPreviewSession.open(context, uri)
+                }
                 if (!isActive) {
                     // The sheet closed while the file was opening; nothing will close this later.
-                    preview.close()
+                    Thread { preview.close() }.start()
                     return@launch
                 }
                 opened = preview
@@ -176,8 +179,10 @@ internal fun PdfPageOrganizerSheet(
         }
         onDispose {
             job.cancel()
-            opened?.close()
+            val toClose = opened
+            opened = null
             session = null
+            if (toClose != null) Thread { toClose.close() }.start()
         }
     }
 
@@ -650,7 +655,7 @@ internal fun OrganizerPageCard(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = 12.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -668,10 +673,10 @@ internal fun OrganizerPageCard(
                         tint = if (item.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         modifier = Modifier.padding(end = 8.dp).size(24.dp)
                     )
-                    "organize" -> IconButton(onClick = onMore, modifier = Modifier.size(40.dp)) {
+                    "organize" -> IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    else -> IconButton(onClick = onPreview, modifier = Modifier.size(40.dp)) {
+                    else -> IconButton(onClick = onPreview, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -754,7 +759,7 @@ private fun PdfPagePreviewDialog(
     }
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Box(
             modifier = Modifier

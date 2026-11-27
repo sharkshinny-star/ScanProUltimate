@@ -397,18 +397,20 @@ object ImageToolsEngine {
         var fitted: ByteArray? = null
         for (attempt in 0 until 8) {
             val bitmap = ImageProcessor.decodeOrientedScaled(sourceFile.absolutePath, currentDim) ?: break
+            val prepared = prepareForFormat(bitmap, format)
+            if (prepared !== bitmap && !bitmap.isRecycled) bitmap.recycle()
             try {
-                val found = bestQualityWithin(bitmap, format, targetBytes, MIN_KEEP_QUALITY)
+                val found = bestQualityWithin(prepared, format, targetBytes, MIN_KEEP_QUALITY)
                     // At the smallest size tried, any quality is better than missing the target.
-                    ?: if (currentDim <= 320 || attempt == 7) bestQualityWithin(bitmap, format, targetBytes, 10) else null
+                    ?: if (currentDim <= 320 || attempt == 7) bestQualityWithin(prepared, format, targetBytes, 10) else null
                 if (found != null) {
                     fitted = found.second
                     break
                 }
-                val floor = encodeBytes(bitmap, format, if (format == ImageExportFormat.PNG) 100 else 10)
+                val floor = encodeBytes(prepared, format, if (format == ImageExportFormat.PNG) 100 else 10)
                 if (smallest == null || floor.size < smallest.size) smallest = floor
             } finally {
-                bitmap.recycle()
+                prepared.recycle()
             }
             val next = (currentDim * 0.8f).toInt().coerceAtLeast(320)
             if (next == currentDim) break
@@ -588,30 +590,23 @@ object ImageToolsEngine {
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         outputFile.parentFile?.mkdirs()
         val tempFile = PdfToolsEngine.copyUriToTemp(context, inputUri, "crop_in_${UUID.randomUUID()}.tmp")
-        val stagingOut = File(outputFile.parentFile, "staged_${UUID.randomUUID()}.jpg")
         try {
             val originalSize = tempFile.length()
             userRequire(originalSize > 0, R.string.tools_err_image_unreadable, 1)
             onProgress(1, 2, AppStrings.get(R.string.tools_progress_cropping_img))
 
-            ImageProcessor.cropSourceToNewFile(tempFile, stagingOut, quad)
-            userRequire(stagingOut.exists() && stagingOut.length() > 0, R.string.tools_err_crop_img)
-
-            if (format != ImageExportFormat.JPEG) {
-                val bmp = ImageProcessor.decodeOrientedScaled(stagingOut.absolutePath, 4200)
-                    ?: userError(R.string.tools_err_image_undecodable, 1)
-                val prepared = prepareForFormat(bmp, format)
-                if (prepared !== bmp && !bmp.isRecycled) bmp.recycle()
+            val cropped = ImageProcessor.cropSourceToBitmap(tempFile, quad, MAX_IMAGE_SIDE, flattenOnWhite = false)
+            val prepared = prepareForFormat(cropped, format)
+            if (prepared !== cropped && !cropped.isRecycled) cropped.recycle()
+            try {
+                val quality = if (format == ImageExportFormat.JPEG) 98 else 100
                 outputFile.deleteIfFails {
                     FileOutputStream(outputFile).buffered(COPY_BUFFER).use { out ->
-                        encodeToStream(prepared, format, 100, out)
+                        encodeToStream(prepared, format, quality, out)
                     }
                 }
-                prepared.recycle()
-                stagingOut.delete()
-            } else {
-                stagingOut.copyTo(outputFile, overwrite = true)
-                stagingOut.delete()
+            } finally {
+                if (!prepared.isRecycled) prepared.recycle()
             }
 
             onProgress(2, 2, AppStrings.get(R.string.tools_progress_cropping_img))
@@ -627,7 +622,6 @@ object ImageToolsEngine {
             )
         } finally {
             tempFile.delete()
-            stagingOut.delete() // also when the crop failed part-way
         }
     }
 

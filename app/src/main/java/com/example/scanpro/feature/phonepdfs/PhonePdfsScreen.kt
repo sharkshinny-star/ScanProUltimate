@@ -2,6 +2,7 @@ package com.example.scanpro.feature.phonepdfs
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.items
@@ -118,6 +120,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
+import androidx.core.content.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -143,8 +146,19 @@ class PhoneFileActions(
 fun rememberPhoneFilesAccessRequest(onResult: () -> Unit = {}): () -> Unit {
     val context = LocalContext.current
     val failedMessage = stringResource(R.string.phone_pdfs_settings_failed)
-    var askedOnce by rememberSaveable { mutableStateOf(false) }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onResult() }
+    val prefs = remember(context) { context.getSharedPreferences("phone_files_access", Context.MODE_PRIVATE) }
+    var askedOnce by rememberSaveable { mutableStateOf(prefs.getBoolean("asked_external_storage", false)) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            val activity = context as? Activity
+            if (askedOnce && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.READ_EXTERNAL_STORAGE)) {
+                if (!PhonePdfSource.openAppDetails(context)) {
+                    Toast.makeText(context, failedMessage, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        onResult()
+    }
     return {
         val activity = context as? Activity
         // Refused with "Don't ask again" (or by policy): only app settings can turn it on now.
@@ -154,7 +168,9 @@ fun rememberPhoneFilesAccessRequest(onResult: () -> Unit = {}): () -> Unit {
             PhonePdfSource.usesSettingsPage -> PhonePdfSource.openAllFilesAccessSettings(context)
             blocked -> PhonePdfSource.openAppDetails(context)
             else -> {
+                val previouslyAsked = askedOnce
                 askedOnce = true
+                if (!previouslyAsked) prefs.edit { putBoolean("asked_external_storage", true) }
                 permissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
                 true
             }
@@ -213,6 +229,7 @@ fun PhoneFilesPane(
     val requestAccess = rememberPhoneFilesAccessRequest(onResult = viewModel::checkAccess)
     val shareTitle = stringResource(R.string.phone_pdfs_share)
     val openWithTitle = stringResource(R.string.phone_files_open_with)
+    val openFailedMessage = stringResource(R.string.err_could_not_open_selected_file)
     val noPickerApp = stringResource(R.string.phone_files_no_app)
     var previewing by remember { mutableStateOf<PhoneFile?>(null) }
     val processed by viewModel.processed.collectAsStateWithLifecycle()
@@ -252,14 +269,26 @@ fun PhoneFilesPane(
                     when (file.kind) {
                         PhoneFileKind.PDF -> actions.onOpenPdf(file.uri, file.name)
                         PhoneFileKind.IMAGE -> previewing = file
-                        else -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
+                        else -> PhonePdfSource.shareableUri(context, file) { uri ->
+                            if (uri != null) openWith(context, uri, file.mimeType, openWithTitle)
+                            else Toast.makeText(context, openFailedMessage, Toast.LENGTH_SHORT).show()
+                        }
                     }
                 },
                 onFileAction = { file, action ->
                     when (action) {
-                        FileAction.OPEN_WITH -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
-                        FileAction.ADD -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) actions.onAddToScanPro(uri) }
-                        FileAction.SHARE -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) shareUris(context, listOf(uri), file.mimeType, shareTitle) }
+                        FileAction.OPEN_WITH -> PhonePdfSource.shareableUri(context, file) { uri ->
+                            if (uri != null) openWith(context, uri, file.mimeType, openWithTitle)
+                            else Toast.makeText(context, openFailedMessage, Toast.LENGTH_SHORT).show()
+                        }
+                        FileAction.ADD -> PhonePdfSource.shareableUri(context, file) { uri ->
+                            if (uri != null) actions.onAddToScanPro(uri)
+                            else Toast.makeText(context, openFailedMessage, Toast.LENGTH_SHORT).show()
+                        }
+                        FileAction.SHARE -> PhonePdfSource.shareableUri(context, file) { uri ->
+                            if (uri != null) shareUris(context, listOf(uri), file.mimeType, shareTitle)
+                            else Toast.makeText(context, openFailedMessage, Toast.LENGTH_SHORT).show()
+                        }
                         FileAction.CONVERT -> handOff(context, listOf(file), if (file.kind == PhoneFileKind.IMAGE) PhoneFilesToTools.IMAGES_TO_PDF else PhoneFilesToTools.OFFICE_TO_PDF, actions)
                         FileAction.OPEN -> if (file.kind == PhoneFileKind.PDF) actions.onOpenPdf(file.uri, file.name) else previewing = file
                     }
@@ -289,7 +318,12 @@ fun PhoneFilesPane(
                 previewing = null
                 handOff(context, listOf(image), PhoneFilesToTools.IMAGES_TO_PDF, actions)
             },
-            onShare = { PhonePdfSource.shareableUri(context, image) { uri -> if (uri != null) shareUris(context, listOf(uri), image.mimeType, shareTitle) } }
+            onShare = {
+                PhonePdfSource.shareableUri(context, image) { uri ->
+                    if (uri != null) shareUris(context, listOf(uri), image.mimeType, shareTitle)
+                    else Toast.makeText(context, openFailedMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
         )
     }
 }
@@ -298,7 +332,7 @@ fun PhoneFilesPane(
  * A file picked from a cloud drive or another app: a PDF opens in the viewer, a picture goes to Images to PDF and an
  * Office file to Office to PDF (as from the list), anything else opens in an app the user chooses.
  */
-private fun openPicked(context: android.content.Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
+private fun openPicked(context: Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
     val resolver = context.contentResolver
     // Kept, so the file still opens from Recent after the app restarts (the picker's grant would end with it).
     runCatching { resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -389,7 +423,7 @@ fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsVie
         singleLine = true,
         textStyle = style,
         cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-        modifier = modifier.height(44.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         decorationBox = { field ->
             Row(
                 Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(start = 12.dp, end = 2.dp),
@@ -403,7 +437,7 @@ fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsVie
                     field()
                 }
                 if (state.query.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.setQuery("") }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { viewModel.setQuery("") }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.phone_pdfs_clear_search), modifier = Modifier.size(20.dp))
                     }
                 }
@@ -967,32 +1001,54 @@ private fun ImagePreviewDialog(file: PhoneFile, onDismiss: () -> Unit, onConvert
                 context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
                 var sample = 1
                 while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
-                context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+                var decoded = context.contentResolver.openInputStream(file.uri)?.use {
+                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+                }
+                if (decoded != null) {
+                    val exifDegrees = runCatching {
+                        context.contentResolver.openInputStream(file.uri)?.use {
+                            androidx.exifinterface.media.ExifInterface(it).rotationDegrees
+                        } ?: 0
+                    }.getOrDefault(0)
+                    if (exifDegrees != 0) {
+                        val matrix = android.graphics.Matrix().apply { postRotate(exifDegrees.toFloat()) }
+                        val rotated = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+                        if (rotated !== decoded) {
+                            decoded.recycle()
+                            decoded = rotated
+                        }
+                    }
+                }
+                decoded
             }.getOrNull()
         }
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Column(Modifier.padding(16.dp)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.safeDrawingPadding().padding(16.dp).fillMaxWidth().widthIn(max = 560.dp)
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(file.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.phone_files_close)) }
                 }
                 Box(
-                    Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLowest),
+                    Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 360.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLowest),
                     contentAlignment = Alignment.Center
                 ) {
                     val current = bitmap
                     if (current == null) FileLoadingAnimation(size = 72.dp)
-                    else Image(current.asImageBitmap(), contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                    else Image(current.asImageBitmap(), contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth())
                 }
                 Text(details(file), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f).height(52.dp)) {
+                    OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.phone_pdfs_share))
+                        Text(stringResource(R.string.phone_pdfs_share), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     GradientButton(text = stringResource(R.string.phone_files_convert), icon = Icons.Rounded.PictureAsPdf, onClick = onConvert, modifier = Modifier.weight(1f))
                 }
@@ -1064,9 +1120,10 @@ fun PhoneFilesHomeSection(
 internal fun PhoneFilesStrip(files: List<PhoneFile>, actions: PhoneFileActions, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val openWithTitle = stringResource(R.string.phone_files_open_with)
+    val openFailedMessage = stringResource(R.string.err_could_not_open_selected_file)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.phone_pdfs_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.phone_pdfs_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
             TextButton(onClick = onSeeAll) { Text(stringResource(R.string.lib_see_all)) }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1077,7 +1134,10 @@ internal fun PhoneFilesStrip(files: List<PhoneFile>, actions: PhoneFileActions, 
                             PhoneFileKind.PDF -> actions.onOpenPdf(file.uri, file.name)
                             // Images and Office files open in the full list, where their actions are.
                             PhoneFileKind.IMAGE -> onSeeAll()
-                            else -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
+                            else -> PhonePdfSource.shareableUri(context, file) { uri ->
+                                if (uri != null) openWith(context, uri, file.mimeType, openWithTitle)
+                                else Toast.makeText(context, openFailedMessage, Toast.LENGTH_SHORT).show()
+                            }
                         }
                     },
                     shape = RoundedCornerShape(16.dp),

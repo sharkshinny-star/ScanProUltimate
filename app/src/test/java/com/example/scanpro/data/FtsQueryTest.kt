@@ -18,6 +18,9 @@ class FtsQueryTest {
         assertNull(buildFtsQuery("a"))
         assertNull(buildFtsQuery("!!"))
         assertNull(buildFtsQuery("   "))
+        // Numeric single digits and CJK characters are preserved as valid search tokens
+        assertEquals("content:1*", buildFtsQuery("1"))
+        assertEquals("content:税*", buildFtsQuery("税"))
     }
 
     @Test

@@ -24,7 +24,11 @@ import kotlin.math.max
 import kotlin.math.min
 import org.opencv.android.Utils
 import org.opencv.core.Core
+import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.MatOfPoint2f
+import org.opencv.core.Point as CvPoint
+import org.opencv.core.Size as CvSize
 import org.opencv.imgproc.Imgproc
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
@@ -107,6 +111,88 @@ object ImageProcessor {
         annotations: List<PageAnnotation> = emptyList(),
         maxDimension: Int = 960
     ): Bitmap = processPage(source, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension)
+
+    /**
+     * Decodes, turns upright, and cuts out the page once without applying filters or adjustments.
+     * Callers keep the returned bitmap and feed copies of it to [renderLookPreview] when sliders or filters change.
+     */
+    fun preparePreviewBase(
+        source: File,
+        manualRotationDegrees: Int,
+        crop: CropQuad = CropQuad.DEFAULT,
+        maxDimension: Int = 960
+    ): Bitmap = processPage(source, PageFilter.ORIGINAL, manualRotationDegrees, crop, PageAdjustments.DEFAULT, emptyList(), maxDimension)
+
+    /**
+     * Prepares an upright, perspective-cropped preview base from an already-decoded [source] bitmap.
+     * Leaves [source] untouched and returns a fresh, opaque bitmap ready for [renderLookPreview].
+     */
+    fun prepareWarpedPreviewBase(
+        source: Bitmap,
+        crop: CropQuad = CropQuad.DEFAULT,
+        rotationDegrees: Int = 0,
+        maxDimension: Int = 1400
+    ): Bitmap {
+        var page = if (crop.isIdentity()) {
+            val fit = min(1f, maxDimension.toFloat() / max(source.width, source.height))
+            if (fit < 1f) {
+                source.scale((source.width * fit).toInt().coerceAtLeast(1), (source.height * fit).toInt().coerceAtLeast(1))
+            } else {
+                source.copy(Bitmap.Config.ARGB_8888, false)
+            }
+        } else {
+            val preScale = min(1f, maxDimension * 2f / max(source.width, source.height))
+            val pre = if (preScale < 1f) {
+                source.scale((source.width * preScale).toInt().coerceAtLeast(1), (source.height * preScale).toInt().coerceAtLeast(1))
+            } else {
+                source.copy(Bitmap.Config.ARGB_8888, false)
+            }
+            pre.then { cropPage(it, crop) }
+        }
+        val fit = min(1f, maxDimension.toFloat() / max(page.width, page.height))
+        if (fit < 1f) page = page.then { it.scale((it.width * fit).toInt().coerceAtLeast(1), (it.height * fit).toInt().coerceAtLeast(1)) }
+        val turn = ((rotationDegrees % 360) + 360) % 360
+        if (turn != 0) page = page.then { rotate(it, turn) }
+        page = PdfExporter.onWhite(page)
+        // Ensure the cached base stays independent even if PdfExporter.onWhite returned an existing immutable copy.
+        return if (page !== source) page else source.copy(Bitmap.Config.ARGB_8888, false)
+    }
+
+    /**
+     * Applies [filter], [adjustments], and optional [annotations] in memory on top of an already cropped
+     * [warpedBase] bitmap produced by [preparePreviewBase] or [prepareWarpedPreviewBase]. [warpedBase] is never recycled.
+     */
+    fun renderLookPreview(
+        warpedBase: Bitmap,
+        filter: PageFilter,
+        adjustments: PageAdjustments = PageAdjustments.DEFAULT,
+        annotations: List<PageAnnotation> = emptyList()
+    ): Bitmap {
+        var bitmap = warpedBase.copy(Bitmap.Config.ARGB_8888, true)
+        bitmap = applyLook(bitmap, filter, adjustments)
+        if (annotations.isNotEmpty()) bitmap = bitmap.then { applyAnnotations(it, annotations) }
+        return bitmap
+    }
+
+    /** Applies [filter] and [adjustments] to [source] (honouring EXIF orientation) and saves a JPEG to [destination]. */
+    fun applyFilterToFile(
+        source: File,
+        destination: File,
+        filter: PageFilter,
+        adjustments: PageAdjustments = PageAdjustments.DEFAULT,
+        maxDimension: Int = 4200
+    ) {
+        var bitmap = decodeScaled(source.absolutePath, maxDimension)?.let(PdfExporter::onWhite)
+            ?: userError(R.string.err_could_not_decode_image, source.name)
+        val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
+        if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
+        bitmap = applyLook(bitmap, filter, adjustments)
+        try {
+            saveJpeg(bitmap, destination, 96)
+        } finally {
+            bitmap.recycle()
+        }
+    }
 
     /**
      * The whole page pipeline: decode, turn and cut out the page as a bitmap, then clean it up and apply the
@@ -233,9 +319,23 @@ object ImageProcessor {
     }
 
     fun saveSignature(bitmap: Bitmap, destination: File) {
-        destination.parentFile?.mkdirs()
-        FileOutputStream(destination).buffered(COPY_BUFFER).use { output ->
-            userRequire(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output), R.string.err_could_not_save_signature)
+        val parent = destination.parentFile ?: destination.canonicalFile.parentFile
+        parent?.mkdirs()
+        val tmp = File(parent, "${destination.name}.tmp_${java.util.UUID.randomUUID()}")
+        try {
+            FileOutputStream(tmp).use { fos ->
+                val output = fos.buffered(COPY_BUFFER)
+                userRequire(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output), R.string.err_could_not_save_signature)
+                output.flush()
+                runCatching { fos.fd.sync() }
+            }
+            if (!tmp.renameTo(destination)) {
+                tmp.copyTo(destination, overwrite = true)
+                tmp.delete()
+            }
+        } catch (error: Throwable) {
+            tmp.delete()
+            throw error
         }
     }
 
@@ -266,8 +366,9 @@ object ImageProcessor {
     }
 
     /** [source] decoded to at most [maxDimension] px, turned upright and cut along [quad]; the caller recycles it. */
-    fun cropSourceToBitmap(source: File, quad: CropQuad, maxDimension: Int): Bitmap {
-        var bitmap = decodeScaled(source.absolutePath, maxDimension)?.let(PdfExporter::onWhite) ?: userError(R.string.err_could_not_decode_source)
+    fun cropSourceToBitmap(source: File, quad: CropQuad, maxDimension: Int, flattenOnWhite: Boolean = true): Bitmap {
+        var bitmap = decodeScaled(source.absolutePath, maxDimension) ?: userError(R.string.err_could_not_decode_source)
+        if (flattenOnWhite) bitmap = bitmap.then(PdfExporter::onWhite)
         val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
         if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
         return bitmap.then { cropPage(it, quad) }
@@ -597,14 +698,15 @@ object ImageProcessor {
         val brx = px(br.x); val bry = py(br.y)
         val blx = px(bl.x); val bly = py(bl.y)
 
-        val outputWidth = max(
-            distance(tlx, tly, trx, tryy),
-            distance(blx, bly, brx, bry)
-        ).toInt().coerceIn(64, 5000)
-        val outputHeight = max(
-            distance(tlx, tly, blx, bly),
-            distance(trx, tryy, brx, bry)
-        ).toInt().coerceIn(64, 7000)
+        val widthTop = distance(tlx, tly, trx, tryy)
+        val widthBottom = distance(blx, bly, brx, bry)
+        val heightLeft = distance(tlx, tly, blx, bly)
+        val heightRight = distance(trx, tryy, brx, bry)
+
+        // Using average opposing edge dimensions rather than taking max prevents perspective squashing
+        // when tilted camera angles foreshorten one axis and magnify the nearer edge.
+        val outputWidth = ((widthTop + widthBottom) / 2f).toInt().coerceIn(64, 5000)
+        val outputHeight = ((heightLeft + heightRight) / 2f).toInt().coerceIn(64, 7000)
 
         val src = floatArrayOf(tlx, tly, trx, tryy, brx, bry, blx, bly)
         val dst = floatArrayOf(
@@ -616,6 +718,48 @@ object ImageProcessor {
         // A crop with (near) zero area or crossed edges can't be mapped to a rectangle; keep the page
         // uncropped rather than failing the whole edit or producing a mirrored page.
         if (!isUsableQuad(src, source.width.toFloat() * source.height)) return source
+
+        if (OpenCvRuntime.ensureLoaded()) {
+            val opencvResult = runCatching {
+                val srcMat = MatOfPoint2f(
+                    CvPoint(tlx.toDouble(), tly.toDouble()),
+                    CvPoint(trx.toDouble(), tryy.toDouble()),
+                    CvPoint(brx.toDouble(), bry.toDouble()),
+                    CvPoint(blx.toDouble(), bly.toDouble())
+                )
+                val dstMat = MatOfPoint2f(
+                    CvPoint(0.0, 0.0),
+                    CvPoint(outputWidth.toDouble(), 0.0),
+                    CvPoint(outputWidth.toDouble(), outputHeight.toDouble()),
+                    CvPoint(0.0, outputHeight.toDouble())
+                )
+                val transform = Imgproc.getPerspectiveTransform(srcMat, dstMat)
+                val sourceMat = Mat()
+                val outputMat = Mat(outputHeight, outputWidth, CvType.CV_8UC4)
+                try {
+                    Utils.bitmapToMat(source, sourceMat)
+                    Imgproc.warpPerspective(
+                        sourceMat,
+                        outputMat,
+                        transform,
+                        CvSize(outputWidth.toDouble(), outputHeight.toDouble()),
+                        Imgproc.INTER_CUBIC,
+                        Core.BORDER_REPLICATE
+                    )
+                    val output = createBitmap(outputWidth, outputHeight)
+                    Utils.matToBitmap(outputMat, output)
+                    output
+                } finally {
+                    srcMat.release()
+                    dstMat.release()
+                    transform.release()
+                    sourceMat.release()
+                    outputMat.release()
+                }
+            }.getOrNull()
+            if (opencvResult != null) return opencvResult
+        }
+
         val matrix = Matrix()
         if (!matrix.setPolyToPoly(src, 0, dst, 0, 4)) return source
         val output = createBitmap(outputWidth, outputHeight)
@@ -969,18 +1113,8 @@ object ImageProcessor {
 
     private fun saveJpeg(bitmap: Bitmap, file: File, quality: Int) {
         file.parentFile?.mkdirs()
-        // Written beside the page and moved into place, so a crash or a dead battery mid-write never leaves the page's own
-        // picture truncated (the database still points at it).
-        val staged = File(file.parentFile, file.name + ".tmp")
-        try {
-            FileOutputStream(staged).buffered(COPY_BUFFER).use { output ->
-                userRequire(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output), R.string.err_could_not_save_image, file.name)
-            }
-            if (!staged.renameTo(file)) {
-                staged.copyTo(file, overwrite = true)
-            }
-        } finally {
-            staged.delete()
+        FileOutputStream(file).buffered(COPY_BUFFER).use { output ->
+            userRequire(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output), R.string.err_could_not_save_image, file.name)
         }
     }
 }

@@ -43,7 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,6 +75,17 @@ private const val FOLDED_ROWS = 8
  * with a pencil (tap to edit) and the rest with a lock. Privacy actions at the top (Remove location, Remove personal
  * details, Remove all), export as JSON or CSV, and Save a copy once something is edited. The original is never changed.
  */
+internal fun encodePendingMetadata(pending: Map<String, String>): List<String> =
+    pending.entries.flatMap { (k, v) -> listOf(k, v) }
+
+internal fun decodePendingMetadata(saved: List<String>): Map<String, String> =
+    saved.chunked(2).mapNotNull { chunk -> if (chunk.size == 2) chunk[0] to chunk[1] else null }.toMap()
+
+private val MetadataPendingSaver = listSaver<Map<String, String>, String>(
+    save = { encodePendingMetadata(it) },
+    restore = ::decodePendingMetadata
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FileInfoScreen(
@@ -87,9 +98,9 @@ internal fun FileInfoScreen(
     val meta = session.meta
     val abilities = meta.abilities
     // Edits waiting to be saved, by field id: a value, or "" to remove.
-    var pending by remember(session.uri) { mutableStateOf(mapOf<String, String>()) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var editing by remember { mutableStateOf<MetaField?>(null) }
+    var pending by rememberSaveable(session.uri.toString(), stateSaver = MetadataPendingSaver) { mutableStateOf(emptyMap()) }
+    var query by rememberSaveable(session.uri.toString()) { mutableStateOf("") }
+    var editing by rememberSaveable(session.uri.toString()) { mutableStateOf<String?>(null) }
     val shown = meta.search(query)
 
     ToolPage(
@@ -155,7 +166,7 @@ internal fun FileInfoScreen(
                     foldable = query.isBlank(),
                     pending = pending,
                     showLocks = abilities.canEdit,
-                    onEdit = { editing = it }
+                    onEdit = { editing = it.id }
                 )
             }
         }
@@ -170,17 +181,22 @@ internal fun FileInfoScreen(
         ToolHint(stringResource(R.string.meta_formats_note, FileFormat.knownExtensionCount))
     }
 
-    editing?.let { field ->
-        TextInputDialog(
-            title = field.name,
-            initial = pending[field.id] ?: field.value,
-            label = field.name,
-            allowBlank = true,
-            message = stringResource(R.string.meta_edit_hint),
-            onDismiss = { editing = null }
-        ) { value ->
-            pending = if (value == field.value) pending - field.id else pending + (field.id to value.trim())
+    editing?.let { fieldId ->
+        val field = meta.fields.firstOrNull { it.id == fieldId }
+        if (field == null) {
             editing = null
+        } else {
+            TextInputDialog(
+                title = field.name,
+                initial = pending[field.id] ?: field.value,
+                label = field.name,
+                allowBlank = true,
+                message = stringResource(R.string.meta_edit_hint),
+                onDismiss = { editing = null }
+            ) { value ->
+                pending = if (value == field.value) pending - field.id else pending + (field.id to value.trim())
+                editing = null
+            }
         }
     }
 }

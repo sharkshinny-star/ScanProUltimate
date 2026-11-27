@@ -75,7 +75,10 @@ import com.example.scanpro.imaging.PdfPreviewSession
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /** Width the page being cropped is drawn at, and the strip's thumbnails. */
@@ -103,9 +106,21 @@ internal fun ManualCropSection(
     val context = LocalContext.current
     // One copy of the file for the editor and the strip, closed with them.
     val session by produceState<PdfPreviewSession?>(null, uri) {
-        val opened = runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() ?: return@produceState
+        val opened = withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                PdfPreviewSession.open(context, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+        } ?: return@produceState
+        if (!isActive) {
+            Thread { opened.close() }.start()
+            return@produceState
+        }
         value = opened
-        awaitDispose { opened.close() }
+        awaitDispose { Thread { opened.close() }.start() }
     }
     val index = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     // Each picture and size is kept with the page it belongs to and used only while that page is shown: the previous

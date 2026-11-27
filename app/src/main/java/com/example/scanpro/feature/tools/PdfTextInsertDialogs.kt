@@ -2,13 +2,10 @@ package com.example.scanpro.feature.tools
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -19,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,11 +24,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -97,7 +91,9 @@ internal fun PdfToTextDialog(
             rememberOcrScriptChoice(context, script)
             onConfirm(format, script)
         },
+        actionEnabled = result != Survey.Failed,
         actionSupport = when {
+            result == Survey.Failed -> stringResource(R.string.cvt_pdf_unreadable)
             result == Survey.Locked -> stringResource(R.string.cvt_text_locked)
             survey != null && survey.ocrPages > 0 -> pluralStringResource(R.plurals.cvt_text_ocr_support, survey.ocrPages, survey.ocrPages)
             else -> stringResource(R.string.tools_pdf2text_unprotected_note)
@@ -135,20 +131,6 @@ internal fun PdfToTextDialog(
         ToolSection(stringResource(R.string.tools_ocr_language)) {
             OcrScriptChoices(selected = script, onSelect = { script = it })
         }
-    }
-}
-
-@Composable
-private fun ChoiceRow(selected: Boolean, label: String, onSelect: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(8.dp))
-        Text(label)
     }
 }
 

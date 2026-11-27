@@ -21,7 +21,7 @@ object CacheCleaner {
         "wm_in_", "num_in_", "txt_in_", "resize_in_", "crop_in_", "crop_staged_", "precrop_", "conv_in_",
         "compress_img_", "repair_", "pdf2ppt_", "PDFBox",
         "blank_in_", "blank_rm_", "pdfedit_", "grey_in_", "flatten_in_", "ximg_in_", "invert_in_",
-        "staged_", "info_in_", "info_out_", "open_in_", "pdf_jpeg_", "sign_src_", "sign_work_",
+        "staged_", "info_in_", "info_out_", "open_in_", "pdf_jpeg_", "sign_src_", "sign_work_", "sign_stamps",
         // F210 (security audit S8): a redaction killed mid-way left its unredacted input here.
         "redact_in_", "redactb_in_", "hf_in_", "nup_in_", "img_preview_", "compress_in_", "estimate_"
     )
@@ -42,6 +42,13 @@ object CacheCleaner {
             val isTemp = TEMP_PREFIXES.any { file.name.startsWith(it) }
             if (isTemp && now - file.lastModified() > TEMP_MAX_AGE_MS) file.deleteRecursively()
         }
+        // Extract images preview folders live under ximg_preview/<uuid>; expire each session independently.
+        File(cache, "ximg_preview").takeIf { it.isDirectory }?.let { ximgDir ->
+            ximgDir.listFiles()?.forEach { child ->
+                if (now - child.lastModified() > TEMP_MAX_AGE_MS) child.deleteRecursively()
+            }
+            if (ximgDir.listFiles().isNullOrEmpty()) ximgDir.delete()
+        }
         // Scanner sessions nobody came back to (the scanner itself cleans them only when it is opened again).
         // Sessions moved from the cache to the app's files; the cache folder only holds ones from older versions.
         listOf(File(cache, SESSION_ROOT), File(files, SESSION_ROOT)).forEach { root ->
@@ -52,8 +59,15 @@ object CacheCleaner {
         }
         // Results of the PDF tools (including unlocked copies) are shareable for a day, then go.
         File(cache, "exports").listFiles()?.forEach { file ->
-            val isTemp = file.name.startsWith("temp_in_")
-            if (now - file.lastModified() > (if (isTemp) TEMP_MAX_AGE_MS else EXPORT_MAX_AGE_MS)) file.deleteRecursively()
+            if (file.name == "shared_parts" && file.isDirectory) {
+                file.listFiles()?.forEach { part ->
+                    if (now - part.lastModified() > EXPORT_MAX_AGE_MS) part.deleteRecursively()
+                }
+                if (file.listFiles().isNullOrEmpty()) file.delete()
+            } else {
+                val isTemp = file.name.startsWith("temp_in_")
+                if (now - file.lastModified() > (if (isTemp) TEMP_MAX_AGE_MS else EXPORT_MAX_AGE_MS)) file.deleteRecursively()
+            }
         }
     }
 }

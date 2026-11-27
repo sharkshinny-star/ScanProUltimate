@@ -60,6 +60,12 @@ When validating or debugging the scanning and processing pipeline, focus on thes
 - First launch in airplane mode verification: dynamic feature installation failures gracefully report `UserFacingException` (`R.string.err_translation_network`).
 - Core scanning, editing, PDF generation, and backup/restore functioning 100% offline.
 
+### 11. Atomic File I/O, Crash Safety & Multilingual Search
+- Atomic disk writes: All bitmap saves, PDF generations, and backup packages must stage in `.tmp_<UUID>` files, call `fos.fd.sync()`, and atomically rename over destination.
+- Multilingual search tokenization: preserve Unicode marks `\p{M}` (Indic matras) and length-1 CJK/digit tokens in Room FTS4 queries.
+- Undo/Redo durability: retain restoration tokens in memory until disk commits finish, guarding against retry duplicates.
+
+
 ---
 
 ## Validation Protocols & Test Execution

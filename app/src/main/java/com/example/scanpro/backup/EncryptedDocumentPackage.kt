@@ -62,7 +62,7 @@ class EncryptedDocumentPackage(private val context: Context) {
         val crop: CropQuad = CropQuad.DEFAULT,
         val adjustments: PageAdjustments = PageAdjustments.DEFAULT,
         /** Signature annotations point at extracted files inside the restore temp dir. */
-        val annotations: List<PageAnnotation> = emptyList()
+        val annotations: List<PageAnnotation> = emptyList(),
     )
     data class RestoredDocument(
         val title: String,
@@ -75,14 +75,17 @@ class EncryptedDocumentPackage(private val context: Context) {
         val scanMode: ScanMode,
         val ocrScript: OcrScript,
         val pages: List<RestoredPage>,
-        val tempDir: File
+        val tempDir: File,
     )
 
     fun export(document: ScanDocument, password: CharArray, destination: File) {
+        val existedBefore = destination.exists()
         try {
             write(document, password, destination)
         } catch (error: Throwable) {
-            destination.delete()
+            if (!existedBefore) {
+                destination.delete()
+            }
             throw asUserFacing(error)
         } finally {
             password.fill('\u0000')
@@ -124,7 +127,7 @@ class EncryptedDocumentPackage(private val context: Context) {
         internal const val ITERATIONS = 600_000
         private const val MAX_RESTORE_BYTES = 2L * 1024 * 1024 * 1024
         /** The encrypted file itself: the unpacked limit plus room for chunk tags and zip headers. */
-        private const val MAX_PACKAGE_BYTES = MAX_RESTORE_BYTES + MAX_RESTORE_BYTES / 16
+        private const val MAX_PACKAGE_BYTES = MAX_RESTORE_BYTES + (MAX_RESTORE_BYTES / 16)
         /**
          * Largest version 1 (single-stream) package this phone will decrypt. Android's GCM holds the whole
          * ciphertext and its plaintext in memory before it releases any of it, roughly twice the file size, so the
@@ -149,12 +152,14 @@ class EncryptedDocumentPackage(private val context: Context) {
 
         private fun writePackage(document: ScanDocument, password: CharArray, destination: File) {
             userRequire(password.size >= MIN_NEW_PASSWORD_LENGTH, R.string.err_backup_password_too_short, MIN_NEW_PASSWORD_LENGTH)
-            destination.parentFile?.mkdirs()
+            val parent = destination.parentFile ?: destination.canonicalFile.parentFile
+            parent?.mkdirs()
+            val tmp = File(parent, "${destination.name}.tmp_${UUID.randomUUID()}")
             val salt = ByteArray(16).also(SecureRandom()::nextBytes)
             val noncePrefix = ByteArray(ChunkedAead.PREFIX_BYTES).also(SecureRandom()::nextBytes)
             val key = deriveKey(password, salt, ITERATIONS)
 
-            val sortedPages = document.pages.sortedBy { it.position }
+            val sortedPages = document.pages.sortedBy(ScanPage::position)
             fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
             fun sourceEntry(index: Int) = "sources/${index.toString().padStart(4, '0')}"
             fun assetEntry(index: Int, annotation: Int) = "assets/${index.toString().padStart(4, '0')}_$annotation.png"
@@ -166,68 +171,81 @@ class EncryptedDocumentPackage(private val context: Context) {
                     else null
                 }
 
-            FileOutputStream(destination).use { raw ->
-                val header = DataOutputStream(BufferedOutputStream(raw))
-                header.write(MAGIC_CHUNKED)
-                header.writeInt(ITERATIONS)
-                header.write(salt)
-                header.write(noncePrefix)
-                header.flush()
+            try {
+                FileOutputStream(tmp).use { raw ->
+                    val header = DataOutputStream(BufferedOutputStream(raw))
+                    header.write(MAGIC_CHUNKED)
+                    header.writeInt(ITERATIONS)
+                    header.write(salt)
+                    header.write(noncePrefix)
+                    header.flush()
 
-                // Chunked AES-GCM: a single GCM stream is buffered whole in memory on Android.
-                ChunkedAead.Writer(raw, key, noncePrefix).use { encrypted ->
-                    ZipOutputStream(BufferedOutputStream(encrypted)).use { zip ->
-                        val manifest = JSONObject().apply {
-                            put("version", 1)
-                            put("title", document.title)
-                            put("folder", document.folderName)
-                            put("tags", JSONArray(document.tags))
-                            put("quality", document.pdfQuality.name)
-                            put("pageSize", document.pdfPageSize.name)
-                            put("searchablePdf", document.searchablePdf)
-                            put("pageNumbers", document.pageNumbers)
-                            put("scanMode", document.scanMode.name)
-                            put("ocrScript", document.ocrScript.name)
-                            put("pages", JSONArray().apply {
-                                sortedPages.forEachIndexed { index, page ->
-                                    put(JSONObject().apply {
-                                        put("file", pageEntry(index))
-                                        put("ocr", page.ocrText)
-                                        // Without these a restored correction is overwritten by the next edit, and
-                                        // the PDF text layer and Excel export lose word positions.
-                                        put("ocrEdited", page.ocrEdited)
-                                        if (page.ocrWords.isNotEmpty()) put("words", JsonCodec.encodeWords(page.ocrWords))
-                                        if (File(page.sourcePath).isFile) put("source", sourceEntry(index))
-                                        put("filter", page.filter.name)
-                                        put("rotation", page.rotationDegrees)
-                                        put("crop", JsonCodec.encodeCrop(page.crop))
-                                        put("adjustments", JsonCodec.encodeAdjustments(page.adjustments))
-                                        put("annotations", JsonCodec.encodeAnnotations(portableAnnotations(index, page)))
-                                    })
-                                }
-                            })
-                        }
-                        zip.putNextEntry(ZipEntry("manifest.json"))
-                        zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
-                        zip.closeEntry()
-
-                        fun addFile(name: String, file: File) {
-                            zip.putNextEntry(ZipEntry(name))
-                            FileInputStream(file).use { it.copyTo(zip) }
+                    // Chunked AES-GCM: a single GCM stream is buffered whole in memory on Android.
+                    ChunkedAead.Writer(raw, key, noncePrefix).use { encrypted ->
+                        ZipOutputStream(BufferedOutputStream(encrypted)).use { zip ->
+                            val manifest = JSONObject().apply {
+                                put("version", 1)
+                                put("title", document.title)
+                                put("folder", document.folderName)
+                                put("tags", JSONArray(document.tags))
+                                put("quality", document.pdfQuality.name)
+                                put("pageSize", document.pdfPageSize.name)
+                                put("searchablePdf", document.searchablePdf)
+                                put("pageNumbers", document.pageNumbers)
+                                put("scanMode", document.scanMode.name)
+                                put("ocrScript", document.ocrScript.name)
+                                put("pages", JSONArray().apply {
+                                    sortedPages.forEachIndexed { index, page ->
+                                        put(
+                                            JSONObject().apply {
+                                            put("file", pageEntry(index))
+                                            put("ocr", page.ocrText)
+                                            // Without these a restored correction is overwritten by the next edit, and
+                                            // the PDF text layer and Excel export lose word positions.
+                                            put("ocrEdited", page.ocrEdited)
+                                            if (page.ocrWords.isNotEmpty()) put("words", JsonCodec.encodeWords(page.ocrWords))
+                                            if (File(page.sourcePath).isFile) put("source", sourceEntry(index))
+                                            put("filter", page.filter.name)
+                                            put("rotation", page.rotationDegrees)
+                                            put("crop", JsonCodec.encodeCrop(page.crop))
+                                            put("adjustments", JsonCodec.encodeAdjustments(page.adjustments))
+                                            put("annotations", JsonCodec.encodeAnnotations(portableAnnotations(index, page)))
+                                        },
+                                    )
+                                    }
+                                })
+                            }
+                            zip.putNextEntry(ZipEntry("manifest.json"))
+                            zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
                             zip.closeEntry()
-                        }
-                        sortedPages.forEachIndexed { index, page ->
-                            addFile(pageEntry(index), File(page.imagePath))
-                            val source = File(page.sourcePath)
-                            if (source.isFile) addFile(sourceEntry(index), source)
-                            page.annotations.forEachIndexed { k, annotation ->
-                                if (annotation.type == AnnotationType.SIGNATURE && File(annotation.assetPath).isFile) {
-                                    addFile(assetEntry(index, k), File(annotation.assetPath))
+
+                            fun addFile(name: String, file: File) {
+                                zip.putNextEntry(ZipEntry(name))
+                                FileInputStream(file).use { it.copyTo(zip) }
+                                zip.closeEntry()
+                            }
+                            sortedPages.forEachIndexed { index, page ->
+                                addFile(pageEntry(index), File(page.imagePath))
+                                val source = File(page.sourcePath)
+                                if (source.isFile) addFile(sourceEntry(index), source)
+                                page.annotations.forEachIndexed { k, annotation ->
+                                    if ((annotation.type == AnnotationType.SIGNATURE) && File(annotation.assetPath).isFile) {
+                                        addFile(assetEntry(index, k), File(annotation.assetPath))
+                                    }
                                 }
                             }
                         }
                     }
+                    raw.flush()
+                    runCatching { raw.fd.sync() }
                 }
+                if (!tmp.renameTo(destination)) {
+                    tmp.copyTo(destination, overwrite = true)
+                    tmp.delete()
+                }
+            } catch (error: Throwable) {
+                tmp.delete()
+                throw error
             }
         }
 
@@ -251,9 +269,9 @@ class EncryptedDocumentPackage(private val context: Context) {
                 require(chunked || magic.contentEquals(MAGIC)) { "Not a ScanPro encrypted package" }
                 legacyFormat = !chunked
                 // Refused here, before the key is derived, so an oversized file costs nothing.
-                if (!chunked && encrypted.length() > legacyPackageLimit()) throw BackupTooLargeException()
+                if (!chunked && (encrypted.length() > legacyPackageLimit())) throw BackupTooLargeException()
                 val iterations = input.readInt()
-                require(iterations in 100_000..1_000_000) { "Invalid backup header" }
+                require(iterations in (100_000..1_000_000)) { "Invalid backup header" }
                 val salt = ByteArray(16).also(input::readFully)
                 val key = deriveKey(password, salt, iterations)
                 val decryptedStream = if (chunked) {
@@ -376,11 +394,11 @@ class EncryptedDocumentPackage(private val context: Context) {
                 // file, which the message also allows for) surfaces as the authentication error. In version 2 that
                 // same error after the first chunk means damage, so it is not read as a wrong password there.
                 val wrongPassword = generateSequence(error) { it.cause }.any {
-                    it is ChunkedAead.WrongKeyException || (legacyFormat && it is AEADBadTagException)
+                    (it is ChunkedAead.WrongKeyException) || (legacyFormat && (it is AEADBadTagException))
                 }
                 throw UserFacingException(
                     if (wrongPassword) R.string.err_backup_wrong_password else R.string.err_could_not_decrypt_backup,
-                    cause = error
+                    cause = error,
                 )
             } finally {
                 runCatching { rawInput?.close() }
@@ -396,7 +414,7 @@ class EncryptedDocumentPackage(private val context: Context) {
 
         /** [error] as it is, or a plain "not enough free space" message when that is what it was. */
         internal fun asUserFacing(error: Throwable): Throwable =
-            if (error !is UserFacingException && isOutOfSpace(error)) UserFacingException(R.string.err_backup_no_space, cause = error) else error
+            if ((error !is UserFacingException) && isOutOfSpace(error)) UserFacingException(R.string.err_backup_no_space, cause = error) else error
 
         /** Copies at most [limit] bytes, so a huge or endless file picked by mistake can't fill the device. */
         internal fun copyCapped(input: InputStream, output: OutputStream, limit: Long) {

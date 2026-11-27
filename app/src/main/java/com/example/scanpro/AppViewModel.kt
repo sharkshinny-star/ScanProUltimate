@@ -70,6 +70,7 @@ class AppViewModel @Inject constructor(
     val defaultScanMode: StateFlow<String> = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScanMode.DOCUMENT.name)
     val defaultFilter: StateFlow<PageFilter?> = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val reviewMode: StateFlow<com.example.scanpro.data.ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.data.ReviewMode.WHEN_NEEDED)
+    val scannerEngine: StateFlow<com.example.scanpro.data.ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.data.ScannerEngine.SCANPRO_NATIVE)
 
     val dynamicColor: StateFlow<Boolean> = settings.dynamicColor
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -222,7 +223,9 @@ class AppViewModel @Inject constructor(
             return
         }
         operations.enqueue(context.getString(R.string.msg_import_images_progress), context.getString(R.string.msg_document_saved)) {
-            repository.importImages(imageUris, settings.pdfQuality.first(), settings.autoTitle.first())
+            val doc = repository.importImages(imageUris, settings.pdfQuality.first(), settings.autoTitle.first())
+            operations.offerScanSaved(doc.id)
+            operations.requestOpenDocument(doc.id)
         }
     }
 
@@ -238,8 +241,10 @@ class AppViewModel @Inject constructor(
         pdfPasswordRequests.remove { it.uri == uri }
         operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
             try {
-                repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password)
+                val doc = repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password)
                 operations.showMessage(context.getString(R.string.msg_pdf_imported))
+                operations.offerScanSaved(doc.id)
+                operations.requestOpenDocument(doc.id)
             } catch (needsPassword: PdfPasswordRequiredException) {
                 pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
             }

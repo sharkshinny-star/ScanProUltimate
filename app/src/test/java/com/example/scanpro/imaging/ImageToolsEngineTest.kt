@@ -375,4 +375,41 @@ class ImageToolsEngineTest {
 
         ZipFile(result.outputFile).use { zip -> assertEquals(2, zip.size()) }
     }
+
+    @Test
+    fun compressImage_transparentPngToJpegWithTargetSize_usesWhiteBackground() = runBlocking {
+        val sourceFile = saveBitmap(createSampleBitmap(200, 200, withAlpha = true), Bitmap.CompressFormat.PNG, File(testDir, "alpha.png"))
+        val outFile = File(testDir, "target_from_alpha.jpg")
+
+        ImageToolsEngine.compressImage(
+            app,
+            Uri.fromFile(sourceFile),
+            ImageCompressConfig(outputFormat = ImageExportFormat.JPEG, targetSizeBytes = 25_000L),
+            outFile
+        )
+
+        val decoded = BitmapFactory.decodeFile(outFile.absolutePath)
+        assertNotNull(decoded)
+        val corner = decoded.getPixel(decoded.width - 1, 0)
+        assertTrue("Transparent corners must flatten to white, not black (was ${Integer.toHexString(corner)})",
+            Color.red(corner) > 220 && Color.green(corner) > 220 && Color.blue(corner) > 220)
+    }
+
+    @Test
+    fun cropImage_png_preservesTransparency() = runBlocking {
+        val sourceFile = saveBitmap(createSampleBitmap(200, 200, withAlpha = true), Bitmap.CompressFormat.PNG, File(testDir, "alpha_crop.png"))
+        val outFile = File(testDir, "cropped_alpha.png")
+        val quad = CropQuad(
+            topLeft = NormalizedPoint(0f, 0f),
+            topRight = NormalizedPoint(1f, 0f),
+            bottomRight = NormalizedPoint(1f, 1f),
+            bottomLeft = NormalizedPoint(0f, 1f)
+        )
+
+        ImageToolsEngine.cropImage(app, Uri.fromFile(sourceFile), quad, outFile, ImageExportFormat.PNG)
+
+        val decoded = BitmapFactory.decodeFile(outFile.absolutePath)
+        assertNotNull(decoded)
+        assertTrue("PNG crop must keep transparent pixels transparent", Color.alpha(decoded.getPixel(decoded.width - 1, 0)) < 255)
+    }
 }

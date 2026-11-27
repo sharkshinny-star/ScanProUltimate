@@ -39,6 +39,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.scanpro.AppViewModel
 import com.example.scanpro.R
+import com.example.scanpro.data.ScannerEngine
 import com.example.scanpro.feature.feedback.RateExperienceSheet
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.feature.lock.LockScreen
@@ -234,6 +235,7 @@ fun ScanProApp(
             val welcomeShowing = welcomeSeen == false
             Box(Modifier.fillMaxSize()) {
                 // While the welcome covers the app, screen readers must not reach the controls underneath.
+                val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
                 androidx.compose.foundation.layout.Row(
                     Modifier
                         .fillMaxSize()
@@ -243,8 +245,14 @@ fun ScanProApp(
                         ScanProNavigationRail(
                             selectedRoute = currentRoute.orEmpty(),
                             onTab = { route -> navController.navigateToTopLevel(route) },
-                            // The rail's scan button did nothing before: it relied on the default no-op.
-                            onScan = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
+                            // The rail's scan button respects chosen scanner engine
+                            onScan = {
+                                if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
+                                    onFallbackScanner()
+                                } else {
+                                    navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
+                                }
+                            }
                         )
                     }
                     Box(Modifier.weight(1f).fillMaxSize()) {
@@ -262,7 +270,8 @@ fun ScanProApp(
                             saveFolders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
                             onCameraAppendComplete = viewModel::appendPagesFromCamera,
                             defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
-                            reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value
+                            reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
+                            scannerEngine = scannerEngine
                         )
                     }
                 }

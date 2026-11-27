@@ -64,27 +64,42 @@ fun AdjustmentsDialog(
     var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
     val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers).normalized()
 
-    val preview by produceState<Bitmap?>(
+    val base by produceState<Bitmap?>(
         initialValue = null,
         page.id,
-        page.filter,
+        page.sourcePath,
         page.rotationDegrees,
-        page.crop,
+        page.crop
+    ) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                ImageProcessor.preparePreviewBase(
+                    source = File(page.sourcePath),
+                    manualRotationDegrees = page.rotationDegrees,
+                    crop = page.crop,
+                    maxDimension = 900
+                )
+            }.getOrNull()
+        }
+    }
+
+    val preview by produceState<Bitmap?>(
+        initialValue = null,
+        base,
+        page.filter,
         adjustments,
         page.annotations
     ) {
-        // Avoid spawning expensive preview work for every tiny slider movement.
-        delay(70.milliseconds)
+        val prepared = base ?: return@produceState
+        // Avoid spawning look work for every tiny slider movement while keeping discrete switch taps responsive.
+        if (value != null) delay(40.milliseconds)
         value = withContext(Dispatchers.Default) {
             runCatching {
-                ImageProcessor.renderPreview(
-                    source = File(page.sourcePath),
+                ImageProcessor.renderLookPreview(
+                    warpedBase = prepared,
                     filter = page.filter,
-                    manualRotationDegrees = page.rotationDegrees,
-                    crop = page.crop,
                     adjustments = adjustments,
-                    annotations = page.annotations,
-                    maxDimension = 900
+                    annotations = page.annotations
                 )
             }.getOrNull()
         }

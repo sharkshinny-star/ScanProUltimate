@@ -231,6 +231,14 @@ object RepairDecision {
         rewritten > 0 -> Pick.REWRITTEN
         else -> Pick.NOTHING
     }
+
+    /**
+     * After rebuilding pages as pictures ([rebuilt]), whether to replace [rewritten] with those pictures. True when the
+     * picture pass recovered more pages, or whenever the rewritten file could not be opened by the viewer ([rewrittenOpens]
+     * is false) and at least one page rebuilt cleanly — even if both have the same page count.
+     */
+    fun keepPictures(rebuilt: Int, rewritten: Int, rewrittenOpens: Boolean?): Boolean =
+        rebuilt > 0 && (rebuilt > rewritten || rewrittenOpens == false)
 }
 
 /** Office to PDF: what is in the picked file, read from the zip's file list (no conversion), and why it cannot be read. */

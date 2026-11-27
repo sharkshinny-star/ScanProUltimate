@@ -59,6 +59,17 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     private val keyDefaultScanMode = stringPreferencesKey("default_scan_mode")
     private val keyDefaultFilter = stringPreferencesKey("default_filter")
+    private val keyScannerEngine = stringPreferencesKey("scanner_engine")
+
+    /** Primary scanning engine: Google ML Kit AI or ScanPro Native. */
+    val scannerEngine: Flow<ScannerEngine> = preferences.map { p ->
+        p[keyScannerEngine]?.let { name -> runCatching { ScannerEngine.valueOf(name) }.getOrNull() }
+            ?: ScannerEngine.SCANPRO_NATIVE
+    }
+
+    suspend fun setScannerEngine(value: ScannerEngine) {
+        context.scanProSettings.edit { it[keyScannerEngine] = value.name }
+    }
 
     /** Mode the camera opens in when nothing asked for a particular one: a ScanMode name, or "QR". */
     val defaultScanMode: Flow<String> = preferences.map { it[keyDefaultScanMode] ?: ScanMode.DOCUMENT.name }

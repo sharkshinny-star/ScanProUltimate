@@ -29,9 +29,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -47,6 +49,7 @@ import com.example.scanpro.core.designsystem.ProcessingAnimation
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,38 +87,55 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.PageFilter
 import com.example.scanpro.feature.document.CropEditorDialog
 import com.example.scanpro.feature.document.DiscardEditsDialog
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** One picked photo in the Images to PDF editor. [file] is what goes into the PDF; [original] is the photo untouched. */
+/**
+ * One picked photo in the Images to PDF editor. [file] is what goes into the PDF; [original] is the photo
+ * untouched; [unstyled] holds the latest crop/rotation before any [filter] so changing filters never stacks quality loss.
+ */
 internal data class OrderedImage(
     val id: String = UUID.randomUUID().toString(),
     val file: File,
     val name: String,
     /** The picked photo, untouched: Reset goes back to this. */
     val original: File = file,
-    val rotation: Int = 0
+    val rotation: Int = 0,
+    val filter: PageFilter = PageFilter.ORIGINAL,
+    val unstyled: File = file
 ) {
-    val isEdited: Boolean get() = file != original || rotation != 0
+    val isEdited: Boolean get() = file != original || unstyled != original || rotation != 0 || filter != PageFilter.ORIGINAL
 }
 
-internal val OrderedImageListSaver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<OrderedImage>, String>(
-    save = { list -> list.map { "${it.id}|||${it.file.absolutePath}|||${it.name}|||${it.original.absolutePath}|||${it.rotation}" } },
-    restore = { saved ->
-        mutableStateListOf<OrderedImage>().apply {
-            saved.forEach { line ->
-                val parts = line.split("|||")
-                if (parts.size >= 5) add(OrderedImage(parts[0], File(parts[1]), parts[2], File(parts[3]), parts[4].toIntOrNull() ?: 0))
-            }
-        }
+internal fun encodeOrderedImages(list: List<OrderedImage>): List<Any> =
+    list.flatMap { listOf(it.id, it.file.absolutePath, it.name, it.original.absolutePath, it.rotation, it.filter.name, it.unstyled.absolutePath) }
+
+internal fun decodeOrderedImages(saved: List<Any>): List<OrderedImage> =
+    saved.chunked(7).mapNotNull { chunk ->
+        if (chunk.size < 7) return@mapNotNull null
+        val id = chunk[0] as? String ?: return@mapNotNull null
+        val filePath = chunk[1] as? String ?: return@mapNotNull null
+        val name = chunk[2] as? String ?: return@mapNotNull null
+        val originalPath = chunk[3] as? String ?: return@mapNotNull null
+        val rotation = (chunk[4] as? Number)?.toInt() ?: (chunk[4] as? String)?.toIntOrNull() ?: 0
+        val filter = (chunk[5] as? String)?.let { nameStr -> PageFilter.entries.firstOrNull { it.name == nameStr } } ?: PageFilter.ORIGINAL
+        val unstyledPath = chunk[6] as? String ?: filePath
+        OrderedImage(id, File(filePath), name, File(originalPath), rotation, filter, File(unstyledPath))
     }
+
+internal val OrderedImageListSaver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<OrderedImage>, Any>(
+    save = { list -> encodeOrderedImages(list) },
+    restore = { saved -> mutableStateListOf<OrderedImage>().apply { addAll(decodeOrderedImages(saved)) } }
 )
 
 /**
@@ -143,73 +163,213 @@ internal fun ImagesToPdfEditor(
     var pendingJobs by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val isProcessing = pendingJobs > 0
     var croppingItem by remember { mutableStateOf<OrderedImage?>(null) }
-    var cropFailed by remember { mutableStateOf(false) }
+    var cropFailed by rememberSaveable { mutableStateOf(false) }
     var actionItem by remember { mutableStateOf<OrderedImage?>(null) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     // Anything moved, cropped, rotated, added or removed: closing then asks first.
     var changed by rememberSaveable { mutableStateOf(false) }
+    // Tracks whether initialUris were already staged so removing every image and rotating does not re-import them.
+    var initialLoaded by rememberSaveable { mutableStateOf(false) }
 
     suspend fun stage(uri: Uri, tag: Int): OrderedImage? = withContext(Dispatchers.IO) {
-        runCatching {
+        var file: File? = null
+        try {
             val name = displayName(uri)
-            val ext = if (name.contains('.')) name.substringAfterLast('.', "jpg") else "jpg"
-            val file = File(stagingDir, "item_${tag}_${System.currentTimeMillis()}.$ext")
-            context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
-            if (file.length() > 0 && ImageProcessor.imageAspect(file.absolutePath) != null) OrderedImage(file = file, name = name)
-            else { file.delete(); null }
-        }.getOrNull()
+            val ext = name.substringAfterLast('.', "")
+                .filter { it.isLetterOrDigit() }
+                .takeIf { it.isNotBlank() && it.length <= 8 }
+                ?: "jpg"
+            val dest = File(stagingDir, "item_${tag}_${UUID.randomUUID()}.$ext")
+            file = dest
+            context.contentResolver.openInputStream(uri)?.use { input -> dest.outputStream().use { input.copyTo(it) } }
+            if (dest.length() > 0 && ImageProcessor.imageAspect(dest.absolutePath) != null) OrderedImage(file = dest, name = name)
+            else { dest.delete(); null }
+        } catch (cancelled: CancellationException) {
+            file?.delete()
+            throw cancelled
+        } catch (_: Throwable) {
+            file?.delete()
+            null
+        }
     }
 
     val addImages = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isNotEmpty()) {
             pendingJobs++
             scope.launch {
-                val base = order.size
-                val added = uris.mapIndexedNotNull { i, uri -> stage(uri, base + i) }
-                order.addAll(added)
-                if (added.isNotEmpty()) changed = true
-                pendingJobs--
+                try {
+                    val base = order.size
+                    val added = uris.mapIndexedNotNull { i, uri -> stage(uri, base + i) }
+                    order.addAll(added)
+                    if (added.isNotEmpty()) changed = true
+                } finally {
+                    pendingJobs--
+                }
             }
         }
     }
 
     LaunchedEffect(initialUris) {
-        if (order.isEmpty()) {
+        if (!initialLoaded && order.isEmpty()) {
             isLoading = true
-            val loaded = initialUris.mapIndexedNotNull { i, uri -> stage(uri, i) }
-            order.clear()
-            order.addAll(loaded)
-            isLoading = false
-        }
-    }
-
-    val finishAndClean = { stagingDir.deleteRecursively(); onDismiss() }
-    val requestClose = { if (changed) confirmDiscard = true else finishAndClean() }
-
-    fun replaceFile(id: String, transform: (OrderedImage, File) -> OrderedImage, makeFile: (File) -> File) {
-        val item = order.firstOrNull { it.id == id } ?: return
-        pendingJobs++
-        scope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { makeFile(item.file) } }
-            pendingJobs--
-            result.onSuccess { dest ->
-                val idx = order.indexOfFirst { it.id == id }
-                if (idx != -1) {
-                    val previous = order[idx].file
-                    order[idx] = transform(order[idx], dest)
-                    changed = true
-                    if (previous != order[idx].original && previous != dest) previous.delete()
-                } else dest.delete()
-            }.onFailure { error ->
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                cropFailed = true
+            try {
+                val loaded = initialUris.mapIndexedNotNull { i, uri -> stage(uri, i) }
+                order.clear()
+                order.addAll(loaded)
+                initialLoaded = true
+            } finally {
+                isLoading = false
             }
         }
     }
 
-    fun rotate(id: String) = replaceFile(id, { it, dest -> it.copy(file = dest, rotation = (it.rotation + 90) % 360) }) { source ->
-        File(stagingDir, "rotated_${System.currentTimeMillis()}_${source.nameWithoutExtension}.jpg").also { ImageProcessor.rotateImageFile(source, it, 90) }
+    val finishAndClean = {
+        val dir = stagingDir
+        Thread { dir.deleteRecursively() }.start()
+        onDismiss()
+    }
+    val requestClose = { if (changed) confirmDiscard = true else finishAndClean() }
+
+    suspend fun applyGeometry(id: String, addRotation: Int = 0, makeUnstyled: (File) -> File) {
+        val item = order.firstOrNull { it.id == id } ?: return
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val newUnstyled = makeUnstyled(item.unstyled)
+                val newFinal = if (item.filter == PageFilter.ORIGINAL) {
+                    newUnstyled
+                } else {
+                    try {
+                        File(stagingDir, "filtered_${UUID.randomUUID()}.jpg").also {
+                            ImageProcessor.applyFilterToFile(newUnstyled, it, item.filter)
+                        }
+                    } catch (error: Throwable) {
+                        if (newUnstyled != item.original) newUnstyled.delete()
+                        throw error
+                    }
+                }
+                newUnstyled to newFinal
+            }
+        }
+        result.onSuccess { (newUnstyled, newFinal) ->
+            val idx = order.indexOfFirst { it.id == id }
+            if (idx != -1) {
+                val currentItem = order[idx]
+                val prevFile = currentItem.file
+                val prevUnstyled = currentItem.unstyled
+                val original = currentItem.original
+                order[idx] = currentItem.copy(
+                    file = newFinal,
+                    unstyled = newUnstyled,
+                    rotation = (currentItem.rotation + addRotation) % 360
+                )
+                changed = true
+                withContext(Dispatchers.IO) {
+                    if (prevFile != original && prevFile != newFinal && prevFile != newUnstyled) prevFile.delete()
+                    if (prevUnstyled != original && prevUnstyled != newFinal && prevUnstyled != newUnstyled && prevUnstyled != prevFile) prevUnstyled.delete()
+                }
+            } else {
+                withContext(Dispatchers.IO) {
+                    if (newFinal != item.original) newFinal.delete()
+                    if (newUnstyled != item.original && newUnstyled != newFinal) newUnstyled.delete()
+                }
+            }
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            cropFailed = true
+        }
+    }
+
+    suspend fun applyFilterToItem(id: String, chosen: PageFilter) {
+        val item = order.firstOrNull { it.id == id } ?: return
+        if (item.filter == chosen) return
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                if (chosen == PageFilter.ORIGINAL) {
+                    item.unstyled
+                } else {
+                    File(stagingDir, "filtered_${UUID.randomUUID()}.jpg").also {
+                        ImageProcessor.applyFilterToFile(item.unstyled, it, chosen)
+                    }
+                }
+            }
+        }
+        result.onSuccess { dest ->
+            val idx = order.indexOfFirst { it.id == id }
+            if (idx != -1) {
+                val currentItem = order[idx]
+                val previous = currentItem.file
+                val original = currentItem.original
+                val unstyled = currentItem.unstyled
+                order[idx] = currentItem.copy(file = dest, filter = chosen)
+                changed = true
+                if (previous != original && previous != unstyled && previous != dest) {
+                    withContext(Dispatchers.IO) { previous.delete() }
+                }
+            } else if (dest != item.unstyled && dest != item.original) {
+                withContext(Dispatchers.IO) { dest.delete() }
+            }
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            cropFailed = true
+        }
+    }
+
+    fun applyFilter(id: String, chosen: PageFilter) {
+        pendingJobs++
+        scope.launch {
+            try {
+                applyFilterToItem(id, chosen)
+            } finally {
+                pendingJobs--
+            }
+        }
+    }
+
+    fun applyFilterAll(chosen: PageFilter) {
+        val ids = order.filter { it.filter != chosen }.map { it.id }
+        if (ids.isEmpty()) return
+        pendingJobs++
+        scope.launch {
+            try {
+                for (id in ids) applyFilterToItem(id, chosen)
+            } finally {
+                pendingJobs--
+            }
+        }
+    }
+
+    fun replaceGeometry(id: String, addRotation: Int = 0, makeUnstyled: (File) -> File) {
+        pendingJobs++
+        scope.launch {
+            try {
+                applyGeometry(id, addRotation, makeUnstyled)
+            } finally {
+                pendingJobs--
+            }
+        }
+    }
+
+    fun rotate(id: String) = replaceGeometry(id, addRotation = 90) { source ->
+        File(stagingDir, "rotated_${UUID.randomUUID()}.jpg").also { ImageProcessor.rotateImageFile(source, it, 90) }
+    }
+
+    // Serialized one photo at a time so rotating a large batch never decodes N full-resolution bitmaps concurrently.
+    fun rotateAll() {
+        val ids = order.map { it.id }
+        if (ids.isEmpty()) return
+        pendingJobs++
+        scope.launch {
+            try {
+                for (id in ids) {
+                    applyGeometry(id, addRotation = 90) { source ->
+                        File(stagingDir, "rotated_${UUID.randomUUID()}.jpg").also { ImageProcessor.rotateImageFile(source, it, 90) }
+                    }
+                }
+            } finally {
+                pendingJobs--
+            }
+        }
     }
 
     fun reset(id: String) {
@@ -217,8 +377,12 @@ internal fun ImagesToPdfEditor(
         val item = order.getOrNull(idx) ?: return
         if (!item.isEdited) return
         val previous = item.file
-        order[idx] = item.copy(file = item.original, rotation = 0)
-        if (previous != item.original) previous.delete()
+        val prevUnstyled = item.unstyled
+        order[idx] = item.copy(file = item.original, unstyled = item.original, rotation = 0, filter = PageFilter.ORIGINAL)
+        scope.launch(Dispatchers.IO) {
+            if (previous != item.original) previous.delete()
+            if (prevUnstyled != item.original && prevUnstyled != previous) prevUnstyled.delete()
+        }
         changed = true
     }
 
@@ -226,8 +390,11 @@ internal fun ImagesToPdfEditor(
         val idx = order.indexOfFirst { it.id == id }
         if (idx < 0) return
         val removed = order.removeAt(idx)
-        if (removed.file != removed.original) removed.file.delete()
-        removed.original.delete()
+        scope.launch(Dispatchers.IO) {
+            if (removed.file != removed.original) removed.file.delete()
+            if (removed.unstyled != removed.original && removed.unstyled != removed.file) removed.unstyled.delete()
+            removed.original.delete()
+        }
         changed = true
     }
 
@@ -240,13 +407,13 @@ internal fun ImagesToPdfEditor(
 
     croppingItem?.let { current ->
         CropEditorDialog(
-            sourcePath = current.file.absolutePath,
+            sourcePath = current.unstyled.absolutePath,
             initial = CropQuad(),
             onDismiss = { croppingItem = null },
             onConfirm = { quad ->
                 croppingItem = null
-                replaceFile(current.id, { it, dest -> it.copy(file = dest) }) { source ->
-                    File(stagingDir, "cropped_${System.currentTimeMillis()}_${source.nameWithoutExtension}.jpg").also { ImageProcessor.cropSourceToNewFile(source, it, quad) }
+                replaceGeometry(current.id) { source ->
+                    File(stagingDir, "cropped_${UUID.randomUUID()}.jpg").also { ImageProcessor.cropSourceToNewFile(source, it, quad) }
                 }
             }
         )
@@ -298,7 +465,13 @@ internal fun ImagesToPdfEditor(
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.tools_img2pdf_rotate_all)) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null) },
-                                        onClick = { menuOpen = false; order.map { it.id }.forEach { rotate(it) } }
+                                        onClick = { menuOpen = false; rotateAll() }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.scan_review_use_on_all, stringResource(PageFilter.AUTO.labelRes))) },
+                                        leadingIcon = { Icon(Icons.Default.AutoFixHigh, contentDescription = null) },
+                                        enabled = order.any { it.filter != PageFilter.AUTO },
+                                        onClick = { menuOpen = false; applyFilterAll(PageFilter.AUTO) }
                                     )
                                 }
                             }
@@ -381,6 +554,42 @@ internal fun ImagesToPdfEditor(
                     Box(Modifier.size(width = 40.dp, height = 54.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                         PageImage(item, Modifier.fillMaxSize(), maxDimension = 160)
                     }
+                },
+                middleContent = {
+                    val previews by produceState<Map<PageFilter, Bitmap>>(
+                        emptyMap(), item.id, item.unstyled.absolutePath, item.unstyled.lastModified()
+                    ) {
+                        value = withContext(Dispatchers.Default) {
+                            runCatching {
+                                val photo = ImageProcessor.decodeOrientedScaled(item.unstyled.absolutePath, 600) ?: return@runCatching emptyMap()
+                                try {
+                                    ImageProcessor.filterPreviews(photo, CropQuad.DEFAULT)
+                                } finally {
+                                    photo.recycle()
+                                }
+                            }.getOrDefault(emptyMap())
+                        }
+                    }
+                    FilterStrip(
+                        previews = previews,
+                        selected = item.filter,
+                        enabled = !isProcessing,
+                        onSelect = { chosen -> applyFilter(item.id, chosen) },
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                    )
+                    if (order.size > 1 && order.any { it.filter != item.filter }) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                            TextButton(
+                                enabled = !isProcessing,
+                                onClick = { applyFilterAll(item.filter) }
+                            ) {
+                                Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.scan_review_use_on_all, stringResource(item.filter.labelRes)))
+                            }
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 },
                 actions = listOf(
                     PageAction(Icons.Default.Crop, stringResource(R.string.tools_img2pdf_crop_button)) { croppingItem = item },

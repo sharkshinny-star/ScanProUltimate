@@ -153,7 +153,14 @@
     <string name="scan_more_options">ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು</string>
     <string name="scan_hide_zoom_exposure">ಎಕ್ಸ್‌ಪೋಶರ್ ಮರೆಮಾಡಿ</string>
     <string name="scan_zoom_exposure">ಎಕ್ಸ್‌ಪೋಶರ್</string>
-    <string name="scan_compat_scanner">ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್</string>
+    <string name="scan_compat_scanner">Google AI ಸ್ಕ್ಯಾನರ್</string>
+    <string name="scan_google_ai_button">Google AI</string>
+    <string name="settings_scanner_engine_title">ಸ್ಕ್ಯಾನರ್ ಎಂಜಿನ್</string>
+    <string name="settings_scanner_engine_subtitle">AI-ಚಾಲಿತ ಸ್ಕ್ಯಾನರ್ ಅಥವಾ ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ</string>
+    <string name="settings_scanner_engine_mlkit">Google ML Kit AI ಸ್ಕ್ಯಾನರ್</string>
+    <string name="settings_scanner_engine_mlkit_desc">ಸ್ವಯಂಚಾಲಿತ ಪುಟ ಗುರುತಿಸುವಿಕೆ, ನೇರಗೊಳಿಸುವಿಕೆ ಮತ್ತು ನೆರಳು ತೆಗೆಯುವಿಕೆಗಾಗಿ Google ಡೀಪ್-ಲರ್ನಿಂಗ್ ಮಾಡೆಲ್</string>
+    <string name="settings_scanner_engine_native">ScanPro ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ</string>
+    <string name="settings_scanner_engine_native_desc">ಲೈವ್ ಎಡ್ಜ್ HUD, ಸ್ಪಿರಿಟ್ ಲೆವೆಲ್ ಮತ್ತು ಐಡಿ ಕಾರ್ಡ್ / ಬುಕ್ ಮೋಡ್‌ಗಳೊಂದಿಗೆ CameraX ಮತ್ತು OpenCV</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">ವಿಭಜನೆ ಸ್ಥಾನ</string>
     <string name="scan_exposure">ಎಕ್ಸ್‌ಪೋಸರ್</string>

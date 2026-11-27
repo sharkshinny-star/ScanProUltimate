@@ -3,7 +3,6 @@ package com.example.scanpro.data
 import com.example.scanpro.core.text.takeWhole
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
 import com.example.scanpro.core.text.UserFacingPluralException
 import com.example.scanpro.core.text.userError
@@ -19,6 +18,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+
+private const val ERR_INVALID_DOCUMENT_FOLDER = "Invalid document folder"
 
 /** Changes to which pages a document has and their order: move, copy, extract, merge, split, add, replace, remove (R9). */
 internal class PageOrganiser(private val store: DocumentStore, private val trash: DocumentTrash) {
@@ -57,7 +58,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         val pages = doc.pages.asSequence().sortedBy { it.position }.toMutableList()
         val index = pages.indexOfFirst { it.id == pageId }
         userRequire(index >= 0, R.string.err_page_not_found)
-        val folder = File(doc.pdfPath).parentFile ?: error("Invalid document folder")
+        val folder = File(doc.pdfPath).parentFile ?: error(ERR_INVALID_DOCUMENT_FOLDER)
         val copy = copyFlattenedPage(pages[index], doc.id, folder, index + 1)
         pages.add(index + 1, copy)
         try {
@@ -112,7 +113,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
             bitmap.recycle()
             userError(R.string.err_page_too_narrow_to_split)
         }
-        val folder = File(doc.pdfPath).parentFile ?: error("Invalid document folder")
+        val folder = File(doc.pdfPath).parentFile ?: error(ERR_INVALID_DOCUMENT_FOLDER)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
 
@@ -156,7 +157,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         if (imageUris.isEmpty()) return@withContext
         val doc = requireDocument(documentId)
         if (doc.pages.size + imageUris.size > MAX_PAGES) throw UserFacingPluralException(R.plurals.err_document_page_limit, MAX_PAGES, MAX_PAGES)
-        val folder = File(doc.pdfPath).parentFile ?: error("Invalid document folder")
+        val folder = File(doc.pdfPath).parentFile ?: error(ERR_INVALID_DOCUMENT_FOLDER)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
         val start = doc.pages.size
@@ -204,7 +205,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
     suspend fun replacePage(documentId: String, pageId: String, imageUri: Uri, crop: CropQuad, filter: PageFilter, adjustments: PageAdjustments? = null) = withContext(Dispatchers.IO) {
         val doc = requireDocument(documentId)
         val old = doc.pages.firstOrNull { it.id == pageId } ?: userError(R.string.err_page_not_found)
-        val folder = File(doc.pdfPath).parentFile ?: error("Invalid document folder")
+        val folder = File(doc.pdfPath).parentFile ?: error(ERR_INVALID_DOCUMENT_FOLDER)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
         val newId = UUID.randomUUID().toString()
@@ -239,7 +240,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
     }
 
     /** A page removed from a document whose files are still on disk, so the removal can be undone. */
-    private class RemovedPage(val documentId: String, val page: ScanPage, val index: Int)
+    private class RemovedPage(val page: ScanPage, val index: Int)
 
     // At most one removed page per document is kept; removing another page, or the "Page removed"
     // message going away, purges the earlier one.
@@ -259,25 +260,31 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
             trash.moveToTrash(documentId)
             return@withContext
         }
-        val pages = normalize(sorted.filterNot { it.id == pageId })
+        val pages = normalize(sorted.filterNot { it.id == pageId } )
         val saved = saveWithStalePdf(doc.copy(pages = pages, updatedAt = now()))
         // The document's page set changed, so earlier steps no longer fit it.
         history.clear(doc.id)
         // The page's files stay until the undo window closes; see purgeRemovedPage.
         purgeRemovedPage(documentId)
-        removedPages[documentId] = RemovedPage(documentId, sorted[index], index)
+        removedPages[documentId] = RemovedPage(sorted[index], index)
         saved
     }
 
     /** Puts the most recently removed page back where it was; false when there is nothing to restore. */
     suspend fun restoreRemovedPage(documentId: String): Boolean = withContext(Dispatchers.IO) {
-        val removed = removedPages.remove(documentId) ?: return@withContext false
-        if (!File(removed.page.imagePath).isFile) return@withContext false
+        val removed = removedPages[documentId] ?: return@withContext false
+        if (!File(removed.page.imagePath).isFile) {
+            removedPages.remove(documentId, removed)
+            return@withContext false
+        }
         val doc = requireDocument(documentId)
         val pages = doc.pages.sortedBy { it.position }.toMutableList()
-        pages.add(removed.index.coerceIn(0, pages.size), removed.page)
-        saveWithStalePdf(doc.copy(pages = normalize(pages), updatedAt = now()))
+        if (pages.none { it.id == removed.page.id }) {
+            pages.add(removed.index.coerceIn(0, pages.size), removed.page)
+            saveWithStalePdf(doc.copy(pages = normalize(pages), updatedAt = now()))
+        }
         history.clear(doc.id)
+        removedPages.remove(documentId, removed)
         true
     }
 
@@ -365,7 +372,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
                 ocr.recognizeDetailed(rendered, script)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 OcrResult("", emptyList())
             }
             return ScanPage(

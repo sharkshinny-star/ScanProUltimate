@@ -488,8 +488,8 @@
     <string name="tools_watermark_pages">Pages</string>
     <string name="tools_watermark_pages_all">All pages</string>
     <string name="tools_watermark_pages_custom">Custom</string>
-    <string name="tools_watermark_pages_hint">e.g. 1-3, 5</string>
-    <string name="tools_watermark_pages_invalid">Enter pages like 1-3, 5</string>
+    <string name="tools_watermark_pages_hint" tools:ignore="TypographyDashes">e.g. 1-3, 5</string>
+    <string name="tools_watermark_pages_invalid" tools:ignore="TypographyDashes">Enter pages like 1-3, 5</string>
     <plurals name="tools_merge_files_count">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>

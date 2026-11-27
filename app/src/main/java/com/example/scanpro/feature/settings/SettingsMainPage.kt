@@ -3,8 +3,10 @@ package com.example.scanpro.feature.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,7 +47,6 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.BrandMark
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.formatBytes
-import com.example.scanpro.core.ui.sharePlayStoreListing
 import com.example.scanpro.data.OversizedPdfs
 
 /**
@@ -55,7 +55,7 @@ import com.example.scanpro.data.OversizedPdfs
  */
 internal enum class SettingsPage(@StringRes val title: Int, val icon: ImageVector, val tone: TileTone, val group: Int, val summary: List<Int>) {
     SCANNING(R.string.settings_section_scanning, Icons.Rounded.CameraAlt, TileTone.Indigo, 0,
-        listOf(R.string.settings_default_mode_title, R.string.settings_pdf_quality_title, R.string.settings_ocr_language_title)),
+        listOf(R.string.settings_scanner_engine_title, R.string.settings_default_mode_title, R.string.settings_pdf_quality_title)),
     APPEARANCE(R.string.settings_section_appearance, Icons.Rounded.Palette, TileTone.Violet, 0,
         listOf(R.string.settings_theme_title, R.string.settings_palette_title, R.string.settings_app_language)),
     NOTIFICATIONS(R.string.settings_section_notifications, Icons.Rounded.Notifications, TileTone.Amber, 0,
@@ -69,9 +69,9 @@ internal enum class SettingsPage(@StringRes val title: Int, val icon: ImageVecto
     SHORTCUTS(R.string.settings_section_shortcuts, Icons.Rounded.Widgets, TileTone.Sky, MORE_GROUP,
         listOf(R.string.settings_shortcuts_summary)),
     SUPPORT(R.string.settings_section_support, Icons.Rounded.Feedback, TileTone.Coral, MORE_GROUP,
-        listOf(R.string.settings_whats_new_title, R.string.settings_report_issue_title, R.string.settings_rate_title)),
+        listOf(R.string.settings_whats_new_title, R.string.settings_feedback, R.string.settings_report_issue_title)),
     ABOUT(R.string.settings_section_about, Icons.Rounded.Info, TileTone.Slate, MORE_GROUP,
-        listOf(R.string.settings_privacy_title))
+        listOf(R.string.settings_rate_title, R.string.settings_share_with_friends))
 }
 
 /**
@@ -80,7 +80,7 @@ internal enum class SettingsPage(@StringRes val title: Int, val icon: ImageVecto
  */
 internal val DISPLAY_VERSION: String = BuildConfig.VERSION_NAME.removeSuffix("-debug")
 
-/** The main page's last group: shortcuts, support and About, then Share ScanPro straight from the list. */
+/** The main page's last group: shortcuts, support and About. */
 private const val MORE_GROUP = 2
 
 /** The name over each group on the main page (2026-11-19): three named groups read faster than four unnamed ones. */
@@ -114,7 +114,6 @@ internal fun SettingsMainPage(
     onDismissFreeSpace: () -> Unit
 ) = SettingsPageColumn {
     LibraryCard(overview, onOpenFiles, onFreeUpSpace, onDismissFreeSpace)
-    val context = LocalContext.current
     SettingsPage.entries.groupBy { it.group }.forEach { (group, pages) ->
         SettingsGroup(header = GROUP_HEADERS.getOrNull(group)?.let { stringResource(it) }) {
             pages.forEach { page ->
@@ -124,19 +123,9 @@ internal fun SettingsMainPage(
                     icon = page.icon,
                     tone = page.tone,
                     summary = state ?: page.summary.map { stringResource(it) }.joinToString(" · "),
-                    summaryMaxLines = if (state != null) 2 else 1,
+                    summaryMaxLines = 2,
                     trailing = { Chevron() },
                     onClick = { onOpenPage(page) }
-                )
-            }
-            if (group == MORE_GROUP) {
-                SettingsRow(
-                    title = stringResource(R.string.settings_share_with_friends),
-                    icon = Icons.Rounded.Share,
-                    tone = TileTone.Coral,
-                    summary = stringResource(R.string.settings_share_subtitle),
-                    summaryMaxLines = 1,
-                    onClick = { sharePlayStoreListing(context) }
                 )
             }
         }
@@ -180,10 +169,16 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
             onClick = onOpenFiles
         )
         // The library in three figures (2026-11-19); it was one line of small text under the title.
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LibraryStat(overview.documentCount.toString(), stringResource(R.string.settings_stat_documents), Modifier.weight(1f))
-            LibraryStat(formatBytes(context, overview.storageBytes), stringResource(R.string.settings_stat_storage), Modifier.weight(1f))
-            LibraryStat(overview.trashCount.toString(), stringResource(R.string.settings_stat_recycle_bin), Modifier.weight(1f))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max)
+                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            LibraryStat(overview.documentCount.toString(), stringResource(R.string.settings_stat_documents), Modifier.weight(1f).fillMaxHeight())
+            LibraryStat(formatBytes(context, overview.storageBytes), stringResource(R.string.settings_stat_storage), Modifier.weight(1f).fillMaxHeight())
+            LibraryStat(overview.trashCount.toString(), stringResource(R.string.settings_stat_recycle_bin), Modifier.weight(1f).fillMaxHeight())
         }
         val reclaimable = overview.reclaimable
         // Scans from older versions were saved as lossless PDFs, many times larger than they need to be.
@@ -231,10 +226,26 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
 /** One figure about the library and what it counts. The pair is read out as one phrase. */
 @Composable
 private fun LibraryStat(value: String, label: String, modifier: Modifier = Modifier) {
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.semantics(mergeDescendants = true) {}
+    ) {
+        Column(
+            Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                minLines = 2
+            )
         }
     }
 }

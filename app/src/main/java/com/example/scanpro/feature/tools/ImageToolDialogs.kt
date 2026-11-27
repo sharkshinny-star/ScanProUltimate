@@ -377,13 +377,15 @@ private fun ConvertThumb(context: Context, uri: Uri, index: Int, onCrop: () -> U
             onClick = onCrop,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(4.dp)
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                .size(48.dp)
                 .semantics { contentDescription = cropLabel }
         ) {
-            Icon(Icons.Default.Crop, contentDescription = null, modifier = Modifier.size(18.dp))
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Crop, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }

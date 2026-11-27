@@ -95,8 +95,6 @@ private val SWATCHES = listOf(
     R.string.tools_watermark_color_black to 0x000000
 )
 
-private val RANGE_PATTERN = Regex("""^\s*\d+(\s*-\s*\d+)?(\s*,\s*\d+(\s*-\s*\d+)?)*\s*$""")
-
 /**
  * The watermark screen: the real first page with the watermark drawn on it as you change it, instead of a form that is
  * judged only after the tool has run. Drag the text (or tap) to place it; the rest sits in a panel below the page.
@@ -126,13 +124,14 @@ internal fun WatermarkEditor(
     val pageCount = facts?.pageCount
     // Any script works: text Helvetica cannot write (Hindi, Tamil, emoji) is stamped as a picture (PdfTextImage, F139).
     // A range must also name pages that exist ("7-9" on a 5-page PDF is refused here, not after the run).
+    val parsedRanges = if (allPages) null else com.example.scanpro.imaging.PageRanges.parse(range, pageCount ?: Int.MAX_VALUE).getOrNull()
     val chosenPages: Int? = when {
         pageCount == null -> null
         allPages -> pageCount
-        !RANGE_PATTERN.matches(range) -> null
-        else -> com.example.scanpro.imaging.PageRanges.parse(range, pageCount).getOrNull()?.flatMap { it.toList() }?.toSet()?.size
+        parsedRanges == null -> null
+        else -> parsedRanges.flatMap { it.toList() }.toSet().size
     }
-    val rangeOk = allPages || (RANGE_PATTERN.matches(range) && (pageCount == null || chosenPages != null))
+    val rangeOk = allPages || parsedRanges != null
     val valid = text.isNotBlank() && rangeOk
 
     val page = remember(facts) {
@@ -182,12 +181,13 @@ internal fun WatermarkEditor(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                       Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                        val support = if (!rangeOk) stringResource(R.string.tools_watermark_pages_invalid) else summary
+                        val showRangeError = !rangeOk && range.isNotBlank()
+                        val support = if (showRangeError) stringResource(R.string.tools_watermark_pages_invalid) else summary
                         if (support != null) {
                             Text(
                                 support,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (rangeOk) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                color = if (showRangeError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp)
                             )
@@ -326,13 +326,14 @@ internal fun WatermarkEditor(
                                 }
                             }
                             if (!allPages) {
+                                val showRangeError = range.isNotBlank() && !rangeOk
                                 OutlinedTextField(
                                     value = range,
                                     onValueChange = { range = it },
                                     placeholder = { Text(stringResource(R.string.tools_watermark_pages_hint)) },
                                     singleLine = true,
-                                    isError = range.isNotBlank() && !rangeOk || (range.isBlank()),
-                                    supportingText = if (rangeOk) null else { { Text(stringResource(R.string.tools_watermark_pages_invalid)) } },
+                                    isError = showRangeError,
+                                    supportingText = if (showRangeError) ({ Text(stringResource(R.string.tools_watermark_pages_invalid)) }) else null,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }

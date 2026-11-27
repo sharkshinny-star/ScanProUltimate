@@ -12,6 +12,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private const val WIFI_SSID = "cafe;guest"
+private const val PHONE_NUMBER = "+91 98765 43210"
+private const val EMAIL_SUBJECT = "Hi there"
+private const val EMAIL_BODY = "Body & more"
+private const val CONTACT_NAME = "Asha Rao"
+private const val CONTACT_EMAIL = "asha@example.com"
+
 /** Encodes with ZXing and decodes with ZXing's own reader (pure Java), to prove the picture really holds the text. */
 class QrEncoderTest {
     private fun decode(image: QrImage): String {
@@ -57,28 +64,28 @@ class QrEncoderTest {
 
     @Test
     fun `every generator type survives the round trip`() {
-        roundTrip(QrPayloads.wifi("cafe;guest", "p:w\\d\"x,y", WifiSecurity.WPA, hidden = true)!!)
-        roundTrip(QrPayloads.phone("+91 98765 43210")!!)
-        roundTrip(QrPayloads.email("a@b.com", "Hi there", "Body & more")!!)
-        roundTrip(QrPayloads.contact("Asha Rao", "+91 98765 43210", "asha@example.com")!!)
+        roundTrip(QrPayloads.wifi(WIFI_SSID, "p:w\\d\"x,y", WifiSecurity.WPA, hidden = true)!!)
+        roundTrip(QrPayloads.phone(PHONE_NUMBER)!!)
+        roundTrip(QrPayloads.email("a@b.com", EMAIL_SUBJECT, EMAIL_BODY)!!)
+        roundTrip(QrPayloads.contact(CONTACT_NAME, PHONE_NUMBER, CONTACT_EMAIL)!!)
         roundTrip(QrPayloads.upi("shop@okbank", "Fresh & Co", "250.50", "Order #12")!!)
         roundTrip(QrPayloads.link("example.com")!!)
     }
 
     @Test
     fun `what the generator makes is what the scanner reads back`() {
-        val wifi = parseScannedCode(decode(QrEncoder.encode(QrPayloads.wifi("cafe;guest", "p:w\\d", WifiSecurity.WPA, hidden = true)!!)!!), Barcode.FORMAT_QR_CODE).wifi!!
-        assertEquals("cafe;guest", wifi.ssid)
+        val wifi = parseScannedCode(decode(QrEncoder.encode(QrPayloads.wifi(WIFI_SSID, "p:w\\d", WifiSecurity.WPA, hidden = true)!!)!!), Barcode.FORMAT_QR_CODE).wifi!!
+        assertEquals(WIFI_SSID, wifi.ssid)
         assertEquals("p:w\\d", wifi.password)
         assertTrue(wifi.hidden)
 
-        val contact = parseScannedCode(decode(QrEncoder.encode(QrPayloads.contact("Asha Rao", "+91 98765 43210", "asha@example.com")!!)!!), Barcode.FORMAT_QR_CODE).contact!!
-        assertEquals("Asha Rao", contact.name)
-        assertEquals(listOf("asha@example.com"), contact.emails)
+        val contact = parseScannedCode(decode(QrEncoder.encode(QrPayloads.contact(CONTACT_NAME, PHONE_NUMBER, CONTACT_EMAIL)!!)!!), Barcode.FORMAT_QR_CODE).contact!!
+        assertEquals(CONTACT_NAME, contact.name)
+        assertEquals(listOf(CONTACT_EMAIL), contact.emails)
 
-        val mail = parseScannedCode(decode(QrEncoder.encode(QrPayloads.email("a@b.com", "Hi there", "Body & more")!!)!!), Barcode.FORMAT_QR_CODE).email!!
-        assertEquals("Hi there", mail.subject)
-        assertEquals("Body & more", mail.body)
+        val mail = parseScannedCode(decode(QrEncoder.encode(QrPayloads.email("a@b.com", EMAIL_SUBJECT, EMAIL_BODY)!!)!!), Barcode.FORMAT_QR_CODE).email!!
+        assertEquals(EMAIL_SUBJECT, mail.subject)
+        assertEquals(EMAIL_BODY, mail.body)
     }
 
     @Test

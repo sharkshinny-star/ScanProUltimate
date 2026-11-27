@@ -205,8 +205,12 @@ class ConvertToolChecksTest {
         assertEquals(RepairDecision.Pick.REWRITTEN, RepairDecision.pick(rewritten = 12, viewerPages = null, rewrittenOpens = null))
         // The parser found 3 of the 12 pages the viewer still draws: rebuild as pictures rather than lose nine.
         assertEquals(RepairDecision.Pick.PICTURES, RepairDecision.pick(rewritten = 3, viewerPages = 12, rewrittenOpens = true))
-        // The rewritten file does not open in the viewer.
+        // The rewritten file does not open in the viewer: even at the same page count, keep the rebuilt pictures.
         assertEquals(RepairDecision.Pick.PICTURES, RepairDecision.pick(rewritten = 12, viewerPages = 12, rewrittenOpens = false))
+        assertTrue(RepairDecision.keepPictures(rebuilt = 12, rewritten = 12, rewrittenOpens = false))
+        assertTrue(RepairDecision.keepPictures(rebuilt = 12, rewritten = 3, rewrittenOpens = true))
+        assertFalse(RepairDecision.keepPictures(rebuilt = 3, rewritten = 3, rewrittenOpens = true))
+        assertFalse(RepairDecision.keepPictures(rebuilt = 0, rewritten = 12, rewrittenOpens = false))
         assertEquals(RepairDecision.Pick.PICTURES, RepairDecision.pick(rewritten = 0, viewerPages = 5, rewrittenOpens = null))
         assertEquals(RepairDecision.Pick.NOTHING, RepairDecision.pick(rewritten = 0, viewerPages = null, rewrittenOpens = null))
         assertEquals(RepairDecision.Pick.NOTHING, RepairDecision.pick(rewritten = 0, viewerPages = 0, rewrittenOpens = null))
@@ -356,5 +360,43 @@ class ConvertToolChecksTest {
             }
         }
         return out.toByteArray()
+    }
+
+    @Test
+    fun bundleOutputs_singleFileInScratchDirMovesToExportsAndRemovesScratchDir() = runBlocking {
+        val scratch = PdfToolsEngine.outputLocation(context, "bundle_single_test").apply { mkdirs() }
+        val single = File(scratch, "only_page.png").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        val result = PdfToolsEngine.bundleOutputs(context, listOf(single), "ignored_name")
+
+        try {
+            assertTrue(result.exists())
+            assertEquals(PdfToolsEngine.outputLocation(context, "check.png").parentFile!!.canonicalPath, result.parentFile!!.canonicalPath)
+            assertTrue("Scratch dir should be removed when single output is moved out", !scratch.exists())
+        } finally {
+            result.delete()
+            scratch.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun cropPlanEncodeDecodeRoundTripPreservesAllAndPerPageCrops() {
+        val plan = CropPlan(
+            all = CropFraction(0.1f, 0.2f, 0.9f, 0.8f),
+            pages = mapOf(
+                0 to CropFraction.WHOLE,
+                3 to CropFraction(0.05f, 0.1f, 0.95f, 0.9f)
+            )
+        )
+        val restored = com.example.scanpro.feature.tools.decodeCropPlan(
+            com.example.scanpro.feature.tools.encodeCropPlan(plan)
+        )
+        assertEquals(plan, restored)
+    }
+
+    @Test
+    fun pageRangesSupportsSemicolonsAndEnDash() {
+        val parsed = PageRanges.parse("1–3; 5", 10).getOrThrow()
+        assertEquals(listOf(1..3, 5..5), parsed)
     }
 }

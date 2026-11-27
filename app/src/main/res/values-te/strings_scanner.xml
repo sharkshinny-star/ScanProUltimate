@@ -153,7 +153,14 @@
     <string name="scan_more_options">మరిన్ని ఆప్షన్‌లు</string>
     <string name="scan_hide_zoom_exposure">ఎక్స్‌పోజర్ దాచండి</string>
     <string name="scan_zoom_exposure">ఎక్స్‌పోజర్</string>
-    <string name="scan_compat_scanner">కంపాటిబిలిటీ స్కానర్</string>
+    <string name="scan_compat_scanner">Google AI స్కానర్</string>
+    <string name="scan_google_ai_button">Google AI</string>
+    <string name="settings_scanner_engine_title">స్కానర్ ఇంజిన్</string>
+    <string name="settings_scanner_engine_subtitle">AI-ఆధారిత స్కానర్ లేదా స్థానిక కెమెరా</string>
+    <string name="settings_scanner_engine_mlkit">Google ML Kit AI స్కానర్</string>
+    <string name="settings_scanner_engine_mlkit_desc">ఆటోమేటిక్ పేజీ గుర్తింపు, నిఠారుగా చేయడం మరియు నీడను తొలగించడం కోసం Google డీప్-లెర్నింగ్ మోడల్</string>
+    <string name="settings_scanner_engine_native">ScanPro స్థానిక కెమెరా</string>
+    <string name="settings_scanner_engine_native_desc">లైవ్ ఎడ్జ్ HUD, స్పిరిట్ లెవెల్ మరియు ఐడీ కార్డ్ / బుక్ మోడ్‌లతో CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">విభజన స్థానం</string>
     <string name="scan_exposure">ఎక్స్‌పోజర్</string>

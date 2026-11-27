@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -240,7 +241,7 @@ internal fun ToolSearchField(query: String, onQueryChange: (String) -> Unit, mod
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.widthIn(max = 488.dp).fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(28.dp),
         placeholder = { Text(stringResource(R.string.tools_search_placeholder)) },

@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.example.scanpro.R
+import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.ScanDocument
 import java.io.File
@@ -56,13 +57,13 @@ fun sharePdfs(context: Context, documents: List<ScanDocument>) {
         val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.files", it) }
         val intent = if (uris.size == 1) {
             Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
+                type = MimeTypes.PDF
                 putExtra(Intent.EXTRA_STREAM, uris.single())
                 putExtra(Intent.EXTRA_TITLE, files.single().name)
             }
         } else {
             Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                type = "application/pdf"
+                type = MimeTypes.PDF
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
             }
         }
@@ -115,7 +116,7 @@ fun openPdf(context: Context, document: ScanDocument) {
     val file = File(document.pdfPath)
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, "application/pdf")
+        setDataAndType(uri, MimeTypes.PDF)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     try {

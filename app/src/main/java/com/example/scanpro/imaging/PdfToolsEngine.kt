@@ -37,6 +37,8 @@ import java.util.UUID
 import androidx.annotation.StringRes
 import com.example.scanpro.R
 
+private const val ERR_SPLIT_CANCELLED = "Split operation cancelled"
+
 data class PdfToolResult(
     val outputFile: File,
     val pageCount: Int,
@@ -424,7 +426,7 @@ object PdfToolsEngine {
                 when (mode) {
                     SplitMode.SINGLE_PAGES -> {
                         for (i in 0 until totalPages) {
-                            if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
+                            if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             onProgress(i + 1, totalPages, AppStrings.get(R.string.tools_progress_splitting_page, i + 1, totalPages))
                             val outFile = File(outputDir, "$base page ${(i + 1).toString().padStart(3, '0')}.pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
@@ -440,7 +442,7 @@ object PdfToolsEngine {
                         var chunkIndex = 1
                         var pageIndex = 0
                         while (pageIndex < totalPages) {
-                            if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
+                            if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             val end = (pageIndex + chunkSize).coerceAtMost(totalPages)
                             onProgress(chunkIndex, ((totalPages + chunkSize) - 1) / chunkSize, AppStrings.get(R.string.tools_progress_splitting_chunk, chunkIndex))
                             val outFile = File(outputDir, "$base part $chunkIndex pages ${pageIndex + 1} to $end.pdf")
@@ -458,7 +460,7 @@ object PdfToolsEngine {
                         val ranges = parsePageRanges(customRangesText, totalPages)
                         userRequire(ranges.isNotEmpty(), R.string.tools_err_no_ranges)
                         ranges.forEachIndexed { idx, range ->
-                            if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
+                            if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             onProgress(idx + 1, ranges.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, ranges.size))
                             val outFile = File(outputDir, "$base range ${idx + 1} pages ${range.first} to ${range.last}.pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
@@ -852,7 +854,22 @@ object PdfToolsEngine {
 
     /** One file is returned as it is; several are bundled into a single zip so they can be shared together. */
     suspend fun bundleOutputs(context: Context, files: List<File>, name: String): File = withContext(BackgroundWork.tools) {
-        if (files.size == 1) return@withContext files.first()
+        if (files.size == 1) {
+            val single = files.first()
+            val exportsDir = outputLocation(context, single.name).parentFile
+            if (exportsDir != null && single.parentFile != exportsDir) {
+                val moved = outputLocation(context, single.name)
+                if (single.renameTo(moved)) {
+                    single.parentFile?.delete()
+                    return@withContext moved
+                }
+                single.copyTo(moved, overwrite = true)
+                single.delete()
+                single.parentFile?.delete()
+                return@withContext moved
+            }
+            return@withContext single
+        }
         val zip = outputLocation(context, "$name.zip")
         ZipOutputStream(FileOutputStream(zip).buffered()).use { out ->
             // JPEG, PNG, WebP and PDF are compressed already: deflating them again cost time at the very end of a

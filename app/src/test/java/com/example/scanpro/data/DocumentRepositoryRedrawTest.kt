@@ -9,6 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
+private const val FRESH_TEXT = "fresh text"
+private const val TEXT_0 = "text 0"
+
 /**
  * Edits that redraw pages, with the native image pipeline and text recognition replaced by recorders (see
  * [RepositoryTestBase]). They check what the repository asks for and keeps, not the pixels: filters and
@@ -30,8 +33,8 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         assertEquals(PageFilter.BW, renders.single().filter)
         val saved = load(doc.id)!!
         assertEquals(PageFilter.BW, saved.page(1).filter)
-        assertEquals("fresh text", saved.page(1).ocrText)
-        assertEquals("text 0", saved.page(0).ocrText)
+        assertEquals(FRESH_TEXT, saved.page(1).ocrText)
+        assertEquals(TEXT_0, saved.page(0).ocrText)
         assertEquals(PageFilter.ORIGINAL, saved.page(2).filter)
         assertFalse(saved.hasCurrentPdf())
     }
@@ -94,7 +97,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         repository.addHighlight(doc.id, doc.pages.single().id)
         val page = load(doc.id)!!.pages.single()
         assertEquals(listOf(AnnotationType.HIGHLIGHT), page.annotations.map { it.type })
-        assertEquals("text 0", page.ocrText)
+        assertEquals(TEXT_0, page.ocrText)
         assertEquals(0, ocr.calls)
         assertEquals(1, renders.single().annotations.size)
     }
@@ -102,7 +105,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
     @Test fun aRedactionReadsThePageAgain() = runBlocking {
         val doc = newDocument(1)
         repository.addRedaction(doc.id, doc.pages.single().id)
-        assertEquals("fresh text", load(doc.id)!!.pages.single().ocrText)
+        assertEquals(FRESH_TEXT, load(doc.id)!!.pages.single().ocrText)
         assertEquals(1, ocr.calls)
     }
 
@@ -119,7 +122,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         val doc = newDocument(1)
         ocr.failing = true
         repository.applyFilter(doc.id, doc.pages.single().id, PageFilter.BW)
-        assertEquals("text 0", load(doc.id)!!.pages.single().ocrText)
+        assertEquals(TEXT_0, load(doc.id)!!.pages.single().ocrText)
     }
 
     /** Text corrected by hand is kept when a filter redraws the page, but adding a redaction reads the page again and drops the correction, so redacted words cannot survive in it. */
@@ -136,7 +139,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
 
         repository.addRedaction(doc.id, id)
         load(doc.id)!!.pages.single().let {
-            assertEquals("fresh text", it.ocrText)
+            assertEquals(FRESH_TEXT, it.ocrText)
             assertFalse(it.ocrEdited)
         }
     }
@@ -166,7 +169,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
             assertEquals(AnnotationType.TEXT, mark.type)
             assertEquals("DRAFT", mark.text)
         }
-        assertEquals(listOf("text 0", "text 1", "text 2"), saved.pages.sortedBy { it.position }.map { it.ocrText })
+        assertEquals(listOf(TEXT_0, "text 1", "text 2"), saved.pages.sortedBy { it.position }.map { it.ocrText })
         assertEquals(3, renders.size)
         assertEquals(0, ocr.calls)
     }

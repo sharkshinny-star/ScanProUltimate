@@ -657,21 +657,27 @@ private fun StyleSection(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Swatches(colours: IntArray, selected: Int, onPick: (Int) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         colours.forEachIndexed { index, argb ->
             val colour = Color(argb)
             val isSelected = argb == selected
             val description = stringResource(R.string.qrgen_colour_option, index + 1, colours.size)
             Box(
                 Modifier
-                    .size(40.dp)
-                    .background(colour, CircleShape)
-                    .border(if (isSelected) 3.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+                    .size(48.dp)
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onPick(argb) })
                     .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center
             ) {
-                if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = if (colour.luminance() > 0.5f) Color.Black else Color.White)
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .background(colour, CircleShape)
+                        .border(if (isSelected) 3.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = if (colour.luminance() > 0.5f) Color.Black else Color.White)
+                }
             }
         }
     }

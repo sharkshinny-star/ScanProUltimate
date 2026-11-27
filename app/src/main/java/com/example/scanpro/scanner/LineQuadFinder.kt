@@ -44,8 +44,8 @@ internal object LineQuadFinder {
     private const val MAX_PER_ORIENTATION = 10
     private const val MAX_SEGMENTS = 400
     /** Overall share of the perimeter that must have an edge, and the least any one side may have. */
-    private const val MIN_SUPPORT = 0.5
-    private const val MIN_SIDE_SUPPORT = 0.15
+    private const val MIN_SUPPORT = 0.44
+    private const val MIN_SIDE_SUPPORT = 0.10
     /** Past a corner, a page side must not go on: at most this share of the stretch beyond it may be edge. */
     private const val MAX_OVERSHOOT = 0.35
     /**
@@ -61,6 +61,22 @@ internal object LineQuadFinder {
         val angle: Double get() = normalise(atan2(ny, nx))
     }
 
+    private val kernel3x3 by lazy { Imgproc.getStructuringElement(Imgproc.MORPH_RECT, org.opencv.core.Size(3.0, 3.0)) }
+
+    private val unionBuffer = ThreadLocal<ByteArray>()
+    private val ownBuffer = ThreadLocal<ByteArray>()
+
+    private fun obtainBuffer(tls: ThreadLocal<ByteArray>, requiredSize: Int): ByteArray {
+        val existing = tls.get()
+        return if (existing != null && existing.size == requiredSize) {
+            existing
+        } else {
+            val created = ByteArray(requiredSize)
+            tls.set(created)
+            created
+        }
+    }
+
     /**
      * Candidate page quads, largest support first. [edges] is a thin Canny map; [faint] an optional faint-edge map of
      * the same size whose edges also count. [minArea] is the smallest page area in pixels of those maps.
@@ -73,15 +89,13 @@ internal object LineQuadFinder {
 
         // A one-pixel tolerance around the union of the edge maps, read once into an array for the many samples below.
         val union = Mat()
-        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, org.opencv.core.Size(3.0, 3.0))
-        val pixels = ByteArray(width * height)
+        val pixels = obtainBuffer(unionBuffer, width * height)
         try {
             if (faint == null) edges.copyTo(union) else Core.bitwise_or(edges, faint, union)
-            Imgproc.dilate(union, union, kernel)
+            Imgproc.dilate(union, union, kernel3x3)
             union.get(0, 0, pixels)
         } finally {
             union.release()
-            kernel.release()
         }
         val support = EdgeLookup(pixels, width, height)
 
@@ -91,14 +105,12 @@ internal object LineQuadFinder {
             val lines = longLines(primary, min(width, height).toDouble())
             if (!crossingOrientations(lines)) return emptyList()
             val own = Mat()
-            val k = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, org.opencv.core.Size(3.0, 3.0))
-            val ownPixels = ByteArray(width * height)
+            val ownPixels = obtainBuffer(ownBuffer, width * height)
             try {
-                Imgproc.dilate(primary, own, k)
+                Imgproc.dilate(primary, own, kernel3x3)
                 own.get(0, 0, ownPixels)
             } finally {
                 own.release()
-                k.release()
             }
             return quads(lines, support, EdgeLookup(ownPixels, width, height), minArea, width, height)
         }

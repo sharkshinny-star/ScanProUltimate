@@ -66,7 +66,10 @@ import com.example.scanpro.core.designsystem.toolDemoScene
 import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.imaging.PdfPreviewSession
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /*
@@ -203,9 +206,21 @@ internal fun PdfResultPreview(
     // Opened only for a PDF that can be swiped, and closed with the preview.
     val session by produceState<PdfPreviewSession?>(null, uri, swipeable) {
         if (!swipeable || uri == null) return@produceState
-        val opened = runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() ?: return@produceState
+        val opened = withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                PdfPreviewSession.open(context, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+        } ?: return@produceState
+        if (!isActive) {
+            Thread { opened.close() }.start()
+            return@produceState
+        }
         value = opened
-        awaitDispose { opened.close() }
+        awaitDispose { Thread { opened.close() }.start() }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val frame = Modifier

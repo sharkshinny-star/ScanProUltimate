@@ -67,6 +67,10 @@ sealed interface DocumentEdit {
         override val type = "filter"
         override fun encodeArgs(json: JSONObject) { json.put("page", pageId).put("value", filter.name) }
     }
+    data class ApplyFilterToAll(val filter: PageFilter) : DocumentEdit {
+        override val type = "filterAll"
+        override fun encodeArgs(json: JSONObject) { json.put("value", filter.name) }
+    }
     data class RotatePage(val pageId: String) : DocumentEdit {
         override val type = "rotate"
         override fun encodeArgs(json: JSONObject) { json.put("page", pageId) }
@@ -194,6 +198,7 @@ sealed interface DocumentEdit {
                 "pageNumbers" -> SetPageNumbers(a.getBoolean("enabled"))
                 "scanMode" -> SetScanMode(ScanMode.valueOf(a.getString("value")))
                 "filter" -> ApplyFilter(page(), PageFilter.valueOf(a.getString("value")))
+                "filterAll" -> ApplyFilterToAll(PageFilter.valueOf(a.getString("value")))
                 "rotate" -> RotatePage(page())
                 "crop" -> ApplyCrop(page(), JsonCodec.decodeCrop(a.getString("crop")))
                 "adjust" -> ApplyAdjustments(page(), JsonCodec.decodeAdjustments(a.getString("adjustments")), a.getBoolean("all"))

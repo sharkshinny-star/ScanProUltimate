@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -121,7 +122,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.core.designsystem.BrandLockup
@@ -320,7 +320,6 @@ fun LibraryRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryScreen(
     mode: String,
@@ -447,21 +446,9 @@ internal fun LibraryScreen(
     LaunchedEffect(homeIds) {
         if (isHome) selected.removeAll { it !in homeIds }
     }
-    // A selected document deleted elsewhere (the recycle bin emptied, a delete from its own screen) must not stay selected:
-    // the title would count it and the bulk actions would hit a document that is gone. Home is pruned above; here the
-    // library is asked, because the loaded pages can leave a far-off document out without it being gone. Only ids that
-    // were selected when asked are removed, so a document selected meanwhile is not.
-    LaunchedEffect(overview.revision) {
-        if (selected.isNotEmpty()) {
-            val asked = selected.toSet()
-            val alive = existingIds(asked)
-            selected.removeAll { it in asked && it !in alive }
-        }
-    }
-    // A new folder, favourites filter or search shows different documents, so a selection made before it would
-    // act on items no longer on screen. The last filters are saved with the selection, so a rotation keeps it.
-    // (A new sort only reorders the same documents, and the saved sort loads asynchronously.)
-    val filterKey = "$folder|$favoritesOnly|$tag|$query"
+    // A new folder, favourites filter, tag, search, or folder lock transition shows different documents,
+    // so a selection made before it would act on items no longer on screen.
+    val filterKey = "$folder|$favoritesOnly|$query|$tag|${hiddenFolders.sorted().joinToString(",")}"
     var selectionFilterKey by rememberSaveable { mutableStateOf(filterKey) }
     LaunchedEffect(filterKey) {
         if (selectionFilterKey != filterKey) {
@@ -512,7 +499,6 @@ internal fun LibraryScreen(
                             selecting -> TitleWithStatus(pluralStringResource(R.plurals.lib_title_selected_count, selected.size, selected.size), if (busy) busyLabel else null)
                             isHome -> Row(verticalAlignment = Alignment.CenterVertically) {
                                 BrandLockup(subtitle = stringResource(com.example.scanpro.core.designsystem.greetingRes()))
-                                // The space beside the name: a small scene, a different one at random each time.
                                 com.example.scanpro.core.designsystem.HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
                             }
                             isSearch -> Text(stringResource(R.string.common_search))
@@ -756,7 +742,7 @@ internal fun LibraryScreen(
                         }
                     }
                     if (onPhoneTab && !selecting) {
-                        phoneFilesPane?.invoke()
+                        phoneFilesPane()
                         return@Column
                     }
                     if (isSearch) {
@@ -1430,11 +1416,15 @@ private fun ScanHeroCard(
     onQuickScan: ((String) -> Unit)? = null
 ) {
     val brand = ScanProTheme.colors
+    val surface = MaterialTheme.colorScheme.surface
+    val isDark = surface.luminance() < 0.5f
+    val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHigh
+    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
+    val outline = MaterialTheme.colorScheme.outline
     // A scan beam sweeps down the page glyph and back, like the scanner finding a page. Read while drawing,
     // so it never recomposes the card; still when animations are off.
     val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
-    // Overhaul 2026-11-18: the beam used to sweep forever, redrawing Home every frame for as long as it was open (battery,
-    // and frames taken from scrolling). It now sweeps down and back once when Home appears, then rests at the top.
+    // Overhaul 2026-11-18: the beam sweeps down and back once when Home appears, then rests at the top.
     val beam = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(motion) {
         if (!motion) return@LaunchedEffect
@@ -1447,36 +1437,60 @@ private fun ScanHeroCard(
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
+            .then(
+                if (isDark) Modifier.border(1.dp, outlineVariant.copy(alpha = 0.35f), MaterialTheme.shapes.large)
+                else Modifier
+            )
             .drawWithCache {
-                val gradient = Brush.linearGradient(
-                    listOf(brand.gradientStart, brand.gradientEnd),
-                    start = Offset.Zero,
-                    end = Offset(size.width, size.height)
-                )
-                onDrawBehind {
-                    drawRect(gradient)
-                    // Soft highlight in the top-left corner.
-                    drawCircle(
-                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.1f, 0f), radius = size.width * 0.5f),
-                        radius = size.width * 0.5f,
-                        center = Offset(size.width * 0.1f, 0f)
+                val gradient = if (isDark) {
+                    Brush.linearGradient(
+                        listOf(brand.gradientStart.copy(alpha = 0.38f), brand.gradientEnd.copy(alpha = 0.22f)),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height)
                     )
-                    // The brand glyph, faint, whole and inside the right third of the card. It used to be larger and run
-                    // off the right edge, which cut its brackets and the moving scan line in half and read as a clipped
-                    // picture. Capped by the width (a large font makes the card taller, and a glyph sized by height
-                    // alone grew leftwards behind the text) and kept above the mode pills.
-                    val glyphArea = size.height - if (onQuickScan != null) 64.dp.toPx() else 0f
-                    val glyph = minOf(glyphArea * 0.96f, size.width * 0.32f)
-                    val left = size.width - glyph - 6.dp.toPx()
+                } else {
+                    Brush.linearGradient(
+                        listOf(brand.gradientStart, brand.gradientEnd),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height)
+                    )
+                }
+                onDrawBehind {
+                    if (isDark) {
+                        drawRect(surfaceContainerHigh)
+                        drawRect(gradient)
+                        // Soft ambient brand glow in dark mode instead of blinding white
+                        drawCircle(
+                            Brush.radialGradient(
+                                listOf(brand.gradientStart.copy(alpha = 0.16f), Color.Transparent),
+                                center = Offset(size.width * 0.1f, 0f),
+                                radius = size.width * 0.5f
+                            ),
+                            radius = size.width * 0.5f,
+                            center = Offset(size.width * 0.1f, 0f)
+                        )
+                    } else {
+                        drawRect(gradient)
+                        // Soft highlight in the top-left corner.
+                        drawCircle(
+                            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.1f, 0f), radius = size.width * 0.5f),
+                            radius = size.width * 0.5f,
+                            center = Offset(size.width * 0.1f, 0f)
+                        )
+                    }
+                    // The brand glyph, faint, whole and inside the right third of the card.
+                    val glyphArea = size.height - if (onQuickScan != null) 48.dp.toPx() else 0f
+                    val glyph = minOf(glyphArea * 0.90f, size.width * 0.28f)
+                    val left = size.width - glyph - 8.dp.toPx()
                     val top = (glyphArea - glyph) / 2f
                     translate(left = left, top = top) {
                         drawScanGlyph(
                             glyph,
-                            paper = Color.White.copy(alpha = 0.16f),
-                            ink = Color.White.copy(alpha = 0.22f),
+                            paper = if (isDark) surface.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.16f),
+                            ink = if (isDark) brand.scanLine.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.22f),
                             // With motion the moving beam below replaces the glyph's fixed line.
                             line = if (motion) Color.Transparent else brand.scanLine.copy(alpha = 0.85f),
-                            bracket = Color.White.copy(alpha = 0.28f)
+                            bracket = if (isDark) brand.scanLine.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.28f)
                         )
                     }
                     if (motion) {
@@ -1502,29 +1516,21 @@ private fun ScanHeroCard(
                     }
                 }
             }
-            .padding(vertical = 16.dp)
+            .padding(vertical = 12.dp)
     ) {
       Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth(0.68f).padding(horizontal = 18.dp)) {
+        Column(Modifier.fillMaxWidth(0.70f).padding(horizontal = 16.dp)) {
             if (!compact) {
-                Eyebrow(stringResource(R.string.lib_hero_eyebrow), color = brand.onGradientMuted)
-                Spacer(Modifier.height(4.dp))
+                Eyebrow(stringResource(R.string.lib_hero_eyebrow), color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else brand.onGradientMuted)
+                Spacer(Modifier.height(2.dp))
             }
             Text(
                 stringResource(R.string.lib_hero_title),
-                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = brand.onGradient
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
             )
-            if (!compact) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.lib_hero_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = brand.onGradientMuted
-                )
-            }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             val btnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val btnPressed by btnInteraction.collectIsPressedAsState()
             val btnScale by androidx.compose.animation.core.animateFloatAsState(
@@ -1536,39 +1542,36 @@ private fun ScanHeroCard(
                 onClick = onStartScan,
                 enabled = enabled,
                 interactionSource = btnInteraction,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.graphicsLayer {
                     scaleX = btnScale
                     scaleY = btnScale
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = brand.gradientStart,
-                    disabledContainerColor = Color.White.copy(alpha = 0.6f),
-                    disabledContentColor = brand.gradientStart.copy(alpha = 0.6f)
+                    containerColor = if (isDark) MaterialTheme.colorScheme.primary else Color.White,
+                    contentColor = if (isDark) MaterialTheme.colorScheme.onPrimary else brand.gradientStart,
+                    disabledContainerColor = (if (isDark) MaterialTheme.colorScheme.primary else Color.White).copy(alpha = 0.6f),
+                    disabledContentColor = (if (isDark) MaterialTheme.colorScheme.onPrimary else brand.gradientStart).copy(alpha = 0.6f)
                 ),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                // One line that shrinks to fit. Its lower limit used to be 12 sp, which was not small enough at 150 % text
-                // ("Start scanninc") or for the longer Tamil label: both were cut mid-letter at the button's edge.
+                Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
                 com.example.scanpro.core.designsystem.FitText(
                     stringResource(R.string.lib_hero_start_scanning),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
             }
         }
         if (onQuickScan != null) {
-            Spacer(Modifier.height(14.dp))
-            // Every other way to scan, as frosted pills on the gradient. The row runs edge to edge and scrolls, with the
-            // last pill cut by the card's edge so it is plain there are more.
+            Spacer(Modifier.height(10.dp))
+            // Every other way to scan, as frosted pills on the gradient.
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                    .padding(horizontal = 18.dp),
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val modes = listOf(
@@ -1581,16 +1584,24 @@ private fun ScanHeroCard(
                 modes.forEach { (mode, label) ->
                     Text(
                         label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = brand.onGradient,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient,
                         maxLines = 1,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = if (enabled) 0.18f else 0.08f))
-                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                            .background(
+                                if (isDark) MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+                                else Color.White.copy(alpha = if (enabled) 0.18f else 0.08f)
+                            )
+                            .border(
+                                1.dp,
+                                if (isDark) outline.copy(alpha = 0.30f)
+                                else Color.White.copy(alpha = 0.28f),
+                                CircleShape
+                            )
                             .clickable(enabled = enabled, role = Role.Button) { onQuickScan(mode) }
-                            .heightIn(min = 40.dp)
-                            .padding(horizontal = 16.dp)
+                            .heightIn(min = 34.dp)
+                            .padding(horizontal = 12.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
                     )
                 }

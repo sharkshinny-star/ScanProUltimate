@@ -13,39 +13,66 @@ object OpenCvScanProcessor {
     )
 
     /**
+     * Multi-scale page detection: runs primary detection at 1600px, and if confidence is marginal or null,
+     * performs a secondary pyramid pass at 1000px where fine noise is filtered out and macro page edges stand out.
+     */
+    private fun detectMultiScale(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): Pair<DocumentDetection?, Bitmap?> {
+        val primary = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1600) ?: return null to null
+        val primaryDetection = runCatching { DocumentMlRuntime.detect(primary) }.getOrNull()
+        if (primaryDetection != null && primaryDetection.quad != null &&
+            primaryDetection.isUsableOutline(minArea) && primaryDetection.confidence >= 0.45f
+        ) {
+            return primaryDetection to primary
+        }
+        val secondary = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1000)
+        if (secondary != null) {
+            val secondaryDetection = runCatching { DocumentMlRuntime.detect(secondary) }.getOrNull()
+            val pickSecondary = secondaryDetection != null && secondaryDetection.quad != null && (
+                (primaryDetection == null || !primaryDetection.isUsableOutline(minArea)) && secondaryDetection.isUsableOutline(minArea) ||
+                    (secondaryDetection.isUsableOutline(minArea) == (primaryDetection?.isUsableOutline(minArea) == true) &&
+                        secondaryDetection.confidence > (primaryDetection?.confidence ?: -1f))
+                )
+            if (pickSecondary) {
+                secondary.recycle()
+                return secondaryDetection to primary
+            }
+            secondary.recycle()
+        }
+        return primaryDetection to primary
+    }
+
+    /**
      * Detects the document again on a much larger image after capture. This avoids using
      * low-resolution preview coordinates for the final PDF.
      */
     fun correctCapturedPage(source: File, destination: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): Result {
         destination.parentFile?.mkdirs()
-        // Detection runs on a ~900px working copy, so a full-resolution decode here only costs memory.
-        val bitmap = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1600)
-        val detection = try {
-            bitmap?.let { runCatching { DocumentEdgeDetector.detect(it) }.getOrNull() }
+        val (detection, bitmap) = detectMultiScale(source, minArea)
+        try {
+            val crop = detection?.quad
+
+            val corrected = detection != null && crop != null && detection.isUsableOutline(minArea) && runCatching {
+                ImageProcessor.cropSourceToNewFile(source, destination, crop)
+                true
+            }.getOrDefault(false)
+
+            if (!corrected) source.copyTo(destination, overwrite = true)
+            return Result(destination, detection, corrected)
         } finally {
             if (bitmap != null && !bitmap.isRecycled) bitmap.recycle()
         }
-        val crop = detection?.quad
-
-        val corrected = crop != null && detection.isUsableOutline(minArea) && runCatching {
-            ImageProcessor.cropSourceToNewFile(source, destination, crop)
-            true
-        }.getOrDefault(false)
-
-        if (!corrected) source.copyTo(destination, overwrite = true)
-        return Result(destination, detection, corrected)
     }
 
-    /** Outline of the page in a captured photo, or the whole frame when nothing convincing is found. */
     /**
      * What to point out about a captured page before it is saved: blurred, glare or too dark ([PageQuality]), judged
      * on the photo the way the live camera judges its frames. Empty when the photo can't be read.
      */
     fun assessQuality(source: File): Set<PageIssue> {
-        val bitmap = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1600) ?: return emptySet()
+        val (detection, bitmap) = detectMultiScale(source, 0f)
+        if (bitmap == null) return emptySet()
         return try {
-            val detection = DocumentEdgeDetector.detect(bitmap)
-            PageQuality.issues(detection) + blankIssue(bitmap, detection.quad)
+            val issues = if (detection != null) PageQuality.issues(detection) else emptySet()
+            issues + blankIssue(bitmap, detection?.takeIf { it.isUsableOutline(0f) }?.quad)
         } finally {
             if (!bitmap.isRecycled) bitmap.recycle()
         }
@@ -53,12 +80,13 @@ object OpenCvScanProcessor {
 
     /** [detectCrop] and [assessQuality] from one decode and one detection, for when both are still missing. */
     fun inspect(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): Pair<CropQuad, Set<PageIssue>> {
-        val bitmap = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1600) ?: return CropQuad.DEFAULT to emptySet()
+        val (detection, bitmap) = detectMultiScale(source, minArea)
+        if (bitmap == null) return CropQuad.DEFAULT to emptySet()
         return try {
-            val detection = DocumentEdgeDetector.detect(bitmap)
-            // The same gate for the crop and the blank check: a rejected outline must not decide whether the page is blank.
-            val quad = detection.quad?.takeIf { detection.isUsableOutline(minArea) }
-            (quad ?: CropQuad.DEFAULT) to (PageQuality.issues(detection) + blankIssue(bitmap, quad))
+            val quad = detection?.quad
+            val usableQuad = if (detection != null && quad != null && detection.isUsableOutline(minArea)) quad else CropQuad.DEFAULT
+            val issues = if (detection != null) PageQuality.issues(detection) else emptySet()
+            usableQuad to (issues + blankIssue(bitmap, usableQuad))
         } finally {
             if (!bitmap.isRecycled) bitmap.recycle()
         }
@@ -109,13 +137,12 @@ object OpenCvScanProcessor {
 
     /** The page outline of a photo, or the whole frame when none is usable (see [DocumentDetection.isUsableOutline]). */
     fun detectCrop(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): CropQuad {
-        val bitmap = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1600) ?: return CropQuad.DEFAULT
-        return try {
-            val detection = DocumentEdgeDetector.detect(bitmap)
-            val quad = detection.quad
-            if (quad != null && detection.isUsableOutline(minArea)) quad else CropQuad.DEFAULT
+        val (detection, bitmap) = detectMultiScale(source, minArea)
+        try {
+            val quad = detection?.quad
+            return if (detection != null && quad != null && detection.isUsableOutline(minArea)) quad else CropQuad.DEFAULT
         } finally {
-            if (!bitmap.isRecycled) bitmap.recycle()
+            if (bitmap != null && !bitmap.isRecycled) bitmap.recycle()
         }
     }
 }

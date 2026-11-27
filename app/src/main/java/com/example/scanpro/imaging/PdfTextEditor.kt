@@ -65,7 +65,7 @@ internal object PdfTextEditor {
         ORIGINAL, SANS, SERIF, MONO, ROBOTO, INTER, GELASIO, MONTSERRAT;
 
         /** True for a font the app carries as a file. */
-        val carried: Boolean get() = this == ROBOTO || this == INTER || this == GELASIO || this == MONTSERRAT
+        val carried: Boolean get() = (this == ROBOTO || this == INTER || this == GELASIO || this == MONTSERRAT)
     }
 
     /** Gives a carried font ([Family.carried]) for a document, in the weight and slant asked for; null if it has none. */
@@ -102,7 +102,7 @@ internal object PdfTextEditor {
         val fontSize: Float,
         val bold: Boolean,
         val italic: Boolean,
-        val colour: Int
+        val colour: Int,
     )
 
     /**
@@ -297,8 +297,8 @@ internal object PdfTextEditor {
                 for (addition in additions) {
                     // The nearest line's font stands for "the PDF's font" here, and its colour when none was chosen.
                     val near = analysis.spans.minByOrNull { distance(it.span, addition.x, addition.y) }
-                    val choice = if (near != null) chooseFont(page, near, addition, unicodeOnce, shaper, carried)
-                    else chooseStandard(null, addition, unicodeOnce, shaper, carried)
+                    val choice = near?.let { chooseFont(page, it, addition, unicodeOnce, shaper, carried) }
+                        ?: chooseStandard(null, addition, unicodeOnce, shaper, carried)
                     if (choice == null) { skipped++; continue }
                     val (ux, uy, vx, vy) = analysis.shape.upright()
                     val (ox, oy) = analysis.shape.toPage(addition.x + addition.dx, addition.y + addition.dy)
@@ -395,7 +395,7 @@ internal object PdfTextEditor {
     private data class GlyphRef(val op: Int, val glyph: Int)
 
     /** A drawn letter: where it is (display points, baseline) and, when it is in the page's own content, its [ref]. */
-    private class Glyph(val ref: GlyphRef?, val x: Float, val baseline: Float, val width: Float)
+    private class Glyph(val ref: GlyphRef?, val x: Float, val baseline: Float)
 
     /** The text state a show-text instruction ran with, to work out each letter's advance when cutting it out. */
     private class OpState(val font: PDFont?, val fontSize: Float, val charSpacing: Float, val wordSpacing: Float, val rise: Float)
@@ -409,10 +409,8 @@ internal object PdfTextEditor {
         fun covers(glyph: Glyph): Boolean {
             val size = span.fontSize.coerceAtLeast(1f)
             val baseline = positions.first().yDirAdj
-            if (abs(glyph.baseline - baseline) > size * 0.35f) return false
-            // Only where one of the span's own letters is: a copy drawn over it (fake bold) goes too, a neighbouring
-            // run that overlaps the line (a superscript, a label) stays.
-            return positions.any { abs(it.xDirAdj - glyph.x) < size * 0.25f }
+            return abs(glyph.baseline - baseline) <= size * 0.35f &&
+                positions.any { abs(it.xDirAdj - glyph.x) < size * 0.25f }
         }
     }
 
@@ -496,7 +494,7 @@ internal object PdfTextEditor {
         }
 
         override fun processTextPosition(text: TextPosition) {
-            val glyph = Glyph(current, text.xDirAdj, text.yDirAdj, text.widthDirAdj)
+            val glyph = Glyph(current, text.xDirAdj, text.yDirAdj)
             glyphs += glyph
             glyphOf[text] = glyph
             colours[text] = runCatching { graphicsState.nonStrokingColor.toRGB() }.getOrDefault(0)
@@ -1072,7 +1070,7 @@ internal object PdfTextEditor {
         // A slant drawn on for an italic the font doesn't have: the up direction leans forward by about 12 degrees.
         val lean = if (choice.synthItalic) 0.21f else 0f
         if (edit.list == ListStyle.NUMBER) {
-            val numbers = choice.font?.takeIf { canShow(it, "0123456789.") } ?: standardFont(Family.SANS, edit.bold, false)
+            val numbers = choice.font?.takeIf { canShow(it, "0123456789.") } ?: standardFont(Family.SANS, bold = edit.bold, italic = false)
             stream.beginText()
             stream.setFont(numbers, full)
             for (row in rows.filter { it.marker > 0 }) {

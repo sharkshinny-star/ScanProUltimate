@@ -31,6 +31,10 @@ object OfficeToHtml {
     private const val MAX_HTML_BYTES = 50 * 1024 * 1024
     private const val MAX_CELLS = 20_000
     private const val EMU_PER_PX = 9525.0 // 914400 EMU per inch / 96 dpi
+    private const val HTML_TABLE_CLOSE = "</table>\n"
+    private const val NOTE_OPEN = "<p class=\"note\">"
+    private const val NOTE_CLOSE = "</p>"
+    private const val HEADER_CONTENT_TYPE = "content-type"
 
     /** Which converter a file needs, from its MIME type or file name; null when unsupported. */
     fun kindOf(mimeType: String?, fileName: String?): Kind? {
@@ -408,7 +412,7 @@ object OfficeToHtml {
             }
             // Slides past the limit used to be dropped without a word (F211): the PDF now says so on its last page.
             val slides = all.take(MAX_SLIDES)
-            if (slides.isEmpty()) return page(title, "<p class=\"note\">${note(currentNotes().fileEmpty)}</p>")
+            if (slides.isEmpty()) return page(title, "$NOTE_OPEN${note(currentNotes().fileEmpty)}$NOTE_CLOSE")
 
             val sb = StringBuilder()
             slides.forEachIndexed { index, path ->
@@ -427,14 +431,14 @@ object OfficeToHtml {
                             val bytes = part?.let { zip[it] }
                             val mime = if (part != null && bytes != null) imageMime(part, bytes) else null
                             if (bytes != null && mime != null) sb.append("<p><img src=\"").append(dataUri(mime, bytes)).append("\" alt=\"\"></p>\n")
-                            else sb.append("<p class=\"note\">").append(note(currentNotes().imageNotShown)).append("</p>\n")
+                            else sb.append(NOTE_OPEN).append(note(currentNotes().imageNotShown)).append("$NOTE_CLOSE\n")
                         }
                     }
                 }
                 sb.append("</section>\n")
             }
             if (all.size > slides.size) {
-                sb.append("<p class=\"note\">").append(note(currentNotes().slidesTruncated(MAX_SLIDES.toString()))).append("</p>\n")
+                sb.append(NOTE_OPEN).append(note(currentNotes().slidesTruncated(MAX_SLIDES.toString()))).append("$NOTE_CLOSE\n")
             }
             return page(title, sb)
         }
@@ -742,7 +746,7 @@ object OfficeToHtml {
                     }
                     out.append("</tr>\n")
                 }
-                out.append("</table>\n")
+                out.append(HTML_TABLE_CLOSE)
             }
 
             private fun tcs(tr: Element): List<Element> = tr.children().flatMap {
@@ -785,9 +789,9 @@ object OfficeToHtml {
             }
             if (truncated) {
                 val cells = String.format(java.util.Locale.ROOT, "%,d", MAX_CELLS)
-                sb.append("<p class=\"note\">").append(note(currentNotes().workbookTruncated(cells))).append("</p>\n")
+                sb.append(NOTE_OPEN).append(note(currentNotes().workbookTruncated(cells))).append("$NOTE_CLOSE\n")
             }
-            if (sb.isEmpty()) sb.append("<p class=\"note\">").append(note(currentNotes().workbookEmpty)).append("</p>")
+            if (sb.isEmpty()) sb.append(NOTE_OPEN).append(note(currentNotes().workbookEmpty)).append(NOTE_CLOSE)
             return page(title, sb)
         }
 
@@ -939,7 +943,7 @@ object OfficeToHtml {
                 sb.append("</tr>\n")
                 used += width
             }
-            sb.append("</table>\n")
+            sb.append(HTML_TABLE_CLOSE)
             return used to truncated
         }
     }
@@ -951,7 +955,7 @@ object OfficeToHtml {
         val sb = StringBuilder("<pre>")
         escInto(sb, decodeText(bytes))
         sb.append("</pre>")
-        if (more) sb.append("\n<p class=\"note\">").append(note(currentNotes().fileTooLong)).append("</p>")
+        if (more) sb.append("\n$NOTE_OPEN").append(note(currentNotes().fileTooLong)).append(NOTE_CLOSE)
         return page(title, sb)
     }
 
@@ -1021,11 +1025,11 @@ object OfficeToHtml {
                 sb.append('\n')
             }
             if (rows.size > 1) sb.append("</tbody>")
-            sb.append("</table>\n")
+            sb.append(HTML_TABLE_CLOSE)
         }
         if (capped || more) {
             val cells = String.format(java.util.Locale.ROOT, "%,d", MAX_CELLS)
-            sb.append("<p class=\"note\">").append(note(currentNotes().fileTruncated(cells))).append("</p>")
+            sb.append(NOTE_OPEN).append(note(currentNotes().fileTruncated(cells))).append(NOTE_CLOSE)
         }
         return page(title, sb)
     }
@@ -1129,21 +1133,21 @@ object OfficeToHtml {
 
         fun html(raw: String): String {
             val (headers, body) = splitHeaders(raw)
-            val boundary = param(headers["content-type"].orEmpty(), "boundary")
+            val boundary = param(headers[HEADER_CONTENT_TYPE].orEmpty(), "boundary")
                 ?: throw OfficeConversionException("The web archive has no MIME boundary")
             val parts = body.split("--$boundary").drop(1).filterNot { it.startsWith("--") }.map {
                 val (h, b) = splitHeaders(it.removePrefix("\r\n").removePrefix("\n"))
                 Part(h, b)
             }
-            val htmlPart = parts.firstOrNull { it.headers["content-type"].orEmpty().lowercase().startsWith("text/html") }
+            val htmlPart = parts.firstOrNull { it.headers[HEADER_CONTENT_TYPE].orEmpty().lowercase().startsWith("text/html") }
                 ?: throw OfficeConversionException("The web archive has no HTML page")
-            val charset = charsetOr(param(htmlPart.headers["content-type"].orEmpty(), "charset"), null)
+            val charset = charsetOr(param(htmlPart.headers[HEADER_CONTENT_TYPE].orEmpty(), "charset"), null)
             var html = decodeText(decode(htmlPart), charset)
 
             val replacements = HashMap<String, String>()
             for (p in parts) {
                 if (p === htmlPart) continue
-                val ct = p.headers["content-type"].orEmpty().substringBefore(';').trim().lowercase()
+                val ct = p.headers[HEADER_CONTENT_TYPE].orEmpty().substringBefore(';').trim().lowercase()
                 if (!ct.startsWith("image/") || ct.contains("svg")) continue
                 val uri = dataUri(ct, decode(p))
                 p.headers["content-location"]?.trim()?.takeIf { it.isNotEmpty() }?.let {

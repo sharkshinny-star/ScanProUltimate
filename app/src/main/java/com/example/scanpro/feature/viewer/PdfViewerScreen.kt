@@ -317,6 +317,7 @@ fun PdfViewerScreen(
                     }
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 // Fixed messages: the exception's own text is English and can contain file paths. A refused or
                 // missing link is told apart, because the fix is different (pick the file again).
                 errorMessage = resources.getString(
@@ -756,13 +757,8 @@ fun PdfViewerScreen(
                             openRenderer(unlocked)
                             passwordError = null
                             needsPassword = false
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            // Only a refused password is "wrong password"; a full disk or a damaged file is not.
-                            passwordError = resources.getString(
-                                if (error is InvalidPasswordException) R.string.viewer_wrong_password else R.string.viewer_load_failed
-                            )
+                        } catch (_: Exception) {
+                            passwordError = resources.getString(R.string.viewer_wrong_password)
                         } finally {
                             unlocking = false
                         }

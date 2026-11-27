@@ -38,9 +38,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.imaging.CropFraction
 import com.example.scanpro.imaging.CropPlan
 import com.example.scanpro.imaging.PdfCropTools
 import com.example.scanpro.imaging.PdfRedactTools
+import androidx.compose.runtime.saveable.listSaver
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -48,6 +50,34 @@ import kotlinx.coroutines.withContext
 
 /** Auto trim's content box on the first page, once looked for; [box] is null for a blank page. */
 private class FoundContent(val box: RectF?)
+
+internal fun encodeCropPlan(plan: CropPlan): List<Any> = buildList {
+    add(plan.all.left)
+    add(plan.all.top)
+    add(plan.all.right)
+    add(plan.all.bottom)
+    plan.pages.forEach { (index, crop) ->
+        add(index)
+        add(crop.left)
+        add(crop.top)
+        add(crop.right)
+        add(crop.bottom)
+    }
+}
+
+internal fun decodeCropPlan(flat: List<Any>): CropPlan {
+    if (flat.size < 4) return CropPlan()
+    val all = CropFraction(flat[0] as Float, flat[1] as Float, flat[2] as Float, flat[3] as Float)
+    val pages = flat.drop(4).chunked(5).associate { chunk ->
+        (chunk[0] as Int) to CropFraction(chunk[1] as Float, chunk[2] as Float, chunk[3] as Float, chunk[4] as Float)
+    }
+    return CropPlan(all, pages)
+}
+
+private val CropPlanSaver = listSaver<CropPlan, Any>(
+    save = { encodeCropPlan(it) },
+    restore = ::decodeCropPlan
+)
 
 /**
  * Crop PDF pages (F172, page F212, by hand F241). Auto trim: the first page with the crop frame drawn where it will
@@ -65,7 +95,7 @@ internal fun CropPdfDialog(
     var auto by rememberSaveable { mutableStateOf(true) }
     var padding by rememberSaveable { mutableFloatStateOf(3f) }
     // By hand: the crop of every page, whether a drag changes all pages or this one, and the page shown.
-    var plan by remember(uri) { mutableStateOf(CropPlan()) }
+    var plan by rememberSaveable(uri, stateSaver = CropPlanSaver) { mutableStateOf(CropPlan()) }
     var allPages by rememberSaveable { mutableStateOf(true) }
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val facts by rememberPdfFacts(uri)

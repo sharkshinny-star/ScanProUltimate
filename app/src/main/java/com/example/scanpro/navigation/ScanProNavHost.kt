@@ -47,6 +47,7 @@ import com.example.scanpro.feature.trash.TrashRoute
 import com.example.scanpro.feature.viewer.PdfViewerScreen
 import com.example.scanpro.feature.phonepdfs.PhoneFile
 import com.example.scanpro.feature.phonepdfs.PhoneFileActions
+import com.example.scanpro.data.ScannerEngine
 import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 import com.example.scanpro.feature.phonepdfs.PhonePdfsRoute
@@ -73,11 +74,18 @@ fun ScanProNavHost(
     reviewMode: com.example.scanpro.data.ReviewMode = com.example.scanpro.data.ReviewMode.ALWAYS,
     /** Copies a PDF from shared storage into the library (Files on this phone > Add to ScanPro). */
     onImportPdfUri: (android.net.Uri) -> Unit = {},
+    scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
 ) {
     val context = LocalContext.current
     val pdfDocumentTitle = stringResource(R.string.nav_pdf_document)
     val onTab: (String) -> Unit = { route -> navController.navigateToTopLevel(route) }
-    val onScan: () -> Unit = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
+    val onScan: () -> Unit = {
+        if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
+            onFallbackScanner()
+        } else {
+            navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
+        }
+    }
     val onOpenPdfViewer: (android.net.Uri, String) -> Unit = { uri, title ->
         navController.navigate(ScanProDestinations.pdfViewer(uri, title))
     }
@@ -109,7 +117,13 @@ fun ScanProNavHost(
                     mode = route,
                     snackbarHostState = snackbarHostState,
                     onOpenDocument = { navController.navigate(ScanProDestinations.document(it)) },
-                    onStartScan = { folder -> navController.navigate(ScanProDestinations.cameraInFolder(folder)) },
+                    onStartScan = { folder ->
+                        if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
+                            onFallbackScanner()
+                        } else {
+                            navController.navigate(ScanProDestinations.cameraInFolder(folder))
+                        }
+                    },
                     onQuickScan = { mode -> navController.navigate(ScanProDestinations.camera(mode)) },
                     onOpenTools = { onTab(ScanProDestinations.TOOLS) },
                     onOpenPdfViewer = onOpenPdfViewer,
@@ -129,7 +143,8 @@ fun ScanProNavHost(
             SettingsRoute(
                 snackbarHostState = snackbarHostState,
                 onAppLockChange = onAppLockChange,
-                bottomBar = { ScanProBottomBar(selectedRoute = ScanProDestinations.SETTINGS, onTab = onTab, onScan = onScan) },
+                onTab = onTab,
+                onScan = onScan,
                 onOpenFiles = { onTab(ScanProDestinations.FILES) },
                 onOpenRecycleBin = { navController.navigate(ScanProDestinations.TRASH) }
             )
@@ -326,6 +341,6 @@ fun NavHostController.navigateToTopLevel(route: String) {
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
-        restoreState = true
+        restoreState = route != ScanProDestinations.SETTINGS
     }
 }

@@ -25,15 +25,15 @@ This checklist is intentionally conservative. Complete it against the Play Conso
 Current intended permissions are deliberately narrow. Re-check the merged release manifest.
 
 - [ ] Camera permission is explained contextually and only requested when entering the custom scanner.
-- [ ] **Release blocker until filed:** the manifest declares `MANAGE_EXTERNAL_STORAGE` (and `READ_EXTERNAL_STORAGE` up to Android 10) for the optional "Files on this phone" feature (F160–F163). Play rejects the bundle without an All files access declaration and video: file the draft in `PLAY_ALL_FILES_ACCESS.md`, or build the bundle without the permission (`-Pscanpro.allFilesAccess=false`, see `app/build.gradle.kts`). No broad media, contacts, location, microphone, phone or SMS permission is declared (manifest read 2026-11-19).
-- [ ] The hosted privacy policy says the same as the build: sections 2, 10 and 12 of `docs/privacy-policy/index.html` were corrected on 2026-11-19 (they said the app never asks for access to all files, and did not mention the backup and drink-water reminders).
+- [x] `MANAGE_EXTERNAL_STORAGE` stripped for Play (F225, F294): `gradle.properties` now defaults `scanpro.allFilesAccess=false`, merging `src/noAllFilesAccess/AndroidManifest.xml` so the Play bundle declares only `READ_EXTERNAL_STORAGE` (maxSdkVersion 29), `CAMERA`, `INTERNET`, `USE_BIOMETRIC`, `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS` (verified in merged release manifest 2026-11-27).
+- [x] `docs/privacy-policy/index.html` completed (F264): developer identity set to `SharkShinny`, contact `sharkshinny@gmail.com`, effective date 22 November 2026, 0 placeholders remaining, matching `scanpro.allFilesAccess=false` (`The Google Play version does not ask for access to all your files`).
 - [ ] Gallery import uses Android Photo Picker/SAF instead of broad storage access.
 - [ ] File sharing uses `FileProvider`/content URIs with temporary grants.
 - [ ] App-private documents are not silently uploaded.
 - [ ] Translation model downloads and Google document-scanner fallback behaviour are accurately disclosed in the privacy policy if shipped.
-- [x] Data Safety form submitted by the owner 2026-11-08 (F88); re-check when SDKs change. Matches the exact production build and any analytics/crash SDKs you add later.
+- [x] Data Safety form submitted by the owner 2026-11-08 (F88); re-check when SDKs change (note bundled LiteRT neural segmentation runs strictly on-device via `scanpro_doc_seg_v1.tflite`, zero telemetry). Matches the exact production build and any analytics/crash SDKs you add later.
 - [x] Data Safety form (submitted) covers ML Kit's API usage; the privacy policy must say the same once hosted. Covers ML Kit's API usage and performance metrics (see `AUDIT_FINDINGS.md` R13; check Google's current ML Kit data disclosure).
-- [ ] Host the final privacy policy (`docs/privacy-policy/index.html`: filled in F218 except the developer name, highlighted in two places; add it, delete the yellow box, check `grep -c 'class="fill"'` prints 0) at the address written in the page, `https://sharkshinny-star.github.io/scanpro-privacy/` (a public repo the owner still has to create, with GitHub Pages on) and link it in Play Console and the app where required.
+- [ ] Host the final `docs/privacy-policy/index.html` at `https://sharkshinny-star.github.io/scanpro-privacy/` (create public repo `scanpro-privacy` with GitHub Pages enabled) and verify `BuildConfig.PRIVACY_POLICY_URL` opens it on-device from Settings.
 - [ ] Review encrypted `.scanpro` backup behaviour and warn users that losing the password means losing access to that backup.
 
 ### Data safety form: draft answers (2026-11-08, from Google's ML Kit data-disclosure page; re-check that page on the day)
@@ -167,7 +167,9 @@ See `SCAN_QUALITY_TEST_PLAN.md` for measurable acceptance criteria.
 
 ## 12. Current limitation before store submission
 
-The app builds in a cloud container (unit tests, lint, release bundle: see `BUILD_AND_TEST.md` "Latest results"), but that
-container has no phone or emulator and no signing key. Before a production upload the owner still has to: sign the bundle
-with the upload key, install and smoke-test the release build on a phone (see `SMOOTHNESS_CHECK.md` and
-`REMAINING_WORK.md`), host the privacy policy, and file the All files access declaration.
+No release signing keystore is stored in the repo (per security policy), and the F292–F294 builds have not yet been
+smoke-tested on a physical device (`R94`, `R95`, plus owner LGPL confirmation `R92`). Before a production upload the owner
+still needs to: run `bash scripts/setup-upload-key.sh` and build a signed `:app:bundleRelease`, smoke-test the release build
+on a phone (including live LiteRT GPU/CPU segmentation `R94` and security/TalkBack checks `R95`), confirm `https://sharkshinny-star.github.io/scanpro-privacy/`
+is live, resolve `R92` (`jaudiotagger` LGPL-2.1 compliance or removal), record the `dataSync` foreground service video +
+one camera screenshot, and complete Play Console submission forms/testing.

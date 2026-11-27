@@ -44,7 +44,16 @@ enum class PdfPageSize(@StringRes val labelRes: Int) {
 enum class ThemeMode(@StringRes val labelRes: Int) {
     LIGHT(R.string.data_theme_light),
     DARK(R.string.data_theme_dark),
-    SYSTEM(R.string.data_theme_system)
+    SYSTEM(R.string.data_theme_system),
+}
+
+/**
+ * Primary scanning engine: Google ML Kit Document Scanner (official AI deep-learning model)
+ * or ScanPro Native Camera (CameraX + OpenCV).
+ */
+enum class ScannerEngine(@StringRes val labelRes: Int, @StringRes val subtitleRes: Int) {
+    GOOGLE_ML_KIT(R.string.settings_scanner_engine_mlkit, R.string.settings_scanner_engine_mlkit_desc),
+    SCANPRO_NATIVE(R.string.settings_scanner_engine_native, R.string.settings_scanner_engine_native_desc),
 }
 
 /**
@@ -136,6 +145,27 @@ data class CropQuad(
             kotlin.math.abs(bottomRight.y - d.bottomRight.y) < epsilon &&
             kotlin.math.abs(bottomLeft.x - d.bottomLeft.x) < epsilon &&
             kotlin.math.abs(bottomLeft.y - d.bottomLeft.y) < epsilon
+    }
+
+    /** True when this quad represents the uncropped default bounds of the entire frame. */
+    val isDefault: Boolean get() = isIdentity()
+
+    /**
+     * Cyclically rotates this quadrilateral's corners (0, 90, 180, or 270 degrees) to best match the corner
+     * phase of [target]. This eliminates corner flickering/jumping between consecutive frames.
+     */
+    fun alignTo(target: CropQuad): CropQuad {
+        fun dist(a: CropQuad, b: CropQuad): Float {
+            fun d(p: NormalizedPoint, q: NormalizedPoint) = kotlin.math.hypot(p.x - q.x, p.y - q.y)
+            return d(a.topLeft, b.topLeft) + d(a.topRight, b.topRight) + d(a.bottomRight, b.bottomRight) + d(a.bottomLeft, b.bottomLeft)
+        }
+        val rotations = listOf(
+            this,
+            CropQuad(topRight, bottomRight, bottomLeft, topLeft, topBow = rightBow, rightBow = bottomBow, bottomBow = leftBow, leftBow = topBow),
+            CropQuad(bottomRight, bottomLeft, topLeft, topRight, topBow = bottomBow, rightBow = leftBow, bottomBow = topBow, leftBow = rightBow),
+            CropQuad(bottomLeft, topLeft, topRight, bottomRight, topBow = leftBow, rightBow = topBow, bottomBow = rightBow, leftBow = bottomBow),
+        )
+        return rotations.minByOrNull { dist(it, target) } ?: this
     }
 
     companion object {

@@ -68,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -183,6 +184,34 @@ private fun editOf(f: List<Any>) = PdfTextEditor.Edit(
     spaceBefore = f[24] as Float, spaceAfter = f[25] as Float, id = f[26] as Int
 )
 
+/** Saves a single [PdfTextEditor.Edit] across rotation. */
+internal val EditSaver = listSaver<PdfTextEditor.Edit, Any>(
+    save = { it.flat() },
+    restore = ::editOf
+)
+
+internal fun encodeEditTarget(target: EditTarget?): List<Int> =
+    if (target == null) emptyList() else listOf(target.page, target.index, target.id)
+
+internal fun decodeEditTarget(flat: List<Int>): EditTarget? =
+    if (flat.size >= 3) EditTarget(flat[0], flat[1], flat[2]) else null
+
+private val EditTargetSaver = listSaver<EditTarget?, Int>(
+    save = { encodeEditTarget(it) },
+    restore = ::decodeEditTarget
+)
+
+internal fun encodePendingEdit(edit: PdfTextEditor.Edit?): List<Any> =
+    edit?.flat().orEmpty()
+
+internal fun decodePendingEdit(flat: List<Any>): PdfTextEditor.Edit? =
+    if (flat.size >= EDIT_FIELDS) editOf(flat) else null
+
+private val PendingEditSaver = listSaver<PdfTextEditor.Edit?, Any>(
+    save = { encodePendingEdit(it) },
+    restore = ::decodePendingEdit
+)
+
 /** The edits survive a rotation: each as its fields in a flat list. */
 private val EditsSaver = listSaver<List<PdfTextEditor.Edit>, Any>(
     save = { edits -> edits.flatMap { it.flat() } },
@@ -243,17 +272,23 @@ internal fun EditPdfTextEditor(
             edits = next
         }
     }
-    var selected by remember { mutableStateOf<EditTarget?>(null) }
+    var selected by rememberSaveable(stateSaver = EditTargetSaver) { mutableStateOf<EditTarget?>(null) }
     // New text whose words are being typed: on the page once it has some.
-    var pending by remember { mutableStateOf<PdfTextEditor.Edit?>(null) }
+    var pending by rememberSaveable(stateSaver = PendingEditSaver) { mutableStateOf<PdfTextEditor.Edit?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
     var searching by remember { mutableStateOf(false) }
-    var confirmDiscard by remember { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back and the close button ask first when there are changes that would be lost.
     val close: () -> Unit = { if (edits.isEmpty()) onDismiss() else confirmDiscard = true }
 
-    DisposableEffect(uri) { onDispose { session?.close(); session = null } }
+    DisposableEffect(uri) {
+        onDispose {
+            val open = session
+            session = null
+            if (open != null) Thread { open.close() }.start()
+        }
+    }
     val opened by produceState<PdfTextEditSession?>(null, uri) {
         // Not cancellable: an editor closed while the PDF opens still gets the session back, to close it.
         val opened = withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
@@ -261,7 +296,7 @@ internal fun EditPdfTextEditor(
                 .onFailure { openNoSpace = com.example.scanpro.core.text.isOutOfSpace(it) }
                 .getOrNull()
         }
-        if (!isActive) { opened?.close(); return@produceState }
+        if (!isActive) { if (opened != null) Thread { opened.close() }.start(); return@produceState }
         value = opened
         session = value
         openFailed = value == null
@@ -275,7 +310,7 @@ internal fun EditPdfTextEditor(
     val pageEdits = edits.filter { it.page == pageIndex }
     val rendered by produceState<PagePreview?>(null, current, pageIndex, pageEdits) {
         // A short wait first: a new edit restarts this block, so a burst of taps makes one preview, not one per tap.
-        if (pageEdits.isNotEmpty()) kotlinx.coroutines.delay(PREVIEW_DEBOUNCE_MS)
+        if (pageEdits.isNotEmpty()) kotlinx.coroutines.delay(PREVIEW_DEBOUNCE_MS.milliseconds)
         value = current?.let { s ->
             withContext(Dispatchers.IO) {
                 s.renderLock.withLock {
@@ -356,8 +391,22 @@ internal fun EditPdfTextEditor(
     val calls = EditorCalls(
         onBack = close,
         onDone = { if (edits.isEmpty()) onDismiss() else sheet = EditorSheet.SAVE },
-        onUndo = { if (history.isNotEmpty()) { undone.add(edits); edits = history.removeAt(history.lastIndex) } },
-        onRedo = { if (undone.isNotEmpty()) { history.add(edits); edits = undone.removeAt(undone.lastIndex) } },
+        onUndo = {
+            if (history.isNotEmpty()) {
+                undone.add(edits)
+                val next = history.removeAt(history.lastIndex)
+                edits = next
+                if (selected?.index == PdfTextEditor.NEW && next.none { it.target == selected }) selected = null
+            }
+        },
+        onRedo = {
+            if (undone.isNotEmpty()) {
+                history.add(edits)
+                val next = undone.removeAt(undone.lastIndex)
+                edits = next
+                if (selected?.index == PdfTextEditor.NEW && next.none { it.target == selected }) selected = null
+            }
+        },
         onPage = { page -> pageIndex = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)); selected = null },
         onSelect = { target -> selected = target },
         onTapPoint = { x, y ->
@@ -438,8 +487,10 @@ internal fun EditPdfTextEditor(
             sheet = null
         },
         onRemoveChange = { edit ->
-            commit(edits - edit)
-            if (edits.isEmpty()) sheet = null
+            val next = edits - edit
+            commit(next)
+            if (selected?.index == PdfTextEditor.NEW && next.none { it.target == selected }) selected = null
+            if (next.isEmpty()) sheet = null
         },
         onSave = { name -> sheet = null; onSave(edits, name) }
     )
@@ -584,11 +635,11 @@ private fun PageArea(state: EditorState, calls: EditorCalls, modifier: Modifier)
         if (state.pageCount > 1) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp, modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { calls.onPage(state.pageIndex - 1) }, enabled = state.pageIndex > 0, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { calls.onPage(state.pageIndex - 1) }, enabled = state.pageIndex > 0, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.tools_redact_box_previous))
                     }
                     Text("${state.pageIndex + 1} / ${state.pageCount}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    IconButton(onClick = { calls.onPage(state.pageIndex + 1) }, enabled = state.pageIndex < state.pageCount - 1, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { calls.onPage(state.pageIndex + 1) }, enabled = state.pageIndex < state.pageCount - 1, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.tools_redact_box_next))
                     }
                 }

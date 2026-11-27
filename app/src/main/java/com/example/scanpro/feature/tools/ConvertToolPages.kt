@@ -79,8 +79,9 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /*
@@ -109,7 +110,7 @@ internal fun rememberOpenedPdf(uri: Uri, allPageSizes: Boolean): State<OpenedPdf
     val context = LocalContext.current
     return produceState<OpenedPdf?>(null, uri) {
         var session: PdfPreviewSession? = null
-        val opened = withContext(Dispatchers.IO) {
+        val opened = withContext(NonCancellable + Dispatchers.IO) {
             val bytes = sizeOf(context, uri)
             session = try {
                 PdfPreviewSession.open(context, uri)
@@ -122,11 +123,15 @@ internal fun rememberOpenedPdf(uri: Uri, allPageSizes: Boolean): State<OpenedPdf
             val count = if (allPageSizes) open.pageCount else minOf(1, open.pageCount)
             val sizes = ArrayList<Pair<Int, Int>>(count)
             for (index in 0 until count) {
-                ensureActive()
+                if (!isActive) return@withContext null
                 sizes += open.pageSizePoints(index) ?: (595 to 842)
             }
             val first = sizes.firstOrNull() ?: (595 to 842)
             OpenedPdf(open, PdfFacts(open.pageCount, bytes, open.render(0, 900), first.first, first.second), sizes)
+        }
+        if (!isActive || opened == null) {
+            session?.let { open -> Thread { open.close() }.start() }
+            return@produceState
         }
         value = opened
         awaitDispose {
@@ -758,7 +763,9 @@ internal fun ExtractImagesPage(
     var handedOver by remember(uri) { mutableStateOf(false) }
     // Pictures saved only for the picker are removed again when the page closes without using them.
     DisposableEffect(uri) {
-        onDispose { if (!handedOver) preview?.dir?.deleteRecursively() }
+        onDispose {
+            if (!handedOver) preview?.dir?.let { dir -> Thread { dir.deleteRecursively() }.start() }
+        }
     }
     val picked = preview
     val surveyPictures = survey?.pictures ?: 0

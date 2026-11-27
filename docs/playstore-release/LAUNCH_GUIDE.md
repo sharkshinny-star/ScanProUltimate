@@ -1,26 +1,28 @@
 # ScanPro launch guide
 
-19 November 2026. Written for the owner: every step left before the Play release, with the text to paste.
+27 November 2026 (updated at F294). Written for the owner: every step left before the Play release, with the text to paste.
 
-ScanPro is not ready to publish yet: the code builds and its tests pass, but the steps below need you, your phone or
-Play Console. Work through them in order and tick each one off.
+The project configuration, R8 rules, Play manifest stripping (`MANAGE_EXTERNAL_STORAGE` removed by default), privacy policy HTML, and tests are ready; the steps below require your signing key, hosting confirmation, physical phone smoke-test, and Play Console. Work through them in order and tick each one off.
 
 ## Where things stand
 
 Done in the project (branch `claude/awesome-clarke-ussjo3`):
 
-- Privacy policy filled in, except your developer name.
+- Privacy policy completed in `docs/privacy-policy/index.html` (F264: developer `SharkShinny`, `sharkshinny@gmail.com`, 0 fill boxes left) and `scanpro.privacyPolicyUrl` set in `gradle.properties`.
 - Script that creates the upload key (`scripts/setup-upload-key.sh`).
-- The Play version ships without "All files access"; the build enforces and checks this.
+- `gradle.properties` defaults `scanpro.allFilesAccess=false` (F294) so every Play bundle omits `MANAGE_EXTERNAL_STORAGE` automatically.
+- LiteRT 2.3.0 JNI/wrapper keep rules added to `app/proguard-rules.pro` and third-party notices updated in `THIRD_PARTY_NOTICES.md` (F294).
 - Store listing text, app icon, feature graphic and seven screenshots.
-- 1,145 unit tests run, 0 failed; a Play bundle built without the permission.
+- Native speaker review of Hindi, Tamil, Telugu, Kannada and Malayalam strings completed (F253).
+- 1,050 JVM unit tests passed (0 failed), `lintDebug` 0 errors, `lintVitalRelease` passed, `:app:compileReleaseKotlin` & `:translate:compileReleaseKotlin` passed.
 
 Left for you, in order:
 
-- [ ] Add your developer name to the privacy policy and host it on GitHub Pages
-- [ ] Run the keystore script and build the signed bundle
+- [ ] Host `docs/privacy-policy/index.html` on GitHub Pages (if `https://sharkshinny-star.github.io/scanpro-privacy/` is not already live)
+- [ ] Decide `R92` (`jaudiotagger` 3.0.1 LGPL-2.1 source offer / notice in-app vs dropping audio tag writing)
+- [ ] Run `scripts/setup-upload-key.sh` and build the signed bundle (`./gradlew :app:bundleRelease`)
 - [ ] Upload the bundle to internal testing and install it on your phone
-- [ ] Do the phone pass and report anything that fails
+- [ ] Do the phone pass (including `R94` LiteRT GPU/CPU scanner check & `R95` TalkBack/security checks) and report anything that fails
 - [ ] Record the foreground service video and capture one real camera screenshot
 - [ ] Fill in the Play Console forms
 - [ ] Enter the store listing text and upload the graphics
@@ -34,19 +36,18 @@ The page is `docs/privacy-policy/index.html`. It will live at `https://sharkshin
 
 | Field | Value |
 | --- | --- |
-| Effective date | 19 November 2026 (change it if you publish later) |
-| Developer name | **Not filled: you add it, in two highlighted places** |
+| Effective date | 22 November 2026 |
+| Developer name | `SharkShinny` (filled in F264; 0 placeholders left) |
 | Contact | sharkshinny@gmail.com |
 | Children | Not directed at children under 13 |
 | File access | The Google Play version does not ask for access to all files |
 
-Steps:
+Steps (skip any already done):
 
-1. Put your developer name (as on your Play Console account) in the two highlighted places, then delete the yellow box at the top.
-2. On GitHub, create a **public** repository named exactly `scanpro-privacy` and upload `index.html` to it.
-3. In that repository open Settings > Pages, choose "Deploy from a branch", pick `main` and `/ (root)`, and save.
-4. Open the address above in a browser to confirm it is live.
-5. Paste the address into Play Console as the privacy policy URL.
+1. On GitHub, create a **public** repository named exactly `scanpro-privacy` and upload `docs/privacy-policy/index.html` to it as `index.html`.
+2. In that repository open Settings > Pages, choose "Deploy from a branch", pick `main` and `/ (root)`, and save.
+3. Open `https://sharkshinny-star.github.io/scanpro-privacy/` in a browser to confirm it returns HTTP 200.
+4. Paste the address into Play Console as the privacy policy URL.
 
 ## 2. Keystore and signed bundle
 

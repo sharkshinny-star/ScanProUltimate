@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.MaterialTheme
@@ -26,9 +25,9 @@ import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.openPlayStoreListing
 import com.example.scanpro.core.ui.sharePlayStoreListing
 
-/** About ScanPro: who the app is, its version, how it treats your data, sharing and rating. */
+/** About ScanPro: who the app is, its version, tagline, rating and sharing. */
 @Composable
-internal fun AboutPage(onOpenPrivacy: () -> Unit) = SettingsPageColumn {
+internal fun AboutPage() = SettingsPageColumn {
     val context = LocalContext.current
     Column(
         Modifier.fillMaxWidth().padding(top = 8.dp, start = 24.dp, end = 24.dp),
@@ -57,12 +56,11 @@ internal fun AboutPage(onOpenPrivacy: () -> Unit) = SettingsPageColumn {
 
     SettingsGroup {
         SettingsRow(
-            title = stringResource(R.string.settings_privacy_title),
-            icon = Icons.Rounded.Lock,
-            tone = TileTone.Rose,
-            summary = stringResource(R.string.settings_footer_privacy),
-            trailing = { Chevron() },
-            onClick = onOpenPrivacy
+            title = stringResource(R.string.settings_rate_title),
+            icon = Icons.Rounded.Star,
+            tone = TileTone.Amber,
+            summary = stringResource(R.string.settings_rate_subtitle),
+            onClick = { openPlayStoreListing(context) }
         )
         SettingsRow(
             title = stringResource(R.string.settings_share_with_friends),
@@ -71,12 +69,6 @@ internal fun AboutPage(onOpenPrivacy: () -> Unit) = SettingsPageColumn {
             summary = stringResource(R.string.settings_share_subtitle),
             onClick = { sharePlayStoreListing(context) }
         )
-        SettingsRow(
-            title = stringResource(R.string.settings_rate_title),
-            icon = Icons.Rounded.Star,
-            tone = TileTone.Amber,
-            summary = stringResource(R.string.settings_rate_subtitle),
-            onClick = { openPlayStoreListing(context) }
-        )
     }
 }
+

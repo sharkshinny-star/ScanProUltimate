@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -203,12 +205,13 @@ internal fun PageActionsSheet(
     subtitle: String?,
     actions: List<PageAction>,
     onDismiss: () -> Unit,
-    header: @Composable () -> Unit = {}
+    header: @Composable () -> Unit = {},
+    middleContent: @Composable () -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 header()
                 Column(Modifier.padding(start = 14.dp)) {
@@ -217,6 +220,7 @@ internal fun PageActionsSheet(
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            middleContent()
             actions.forEach { action ->
                 val tint = when {
                     !action.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)

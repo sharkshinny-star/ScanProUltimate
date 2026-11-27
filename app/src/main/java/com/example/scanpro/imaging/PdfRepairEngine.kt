@@ -74,11 +74,13 @@ object PdfRepairEngine {
                             throw cancelled
                         } catch (cancelled: InterruptedException) {
                             throw cancelled
+                        } catch (_: OutOfMemoryError) {
+                            0
                         } catch (_: Exception) {
                             0
                         }
                         when {
-                            rebuilt > rewritten -> {
+                            RepairDecision.keepPictures(rebuilt, rewritten, rewrittenOpens) -> {
                                 staged.copyTo(outputFile, overwrite = true)
                                 PdfToolResult(
                                     outputFile = outputFile,
@@ -88,7 +90,7 @@ object PdfRepairEngine {
                                     message = AppStrings.plural(R.plurals.tools_result_repaired_pictures, rebuilt, rebuilt)
                                 )
                             }
-                            rewritten > 0 -> rewrittenResult()
+                            rewritten > 0 && rewrittenOpens != false -> rewrittenResult()
                             else -> {
                                 outputFile.delete()
                                 userError(R.string.tools_err_repair_failed)

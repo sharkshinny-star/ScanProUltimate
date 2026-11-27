@@ -16,7 +16,6 @@ public class MatOfFloat4 extends Mat {
         super(addr);
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public static MatOfFloat4 fromNativeAddr(long addr) {
@@ -27,7 +26,6 @@ public class MatOfFloat4 extends Mat {
         super(m, Range.all());
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public MatOfFloat4(float...a) {

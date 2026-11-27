@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.edit
 import java.io.File
+import java.security.MessageDigest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -77,27 +78,38 @@ class RecentPdfStore @Inject constructor(@ApplicationContext private val context
 
     private fun isCopy(uri: Uri) = uri.scheme == "file" && uri.path?.startsWith(copiesDir().path + File.separator) == true
 
+    /** A collision-free private copy filename for [uri] so distinct links never overwrite one another. */
+    private fun copyFileName(uri: Uri): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(uri.toString().toByteArray(Charsets.UTF_8))
+        val hex = digest.joinToString("") { "%02x".format(it) }
+        return "$hex.pdf"
+    }
+
     /** A private copy of [uri] named after the link, so opening the same file again replaces the copy instead of adding one. */
-    private fun copyLocally(uri: Uri): Uri? = runCatching {
-        val dir = copiesDir().apply { mkdirs() }
-        val target = File(dir, "${uri.toString().hashCode().toUInt()}.pdf")
-        val partial = File(dir, target.name + ".part")
-        var written = 0L
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            partial.outputStream().use { output ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    written += read
-                    check(written <= MAX_COPY_BYTES) { "too large to keep" }
-                    output.write(buffer, 0, read)
+    private fun copyLocally(uri: Uri): Uri? {
+        val name = copyFileName(uri)
+        val dir = copiesDir()
+        val partial = File(dir, "$name.part")
+        return runCatching {
+            dir.mkdirs()
+            val target = File(dir, name)
+            var written = 0L
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                partial.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        written += read
+                        check(written <= MAX_COPY_BYTES) { "too large to keep" }
+                        output.write(buffer, 0, read)
+                    }
                 }
-            }
-        } ?: error("unreadable")
-        check(partial.renameTo(target) || (target.delete() && partial.renameTo(target)))
-        Uri.fromFile(target)
-    }.onFailure { File(copiesDir(), uri.toString().hashCode().toUInt().toString() + ".pdf.part").delete() }.getOrNull()
+            } ?: error("unreadable")
+            check(partial.renameTo(target) || (target.delete() && partial.renameTo(target)))
+            Uri.fromFile(target)
+        }.onFailure { partial.delete() }.getOrNull()
+    }
 
     /** True when [uri] can be read now; used before opening a Recents row so a dead link gives a message, not a blank viewer. */
     fun canRead(uri: Uri): Boolean = runCatching {

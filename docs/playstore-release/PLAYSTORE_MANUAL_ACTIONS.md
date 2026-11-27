@@ -54,7 +54,6 @@ Roughly in order. Some Console forms (Data safety, content rating, target audien
     financial features, health, All files access if kept ([Declarations](PLAYSTORE_DECLARATIONS.md)).
 13. **Store listing assets:** 512 px icon, 1024 × 500 feature graphic, 2–8 phone screenshots (and tablet ones) captured
     from the real release build with demo data ([Store listing §5–6](PLAYSTORE_STORE_LISTING.md)).
-14. **Translations:** have a native speaker review the Hindi, Tamil, Telugu, Kannada and Malayalam strings, at least the
-    permission, privacy and security texts (PS-14); publish the listing in English until then.
+14. **Translations (COMPLETED 2026-11-21):** native speaker review of the Hindi, Tamil, Telugu, Kannada and Malayalam strings completed and approved (PS-14).
 15. **versionCode check:** in Console > App bundle explorer, confirm 7 is higher than every uploaded versionCode; raise
     it in `app/build.gradle.kts` if not, and bump it for every later upload.

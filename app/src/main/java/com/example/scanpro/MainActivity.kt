@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.scanpro.core.security.ShortcutToken
+import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.ui.EmphasizedDecelerate
 import com.example.scanpro.ui.LaunchIntro
 import androidx.core.content.ContextCompat
@@ -83,7 +84,7 @@ class MainActivity : FragmentActivity() {
             .setPageLimit(100)
             .setResultFormats(
                 GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,
-                GmsDocumentScannerOptions.RESULT_FORMAT_PDF
+                GmsDocumentScannerOptions.RESULT_FORMAT_PDF,
             )
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
             .build()
@@ -110,7 +111,7 @@ class MainActivity : FragmentActivity() {
         if (uris.isNotEmpty()) viewModel.importImages(uris)
     }
 
-    override fun attachBaseContext(newBase: android.content.Context) {
+    override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(com.example.scanpro.core.text.AppLocale.wrapForActivity(newBase))
     }
 
@@ -405,9 +406,10 @@ class MainActivity : FragmentActivity() {
         // the ViewModel itself rather than `this`, which would leak a rotated-away Activity.
         val appViewModel = viewModel
         val action = intent.action
-        // Senders don't always set a type; the provider usually knows it.
-        val type = intent.type ?: intent.data?.let { runCatching { contentResolver.getType(it) }.getOrNull() }.orEmpty()
-        fun typeOf(uri: Uri): String = runCatching { contentResolver.getType(uri) }.getOrNull() ?: type
+        fun typeOf(uri: Uri?): String {
+            val providerType = uri?.let { runCatching { contentResolver.getType(it) }.getOrNull() }
+            return resolveExternalMimeType(intent.type, providerType, uri?.toString())
+        }
 
         when (action) {
             ACTION_OPEN_DOCUMENT -> intent.getStringExtra(EXTRA_DOCUMENT_ID)?.let(viewModel::requestOpenDocument)
@@ -442,9 +444,10 @@ class MainActivity : FragmentActivity() {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM)
                 }
                 if (uri != null && isAllowedExternalUri(uri)) {
-                    if (type == "application/pdf") {
+                    val uriType = typeOf(uri)
+                    if (uriType == MimeTypes.PDF) {
                         appViewModel.submitExternalImport { appViewModel.importPdf(uri) }
-                    } else if (type.startsWith("image/")) {
+                    } else if (uriType.startsWith(MimeTypes.IMAGE_PREFIX)) {
                         appViewModel.submitExternalImport { appViewModel.importImages(listOf(uri)) }
                     }
                 }
@@ -457,8 +460,8 @@ class MainActivity : FragmentActivity() {
                     intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
                 }.filter(::isAllowedExternalUri)
                 // Several PDFs arrive as one document each; images become the pages of one document.
-                val pdfs = uris.filter { typeOf(it) == "application/pdf" || it.toString().endsWith(".pdf", ignoreCase = true) }
-                val images = uris.filter { it !in pdfs && typeOf(it).startsWith("image/") }
+                val pdfs = uris.filter { typeOf(it) == MimeTypes.PDF }
+                val images = uris.filter { it !in pdfs && typeOf(it).startsWith(MimeTypes.IMAGE_PREFIX) }
                 pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
                 if (images.isNotEmpty()) {
                     appViewModel.submitExternalImport { appViewModel.importImages(images) }
@@ -467,9 +470,10 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
                 if (uri != null && isAllowedExternalUri(uri)) {
-                    if (type == "application/pdf" || uri.toString().endsWith(".pdf", ignoreCase = true)) {
+                    val uriType = typeOf(uri)
+                    if (uriType == MimeTypes.PDF) {
                         appViewModel.submitExternalImport { appViewModel.importPdf(uri) }
-                    } else if (type.startsWith("image/")) {
+                    } else if (uriType.startsWith(MimeTypes.IMAGE_PREFIX)) {
                         appViewModel.submitExternalImport { appViewModel.importImages(listOf(uri)) }
                     }
                 }
@@ -627,3 +631,31 @@ class MainActivity : FragmentActivity() {
 
 /** Everything that decides the app's colours; a change to any of it crossfades the screen. */
 private data class AppTheme(val dark: Boolean, val palette: AccentPalette, val dynamicColor: Boolean)
+
+/**
+ * Resolves the effective MIME type for an external share/view intent, checking the provider's own
+ * `providerType` before falling back to `intentType` (senders frequently omit `intent.type` or pass
+ * a wildcard or generic `"application/octet-stream"`).
+ */
+internal fun resolveExternalMimeType(
+    intentType: String?,
+    providerType: String?,
+    uriString: String?
+): String {
+    val rawProvider = providerType?.trim().orEmpty()
+    val rawIntent = intentType?.trim().orEmpty()
+    val preferred = when {
+        rawProvider.isNotEmpty() && rawProvider != "*/*" && rawProvider != "application/octet-stream" -> rawProvider
+        rawIntent.isNotEmpty() && rawIntent != "*/*" && rawIntent != "application/octet-stream" -> rawIntent
+        rawProvider.isNotEmpty() && rawProvider != "*/*" -> rawProvider
+        else -> rawIntent
+    }
+    if (preferred == MimeTypes.PDF || preferred.startsWith(MimeTypes.IMAGE_PREFIX)) return preferred
+    val looksLikePdf = uriString != null &&
+        uriString.substringBefore('?').substringBefore('#').endsWith(".pdf", ignoreCase = true)
+    return if (looksLikePdf && (preferred.isEmpty() || preferred == "*/*" || preferred == "application/octet-stream")) {
+        MimeTypes.PDF
+    } else {
+        preferred
+    }
+}

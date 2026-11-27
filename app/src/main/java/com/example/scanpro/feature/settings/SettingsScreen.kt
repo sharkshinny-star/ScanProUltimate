@@ -62,6 +62,7 @@ import com.example.scanpro.data.PageFilter
 import com.example.scanpro.data.PdfQuality
 import com.example.scanpro.data.ReviewMode
 import com.example.scanpro.data.ScanMode
+import com.example.scanpro.data.ScannerEngine
 import com.example.scanpro.data.ThemeMode
 
 /*
@@ -74,7 +75,9 @@ import com.example.scanpro.data.ThemeMode
 fun SettingsRoute(
     snackbarHostState: SnackbarHostState,
     onAppLockChange: (Boolean) -> Unit,
-    bottomBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
+    onTab: ((String) -> Unit)? = null,
+    onScan: (() -> Unit)? = null,
     /** The library row opens the documents; the Recycle bin page opens the recycle bin. */
     onOpenFiles: () -> Unit = {},
     onOpenRecycleBin: () -> Unit = {},
@@ -96,6 +99,7 @@ fun SettingsRoute(
     val defaultFilter by viewModel.defaultFilter.collectAsStateWithLifecycle()
     val reviewMode by viewModel.reviewMode.collectAsStateWithLifecycle()
     val namePattern by viewModel.namePattern.collectAsStateWithLifecycle()
+    val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val reclaimable by viewModel.freeSpaceOffer.collectAsStateWithLifecycle()
@@ -156,6 +160,8 @@ fun SettingsRoute(
         snackbarHostState = snackbarHostState,
         onPdfQualityChange = viewModel::setPdfQuality,
         onAutoTitleChange = viewModel::setAutoTitle,
+        scannerEngine = scannerEngine,
+        onScannerEngineChange = viewModel::setScannerEngine,
         onAppLockChange = onAppLockChange,
         onThemeModeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
@@ -170,6 +176,8 @@ fun SettingsRoute(
         onDismissFreeSpace = viewModel::dismissFreeSpace,
         onRecoverLibrary = viewModel::recoverLibrary,
         bottomBar = bottomBar,
+        onTab = onTab,
+        onScan = onScan,
         onOpenFiles = onOpenFiles,
         onOpenRecycleBin = onOpenRecycleBin
     )
@@ -203,6 +211,8 @@ fun SettingsScreen(
     onRestoreBackup: (Uri, String) -> Unit = { _, _ -> },
     onRecoverLibrary: () -> Unit = {},
     trashRetentionDays: Int = DEFAULT_TRASH_RETENTION_DAYS,
+    scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
+    onScannerEngineChange: (ScannerEngine) -> Unit = {},
     defaultOcrScript: OcrScript = OcrScript.LATIN,
     defaultScanMode: String = ScanMode.DOCUMENT.name,
     onDefaultScanModeChange: (String) -> Unit = {},
@@ -220,6 +230,8 @@ fun SettingsScreen(
     onFreeUpSpace: () -> Unit = {},
     onDismissFreeSpace: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    onTab: ((String) -> Unit)? = null,
+    onScan: (() -> Unit)? = null,
     onOpenFiles: () -> Unit = {},
     onOpenRecycleBin: () -> Unit = {}
 ) {
@@ -237,6 +249,27 @@ fun SettingsScreen(
     // page returned to the top of Settings. A page opens at its top, with the bar in its unscrolled colour.
     val mainScrollState = rememberScrollState()
     LaunchedEffect(page) { if (page != null) scrollBehavior.state.contentOffset = 0f }
+
+    val effectiveBottomBar: @Composable () -> Unit = if (onTab != null) {
+        {
+            com.example.scanpro.navigation.ScanProBottomBar(
+                selectedRoute = com.example.scanpro.navigation.ScanProDestinations.SETTINGS,
+                onTab = { route ->
+                    if (route == com.example.scanpro.navigation.ScanProDestinations.SETTINGS) {
+                        page = null
+                        query = ""
+                    } else {
+                        page = null
+                        query = ""
+                        onTab(route)
+                    }
+                },
+                onScan = onScan ?: {}
+            )
+        }
+    } else {
+        bottomBar
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -259,7 +292,7 @@ fun SettingsScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = bottomBar
+        bottomBar = effectiveBottomBar
     ) { padding ->
         AnimatedContent(
             targetState = page,
@@ -332,6 +365,8 @@ fun SettingsScreen(
                                 }
                             }
                             SettingsPage.SCANNING -> ScanningPage(
+                                scannerEngine = scannerEngine,
+                                onScannerEngineChange = onScannerEngineChange,
                                 defaultScanMode = defaultScanMode,
                                 onDefaultScanModeChange = onDefaultScanModeChange,
                                 defaultFilter = defaultFilter,
@@ -376,7 +411,7 @@ fun SettingsScreen(
                             SettingsPage.PRIVACY -> PrivacyPage(appLock = appLock, onAppLockChange = onAppLockChange)
                             SettingsPage.SHORTCUTS -> ShortcutsPage()
                             SettingsPage.SUPPORT -> SupportPage(snackbarHostState)
-                            SettingsPage.ABOUT -> AboutPage(onOpenPrivacy = { page = SettingsPage.PRIVACY })
+                            SettingsPage.ABOUT -> AboutPage()
                         }
                     }
                 }

@@ -4,6 +4,19 @@ data class CropQuad(val topLeft: NormalizedPoint = NormalizedPoint(0f, 0f), val 
     val bottomRight: NormalizedPoint = NormalizedPoint(1f, 1f), val bottomLeft: NormalizedPoint = NormalizedPoint(0f, 1f)) {
     fun straightened() = this
     fun isIdentity(epsilon: Float = 0.002f) = this == DEFAULT
+    fun alignTo(target: CropQuad): CropQuad {
+        fun dist(a: CropQuad, b: CropQuad): Float {
+            fun d(p: NormalizedPoint, q: NormalizedPoint) = kotlin.math.hypot(p.x - q.x, p.y - q.y)
+            return d(a.topLeft, b.topLeft) + d(a.topRight, b.topRight) + d(a.bottomRight, b.bottomRight) + d(a.bottomLeft, b.bottomLeft)
+        }
+        val rotations = listOf(
+            this,
+            CropQuad(topRight, bottomRight, bottomLeft, topLeft),
+            CropQuad(bottomRight, bottomLeft, topLeft, topRight),
+            CropQuad(bottomLeft, topLeft, topRight, bottomRight),
+        )
+        return rotations.minByOrNull { dist(it, target) } ?: this
+    }
     companion object { val DEFAULT = CropQuad() } }
 
 enum class PageFilter { ORIGINAL, AUTO, COLOR, GRAY, BW, WHITEBOARD }

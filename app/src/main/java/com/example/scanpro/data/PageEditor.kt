@@ -32,6 +32,21 @@ internal class PageEditor(private val store: DocumentStore) {
             renderAndOcr(updated)
         }
 
+    /** Applies [filter] to every page whose filter differs, as one undoable step. */
+    suspend fun applyFilterToAll(documentId: String, filter: PageFilter) = withContext(Dispatchers.IO) {
+        val doc = requireDocument(documentId)
+        if (doc.pages.all { it.filter == filter }) return@withContext doc
+        allOrNothing { touched ->
+            val pages = doc.pages.map { page ->
+                if (page.filter == filter) page else {
+                    touched += page
+                    renderAndOcr(page.copy(filter = filter))
+                }
+            }
+            saveWithStalePdf(doc.copy(pages = pages, updatedAt = now()))
+        }.also { history.record(doc.id, doc.pages) }
+    }
+
     suspend fun rotatePage(documentId: String, pageId: String) =
         editSinglePage(documentId, pageId) { page ->
             // Markup is placed on the finished page, so it turns with it; otherwise a redaction would slide off its text.

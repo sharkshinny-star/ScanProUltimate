@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import android.graphics.Typeface
-import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,7 +83,8 @@ private const val PAGE_RENDER_WIDTH = 1080
 fun SignPdfScreen(
     viewModel: SignPdfViewModel,
     busy: Boolean,
-    onSign: (source: File, placements: List<SignPlacement>, name: String) -> Unit
+    onSign: (source: File, placements: List<SignPlacement>, name: String) -> Unit,
+    onClosed: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saved by viewModel.savedSignatures.collectAsStateWithLifecycle()
@@ -94,8 +94,13 @@ fun SignPdfScreen(
     var padOpen by rememberSaveable { mutableStateOf(false) }
     var textOpen by rememberSaveable { mutableStateOf(false) }
 
+    fun closeAll() {
+        viewModel.close()
+        onClosed()
+    }
+
     fun requestClose() {
-        if (state.placements.isEmpty()) viewModel.close() else confirmClose = true
+        if (state.placements.isEmpty()) closeAll() else confirmClose = true
     }
     BackHandler(enabled = !busy) { requestClose() }
 
@@ -116,7 +121,7 @@ fun SignPdfScreen(
                 )
                 ToolDemoHelpButton("sign")
                 Button(
-                    enabled = file != null && state.placements.isNotEmpty() && !busy,
+                    enabled = (file != null) && state.placements.isNotEmpty() && !busy,
                     onClick = { if (file != null) onSign(file, state.placements, state.sourceName) },
                     modifier = Modifier.padding(end = 8.dp)
                 ) { Text(stringResource(R.string.common_save)) }
@@ -231,7 +236,7 @@ fun SignPdfScreen(
     if (passwordUri != null) {
         SignPasswordDialog(
             wrong = state.wrongPassword,
-            onDismiss = { viewModel.close() },
+            onDismiss = { closeAll() },
             onConfirm = { password -> viewModel.open(passwordUri, password) }
         )
     }
@@ -266,11 +271,21 @@ fun SignPdfScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmClose = false
-                    viewModel.close()
+                    closeAll()
                 }) { Text(stringResource(R.string.sign_discard)) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClose = false }) { Text(stringResource(R.string.sign_keep_editing)) }
+            }
+        )
+    }
+    state.stampErrorRes?.let { errorRes ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearStampError,
+            title = { Text(stringResource(R.string.tools_card_sign)) },
+            text = { Text(stringResource(errorRes)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::clearStampError) { Text(stringResource(R.string.common_close)) }
             }
         )
     }

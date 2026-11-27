@@ -30,6 +30,7 @@ class DocumentEditTest {
         DocumentEdit.SetPageNumbers(true),
         DocumentEdit.SetScanMode(ScanMode.RECEIPT),
         DocumentEdit.ApplyFilter("p1", PageFilter.BW),
+        DocumentEdit.ApplyFilterToAll(PageFilter.COLOR),
         DocumentEdit.RotatePage("p1"),
         DocumentEdit.ApplyCrop("p1", CropQuad(topLeft = NormalizedPoint(0.1f, 0.05f), bottomRight = NormalizedPoint(0.9f, 0.95f))),
         DocumentEdit.ApplyAdjustments("p1", PageAdjustments(brightness = 0.2f, contrast = 1.3f, removeShadows = true), allPages = true),

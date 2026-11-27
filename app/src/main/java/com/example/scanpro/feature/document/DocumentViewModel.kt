@@ -16,6 +16,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.operations.ExportArtifact
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.UiMessage
+import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.CropQuad
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
@@ -142,6 +143,8 @@ class DocumentViewModel @Inject constructor(
 
     fun applyFilter(pageId: String, filter: PageFilter) = editor.submit(id, DocumentEdit.ApplyFilter(pageId, filter))
 
+    fun applyFilterToAll(filter: PageFilter) = editor.submit(id, DocumentEdit.ApplyFilterToAll(filter))
+
     fun rotatePage(pageId: String) = editor.submit(id, DocumentEdit.RotatePage(pageId))
 
     fun applyCrop(pageId: String, crop: CropQuad) = editor.submit(id, DocumentEdit.ApplyCrop(pageId, crop))
@@ -242,32 +245,32 @@ class DocumentViewModel @Inject constructor(
 
     fun sharePdfSelection(pageIds: Set<String>, quality: PdfQuality, maxBytes: Long?) = run(R.string.msg_preparing_pdf, null) {
         val file = repository.exportPdfSelection(id, pageIds, quality, maxBytes)
-        operations.publishExport(ExportArtifact(file.absolutePath, "application/pdf", context.getString(R.string.core_share_pdf)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.core_share_pdf)))
     }
 
     fun exportIdCopy() = run(R.string.msg_creating_id_copy, null) {
         val file = repository.exportIdCopy(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, "application/pdf", context.getString(R.string.msg_share_id_copy)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.msg_share_id_copy)))
     }
 
     fun exportLongImage() = run(R.string.msg_creating_long_image, null) {
         val file = repository.exportLongImage(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, "image/jpeg", context.getString(R.string.msg_share_long_image)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.JPEG, context.getString(R.string.msg_share_long_image)))
     }
 
     fun exportOcrTextFile() = run(R.string.msg_creating_text_export, null) {
         val file = repository.exportOcrText(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, "text/plain", context.getString(R.string.msg_share_ocr_text_file)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PLAIN_TEXT, context.getString(R.string.msg_share_ocr_text_file)))
     }
 
     fun exportWordFile() = run(R.string.msg_creating_word_document, null) {
         val file = repository.exportWord(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, DOCX_MIME, context.getString(R.string.msg_share_word_document)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.DOCX, context.getString(R.string.msg_share_word_document)))
     }
 
     fun exportExcelFile() = run(R.string.msg_creating_excel_workbook, null) {
         val file = repository.exportExcel(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, XLSX_MIME, context.getString(R.string.msg_share_excel_workbook)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.XLSX, context.getString(R.string.msg_share_excel_workbook)))
     }
 
     fun replaceText(pageId: String, edit: TextEdit) = editor.submit(id, DocumentEdit.ReplaceText(pageId, edit))
@@ -276,7 +279,7 @@ class DocumentViewModel @Inject constructor(
 
     fun exportPasswordProtectedPdf(password: String) = run(R.string.msg_encrypting_pdf, null) {
         val file = repository.exportPasswordProtectedPdf(id, password)
-        operations.publishExport(ExportArtifact(file.absolutePath, "application/pdf", context.getString(R.string.msg_share_protected_pdf)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.msg_share_protected_pdf)))
     }
 
     fun exportEncryptedBackup(password: String) = run(R.string.msg_encrypting_backup, null) {
@@ -359,8 +362,6 @@ class DocumentViewModel @Inject constructor(
     }
 }
 
-private const val XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-private const val DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 /**
  * Rebuilds the PDF if needed ([ensurePdf] gives its path) and copies it out ([copy]). If that fails, or the job is

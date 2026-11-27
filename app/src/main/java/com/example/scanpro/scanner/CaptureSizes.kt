@@ -2,7 +2,6 @@ package com.example.scanpro.scanner
 
 import android.graphics.ImageFormat
 import android.hardware.camera2.CameraCharacteristics
-import android.os.Build
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraSelector
@@ -42,7 +41,7 @@ internal object CaptureSizes {
         val map = Camera2CameraInfo.from(info).getCameraCharacteristic(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             ?: return emptyList()
         val normal = map.getOutputSizes(ImageFormat.JPEG).orEmpty().toList()
-        val high = if (Build.VERSION.SDK_INT >= 23) map.getHighResolutionOutputSizes(ImageFormat.JPEG).orEmpty().toList() else emptyList()
+        val high = map.getHighResolutionOutputSizes(ImageFormat.JPEG).orEmpty().toList()
         (normal + high).map { it.width to it.height }
     }.getOrDefault(emptyList())
 }

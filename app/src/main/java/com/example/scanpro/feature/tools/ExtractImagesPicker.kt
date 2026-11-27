@@ -232,11 +232,14 @@ private fun PictureCell(image: ExtractedImage, ticked: Boolean, onToggle: () -> 
             onClick = onView,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(2.dp)
-                .size(36.dp)
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), CircleShape)
+                .size(48.dp)
         ) {
-            Icon(Icons.Default.ZoomIn, stringResource(R.string.cvt_ximg_view_larger), tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
+            Box(
+                Modifier.size(36.dp).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.ZoomIn, stringResource(R.string.cvt_ximg_view_larger), tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }

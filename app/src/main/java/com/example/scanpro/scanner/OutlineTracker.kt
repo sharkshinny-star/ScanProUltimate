@@ -35,31 +35,33 @@ internal class OutlineTracker {
             if (current != null && now - lastSeenAt > HOLD_MS) shown = null
             return shown
         }
+        val aligned = if (current != null) detected.alignTo(current) else detected
         if (current == null) {
             lastSeenAt = now
             pending = null
             pendingFrames = 0
-            shown = detected
-            return detected
+            shown = aligned
+            return aligned
         }
         // The farthest corner decides whether this is the same outline: when only one side jumps (a card's face with
         // and without its header band, one page of a book against both), the mean of four corners stays small.
-        if (farthestCorner(current, detected) <= JUMP) {
+        if (farthestCorner(current, aligned) <= JUMP) {
             lastSeenAt = now
             pending = null
             pendingFrames = 0
-            shown = current.movedTowards(detected, followShare(cornerDistance(current, detected)))
+            shown = current.movedTowards(aligned, followShare(cornerDistance(current, aligned)))
             return shown
         }
         // Far from the outline shown: wait for the detector to repeat itself before believing it.
         val candidate = pending
-        if (candidate != null && farthestCorner(candidate, detected) <= JUMP) pendingFrames++ else pendingFrames = 1
-        pending = detected
+        val alignedCandidate = if (candidate != null) aligned.alignTo(candidate) else aligned
+        if (candidate != null && farthestCorner(candidate, alignedCandidate) <= JUMP) pendingFrames++ else pendingFrames = 1
+        pending = alignedCandidate
         if (pendingFrames >= JUMP_FRAMES || now - lastSeenAt > HOLD_MS) {
             lastSeenAt = now
             pending = null
             pendingFrames = 0
-            shown = detected
+            shown = alignedCandidate
         }
         return shown
     }

@@ -44,6 +44,22 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import android.content.Context
 import com.example.scanpro.R
+import com.scanpro.ui.header.drawSnakeBoatRace
+import com.scanpro.ui.header.drawRoyalProcession
+import com.scanpro.ui.header.drawArmyMarch
+import com.scanpro.ui.header.drawKathakali
+import com.scanpro.ui.header.drawKiteDuel
+import com.scanpro.ui.header.drawDabbawala
+import com.scanpro.ui.header.drawCamelCaravan
+import com.scanpro.ui.header.drawPostman
+import com.scanpro.ui.header.drawTigerProwl
+import com.scanpro.ui.header.drawKambala
+import com.scanpro.ui.header.drawBullockCart
+import com.scanpro.ui.header.drawIndianBus
+import com.scanpro.ui.header.drawTractorTrolley
+import com.scanpro.ui.header.sceneTravelX
+import com.scanpro.ui.header.HeaderScene as BoatChariotHeaderScene
+import com.scanpro.ui.header.ScenePalette as BoatChariotScenePalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -87,7 +103,33 @@ enum class HeaderScene(val millis: Int) {
     /** A child running flat out with a dog bounding after them. */
     DOG_AND_KID(4400),
     /** A child running off and their mother running after them, one arm out. */
-    MUM_AND_KID(5000)
+    MUM_AND_KID(5000),
+    /** Two ornate Kerala snake boats racing across backwaters with water physics, bow spray, and chanting rowers. */
+    SNAKE_BOAT(8000),
+    /** A grand royal chariot with galloping horses, ceremonial escort elephant, and armed guards. */
+    ROYAL_PROCESSION(8000),
+    /** Indian Army ceremonial marching contingent with drum major, brass & percussion band, tricolour flag bearer, and armed infantry. */
+    ARMY_MARCH(8000),
+    /** Kerala Kathakali dancer in traditional Paccha makeup with billowing flared skirt and Chenda temple drummers. */
+    KATHAKALI(7000),
+    /** Makar Sankranti rooftop kite duel with spinning charkhi spool and aerial cutting dogfight. */
+    KITE_DUEL(5600),
+    /** Mumbai dabbawala in crisp white kurta & Gandhi topi pedalling old roadster bicycle with tiered tiffin crates. */
+    DABBAWALA(4200),
+    /** Rajasthan nomadic trader leading majestic camel caravan across golden Thar desert sand dunes. */
+    CAMEL_CARAVAN(8600),
+    /** Village postman (Dakia) in khaki with bulging leather mail satchel and cheerful indie dog trotting beside. */
+    POSTMAN(4800),
+    /** Royal Bengal Tiger prowling through tall golden jungle grass with undulating shoulder blades and striped tail. */
+    TIGER_PROWL(7200),
+    /** Coastal Karnataka Kambala water-buffalo sprint through flooded mud track with rooster-tail spray plumes and jockey. */
+    KAMBALA(6000),
+    /** Indian bullock cart (Bail Gadi) with white humped zebu pair, wooden spoke wheels, hay bales, and farmer. */
+    BULLOCK_CART(8400),
+    /** Classic colorful Indian highway bus with roof luggage carrier, driver, passengers at open windows, and exhaust. */
+    INDIAN_BUS(5200),
+    /** Indian farm tractor with farmer at the wheel and cheerful villagers riding in the hitched steel trolley. */
+    TRACTOR_TROLLEY(6200)
 }
 
 /** The empty pause between two scenes: five seconds of plain sky (owner's request, 2026-11-19). */
@@ -212,7 +254,24 @@ fun HeaderSceneStrip(
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     ) {
         if (size.width < size.height) return@Canvas
-        sky(hour, clock.longValue, palette)
+        val customScenes = setOf(
+            HeaderScene.SNAKE_BOAT,
+            HeaderScene.ROYAL_PROCESSION,
+            HeaderScene.ARMY_MARCH,
+            HeaderScene.KATHAKALI,
+            HeaderScene.KITE_DUEL,
+            HeaderScene.DABBAWALA,
+            HeaderScene.CAMEL_CARAVAN,
+            HeaderScene.POSTMAN,
+            HeaderScene.TIGER_PROWL,
+            HeaderScene.KAMBALA,
+            HeaderScene.BULLOCK_CART,
+            HeaderScene.INDIAN_BUS,
+            HeaderScene.TRACTOR_TROLLEY,
+        )
+        if (scene.value !in customScenes) {
+            sky(hour, clock.longValue, palette)
+        }
         val p = progress.floatValue
         if (p >= 0f) scene(scene.value, p, mirrored.value, seed.intValue, palette, banner)
         // Soft left and right edges: things slide in and out of view instead of being cut off beside the name.
@@ -233,6 +292,97 @@ private fun DrawScope.scene(current: HeaderScene, p: Float, mirrored: Boolean, s
             HeaderScene.PLANE -> plane(p, palette, banner)
             HeaderScene.ROCKET -> rocket(p, palette, left = mirrored)
             HeaderScene.PAPER_PLANE -> scale(scaleX = if (mirrored) -1f else 1f, scaleY = 1f) { paperPlane(p, palette) }
+            HeaderScene.SNAKE_BOAT -> {
+                val boatPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val boatX = sceneTravelX(p, BoatChariotHeaderScene.SnakeBoatRace)
+                drawSnakeBoatRace(boatX, p, boatPalette)
+            }
+            HeaderScene.ROYAL_PROCESSION -> {
+                val procPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val procX = sceneTravelX(p, BoatChariotHeaderScene.RoyalProcession)
+                drawRoyalProcession(procX, p, procPalette)
+            }
+            HeaderScene.ARMY_MARCH -> {
+                val marchPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val marchX = sceneTravelX(p, BoatChariotHeaderScene.ArmyMarch)
+                drawArmyMarch(marchX, p, marchPalette)
+            }
+            HeaderScene.KATHAKALI -> {
+                val kPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val kX = sceneTravelX(p, BoatChariotHeaderScene.Kathakali)
+                drawKathakali(kX, p, kPalette)
+            }
+            HeaderScene.KITE_DUEL -> {
+                val kdPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val kdX = sceneTravelX(p, BoatChariotHeaderScene.KiteDuel)
+                drawKiteDuel(kdX, p, kdPalette)
+            }
+            HeaderScene.DABBAWALA -> {
+                val dPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val dX = sceneTravelX(p, BoatChariotHeaderScene.Dabbawala)
+                drawDabbawala(dX, p, dPalette)
+            }
+            HeaderScene.CAMEL_CARAVAN -> {
+                val cPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val cX = sceneTravelX(p, BoatChariotHeaderScene.CamelCaravan)
+                drawCamelCaravan(cX, p, cPalette)
+            }
+            HeaderScene.POSTMAN -> {
+                val postPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val postX = sceneTravelX(p, BoatChariotHeaderScene.Postman)
+                drawPostman(postX, p, postPalette)
+            }
+            HeaderScene.TIGER_PROWL -> {
+                val tigerPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val tigerX = sceneTravelX(p, BoatChariotHeaderScene.TigerProwl)
+                drawTigerProwl(tigerX, p, tigerPalette)
+            }
+            HeaderScene.KAMBALA -> {
+                val kPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val kX = sceneTravelX(p, BoatChariotHeaderScene.Kambala)
+                drawKambala(kX, p, kPalette)
+            }
+            HeaderScene.BULLOCK_CART -> {
+                val bcPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val bcX = sceneTravelX(p, BoatChariotHeaderScene.BullockCart)
+                drawBullockCart(bcX, p, bcPalette)
+            }
+            HeaderScene.INDIAN_BUS -> {
+                val busPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val busX = sceneTravelX(p, BoatChariotHeaderScene.IndianBus)
+                drawIndianBus(busX, p, busPalette)
+            }
+            HeaderScene.TRACTOR_TROLLEY -> {
+                val ttPalette = BoatChariotScenePalette(
+                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
+                )
+                val ttX = sceneTravelX(p, BoatChariotHeaderScene.TractorTrolley)
+                drawTractorTrolley(ttX, p, ttPalette)
+            }
             else -> {
                 // A faint road (or rail), so the wheels have something to run on.
                 drawLine(palette.soft.copy(alpha = 0.18f), Offset(0f, GROUND * u), Offset(size.width, GROUND * u), strokeWidth = 0.015f * u)
@@ -301,6 +451,7 @@ private val Denim = Color(0xFF2F4A6B)
 
 private fun Color.lighter(by: Float) = lerp(this, Color.White, by)
 private fun Color.darker(by: Float) = lerp(this, Color.Black, by)
+private fun fract(v: Float) = v - kotlin.math.floor(v)
 
 /** The soft shadow a vehicle throws on the road. */
 private fun DrawScope.shadow(left: Float, width: Float) {
@@ -427,7 +578,7 @@ private fun DrawScope.raceCar(x: Float, p: Float, c: ScenePalette) {
     wheel(frontAxle, r, x * 3f)
 }
 
-/** A motorcycle and its rider, facing right. */
+/** A classic roadster motorcycle (Royal Enfield Bullet 350) and its rider, facing right. */
 private fun DrawScope.bike(x: Float, p: Float, c: ScenePalette) {
     val u = size.height
     val ground = GROUND * u
@@ -437,38 +588,59 @@ private fun DrawScope.bike(x: Float, p: Float, c: ScenePalette) {
     val rear = Offset(at(0.14f, 0f).x, ground - r)
     val front = Offset(at(0.8f, 0f).x, ground - r)
     shadow(rear.x - r, front.x - rear.x + 2 * r)
-    if (c.night) beam(at(0.78f, 0.47f), 0.45f * u, 0.22f * u)
+    if (c.night) beam(at(0.78f, 0.47f), 0.50f * u, 0.24f * u)
 
-    // Exhaust, swing arm and frame behind everything else.
-    drawLine(Brush.horizontalGradient(listOf(Steel, Chrome)), at(0.02f, 0.2f), at(0.42f, 0.14f), strokeWidth = 0.05f * u, cap = StrokeCap.Round)
+    // Classic long chrome swept-back exhaust pipe with thumping smoke rings
+    drawLine(Brush.horizontalGradient(listOf(Chrome, Steel, Chrome)), at(0.00f, 0.18f), at(0.44f, 0.13f), strokeWidth = 0.045f * u, cap = StrokeCap.Round)
+    for (i in 0..2) {
+        val sAge = fract(p * 24f + i * 0.33f)
+        val sx = at(0.00f, 0.18f).x - sAge * 0.22f * u
+        val sy = at(0.00f, 0.18f).y - sAge * 0.08f * u
+        drawCircle(Steel.copy(alpha = (1f - sAge) * 0.35f), (0.015f + sAge * 0.03f) * u, Offset(sx, sy))
+    }
+
+    // Heavy tubular cradle frame
     drawLine(DarkMetal, Offset(rear.x, rear.y + bounce), at(0.42f, 0.16f), strokeWidth = 0.035f * u, cap = StrokeCap.Round)
     drawLine(DarkMetal, at(0.36f, 0.36f), at(0.42f, 0.14f), strokeWidth = 0.03f * u, cap = StrokeCap.Round)
     drawLine(DarkMetal, at(0.62f, 0.4f), at(0.52f, 0.14f), strokeWidth = 0.03f * u, cap = StrokeCap.Round)
-    // Engine with its cooling fins.
+
+    // Engine: air-cooled cylinder head with horizontal cooling fins and pushrod tube
     drawRoundRect(Brush.verticalGradient(listOf(Steel, DarkMetal)), at(0.38f, 0.3f), Size(0.17f * u, 0.2f * u), CornerRadius(0.03f * u))
-    for (i in 0..3) drawLine(Tyre.copy(alpha = 0.5f), at(0.39f, 0.27f - i * 0.035f), at(0.54f, 0.27f - i * 0.035f), strokeWidth = 0.008f * u)
-    // Fork and handlebar; the front wheel sits ahead of the headstock.
+    for (i in 0..4) drawLine(Tyre.copy(alpha = 0.6f), at(0.39f, 0.28f - i * 0.03f), at(0.54f, 0.28f - i * 0.03f), strokeWidth = 0.009f * u)
+    drawLine(Chrome, at(0.48f, 0.29f), at(0.44f, 0.15f), strokeWidth = 0.016f * u, cap = StrokeCap.Round)
+    drawCircle(Chrome, 0.035f * u, at(0.46f, 0.17f))
+
+    // Telescopic front fork and retro handlebar
     drawLine(Chrome, Offset(front.x, front.y + bounce), at(0.69f, 0.5f), strokeWidth = 0.035f * u, cap = StrokeCap.Round)
     drawLine(DarkMetal, at(0.66f, 0.54f), at(0.72f, 0.55f), strokeWidth = 0.03f * u, cap = StrokeCap.Round)
-    drawCircle(Brush.radialGradient(listOf(Color.White, Lamp), center = at(0.76f, 0.47f), radius = 0.05f * u), 0.04f * u, at(0.75f, 0.46f))
-    // Mudguards.
-    drawArc(BikeRed, 200f, 110f, false, Offset(front.x - r * 1.18f, front.y - r * 1.18f + bounce), Size(r * 2.36f, r * 2.36f), style = Stroke(0.03f * u, cap = StrokeCap.Round))
-    drawArc(BikeRed, 215f, 100f, false, Offset(rear.x - r * 1.18f, rear.y - r * 1.18f + bounce), Size(r * 2.36f, r * 2.36f), style = Stroke(0.03f * u, cap = StrokeCap.Round))
-    // Tank, seat and tail.
+    // Round chrome bullet headlamp with cowl
+    drawCircle(Chrome, 0.045f * u, at(0.75f, 0.46f))
+    drawCircle(Brush.radialGradient(listOf(Color.White, Lamp), center = at(0.76f, 0.47f), radius = 0.05f * u), 0.038f * u, at(0.75f, 0.46f))
+
+    // Vintage mudguards with pinstripes
+    val bikeColor = Color(0xFF1B3B2B)
+    drawArc(bikeColor, 200f, 110f, false, Offset(front.x - r * 1.18f, front.y - r * 1.18f + bounce), Size(r * 2.36f, r * 2.36f), style = Stroke(0.032f * u, cap = StrokeCap.Round))
+    drawArc(Color(0xFFE5AD43), 200f, 110f, false, Offset(front.x - r * 1.18f, front.y - r * 1.18f + bounce), Size(r * 2.36f, r * 2.36f), style = Stroke(0.008f * u, cap = StrokeCap.Round))
+    drawArc(bikeColor, 215f, 100f, false, Offset(rear.x - r * 1.18f, rear.y - r * 1.18f + bounce), Size(r * 2.36f, r * 2.36f), style = Stroke(0.032f * u, cap = StrokeCap.Round))
+
+    // Iconic teardrop fuel tank with dual gold pinstripes and chrome emblem badge
     val tank = Path().apply {
         moveTo(at(0.36f, 0.36f).x, at(0.36f, 0.36f).y)
-        cubicTo(at(0.38f, 0.5f).x, at(0.38f, 0.5f).y, at(0.6f, 0.52f).x, at(0.6f, 0.52f).y, at(0.66f, 0.42f).x, at(0.66f, 0.42f).y)
+        cubicTo(at(0.38f, 0.52f).x, at(0.38f, 0.52f).y, at(0.6f, 0.53f).x, at(0.6f, 0.53f).y, at(0.66f, 0.42f).x, at(0.66f, 0.42f).y)
         quadraticTo(at(0.6f, 0.34f).x, at(0.6f, 0.34f).y, at(0.36f, 0.36f).x, at(0.36f, 0.36f).y)
         close()
     }
-    drawPath(tank, Brush.verticalGradient(listOf(BikeRed.lighter(0.3f), BikeRed, BikeRed.darker(0.3f)), startY = at(0f, 0.52f).y, endY = at(0f, 0.34f).y))
-    drawLine(Color.White.copy(alpha = 0.5f), at(0.43f, 0.46f), at(0.56f, 0.47f), strokeWidth = 0.012f * u, cap = StrokeCap.Round)
-    drawRoundRect(Tyre, at(0.1f, 0.42f), Size(0.28f * u, 0.065f * u), CornerRadius(0.03f * u))
-    drawRoundRect(TailRed, at(0.07f, 0.4f), Size(0.035f * u, 0.035f * u), CornerRadius(0.01f * u))
-    wheel(rear, r, x, spokes = 7)
-    wheel(front, r, x, spokes = 7)
+    drawPath(tank, Brush.verticalGradient(listOf(bikeColor.lighter(0.3f), bikeColor, bikeColor.darker(0.35f)), startY = at(0f, 0.53f).y, endY = at(0f, 0.34f).y))
+    drawLine(Color(0xFFE5AD43), at(0.42f, 0.46f), at(0.58f, 0.47f), strokeWidth = 0.012f * u, cap = StrokeCap.Round)
+    drawCircle(Chrome, 0.016f * u, at(0.50f, 0.44f))
 
-    // Rider: leg bent to the footrest, jacket leaning to the bars, gloved hand, helmet with a visor.
+    // Contoured spring-saddle and tail lamp
+    drawRoundRect(Tyre, at(0.12f, 0.42f), Size(0.26f * u, 0.065f * u), CornerRadius(0.03f * u))
+    drawRoundRect(TailRed, at(0.08f, 0.4f), Size(0.032f * u, 0.032f * u), CornerRadius(0.01f * u))
+    wheel(rear, r, x, spokes = 12)
+    wheel(front, r, x, spokes = 12)
+
+    // Rider: leather jacket, gloves, aerodynamic retro helmet, and fluttering red scarf!
     val hip = at(0.26f, 0.46f)
     val knee = at(0.46f, 0.36f)
     val foot = at(0.4f, 0.12f)
@@ -476,13 +648,26 @@ private fun DrawScope.bike(x: Float, p: Float, c: ScenePalette) {
     drawLine(Denim, knee, foot, strokeWidth = 0.07f * u, cap = StrokeCap.Round)
     drawRoundRect(Tyre, foot - Offset(0.03f * u, 0.02f * u), Size(0.11f * u, 0.05f * u), CornerRadius(0.02f * u))
     val shoulder = at(0.42f, 0.68f)
-    val jacket = c.brand
+    val jacket = Color(0xFF3E2723)
     drawLine(Brush.linearGradient(listOf(jacket.darker(0.25f), jacket.lighter(0.15f)), start = hip, end = shoulder), hip + Offset(0.01f * u, -0.03f * u), shoulder, strokeWidth = 0.13f * u, cap = StrokeCap.Round)
     val elbow = at(0.56f, 0.57f)
     val hand = at(0.67f, 0.55f)
     drawLine(jacket.darker(0.12f), shoulder + Offset(0.02f * u, 0.03f * u), elbow, strokeWidth = 0.06f * u, cap = StrokeCap.Round)
     drawLine(jacket.darker(0.12f), elbow, hand, strokeWidth = 0.055f * u, cap = StrokeCap.Round)
     drawCircle(Tyre, 0.03f * u, hand)
+
+    // Red scarf fluttering behind rider in the slipstream
+    val scarfWave = sin(p * 45f) * 0.025f * u
+    val neck = shoulder + Offset(0.01f * u, 0.05f * u)
+    drawPath(
+        Path().apply {
+            moveTo(neck.x, neck.y)
+            quadraticTo(neck.x - 0.12f * u, neck.y - 0.04f * u + scarfWave, neck.x - 0.24f * u, neck.y + 0.02f * u - scarfWave)
+        },
+        Color(0xFFD32F2F), style = Stroke(0.032f * u, cap = StrokeCap.Round)
+    )
+
+    // Retro open-face helmet with aviator goggles
     val helmet = at(0.47f, 0.8f)
     drawCircle(Brush.radialGradient(listOf(Color(0xFF5A6070), Tyre), center = helmet - Offset(0.03f * u, 0.03f * u), radius = 0.12f * u), 0.088f * u, helmet)
     drawArc(Brush.linearGradient(listOf(Glass, GlassDeep)), -50f, 95f, true, helmet - Offset(0.075f * u, 0.07f * u), Size(0.15f * u, 0.14f * u))
@@ -1232,24 +1417,63 @@ private fun DrawScope.dogChase(x: Float, p: Float) {
     kid(x + 1.3f * size.height, p, Color(0xFFF2B33D))
 }
 
-/** A child running off to the right and their mother running after them, one arm out, plait and scarf flying. */
+/** A child running off clutching a stolen sweet and their mother running after them with a stick/belan raised in hand. */
 private fun DrawScope.mumChase(x: Float, p: Float) {
     val u = size.height
-    val mum = Figure(0.72f, top = Color(0xFFD9477A), bottom = Color(0xFF2E7D74), hair = Color(0xFF2B2118))
+    val mum = Figure(0.72f, top = Color(0xFFD32F2F), bottom = Color(0xFFC2185B), hair = Color(0xFF1B1C20))
     val phase = p * 2f * PI.toFloat() * 11f
-    figure(x + 0.3f * u, mum, phase, run = 0.85f, lean = 12f, reach = 0.9f) { head, neck, _, h ->
-        val fly = sin(phase * 1.3f) * 0.03f * h
-        drawLine(mum.hair, head + Offset(-0.07f * h, -0.02f * h), head + Offset(-0.22f * h, 0.03f * h + fly), strokeWidth = 0.04f * h, cap = StrokeCap.Round)
-        val scarf = neck + Offset(-0.05f * h, 0.07f * h)
+    figure(x + 0.28f * u, mum, phase, run = 0.88f, lean = 14f, reach = 0.95f) { head, neck, hand, h ->
+        val fly = sin(phase * 1.3f) * 0.035f * h
+        drawLine(mum.hair, head + Offset(-0.07f * h, -0.02f * h), head + Offset(-0.24f * h, 0.04f * h + fly), strokeWidth = 0.042f * h, cap = StrokeCap.Round)
+        // White jasmine flowers (Gajra) along hair braid
+        repeat(3) { i ->
+            val gx = head.x - 0.10f * h - i * 0.045f * h
+            val gy = head.y + 0.005f * h + i * 0.015f * h + fly * (0.3f + i * 0.2f)
+            drawCircle(Color.White, 0.014f * h, Offset(gx, gy))
+        }
+        // Forehead vermilion bindi
+        drawCircle(Color(0xFFD32F2F), 0.012f * h, head + Offset(0.05f * h, -0.01f * h))
+
+        // Fluttering saree pallu with gold border trailing in the chase
+        val pallu = neck + Offset(-0.05f * h, 0.06f * h)
         drawPath(
             Path().apply {
-                moveTo(scarf.x, scarf.y)
-                quadraticTo(scarf.x - 0.14f * h, scarf.y - 0.06f * h + fly, scarf.x - 0.28f * h, scarf.y + 0.05f * h - fly)
+                moveTo(pallu.x, pallu.y)
+                quadraticTo(pallu.x - 0.15f * h, pallu.y - 0.08f * h + fly, pallu.x - 0.32f * h, pallu.y + 0.06f * h - fly)
             },
-            Color(0xFFF2B33D), style = Stroke(width = 0.035f * h, cap = StrokeCap.Round)
+            Color(0xFFE5AD43), style = Stroke(width = 0.04f * h, cap = StrokeCap.Round)
         )
+        drawPath(
+            Path().apply {
+                moveTo(pallu.x, pallu.y + 0.02f * h)
+                quadraticTo(pallu.x - 0.15f * h, pallu.y - 0.06f * h + fly, pallu.x - 0.32f * h, pallu.y + 0.08f * h - fly)
+            },
+            Color(0xFFFFD54F), style = Stroke(width = 0.015f * h, cap = StrokeCap.Round)
+        )
+
+        // Wooden stick / rolling pin (belan / danda) held high in mother's raised outstretched hand!
+        val stickAngle = sin(phase * 1.5f) * 0.04f * h
+        val stickStart = hand + Offset(-0.02f * h, 0.02f * h)
+        val stickEnd = hand + Offset(0.12f * h, -0.16f * h + stickAngle)
+        drawLine(
+            Color(0xFF8D5B28),
+            stickStart,
+            stickEnd,
+            strokeWidth = 0.028f * h,
+            cap = StrokeCap.Round
+        )
+        drawCircle(Color(0xFF5D3A1A), 0.022f * h, stickStart)
+        drawCircle(Color(0xFF5D3A1A), 0.022f * h, stickEnd)
     }
-    kid(x + 1.15f * u, p, Color(0xFF3FA7D6))
+
+    // Naughty child running flat out ahead clutching stolen round golden laddu sweet
+    val child = Figure(0.46f, top = Color(0xFF0288D1), bottom = Denim, hair = Color(0xFF1B1C20))
+    val kidPhase = p * 2f * PI.toFloat() * 16f
+    figure(x + 1.18f * u, child, phase = kidPhase, run = 1f, lean = 16f) { head, _, hand, h ->
+        drawCircle(Color(0xFF7A2E2E), 0.024f * h, head + Offset(0.05f * h, 0.04f * h))
+        drawCircle(Color(0xFFFFB300), 0.035f * h, hand + Offset(0.04f * h, 0.02f * h))
+        drawCircle(Color(0xFFFFE082), 0.018f * h, hand + Offset(0.03f * h, 0.01f * h))
+    }
 }
 
 /** A zombie shuffling to the right, slowly: arms out, one leg dragging, head lolling. */

@@ -44,4 +44,12 @@ class ReviewAdjustmentsTest {
             assertEquals(Triple(v, v, v), reviewSliders(reviewAdjustments(v, v, v)))
         }
     }
+
+    @Test
+    fun `clean-up switches are preserved alongside slider positions`() {
+        val cleaned = reviewAdjustments(10, -15, 5, removeShadows = true, removeFingers = true)
+        assertEquals(true, cleaned.removeShadows)
+        assertEquals(true, cleaned.removeFingers)
+        assertEquals(Triple(10, -15, 5), reviewSliders(cleaned))
+    }
 }

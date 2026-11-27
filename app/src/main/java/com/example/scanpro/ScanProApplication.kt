@@ -57,6 +57,8 @@ class ScanProApplication : Application(), Configuration.Provider {
             runCatching { CacheCleaner.purge(this) }
             // Channels exist from the start, so Android's notification settings list them before the first notice.
             runCatching { notifications.ensureChannels() }
+            // Stage & warm up the on-device document segmenter off the UI thread before the camera opens.
+            runCatching { com.example.scanpro.scanner.DocumentMlRuntime.warmUp(this) }
             // The drink-water queue: kept while the reminders are on, emptied while they are off.
             runCatching { kotlinx.coroutines.runBlocking { hydrationReminders.sync() } }
         }.apply { priority = Thread.MIN_PRIORITY }.start()

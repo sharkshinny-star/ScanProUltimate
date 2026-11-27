@@ -53,7 +53,7 @@ class LibraryViewModel @Inject constructor(
     private val folderLock: com.example.scanpro.core.security.FolderLock,
     recentPdfStore: com.example.scanpro.data.RecentPdfStore,
     toolResultsStore: com.example.scanpro.data.ToolResultsStore,
-    keptScans: KeptScanStore
+    keptScans: KeptScanStore,
 ) : ViewModel() {
     /** PDFs opened in ScanPro and files the tools made, for Home's "Recent files" strip. */
     val recentPdfs: StateFlow<List<com.example.scanpro.data.RecentPdf>> = recentPdfStore.items
@@ -65,7 +65,15 @@ class LibraryViewModel @Inject constructor(
     val movedAsideLibrary: StateFlow<MovedAsideLibrary?> = _movedAside.asStateFlow()
 
     init {
-        viewModelScope.launch { _movedAside.value = runCatching { repository.movedAsideLibrary() }.getOrNull() }
+        viewModelScope.launch {
+            _movedAside.value = try {
+                repository.movedAsideLibrary()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Throwable) {
+                null
+            }
+        }
     }
 
     /** "Not now": the offer is hidden until the app is opened again. */
@@ -81,7 +89,7 @@ class LibraryViewModel @Inject constructor(
             val count = repository.restoreMovedAsideLibrary(found)
             operations.showMessage(
                 if (count == 0) context.getString(R.string.lib_restore_aside_none)
-                else context.resources.getQuantityString(R.plurals.lib_restore_aside_done, count, count)
+                else context.resources.getQuantityString(R.plurals.lib_restore_aside_done, count, count),
             )
         }
     }
@@ -99,13 +107,13 @@ class LibraryViewModel @Inject constructor(
     // Folder and favourites filters live here (saved with the screen's state) because they decide which pages
     // the database returns.
     val folder: StateFlow<String> = savedState.getStateFlow(KEY_FOLDER, "")
-    val favoritesOnly: StateFlow<Boolean> = savedState.getStateFlow(KEY_FAVORITES, false)
+    val favoritesOnly: StateFlow<Boolean> = savedState.getStateFlow(KEY_FAVORITES, initialValue = false)
 
     /** Sort and layout of the Files tab, kept across restarts. */
     val sort: StateFlow<LibrarySort> = settings.librarySort
         .map { name -> runCatching { LibrarySort.valueOf(name) }.getOrDefault(LibrarySort.UPDATED) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibrarySort.UPDATED)
-    val libraryGrid: StateFlow<Boolean> = settings.libraryGrid.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val libraryGrid: StateFlow<Boolean> = settings.libraryGrid.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
     fun setFolder(value: String) { savedState[KEY_FOLDER] = value }
     fun setFavoritesOnly(value: Boolean) { savedState[KEY_FAVORITES] = value }
@@ -147,8 +155,8 @@ class LibraryViewModel @Inject constructor(
     fun unlockFolder(name: String) = folderLock.unlockForSession(name)
 
     /** The "Did you know?" card on Home; off until loaded so it never flashes for people who closed it. */
-    val homeTips: StateFlow<Boolean> = settings.homeTips.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    fun hideHomeTips() { viewModelScope.launch { settings.setHomeTips(false) } }
+    val homeTips: StateFlow<Boolean> = settings.homeTips.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+    fun hideHomeTips() { viewModelScope.launch { settings.setHomeTips(value = false) } }
 
     /**
      * The documents to list. Without a search this is the paged database query for the current folder,
@@ -204,8 +212,14 @@ class LibraryViewModel @Inject constructor(
     fun moveToFolder(ids: Set<String>, folder: String) = operations.run(
         context.resources.getQuantityString(R.plurals.lib_msg_moving_documents, ids.size, ids.size),
         if (folder.isBlank()) context.getString(R.string.lib_msg_moved_out_of_folder)
-        else context.getString(R.string.lib_msg_moved_to_folder, folder.trim())
-    ) { ids.forEach { repository.setFolder(it, folder) } }
+        else context.getString(R.string.lib_msg_moved_to_folder, folder.trim()),
+    ) {
+        val accessibleIds = ids.filter { id ->
+            val doc = repository.loadDocument(id) ?: return@filter false
+            !com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, doc.folderName)
+        }
+        accessibleIds.forEach { repository.setFolder(it, folder) }
+    }
 
     /** Renames one document from its card's ⋮ menu: the same rules as inside the document (a clash is allowed and said). */
     fun renameDocument(id: String, title: String) = operations.run(null, null) {
@@ -215,19 +229,25 @@ class LibraryViewModel @Inject constructor(
     /** Stars or unstars the selected documents. Queued if another job is running. */
     fun setFavorite(ids: Set<String>, favorite: Boolean) = operations.run(
         null,
-        context.getString(if (favorite) R.string.lib_msg_added_to_favorites else R.string.lib_msg_removed_from_favorites)
+        context.getString(if (favorite) R.string.lib_msg_added_to_favorites else R.string.lib_msg_removed_from_favorites),
     ) {
-        // Straight to the database: reading each document in full (all its pages and text) only to see one flag was slow.
-        ids.forEach { id -> repository.setFavorite(id, favorite) }
+        val accessibleIds = ids.filter { id ->
+            val doc = repository.loadDocument(id) ?: return@filter false
+            !com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, doc.folderName)
+        }
+        accessibleIds.forEach { id -> if (repository.loadDocument(id)?.isFavorite == !favorite) repository.toggleFavorite(id) }
     }
 
     /** Takes every document out of the folder; the folder is gone once it holds nothing. */
     fun deleteFolder(name: String) = operations.run(
         context.getString(R.string.lib_msg_removing_folder),
-        context.getString(R.string.lib_msg_folder_removed)
+        context.getString(R.string.lib_msg_folder_removed),
     ) {
+        if (com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, name)) {
+            return@run
+        }
         repository.deleteFolder(name)
-        folderLock.setLocked(name, false)
+        folderLock.setLocked(name, lock = false)
     }
 
     suspend fun folderExists(name: String): Boolean = repository.folderExists(name)
@@ -240,8 +260,12 @@ class LibraryViewModel @Inject constructor(
         if (ids.isEmpty()) return false
         val label = if (ids.size == 1) context.getString(R.string.msg_moved_to_recycle_bin) else context.resources.getQuantityString(R.plurals.msg_documents_moved_to_recycle_bin, ids.size, ids.size)
         operations.run(context.resources.getQuantityString(R.plurals.msg_moving_documents_to_recycle_bin, ids.size, ids.size), null) {
-            ids.forEach { repository.moveToTrash(it) }
-            operations.showMessage(UiMessage(label, actionLabel = context.getString(R.string.common_undo), onAction = { restore(ids) }))
+            val accessibleIds = ids.filter { id ->
+                val doc = repository.loadDocument(id) ?: return@filter false
+                !com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, doc.folderName)
+            }
+            accessibleIds.forEach { repository.moveToTrash(it) }
+            operations.showMessage(UiMessage(label, actionLabel = context.getString(R.string.common_undo), onAction = { restore(accessibleIds.toSet()) }))
         }
         return true
     }
@@ -255,13 +279,15 @@ class LibraryViewModel @Inject constructor(
     fun withFreshPdfs(ids: Set<String>, onReady: (List<ScanDocument>) -> Unit) {
         operations.run(context.getString(R.string.msg_preparing_pdfs), null) {
             val fresh = library.freshPdfs(ids)
-            if (fresh.failed > 0) {
+            val accessible = fresh.documents.filterNot { com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, it.folderName) }
+            val inaccessibleCount = fresh.documents.size - accessible.size
+            if ((fresh.failed > 0) || (inaccessibleCount > 0)) {
                 operations.showMessage(
-                    if (fresh.documents.isEmpty()) context.getString(R.string.lib_msg_pdf_not_prepared)
-                    else context.resources.getQuantityString(R.plurals.lib_msg_pdfs_left_out, ids.size, fresh.failed, ids.size)
+                    if (accessible.isEmpty()) context.getString(R.string.lib_msg_pdf_not_prepared)
+                    else context.resources.getQuantityString(R.plurals.lib_msg_pdfs_left_out, ids.size, fresh.failed + inaccessibleCount, ids.size),
                 )
             }
-            if (fresh.documents.isNotEmpty()) withContext(Dispatchers.Main) { onReady(fresh.documents) }
+            if (accessible.isNotEmpty()) withContext(Dispatchers.Main) { onReady(accessible) }
         }
     }
 
@@ -272,20 +298,21 @@ class LibraryViewModel @Inject constructor(
     fun combinePdfs(ids: List<String>, onReady: (java.io.File) -> Unit) {
         operations.run(context.getString(R.string.msg_preparing_pdfs), null) {
             val fresh = library.freshPdfs(ids)
-            if (fresh.failed > 0) {
+            val accessible = fresh.documents.filterNot { com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, it.folderName) }
+            val inaccessibleCount = fresh.documents.size - accessible.size
+            if ((fresh.failed > 0) || (inaccessibleCount > 0)) {
                 operations.showMessage(
-                    if (fresh.documents.isEmpty()) context.getString(R.string.lib_msg_pdf_not_prepared)
-                    else context.resources.getQuantityString(R.plurals.lib_msg_pdfs_left_out, ids.size, fresh.failed, ids.size)
+                    if (accessible.isEmpty()) context.getString(R.string.lib_msg_pdf_not_prepared)
+                    else context.resources.getQuantityString(R.plurals.lib_msg_pdfs_left_out, ids.size, fresh.failed + inaccessibleCount, ids.size),
                 )
             }
-            val docs = fresh.documents
-            if (docs.isEmpty()) return@run
+            if (accessible.isEmpty()) return@run
             val name = com.example.scanpro.data.fileSafeName(
-                if (docs.size == 1) docs.single().title else "${docs.first().title} (+${docs.size - 1})"
+                if (accessible.size == 1) accessible.single().title else "${accessible.first().title} (+${accessible.size - 1})",
             )
             val out = java.io.File(java.io.File(context.cacheDir, "exports").apply { mkdirs() }, "$name.pdf")
-            if (docs.size == 1) java.io.File(docs.single().pdfPath).copyTo(out, overwrite = true)
-            else com.example.scanpro.imaging.PdfToolsEngine.mergePdfs(context, docs.map { android.net.Uri.fromFile(java.io.File(it.pdfPath)) }, out)
+            if (accessible.size == 1) java.io.File(accessible.single().pdfPath).copyTo(out, overwrite = true)
+            else com.example.scanpro.imaging.PdfToolsEngine.mergePdfs(context, accessible.map { android.net.Uri.fromFile(java.io.File(it.pdfPath)) }, out)
             withContext(Dispatchers.Main) { onReady(out) }
         }
     }
@@ -313,11 +340,11 @@ private fun DocumentSummary.inHidden(hidden: Set<String>) = com.example.scanpro.
  */
 internal fun LibraryOverview.withoutHidden(hidden: Set<String>): LibraryOverview {
     if (hidden.isEmpty()) return this
-    val shown = facets.filterNot { com.example.scanpro.core.security.FolderLock.hides(hidden, it.folder) }
+    val shown = facets.filterNot { (folder) -> com.example.scanpro.core.security.FolderLock.hides(hidden, folder) }
     return copy(
         documentCount = shown.size,
-        favoriteCount = shown.count { it.favorite },
-        tags = shown.flatMap { it.tags }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() },
-        recent = recent.filterNot { it.inHidden(hidden) }
+        favoriteCount = shown.count { (_, favorite) -> favorite },
+        tags = shown.asSequence().flatMap { (_, _, tags) -> tags }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }.toList(),
+        recent = recent.filterNot { it.inHidden(hidden) },
     )
 }

@@ -25,6 +25,7 @@ android {
     }
     namespace = "com.example.scanpro"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.scanpro.app"
@@ -79,7 +80,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -148,7 +149,7 @@ android {
                 // never used. The patterns name the folders' contents: a bare "**/sike*" would only match a
                 // path segment, not the files inside it, and shipped every table.
                 "org/bouncycastle/pqc/crypto/sike/**",
-                "org/bouncycastle/pqc/crypto/picnic/**"
+                "org/bouncycastle/pqc/crypto/picnic/**",
             )
         }
     }
@@ -175,10 +176,8 @@ hilt {
 
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
-    @Suppress("AvoidDuplicateDependencies")
     //noinspection GradleDependency
     implementation(composeBom)
-    @Suppress("AvoidDuplicateDependencies")
     //noinspection GradleDependency
     androidTestImplementation(composeBom)
 
@@ -210,7 +209,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.runtime.tracing)
     // Debug builds only: reports leaked activities and bitmaps in a notification. Not shipped in release.
-    debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
+    debugImplementation(libs.leakcanary.android)
 
     // CameraX primary scanner.
     implementation(libs.androidx.camera.core)
@@ -221,6 +220,10 @@ dependencies {
     // OpenCV 4.14 trimmed to core, imgproc and photo: a fifth of the Maven artifact's native code.
     // Built from unmodified sources by scripts/opencv/build-opencv-android.sh (see scripts/opencv/README.md).
     implementation(project(":opencv"))
+
+    // Bundled LiteRT runtime + GPU accelerator for offline neural document segmentation (works with or without Play Services).
+    implementation(libs.litert)
+    implementation(libs.litert.gpu)
 
     // Google scanner remains as a compatibility fallback.
     implementation(libs.play.services.mlkit.document.scanner)
@@ -321,21 +324,21 @@ tasks.matching { it.name == "bundleRelease" }.configureEach {
         if (!allowMissing.get() && !policyUrl.get().startsWith("https://")) {
             throw GradleException(
                 "Play bundle without a privacy policy link: pass -Pscanpro.privacyPolicyUrl=https://... " +
-                    "(or -Pscanpro.allowMissingPolicy=true for a test bundle that will not be uploaded)."
+                    "(or -Pscanpro.allowMissingPolicy=true for a test bundle that will not be uploaded).",
             )
         }
-        if (!allowMissing.get() && allFilesAccess.get() != "false" && allFilesAccess.get() != "true") {
+        if (!allowMissing.get() && (allFilesAccess.get() != "false") && (allFilesAccess.get() != "true")) {
             throw GradleException(
                 "Play bundle with All files access: the Play version ships without it, so pass " +
                     "-Pscanpro.allFilesAccess=false (or =true only once Google has approved the All files access " +
-                    "declaration; -Pscanpro.allowMissingPolicy=true for a test bundle that will not be uploaded)."
+                    "declaration; -Pscanpro.allowMissingPolicy=true for a test bundle that will not be uploaded).",
             )
         }
     }
     // Proof in the build itself: the bundle built without the access must not declare the permission.
     doLast {
         val aab = bundleFile.get().asFile
-        if (allFilesAccess.get() == "false" && aab.exists()) {
+        if ((allFilesAccess.get() == "false") && aab.exists()) {
             val declared = ZipFile(aab).use { zip ->
                 val manifest = zip.getEntry("base/manifest/AndroidManifest.xml")
                     ?: throw GradleException("No base manifest in ${aab.name}; cannot check its permissions.")
@@ -352,3 +355,4 @@ tasks.matching { it.name == "bundleRelease" }.configureEach {
 if (providers.gradleProperty("scanpro.allFilesAccess").orNull == "false") {
     android.sourceSets.getByName("release").manifest.srcFile("src/noAllFilesAccess/AndroidManifest.xml")
 }
+

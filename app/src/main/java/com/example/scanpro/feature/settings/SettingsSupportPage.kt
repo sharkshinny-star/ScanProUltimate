@@ -6,8 +6,6 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,14 +19,12 @@ import com.example.scanpro.R
 import com.example.scanpro.feature.feedback.FeedbackFormKind
 import com.example.scanpro.feature.feedback.FeedbackFormSheet
 import com.example.scanpro.feature.feedback.RateExperienceSheet
-import com.example.scanpro.core.ui.openPlayStoreListing
-import com.example.scanpro.core.ui.sharePlayStoreListing
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.scanner.resetScanIntros
 import com.example.scanpro.ui.WhatsNewSheet
 import kotlinx.coroutines.launch
 
-/** Feedback & support: help first, then the ways to get in touch, then rating and sharing. */
+/** Feedback & support: help first, then the ways to get in touch. */
 @Composable
 internal fun SupportPage(snackbarHostState: SnackbarHostState) = SettingsPageColumn {
     val context = LocalContext.current
@@ -88,21 +84,6 @@ internal fun SupportPage(snackbarHostState: SnackbarHostState) = SettingsPageCol
             title = stringResource(R.string.settings_request_features),
             icon = Icons.Rounded.Lightbulb,
             onClick = { form = FeedbackFormKind.FEATURE }
-        )
-    }
-
-    SettingsGroup(header = stringResource(R.string.settings_group_spread)) {
-        SettingsRow(
-            title = stringResource(R.string.settings_rate_title),
-            icon = Icons.Rounded.Star,
-            summary = stringResource(R.string.settings_rate_subtitle),
-            onClick = { openPlayStoreListing(context) }
-        )
-        SettingsRow(
-            title = stringResource(R.string.settings_share_with_friends),
-            icon = Icons.Rounded.Share,
-            summary = stringResource(R.string.settings_share_subtitle),
-            onClick = { sharePlayStoreListing(context) }
         )
     }
 }

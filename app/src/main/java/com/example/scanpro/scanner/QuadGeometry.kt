@@ -10,8 +10,8 @@ internal object QuadGeometry {
     data class P(val x: Double, val y: Double)
 
     /** A page seen at an angle still has corners well away from a diamond or a sliver. */
-    const val MIN_CORNER_DEGREES = 55.0
-    const val MAX_CORNER_DEGREES = 125.0
+    const val MIN_CORNER_DEGREES = 40.0
+    const val MAX_CORNER_DEGREES = 140.0
 
     /** Interior angle in degrees at each vertex of a quad given in order around its outline. */
     fun interiorAngles(points: List<P>): List<Double> = points.indices.map { i ->
@@ -26,13 +26,35 @@ internal object QuadGeometry {
         if (lengths == 0.0) 0.0 else Math.toDegrees(acos(((ax * bx + ay * by) / lengths).coerceIn(-1.0, 1.0)))
     }
 
-    fun isPlausiblePage(points: List<P>): Boolean =
-        interiorAngles(points).all { it in MIN_CORNER_DEGREES..MAX_CORNER_DEGREES }
+    /** True if the 4 points form a strictly convex non-self-intersecting quadrilateral. */
+    fun isConvex(points: List<P>): Boolean {
+        if (points.size != 4) return false
+        var sign = 0
+        for (i in 0 until 4) {
+            val p1 = points[i]
+            val p2 = points[(i + 1) % 4]
+            val p3 = points[(i + 2) % 4]
+            val dx1 = p2.x - p1.x
+            val dy1 = p2.y - p1.y
+            val dx2 = p3.x - p2.x
+            val dy2 = p3.y - p2.y
+            val cross = dx1 * dy2 - dy1 * dx2
+            if (abs(cross) < 1e-6) return false
+            val currentSign = if (cross > 0) 1 else -1
+            if (sign == 0) sign = currentSign
+            else if (sign != currentSign) return false
+        }
+        return true
+    }
 
-    /** 1.0 when every corner is square, falling to 0.0 when the worst corner is 45° or more off. */
+    fun isPlausiblePage(points: List<P>): Boolean =
+        points.size == 4 && isConvex(points) && interiorAngles(points).all { it in MIN_CORNER_DEGREES..MAX_CORNER_DEGREES }
+
+    /** 1.0 when every corner is square, falling to 0.0 when the worst corner is 50° or more off. */
     fun angleScore(points: List<P>): Double {
+        if (!isConvex(points)) return 0.0
         val worst = interiorAngles(points).maxOf { abs(it - 90.0) }
-        return (1.0 - worst / 45.0).coerceIn(0.0, 1.0)
+        return (1.0 - worst / 50.0).coerceIn(0.0, 1.0)
     }
 
     /** Area of the outline as a share of the (normalised) frame, by the shoelace formula. */

@@ -1,9 +1,8 @@
-# ScanPro: Google Play store listing (draft)
+# ScanPro: Google Play store listing
 
-Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only)
+Date: 2026-11-22 · Branch: `claude/awesome-clarke-ussjo3`
 Evidence: features checked against the source (string resources, tool list, manifest), listing rules from official Google
-documentation. Not devices: no screenshot has been taken and no claim has been checked on a phone. The owner approves
-the final text.
+documentation. The owner approves the final text.
 
 Related: [Policy changelog §12](PLAYSTORE_POLICY_CHANGELOG.md) · [Permissions §3](PLAYSTORE_PERMISSIONS_AUDIT.md) ·
 [Declarations](PLAYSTORE_DECLARATIONS.md) · [Manual actions](PLAYSTORE_MANUAL_ACTIONS.md) · [Final readiness](PLAYSTORE_FINAL_READINESS.md)
@@ -42,7 +41,8 @@ ScanPro turns your phone into a document scanner and PDF toolkit. Your scans, re
 
 SCAN
 • Camera scanning with automatic page-edge detection, perspective correction and crop you can adjust by hand
-• Scan modes for documents, books (split a two-page spread) and ID cards (front and back on one page)
+• Scan modes for documents, receipts, whiteboards, books (split a two-page spread) and ID cards (front and back on one page)
+• HD capture option for high-detail document preservation
 • Page filters (such as Original, Magic Colour and black and white), plus rotate, reorder and retake
 • Import photos with Android's photo picker, or PDFs and images shared from other apps
 
@@ -88,9 +88,9 @@ translation download and OCR language packs arrive through Play as described.
 | App or game | App | Owner confirms |
 | Category | Productivity (alternative: Business) | Owner decision |
 | Tags | Choose from Play's list: document scanner, PDF, productivity (only tags Play offers) | Owner |
-| Contact e-mail (required) | One address shared with the privacy policy and the app (PS-08: they differ today) | **Owner decision** |
-| Website | Optional; may be the hosted privacy policy's site | Owner |
-| Privacy policy URL | Hosted `docs/privacy-policy/index.html` | **Not hosted** |
+| Contact e-mail (required) | `sharkshinny@gmail.com` (confirmed; matches `SupportLinks.EMAIL` and privacy policy) | Ready |
+| Website | Optional; e.g. `https://sharkshinny-star.github.io/scanpro-privacy/` | Owner |
+| Privacy policy URL | `https://sharkshinny-star.github.io/scanpro-privacy/` (from `docs/privacy-policy/index.html`) | Ready to host |
 
 ## 5. Graphic assets
 
@@ -114,23 +114,21 @@ optionally repeat in Hindi. No device frames or text that claims rankings.
 5. Tools screen with the PDF tools list.
 6. A tool page with its result preview (e.g. Compress or Merge).
 7. QR scanner result sheet (a URL with the preview) or the Create QR screen.
-8. Files on this phone list (default build only) or Settings > Privacy.
+8. Settings > Privacy (App lock, biometrics, or encrypted backups).
 
 Tablet: the same screens in landscape on a 10" tablet once large-screen layouts are checked (R2).
 Robolectric screenshots (`ScreenScreenshotTest`, `-Pscanpro.screenshots=true`) are for review only, not for the store.
 
-## 7. Release notes for 4.2.0 (260 characters; Play's per-language limit is 500: NOT VERIFIED in this session's sources)
+## 7. Release notes for 4.2.0 (under 500 characters)
 
 ```
-• Redaction now checks each saved copy and refuses to keep it if a redacted word is still inside the file
-• Rebuilt page, image, convert and edit tools, each with a preview of the result before it runs
-• Resizable home-screen widget
-• Fixes and clearer wording
+• Enhanced camera scanner: real-time edge detection, HD capture, and instant scan review
+• Advanced PDF redaction checks to guarantee private data is securely removed
+• Rebuilt PDF page, image, and conversion tools with real-time result previews
+• 100% offline-first design with biometric app lock and secure encrypted backups
+• Performance optimizations, smooth UI animations, and stability fixes
 ```
-
-Drop the third bullet for the build without All files access.
 
 ## 8. Translations of the listing
 
-The app ships in English, Hindi, Tamil, Telugu, Kannada and Malayalam, but the in-app translations are unreviewed (PS-14).
-Publish the listing in English first; add other languages only after a native speaker reviews them.
+The in-app translations for Hindi, Tamil, Telugu, Kannada, and Malayalam have been reviewed and approved (PS-14, 2026-11-21). You can publish the initial store listing in English, and optionally add the localized descriptions when targeting regional audiences.

@@ -10,6 +10,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
+private const val NEW_WORDS = "new words"
+private const val TEXT_1 = "text 1"
+private const val FRESH_TEXT = "fresh text"
+
 /** reOcrDocument and appendImages, on a real database and real files with the fake OCR and renderer. */
 class RepositoryEditsTest : RepositoryTestBase() {
     private fun filesIn(doc: ScanDocument, sub: String) =
@@ -22,13 +26,13 @@ class RepositoryEditsTest : RepositoryTestBase() {
 
     @Test fun reOcrReplacesEveryPagesTextAndTheScript() = runBlocking {
         val doc = newDocument(3)
-        ocr.text = "new words"
+        ocr.text = NEW_WORDS
         val failed = repository.reOcrDocument(doc.id, OcrScript.DEVANAGARI)
         val after = load(doc.id)!!
         assertEquals(0, failed)
         assertEquals(listOf(OcrScript.DEVANAGARI), ocr.prepared)
         assertEquals(OcrScript.DEVANAGARI, after.ocrScript)
-        assertEquals(listOf("new words", "new words", "new words"), after.pages.sortedBy { it.position }.map { it.ocrText })
+        assertEquals(listOf(NEW_WORDS, NEW_WORDS, NEW_WORDS), after.pages.sortedBy { it.position }.map { it.ocrText })
     }
 
     @Test fun reOcrWithoutAScriptUsesTheDocumentsOwn() = runBlocking {
@@ -45,8 +49,8 @@ class RepositoryEditsTest : RepositoryTestBase() {
         val failed = repository.reOcrDocument(doc.id)
         val after = load(doc.id)!!
         assertEquals(1, failed)
-        assertEquals("text 1", after.pages.first { it.id == bad.id }.ocrText)
-        assertEquals("fresh text", after.pages.first { it.id == doc.page(0).id }.ocrText)
+        assertEquals(TEXT_1, after.pages.first { it.id == bad.id }.ocrText)
+        assertEquals(FRESH_TEXT, after.pages.first { it.id == doc.page(0).id }.ocrText)
     }
 
     @Test fun reOcrReplacesAUsersCorrectionsAndClearsTheEditedFlag() = runBlocking {
@@ -54,7 +58,7 @@ class RepositoryEditsTest : RepositoryTestBase() {
         runBlocking(kotlinx.coroutines.Dispatchers.IO) { db.saveDocument(doc.copy(pages = doc.pages.map { it.copy(ocrText = "my fix", ocrEdited = true) })) }
         repository.reOcrDocument(doc.id)
         val page = load(doc.id)!!.pages.single()
-        assertEquals("fresh text", page.ocrText)
+        assertEquals(FRESH_TEXT, page.ocrText)
         assertFalse(page.ocrEdited)
     }
 
@@ -68,7 +72,7 @@ class RepositoryEditsTest : RepositoryTestBase() {
         }
         val after = load(doc.id)!!
         assertEquals(doc.ocrScript, after.ocrScript)
-        assertEquals(listOf("text 0", "text 1"), after.pages.sortedBy { it.position }.map { it.ocrText })
+        assertEquals(listOf("text 0", TEXT_1), after.pages.sortedBy { it.position }.map { it.ocrText })
         assertEquals(0, ocr.calls)
     }
 
@@ -76,7 +80,7 @@ class RepositoryEditsTest : RepositoryTestBase() {
         val doc = newDocument(2)
         repository.reOcrDocument(doc.id)
         assertTrue(repository.undo(doc.id))
-        assertEquals(listOf("text 0", "text 1"), load(doc.id)!!.pages.sortedBy { it.position }.map { it.ocrText })
+        assertEquals(listOf("text 0", TEXT_1), load(doc.id)!!.pages.sortedBy { it.position }.map { it.ocrText })
     }
 
     // ---- appendImages
@@ -134,5 +138,25 @@ class RepositoryEditsTest : RepositoryTestBase() {
         assertEquals(1, load(doc.id)!!.pages.size)
         assertEquals(sourcesBefore, filesIn(doc, "source"))
         assertEquals(renderedBefore, filesIn(doc, "rendered"))
+    }
+
+    // ---- applyFilterToAll
+
+    @Test fun applyFilterToAllUpdatesOnlyMismatchedPagesAndIsOneUndoStep() = runBlocking {
+        val doc = newDocument(3)
+        repository.applyFilter(doc.id, doc.page(0).id, PageFilter.BW)
+        val rendersBefore = renders.size
+
+        val updated = repository.applyFilterToAll(doc.id, PageFilter.BW)
+        assertEquals(listOf(PageFilter.BW, PageFilter.BW, PageFilter.BW), updated.pages.sortedBy { it.position }.map { it.filter })
+        assertEquals(rendersBefore + 2, renders.size)
+
+        // Repeating with the same filter is a no-op and adds no empty undo step.
+        repository.applyFilterToAll(doc.id, PageFilter.BW)
+        assertEquals(rendersBefore + 2, renders.size)
+
+        assertTrue(repository.undo(doc.id))
+        val reverted = load(doc.id)!!.pages.sortedBy { it.position }.map { it.filter }
+        assertEquals(listOf(PageFilter.BW, PageFilter.ORIGINAL, PageFilter.ORIGINAL), reverted)
     }
 }

@@ -66,7 +66,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfRedactTools
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -110,14 +113,32 @@ internal fun RedactBoxesEditor(
     val boxes = rememberSaveable(saver = BoxSaver) { mutableListOf<PdfRedactTools.DrawnBox>().toMutableStateList() }
     var selected by remember { mutableStateOf<PdfRedactTools.DrawnBox?>(null) }
 
-    DisposableEffect(uri) { onDispose { session?.close(); session = null } }
+    DisposableEffect(uri) {
+        onDispose {
+            val open = session
+            session = null
+            if (open != null) Thread { open.close() }.start()
+        }
+    }
     val opened by produceState<PdfPreviewSession?>(null, uri) {
-        val ready = withContext(Dispatchers.IO) { runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() }
+        val ready = withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                PdfPreviewSession.open(context, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        if (!isActive) {
+            if (ready != null) Thread { ready.close() }.start()
+            return@produceState
+        }
         value = ready
         session = ready
         openFailed = ready == null
         // Closed here too: a session that finished opening after the page was closed would otherwise keep its copy.
-        awaitDispose { ready?.close() }
+        awaitDispose { if (ready != null) Thread { ready.close() }.start() }
     }
     val preview = opened
     val pageCount = preview?.pageCount ?: 0
@@ -146,7 +167,11 @@ internal fun RedactBoxesEditor(
                                     Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.tools_redact_box_remove))
                                 }
                             } else if (boxes.isNotEmpty()) {
-                                IconButton(onClick = { val removed = boxes.removeAt(boxes.size - 1); selected = null; pageIndex = removed.page.coerceIn(0, pageCount - 1) }) {
+                                IconButton(onClick = {
+                                    val removed = boxes.removeAt(boxes.size - 1)
+                                    selected = null
+                                    if (pageCount > 0) pageIndex = removed.page.coerceIn(0, pageCount - 1)
+                                }) {
                                     Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.tools_redact_box_undo))
                                 }
                             }
@@ -279,6 +304,7 @@ private fun PageWithBoxes(
                     }
                     .pointerInput(page, shownW, shownH, pageBoxes) {
                         detectTapGestures { tap ->
+                            if (shownW <= 0f || shownH <= 0f) return@detectTapGestures
                             val x = tap.x / shownW
                             val y = tap.y / shownH
                             onSelect(pageBoxes.lastOrNull { x in it.left..it.right && y in it.top..it.bottom })

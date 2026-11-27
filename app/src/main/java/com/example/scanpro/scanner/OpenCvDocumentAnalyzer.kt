@@ -163,7 +163,8 @@ class OpenCvDocumentAnalyzer(
             // against a surface of the same brightness has no brightness edge at all.
             val (chroma, colourPlanes) = runCatching { colourMatsOf(image) }.getOrDefault(null to null)
             try {
-                val raw = DocumentEdgeDetector.detect(gray, chroma, colourPlanes)
+                val segmentation = runCatching { DocumentMlRuntime.segmentIfReady(gray, colourPlanes) }.getOrNull()
+                val raw = DocumentEdgeDetector.detect(gray, chroma, colourPlanes, segmentation)
                 var result = raw.copy(guidance = steadyGuidance(raw.guidance))
                 // Monotonic clock: unaffected by the user or the network changing the wall-clock time.
                 val now = android.os.SystemClock.elapsedRealtime()
@@ -256,7 +257,8 @@ class OpenCvDocumentAnalyzer(
             steadiness.reset()
             return false
         }
-        return steadiness.onFrame(still = averageCornerMovement(previous, quad) < 0.014f, now = now)
+        // 1.8% of frame dimension accommodates normal handheld micro-tremors without breaking steadiness hold.
+        return steadiness.onFrame(still = averageCornerMovement(previous, quad) < 0.018f, now = now)
     }
 
     private fun averageCornerMovement(a: CropQuad, b: CropQuad): Float {

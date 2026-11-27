@@ -14,13 +14,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,12 +40,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -45,8 +59,10 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.AccentButton
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.GlassIconButton
+import com.example.scanpro.data.PageFilter
 import com.example.scanpro.data.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -69,6 +85,27 @@ internal fun PagePreviewDialog(
         // Keyed by the page object, so a re-rendered page (new crop, filter) is decoded again.
         val bitmap by produceState<Bitmap?>(initialValue = null, page) {
             value = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeOrientedScaled(page.imagePath, 2400) }.getOrNull() }
+        }
+        val canCompare = page.filter != PageFilter.ORIGINAL || !page.adjustments.isNeutral()
+        var holdingOriginal by remember(page.id) { mutableStateOf(false) }
+        var lockedOriginal by remember(page.id) { mutableStateOf(false) }
+        var compareEverRequested by remember(page.id, page.sourcePath, page.rotationDegrees, page.crop) { mutableStateOf(false) }
+        val comparing = canCompare && (holdingOriginal || lockedOriginal)
+        if (comparing && !compareEverRequested) compareEverRequested = true
+        val originalBitmap by produceState<Bitmap?>(
+            initialValue = null,
+            page.id,
+            page.sourcePath,
+            page.rotationDegrees,
+            page.crop,
+            compareEverRequested
+        ) {
+            if (!compareEverRequested) return@produceState
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    ImageProcessor.preparePreviewBase(File(page.sourcePath), page.rotationDegrees, page.crop, maxDimension = 1800)
+                }.getOrNull()
+            }
         }
         var scale by remember(page.id) { mutableFloatStateOf(1f) }
         var offset by remember(page.id) { mutableStateOf(Offset.Zero) }
@@ -107,7 +144,8 @@ internal fun PagePreviewDialog(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                bitmap?.let { image ->
+                val shownBitmap = if (comparing) (originalBitmap ?: bitmap) else bitmap
+                shownBitmap?.let { image ->
                     Image(
                         bitmap = image.asImageBitmap(),
                         contentDescription = pagePreview,
@@ -136,7 +174,49 @@ internal fun PagePreviewDialog(
                         Icon(Icons.AutoMirrored.Filled.NavigateNext, stringResource(R.string.scan_review_next_page), tint = DarkChrome.text)
                     }
                 }
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
+                if (canCompare) {
+                    val originalLabel = stringResource(R.string.img_tool_original)
+                    val onText = stringResource(R.string.scan_review_state_on)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (comparing) MaterialTheme.colorScheme.primary else DarkChrome.panel,
+                        contentColor = if (comparing) MaterialTheme.colorScheme.onPrimary else DarkChrome.text,
+                        border = BorderStroke(1.dp, if (comparing) MaterialTheme.colorScheme.primary else DarkChrome.text.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(50))
+                            .pointerInput(page.id) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val startedAt = down.uptimeMillis
+                                    holdingOriginal = true
+                                    val up = waitForUpOrCancellation()
+                                    holdingOriginal = false
+                                    if (up != null) {
+                                        lockedOriginal = if (up.uptimeMillis - startedAt < 220L) !lockedOriginal else false
+                                    }
+                                }
+                            }
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = originalLabel
+                                if (comparing) stateDescription = onText
+                                onClick(label = originalLabel) {
+                                    lockedOriginal = !lockedOriginal
+                                    true
+                                }
+                            }
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Default.Compare, contentDescription = null)
+                            Text(originalLabel, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
                 AccentButton(stringResource(R.string.doc_crop), onClick = onCrop)
             }
         }

@@ -308,17 +308,44 @@ fun iou(a: List<P>, b: List<P>): Double {
     return Core.countNonZero(i).toDouble() / max(1, Core.countNonZero(u))
 }
 
+fun loadBenchTflite(noml: Boolean): TfliteFormat.ParsedModel? {
+    if (noml) return null
+    val f = java.io.File("../../app/src/main/assets/scanpro_doc_seg_v1.tflite")
+    return if (f.exists()) TfliteFormat.ParsedModel(f.readBytes()) else null
+}
+
+fun inferBenchSeg(model: TfliteFormat.ParsedModel?, gray: Mat, planes: Mat? = null): com.example.scanpro.scanner.MlSegmentation? {
+    if (model == null) return null
+    val inp = com.example.scanpro.scanner.MlPreprocess.buildInput(gray, planes)
+    val raw = model.run(inp)
+    val n = com.example.scanpro.scanner.MlPreprocess.MODEL_W * com.example.scanpro.scanner.MlPreprocess.MODEL_H
+    val p = FloatArray(n); val b = FloatArray(n)
+    for (i in 0 until n) { p[i] = raw[i * 2]; b[i] = raw[i * 2 + 1] }
+    return com.example.scanpro.scanner.MlSegmentation(p, b, com.example.scanpro.scanner.MlPreprocess.MODEL_W, com.example.scanpro.scanner.MlPreprocess.MODEL_H)
+}
+
 fun main(args: Array<String>) {
     OpenCvRuntime.ensureLoaded()
+    if ("train" in args) { MlTrainer.run(args); return }
+    if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }
+    val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { java.io.File(it).apply { parentFile?.mkdirs(); writeText("") } }
+    fun log(s: String) {
+        println(s)
+        outFile?.appendText(s + "\n")
+    }
+    val benchModel = loadBenchTflite("noml" in args)
     if ("time" in args) {
         val list = scenes(false)
         repeat(3) { list.forEach { s -> repeat(5) { DocumentEdgeDetector.detect(s.gray) } } }
-        val med = list.map { s -> List(40) { val t = System.nanoTime(); DocumentEdgeDetector.detect(s.gray); (System.nanoTime() - t) / 1e6 }.sorted()[20] }
-
-        println("time: median-of-scenes %.2f ms, mean %.2f ms, max %.2f".format(med.sorted()[med.size / 2], med.average(), med.max()))
+        val medOpenCv = list.map { s -> List(40) { val t = System.nanoTime(); DocumentEdgeDetector.detect(s.gray); (System.nanoTime() - t) / 1e6 }.sorted()[20] }
+        log("time (OpenCV + FallbackML): median-of-scenes %.2f ms, mean %.2f ms, max %.2f".format(medOpenCv.sorted()[medOpenCv.size / 2], medOpenCv.average(), medOpenCv.max()))
+        if (benchModel != null) {
+            val preMed = list.map { s -> List(20) { val t = System.nanoTime(); com.example.scanpro.scanner.MlPreprocess.buildInput(s.gray, null); (System.nanoTime() - t) / 1e6 }.sorted()[10] }
+            log("time (MlPreprocess only): median %.2f ms, mean %.2f ms".format(preMed.sorted()[preMed.size / 2], preMed.average()))
+        }
         return
     }
-    if ("jitter" in args) { jitterBench("extra" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
+    if ("jitter" in args) { jitterBench("extra" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only="), benchModel, ::log); return }
     if ("enhance" in args) { enhanceBench(args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")); return }
     val extra = "extra" in args
     val colour = "colour" in args
@@ -335,15 +362,16 @@ fun main(args: Array<String>) {
     fun planesOf(rgba: Mat): Mat = quarter(DocumentEdgeDetector.colourPlanes(rgba))
     val dump = args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")
     val only = args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")
-    println("scene | found | err% | IoU | ms | conf")
+    log("scene | found | err% | IoU | ms | conf | mlPage")
     class Gate { var total = 0; var kept = 0; var keptBefore = 0 }
     val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate()
     val rows = mutableListOf<Triple<String, Double, Double>>()
     val colourRows = mutableListOf<Triple<String, Double, Double>>()
     scenes(extra).filter { only == null || only in it.name }.forEach { s ->
-        DocumentEdgeDetector.detect(s.gray)
-        var det = DocumentEdgeDetector.detect(s.gray)
-        val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray); (System.nanoTime() - t) / 1e6 }.sorted()
+        val segGrey = inferBenchSeg(benchModel, s.gray, null)
+        DocumentEdgeDetector.detect(s.gray, segmentation = segGrey)
+        var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey)
+        val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey); (System.nanoTime() - t) / 1e6 }.sorted()
         val q = det.quad
         // The post-capture gate (OpenCvScanProcessor): is this scene's outline used as the crop of a photo?
         val gate = when {
@@ -354,34 +382,37 @@ fun main(args: Array<String>) {
         gate.total++
         if (det.isUsableOutline(if (s.name.startsWith("k_")) 0f else DocumentDetection.MIN_PAGE_AREA)) gate.kept++
         if (det.quad != null && det.confidence >= DocumentDetection.MIN_OUTLINE_CONFIDENCE) gate.keptBefore++
-        if (q == null) { println("${s.name} | false | - | 0 | ${"%.1f".format(times[3])} | 0"); rows += Triple(s.name, 100.0, 0.0); return@forEach }
+        if (q == null) { log("${s.name} | false | - | 0 | ${"%.1f".format(times[3])} | 0 | ${"%.2f".format(det.mlPageScore)}"); rows += Triple(s.name, 100.0, 0.0); return@forEach }
         val found = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
         val err = s.truth.indices.map { hypot(found[it].x - s.truth[it].x, found[it].y - s.truth[it].y) }.average() / hypot(W.toDouble(), H.toDouble()) * 100
         val o = iou(s.truth, found)
         rows += Triple(s.name, err, o)
         if (s.name.startsWith("n_") && colour) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
-            val c = DocumentEdgeDetector.detect(s.gray, chromaOf(rgba), planesOf(rgba))
-            println("    colour: NEG conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
+            val planes = planesOf(rgba); val chroma = chromaOf(rgba)
+            val segCol = inferBenchSeg(benchModel, s.gray, planes)
+            val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
+            log("    colour: NEG conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
-        if (s.name.startsWith("n_")) { println("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
-        println("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides}")
+        if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
+        log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}")
         var colourFound: List<P>? = null
         if (colour) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
             val chroma = chromaOf(rgba)
             val planes = planesOf(rgba)
-            DocumentEdgeDetector.detect(s.gray, chroma, planes)
-            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes)
-            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes); (System.nanoTime() - t) / 1e6 }.sorted()
+            val segCol = inferBenchSeg(benchModel, s.gray, planes)
+            DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
+            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
+            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol); (System.nanoTime() - t) / 1e6 }.sorted()
             val cq = cdet.quad
-            if (cq == null) { println("    colour: not found"); colourRows += Triple(s.name, 100.0, 0.0) } else {
+            if (cq == null) { log("    colour: not found"); colourRows += Triple(s.name, 100.0, 0.0) } else {
                 val cf = listOf(cq.topLeft, cq.topRight, cq.bottomRight, cq.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
                 val cerr = s.truth.indices.map { hypot(cf[it].x - s.truth[it].x, cf[it].y - s.truth[it].y) }.average() / hypot(W.toDouble(), H.toDouble()) * 100
                 val co = iou(s.truth, cf)
                 colourFound = cf
                 colourRows += Triple(s.name, cerr, co)
-                println("    colour: err ${"%.2f".format(cerr)} | IoU ${"%.3f".format(co)} | ${"%.1f".format(ctimes[3])} ms | conf ${"%.2f".format(cdet.confidence)} | framed ${cdet.framedSides}")
+                log("    colour: err ${"%.2f".format(cerr)} | IoU ${"%.3f".format(co)} | ${"%.1f".format(ctimes[3])} ms | conf ${"%.2f".format(cdet.confidence)} | framed ${cdet.framedSides} | mlPage ${"%.2f".format(cdet.mlPageScore)}")
             }
         }
         if (dump != null) {
@@ -394,24 +425,24 @@ fun main(args: Array<String>) {
         }
     }
     val kRows = rows.filter { it.first.startsWith("k_") }
-    if (kRows.isNotEmpty()) println("card cases (grey-only): mean IoU ${"%.3f".format(kRows.map { it.third }.average())}, under 2% err: ${kRows.count { it.second < 2.0 }}/${kRows.size}")
-    if (colour) { val kc = colourRows.filter { it.first.startsWith("k_") }; if (kc.isNotEmpty()) println("card cases (colour): mean IoU ${"%.3f".format(kc.map { it.third }.average())}, under 2% err: ${kc.count { it.second < 2.0 }}/${kc.size}") }
+    if (kRows.isNotEmpty()) log("card cases (grey-only): mean IoU ${"%.3f".format(kRows.map { it.third }.average())}, under 2% err: ${kRows.count { it.second < 2.0 }}/${kRows.size}")
+    if (colour) { val kc = colourRows.filter { it.first.startsWith("k_") }; if (kc.isNotEmpty()) log("card cases (colour): mean IoU ${"%.3f".format(kc.map { it.third }.average())}, under 2% err: ${kc.count { it.second < 2.0 }}/${kc.size}") }
     val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_") }
     if (bench.isEmpty()) return
-    println("post-capture gate (area >= ${DocumentDetection.MIN_PAGE_AREA}, cards 0): pages cropped ${gatePages.kept}/${gatePages.total} (confidence only: ${gatePages.keptBefore}), cards cropped ${gateCards.kept}/${gateCards.total} (${gateCards.keptBefore}), no-page scenes cropped ${gateNegatives.kept}/${gateNegatives.total} (${gateNegatives.keptBefore})")
-    println("bench: mean IoU ${"%.3f".format(bench.map { it.third }.average())}, worst err ${"%.2f".format(bench.maxOf { it.second })}")
+    log("post-capture gate (area >= ${DocumentDetection.MIN_PAGE_AREA}, cards 0): pages cropped ${gatePages.kept}/${gatePages.total} (confidence only: ${gatePages.keptBefore}), cards cropped ${gateCards.kept}/${gateCards.total} (${gateCards.keptBefore}), no-page scenes cropped ${gateNegatives.kept}/${gateNegatives.total} (${gateNegatives.keptBefore})")
+    log("bench: mean IoU ${"%.3f".format(bench.map { it.third }.average())}, worst err ${"%.2f".format(bench.maxOf { it.second })}")
     val cRows = rows.filter { it.first.startsWith("c_") }
-    if (cRows.isNotEmpty()) println("colour cases (grey-only): mean IoU ${"%.3f".format(cRows.map { it.third }.average())}, under 2% err: ${cRows.count { it.second < 2.0 }}/${cRows.size}")
+    if (cRows.isNotEmpty()) log("colour cases (grey-only): mean IoU ${"%.3f".format(cRows.map { it.third }.average())}, under 2% err: ${cRows.count { it.second < 2.0 }}/${cRows.size}")
     if (colour) {
         val cc = colourRows.filter { it.first.startsWith("c_") }
-        if (cc.isNotEmpty()) println("colour cases (colour): mean IoU ${"%.3f".format(cc.map { it.third }.average())}, under 2% err: ${cc.count { it.second < 2.0 }}/${cc.size}")
+        if (cc.isNotEmpty()) log("colour cases (colour): mean IoU ${"%.3f".format(cc.map { it.third }.average())}, under 2% err: ${cc.count { it.second < 2.0 }}/${cc.size}")
         val cb = colourRows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_") }
         val cx = colourRows.filter { it.first.startsWith("x_") }
-        println("colour bench: mean IoU ${"%.3f".format(cb.map { it.third }.average())}, worst err ${"%.2f".format(cb.maxOf { it.second })}")
-        if (cx.isNotEmpty()) println("colour extra: mean IoU ${"%.3f".format(cx.map { it.third }.average())}, under 2% err: ${cx.count { it.second < 2.0 }}/${cx.size}")
+        log("colour bench: mean IoU ${"%.3f".format(cb.map { it.third }.average())}, worst err ${"%.2f".format(cb.maxOf { it.second })}")
+        if (cx.isNotEmpty()) log("colour extra: mean IoU ${"%.3f".format(cx.map { it.third }.average())}, under 2% err: ${cx.count { it.second < 2.0 }}/${cx.size}")
     }
     val x = rows.filter { it.first.startsWith("x_") }
-    if (x.isNotEmpty()) println("extra: mean IoU ${"%.3f".format(x.map { it.third }.average())}, under 2% err: ${x.count { it.second < 2.0 }}/${x.size}")
+    if (x.isNotEmpty()) log("extra: mean IoU ${"%.3f".format(x.map { it.third }.average())}, under 2% err: ${x.count { it.second < 2.0 }}/${x.size}")
 }
 
 /**
@@ -421,11 +452,11 @@ fun main(args: Array<String>) {
  * corner more than [OutlineTracker.JUMP] from where it was in the previous frame) and trembling (mean corner movement between frames,
  * in thousandths of the frame).
  */
-fun jitterBench(extra: Boolean, only: String?) {
+fun jitterBench(extra: Boolean, only: String?, benchModel: TfliteFormat.ParsedModel?, log: (String) -> Unit = ::println) {
     val frames = 24
     var rawMissing = 0; var rawJumps = 0; var shownMissing = 0; var shownJumps = 0
     val rawTremble = mutableListOf<Double>(); val shownTremble = mutableListOf<Double>()
-    println("scene | raw: missing jumps tremble | shown: missing jumps tremble")
+    log("scene | raw: missing jumps tremble | shown: missing jumps tremble")
     scenes(extra).filter { !it.name.startsWith("n_") && (only == null || only in it.name) }.forEach { s ->
         val random = Random(s.name.hashCode().toLong() + 7)
         val tracker = com.example.scanpro.scanner.OutlineTracker()
@@ -440,7 +471,8 @@ fun jitterBench(extra: Boolean, only: String?) {
             val rgba = Mat(); Imgproc.cvtColor(frame, rgba, Imgproc.COLOR_BGR2RGBA)
             fun quarter(full: Mat): Mat { val small = Mat(); Imgproc.resize(full, small, Size(full.cols() / 4.0, full.rows() / 4.0), 0.0, 0.0, Imgproc.INTER_AREA); full.release(); return small }
             val chroma = quarter(DocumentEdgeDetector.chromaMap(rgba)); val planes = quarter(DocumentEdgeDetector.colourPlanes(rgba))
-            val raw = DocumentEdgeDetector.detect(gray, chroma, planes).quad
+            val seg = inferBenchSeg(benchModel, gray, planes)
+            val raw = DocumentEdgeDetector.detect(gray, chroma, planes, seg).quad
             frame.release(); gray.release(); rgba.release(); chroma.release(); planes.release()
             val shown = tracker.update(raw, i * 66L)
             if (raw == null) rm++ else previousRaw?.let { p -> val d = com.example.scanpro.scanner.OutlineTracker.cornerDistance(p, raw).toDouble(); if (com.example.scanpro.scanner.OutlineTracker.farthestCorner(p, raw) > com.example.scanpro.scanner.OutlineTracker.JUMP) rj++ else rt += d * 1000 }
@@ -448,9 +480,9 @@ fun jitterBench(extra: Boolean, only: String?) {
             if (raw != null) previousRaw = raw
             if (shown != null) previousShown = shown
         }
-        println("${s.name} | $rm $rj ${"%.2f".format(rt.average())} | $sm $sj ${"%.2f".format(st.average())}")
+        log("${s.name} | $rm $rj ${"%.2f".format(rt.average())} | $sm $sj ${"%.2f".format(st.average())}")
         rawMissing += rm; rawJumps += rj; shownMissing += sm; shownJumps += sj; rawTremble += rt; shownTremble += st
     }
-    println("jitter raw: missing $rawMissing, jumps $rawJumps, tremble ${"%.2f".format(rawTremble.average())} (worst ${"%.2f".format(rawTremble.maxOrNull() ?: 0.0)})")
-    println("jitter shown: missing $shownMissing, jumps $shownJumps, tremble ${"%.2f".format(shownTremble.average())} (worst ${"%.2f".format(shownTremble.maxOrNull() ?: 0.0)})")
+    log("jitter raw: missing $rawMissing, jumps $rawJumps, tremble ${"%.2f".format(rawTremble.average())} (worst ${"%.2f".format(rawTremble.maxOrNull() ?: 0.0)})")
+    log("jitter shown: missing $shownMissing, jumps $shownJumps, tremble ${"%.2f".format(shownTremble.average())} (worst ${"%.2f".format(shownTremble.maxOrNull() ?: 0.0)})")
 }

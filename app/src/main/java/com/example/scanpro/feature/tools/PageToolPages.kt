@@ -103,7 +103,10 @@ import com.example.scanpro.imaging.PdfNupTools
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.SplitMode
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /*
@@ -721,9 +724,21 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
         )
     ) { mutableStateListOf(*found.blankPages.toTypedArray()) }
     val session by produceState<PdfPreviewSession?>(null, found.uri) {
-        val opened = runCatching { PdfPreviewSession.open(context, found.uri) }.getOrNull()
+        val opened = withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                PdfPreviewSession.open(context, found.uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        if (!isActive) {
+            if (opened != null) Thread { opened.close() }.start()
+            return@produceState
+        }
         value = opened
-        awaitDispose { opened?.close() }
+        awaitDispose { if (opened != null) Thread { opened.close() }.start() }
     }
     val count = found.blankPages.size
     val removing = found.blankPages.filter { it in ticked }

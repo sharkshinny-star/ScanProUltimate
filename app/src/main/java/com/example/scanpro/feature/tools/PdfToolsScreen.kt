@@ -3,20 +3,17 @@ package com.example.scanpro.feature.tools
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Merge
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +47,7 @@ import com.example.scanpro.imaging.TextExportFormat
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.shareFile
+import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.data.PdfPageSize
 import com.example.scanpro.data.PdfQuality
@@ -69,21 +67,20 @@ import kotlinx.coroutines.withContext
 
 /** What the Office to PDF picker offers; the converter checks the file itself too. */
 private val OFFICE_MIME_TYPES = arrayOf(
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    MimeTypes.DOCX,
     "application/vnd.ms-word.document.macroenabled.12",
     "application/msword",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    MimeTypes.XLSX,
     "application/vnd.ms-excel.sheet.macroenabled.12",
     "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    MimeTypes.PPTX,
     "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
     "application/vnd.ms-powerpoint.presentation.macroenabled.12",
-    "text/plain", "text/csv", "text/comma-separated-values", "application/csv",
+    MimeTypes.PLAIN_TEXT, "text/csv", "text/comma-separated-values", "application/csv",
     "text/markdown", "text/html", "application/xhtml+xml",
-    "multipart/related", "message/rfc822", "application/x-mimearchive"
+    "multipart/related", "message/rfc822", "application/x-mimearchive",
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfToolsScreen(
     onOpenPdfViewer: (Uri, String) -> Unit,
@@ -97,7 +94,10 @@ fun PdfToolsScreen(
             // or tab switch (its photo list is restored) or to a conversion still running.
             val cutoff = System.currentTimeMillis() - STALE_STAGING_MS
             context.cacheDir.listFiles { file ->
-                file.isDirectory && file.name.startsWith("img2pdf_") && file.lastModified() < cutoff
+                file.lastModified() < cutoff && (
+                    (file.isDirectory && file.name.startsWith("img2pdf_")) ||
+                        (file.isFile && (file.name.startsWith("precrop_") || file.name.startsWith("crop_staged_")))
+                    )
             }?.forEach { it.deleteRecursively() }
         }
     }
@@ -152,7 +152,6 @@ fun PdfToolsScreen(
     var showRedactBoxesEditor by rememberSaveable { mutableStateOf(false) }
     var showHeaderFooterDialog by rememberSaveable { mutableStateOf(false) }
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
-    val pdfInfo by viewModel.pdfInfo.collectAsStateWithLifecycle()
     val fileInfo by viewModel.fileInfo.collectAsStateWithLifecycle()
 
     var activeCropSourcePath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -162,15 +161,34 @@ fun PdfToolsScreen(
     var cropReturn by rememberSaveable { mutableStateOf<String?>(null) }
     val cropScope = rememberCoroutineScope()
 
+    fun deleteTempPrecrop(vararg uris: Uri) {
+        cropScope.launch(Dispatchers.IO) {
+            for (u in uris) {
+                if (u.scheme != "file") continue
+                val file = u.path?.let(::File) ?: continue
+                if (file.parentFile == context.cacheDir && file.name.startsWith("precrop_")) file.delete()
+            }
+        }
+    }
+
     /** Hands a cropped picture back to whatever asked for the crop; see [cropReturn]. */
     fun deliverCrop(croppedUri: Uri, target: String) {
         when {
-            target == CROP_RETURN_COMPRESS -> { pendingUri = croppedUri; showCompressImageDialog = true }
-            target == CROP_RETURN_RESIZE -> { pendingUri = croppedUri; showResizeImageDialog = true }
+            target == CROP_RETURN_COMPRESS -> {
+                pendingUri?.let { deleteTempPrecrop(it) }
+                pendingUri = croppedUri
+                showCompressImageDialog = true
+            }
+            target == CROP_RETURN_RESIZE -> {
+                pendingUri?.let { deleteTempPrecrop(it) }
+                pendingUri = croppedUri
+                showResizeImageDialog = true
+            }
             target.startsWith(CROP_RETURN_CONVERT) -> {
                 val index = target.removePrefix(CROP_RETURN_CONVERT).toIntOrNull()
                 val current = pendingImageUris
                 if (index != null && current != null && index in current.indices) {
+                    deleteTempPrecrop(current[index])
                     pendingImageUris = current.toMutableList().also { it[index] = croppedUri }
                 }
                 showConvertImageDialog = true
@@ -182,27 +200,19 @@ fun PdfToolsScreen(
     val cropFailedMessage = stringResource(R.string.tools_err_crop_img)
     val noSpaceMessage = stringResource(R.string.err_no_space)
     fun launchCropForUri(targetUri: Uri, returnTo: String? = null) {
-        cropScope.launch {
-            // An unreadable, cloud-only or revoked picture must say so, not crash the app or do nothing.
-            var phoneFull = false
-            val stagedFile = try {
-                withContext(Dispatchers.IO) {
-                    PdfToolsEngine.copyUriToTemp(context, targetUri, "crop_staged_${UUID.randomUUID()}.jpg")
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                phoneFull = com.example.scanpro.core.text.isOutOfSpace(error)
-                null
-            }
-            if (stagedFile != null && stagedFile.length() > 0) {
-                activeCropUri = targetUri
-                cropReturn = returnTo
-                activeCropSourcePath = stagedFile.absolutePath
-            } else {
-                stagedFile?.delete()
-                snackbarHostState.showSnackbar(if (phoneFull) noSpaceMessage else cropFailedMessage)
-            }
+        viewModel.stageCrop(targetUri, returnTo)
+    }
+    val cropStage by viewModel.cropStage.collectAsStateWithLifecycle()
+    LaunchedEffect(cropStage) {
+        val staged = cropStage ?: return@LaunchedEffect
+        viewModel.consumeCropStage()
+        val path = staged.stagedPath
+        if (path != null) {
+            activeCropUri = staged.sourceUri
+            cropReturn = staged.returnTo
+            activeCropSourcePath = path
+        } else {
+            snackbarHostState.showSnackbar(if (staged.noSpace) noSpaceMessage else cropFailedMessage)
         }
     }
     // A crop made by the view model for a dialog: hand it over (or report the failure) once, then clear it.
@@ -241,12 +251,12 @@ fun PdfToolsScreen(
         if (destUri == null) return
         viewModel.saveTo(file, destUri)
     }
-    val saveFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { saveTo(it) }
-    val saveZipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { saveTo(it) }
-    val saveJpegLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { saveTo(it) }
-    val savePngLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { saveTo(it) }
-    val saveWebpLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/webp")) { saveTo(it) }
-    val saveTextLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { saveTo(it) }
+    val saveFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.PDF)) { saveTo(it) }
+    val saveZipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.ZIP)) { saveTo(it) }
+    val saveJpegLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.JPEG)) { saveTo(it) }
+    val savePngLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.PNG)) { saveTo(it) }
+    val saveWebpLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.WEBP)) { saveTo(it) }
+    val saveTextLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.PLAIN_TEXT)) { saveTo(it) }
 
     val singleImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val tool = selectedTool
@@ -264,9 +274,9 @@ fun PdfToolsScreen(
             showConvertImageDialog = true
         }
     }
-    val saveExcelLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { saveTo(it) }
+    val saveExcelLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.XLSX)) { saveTo(it) }
     val saveWordLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        ActivityResultContracts.CreateDocument(MimeTypes.DOCX)
     ) { saveTo(it) }
 
     /** "Save" on a result: the system's save dialog for the file's own type, then a copy is written there. */
@@ -274,13 +284,13 @@ fun PdfToolsScreen(
         saveSourcePath = file.absolutePath
         val name = file.name
         when (mimeFor(file)) {
-            "application/zip" -> saveZipLauncher.launch(name)
-            "application/pdf" -> saveFileLauncher.launch(name)
-            "image/png" -> savePngLauncher.launch(name)
-            "image/webp" -> saveWebpLauncher.launch(name)
-            "text/plain" -> saveTextLauncher.launch(name)
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> saveWordLauncher.launch(name)
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> saveExcelLauncher.launch(name)
+            MimeTypes.ZIP -> saveZipLauncher.launch(name)
+            MimeTypes.PDF -> saveFileLauncher.launch(name)
+            MimeTypes.PNG -> savePngLauncher.launch(name)
+            MimeTypes.WEBP -> saveWebpLauncher.launch(name)
+            MimeTypes.PLAIN_TEXT -> saveTextLauncher.launch(name)
+            MimeTypes.DOCX -> saveWordLauncher.launch(name)
+            MimeTypes.XLSX -> saveExcelLauncher.launch(name)
             else -> saveJpegLauncher.launch(name)
         }
     }
@@ -454,13 +464,13 @@ fun PdfToolsScreen(
     val openTool: (PdfToolCard) -> Unit = { tool ->
         selectedTool = tool.id
         when (tool.id) {
-            "merge" -> multiPdfPicker.launch(arrayOf("application/pdf"))
+            "merge" -> multiPdfPicker.launch(arrayOf(MimeTypes.PDF))
             "img2pdf" -> imagesPicker.launch("image/*")
             "office" -> officePicker.launch(OFFICE_MIME_TYPES)
             "pdf_info" -> anyFilePicker.launch(arrayOf("*/*"))
             "crop_img", "compress_img", "resize_img" -> singleImagePicker.launch("image/*")
             "convert_img" -> multiImagePicker.launch("image/*")
-            else -> singlePdfPicker.launch(arrayOf("application/pdf"))
+            else -> singlePdfPicker.launch(arrayOf(MimeTypes.PDF))
         }
     }
     // The first time a tile is tapped (F146), its introduction comes before the picker. Marked as seen on every way
@@ -513,7 +523,18 @@ fun PdfToolsScreen(
         },
         toolResults = toolResults,
         onOpenResult = { openResultFile(it.file) },
-        onShareResult = { shareFile(context, it.file.absolutePath, mimeFor(it.file), it.name) },
+        onShareResult = { item ->
+            val mime = mimeFor(item.file)
+            if (mime != MimeTypes.ZIP) {
+                shareFile(context, item.file.absolutePath, mime, item.name)
+            } else {
+                recentScope.launch {
+                    val parts = withContext(Dispatchers.IO) { unpackForSharing(context.cacheDir, item.file) }
+                    if (parts == null) shareFile(context, item.file.absolutePath, mime, item.name)
+                    else shareFile(context, parts.first().absolutePath, sharedMimeFor(parts), item.name, parts.drop(1).map { it.absolutePath })
+                }
+            }
+        },
         onSaveResult = { saveCopy(it.file) },
         onUseResultWithTool = { item, tool -> startTool(tool.id, Uri.fromFile(item.file)) },
         onDeleteResult = { viewModel.deleteResult(it.file) },
@@ -527,7 +548,8 @@ fun PdfToolsScreen(
             SignPdfScreen(
                 viewModel = signViewModel,
                 busy = toolRunning,
-                onSign = { source, placements, name -> viewModel.signPdf(source, placements, name) }
+                onSign = { source, placements, name -> viewModel.signPdf(source, placements, name) },
+                onClosed = viewModel::forgetUnlockedSource
             )
 
             if (toolRunning) ToolProgressHost(viewModel.progress, onCancel = viewModel::cancel)
@@ -537,7 +559,7 @@ fun PdfToolsScreen(
                 ImageCropEditor(
                     sourcePath = stagedPath,
                     onDismiss = {
-                        File(stagedPath).delete()
+                        cropScope.launch(Dispatchers.IO) { File(stagedPath).delete() }
                         activeCropSourcePath = null
                         activeCropUri = null
                         cropReturn = null
@@ -554,11 +576,11 @@ fun PdfToolsScreen(
                                 // [precrop] below. A crop that fails says so instead of ending the app.
                                 viewModel.precropImage(stagedPath, spec, target)
                             } else {
-                                File(stagedPath).delete()
+                                cropScope.launch(Dispatchers.IO) { File(stagedPath).delete() }
                                 viewModel.cropImageRect(originalUri, spec)
                             }
                         } else {
-                            File(stagedPath).delete()
+                            cropScope.launch(Dispatchers.IO) { File(stagedPath).delete() }
                         }
                     }
                 )
@@ -574,14 +596,17 @@ fun PdfToolsScreen(
                         { viewModel.clearFailure(); startTool(failedTool!!, failedUri) }
                     } else null,
                     onChooseAnother = if (card != null && (failedTool in RETRYABLE_TOOLS || failedTool in MULTI_FILE_TOOLS)) {
-                        { viewModel.clearFailure(); launchTool(card) }
+                        { viewModel.clearFailure(); viewModel.forgetUnlockedSource(); launchTool(card) }
                     } else null,
                     // A PDF that can't be read gets one more chance: Repair rewrites it with the forgiving parser and,
                     // failing that, keeps the pages the system renderer can still draw (owner's clean-up: no Repair tile).
                     onRepair = if (failedTool in RETRYABLE_TOOLS && failedTool !in IMAGE_INPUT_TOOLS && failedTool != "repair" && failedUri != null) {
                         { viewModel.clearFailure(); selectedTool = "repair"; viewModel.repair(failedUri) }
                     } else null,
-                    onDismiss = viewModel::clearFailure
+                    onDismiss = {
+                        viewModel.clearFailure()
+                        if (formSession == null && !signState.visible) viewModel.forgetUnlockedSource()
+                    }
                 )
             }
 
@@ -611,7 +636,7 @@ fun PdfToolsScreen(
                 CompressPdfDialog(
                     context = context,
                     uri = uri,
-                    onDismiss = { showCompressDialog = false },
+                    onDismiss = { showCompressDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { preset, customTargetBytes ->
                         showCompressDialog = false
                         viewModel.compress(uri, preset, customTargetBytes)
@@ -622,7 +647,7 @@ fun PdfToolsScreen(
             if (showWatermarkDialog && uri != null) {
                 WatermarkEditor(
                     uri = uri,
-                    onDismiss = { showWatermarkDialog = false },
+                    onDismiss = { showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { config ->
                         showWatermarkDialog = false
                         viewModel.watermarkPdf(uri, config)
@@ -633,7 +658,7 @@ fun PdfToolsScreen(
             if (showPageNumbersDialog && uri != null) {
                 PageNumbersPdfDialog(
                     uri = uri,
-                    onDismiss = { showPageNumbersDialog = false },
+                    onDismiss = { showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { config ->
                         showPageNumbersDialog = false
                         viewModel.addPageNumbers(uri, config)
@@ -645,7 +670,10 @@ fun PdfToolsScreen(
                 CompressImageDialog(
                     context = context,
                     uri = uri,
-                    onDismiss = { showCompressImageDialog = false },
+                    onDismiss = {
+                        showCompressImageDialog = false
+                        deleteTempPrecrop(uri)
+                    },
                     onCrop = {
                         showCompressImageDialog = false
                         launchCropForUri(uri, CROP_RETURN_COMPRESS)
@@ -663,6 +691,7 @@ fun PdfToolsScreen(
                         uris = uris,
                         onDismiss = {
                             showConvertImageDialog = false
+                            deleteTempPrecrop(*uris.toTypedArray())
                             pendingImageUris = null
                         },
                         onCropImage = { index ->
@@ -690,7 +719,10 @@ fun PdfToolsScreen(
                 ResizeImageDialog(
                     context = context,
                     uri = uri,
-                    onDismiss = { showResizeImageDialog = false },
+                    onDismiss = {
+                        showResizeImageDialog = false
+                        deleteTempPrecrop(uri)
+                    },
                     onCrop = {
                         showResizeImageDialog = false
                         launchCropForUri(uri, CROP_RETURN_RESIZE)
@@ -705,7 +737,7 @@ fun PdfToolsScreen(
             if (showExtractImagesPage && uri != null) {
                 ExtractImagesPage(
                     uri = uri,
-                    onDismiss = { showExtractImagesPage = false },
+                    onDismiss = { showExtractImagesPage = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { showExtractImagesPage = false; viewModel.extractImages(uri) },
                     onConfirmChosen = { dir, chosen -> showExtractImagesPage = false; viewModel.saveChosenImages(uri, dir, chosen) }
                 )
@@ -722,7 +754,7 @@ fun PdfToolsScreen(
             if (showPdfToImagesDialog && uri != null) {
                 PdfToImagesDialog(
                     uri = uri,
-                    onDismiss = { showPdfToImagesDialog = false },
+                    onDismiss = { showPdfToImagesDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { format, pages, scale ->
                         showPdfToImagesDialog = false
                         viewModel.pdfToImages(uri, format, pages, scale)
@@ -820,7 +852,7 @@ fun PdfToolsScreen(
             if (showOcrDialog && uri != null) {
                 OcrScriptDialog(
                     uri = uri,
-                    onDismiss = { showOcrDialog = false },
+                    onDismiss = { showOcrDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { script ->
                         showOcrDialog = false
                         viewModel.makeSearchable(uri, script)
@@ -830,19 +862,19 @@ fun PdfToolsScreen(
 
             formWithoutFields?.let { uri ->
                 AlertDialog(
-                    onDismissRequest = viewModel::dismissFormWithoutFields,
+                    onDismissRequest = { viewModel.dismissFormWithoutFields() },
                     icon = { Icon(Icons.Default.EditNote, contentDescription = null) },
                     title = { Text(stringResource(R.string.tools_fill_no_fields_title)) },
                     text = { Text(stringResource(R.string.tools_fill_no_fields_body)) },
                     confirmButton = {
                         Button(onClick = {
-                            viewModel.dismissFormWithoutFields()
+                            viewModel.dismissFormWithoutFields(keepWorkingCopy = true)
                             selectedTool = "sign"
                             signViewModel.open(uri)
                         }) { Text(stringResource(R.string.tools_fill_no_fields_action)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = viewModel::dismissFormWithoutFields) { Text(stringResource(R.string.common_close)) }
+                        TextButton(onClick = { viewModel.dismissFormWithoutFields() }) { Text(stringResource(R.string.common_close)) }
                     }
                 )
             }
@@ -864,7 +896,7 @@ fun PdfToolsScreen(
                 RecolourPdfPage(
                     uri = uri,
                     invert = false,
-                    onDismiss = { showGreyscaleDialog = false },
+                    onDismiss = { showGreyscaleDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { showGreyscaleDialog = false; viewModel.greyscale(uri) }
                 )
             }
@@ -872,7 +904,7 @@ fun PdfToolsScreen(
             if (showRedactBoxesEditor && uri != null) {
                 RedactBoxesEditor(
                     uri = uri,
-                    onDismiss = { showRedactBoxesEditor = false },
+                    onDismiss = { showRedactBoxesEditor = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { boxes -> showRedactBoxesEditor = false; viewModel.redactBoxes(uri, boxes) }
                 )
             }
@@ -880,7 +912,7 @@ fun PdfToolsScreen(
             if (showNupDialog && uri != null) {
                 NupDialog(
                     uri = uri,
-                    onDismiss = { showNupDialog = false },
+                    onDismiss = { showNupDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { perSheet -> showNupDialog = false; viewModel.nup(uri, perSheet) }
                 )
             }
@@ -888,7 +920,7 @@ fun PdfToolsScreen(
             if (showHeaderFooterDialog && uri != null) {
                 HeaderFooterDialog(
                     uri = uri,
-                    onDismiss = { showHeaderFooterDialog = false },
+                    onDismiss = { showHeaderFooterDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { config -> showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
                 )
             }
@@ -896,7 +928,7 @@ fun PdfToolsScreen(
             if (showCropPdfDialog && uri != null) {
                 CropPdfDialog(
                     uri = uri,
-                    onDismiss = { showCropPdfDialog = false },
+                    onDismiss = { showCropPdfDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { options -> showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
                     onConfirmPlan = { plan -> showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
                 )
@@ -905,7 +937,7 @@ fun PdfToolsScreen(
             if (showRedactDialog && uri != null) {
                 RedactDialog(
                     uri = uri,
-                    onDismiss = { showRedactDialog = false },
+                    onDismiss = { showRedactDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { terms, matchCase -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase) }
                 )
             }
@@ -914,7 +946,7 @@ fun PdfToolsScreen(
                 EditPdfTextEditor(
                     uri = uri,
                     suggestedName = remember(uri) { viewModel.displayName(uri) + " edited" },
-                    onDismiss = { showEditPdf = false },
+                    onDismiss = { showEditPdf = false; viewModel.forgetUnlockedSource() },
                     onSave = { edits, name -> showEditPdf = false; viewModel.editPdfText(uri, edits, name) }
                 )
             }
@@ -923,7 +955,7 @@ fun PdfToolsScreen(
                 RecolourPdfPage(
                     uri = uri,
                     invert = true,
-                    onDismiss = { showInvertDialog = false },
+                    onDismiss = { showInvertDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { showInvertDialog = false; viewModel.invertColors(uri) }
                 )
             }
@@ -931,7 +963,7 @@ fun PdfToolsScreen(
             if (showFlattenDialog && uri != null) {
                 FlattenPage(
                     uri = uri,
-                    onDismiss = { showFlattenDialog = false },
+                    onDismiss = { showFlattenDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { showFlattenDialog = false; viewModel.flatten(uri) }
                 )
             }
@@ -948,23 +980,10 @@ fun PdfToolsScreen(
                 }
             }
 
-            pdfInfo?.let { session ->
-                // Keyed by the file, so the fields start from its details and not from the last PDF's edits.
-                key(session.uri) {
-                    PdfInfoDialog(
-                        info = session.info,
-                        uri = session.uri,
-                        onDismiss = viewModel::closePdfInfo,
-                        onSave = { edit -> viewModel.saveMetadata(session.uri, edit, removeAll = false) },
-                        onRemoveAll = { viewModel.saveMetadata(session.uri, null, removeAll = true) }
-                    )
-                }
-            }
-
             if (showSplitDialog && uri != null) {
                 SplitDialog(
                     uri = uri,
-                    onDismiss = { showSplitDialog = false },
+                    onDismiss = { showSplitDialog = false; viewModel.forgetUnlockedSource() },
                     onConfirm = { mode, rangesText, everyN ->
                         showSplitDialog = false
                         viewModel.split(uri, mode, rangesText, everyN)
@@ -978,7 +997,7 @@ fun PdfToolsScreen(
                     uri = uri,
                     mode = organizerMode,
                     onModeChange = { organizerMode = it },
-                    onClose = { showOrganizerSheet = false },
+                    onClose = { showOrganizerSheet = false; viewModel.forgetUnlockedSource() },
                     onApply = { pageSpecs, extractedIndices, rotationsMap ->
                         showOrganizerSheet = false
                         viewModel.organize(organizerMode, uri, pageSpecs, extractedIndices, rotationsMap)
@@ -1157,15 +1176,15 @@ private val OPENS_PAGES = setOf(
 )
 
 internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
-    "png" -> "image/png"
-    "jpg", "jpeg" -> "image/jpeg"
-    "webp" -> "image/webp"
-    "zip" -> "application/zip"
-    "txt" -> "text/plain"
-    "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    "pdf" -> "application/pdf"
+    "png" -> MimeTypes.PNG
+    "jpg", "jpeg" -> MimeTypes.JPEG
+    "webp" -> MimeTypes.WEBP
+    "zip" -> MimeTypes.ZIP
+    "txt" -> MimeTypes.PLAIN_TEXT
+    "docx" -> MimeTypes.DOCX
+    "xlsx" -> MimeTypes.XLSX
+    "pptx" -> MimeTypes.PPTX
+    "pdf" -> MimeTypes.PDF
     "json" -> "application/json"
     "csv" -> "text/csv"
     // Any other file a tool hands back (File info saves copies of every kind): its own type, never "PDF" by default.

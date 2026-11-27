@@ -75,4 +75,44 @@ class CacheCleanerTest {
         assertTrue("a run in progress keeps its file", running.exists())
         assertTrue("files the tools did not make are left alone", unrelated.exists())
     }
+
+    @Test
+    fun `extract image previews, sign stamps, and old shared zip parts are swept independently`() {
+        val cache = temp.newFolder("cache")
+        val oldStamps = File(cache, "sign_stamps").apply {
+            mkdirs()
+            File(this, "stamp.png").writeText("x")
+            setLastModified(now - 2 * 60 * 60 * 1000)
+        }
+        val oldXimg = File(cache, "ximg_preview/old-run").apply {
+            mkdirs()
+            File(this, "img_1.png").writeText("x")
+            setLastModified(now - 2 * 60 * 60 * 1000)
+        }
+        val freshXimg = File(cache, "ximg_preview/fresh-run").apply {
+            mkdirs()
+            File(this, "img_1.png").writeText("x")
+            setLastModified(now - 5 * 60 * 1000)
+        }
+        val oldShared = File(cache, "exports/shared_parts/old_bundle").apply {
+            mkdirs()
+            File(this, "p1.jpg").writeText("x")
+            setLastModified(now - 2 * day)
+        }
+        val freshShared = File(cache, "exports/shared_parts/fresh_bundle").apply {
+            mkdirs()
+            File(this, "p1.jpg").writeText("x")
+            setLastModified(now - 60 * 1000)
+        }
+        // Touching the parent directory must not keep old_bundle alive.
+        File(cache, "exports/shared_parts").setLastModified(now - 60 * 1000)
+
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
+
+        assertFalse(oldStamps.exists())
+        assertFalse(oldXimg.exists())
+        assertTrue(freshXimg.exists())
+        assertFalse(oldShared.exists())
+        assertTrue(freshShared.exists())
+    }
 }

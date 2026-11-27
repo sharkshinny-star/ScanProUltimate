@@ -13,11 +13,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.core.ui.shareFile
@@ -91,7 +94,7 @@ private fun placeholderFor(file: File): ImageVector = when (file.extension.lower
 }
 
 /** The first page of a PDF, or the image itself, scaled to [heightPx] tall. Off the main thread. */
-private fun loadResultPreview(file: File, heightPx: Int): ResultPreview = runCatching<ResultPreview> {
+private fun loadResultPreview(file: File, heightPx: Int): ResultPreview = runCatching {
     when (file.extension.lowercase()) {
         "pdf" -> try {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
@@ -114,7 +117,7 @@ private fun loadResultPreview(file: File, heightPx: Int): ResultPreview = runCat
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.absolutePath, bounds)
             var sample = 1
-            while (bounds.outHeight / (sample * 2) >= heightPx) sample *= 2
+            while ((bounds.outHeight / (sample * 2)) >= heightPx) sample *= 2
             val bitmap = BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
             if (bitmap != null) ResultPreview.Thumb(bitmap) else ResultPreview.Placeholder(placeholderFor(file))
         }
@@ -170,8 +173,8 @@ internal fun unpackForSharing(cacheDir: File, zip: File): List<File>? = runCatch
     parts.takeIf { it.isNotEmpty() }
 }.getOrNull()
 
-private fun sharedMimeFor(files: List<File>): String {
-    val types = files.map { mimeFor(it) }.distinct()
+internal fun sharedMimeFor(files: List<File>): String {
+    val types = files.asSequence().map { mimeFor(it) }.distinct().toList()
     return when {
         types.size == 1 -> types.first()
         types.all { it.startsWith("image/") } -> "image/*"
@@ -191,7 +194,7 @@ internal fun ResultDialog(
     onSaveAs: () -> Unit,
     /** Tools the finished file can go straight into; empty when there is nothing sensible to offer. */
     nextTools: List<PdfToolCard> = emptyList(),
-    onContinue: (PdfToolCard) -> Unit = {}
+    onContinue: (PdfToolCard) -> Unit = {},
 ) {
     val context = LocalContext.current
     val file = result.outputFile
@@ -384,24 +387,37 @@ internal fun ResultDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val labelStyle = MaterialTheme.typography.labelLarge
                     OutlinedButton(
                         onClick = shareResult,
                         enabled = !preparingShare,
-                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.common_share))
+                        Text(
+                            stringResource(R.string.common_share),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
+                        )
                     }
                     OutlinedButton(
                         onClick = onSaveAs,
-                        modifier = Modifier.weight(1f).semantics { contentDescription = saveLabel },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = saveLabel },
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.common_save), maxLines = 1)
+                        Text(
+                            stringResource(R.string.common_save),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
+                        )
                     }
                 }
                 if (isBundle) {

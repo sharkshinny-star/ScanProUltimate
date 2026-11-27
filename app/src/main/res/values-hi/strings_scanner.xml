@@ -153,7 +153,14 @@
     <string name="scan_more_options">और विकल्प</string>
     <string name="scan_hide_zoom_exposure">एक्सपोज़र छिपाएं</string>
     <string name="scan_zoom_exposure">एक्सपोज़र</string>
-    <string name="scan_compat_scanner">कम्पैटिबिलिटी स्कैनर</string>
+    <string name="scan_compat_scanner">गूगल AI स्कैनर</string>
+    <string name="scan_google_ai_button">Google AI</string>
+    <string name="settings_scanner_engine_title">स्कैनर इंजन</string>
+    <string name="settings_scanner_engine_subtitle">AI-संचालित स्कैनर या नेटिव कैमरा</string>
+    <string name="settings_scanner_engine_mlkit">Google ML Kit AI स्कैनर</string>
+    <string name="settings_scanner_engine_mlkit_desc">स्वचालित पेज पहचान, सीधा करने और छाया हटाने के लिए गूगल डीप-लर्निंग मॉडल</string>
+    <string name="settings_scanner_engine_native">ScanPro नेटिव कैमरा</string>
+    <string name="settings_scanner_engine_native_desc">लाइव एज HUD, स्पिरिट लेवल और आईडी कार्ड / बुक मोड के साथ CameraX और OpenCV</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">विभाजन की स्थिति</string>
     <string name="scan_exposure">एक्सपोज़र</string>

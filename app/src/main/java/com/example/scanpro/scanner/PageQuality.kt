@@ -42,6 +42,8 @@ object PageQuality {
     /** ...unless it covers most of the page: that is an over-exposed white sheet, not a reflection. */
     const val GLARE_MAX_SHARE = 0.6
 
+    private val glareKernel by lazy { Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(5.0, 5.0)) }
+
     /**
      * Share of [region] of the 8-bit grayscale [gray] covered by its largest clipped-white patch.
      * When provided, [pagePolygon] uses original image coordinates and excludes the background *outside*
@@ -57,7 +59,6 @@ object PageQuality {
         val labels = Mat()
         val stats = Mat()
         val centroids = Mat()
-        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(5.0, 5.0))
         try {
             Imgproc.threshold(sub, mask, CLIPPED - 1, 255.0, Imgproc.THRESH_BINARY)
             val area = if (pagePolygon != null && pagePolygon.size >= 3) {
@@ -77,13 +78,13 @@ object PageQuality {
             if (area <= 0.0) return 0.0
             val clipped = Core.countNonZero(mask)
             if (clipped < area * GLARE_MIN_SHARE) return clipped / area
-            Imgproc.morphologyEx(mask, mask, Imgproc.MORPH_OPEN, kernel)
+            Imgproc.morphologyEx(mask, mask, Imgproc.MORPH_OPEN, glareKernel)
             val count = Imgproc.connectedComponentsWithStats(mask, labels, stats, centroids, 8, CvType.CV_32S)
             var largest = 0.0
             for (label in 1 until count) largest = maxOf(largest, stats.get(label, Imgproc.CC_STAT_AREA)[0])
             return largest / area
         } finally {
-            sub.release(); mask.release(); pageMask.release(); labels.release(); stats.release(); centroids.release(); kernel.release()
+            sub.release(); mask.release(); pageMask.release(); labels.release(); stats.release(); centroids.release()
         }
     }
 

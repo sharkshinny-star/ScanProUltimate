@@ -52,7 +52,9 @@ data class SignUiState(
     val page: Int = 0,
     val placements: List<SignPlacement> = emptyList(),
     /** Index into [placements] of the stamp being edited, or -1. */
-    val selected: Int = -1
+    val selected: Int = -1,
+    /** Set when creating or copying a stamp fails (e.g. phone out of space); shown once over the editor. */
+    val stampErrorRes: Int? = null
 )
 
 /**
@@ -138,14 +140,32 @@ class SignPdfViewModel @Inject constructor(
         }
     }
 
+    fun clearStampError() {
+        _state.update { it.copy(stampErrorRes = null) }
+    }
+
+    private fun reportStampError(error: Throwable, stamp: File) {
+        stamp.delete()
+        val msg = if (com.example.scanpro.core.text.isOutOfSpace(error)) com.example.scanpro.R.string.err_no_space
+        else com.example.scanpro.R.string.msg_sign_failed
+        _state.update { it.copy(stampErrorRes = msg) }
+    }
+
     /** A signature drawn just now; kept in the library for next time when [keep] is true. */
     fun addDrawnSignature(signature: Bitmap, keep: Boolean) {
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            ImageProcessor.saveSignature(signature, stamp)
-            if (keep) library.save(signature)
-            addPlacement(stamp, SIGNATURE_WIDTH, target)
+            try {
+                ImageProcessor.saveSignature(signature, stamp)
+                if (keep) library.save(signature)
+                addPlacement(stamp, SIGNATURE_WIDTH, target)
+            } catch (cancelled: CancellationException) {
+                stamp.delete()
+                throw cancelled
+            } catch (error: Exception) {
+                reportStampError(error, stamp)
+            }
         }
     }
 
@@ -154,8 +174,15 @@ class SignPdfViewModel @Inject constructor(
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            saved.copyTo(stamp, overwrite = true)
-            addPlacement(stamp, SIGNATURE_WIDTH, target)
+            try {
+                saved.copyTo(stamp, overwrite = true)
+                addPlacement(stamp, SIGNATURE_WIDTH, target)
+            } catch (cancelled: CancellationException) {
+                stamp.delete()
+                throw cancelled
+            } catch (error: Exception) {
+                reportStampError(error, stamp)
+            }
         }
     }
 
@@ -169,10 +196,15 @@ class SignPdfViewModel @Inject constructor(
             val bitmap = textBitmap(clean, color.toArgb(), typeface)
             try {
                 ImageProcessor.saveSignature(bitmap, stamp)
+                addPlacement(stamp, TEXT_WIDTH, target)
+            } catch (cancelled: CancellationException) {
+                stamp.delete()
+                throw cancelled
+            } catch (error: Exception) {
+                reportStampError(error, stamp)
             } finally {
                 bitmap.recycle()
             }
-            addPlacement(stamp, TEXT_WIDTH, target)
         }
     }
 

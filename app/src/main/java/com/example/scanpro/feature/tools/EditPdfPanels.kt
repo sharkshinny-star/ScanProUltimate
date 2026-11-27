@@ -260,7 +260,7 @@ private fun HomeTab(state: EditorState, calls: EditorCalls) {
     val shown = edit ?: PdfTextEditor.Edit(0, 0, "", bold = false, italic = false, size = 12f)
     Column(Modifier.alpha(if (on) 1f else 0.42f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Outlined(Modifier.weight(1.5f).height(46.dp).clickable(enabled = on) { calls.onSheet(EditorSheet.FONT) }) {
+            Outlined(Modifier.weight(1.5f).heightIn(min = 48.dp).clickable(enabled = on) { calls.onSheet(EditorSheet.FONT) }) {
                 Text(
                     familyName(shown.family), fontFamily = fontOf(shown.family), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp)
@@ -268,7 +268,7 @@ private fun HomeTab(state: EditorState, calls: EditorCalls) {
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
             }
             Stepper(
-                number(shown.size), enabled = on, modifier = Modifier.weight(1f).height(46.dp),
+                number(shown.size), enabled = on, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
                 onMinus = { calls.onChange { it.copy(size = stepSize(it.size, up = false)) } },
                 onPlus = { calls.onChange { it.copy(size = stepSize(it.size, up = true)) } }
@@ -282,7 +282,7 @@ private fun HomeTab(state: EditorState, calls: EditorCalls) {
             // The letter A over a bar of the text's colour.
             val colourLabel = stringResource(R.string.tools_edit_colour)
             Box(
-                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                     .clickable(enabled = on, role = Role.Button) { calls.onSheet(EditorSheet.COLOUR) }
                     .semantics { contentDescription = colourLabel },
@@ -427,8 +427,13 @@ private fun SheetFrame(
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = onClose, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).size(36.dp)) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(18.dp))
+            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                Box(
+                    Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(18.dp))
+                }
             }
         }
         Column(
@@ -469,7 +474,7 @@ private fun TextSheet(edit: PdfTextEditor.Edit, onClose: () -> Unit, onSetText: 
 /** Screen 02: the font family (each shown in its own face), the size and the style. */
 @Composable
 private fun FontSheet(current: PdfTextEditor.Edit, originalColour: Int, onClose: () -> Unit, onApply: (PdfTextEditor.Edit) -> Unit) {
-    var draft by remember(current) { mutableStateOf(current) }
+    var draft by rememberSaveable(current.page, current.index, current.id, stateSaver = EditSaver) { mutableStateOf(current) }
     SheetFrame(stringResource(R.string.tools_edit_sheet_font), stringResource(R.string.tools_edit_sheet_font_sub), onClose, stringResource(R.string.tools_edit_apply_font), { onApply(draft) }) {
         Label(stringResource(R.string.tools_edit_font))
         Outlined(Modifier.fillMaxWidth()) {
@@ -495,7 +500,7 @@ private fun FontSheet(current: PdfTextEditor.Edit, originalColour: Int, onClose:
         }
         Label(stringResource(R.string.tools_edit_size))
         Stepper(
-            stringResource(R.string.tools_edit_size_value, number(draft.size)), modifier = Modifier.fillMaxWidth().height(46.dp),
+            stringResource(R.string.tools_edit_size_value, number(draft.size)), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
             onMinus = { draft = draft.copy(size = stepSize(draft.size, up = false)) }, onPlus = { draft = draft.copy(size = stepSize(draft.size, up = true)) }
         )
@@ -508,7 +513,7 @@ private fun FontSheet(current: PdfTextEditor.Edit, originalColour: Int, onClose:
 /** Screen 03: how the text is lined up and whether long lines wrap, with the room around its paragraphs. */
 @Composable
 private fun ParagraphSheet(current: PdfTextEditor.Edit, onClose: () -> Unit, onApply: (PdfTextEditor.Edit) -> Unit) {
-    var draft by remember(current) { mutableStateOf(current) }
+    var draft by rememberSaveable(current.page, current.index, current.id, stateSaver = EditSaver) { mutableStateOf(current) }
     SheetFrame(stringResource(R.string.tools_edit_sheet_para), stringResource(R.string.tools_edit_sheet_para_sub), onClose, stringResource(R.string.tools_edit_apply_layout), { onApply(draft) }) {
         Label(stringResource(R.string.tools_edit_alignment))
         AlignTiles(draft) { draft = it }
@@ -522,7 +527,7 @@ private fun ParagraphSheet(current: PdfTextEditor.Edit, onClose: () -> Unit, onA
 /** Screen 04: the text's colour, from the theme's or typed as a hex code, with a sample. */
 @Composable
 private fun ColourSheet(current: PdfTextEditor.Edit, originalColour: Int, onClose: () -> Unit, onApply: (PdfTextEditor.Edit) -> Unit) {
-    var draft by remember(current) { mutableStateOf(current) }
+    var draft by rememberSaveable(current.page, current.index, current.id, stateSaver = EditSaver) { mutableStateOf(current) }
     SheetFrame(stringResource(R.string.tools_edit_sheet_colour), stringResource(R.string.tools_edit_sheet_colour_sub), onClose, stringResource(R.string.tools_edit_apply_colour), { onApply(draft) }) {
         Sample(draft, originalColour)
         Label(stringResource(R.string.tools_edit_theme_colours))
@@ -535,19 +540,19 @@ private fun ColourSheet(current: PdfTextEditor.Edit, originalColour: Int, onClos
 /** Screen 05: the finer points: style, room between letters, highlight, small raised or lowered text, capitals. */
 @Composable
 private fun TypographySheet(current: PdfTextEditor.Edit, originalColour: Int, onClose: () -> Unit, onApply: (PdfTextEditor.Edit) -> Unit) {
-    var draft by remember(current) { mutableStateOf(current) }
+    var draft by rememberSaveable(current.page, current.index, current.id, stateSaver = EditSaver) { mutableStateOf(current) }
     SheetFrame(stringResource(R.string.tools_edit_sheet_typo), stringResource(R.string.tools_edit_sheet_typo_sub), onClose, stringResource(R.string.tools_edit_apply_typo), { onApply(draft) }) {
         Sample(draft, originalColour)
         Label(stringResource(R.string.tools_edit_font) + " · " + stringResource(R.string.tools_edit_size))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Outlined(Modifier.weight(1f).height(46.dp).clickable {
+            Outlined(Modifier.weight(1f).heightIn(min = 48.dp).clickable {
                 draft = draft.copy(family = FAMILIES[(FAMILIES.indexOf(draft.family) + 1) % FAMILIES.size])
             }) {
                 Text(familyName(draft.family), fontFamily = fontOf(draft.family), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp))
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
             }
             Stepper(
-                stringResource(R.string.tools_edit_size_value, number(draft.size)), modifier = Modifier.weight(1f).height(46.dp),
+                stringResource(R.string.tools_edit_size_value, number(draft.size)), modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
                 onMinus = { draft = draft.copy(size = stepSize(draft.size, up = false)) }, onPlus = { draft = draft.copy(size = stepSize(draft.size, up = true)) }
             )
@@ -556,7 +561,7 @@ private fun TypographySheet(current: PdfTextEditor.Edit, originalColour: Int, on
         StyleTiles(draft) { draft = it }
         Label(stringResource(R.string.tools_edit_char_spacing))
         Stepper(
-            stringResource(R.string.tools_edit_size_value, number(draft.letterSpacing)), modifier = Modifier.fillMaxWidth().height(46.dp),
+            stringResource(R.string.tools_edit_size_value, number(draft.letterSpacing)), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             onMinus = { draft = draft.copy(letterSpacing = (draft.letterSpacing - 0.5f).coerceAtLeast(-2f)) },
             onPlus = { draft = draft.copy(letterSpacing = (draft.letterSpacing + 0.5f).coerceAtMost(12f)) }
         )
@@ -584,7 +589,7 @@ private fun TypographySheet(current: PdfTextEditor.Edit, originalColour: Int, on
 /** Screen 06: alignment, list markers, the room between lines, indents and the room between paragraphs. */
 @Composable
 private fun ListsSheet(current: PdfTextEditor.Edit, onClose: () -> Unit, onApply: (PdfTextEditor.Edit) -> Unit) {
-    var draft by remember(current) { mutableStateOf(current) }
+    var draft by rememberSaveable(current.page, current.index, current.id, stateSaver = EditSaver) { mutableStateOf(current) }
     SheetFrame(stringResource(R.string.tools_edit_sheet_lists), stringResource(R.string.tools_edit_sheet_lists_sub), onClose, stringResource(R.string.tools_edit_apply_para), { onApply(draft) }) {
         Label(stringResource(R.string.tools_edit_alignment))
         AlignTiles(draft) { draft = it }
@@ -603,7 +608,7 @@ private fun ListsSheet(current: PdfTextEditor.Edit, onClose: () -> Unit, onApply
         }
         Label(stringResource(R.string.tools_edit_line_spacing))
         Stepper(
-            stringResource(R.string.tools_edit_times, number(draft.lineSpacing)), modifier = Modifier.fillMaxWidth().height(46.dp), lead = stringResource(R.string.tools_edit_line_height),
+            stringResource(R.string.tools_edit_times, number(draft.lineSpacing)), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), lead = stringResource(R.string.tools_edit_line_height),
             onMinus = { draft = draft.copy(lineSpacing = (draft.lineSpacing - 0.1f).coerceAtLeast(0.8f).let { Math.round(it * 10f) / 10f }) },
             onPlus = { draft = draft.copy(lineSpacing = (draft.lineSpacing + 0.1f).coerceAtMost(3f).let { Math.round(it * 10f) / 10f }) }
         )
@@ -626,7 +631,7 @@ private fun ListsSheet(current: PdfTextEditor.Edit, onClose: () -> Unit, onApply
 /** Screen 07: how the text flows (wrapping, and whether the lines under it move) and exactly where it sits. */
 @Composable
 private fun PositionSheet(current: PdfTextEditor.Edit, box: PageBox?, onClose: () -> Unit, onApply: (PdfTextEditor.Edit) -> Unit) {
-    var draft by remember(current) { mutableStateOf(current) }
+    var draft by rememberSaveable(current.page, current.index, current.id, stateSaver = EditSaver) { mutableStateOf(current) }
     SheetFrame(stringResource(R.string.tools_edit_sheet_position), stringResource(R.string.tools_edit_sheet_position_sub), onClose, stringResource(R.string.tools_edit_apply_wrap), { onApply(draft) }) {
         Label(stringResource(R.string.tools_edit_wrapping))
         WrapSwitches(draft) { draft = it }
@@ -673,7 +678,7 @@ private fun ActionsSheet(onClose: () -> Unit, calls: EditorCalls) {
 /** Screen 09: ready-made styles, colours for the words and for a marker behind them. */
 @Composable
 private fun StylesSheet(current: PdfTextEditor.Edit, originalColour: Int, onClose: () -> Unit, onApply: (PdfTextEditor.Edit) -> Unit) {
-    var draft by remember(current) { mutableStateOf(current) }
+    var draft by rememberSaveable(current.page, current.index, current.id, stateSaver = EditSaver) { mutableStateOf(current) }
     SheetFrame(stringResource(R.string.tools_edit_sheet_styles), stringResource(R.string.tools_edit_sheet_styles_sub), onClose, stringResource(R.string.tools_edit_apply_style), { onApply(draft) }) {
         Label(stringResource(R.string.tools_edit_quick_styles))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -689,15 +694,25 @@ private fun StylesSheet(current: PdfTextEditor.Edit, originalColour: Int, onClos
         Label(stringResource(R.string.tools_edit_highlight_colour))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HIGHLIGHT_COLOURS.forEach { colour ->
-                Swatch(Color(0xFF000000.toInt() or colour), draft.highlight == colour, Modifier.weight(1f).height(32.dp), RoundedCornerShape(10.dp)) { draft = draft.copy(highlight = colour) }
+                Swatch(
+                    Color(0xFF000000.toInt() or colour),
+                    draft.highlight == colour,
+                    Modifier.weight(1f),
+                    RoundedCornerShape(10.dp),
+                    description = String.format(Locale.ROOT, "#%06X", colour and 0xFFFFFF)
+                ) { draft = draft.copy(highlight = colour) }
             }
             val none = stringResource(R.string.tools_edit_none)
             Box(
-                Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(10.dp))
-                    .border(if (draft.highlight == null) 2.dp else 1.dp, if (draft.highlight == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
-                    .clickable(role = Role.RadioButton) { draft = draft.copy(highlight = null) }.semantics { contentDescription = none },
+                Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.RadioButton) { draft = draft.copy(highlight = null) }.semantics { contentDescription = none },
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(10.dp))
+                        .border(if (draft.highlight == null) 2.dp else 1.dp, if (draft.highlight == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
         }
         Label(stringResource(R.string.tools_edit_custom_colour))
         HexField(draft.colour ?: originalColour) { draft = draft.copy(colour = it) }
@@ -804,7 +819,7 @@ private fun Stepper(
 ) {
     Outlined(modifier) {
         if (lead != null && !stacked) Text(lead, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp))
-        IconButton(onClick = onMinus, enabled = enabled, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Remove, contentDescription = minusLabel, modifier = Modifier.size(18.dp)) }
+        IconButton(onClick = onMinus, enabled = enabled, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Remove, contentDescription = minusLabel, modifier = Modifier.size(18.dp)) }
         Column(if (lead != null && !stacked) Modifier else Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (lead != null && stacked) Text(lead, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -812,7 +827,7 @@ private fun Stepper(
                 color = if (lead != null && !stacked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
         }
-        IconButton(onClick = onPlus, enabled = enabled, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onPlus, enabled = enabled, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Default.Add, contentDescription = plusLabel, modifier = Modifier.size(18.dp), tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -823,7 +838,7 @@ private fun Stepper(
 private fun RowScope.Square(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean, bordered: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(
-        Modifier.weight(1f).height(40.dp).clip(shape)
+        Modifier.weight(1f).heightIn(min = 48.dp).clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .then(if (bordered || selected) Modifier.border(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
             .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
@@ -959,16 +974,31 @@ private fun Sample(edit: PdfTextEditor.Edit, originalColour: Int) {
 
 /** A round (or [shape]d) patch of [colour] to pick; ringed and ticked when chosen. */
 @Composable
-private fun Swatch(colour: Color, selected: Boolean, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = CircleShape, mark: String? = null, onClick: () -> Unit) {
+private fun Swatch(
+    colour: Color,
+    selected: Boolean,
+    modifier: Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    mark: String? = null,
+    description: String? = null,
+    onClick: () -> Unit
+) {
     val light = colour.red * 0.299f + colour.green * 0.587f + colour.blue * 0.114f > 0.6f
     Box(
-        modifier.clip(shape).background(colour)
-            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(role = Role.RadioButton, onClick = onClick),
+        modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        if (selected) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (light) Color.Black else Color.White)
-        else if (mark != null) Text(mark, color = if (light) Color.Black else Color.White, style = MaterialTheme.typography.labelLarge)
+        Box(
+            Modifier.fillMaxWidth().height(32.dp).clip(shape).background(colour)
+                .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (light) Color.Black else Color.White)
+            else if (mark != null) Text(mark, color = if (light) Color.Black else Color.White, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
@@ -976,15 +1006,18 @@ private fun Swatch(colour: Color, selected: Boolean, modifier: Modifier, shape: 
 @Composable
 private fun ColourGrid(chosen: Int?, originalColour: Int, onPick: (Int?) -> Unit) {
     val same = stringResource(R.string.tools_edit_colour_same)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val all: List<Int?> = listOf<Int?>(null) + THEME_COLOURS.drop(1)
         all.chunked(8).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { colour ->
+                    val label = if (colour == null) same else String.format(Locale.ROOT, "#%06X", colour and 0xFFFFFF)
                     Swatch(
-                        Color(0xFF000000.toInt() or (colour ?: originalColour)), chosen == colour,
-                        Modifier.weight(1f).height(32.dp).then(if (colour == null) Modifier.semantics { contentDescription = same } else Modifier),
-                        mark = if (colour == null) "=" else null
+                        Color(0xFF000000.toInt() or (colour ?: originalColour)),
+                        chosen == colour,
+                        Modifier.weight(1f),
+                        mark = if (colour == null) "=" else null,
+                        description = label
                     ) { onPick(colour) }
                 }
             }

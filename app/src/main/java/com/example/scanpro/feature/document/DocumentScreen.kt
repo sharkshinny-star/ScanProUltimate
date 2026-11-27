@@ -87,6 +87,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
@@ -322,6 +323,7 @@ fun DocumentRoute(
         onPageNumbers = viewModel::setPageNumbers,
         onScanMode = viewModel::setScanMode,
         onApplyFilter = viewModel::applyFilter,
+        onApplyFilterToAll = viewModel::applyFilterToAll,
         onRotate = viewModel::rotatePage,
         onCrop = viewModel::applyCrop,
         onAdjustments = viewModel::applyAdjustments,
@@ -402,6 +404,7 @@ internal fun DocumentDetailScreen(
     onPageNumbers: (Boolean) -> Unit,
     onScanMode: (ScanMode) -> Unit,
     onApplyFilter: (String, PageFilter) -> Unit,
+    onApplyFilterToAll: (PageFilter) -> Unit = {},
     onRotate: (String) -> Unit,
     onCrop: (String, CropQuad) -> Unit,
     onAdjustments: (String, PageAdjustments, Boolean) -> Unit,
@@ -1204,6 +1207,19 @@ internal fun DocumentDetailScreen(
                     onSelect = { filter -> if (filter != currentPage.filter) onApplyFilter(currentPage.id, filter) },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
+                if (pages.size > 1 && pages.any { it.filter != currentPage.filter }) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+                        TextButton(
+                            enabled = !busy,
+                            onClick = { onApplyFilterToAll(currentPage.filter) },
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
+                            Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.scan_review_use_on_all, stringResource(currentPage.filter.labelRes)))
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 val hasMarkup = currentPage.annotations.isNotEmpty()
                 SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { cropOpen = true })
@@ -1696,7 +1712,7 @@ private fun PageCell(
 @Composable
 private fun MoveButton(icon: ImageVector, label: String, enabled: Boolean, onClick: (() -> Unit)?) {
     val active = enabled && onClick != null
-    IconButton(onClick = onClick ?: {}, enabled = active, modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)) {
+    IconButton(onClick = onClick ?: {}, enabled = active, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
         // An explicit tint overrides the button's disabled colour, so the dimming is applied here.
         val tint = MaterialTheme.colorScheme.onSurfaceVariant.let { if (active) it else it.copy(alpha = 0.3f) }
         Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp), tint = tint)

@@ -174,7 +174,14 @@
     <string name="scan_more_options">More options</string>
     <string name="scan_hide_zoom_exposure">Hide exposure</string>
     <string name="scan_zoom_exposure">Exposure</string>
-    <string name="scan_compat_scanner">Compatibility scanner</string>
+    <string name="scan_compat_scanner">Google AI Scanner</string>
+    <string name="scan_google_ai_button">Google AI</string>
+    <string name="settings_scanner_engine_title">Scanner engine</string>
+    <string name="settings_scanner_engine_subtitle">AI-powered scanner or native pro camera</string>
+    <string name="settings_scanner_engine_mlkit">Google ML Kit AI Scanner</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google deep-learning model with automatic page detection, auto-deskew, and shadow cleanup</string>
+    <string name="settings_scanner_engine_native">ScanPro Native Camera</string>
+    <string name="settings_scanner_engine_native_desc">CameraX &amp; OpenCV with live edge HUD, level indicator, and ID card / Book modes</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">Split position</string>
     <string name="scan_exposure">Exposure</string>
