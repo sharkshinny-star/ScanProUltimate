@@ -53,7 +53,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
-## Latest results (2026-11-29, F299 footer numbers, name sort, trash clock, foreground imports, Linux cloud container with the Android SDK)
+## Latest results (2026-11-29, F296-F298 Compare, Annotate, Batch tools merged, Linux cloud container with the Android SDK)
+
+- `:app:testDebugUnitTest`: 1,307 tests, 0 failed, 163 skipped (opt-in), on `286d6df`. `:app:lintDebug`: 0 errors, 195 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS (its tool-tile check still finds 0 tiles, see F296). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53 MB, debug-signed fallback, no upload key here). Not run: a phone.
+
+## Earlier results (2026-11-29, F299 footer numbers, name sort, trash clock, foreground imports, Linux cloud container with the Android SDK)
 
 - `:app:testDebugUnitTest`: 1,276 tests, 0 failed, 163 skipped (opt-in). Room schema `5.json` exported and committed. `:app:lintDebug`: 0 errors (a first run was cut short when the build process was killed for memory while three tool builds ran alongside; the rerun passed). Not run: `bundleRelease`, a phone.
 

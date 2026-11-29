@@ -4,10 +4,10 @@ Last updated: 2026-11-29 (rewritten after F290–F295; the 2026-11-10 list was o
 Insert pages are built). When an item is done, record it in `AUDIT_FINDINGS.md` (F id, commit) and delete it here.
 The wider plan is `ROADMAP.md` (section 4.3 lists the same PDF items with benchmark targets).
 
-## What exists (40 tools; Compare PDFs and Batch processing added in F296, F298)
+## What exists (41 tools; Compare PDFs, Annotate PDF and Batch processing added in F296-F298)
 
 Merge, Split, Organise (reorder, rotate, delete, insert), Extract pages, Remove blank pages, Compress PDF, Repair,
-Protect, Unlock, Sign PDF, Fill form, Flatten, Edit PDF text, Redact text, Redact areas, Crop PDF, Watermark (add and
+Protect, Unlock, Sign PDF, Annotate PDF, Compare PDFs, Batch processing, Fill form, Flatten, Edit PDF text, Redact text, Redact areas, Crop PDF, Watermark (add and
 remove, F295), Page numbers (detects existing ones: replace, add, remove, F295), Header and footer, N-up, Greyscale,
 Invert, OCR (make searchable), PDF to images, PDF to text, PDF to Excel, PDF to Word (via text), Office to PDF,
 Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: Compress, Convert, Resize, Crop.
@@ -16,7 +16,6 @@ Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: 
 
 | # | Tool | Priority | Notes |
 |---|---|---|---|
-| N2 | Annotate PDF | P1 | highlight, underline, strike-through, comments, sticky notes, shapes, freehand, saved as real PDF annotations other readers can edit |
 | N4 | Add image or stamp to PDF | P2 | logo, "PAID"/"APPROVED" stamps, photo placed and sized on chosen pages |
 | N5 | Bookmarks editor | P2 | add, rename, reorder, nest; build a table of contents from headings |
 | N6 | PDF/A export (archiving) | P2 | fonts embedded, no transparency or encryption, metadata |
