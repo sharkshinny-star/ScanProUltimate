@@ -18,6 +18,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -58,6 +59,8 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         val pages = doc.pages.sortedBy { it.position }.filter { pageIds.isEmpty() || it.id in pageIds }
         PdfQuality.entries.associateWith { quality ->
+            // A newer page choice cancels this one: stop between qualities instead of building every test PDF.
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val scratch = freshExportFile("estimate", "pdf")
             com.example.scanpro.imaging.PdfShare.estimate(pages, quality, doc.pdfPageSize, doc.searchablePdf, doc.pageNumbers, scratch)
         }
@@ -142,7 +145,7 @@ internal class DocumentExporter(
      * user picked, one at a time, so a library larger than the free space on the device never has to be
      * staged whole. [onProgress] gets (done, total) after each document. Returns how many were written.
      */
-    suspend fun backupAll(treeUri: Uri, password: String, onProgress: (Int, Int) -> Unit = { _, _ -> }): Int = withContext(Dispatchers.IO) {
+    suspend fun backupAll(treeUri: Uri, password: String, onProgress: (Int, Int) -> Unit = { _, _ -> }): BackupOutcome = withContext(Dispatchers.IO) {
         userRequire(
             password.length >= EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH
@@ -153,6 +156,7 @@ internal class DocumentExporter(
         val ids = db.loadSummaries().map { it.id }
         val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
         var written = 0
+        var skipped = 0
         ids.forEachIndexed { index, id ->
             // Deleted or moved to the recycle bin while the backup was running: nothing to write.
             val doc = db.loadDocument(id)?.takeIf { it.trashedAt == 0L }
@@ -162,7 +166,18 @@ internal class DocumentExporter(
             }
             val temp = File(context.cacheDir, "backup_${UUID.randomUUID()}.scanpro")
             try {
-                encryptedPackages.export(doc, password.toCharArray(), temp)
+                // One document whose page files are gone or unreadable used to end the whole run, and every document
+                // after it was never backed up (F293): it is skipped and counted. A full phone or folder still stops it.
+                try {
+                    encryptedPackages.export(doc, password.toCharArray(), temp)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (com.example.scanpro.core.text.isOutOfSpace(error)) throw error
+                    skipped++
+                    onProgress(index + 1, ids.size)
+                    return@forEachIndexed
+                }
                 val name = "${safeName(doc.title)}_$stamp.scanpro"
                 val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", name)
                     ?: userError(R.string.err_could_not_create_file_in_folder)
@@ -180,7 +195,7 @@ internal class DocumentExporter(
             }
             onProgress(index + 1, ids.size)
         }
-        written
+        BackupOutcome(written, skipped)
     }
 
     private fun freshExportFile(base: String, extension: String): File {
@@ -197,3 +212,6 @@ internal class DocumentExporter(
     private fun requireDocument(id: String) = db.loadDocument(id) ?: userError(R.string.err_document_not_found)
     private fun safeName(value: String): String = fileSafeName(value)
 }
+
+/** Back up all: documents written, and those skipped because their pages could not be read. */
+data class BackupOutcome(val written: Int, val skipped: Int)

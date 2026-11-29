@@ -63,4 +63,13 @@ class DocumentSearchSnippetTest {
         assertTrue(hit.matchSnippet!!.contains("${SNIPPET_MATCH_START}Priya$SNIPPET_MATCH_END"))
         assertTrue(search("lease coffee").isEmpty())
     }
+
+    @Test
+    fun `words in other scripts are found whatever their capitals`() {
+        // F293: SQLite's LOWER, LIKE and the default FTS tokenizer folded ASCII only.
+        save("a", "Österreich Reise", "Kein Text")
+        save("b", "Contract", "ДОГОВОР аренды квартиры", updatedAt = 2L)
+        assertEquals("a", search("österreich").single().id)
+        assertEquals("b", search("договор").single().id)
+    }
 }

@@ -257,7 +257,7 @@ class DocumentRepository @Inject constructor(
 
     suspend fun exportEncryptedBackup(id: String, password: String): File = exporter.exportEncryptedBackup(id, password)
 
-    suspend fun backupAll(treeUri: Uri, password: String, onProgress: (Int, Int) -> Unit = { _, _ -> }): Int =
+    suspend fun backupAll(treeUri: Uri, password: String, onProgress: (Int, Int) -> Unit = { _, _ -> }): BackupOutcome =
         exporter.backupAll(treeUri, password, onProgress)
 }
 

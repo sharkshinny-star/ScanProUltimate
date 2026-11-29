@@ -89,9 +89,13 @@ internal class DocumentCatalog(private val store: DocumentStore) {
         val target = newName.trim().take(80)
         userRequire(source.isNotBlank(), R.string.err_folder_name_required)
         userRequire(target.isNotBlank(), R.string.err_new_folder_name_required)
-        db.loadAll(includeTrashed = true)
-            .filter { doc -> doc.folderName.equals(source, ignoreCase = true) }
-            .forEach { doc -> db.saveDocumentMetadata(doc.copy(folderName = target, updatedAt = now())) }
+        val all = db.loadAll(includeTrashed = true)
+        // Renamed onto another folder's name in other capitals ("école" onto "École"): it joins that folder as it is
+        // written, as moving a document does, instead of two folders the chips show as one but filter apart (F293).
+        val joined = all.map { it.folderName }
+            .firstOrNull { it.isNotBlank() && it.equals(target, ignoreCase = true) && !it.equals(source, ignoreCase = true) } ?: target
+        all.filter { doc -> doc.folderName.equals(source, ignoreCase = true) }
+            .forEach { doc -> db.saveDocumentMetadata(doc.copy(folderName = joined, updatedAt = now())) }
     }
 
     /** Stars or unstars [id] straight in the database: no pages are read, and a document that already has that value is untouched. */

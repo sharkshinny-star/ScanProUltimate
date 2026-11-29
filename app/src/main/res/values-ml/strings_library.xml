@@ -106,6 +106,10 @@
         <item quantity="one">%1$d ഡോക്യുമെന്റ് ബാക്കപ്പ് ചെയ്തു</item>
         <item quantity="other">%1$d ഡോക്യുമെന്റുകൾ ബാക്കപ്പ് ചെയ്തു</item>
     </plurals>
+    <plurals name="settings_backup_skipped">
+        <item quantity="one">%1$d ഡോക്യുമെന്റ് ബാക്കപ്പ് ചെയ്യാനായില്ല: അതിന്റെ പേജുകൾ കാണാനില്ല അല്ലെങ്കിൽ കേടായി.</item>
+        <item quantity="other">%1$d ഡോക്യുമെന്റുകൾ ബാക്കപ്പ് ചെയ്യാനായില്ല: അവയുടെ പേജുകൾ കാണാനില്ല അല്ലെങ്കിൽ കേടായി.</item>
+    </plurals>
     <string name="settings_restore_backup">ബാക്കപ്പിൽ നിന്ന് റീസ്റ്റോർ ചെയ്യുക</string>
     <string name="settings_restore_backup_subtitle">.scanpro ബാക്കപ്പ് ഫയലിൽ നിന്ന് ഒരു ഡോക്യുമെന്റ് തിരികെ ചേർക്കുക</string>
     <string name="settings_recover_library">കാണാതായ ഡോക്യുമെന്റുകൾ വീണ്ടെടുക്കുക</string>
@@ -274,4 +278,5 @@
     <string name="name_pattern_tag_text">പേജ് ടെക്സ്റ്റ്</string>
     <string name="name_pattern_tag_time">സമയം</string>
     <string name="name_pattern_unknown">ടാഗ് അല്ല, ടൈപ്പ് ചെയ്തതുപോലെ സൂക്ഷിച്ചു: %1$s</string>
+    <string name="phone_file_gone">ഈ ഫയൽ ഇപ്പോൾ ഇവിടെ ഇല്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം.</string>
 </resources>

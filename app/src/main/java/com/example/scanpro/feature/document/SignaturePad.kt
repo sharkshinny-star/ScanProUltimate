@@ -83,7 +83,8 @@ fun SignaturePadDialog(
     onDismiss: () -> Unit,
     onConfirm: (signature: Bitmap, keep: Boolean) -> Unit
 ) {
-    var strokes by remember { mutableStateOf<List<List<Offset>>>(emptyList()) }
+    // Saved: turning the phone used to wipe a signature being drawn (F293).
+    var strokes by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = StrokesSaver) { mutableStateOf<List<List<Offset>>>(emptyList()) }
     var padSize by remember { mutableStateOf(IntSize.Zero) }
     var ink by remember { mutableStateOf(InkColors.first().second) }
     var keep by remember { mutableStateOf(true) }
@@ -273,3 +274,26 @@ private fun signatureBitmap(strokes: List<List<Offset>>, size: IntSize, inkColor
     if (cropped !== bitmap) bitmap.recycle()
     return cropped
 }
+
+/** Strokes as one array: each stroke's point count, then its points' x and y. */
+private val StrokesSaver = androidx.compose.runtime.saveable.Saver<List<List<Offset>>, FloatArray>(
+    save = { strokes ->
+        val out = ArrayList<Float>()
+        strokes.forEach { stroke ->
+            out += stroke.size.toFloat()
+            stroke.forEach { out += it.x; out += it.y }
+        }
+        out.toFloatArray()
+    },
+    restore = { a ->
+        val strokes = ArrayList<List<Offset>>()
+        var i = 0
+        while (i < a.size) {
+            val n = a[i].toInt(); i++
+            if (n < 0 || i + n * 2 > a.size) break
+            strokes += List(n) { k -> Offset(a[i + k * 2], a[i + k * 2 + 1]) }
+            i += n * 2
+        }
+        strokes
+    }
+)

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.phonepdfs
 
+import androidx.compose.ui.semantics.selected
 import android.Manifest
 import android.app.Activity
 import android.graphics.Bitmap
@@ -212,6 +213,7 @@ fun PhoneFilesPane(
     }
     val requestAccess = rememberPhoneFilesAccessRequest(onResult = viewModel::checkAccess)
     val shareTitle = stringResource(R.string.phone_pdfs_share)
+    val goneText = stringResource(R.string.phone_file_gone)
     val openWithTitle = stringResource(R.string.phone_files_open_with)
     val noPickerApp = stringResource(R.string.phone_files_no_app)
     var previewing by remember { mutableStateOf<PhoneFile?>(null) }
@@ -249,17 +251,26 @@ fun PhoneFilesPane(
                 onToggleSelection = viewModel::toggleSelection,
                 onClearSelection = viewModel::clearSelection,
                 onOpen = { file ->
+                    // A file deleted in another app since the list was read: say so and refresh, instead of nothing (F293).
+                    val gone = {
+                        android.widget.Toast.makeText(context, goneText, android.widget.Toast.LENGTH_SHORT).show()
+                        viewModel.refresh()
+                    }
                     when (file.kind) {
                         PhoneFileKind.PDF -> actions.onOpenPdf(file.uri, file.name)
                         PhoneFileKind.IMAGE -> previewing = file
-                        else -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
+                        else -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) else gone() }
                     }
                 },
                 onFileAction = { file, action ->
+                    val gone = {
+                        android.widget.Toast.makeText(context, goneText, android.widget.Toast.LENGTH_SHORT).show()
+                        viewModel.refresh()
+                    }
                     when (action) {
-                        FileAction.OPEN_WITH -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
-                        FileAction.ADD -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) actions.onAddToScanPro(uri) }
-                        FileAction.SHARE -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) shareUris(context, listOf(uri), file.mimeType, shareTitle) }
+                        FileAction.OPEN_WITH -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) else gone() }
+                        FileAction.ADD -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) actions.onAddToScanPro(uri) else gone() }
+                        FileAction.SHARE -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) shareUris(context, listOf(uri), file.mimeType, shareTitle) else gone() }
                         FileAction.CONVERT -> handOff(context, listOf(file), if (file.kind == PhoneFileKind.IMAGE) PhoneFilesToTools.IMAGES_TO_PDF else PhoneFilesToTools.OFFICE_TO_PDF, actions)
                         FileAction.OPEN -> if (file.kind == PhoneFileKind.PDF) actions.onOpenPdf(file.uri, file.name) else previewing = file
                     }
@@ -274,7 +285,12 @@ fun PhoneFilesPane(
                     when (action) {
                         SelectionAction.MERGE -> handOff(context, files, PhoneFilesToTools.MERGE, actions)
                         SelectionAction.IMAGES_TO_PDF -> handOff(context, files, PhoneFilesToTools.IMAGES_TO_PDF, actions)
-                        SelectionAction.SHARE -> PhonePdfSource.shareableUris(context, files) { uris -> shareUris(context, uris, commonMimeType(files), shareTitle) }
+                        SelectionAction.SHARE -> PhonePdfSource.shareableUris(context, files) { uris ->
+                            if (uris.isEmpty()) {
+                                android.widget.Toast.makeText(context, goneText, android.widget.Toast.LENGTH_SHORT).show()
+                                viewModel.refresh()
+                            } else shareUris(context, uris, commonMimeType(files), shareTitle)
+                        }
                     }
                     viewModel.clearSelection()
                 }
@@ -786,7 +802,14 @@ private fun PhoneFileCell(file: PhoneFile, selected: Boolean, onClick: () -> Uni
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button)
+            // TalkBack names the long press and reads whether the file is selected, as on Library cards (F293).
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
+                role = Role.Button
+            )
+            .semantics { this.selected = selected }
             .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -904,7 +927,14 @@ private fun PhoneFileRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button)
+            // TalkBack names the long press and reads whether the file is selected, as on Library cards (F293).
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
+                role = Role.Button
+            )
+            .semantics { this.selected = selected }
             .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
     ) {
         Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {

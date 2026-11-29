@@ -47,6 +47,17 @@ data class PhoneFilesState(
         PhoneFiles.sortFolders(PhoneFiles.subfolders(PhoneFiles.filter(files, filter, ""), folderPath.orEmpty()), sort, ascending)
     }.orEmpty() }
     val selection: List<PhoneFile> get() = all.orEmpty().associateBy { it.uri.toString() }.let { byUri -> selected.mapNotNull(byUri::get) }
+
+    /**
+     * This state with only the selected files that are still shown: a chip, a search or another folder used to leave
+     * hidden files selected, and Share or Merge then acted on files the user could no longer see (F293).
+     */
+    fun keepingShownSelection(): PhoneFilesState {
+        val visible = shown ?: return this
+        if (selected.isEmpty()) return this
+        val keys = visible.mapTo(HashSet()) { it.uri.toString() }
+        return copy(selected = selected.filter { it in keys })
+    }
 }
 
 /**
@@ -109,8 +120,8 @@ class PhonePdfsViewModel @Inject constructor(
         }
     }
 
-    fun setQuery(query: String) = _state.update { it.copy(query = query) }
-    fun setFilter(filter: PhoneFileFilter) = _state.update { it.copy(filter = filter) }
+    fun setQuery(query: String) = _state.update { it.copy(query = query).keepingShownSelection() }
+    fun setFilter(filter: PhoneFileFilter) = _state.update { it.copy(filter = filter).keepingShownSelection() }
 
     /** Choosing the current sort again flips its direction; a new sort starts in its natural direction. */
     fun setSort(sort: PhoneFileSort) = _state.update {
@@ -125,7 +136,7 @@ class PhonePdfsViewModel @Inject constructor(
     fun clearSelection() = _state.update { it.copy(selected = emptyList()) }
 
     /** Opens [path] in the Folders view ("" is the top of the storage); null goes back to the single list. */
-    fun openFolder(path: String?) = _state.update { it.copy(folderPath = path?.trim('/'), query = if (path != null) "" else it.query) }
+    fun openFolder(path: String?) = _state.update { it.copy(folderPath = path?.trim('/'), query = if (path != null) "" else it.query).keepingShownSelection() }
 
     /** One folder up; at the top, leaves the Folders view. */
     fun folderUp() = _state.update { state ->

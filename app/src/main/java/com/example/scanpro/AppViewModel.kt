@@ -183,7 +183,15 @@ class AppViewModel @Inject constructor(
     /** The camera mode a scan request asked for (a ScanMode name), blank for the default (R33). */
     private val _scanRequestMode = MutableStateFlow("")
     val scanRequestMode: StateFlow<String> = _scanRequestMode.asStateFlow()
-    fun requestScan(mode: String = "") { _scanRequestMode.value = mode; _scanRequested.value = true }
+    /**
+     * Only a real scan mode (or "QR") is passed on: the value comes from an intent any app can send, and went into the
+     * camera route as it was, so "x&append=<id>" opened the camera adding pages to someone's document (F293).
+     */
+    fun requestScan(mode: String = "") {
+        val known = mode == "QR" || com.example.scanpro.data.ScanMode.entries.any { it.name == mode }
+        _scanRequestMode.value = if (known) mode else ""
+        _scanRequested.value = true
+    }
     fun clearScanRequest() { _scanRequested.value = false }
 
     private val _destinationRequest = MutableStateFlow<String?>(null)

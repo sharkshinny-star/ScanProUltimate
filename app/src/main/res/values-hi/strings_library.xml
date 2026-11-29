@@ -106,6 +106,10 @@
         <item quantity="one">%1$d डॉक्यूमेंट का बैकअप हो गया</item>
         <item quantity="other">%1$d डॉक्यूमेंट का बैकअप हो गया</item>
     </plurals>
+    <plurals name="settings_backup_skipped">
+        <item quantity="one">%1$d दस्तावेज़ का बैकअप नहीं हो सका: उसके पेज गायब या खराब हैं।</item>
+        <item quantity="other">%1$d दस्तावेज़ों का बैकअप नहीं हो सका: उनके पेज गायब या खराब हैं।</item>
+    </plurals>
     <string name="settings_restore_backup">बैकअप से रीस्टोर करें</string>
     <string name="settings_restore_backup_subtitle">.scanpro बैकअप फ़ाइल से डॉक्यूमेंट वापस जोड़ें</string>
     <string name="settings_recover_library">गायब डॉक्यूमेंट रिकवर करें</string>
@@ -274,4 +278,5 @@
     <string name="name_pattern_tag_text">पेज का टेक्स्ट</string>
     <string name="name_pattern_tag_time">समय</string>
     <string name="name_pattern_unknown">यह टैग नहीं है, जैसा लिखा वैसा रखा गया: %1$s</string>
+    <string name="phone_file_gone">यह फ़ाइल अब यहाँ नहीं है। हो सकता है इसे हटाया या मिटाया गया हो।</string>
 </resources>

@@ -17,6 +17,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 internal const val MAX_TITLE_LENGTH = 120
+/** Folder names are cut to this wherever they are set (F293: restored backups too). */
+internal const val MAX_FOLDER_LENGTH = 80
+/** Tags per document, as Edit tags keeps them; and a bound on one tag's length for restored backups. */
+internal const val MAX_TAGS = 20
+internal const val MAX_TAG_LENGTH = 80
 internal const val MAX_PAGES = 300
 
 /** The current time in milliseconds; one definition for the data layer instead of a private copy per class. */

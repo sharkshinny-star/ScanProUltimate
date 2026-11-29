@@ -16,7 +16,11 @@ object QrPayloads {
     fun link(value: String): String? {
         val trimmed = value.trim()
         if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return null
-        return if (Regex("^[A-Za-z][A-Za-z0-9+.-]*:").containsMatchIn(trimmed)) trimmed else "https://$trimmed"
+        // A scheme is "name://" or one of the few written without slashes; "router.local:8080/admin" or
+        // "localhost:3000" is a host and port, which used to be left without https:// and was not read as a link (F293).
+        val scheme = Regex("^[A-Za-z][A-Za-z0-9+.-]*://").containsMatchIn(trimmed) ||
+            Regex("^(mailto|tel|sms|smsto|geo|bitcoin|upi|magnet):", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)
+        return if (scheme) trimmed else "https://$trimmed"
     }
 
     /** Backslash, semicolon, comma, colon and double quote are escaped with a backslash, as the Wi-Fi code format asks. */
@@ -40,7 +44,8 @@ object QrPayloads {
     /** A phone link: spaces, dashes and brackets are dropped, a leading plus and digits (and * #) are kept. */
     fun phone(value: String): String? {
         val number = value.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
-        return if (number.any { it.isDigit() }) "tel:$number" else null
+        // "#" starts a fragment in a link, so "tel:*123#" dialled "*123": it is written %23 (F293).
+        return if (number.any { it.isDigit() }) "tel:" + number.replace("#", "%23") else null
     }
 
     /** Percent-encoding with %20 for spaces, as links need it (URLEncoder would write a plus). */

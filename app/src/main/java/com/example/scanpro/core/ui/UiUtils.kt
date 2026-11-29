@@ -28,7 +28,7 @@ const val COPY_BUFFER = 64 * 1024
  * file. So a copy named after the title is made in the shareable export cache first, off the main thread.
  */
 private fun namedPdfCopies(context: Context, documents: List<ScanDocument>): List<File> {
-    val exports = File(context.cacheDir, "exports").apply { mkdirs() }
+    val exports = shareFolder(context)
     val used = HashSet<String>()
     return documents.mapNotNull { document ->
         val source = File(document.pdfPath)
@@ -37,11 +37,22 @@ private fun namedPdfCopies(context: Context, documents: List<ScanDocument>): Lis
         var n = 2
         while (!used.add(name.lowercase())) { name = "${com.example.scanpro.data.fileSafeName(document.title)} ($n).pdf"; n++ }
         val copy = File(exports, name)
-        if (!copy.isFile || copy.length() != source.length() || copy.lastModified() < source.lastModified()) {
-            source.copyTo(copy, overwrite = true)
-        }
+        source.copyTo(copy, overwrite = true)
         copy
     }
+}
+
+/**
+ * A folder of its own for one share, under the shareable export cache (F293). Copies used to share one name per title
+ * and were overwritten in place by the next share: an app still reading the first (an upload, a draft) then got the
+ * other file or a half-written one. Folders older than a day are removed here.
+ */
+private fun shareFolder(context: Context): File {
+    val exports = File(context.cacheDir, "exports").apply { mkdirs() }
+    val dayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+    exports.listFiles { f -> f.isDirectory && f.name.startsWith("share_") && f.lastModified() < dayAgo }
+        ?.forEach { it.deleteRecursively() }
+    return File(exports, "share_${java.util.UUID.randomUUID()}").apply { mkdirs() }
 }
 
 fun sharePdf(context: Context, document: ScanDocument) = sharePdfs(context, listOf(document))
@@ -72,29 +83,35 @@ fun sharePdfs(context: Context, documents: List<ScanDocument>) {
 }
 
 fun shareImages(context: Context, document: ScanDocument) {
-    val uris = ArrayList<Uri>()
-    document.pages.sortedBy { it.position }.forEach { page ->
-        val file = File(page.imagePath)
-        if (file.isFile) {
-            uris += FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.files",
-                file
-            )
+    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main.immediate).launch {
+        // Copies named after the document, in a folder of this share's own (F293): the live page files were shared,
+        // with names like page_000_<id>.jpg, and a later edit or page delete changed or removed what was being read.
+        val uris = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val folder = shareFolder(context)
+            val base = com.example.scanpro.data.fileSafeName(document.title)
+            val pages = document.pages.sortedBy { it.position }.filter { File(it.imagePath).isFile }
+            ArrayList(pages.mapIndexedNotNull { index, page ->
+                runCatching {
+                    val name = if (pages.size == 1) "$base.jpg" else "$base - ${index + 1}.jpg"
+                    val copy = File(folder, name)
+                    File(page.imagePath).copyTo(copy, overwrite = true)
+                    FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
+                }.getOrNull()
+            })
         }
+        if (uris.isEmpty()) {
+            Toast.makeText(context, context.getString(R.string.core_jpg_not_available), Toast.LENGTH_SHORT).show()
+            return@launch
+        }
+        val single = uris.size == 1
+        val intent = Intent(if (single) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "image/jpeg"
+            if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
+            else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        }
+        intent.grantReadTo(uris)
+        context.startActivity(Intent.createChooser(intent, context.getString(if (single) R.string.core_share_jpg else R.string.core_share_jpg_pages)))
     }
-    if (uris.isEmpty()) {
-        Toast.makeText(context, context.getString(R.string.core_jpg_not_available), Toast.LENGTH_SHORT).show()
-        return
-    }
-    val single = uris.size == 1
-    val intent = Intent(if (single) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
-        type = "image/jpeg"
-        if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
-        else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-    }
-    intent.grantReadTo(uris)
-    context.startActivity(Intent.createChooser(intent, context.getString(if (single) R.string.core_share_jpg else R.string.core_share_jpg_pages)))
 }
 
 fun shareOcrText(context: Context, document: ScanDocument) {

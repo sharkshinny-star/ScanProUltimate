@@ -83,8 +83,15 @@ internal class BarcodeFrameAnalyzer(
         val sideways = rotation == 90 || rotation == 270
         val uprightWidth = if (sideways) image.height else image.width
         val uprightHeight = if (sideways) image.width else image.height
-        val input = InputImage.fromMediaImage(media, rotation)
-        scanner.process(input)
+        // Refused at once (an unexpected frame format, or a frame arriving as close() runs): no listener will close
+        // the frame, and with KEEP_ONLY_LATEST the camera then stops sending frames, freezing QR mode (F293).
+        val task = try {
+            scanner.process(InputImage.fromMediaImage(media, rotation))
+        } catch (error: Exception) {
+            image.close()
+            return
+        }
+        task
             .addOnSuccessListener { codes ->
                 val found = codes.filter { !it.rawValue.isNullOrEmpty() }
                 if (found.isNotEmpty() && !paused && !closed) {

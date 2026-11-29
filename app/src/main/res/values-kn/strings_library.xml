@@ -106,6 +106,10 @@
         <item quantity="one">%1$d ಡಾಕ್ಯುಮೆಂಟ್ ಬ್ಯಾಕಪ್ ಆಗಿದೆ</item>
         <item quantity="other">%1$d ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳ ಬ್ಯಾಕಪ್ ಆಗಿದೆ</item>
     </plurals>
+    <plurals name="settings_backup_skipped">
+        <item quantity="one">%1$d ದಾಖಲೆಯನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗಲಿಲ್ಲ: ಅದರ ಪುಟಗಳು ಕಾಣೆಯಾಗಿವೆ ಅಥವಾ ಹಾಳಾಗಿವೆ.</item>
+        <item quantity="other">%1$d ದಾಖಲೆಗಳನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗಲಿಲ್ಲ: ಅವುಗಳ ಪುಟಗಳು ಕಾಣೆಯಾಗಿವೆ ಅಥವಾ ಹಾಳಾಗಿವೆ.</item>
+    </plurals>
     <string name="settings_restore_backup">ಬ್ಯಾಕಪ್‌ನಿಂದ ರಿಸ್ಟೋರ್ ಮಾಡಿ</string>
     <string name="settings_restore_backup_subtitle">.scanpro ಬ್ಯಾಕಪ್ ಫೈಲ್‌ನಿಂದ ಡಾಕ್ಯುಮೆಂಟ್ ಮರಳಿ ಸೇರಿಸಿ</string>
     <string name="settings_recover_library">ಕಾಣೆಯಾದ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಮರುಪಡೆಯಿರಿ</string>
@@ -274,4 +278,5 @@
     <string name="name_pattern_tag_text">ಪುಟದ ಪಠ್ಯ</string>
     <string name="name_pattern_tag_time">ಸಮಯ</string>
     <string name="name_pattern_unknown">ಟ್ಯಾಗ್ ಅಲ್ಲ, ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ ಉಳಿಸಲಾಗಿದೆ: %1$s</string>
+    <string name="phone_file_gone">ಈ ಫೈಲ್ ಈಗ ಇಲ್ಲ. ಅದನ್ನು ಸರಿಸಿರಬಹುದು ಅಥವಾ ಅಳಿಸಿರಬಹುದು.</string>
 </resources>

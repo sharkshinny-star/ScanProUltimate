@@ -266,12 +266,14 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         // The page's files stay until the undo window closes; see purgeRemovedPage.
         purgeRemovedPage(documentId)
         removedPages[documentId] = RemovedPage(documentId, sorted[index], index)
+        RemovedPageMarker.write(sorted[index])
         saved
     }
 
     /** Puts the most recently removed page back where it was; false when there is nothing to restore. */
     suspend fun restoreRemovedPage(documentId: String): Boolean = withContext(Dispatchers.IO) {
         val removed = removedPages.remove(documentId) ?: return@withContext false
+        RemovedPageMarker.clear(removed.page)
         if (!File(removed.page.imagePath).isFile) return@withContext false
         val doc = requireDocument(documentId)
         val pages = doc.pages.sortedBy { it.position }.toMutableList()
@@ -294,6 +296,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         val removed = removedPages.remove(documentId) ?: return
         deletePageFiles(removed.page)
         deleteSignatureAssets(removed.page.annotations)
+        RemovedPageMarker.clear(removed.page)
     }
 
     /** A new document with copies of every page, for editing one version while keeping the other. */
@@ -382,5 +385,38 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
             rendered.delete()
             throw error
         }
+    }
+}
+
+/**
+ * A removed page's files wait for the Undo window, known only in memory (F293). If the app ends first they stayed on
+ * disk for good, and Library Recovery, which reads a document's folder, brought the deleted page back. A small file in
+ * the document's folder names them until they are restored or deleted; recovery skips and deletes what it names.
+ */
+internal object RemovedPageMarker {
+    private const val PREFIX = ".removed_"
+
+    private fun markerFor(page: ScanPage): File? =
+        File(page.imagePath).parentFile?.parentFile?.let { File(it, PREFIX + page.id) }
+
+    fun write(page: ScanPage) {
+        runCatching { markerFor(page)?.writeText(listOf(page.imagePath, page.sourcePath).joinToString("\n") { File(it).name }) }
+    }
+
+    fun clear(page: ScanPage) {
+        runCatching { markerFor(page)?.delete() }
+    }
+
+    /** File names (in rendered/ and source/) of pages removed from the document in [folder] and not restored. */
+    fun removedNames(folder: File): Set<String> =
+        folder.listFiles { f -> f.isFile && f.name.startsWith(PREFIX) }.orEmpty()
+            .flatMap { marker -> runCatching { marker.readLines() }.getOrDefault(emptyList()) }
+            .map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    /** Deletes the files the markers in [folder] name, and the markers. */
+    fun purge(folder: File) {
+        val names = removedNames(folder)
+        for (dir in listOf("rendered", "source")) File(folder, dir).listFiles { f -> f.name in names }.orEmpty().forEach { it.delete() }
+        folder.listFiles { f -> f.isFile && f.name.startsWith(PREFIX) }.orEmpty().forEach { it.delete() }
     }
 }

@@ -37,6 +37,14 @@ class QrPayloadsTest {
         assertEquals("mailto:a@b.com", QrPayloads.link("mailto:a@b.com"))
         assertNull(QrPayloads.link("   "))
         assertNull(QrPayloads.link("two words"))
+        // F293: a host and port is not a scheme.
+        assertEquals("https://router.local:8080/admin", QrPayloads.link("router.local:8080/admin"))
+        assertEquals("https://localhost:3000", QrPayloads.link("localhost:3000"))
+    }
+
+    @Test
+    fun `a hash in a phone code is kept when dialled`() {
+        assertEquals("tel:*123%23", QrPayloads.phone("*123#"))
     }
 
     @Test

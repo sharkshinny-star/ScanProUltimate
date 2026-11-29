@@ -101,19 +101,21 @@ class ImportScanWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(applicationContext)
-        // Text scans copy their text instead; every other scan offers share/save straight away.
-        if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id)
-        // Opens the document only if the user is still on a top-level screen; see ScanProApp.
-        operations.requestOpenWhenIdle(document.id)
-        notifications.taskFinished(applicationContext.getString(R.string.notify_scan_saved), document.id)
-        // The document now holds its own copies; drop the scanner session's temporary captures.
+        // The document now holds its own copies; drop the scanner session's temporary captures at once. Done after the
+        // notification, clipboard and messages, a failure or the process ending there left the saved scan also under
+        // Unsaved scans (or ran the import again), so it could be saved twice (F293).
         uris.asSequence()
             .filter { it.scheme == "file" }
             .mapNotNull { uri -> uri.path?.let { File(it).parentFile } }
             .filter { it.parentFile?.name == SESSION_ROOT }
             .distinct()
             .forEach { it.deleteRecursively() }
+        com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(applicationContext)
+        // Text scans copy their text instead; every other scan offers share/save straight away.
+        if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id)
+        // Opens the document only if the user is still on a top-level screen; see ScanProApp.
+        operations.requestOpenWhenIdle(document.id)
+        notifications.taskFinished(applicationContext.getString(R.string.notify_scan_saved), document.id)
         return Result.success()
     }
 
