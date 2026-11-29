@@ -63,10 +63,59 @@ data class SignUiState(
 @HiltViewModel
 class SignPdfViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val library: SignatureLibrary
+    private val library: SignatureLibrary,
+    private val saved: androidx.lifecycle.SavedStateHandle
 ) : ViewModel() {
-    private val _state = MutableStateFlow(SignUiState())
+    private val _state = MutableStateFlow(restore() ?: SignUiState())
     val state: StateFlow<SignUiState> = _state.asStateFlow()
+
+    init {
+        // Kept in the saved state as it changes, so the stamps placed so far come back after the system closed the
+        // app in the background (R94: Sign PDF closed and every stamp was lost). Not for a file that had a password:
+        // the result is locked again with the password typed, which is held in memory only and never stored.
+        viewModelScope.launch {
+            _state.collect { st ->
+                val file = st.file
+                if (!st.visible || file == null || st.wasProtected || st.loading) {
+                    saved.remove<String>(KEY_FILE)
+                    return@collect
+                }
+                saved[KEY_FILE] = file.absolutePath
+                saved[KEY_NAME] = st.sourceName
+                saved[KEY_PAGES] = st.pageCount
+                saved[KEY_SIGNED] = st.digitallySigned
+                saved[KEY_PAGE] = st.page
+                saved[KEY_STAMPS] = ArrayList(st.placements.map { it.imageFile.absolutePath })
+                saved[KEY_GEOMETRY] = st.placements.flatMap {
+                    listOf(it.pageIndex.toFloat(), it.centerX, it.centerY, it.widthFraction, it.rotationDegrees)
+                }.toFloatArray()
+            }
+        }
+    }
+
+    /** The session saved before the system closed the app, when its working copy and stamp pictures are still there. */
+    private fun restore(): SignUiState? {
+        val path = saved.get<String>(KEY_FILE) ?: return null
+        val file = File(path).takeIf { it.isFile } ?: return null
+        val stamps = saved.get<ArrayList<String>>(KEY_STAMPS).orEmpty()
+        val geometry = saved.get<FloatArray>(KEY_GEOMETRY) ?: FloatArray(0)
+        if (geometry.size != stamps.size * 5) return null
+        val placements = stamps.mapIndexedNotNull { i, stamp ->
+            val image = File(stamp).takeIf { it.isFile } ?: return@mapIndexedNotNull null
+            val g = i * 5
+            SignPlacement(geometry[g].toInt(), image, geometry[g + 1], geometry[g + 2], geometry[g + 3], geometry[g + 4])
+        }
+        val pages = saved.get<Int>(KEY_PAGES) ?: return null
+        return SignUiState(
+            visible = true,
+            file = file,
+            sourceName = saved.get<String>(KEY_NAME).orEmpty(),
+            pageCount = pages,
+            digitallySigned = saved.get<Boolean>(KEY_SIGNED) ?: false,
+            page = (saved.get<Int>(KEY_PAGE) ?: 0).coerceIn(0, (pages - 1).coerceAtLeast(0)),
+            placements = placements
+        )
+    }
 
     /** Signatures kept earlier, newest first. */
     val savedSignatures: StateFlow<List<File>> = library.items
@@ -280,5 +329,12 @@ class SignPdfViewModel @Inject constructor(
         private const val MAX_PAGE_HEIGHT = 4000
         private const val TEXT_SIZE = 96f
         private const val TEXT_PADDING = 16
+        private const val KEY_FILE = "sign_file"
+        private const val KEY_NAME = "sign_name"
+        private const val KEY_PAGES = "sign_pages"
+        private const val KEY_SIGNED = "sign_signed"
+        private const val KEY_PAGE = "sign_page"
+        private const val KEY_STAMPS = "sign_stamps"
+        private const val KEY_GEOMETRY = "sign_geometry"
     }
 }

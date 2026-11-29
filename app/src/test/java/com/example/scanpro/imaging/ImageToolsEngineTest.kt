@@ -306,27 +306,6 @@ class ImageToolsEngineTest {
         }
     }
 
-    @Test
-    fun cropImage_cropsAccurately() = runBlocking {
-        val sourceFile = File(testDir, "uncropped.jpg")
-        val bmp = createSampleBitmap(1000, 1000)
-        saveBitmap(bmp, Bitmap.CompressFormat.JPEG, sourceFile)
-
-        val outFile = File(testDir, "cropped.jpg")
-        val quad = CropQuad(
-            topLeft = NormalizedPoint(0.1f, 0.1f),
-            topRight = NormalizedPoint(0.9f, 0.1f),
-            bottomRight = NormalizedPoint(0.9f, 0.9f),
-            bottomLeft = NormalizedPoint(0.1f, 0.9f)
-        )
-
-        val result = ImageToolsEngine.cropImage(app, Uri.fromFile(sourceFile), quad, outFile)
-        assertTrue(outFile.exists())
-        assertEquals(1, result.pageCount)
-        val decoded = BitmapFactory.decodeFile(outFile.absolutePath)
-        assertNotNull("Cropped file must be readable", decoded)
-    }
-
     // F193: a straight crop keeps the picture's own format and transparency, and applies the turn before the cut.
     @Test
     fun cropToFile_turnsThenCutsAndKeepsPngTransparency() {

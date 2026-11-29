@@ -590,7 +590,9 @@ internal object PdfTextEditor {
                 // the new text's start by a space and make a right-aligned edit measure against the wrong length.
                 val glyphs = run.dropWhile { it.unicode.isNullOrBlank() }.dropLastWhile { it.unicode.isNullOrBlank() }
                 if (glyphs.isEmpty()) { run = ArrayList(); text.clear(); return }
-                spans += makeSpan(page, spans.size, glyphs, text.toString().trim(), colours, shape)
+                // Reading order with plain letters: a Hebrew or Arabic line came out backwards in the edit box and in
+                // Find, and was drawn reversed again by the shaper when edited (R94).
+                spans += makeSpan(page, spans.size, glyphs, VisualText.logical(text.toString().trim()), colours, shape)
                 run = ArrayList()
                 text.clear()
             }

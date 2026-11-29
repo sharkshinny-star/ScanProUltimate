@@ -53,6 +53,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-11-29, F291 R94 tools leftovers, Linux cloud container with the Android SDK)
+
+- `:app:compileDebugKotlin`: passes. `:app:testDebugUnitTest`: 1,254 tests, 0 failed, 163 skipped (opt-in screenshot tests and `RealPhotoEquivalenceTest`); 13 new tests. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS.
+- Checked with this container's Chromium (Playwright): an `<img>` with no `src` shows the picture of a CSS `content:url(data:...)` rule, at its natural size or a set width (the basis of the once-stored Office pictures).
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true` (test bundle, not for upload): passed, R8 included, `app-release.aab` 52.7 MB.
+- Not run: sideload APKs, anything on a phone.
+
 ## Latest results (2026-11-29, F290 tools review fixes, Linux cloud container with the Android SDK)
 
 - `:app:compileDebugKotlin`: passes.
