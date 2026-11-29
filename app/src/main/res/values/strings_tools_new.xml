@@ -276,4 +276,69 @@
     <string name="tools_compare_summary_both">Page %1$d: removed “%2$s”, added “%3$s”</string>
     <string name="tools_compare_summary_removed">Page %1$d: removed “%2$s”</string>
     <string name="tools_compare_summary_added">Page %1$d: added “%2$s”</string>
+    <!-- F298 Batch processing -->
+    <string name="tools_card_batch">Batch processing</string>
+    <string name="tools_tile_batch">Batch</string>
+    <string name="tools_desc_batch">Run the same steps on many PDFs at once</string>
+    <string name="hint_tool_batch">Pick up to 50 PDFs and run one chain of steps on each, such as compress, watermark and page numbers. Save a chain to use it again.</string>
+    <string name="tools_batch_body">Each file goes through the steps in order, each step working on the result of the one before. A file that can\'t be processed is skipped and listed at the end; the others still finish. Several results come as one zip.</string>
+    <string name="tools_batch_too_many">Batch processing takes up to %1$d files, so only the first %1$d were kept.</string>
+    <string name="tools_batch_files_title">Files</string>
+    <string name="tools_batch_chains_title">Ready-made and saved chains</string>
+    <string name="tools_batch_chain_shrink">Shrink and number pages</string>
+    <string name="tools_batch_chain_draft">Mark as draft</string>
+    <string name="tools_batch_chain_delete">Delete chain %s</string>
+    <string name="tools_batch_steps_title">Steps</string>
+    <string name="tools_batch_no_steps">Add at least one step.</string>
+    <string name="tools_batch_add_step">Add a step</string>
+    <string name="tools_batch_step_rotate">Rotate all pages</string>
+    <string name="tools_batch_step_protect">Protect with password</string>
+    <string name="tools_batch_sum_watermark">“%s”, diagonal, grey</string>
+    <string name="tools_batch_sum_remove_watermark">Takes out a watermark the PDF already has</string>
+    <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
+    <string name="tools_batch_sum_greyscale">Colours become shades of grey</string>
+    <string name="tools_batch_sum_flatten">Form fields and comments become part of the page</string>
+    <string name="tools_batch_sum_rotate">%d° clockwise</string>
+    <string name="tools_batch_sum_protect">Password typed below; never saved</string>
+    <string name="tools_batch_move_up">Move up</string>
+    <string name="tools_batch_move_down">Move down</string>
+    <string name="tools_batch_edit_step">Edit step</string>
+    <string name="tools_batch_remove_step">Remove step</string>
+    <string name="tools_batch_protect_last">Protect always runs last, so the other steps can still open the file.</string>
+    <string name="tools_batch_password_label">Password for the finished PDFs</string>
+    <string name="tools_batch_password_hint">At least %d characters. It is never saved, not even with a saved chain.</string>
+    <string name="tools_batch_save_title">Save this chain</string>
+    <string name="tools_batch_chain_name">Chain name</string>
+    <string name="tools_batch_saved">Chain “%s” saved</string>
+    <string name="tools_batch_chains_full">Up to %d chains can be saved. Delete one first.</string>
+    <string name="tools_batch_watermark_text">Watermark text</string>
+    <string name="tools_batch_rotate_by">Turn every page by</string>
+    <string name="tools_batch_progress">Processing files…</string>
+    <string name="tools_batch_progress_step">File %1$d of %2$d · %3$s</string>
+    <string name="tools_batch_err_failed">Batch processing failed.</string>
+    <string name="tools_batch_err_none">No file could be processed.</string>
+    <string name="tools_batch_skip_line">%1$s (at %2$s): %3$s</string>
+    <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
+    <string name="tools_batch_skip_protected">It needs a password to open. Unlock it first with Unlock PDF, then add it to a batch.</string>
+    <string name="tools_batch_skip_unreadable">It could not be read; it may be damaged or not a PDF.</string>
+    <plurals name="tools_batch_files_count">
+        <item quantity="one">%d PDF picked</item>
+        <item quantity="other">%d PDFs picked</item>
+    </plurals>
+    <plurals name="tools_batch_files_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <plurals name="tools_batch_action_files">
+        <item quantity="one">Process %d file</item>
+        <item quantity="other">Process %d files</item>
+    </plurals>
+    <plurals name="tools_batch_result">
+        <item quantity="one">Processed %1$d of %2$d file.</item>
+        <item quantity="other">Processed %1$d of %2$d files.</item>
+    </plurals>
+    <plurals name="tools_batch_skipped">
+        <item quantity="one">Skipped %d file:</item>
+        <item quantity="other">Skipped %d files:</item>
+    </plurals>
 </resources>

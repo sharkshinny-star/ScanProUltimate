@@ -176,6 +176,9 @@ fun PdfToolsScreen(
     var compareFiles by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
     var compareSlot by rememberSaveable { mutableIntStateOf(0) }
     var lastCompare by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
+    // Batch processing (F298): the picked files, at most BatchTools.MAX_FILES, and whether more were left out.
+    var batchFiles by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
+    var batchTrimmed by rememberSaveable { mutableStateOf(false) }
     var showRedactBoxesEditor by rememberSaveable { mutableStateOf(false) }
     var showHeaderFooterDialog by rememberSaveable { mutableStateOf(false) }
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
@@ -356,6 +359,8 @@ fun PdfToolsScreen(
             "nup" -> showNupDialog = true
             // From "Use with a tool": this file is the original; the changed one is picked on the page.
             "compare" -> compareFiles = listOf(uri, null)
+            // One PDF sent here from a recent file or a result: a batch of one.
+            "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -413,6 +418,11 @@ fun PdfToolsScreen(
             // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
             viewModel.rememberPdfs(uris.take(2))
             compareFiles = listOf(uris[0], uris.getOrNull(1))
+        } else if (uris.isNotEmpty() && selectedTool == "batch") {
+            val kept = uris.take(com.example.scanpro.imaging.BatchTools.MAX_FILES)
+            viewModel.rememberPdfs(kept)
+            batchTrimmed = uris.size > kept.size
+            batchFiles = kept
         }
     }
     val compareSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -453,6 +463,18 @@ fun PdfToolsScreen(
                 viewModel.merge(inOrder)
             },
             onPicked = viewModel::rememberPdfs
+        )
+    }
+    batchFiles?.let { picked ->
+        val names = remember(picked) { picked.map(viewModel::displayName) }
+        BatchDialog(
+            fileNames = names,
+            trimmed = batchTrimmed,
+            onDismiss = { batchFiles = null },
+            onConfirm = { steps, password ->
+                batchFiles = null
+                viewModel.batch(picked, steps, password)
+            }
         )
     }
     imagesToOrder?.let { picked ->
@@ -499,7 +521,7 @@ fun PdfToolsScreen(
     val openTool: (PdfToolCard) -> Unit = { tool ->
         selectedTool = tool.id
         when (tool.id) {
-            "merge", "compare" -> multiPdfPicker.launch(arrayOf("application/pdf"))
+            "merge", "compare", "batch" -> multiPdfPicker.launch(arrayOf("application/pdf"))
             "img2pdf" -> imagesPicker.launch("image/*")
             "office" -> officePicker.launch(OFFICE_MIME_TYPES)
             "pdf_info" -> anyFilePicker.launch(arrayOf("*/*"))
@@ -1267,7 +1289,7 @@ private val RETRYABLE_TOOLS = setOf(
 private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", "convert_img")
 
 /** Tools that start from several files or from a document that is not a PDF: after a failure they can only be picked again. */
-private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "convert_img")
+private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "convert_img", "batch")
 
 /**
  * Tools that open one PDF's pages and so need it unlocked: a protected file is asked about once and an unlocked working

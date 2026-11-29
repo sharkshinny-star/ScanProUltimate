@@ -1005,6 +1005,55 @@ class PdfToolsViewModel @Inject constructor(
         com.example.scanpro.imaging.PdfCleanupTools.greyscale(context, uri, named(uri, "greyscale"), ::report)
     }
 
+    /**
+     * Batch processing (F298): [steps] on each of [uris] in turn. Skipped files are listed in the result; when none
+     * went through, the run fails with that list. [password] is used by a Protect step and is not kept anywhere.
+     */
+    fun batch(uris: List<Uri>, steps: List<com.example.scanpro.imaging.BatchStep>, password: String?) =
+        launchTool(R.string.tools_batch_progress, R.string.tools_batch_err_failed) {
+            val chain = com.example.scanpro.imaging.BatchStep.normalise(steps)
+            val stamp = nameStamp()
+            inScratchDir("Batch $stamp") { dir ->
+                val outcome = com.example.scanpro.imaging.BatchTools.run(
+                    context, uris, chain, password, dir,
+                    nameOf = { PdfToolsEngine.sourceBaseName(context, it, context.getString(R.string.tools_file_fallback_name)) }
+                ) { file, files, stepIndex, step ->
+                    report(
+                        (file - 1) * chain.size + stepIndex, files * chain.size,
+                        context.getString(R.string.tools_batch_progress_step, file, files, context.getString(stepTitleRes(step)))
+                    )
+                }
+                val skipped = batchSkippedReport(outcome.skipped)
+                if (outcome.outputs.isEmpty()) {
+                    throw IllegalStateException(listOf(context.getString(R.string.tools_batch_err_none), skipped).filter { it.isNotEmpty() }.joinToString("\n"))
+                }
+                val output = PdfToolsEngine.bundleOutputs(context, outcome.outputs, "Batch $stamp")
+                // The zip holds them now; the loose copies would only double the space used.
+                if (outcome.outputs.size > 1) dir.deleteRecursively()
+                val done = outcome.outputs.size
+                PdfToolResult(
+                    outputFile = output,
+                    pageCount = done,
+                    originalSizeBytes = 0,
+                    outputSizeBytes = output.length(),
+                    message = listOf(context.resources.getQuantityString(R.plurals.tools_batch_result, outcome.total, done, outcome.total), skipped)
+                        .filter { it.isNotEmpty() }.joinToString("\n")
+                )
+            }
+        }
+
+    /** "Skipped 2 files:" and a line for each: which file, at which step, and why. Empty when none was skipped. */
+    private fun batchSkippedReport(skipped: List<com.example.scanpro.imaging.BatchSkip>): String {
+        if (skipped.isEmpty()) return ""
+        val lines = skipped.map { skip ->
+            val step = skip.step
+            if (step == null) context.getString(R.string.tools_batch_skip_line_open, skip.fileName, skip.reason)
+            else context.getString(R.string.tools_batch_skip_line, skip.fileName, context.getString(stepTitleRes(step)), skip.reason)
+        }
+        return (listOf(context.resources.getQuantityString(R.plurals.tools_batch_skipped, skipped.size, skipped.size)) + lines.map { "• $it" })
+            .joinToString("\n")
+    }
+
     fun nup(uri: Uri, perSheet: Int) = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed) {
         com.example.scanpro.imaging.PdfNupTools.nup(context, uri, perSheet, named(uri, "$perSheet-up"), ::report)
     }

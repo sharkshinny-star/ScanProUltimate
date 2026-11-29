@@ -266,4 +266,69 @@
     <string name="tools_compare_summary_both">பக்கம் %1$d: நீக்கியது “%2$s”, சேர்த்தது “%3$s”</string>
     <string name="tools_compare_summary_removed">பக்கம் %1$d: நீக்கியது “%2$s”</string>
     <string name="tools_compare_summary_added">பக்கம் %1$d: சேர்த்தது “%2$s”</string>
+    <!-- F298 Batch processing -->
+    <string name="tools_card_batch">தொகுப்புச் செயலாக்கம்</string>
+    <string name="tools_tile_batch">தொகுப்பு</string>
+    <string name="tools_desc_batch">பல PDF-களில் ஒரே படிகளை ஒரே நேரத்தில் இயக்கவும்</string>
+    <string name="hint_tool_batch">50 வரை PDF-களைத் தேர்ந்தெடுத்து, ஒவ்வொன்றிலும் சுருக்கம், வாட்டர்மார்க், பக்க எண்கள் போன்ற படிகளின் தொடரை இயக்கவும். மீண்டும் பயன்படுத்த தொடரைச் சேமிக்கவும்.</string>
+    <string name="tools_batch_body">ஒவ்வொரு கோப்பும் படிகளை வரிசையாகக் கடக்கிறது; ஒவ்வொரு படியும் முந்தைய படியின் முடிவில் வேலை செய்கிறது. செயலாக்க முடியாத கோப்பு தவிர்க்கப்பட்டு இறுதியில் பட்டியலிடப்படும்; மற்றவை முடிவடையும். பல முடிவுகள் ஒரே zip ஆக வரும்.</string>
+    <string name="tools_batch_too_many">தொகுப்புச் செயலாக்கம் அதிகபட்சம் %1$d கோப்புகளை ஏற்கும், எனவே முதல் %1$d மட்டும் வைக்கப்பட்டன.</string>
+    <string name="tools_batch_files_title">கோப்புகள்</string>
+    <string name="tools_batch_chains_title">தயார் மற்றும் சேமித்த தொடர்கள்</string>
+    <string name="tools_batch_chain_shrink">சுருக்கி பக்கங்களுக்கு எண்ணிடு</string>
+    <string name="tools_batch_chain_draft">வரைவு எனக் குறி</string>
+    <string name="tools_batch_chain_delete">%s தொடரை நீக்கு</string>
+    <string name="tools_batch_steps_title">படிகள்</string>
+    <string name="tools_batch_no_steps">குறைந்தது ஒரு படியைச் சேர்க்கவும்.</string>
+    <string name="tools_batch_add_step">படியைச் சேர்</string>
+    <string name="tools_batch_step_rotate">எல்லாப் பக்கங்களையும் சுழற்று</string>
+    <string name="tools_batch_step_protect">கடவுச்சொல்லால் பாதுகா</string>
+    <string name="tools_batch_sum_watermark">“%s”, சாய்வாக, சாம்பல்</string>
+    <string name="tools_batch_sum_remove_watermark">PDF-இல் ஏற்கெனவே உள்ள வாட்டர்மார்க்கை நீக்குகிறது</string>
+    <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
+    <string name="tools_batch_sum_greyscale">வண்ணங்கள் சாம்பல் நிழல்களாக மாறும்</string>
+    <string name="tools_batch_sum_flatten">படிவப் புலங்களும் கருத்துகளும் பக்கத்தின் பகுதியாகும்</string>
+    <string name="tools_batch_sum_rotate">%d° கடிகாரத் திசையில்</string>
+    <string name="tools_batch_sum_protect">கடவுச்சொல்லைக் கீழே தட்டச்சு செய்யவும்; அது ஒருபோதும் சேமிக்கப்படாது</string>
+    <string name="tools_batch_move_up">மேலே நகர்த்து</string>
+    <string name="tools_batch_move_down">கீழே நகர்த்து</string>
+    <string name="tools_batch_edit_step">படியைத் திருத்து</string>
+    <string name="tools_batch_remove_step">படியை அகற்று</string>
+    <string name="tools_batch_protect_last">மற்ற படிகள் கோப்பைத் திறக்க முடியும் வகையில், பாதுகாப்பு எப்போதும் கடைசியாக இயங்கும்.</string>
+    <string name="tools_batch_password_label">முடிந்த PDF-களுக்கான கடவுச்சொல்</string>
+    <string name="tools_batch_password_hint">குறைந்தது %d எழுத்துகள். இது ஒருபோதும் சேமிக்கப்படாது, சேமித்த தொடருடனும் இல்லை.</string>
+    <string name="tools_batch_save_title">இந்தத் தொடரைச் சேமி</string>
+    <string name="tools_batch_chain_name">தொடரின் பெயர்</string>
+    <string name="tools_batch_saved">“%s” தொடர் சேமிக்கப்பட்டது</string>
+    <string name="tools_batch_chains_full">அதிகபட்சம் %d தொடர்களைச் சேமிக்கலாம். முதலில் ஒன்றை நீக்கவும்.</string>
+    <string name="tools_batch_watermark_text">வாட்டர்மார்க் உரை</string>
+    <string name="tools_batch_rotate_by">ஒவ்வொரு பக்கத்தையும் இவ்வளவு சுழற்று</string>
+    <string name="tools_batch_progress">கோப்புகள் செயலாக்கப்படுகின்றன…</string>
+    <string name="tools_batch_progress_step">கோப்பு %1$d / %2$d · %3$s</string>
+    <string name="tools_batch_err_failed">தொகுப்புச் செயலாக்கம் தோல்வியடைந்தது.</string>
+    <string name="tools_batch_err_none">எந்தக் கோப்பையும் செயலாக்க முடியவில்லை.</string>
+    <string name="tools_batch_skip_line">%1$s (%2$s படியில்): %3$s</string>
+    <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
+    <string name="tools_batch_skip_protected">இதைத் திறக்கக் கடவுச்சொல் தேவை. முதலில் Unlock PDF மூலம் திறந்து, பின்னர் தொகுப்பில் சேர்க்கவும்.</string>
+    <string name="tools_batch_skip_unreadable">இதைப் படிக்க முடியவில்லை; இது சேதமடைந்திருக்கலாம் அல்லது PDF அல்லாததாக இருக்கலாம்.</string>
+    <plurals name="tools_batch_files_count">
+        <item quantity="one">%d PDF தேர்ந்தெடுக்கப்பட்டது</item>
+        <item quantity="other">%d PDF-கள் தேர்ந்தெடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="tools_batch_files_more">
+        <item quantity="one">மேலும் %d</item>
+        <item quantity="other">மேலும் %d</item>
+    </plurals>
+    <plurals name="tools_batch_action_files">
+        <item quantity="one">%d கோப்பைச் செயலாக்கு</item>
+        <item quantity="other">%d கோப்புகளைச் செயலாக்கு</item>
+    </plurals>
+    <plurals name="tools_batch_result">
+        <item quantity="one">%2$d இல் %1$d கோப்பு செயலாக்கப்பட்டது.</item>
+        <item quantity="other">%2$d இல் %1$d கோப்புகள் செயலாக்கப்பட்டன.</item>
+    </plurals>
+    <plurals name="tools_batch_skipped">
+        <item quantity="one">%d கோப்பு தவிர்க்கப்பட்டது:</item>
+        <item quantity="other">%d கோப்புகள் தவிர்க்கப்பட்டன:</item>
+    </plurals>
 </resources>

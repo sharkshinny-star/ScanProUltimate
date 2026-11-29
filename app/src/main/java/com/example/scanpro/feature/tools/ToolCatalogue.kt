@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Merge
 import androidx.compose.material.icons.filled.Difference
+import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -125,7 +126,8 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("greyscale", R.string.tools_card_greyscale, Icons.Default.Contrast, TileTone.Slate, label = R.string.tools_tile_greyscale),
             PdfToolCard("invert_pdf", R.string.tools_card_invert_pdf, Icons.Default.InvertColors, TileTone.Slate, label = R.string.tools_tile_invert_pdf),
             PdfToolCard("flatten", R.string.tools_card_flatten, Icons.Default.Layers, TileTone.Violet, label = R.string.tools_tile_flatten),
-            PdfToolCard("repair", R.string.tools_card_repair, Icons.Default.Build, TileTone.Amber)
+            PdfToolCard("repair", R.string.tools_card_repair, Icons.Default.Build, TileTone.Amber),
+            PdfToolCard("batch", R.string.tools_card_batch, Icons.Default.DynamicFeed, TileTone.Teal, label = R.string.tools_tile_batch)
         ),
         subtitle = R.string.tools_subtitle_optimise
     ),

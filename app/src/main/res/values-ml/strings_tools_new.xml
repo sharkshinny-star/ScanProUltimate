@@ -266,4 +266,69 @@
     <string name="tools_compare_summary_both">പേജ് %1$d: നീക്കിയത് “%2$s”, ചേർത്തത് “%3$s”</string>
     <string name="tools_compare_summary_removed">പേജ് %1$d: നീക്കിയത് “%2$s”</string>
     <string name="tools_compare_summary_added">പേജ് %1$d: ചേർത്തത് “%2$s”</string>
+    <!-- F298 Batch processing -->
+    <string name="tools_card_batch">ബാച്ച് പ്രോസസ്സിംഗ്</string>
+    <string name="tools_tile_batch">ബാച്ച്</string>
+    <string name="tools_desc_batch">പല PDF-കളിലും ഒരേ ഘട്ടങ്ങൾ ഒറ്റയടിക്ക് പ്രവർത്തിപ്പിക്കുക</string>
+    <string name="hint_tool_batch">50 വരെ PDF-കൾ തിരഞ്ഞെടുത്ത് ഓരോന്നിലും കംപ്രസ്, വാട്ടർമാർക്ക്, പേജ് നമ്പറുകൾ പോലുള്ള ഘട്ടങ്ങളുടെ ഒരു ശൃംഖല പ്രവർത്തിപ്പിക്കുക. വീണ്ടും ഉപയോഗിക്കാൻ ശൃംഖല സേവ് ചെയ്യുക.</string>
+    <string name="tools_batch_body">ഓരോ ഫയലും ക്രമത്തിൽ ഘട്ടങ്ങളിലൂടെ കടന്നുപോകുന്നു; ഓരോ ഘട്ടവും മുൻ ഘട്ടത്തിന്റെ ഫലത്തിൽ പ്രവർത്തിക്കുന്നു. പ്രോസസ്സ് ചെയ്യാനാകാത്ത ഫയൽ ഒഴിവാക്കി അവസാനം പട്ടികപ്പെടുത്തുന്നു; ബാക്കിയുള്ളവ പൂർത്തിയാകും. പല ഫലങ്ങളും ഒരു zip ആയി ലഭിക്കും.</string>
+    <string name="tools_batch_too_many">ബാച്ച് പ്രോസസ്സിംഗ് പരമാവധി %1$d ഫയലുകൾ എടുക്കും, അതിനാൽ ആദ്യത്തെ %1$d എണ്ണം മാത്രം നിലനിർത്തി.</string>
+    <string name="tools_batch_files_title">ഫയലുകൾ</string>
+    <string name="tools_batch_chains_title">തയ്യാറായതും സേവ് ചെയ്തതുമായ ശൃംഖലകൾ</string>
+    <string name="tools_batch_chain_shrink">ചെറുതാക്കി പേജുകൾക്ക് നമ്പർ ഇടുക</string>
+    <string name="tools_batch_chain_draft">ഡ്രാഫ്റ്റ് എന്ന് അടയാളപ്പെടുത്തുക</string>
+    <string name="tools_batch_chain_delete">%s ശൃംഖല ഇല്ലാതാക്കുക</string>
+    <string name="tools_batch_steps_title">ഘട്ടങ്ങൾ</string>
+    <string name="tools_batch_no_steps">കുറഞ്ഞത് ഒരു ഘട്ടമെങ്കിലും ചേർക്കുക.</string>
+    <string name="tools_batch_add_step">ഘട്ടം ചേർക്കുക</string>
+    <string name="tools_batch_step_rotate">എല്ലാ പേജുകളും തിരിക്കുക</string>
+    <string name="tools_batch_step_protect">പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിക്കുക</string>
+    <string name="tools_batch_sum_watermark">“%s”, ചരിഞ്ഞ്, ചാരനിറം</string>
+    <string name="tools_batch_sum_remove_watermark">PDF-ൽ ഇതിനകം ഉള്ള വാട്ടർമാർക്ക് നീക്കം ചെയ്യുന്നു</string>
+    <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
+    <string name="tools_batch_sum_greyscale">നിറങ്ങൾ ചാരനിറത്തിന്റെ ഷേഡുകളാകുന്നു</string>
+    <string name="tools_batch_sum_flatten">ഫോം ഫീൽഡുകളും കമന്റുകളും പേജിന്റെ ഭാഗമാകുന്നു</string>
+    <string name="tools_batch_sum_rotate">%d° ഘടികാരദിശയിൽ</string>
+    <string name="tools_batch_sum_protect">പാസ്‌വേഡ് താഴെ ടൈപ്പ് ചെയ്യുക; അത് ഒരിക്കലും സേവ് ചെയ്യില്ല</string>
+    <string name="tools_batch_move_up">മുകളിലേക്ക് നീക്കുക</string>
+    <string name="tools_batch_move_down">താഴേക്ക് നീക്കുക</string>
+    <string name="tools_batch_edit_step">ഘട്ടം എഡിറ്റ് ചെയ്യുക</string>
+    <string name="tools_batch_remove_step">ഘട്ടം നീക്കം ചെയ്യുക</string>
+    <string name="tools_batch_protect_last">മറ്റ് ഘട്ടങ്ങൾക്ക് ഫയൽ തുറക്കാൻ കഴിയാൻ, സംരക്ഷണം എപ്പോഴും അവസാനം പ്രവർത്തിക്കുന്നു.</string>
+    <string name="tools_batch_password_label">പൂർത്തിയായ PDF-കൾക്കുള്ള പാസ്‌വേഡ്</string>
+    <string name="tools_batch_password_hint">കുറഞ്ഞത് %d പ്രതീകങ്ങൾ. ഇത് ഒരിക്കലും സേവ് ചെയ്യില്ല, സേവ് ചെയ്ത ശൃംഖലയോടൊപ്പം പോലും ഇല്ല.</string>
+    <string name="tools_batch_save_title">ഈ ശൃംഖല സേവ് ചെയ്യുക</string>
+    <string name="tools_batch_chain_name">ശൃംഖലയുടെ പേര്</string>
+    <string name="tools_batch_saved">“%s” ശൃംഖല സേവ് ചെയ്തു</string>
+    <string name="tools_batch_chains_full">പരമാവധി %d ശൃംഖലകൾ സേവ് ചെയ്യാം. ആദ്യം ഒന്ന് ഇല്ലാതാക്കുക.</string>
+    <string name="tools_batch_watermark_text">വാട്ടർമാർക്ക് ടെക്സ്റ്റ്</string>
+    <string name="tools_batch_rotate_by">ഓരോ പേജും ഇത്രയും തിരിക്കുക</string>
+    <string name="tools_batch_progress">ഫയലുകൾ പ്രോസസ്സ് ചെയ്യുന്നു…</string>
+    <string name="tools_batch_progress_step">ഫയൽ %1$d / %2$d · %3$s</string>
+    <string name="tools_batch_err_failed">ബാച്ച് പ്രോസസ്സിംഗ് പരാജയപ്പെട്ടു.</string>
+    <string name="tools_batch_err_none">ഒരു ഫയലും പ്രോസസ്സ് ചെയ്യാനായില്ല.</string>
+    <string name="tools_batch_skip_line">%1$s (%2$s ഘട്ടത്തിൽ): %3$s</string>
+    <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
+    <string name="tools_batch_skip_protected">ഇത് തുറക്കാൻ പാസ്‌വേഡ് വേണം. ആദ്യം Unlock PDF ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്ത്, പിന്നെ ബാച്ചിൽ ചേർക്കുക.</string>
+    <string name="tools_batch_skip_unreadable">ഇത് വായിക്കാനായില്ല; ഇത് കേടായതോ PDF അല്ലാത്തതോ ആകാം.</string>
+    <plurals name="tools_batch_files_count">
+        <item quantity="one">%d PDF തിരഞ്ഞെടുത്തു</item>
+        <item quantity="other">%d PDF-കൾ തിരഞ്ഞെടുത്തു</item>
+    </plurals>
+    <plurals name="tools_batch_files_more">
+        <item quantity="one">കൂടാതെ %d എണ്ണം കൂടി</item>
+        <item quantity="other">കൂടാതെ %d എണ്ണം കൂടി</item>
+    </plurals>
+    <plurals name="tools_batch_action_files">
+        <item quantity="one">%d ഫയൽ പ്രോസസ്സ് ചെയ്യുക</item>
+        <item quantity="other">%d ഫയലുകൾ പ്രോസസ്സ് ചെയ്യുക</item>
+    </plurals>
+    <plurals name="tools_batch_result">
+        <item quantity="one">%2$d-ൽ %1$d ഫയൽ പ്രോസസ്സ് ചെയ്തു.</item>
+        <item quantity="other">%2$d-ൽ %1$d ഫയലുകൾ പ്രോസസ്സ് ചെയ്തു.</item>
+    </plurals>
+    <plurals name="tools_batch_skipped">
+        <item quantity="one">%d ഫയൽ ഒഴിവാക്കി:</item>
+        <item quantity="other">%d ഫയലുകൾ ഒഴിവാക്കി:</item>
+    </plurals>
 </resources>

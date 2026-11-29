@@ -266,4 +266,69 @@
     <string name="tools_compare_summary_both">పేజీ %1$d: తీసివేసింది “%2$s”, జోడించింది “%3$s”</string>
     <string name="tools_compare_summary_removed">పేజీ %1$d: తీసివేసింది “%2$s”</string>
     <string name="tools_compare_summary_added">పేజీ %1$d: జోడించింది “%2$s”</string>
+    <!-- F298 Batch processing -->
+    <string name="tools_card_batch">బ్యాచ్ ప్రాసెసింగ్</string>
+    <string name="tools_tile_batch">బ్యాచ్</string>
+    <string name="tools_desc_batch">చాలా PDFలపై ఒకే దశలను ఒకేసారి అమలు చేయండి</string>
+    <string name="hint_tool_batch">50 వరకు PDFలను ఎంచుకుని, ప్రతిదానిపై కంప్రెస్, వాటర్‌మార్క్, పేజీ సంఖ్యల వంటి దశల గొలుసును అమలు చేయండి. మళ్లీ ఉపయోగించడానికి గొలుసును సేవ్ చేయండి.</string>
+    <string name="tools_batch_body">ప్రతి ఫైల్ దశలను క్రమంగా దాటుతుంది; ప్రతి దశ ముందటి దశ ఫలితంపై పనిచేస్తుంది. ప్రాసెస్ చేయలేని ఫైల్‌ను వదిలేసి చివర్లో జాబితాలో చూపిస్తారు; మిగతావి పూర్తవుతాయి. చాలా ఫలితాలు ఒకే zipగా వస్తాయి.</string>
+    <string name="tools_batch_too_many">బ్యాచ్ ప్రాసెసింగ్ గరిష్టంగా %1$d ఫైల్‌లను తీసుకుంటుంది, కాబట్టి మొదటి %1$d మాత్రమే ఉంచబడ్డాయి.</string>
+    <string name="tools_batch_files_title">ఫైల్‌లు</string>
+    <string name="tools_batch_chains_title">సిద్ధమైన మరియు సేవ్ చేసిన గొలుసులు</string>
+    <string name="tools_batch_chain_shrink">చిన్నదిగా చేసి పేజీలకు సంఖ్యలు వేయండి</string>
+    <string name="tools_batch_chain_draft">డ్రాఫ్ట్‌గా గుర్తించండి</string>
+    <string name="tools_batch_chain_delete">%s గొలుసును తొలగించండి</string>
+    <string name="tools_batch_steps_title">దశలు</string>
+    <string name="tools_batch_no_steps">కనీసం ఒక దశను జోడించండి.</string>
+    <string name="tools_batch_add_step">దశను జోడించండి</string>
+    <string name="tools_batch_step_rotate">అన్ని పేజీలను తిప్పండి</string>
+    <string name="tools_batch_step_protect">పాస్‌వర్డ్‌తో రక్షించండి</string>
+    <string name="tools_batch_sum_watermark">“%s”, వాలుగా, బూడిద రంగు</string>
+    <string name="tools_batch_sum_remove_watermark">PDFలో ఇప్పటికే ఉన్న వాటర్‌మార్క్‌ను తీసివేస్తుంది</string>
+    <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
+    <string name="tools_batch_sum_greyscale">రంగులు బూడిద ఛాయలుగా మారతాయి</string>
+    <string name="tools_batch_sum_flatten">ఫారమ్ ఫీల్డ్‌లు మరియు వ్యాఖ్యలు పేజీలో భాగమవుతాయి</string>
+    <string name="tools_batch_sum_rotate">%d° సవ్యదిశలో</string>
+    <string name="tools_batch_sum_protect">పాస్‌వర్డ్ కింద టైప్ చేయండి; అది ఎప్పుడూ సేవ్ కాదు</string>
+    <string name="tools_batch_move_up">పైకి జరపండి</string>
+    <string name="tools_batch_move_down">కిందికి జరపండి</string>
+    <string name="tools_batch_edit_step">దశను సవరించండి</string>
+    <string name="tools_batch_remove_step">దశను తీసివేయండి</string>
+    <string name="tools_batch_protect_last">ఇతర దశలు ఫైల్‌ను తెరవగలిగేలా, రక్షణ ఎప్పుడూ చివర్లో నడుస్తుంది.</string>
+    <string name="tools_batch_password_label">పూర్తైన PDFల కోసం పాస్‌వర్డ్</string>
+    <string name="tools_batch_password_hint">కనీసం %d అక్షరాలు. ఇది ఎప్పుడూ సేవ్ కాదు, సేవ్ చేసిన గొలుసుతో కూడా కాదు.</string>
+    <string name="tools_batch_save_title">ఈ గొలుసును సేవ్ చేయండి</string>
+    <string name="tools_batch_chain_name">గొలుసు పేరు</string>
+    <string name="tools_batch_saved">“%s” గొలుసు సేవ్ అయింది</string>
+    <string name="tools_batch_chains_full">గరిష్టంగా %d గొలుసులను సేవ్ చేయవచ్చు. ముందుగా ఒకదాన్ని తొలగించండి.</string>
+    <string name="tools_batch_watermark_text">వాటర్‌మార్క్ టెక్స్ట్</string>
+    <string name="tools_batch_rotate_by">ప్రతి పేజీని ఇంత తిప్పండి</string>
+    <string name="tools_batch_progress">ఫైల్‌లు ప్రాసెస్ అవుతున్నాయి…</string>
+    <string name="tools_batch_progress_step">ఫైల్ %1$d / %2$d · %3$s</string>
+    <string name="tools_batch_err_failed">బ్యాచ్ ప్రాసెసింగ్ విఫలమైంది.</string>
+    <string name="tools_batch_err_none">ఏ ఫైల్‌నూ ప్రాసెస్ చేయలేకపోయాం.</string>
+    <string name="tools_batch_skip_line">%1$s (%2$s దశలో): %3$s</string>
+    <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
+    <string name="tools_batch_skip_protected">దీన్ని తెరవడానికి పాస్‌వర్డ్ కావాలి. ముందుగా Unlock PDFతో అన్‌లాక్ చేసి, తర్వాత బ్యాచ్‌కు జోడించండి.</string>
+    <string name="tools_batch_skip_unreadable">దీన్ని చదవలేకపోయాం; ఇది పాడై ఉండవచ్చు లేదా PDF కాకపోవచ్చు.</string>
+    <plurals name="tools_batch_files_count">
+        <item quantity="one">%d PDF ఎంచుకున్నారు</item>
+        <item quantity="other">%d PDFలు ఎంచుకున్నారు</item>
+    </plurals>
+    <plurals name="tools_batch_files_more">
+        <item quantity="one">ఇంకా %d</item>
+        <item quantity="other">ఇంకా %d</item>
+    </plurals>
+    <plurals name="tools_batch_action_files">
+        <item quantity="one">%d ఫైల్‌ను ప్రాసెస్ చేయండి</item>
+        <item quantity="other">%d ఫైల్‌లను ప్రాసెస్ చేయండి</item>
+    </plurals>
+    <plurals name="tools_batch_result">
+        <item quantity="one">%2$dలో %1$d ఫైల్ ప్రాసెస్ అయింది.</item>
+        <item quantity="other">%2$dలో %1$d ఫైల్‌లు ప్రాసెస్ అయ్యాయి.</item>
+    </plurals>
+    <plurals name="tools_batch_skipped">
+        <item quantity="one">%d ఫైల్ వదిలేశాం:</item>
+        <item quantity="other">%d ఫైల్‌లు వదిలేశాం:</item>
+    </plurals>
 </resources>

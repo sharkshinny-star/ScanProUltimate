@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.math.roundToInt
 
 /*
- * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Compare PDFs, Page numbers, Compress PDF.
+ * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Compare PDFs, Batch processing, Page numbers, Compress PDF.
  * Built with the shared pieces in ToolDemos.kt. Keep the map lazy (or at the bottom of the file): top-level values
  * are set in file order, so a map above the scenes it names would hold nulls.
  *
@@ -37,6 +37,7 @@ internal val PAGE_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "blank_pages" to BlankPagesScene,
         "nup" to NupScene,
         "compare" to CompareScene,
+        "batch" to BatchScene,
         "page_numbers" to PageNumbersScene,
         "compress" to CompressScene,
     )
@@ -515,5 +516,74 @@ val CompressScene = DemoScene(5_600) { f ->
     drawRoundRect(c.inkSoft.copy(alpha = 0.25f), Offset(counter.x - barW / 2f, counter.y + size.height * 0.08f), Size(barW, size.height * 0.03f), CornerRadius(size.height * 0.015f))
     drawRoundRect(c.accent, Offset(counter.x - barW / 2f, counter.y + size.height * 0.08f), Size(barW * mb / 4.8f, size.height * 0.03f), CornerRadius(size.height * 0.015f))
     drawDoneBadge(Offset(size.width * 0.8f, size.height * 0.72f), size.minDimension * 0.07f, c, seg(t, 0.64f, 0.7f))
+    loopFade(t, c)
+}
+
+/**
+ * Batch processing (F298): a stack of three files; one at a time each slides along a belt under a row of step tiles
+ * (compress, watermark, page numbers), picking up each step's mark as it passes, and lands on the finished stack.
+ */
+val BatchScene = DemoScene(6_000) { f ->
+    val c = f.c
+    val t = f.t
+    val h = size.height * 0.32f
+    val laneY = size.height * 0.6f
+    val startX = size.width * 0.13f
+    val endX = size.width * 0.87f
+    val gates = listOf(0.34f, 0.5f, 0.66f)
+    val gateTints = listOf(c.accent, c.highlight, c.mint)
+    fun travel(i: Int) = seg(t, 0.06f + i * 0.24f, 0.3f + i * 0.24f)
+    fun gateAt(g: Int) = (size.width * gates[g] - startX) / (endX - startX)
+    // The belt the files travel along.
+    drawLine(c.inkSoft.copy(alpha = 0.35f), Offset(startX, laneY + h * 0.58f), Offset(endX, laneY + h * 0.58f), size.minDimension * 0.012f, StrokeCap.Round)
+    // The step tiles, each lighting up while a file passes under it.
+    val tile = size.minDimension * 0.13f
+    gates.forEachIndexed { g, gx ->
+        val centre = Offset(size.width * gx, size.height * 0.2f)
+        val active = (0 until 3).maxOf { i -> window(travel(i), gateAt(g) - 0.07f, gateAt(g) + 0.07f, 0.03f) }
+        drawLine(
+            gateTints[g].copy(alpha = 0.25f + 0.5f * active), centre + Offset(0f, tile * 0.5f), Offset(centre.x, laneY - h * 0.5f),
+            size.minDimension * 0.006f, StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+        )
+        drawRoundRect(gateTints[g].copy(alpha = 0.35f + 0.65f * active), centre - Offset(tile / 2f, tile / 2f), Size(tile, tile), CornerRadius(tile * 0.25f))
+        val s = tile * 0.26f
+        val w = size.minDimension * 0.012f
+        when (g) {
+            // Compress: two bars pressing in from above and below.
+            0 -> {
+                drawLine(Color.White, centre + Offset(-s, -s), centre + Offset(s, -s), w, StrokeCap.Round)
+                drawLine(Color.White, centre + Offset(-s, s), centre + Offset(s, s), w, StrokeCap.Round)
+                drawLine(Color.White, centre + Offset(0f, -s * 0.6f), centre + Offset(0f, s * 0.6f), w, StrokeCap.Round)
+            }
+            // Watermark: a slanted stroke.
+            1 -> drawLine(Color.White, centre + Offset(-s, s), centre + Offset(s, -s), w * 1.4f, StrokeCap.Round)
+            // Page numbers: a number sign.
+            else -> drawSmallText("#", centre - Offset(tile * 0.16f, tile * 0.3f), Color.White, f, scale = 0.06f, bold = true)
+        }
+    }
+    // The files: waiting ones on the left, finished ones on the right, the moving one drawn last, on top.
+    val order = (0 until 3).sortedBy { i -> travel(i).let { p -> if (p > 0f && p < 1f) 1 else 0 } }
+    for (i in order) {
+        val p = travel(i)
+        val stackOffset = Offset(-size.width * 0.012f * i, -size.height * 0.018f * i)
+        val doneOffset = Offset(size.width * 0.012f * i, -size.height * 0.018f * i)
+        val centre = mix(Offset(startX, laneY) + stackOffset, Offset(endX, laneY) + doneOffset, p)
+        val squeezed = seg(p, gateAt(0) - 0.02f, gateAt(0) + 0.05f)
+        val marked = seg(p, gateAt(1) - 0.02f, gateAt(1) + 0.05f)
+        val numbered = seg(p, gateAt(2) - 0.02f, gateAt(2) + 0.05f)
+        val lift = window(p, 0.02f, 0.98f, 0.04f)
+        val page = pageAt(centre - Offset(0f, h * 0.08f * lift), h * mixf(1f, 0.86f, squeezed))
+        docPage(page, c, gateTints[i % gateTints.size], lift = lift)
+        if (marked > 0f) {
+            drawLine(
+                c.highlight.copy(alpha = 0.7f * marked),
+                Offset(page.left + page.width * 0.15f, page.bottom - page.height * 0.25f),
+                Offset(page.right - page.width * 0.15f, page.top + page.height * 0.3f),
+                page.width * 0.07f, StrokeCap.Round
+            )
+        }
+        if (numbered > 0f) pageNumber(page, "${i + 1}", f, numbered)
+    }
+    drawDoneBadge(Offset(endX + size.width * 0.06f, laneY - h * 0.62f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
     loopFade(t, c)
 }
