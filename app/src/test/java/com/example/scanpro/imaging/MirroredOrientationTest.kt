@@ -85,4 +85,34 @@ class MirroredOrientationTest {
         assertFalse(ImageProcessor.bakeMirroredOrientation(file))
         assertTrue(before.contentEquals(file.readBytes()))
     }
+
+    @Test fun theImageToolsDecodeAMirroredPhotoTheRightWayRound() {
+        // F290: the image tools (and Images to PDF) applied only the turn, so a front-camera photo came out reversed.
+        val flipped = stored(halves(40, 20, firstHalfRed = false, splitAcross = true), ExifInterface.ORIENTATION_FLIP_HORIZONTAL)
+        val plain = ImageProcessor.decodeOrientedScaled(flipped.absolutePath, 100)!!
+        assertEquals(40, plain.width)
+        assertTrue(isReddish(plain.getPixel(5, 10)))
+        assertTrue(isBluish(plain.getPixel(35, 10)))
+    }
+
+    @Test fun theImageToolsDecodeATransposedPhotoUpright() {
+        val transposed = stored(halves(20, 40, firstHalfRed = true, splitAcross = false), ExifInterface.ORIENTATION_TRANSPOSE)
+        val upright = ImageProcessor.decodeOrientedScaled(transposed.absolutePath, 100)!!
+        assertEquals(40, upright.width)
+        assertEquals(20, upright.height)
+        assertTrue(isReddish(upright.getPixel(5, 10)))
+        assertTrue(isBluish(upright.getPixel(35, 10)))
+    }
+
+    @Test fun rotatingAMirroredPhotoKeepsItTheRightWayRound() {
+        val flipped = stored(halves(40, 20, firstHalfRed = false, splitAcross = true), ExifInterface.ORIENTATION_FLIP_HORIZONTAL)
+        val out = File(flipped.parentFile, "turned.jpg")
+        ImageProcessor.rotateImageFile(flipped, out, 90)
+        // Upright red | blue, turned a quarter clockwise: red on top, blue below, 20 wide and 40 high.
+        val result = BitmapFactory.decodeFile(out.absolutePath)
+        assertEquals(20, result.width)
+        assertEquals(40, result.height)
+        assertTrue(isReddish(result.getPixel(10, 5)))
+        assertTrue(isBluish(result.getPixel(10, 35)))
+    }
 }

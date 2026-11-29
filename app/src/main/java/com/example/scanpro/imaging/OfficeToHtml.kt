@@ -289,7 +289,20 @@ object OfficeToHtml {
         return result
     }
 
+    /**
+     * Office parts never declare a DOCTYPE. Android's parsers ignore the features below that would refuse one (the
+     * setFeature calls throw and are skipped), and they expand internal entities, so a crafted part could nest
+     * entities until the phone runs out of memory (F290): such a part is refused before parsing.
+     */
+    private fun refuseDoctype(bytes: ByteArray) {
+        val head = String(bytes, 0, minOf(bytes.size, 64 * 1024), Charsets.ISO_8859_1)
+        if (head.contains("<!DOCTYPE", ignoreCase = true) || head.contains("<!ENTITY", ignoreCase = true)) {
+            throw OfficeConversionException("This file has an unsupported structure")
+        }
+    }
+
     private fun newDom(bytes: ByteArray): org.w3c.dom.Document {
+        refuseDoctype(bytes)
         val f = DocumentBuilderFactory.newInstance()
         f.isNamespaceAware = true
         f.isExpandEntityReferences = false
@@ -303,6 +316,7 @@ object OfficeToHtml {
     }
 
     private fun sax(bytes: ByteArray, handler: DefaultHandler) {
+        refuseDoctype(bytes)
         val f = SAXParserFactory.newInstance()
         f.isNamespaceAware = true
         for ((k, v) in listOf(
@@ -882,7 +896,7 @@ object OfficeToHtml {
                                 "inlineStr" -> inline.toString()
                                 "b" -> when (value?.trim()) { "1" -> "TRUE"; "0" -> "FALSE"; else -> value }
                                 "str", "e", "d" -> value
-                                else -> value?.trim()?.let { if (it.endsWith(".0")) it.dropLast(2) else it }
+                                else -> value?.trim()?.let(::plainNumber)
                             }
                             if (!shown.isNullOrEmpty() && row >= 0 && col >= 0) {
                                 if (count >= budget) { truncated = true; throw StopParsing() }
@@ -897,6 +911,17 @@ object OfficeToHtml {
                 }
             })
             return Sheet(cells, merges, truncated)
+        }
+
+        /**
+         * A stored number as a person would write it: rounded to 15 significant digits, as Excel shows it, so a
+         * formula's 2.9999999999999996 reads 3 and 1E-3 reads 0.001. Text that is not a number is left alone.
+         */
+        internal fun plainNumber(raw: String): String {
+            val number = raw.toBigDecimalOrNull() ?: return raw
+            return runCatching {
+                number.round(java.math.MathContext(15)).stripTrailingZeros().toPlainString().let { if (it == "-0") "0" else it }
+            }.getOrDefault(raw)
         }
 
         /** Returns (cells rendered, truncated). */
@@ -917,6 +942,8 @@ object OfficeToHtml {
                 if ((r1 - r0 + 1).toLong() * (c1 - c0 + 1) > MAX_CELLS) continue
                 spans[key(r0, c0)] = intArrayOf(r1 - r0 + 1, c1 - c0 + 1)
                 for (r in r0..r1) for (c in c0..c1) if (r != r0 || c != c0) covered.add(key(r, c))
+                // Each merge was capped, their number was not: thousands of merges over a sparse sheet filled memory.
+                if (covered.size > MAX_CELLS) break
             }
             sb.append("<h2>").append(esc(name)).append("</h2>\n<table class=\"grid\">\n")
             var used = 0

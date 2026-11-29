@@ -65,7 +65,8 @@ internal fun CropPdfDialog(
     var auto by rememberSaveable { mutableStateOf(true) }
     var padding by rememberSaveable { mutableFloatStateOf(3f) }
     // By hand: the crop of every page, whether a drag changes all pages or this one, and the page shown.
-    var plan by remember(uri) { mutableStateOf(CropPlan()) }
+    // Saved: turning the phone used to reset every hand-drawn crop while By hand stayed chosen (F290).
+    var plan by rememberSaveable(uri, stateSaver = CropPlanSaver) { mutableStateOf(CropPlan()) }
     var allPages by rememberSaveable { mutableStateOf(true) }
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val facts by rememberPdfFacts(uri)
@@ -324,3 +325,20 @@ private fun redactOutcome(facts: PdfFacts?, found: PdfRedactTools.RedactSearch?,
     val kept = (facts.sizeBytes * (pages - pictured).toDouble() / pages).toLong()
     return PdfOutcome(pages, kept + pictured * perPage, approximate = true)
 }
+
+/** A [CropPlan] as numbers: the all-pages crop, then page index and crop for each page with its own. */
+private val CropPlanSaver = androidx.compose.runtime.saveable.Saver<CropPlan, FloatArray>(
+    save = { plan ->
+        val out = ArrayList<Float>(4 + plan.pages.size * 5)
+        fun add(c: com.example.scanpro.imaging.CropFraction) { out += c.left; out += c.top; out += c.right; out += c.bottom }
+        add(plan.all)
+        plan.pages.forEach { (index, crop) -> out += index.toFloat(); add(crop) }
+        out.toFloatArray()
+    },
+    restore = { a ->
+        if (a.size < 4 || (a.size - 4) % 5 != 0) CropPlan() else {
+            fun at(i: Int) = com.example.scanpro.imaging.CropFraction(a[i], a[i + 1], a[i + 2], a[i + 3])
+            CropPlan(at(0), (4 until a.size step 5).associate { i -> a[i].toInt() to at(i + 1) })
+        }
+    }
+)

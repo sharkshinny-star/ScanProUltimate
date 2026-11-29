@@ -848,13 +848,63 @@ object PdfToolsEngine {
                 if (owner != null && owner !in kept) annotation.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.P)
             }
         }
+        sweepForeignPages(kept)
+    }
+
+    /**
+     * Cuts every other way a left-out page stays reachable (F290). A form widget's /Parent field lists the widgets on
+     * every other page, each with its /P page and that page's /Parent tree, so a one-page Split of a form came out with
+     * every page in it; bookmarks, named destinations and /OpenAction kept removed pages in a Remove pages result.
+     * Walking everything reachable from the trailer: a page not in [kept] is cut (a destination's page slot is set to
+     * null, as above), an annotation that belongs to such a page is dropped, and a widget's field is cut when the
+     * output has no form (a new document from Split, Extract or Organise) so its appearance is what shows.
+     */
+    private fun PDDocument.sweepForeignPages(kept: Set<com.tom_roush.pdfbox.cos.COSBase>) {
+        val n = com.tom_roush.pdfbox.cos.COSName.P
+        val noForm = documentCatalog.cosObject.getDictionaryObject(com.tom_roush.pdfbox.cos.COSName.ACRO_FORM) == null
+        fun deref(v: com.tom_roush.pdfbox.cos.COSBase?) = if (v is com.tom_roush.pdfbox.cos.COSObject) v.getObject() else v
+        fun foreignPage(v: com.tom_roush.pdfbox.cos.COSBase?) =
+            v is com.tom_roush.pdfbox.cos.COSDictionary && v.getCOSName(com.tom_roush.pdfbox.cos.COSName.TYPE) == com.tom_roush.pdfbox.cos.COSName.PAGE && v !in kept
+        fun foreign(v: com.tom_roush.pdfbox.cos.COSBase?) =
+            foreignPage(v) || (v is com.tom_roush.pdfbox.cos.COSDictionary && v.containsKey(com.tom_roush.pdfbox.cos.COSName.SUBTYPE) && foreignPage(deref(v.getItem(n))))
+        val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<com.tom_roush.pdfbox.cos.COSBase, Boolean>())
+        val stack = ArrayDeque<com.tom_roush.pdfbox.cos.COSBase>()
+        stack.addLast(document.trailer)
+        while (stack.isNotEmpty()) {
+            val node = stack.removeLast()
+            if (!seen.add(node)) continue
+            when (node) {
+                is com.tom_roush.pdfbox.cos.COSDictionary -> {
+                    val widget = node.getCOSName(com.tom_roush.pdfbox.cos.COSName.SUBTYPE)?.name == "Widget"
+                    for (key in ArrayList(node.keySet())) {
+                        val value = deref(node.getItem(key)) ?: continue
+                        when {
+                            foreign(value) -> node.removeItem(key)
+                            widget && noForm && key == com.tom_roush.pdfbox.cos.COSName.PARENT -> node.removeItem(key)
+                            value is com.tom_roush.pdfbox.cos.COSDictionary || value is com.tom_roush.pdfbox.cos.COSArray -> stack.addLast(value)
+                        }
+                    }
+                }
+                is com.tom_roush.pdfbox.cos.COSArray -> for (k in node.size() - 1 downTo 0) {
+                    val value = deref(node.get(k)) ?: continue
+                    when {
+                        // A destination is [page /XYZ ...]: its page slot is emptied, not removed, so it stays well formed.
+                        foreignPage(value) && k == 0 -> node.set(0, com.tom_roush.pdfbox.cos.COSNull.NULL)
+                        foreign(value) -> node.remove(k)
+                        value is com.tom_roush.pdfbox.cos.COSDictionary || value is com.tom_roush.pdfbox.cos.COSArray -> stack.addLast(value)
+                    }
+                }
+                else -> Unit
+            }
+        }
     }
 
     /** One file is returned as it is; several are bundled into a single zip so they can be shared together. */
     suspend fun bundleOutputs(context: Context, files: List<File>, name: String): File = withContext(BackgroundWork.tools) {
         if (files.size == 1) return@withContext files.first()
         val zip = outputLocation(context, "$name.zip")
-        ZipOutputStream(FileOutputStream(zip).buffered()).use { out ->
+        // Cancelled or failed while zipping: no half-written zip is left in the output folder (F290).
+        zip.deleteIfFails { ZipOutputStream(FileOutputStream(zip).buffered()).use { out ->
             // JPEG, PNG, WebP and PDF are compressed already: deflating them again cost time at the very end of a
             // long run (the progress sat at 100%) and saved almost nothing.
             out.setLevel(java.util.zip.Deflater.NO_COMPRESSION)
@@ -864,7 +914,7 @@ object PdfToolsEngine {
                 file.inputStream().buffered(COPY_BUFFER).use { it.copyTo(out, COPY_BUFFER) }
                 out.closeEntry()
             }
-        }
+        } }
         // The zip is the result; keeping the loose pages beside it would use the space twice.
         files.forEach { it.delete() }
         files.firstOrNull()?.parentFile?.takeIf { it != zip.parentFile }?.delete()

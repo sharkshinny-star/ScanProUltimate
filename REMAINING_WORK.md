@@ -47,7 +47,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-41 open items: 14 P1, 20 P2, 7 P3.
+42 open items: 14 P1, 21 P2, 7 P3.
 
 ### P1
 
@@ -82,6 +82,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R94** (Tools (F290 review leftovers); `imaging/PdfToTextEngine.kt`, `OfficeToHtml.kt`, `PdfToolsEngine.kt`, `PdfExporter.kt`, …). From the F290 four-way tools review, not fixed: right-to-left text (Hebrew, Arabic) comes out reversed in Edit PDF text and PDF to Excel (needs Bidi reordering and NFKC); PDF to Excel word boxes on /Rotate 90 pages (likely wrong, unverified); Office to PDF loses DOCX text boxes and PPTX tables… (more in the row)
+  - Next: Fix one at a time with a test each; RTL and Merge-keeps-bookmarks first. Crop: say in the UI that cut margins stay in the file and point to Redact.
 - **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.
   - Next: In CodeAnt's dashboard (not in this repo): exclude `opencv/` (generated, project rule says not to edit it), switch off the docstring rule or exclude `app/src/test/`, and stop it creating issues per finding; then close the remaining issues as "not planned". A new scan may open more.
 - **R90** (Device check / Play; F232 (drink-water reminders)). The reworked reminders ran only as unit tests of the schedule; the notice, its two buttons and the Settings rows were never seen on a phone.

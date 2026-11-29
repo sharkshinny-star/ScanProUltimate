@@ -92,6 +92,7 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** One picked photo in the Images to PDF editor. [file] is what goes into the PDF; [original] is the photo untouched. */
@@ -184,15 +185,22 @@ internal fun ImagesToPdfEditor(
         }
     }
 
+    val jobLock = remember { kotlinx.coroutines.sync.Mutex() }
     val finishAndClean = { stagingDir.deleteRecursively(); onDismiss() }
     val requestClose = { if (changed) confirmDiscard = true else finishAndClean() }
 
     fun replaceFile(id: String, transform: (OrderedImage, File) -> OrderedImage, makeFile: (File) -> File) {
-        val item = order.firstOrNull { it.id == id } ?: return
+        if (order.none { it.id == id }) return
         pendingJobs++
         scope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { makeFile(item.file) } }
+            // One job at a time, each from the picture's file as it is when the job starts: two quick Rotate taps both
+            // turned the original, so one turn was lost while the count said 180 (F290).
+            val result = jobLock.withLock {
+                val current = order.firstOrNull { it.id == id }?.file
+                if (current == null) null else withContext(Dispatchers.IO) { runCatching { makeFile(current) } }
+            }
             pendingJobs--
+            if (result == null) return@launch
             result.onSuccess { dest ->
                 val idx = order.indexOfFirst { it.id == id }
                 if (idx != -1) {

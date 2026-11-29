@@ -8,6 +8,7 @@ import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.userRequire
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.multipdf.LayerUtility
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -123,6 +124,9 @@ object PdfNupTools {
             PdfToolsEngine.openPdf(temp, password).use { source ->
                 val total = source.numberOfPages
                 userRequire(total > 1, R.string.tools_nup_err_one_page)
+                // Filled fields, signatures, stamps and highlights are annotations, which a page imported as a form
+                // leaves behind: drawn into the page content of this in-memory copy first, they stay on the sheet.
+                runCatching { PdfCleanupTools.flattenDocument(source) }
                 // The sheet is the first page's paper: the same way up for 4 and 9, turned sideways for 2 and 6, so
                 // two portrait pages sit next to each other on a landscape sheet and two landscape pages one above the
                 // other on a portrait one.
@@ -143,6 +147,10 @@ object PdfNupTools {
                                 if (index >= total) break
                                 onProgress(index + 1, total, AppStrings.get(R.string.tools_new_progress_page, index + 1, total))
                                 val form = layer.importPageAsForm(source, index)
+                                // LayerUtility already gives the form a /Matrix that turns it by /Rotate and moves the
+                                // crop box to 0,0; seenMatrix below does both, so with it kept a turned page came out
+                                // upside down and squashed and a cropped one shifted off its cell.
+                                form.cosObject.removeItem(COSName.MATRIX)
                                 val sourcePage = source.getPage(index)
                                 // The form's own box, so whatever origin LayerUtility kept is mapped, not assumed.
                                 val seen = seenMatrix(form.bBox, sourcePage.rotation)

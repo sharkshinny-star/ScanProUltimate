@@ -91,7 +91,19 @@ object PdfToTextEngine {
             if (visible > 0 && !sparse) {
                 pages += layerPage()
             } else if (visible == 0) {
-                val read = ocrPage(index)
+                // One page that cannot be drawn or read no longer fails the whole export (F290): it is left empty,
+                // as the sparse-page path below already does.
+                val read = try {
+                    ocrPage(index)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                if (read == null) {
+                    pages += PdfTextPage("", PageTextSource.NONE, emptyList())
+                    continue
+                }
                 val text = read.text.trim()
                 pages += PdfTextPage(text, if (text.isEmpty()) PageTextSource.NONE else PageTextSource.OCR, if (withWords) read.words else emptyList())
             } else {

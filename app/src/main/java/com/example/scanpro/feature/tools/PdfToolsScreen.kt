@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.runtime.produceState
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -125,6 +126,13 @@ fun PdfToolsScreen(
 
     var selectedTool by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // A protected PDF is worked on from an unlocked copy in the cache, which a new view model clears after the app was
+    // closed by the system; the restored page then failed with "couldn't open". Forgotten instead, so the page closes
+    // and the file is picked again (F290).
+    LaunchedEffect(Unit) {
+        val restored = pendingUri
+        if (restored?.scheme == "file" && restored.path?.let { !java.io.File(it).exists() } == true) pendingUri = null
+    }
     var pendingImageUris by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var showCompressDialog by rememberSaveable { mutableStateOf(false) }
     var showCompressImageDialog by rememberSaveable { mutableStateOf(false) }
@@ -354,7 +362,8 @@ fun PdfToolsScreen(
     }
     // File info and metadata (F243) takes any file, not only PDFs, and opens it straight away.
     val anyFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.openFileInfo(uri)
+        // Retry and Repair after a failure act on pendingUri: without this they ran on the previous tool's file (F290).
+        if (uri != null) { pendingUri = uri; viewModel.openFileInfo(uri) }
     }
     val printFallback by viewModel.printFallback.collectAsStateWithLifecycle()
     val activityContext = LocalContext.current
@@ -370,6 +379,9 @@ fun PdfToolsScreen(
         startTool(tool, uri)
     }
     var ordering by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
+    // The files in the order they were merged, until the merge finishes: a cancelled password prompt or a failure
+    // brings the arranged list back instead of starting again from the picker (F290).
+    var lastMergeOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var imagesToOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var imagesToConvert by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -405,6 +417,7 @@ fun PdfToolsScreen(
             onDismiss = { ordering = null },
             onConfirm = { inOrder ->
                 ordering = null
+                lastMergeOrder = inOrder
                 viewModel.merge(inOrder)
             },
             onPicked = viewModel::rememberPdfs
@@ -574,7 +587,11 @@ fun PdfToolsScreen(
                         { viewModel.clearFailure(); startTool(failedTool!!, failedUri) }
                     } else null,
                     onChooseAnother = if (card != null && (failedTool in RETRYABLE_TOOLS || failedTool in MULTI_FILE_TOOLS)) {
-                        { viewModel.clearFailure(); launchTool(card) }
+                        {
+                            viewModel.clearFailure()
+                            val arranged = lastMergeOrder
+                            if (failedTool == "merge" && arranged != null) ordering = arranged else launchTool(card)
+                        }
                     } else null,
                     // A PDF that can't be read gets one more chance: Repair rewrites it with the forgiving parser and,
                     // failing that, keeps the pages the system renderer can still draw (owner's clean-up: no Repair tile).
@@ -585,6 +602,7 @@ fun PdfToolsScreen(
                 )
             }
 
+            LaunchedEffect(lastResult) { if (lastResult != null) lastMergeOrder = null }
             lastResult?.let { result ->
                 ResultDialog(
                     result = result,
@@ -788,7 +806,7 @@ fun PdfToolsScreen(
                         isProtect = false,
                         mergeFileName = request.fileName,
                         initialError = if (request.wrongPassword) stringResource(R.string.tools_wrong_password_try_again) else null,
-                        onDismiss = viewModel::cancelMergePassword,
+                        onDismiss = { viewModel.cancelMergePassword(); ordering = request.uris },
                         onConfirm = viewModel::submitMergePassword
                     )
                 }
@@ -911,9 +929,13 @@ fun PdfToolsScreen(
             }
 
             if (showEditPdf && uri != null) {
+                // Looked up off the main thread: a slow provider (a cloud drive) froze the screen as the editor opened.
+                val editName by produceState("", uri) {
+                    value = withContext(Dispatchers.IO) { viewModel.displayName(uri) } + " edited"
+                }
                 EditPdfTextEditor(
                     uri = uri,
-                    suggestedName = remember(uri) { viewModel.displayName(uri) + " edited" },
+                    suggestedName = editName,
                     onDismiss = { showEditPdf = false },
                     onSave = { edits, name -> showEditPdf = false; viewModel.editPdfText(uri, edits, name) }
                 )

@@ -53,6 +53,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-11-29, F290 tools review fixes, Linux cloud container with the Android SDK)
+
+- `:app:compileDebugKotlin`: passes.
+- `:app:testDebugUnitTest`: 1,243 tests, 0 failed, 163 skipped (opt-in screenshot tests and `RealPhotoEquivalenceTest`). 7 new tests, each first seen failing on the old code (or with the fix switched off), then passing. One existing test (`resizeImage_fitKeepsProportionsInsideTheBox`) caught a one-pixel rounding regression in the new resize path, fixed before committing.
+- `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS.
+- `:app:bundleRelease`: the bundle was built (R8 passed, `app-release.aab` 52.7 MB); the task then stopped at the project's check for a privacy policy link (`-Pscanpro.privacyPolicyUrl`), as intended for a bundle without one. Not run: sideload APKs, anything on a phone.
+
 ## Latest results (2026-11-27, F289 build of F251–F288, Linux cloud container with the Android SDK)
 
 - Android SDK installed in the container (platform `android-37.0`, build-tools 37.0.0); Maven Central rate-limited (HTTP 429) the first downloads, a re-run resolved them.

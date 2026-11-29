@@ -344,8 +344,14 @@ internal object PdfTextEditor {
     }
 
     /** The letters of a span as drawn: its own and any copy drawn over them (fake bold). */
-    private fun glyphsOf(analysis: PageAnalysis, data: SpanData): List<Glyph> =
-        (analysis.glyphs.filter { data.covers(it) } + data.positions.mapNotNull { analysis.glyphOf[it] }).distinct()
+    private fun glyphsOf(analysis: PageAnalysis, data: SpanData): List<Glyph> {
+        // A letter of another span is never this span's copy: a footnote "1" right after "Total" (no space, a
+        // smaller size) sits within a quarter em of the "l" and was cut out with it, never to be drawn back (F290).
+        // Fake-bold copies belong to no span (extraction drops them), so they still go.
+        val others = java.util.Collections.newSetFromMap(IdentityHashMap<Glyph, Boolean>())
+        for (other in analysis.spans) if (other !== data) other.positions.forEach { p -> analysis.glyphOf[p]?.let(others::add) }
+        return (analysis.glyphs.filter { it !in others && data.covers(it) } + data.positions.mapNotNull { analysis.glyphOf[it] }).distinct()
+    }
 
     /**
      * The lines under [data] that have to move down by [extra] points: those below it that share its column
@@ -464,8 +470,16 @@ internal object PdfTextEditor {
             addOperator(SetNonStrokingDeviceCMYKColor())
         }
 
+        /**
+         * PDFBox runs T*, TD, ' and " by calling processOperator again for the operators they stand for (TL and Td,
+         * T* and Tj, Tw and Tc); those calls come back through here. Counted as instructions of their own, they put
+         * every later index out of step with [rewrite]'s count of the stream's tokens, so an edit after the first T*
+         * cut letters out of a different instruction (F290). Only the outermost call counts.
+         */
+        private var nested = 0
+
         override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
-            if (depth == 0) {
+            if (depth == 0 && nested == 0) {
                 opIndex++
                 glyphInOp = 0
                 if (operator.name in SHOW_TEXT) {
@@ -473,7 +487,12 @@ internal object PdfTextEditor {
                     ops[opIndex] = OpState(state.font, state.fontSize, state.characterSpacing, state.wordSpacing, state.rise)
                 }
             }
-            super.processOperator(operator, operands)
+            nested++
+            try {
+                super.processOperator(operator, operands)
+            } finally {
+                nested--
+            }
         }
 
         override fun showForm(form: PDFormXObject) {
