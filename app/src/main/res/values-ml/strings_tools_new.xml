@@ -379,4 +379,27 @@
         <item quantity="one">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷൻ ഉണ്ട്. അത് നിലനിർത്തും.</item>
         <item quantity="other">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷനുകൾ ഉണ്ട്. അവ നിലനിർത്തും.</item>
     </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">പേജുകൾ നേരെയാക്കുക</string>
+    <string name="tools_tile_straighten">നേരെയാക്കുക</string>
+    <string name="tools_desc_straighten">ചരിഞ്ഞ സ്കാൻ പേജുകൾ ശരിയാക്കുക</string>
+    <string name="hint_tool_straighten">ഓരോ സ്കാൻ ചെയ്ത പേജും എത്ര ചരിഞ്ഞിരിക്കുന്നു എന്ന് അളന്ന് അത് നേരെയാക്കുന്നു. യഥാർത്ഥ ടെക്സ്റ്റ് ഉള്ള പേജുകൾ ഇതിനകം നേരെയാണ്, അവ അതുപോലെ തുടരും. സ്കാൻ വീണ്ടും കംപ്രസ് ചെയ്യുന്നില്ല.</string>
+    <string name="straighten_progress">പേജുകൾ നേരെയാക്കുന്നു…</string>
+    <string name="straighten_err_failed">ഈ PDF നേരെയാക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="straighten_err_none">നേരെയാക്കാൻ കുറഞ്ഞത് ഒരു പേജ് തിരഞ്ഞെടുക്കുക</string>
+    <string name="straighten_auto">0.3°-ൽ കൂടുതൽ ചരിഞ്ഞ പേജുകൾ നേരെയാക്കുക</string>
+    <string name="straighten_measuring">പേജ് %1$d / %2$d അളക്കുന്നു…</string>
+    <string name="straighten_page">പേജ് %1$d</string>
+    <string name="straighten_tilt">%1$s° ചരിഞ്ഞത്</string>
+    <string name="straighten_straight">നേരെ</string>
+    <string name="straighten_has_text">ടെക്സ്റ്റ് ഉണ്ട്, ഇതിനകം നേരെ</string>
+    <string name="straighten_unmeasured">അളക്കാൻ പേജിൽ വളരെ കുറവേ ഉള്ളൂ</string>
+    <string name="straighten_note">പേജുകൾ അവയുടെ മധ്യത്തിൽ തിരിയുകയും വലുപ്പം മാറാതിരിക്കുകയും ചെയ്യുന്നു, അതിനാൽ തിരിച്ച സ്കാനിന്റെ മൂലകൾ അൽപ്പം മുറിയും.</string>
+    <string name="straighten_save">നേരെയാക്കുക (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">%d പേജ് നേരെയാക്കി</item>
+        <item quantity="other">%d പേജുകൾ നേരെയാക്കി</item>
+    </plurals>
+
 </resources>

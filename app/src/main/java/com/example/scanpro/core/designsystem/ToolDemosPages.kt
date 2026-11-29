@@ -40,6 +40,7 @@ internal val PAGE_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "batch" to BatchScene,
         "page_numbers" to PageNumbersScene,
         "compress" to CompressScene,
+        "straighten" to StraightenScene,
     )
 }
 
@@ -586,4 +587,34 @@ val BatchScene = DemoScene(6_000) { f ->
     }
     drawDoneBadge(Offset(endX + size.width * 0.06f, laneY - h * 0.62f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
     loopFade(t, c)
+}
+
+/**
+ * Straighten pages (N9): a scanned page lies tilted, a level guide appears along its first line with the measured
+ * angle, then the page turns straight and the done badge shows.
+ */
+val StraightenScene = DemoScene(5_200) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.78f)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val tiltAngle = 6f * (1f - seg(t, 0.42f, 0.66f)) * reset + 6f * (1f - reset)
+    rotate(tiltAngle, page.center) {
+        drawPaper(page, c)
+        drawTextLines(page, c)
+    }
+    // The level guide and the angle measured, while the page is still tilted.
+    val guide = window(t, 0.12f, 0.6f)
+    if (guide > 0f) {
+        val y = page.top + page.height * 0.24f
+        drawLine(
+            c.accent.copy(alpha = 0.85f * guide),
+            Offset(page.left - page.width * 0.08f, y),
+            Offset(page.right + page.width * 0.08f, y),
+            page.height * 0.008f,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(page.width * 0.04f, page.width * 0.025f))
+        )
+        drawPill("6.0°", Offset(page.center.x, page.top - page.height * 0.06f), c, f, guide)
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.06f, page.bottom - page.height * 0.06f), page.width * 0.08f, c, seg(t, 0.68f, 0.74f) * reset)
 }

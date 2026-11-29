@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.BorderColor
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FindInPage
@@ -125,6 +126,7 @@ internal val TOOL_SECTIONS = listOf(
         "optimise", R.string.tools_section_optimise, listOf(
             PdfToolCard("compress", R.string.tools_card_compress, Icons.Default.Compress, TileTone.Amber),
             PdfToolCard("ocr", R.string.tools_card_ocr, Icons.Default.FindInPage, TileTone.Teal),
+            PdfToolCard("straighten", R.string.tools_card_straighten, Icons.Default.Straighten, TileTone.Sky, label = R.string.tools_tile_straighten),
             PdfToolCard("greyscale", R.string.tools_card_greyscale, Icons.Default.Contrast, TileTone.Slate, label = R.string.tools_tile_greyscale),
             PdfToolCard("invert_pdf", R.string.tools_card_invert_pdf, Icons.Default.InvertColors, TileTone.Slate, label = R.string.tools_tile_invert_pdf),
             PdfToolCard("flatten", R.string.tools_card_flatten, Icons.Default.Layers, TileTone.Violet, label = R.string.tools_tile_flatten),

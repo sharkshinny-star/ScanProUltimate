@@ -1085,6 +1085,12 @@ class PdfToolsViewModel @Inject constructor(
             )
         }
 
+    /** Straighten pages (N9): turns the chosen pages straight by the tilt measured on each. */
+    fun straightenPages(uri: Uri, angles: Map<Int, Float>) =
+        launchTool(R.string.straighten_progress, R.string.straighten_err_failed) {
+            com.example.scanpro.imaging.PdfStraightenTools.straightenPdf(context, uri, angles, named(uri, "straightened"), ::report)
+        }
+
     fun cropPdf(uri: Uri, options: com.example.scanpro.imaging.PdfCropTools.CropOptions) =
         launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed) {
             com.example.scanpro.imaging.PdfCropTools.cropPdf(context, uri, options, named(uri, "cropped"), ::report)

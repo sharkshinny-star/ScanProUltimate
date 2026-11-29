@@ -127,6 +127,8 @@ fun PdfToolsScreen(
     // Annotate PDF (F297) keeps its session in a view model with saved state, as Sign PDF does.
     val annotateViewModel: AnnotatePdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val annotateState by annotateViewModel.state.collectAsStateWithLifecycle()
+    // Straighten pages (N9): the PDF being measured; the choices live in the editor.
+    var straightenUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var showOcrDialog by rememberSaveable { mutableStateOf(false) }
 
     var selectedTool by rememberSaveable { mutableStateOf<String?>(null) }
@@ -360,6 +362,7 @@ fun PdfToolsScreen(
             "redact" -> showRedactDialog = true
             "redact_box" -> showRedactBoxesEditor = true
             "annotate" -> annotateViewModel.open(uri)
+            "straighten" -> straightenUri = uri
             "nup" -> showNupDialog = true
             // From "Use with a tool": this file is the original; the changed one is picked on the page.
             "compare" -> compareFiles = listOf(uri, null)
@@ -606,6 +609,14 @@ fun PdfToolsScreen(
                     viewModel = annotateViewModel,
                     onDismiss = annotateViewModel::close,
                     onConfirm = { source, annotations -> annotateViewModel.close(); viewModel.annotate(source, annotations) }
+                )
+            }
+
+            straightenUri?.let { source ->
+                StraightenPagesEditor(
+                    uri = source,
+                    onDismiss = { straightenUri = null },
+                    onConfirm = { angles -> straightenUri = null; viewModel.straightenPages(source, angles) }
                 )
             }
 
@@ -1294,7 +1305,7 @@ private const val RESULTS_SHOWN = 5
 private val RETRYABLE_TOOLS = setOf(
     "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", "extract", "rotate", "ocr", "page_numbers",
     "watermark", "crop_img", "compress_img", "resize_img", "pdf2text", "pdf2excel",
-    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "nup", "header_footer"
+    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer"
 )
 
 /** Tools whose input is a picture, not a PDF: their failures are never offered Repair. */
@@ -1309,7 +1320,7 @@ private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "c
  */
 private val OPENS_PAGES = setOf(
     "compress", "pdf2img", "split", "organize", "extract", "rotate", "fill", "ocr", "page_numbers", "watermark",
-    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "nup", "header_footer"
+    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer"
 )
 
 internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {

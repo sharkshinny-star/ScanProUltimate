@@ -379,4 +379,27 @@
         <item quantity="one">இந்த PDF-இல் ஏற்கெனவே %d குறிப்பு உள்ளது. அது வைக்கப்படும்.</item>
         <item quantity="other">இந்த PDF-இல் ஏற்கெனவே %d குறிப்புகள் உள்ளன. அவை வைக்கப்படும்.</item>
     </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">பக்கங்களை நேராக்கு</string>
+    <string name="tools_tile_straighten">நேராக்கு</string>
+    <string name="tools_desc_straighten">சாய்ந்த ஸ்கேன் பக்கங்களைச் சரிசெய்</string>
+    <string name="hint_tool_straighten">ஒவ்வொரு ஸ்கேன் பக்கமும் எவ்வளவு சாய்ந்துள்ளது என்று அளந்து அதை நேராக்குகிறது. உண்மையான உரை உள்ள பக்கங்கள் ஏற்கனவே நேராக உள்ளன, அவை அப்படியே இருக்கும். ஸ்கேன் மீண்டும் சுருக்கப்படுவதில்லை.</string>
+    <string name="straighten_progress">பக்கங்கள் நேராக்கப்படுகின்றன…</string>
+    <string name="straighten_err_failed">இந்த PDF-ஐ நேராக்க முடியவில்லை</string>
+    <string name="straighten_err_none">நேராக்க குறைந்தது ஒரு பக்கத்தைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="straighten_auto">0.3°-க்கு மேல் சாய்ந்த பக்கங்களை நேராக்கு</string>
+    <string name="straighten_measuring">பக்கம் %1$d / %2$d அளக்கப்படுகிறது…</string>
+    <string name="straighten_page">பக்கம் %1$d</string>
+    <string name="straighten_tilt">%1$s° சாய்வு</string>
+    <string name="straighten_straight">நேராக உள்ளது</string>
+    <string name="straighten_has_text">உரை உள்ளது, ஏற்கனவே நேராக</string>
+    <string name="straighten_unmeasured">அளக்க பக்கத்தில் மிகக் குறைவாக உள்ளது</string>
+    <string name="straighten_note">பக்கங்கள் அவற்றின் மையத்தில் சுழலும், அளவு மாறாது, எனவே சுழற்றிய ஸ்கேனின் மூலைகள் சிறிது வெட்டப்படும்.</string>
+    <string name="straighten_save">நேராக்கு (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">%d பக்கம் நேராக்கப்பட்டது</item>
+        <item quantity="other">%d பக்கங்கள் நேராக்கப்பட்டன</item>
+    </plurals>
+
 </resources>

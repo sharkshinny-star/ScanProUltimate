@@ -379,4 +379,27 @@
         <item quantity="one">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ %d ಟಿಪ್ಪಣಿ ಇದೆ. ಅದನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.</item>
         <item quantity="other">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ %d ಟಿಪ್ಪಣಿಗಳಿವೆ. ಅವುಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.</item>
     </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಿ</string>
+    <string name="tools_tile_straighten">ನೇರಗೊಳಿಸಿ</string>
+    <string name="tools_desc_straighten">ಓರೆಯಾದ ಸ್ಕ್ಯಾನ್ ಪುಟಗಳನ್ನು ಸರಿಪಡಿಸಿ</string>
+    <string name="hint_tool_straighten">ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಪುಟ ಎಷ್ಟು ಓರೆಯಾಗಿದೆ ಎಂದು ಅಳೆದು ಅದನ್ನು ನೇರಗೊಳಿಸುತ್ತದೆ. ನಿಜವಾದ ಪಠ್ಯವಿರುವ ಪುಟಗಳು ಈಗಾಗಲೇ ನೇರವಾಗಿವೆ ಮತ್ತು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ. ಸ್ಕ್ಯಾನ್ ಅನ್ನು ಮತ್ತೆ ಸಂಕುಚಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="straighten_progress">ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="straighten_err_failed">ಈ PDF ಅನ್ನು ನೇರಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="straighten_err_none">ನೇರಗೊಳಿಸಲು ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="straighten_auto">0.3° ಗಿಂತ ಹೆಚ್ಚು ಓರೆಯಾದ ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಿ</string>
+    <string name="straighten_measuring">ಪುಟ %1$d / %2$d ಅಳೆಯಲಾಗುತ್ತಿದೆ…</string>
+    <string name="straighten_page">ಪುಟ %1$d</string>
+    <string name="straighten_tilt">%1$s° ಓರೆ</string>
+    <string name="straighten_straight">ನೇರ</string>
+    <string name="straighten_has_text">ಪಠ್ಯವಿದೆ, ಈಗಾಗಲೇ ನೇರ</string>
+    <string name="straighten_unmeasured">ಅಳೆಯಲು ಪುಟದಲ್ಲಿ ತುಂಬಾ ಕಡಿಮೆ ಇದೆ</string>
+    <string name="straighten_note">ಪುಟಗಳು ತಮ್ಮ ಮಧ್ಯದ ಸುತ್ತ ತಿರುಗುತ್ತವೆ ಮತ್ತು ಗಾತ್ರ ಬದಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ತಿರುಗಿಸಿದ ಸ್ಕ್ಯಾನ್‌ನ ಮೂಲೆಗಳು ಸ್ವಲ್ಪ ಕತ್ತರಿಸಲ್ಪಡುತ್ತವೆ.</string>
+    <string name="straighten_save">ನೇರಗೊಳಿಸಿ (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">%d ಪುಟ ನೇರಗೊಳಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಲಾಗಿದೆ</item>
+    </plurals>
+
 </resources>

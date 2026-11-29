@@ -379,4 +379,27 @@
         <item quantity="one">ఈ PDF లో ఇప్పటికే %d వ్యాఖ్య ఉంది. అది ఉంచబడుతుంది.</item>
         <item quantity="other">ఈ PDF లో ఇప్పటికే %d వ్యాఖ్యలు ఉన్నాయి. అవి ఉంచబడతాయి.</item>
     </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">పేజీలను నిటారుగా చేయండి</string>
+    <string name="tools_tile_straighten">నిటారు</string>
+    <string name="tools_desc_straighten">వంగిన స్కాన్ పేజీలను సరిచేయండి</string>
+    <string name="hint_tool_straighten">ప్రతి స్కాన్ చేసిన పేజీ ఎంత వంగి ఉందో కొలిచి దాన్ని నిటారుగా చేస్తుంది. నిజమైన టెక్స్ట్ ఉన్న పేజీలు ఇప్పటికే నిటారుగా ఉంటాయి, అవి అలాగే ఉంటాయి. స్కాన్‌ను మళ్లీ కంప్రెస్ చేయదు.</string>
+    <string name="straighten_progress">పేజీలు నిటారుగా చేస్తోంది…</string>
+    <string name="straighten_err_failed">ఈ PDFని నిటారుగా చేయలేకపోయింది</string>
+    <string name="straighten_err_none">నిటారుగా చేయడానికి కనీసం ఒక పేజీని ఎంచుకోండి</string>
+    <string name="straighten_auto">0.3° కంటే ఎక్కువ వంగిన పేజీలను నిటారుగా చేయండి</string>
+    <string name="straighten_measuring">పేజీ %1$d / %2$d కొలుస్తోంది…</string>
+    <string name="straighten_page">పేజీ %1$d</string>
+    <string name="straighten_tilt">%1$s° వంగింది</string>
+    <string name="straighten_straight">నిటారుగా ఉంది</string>
+    <string name="straighten_has_text">టెక్స్ట్ ఉంది, ఇప్పటికే నిటారు</string>
+    <string name="straighten_unmeasured">కొలవడానికి పేజీలో చాలా తక్కువ ఉంది</string>
+    <string name="straighten_note">పేజీలు వాటి మధ్యలో తిరుగుతాయి, పరిమాణం మారదు, కాబట్టి తిప్పిన స్కాన్ మూలలు కొద్దిగా కత్తిరించబడతాయి.</string>
+    <string name="straighten_save">నిటారుగా చేయండి (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">%d పేజీ నిటారుగా చేయబడింది</item>
+        <item quantity="other">%d పేజీలు నిటారుగా చేయబడ్డాయి</item>
+    </plurals>
+
 </resources>

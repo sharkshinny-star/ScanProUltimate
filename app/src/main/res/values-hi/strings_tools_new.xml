@@ -379,4 +379,27 @@
         <item quantity="one">इस PDF में पहले से %d टिप्पणी है। वह रखी जाएगी।</item>
         <item quantity="other">इस PDF में पहले से %d टिप्पणियाँ हैं। वे रखी जाएँगी।</item>
     </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">पेज सीधे करें</string>
+    <string name="tools_tile_straighten">सीधा करें</string>
+    <string name="tools_desc_straighten">टेढ़े स्कैन किए पेज ठीक करें</string>
+    <string name="hint_tool_straighten">हर स्कैन किया पेज कितना टेढ़ा है, यह मापकर उसे सीधा करता है। असली टेक्स्ट वाले पेज पहले से सीधे होते हैं और वैसे ही रहते हैं। स्कैन को दोबारा कंप्रेस नहीं किया जाता।</string>
+    <string name="straighten_progress">पेज सीधे किए जा रहे हैं…</string>
+    <string name="straighten_err_failed">यह PDF सीधा नहीं किया जा सका</string>
+    <string name="straighten_err_none">सीधा करने के लिए कम से कम एक पेज चुनें</string>
+    <string name="straighten_auto">0.3° से ज़्यादा टेढ़े पेज सीधे करें</string>
+    <string name="straighten_measuring">पेज %1$d / %2$d मापा जा रहा है…</string>
+    <string name="straighten_page">पेज %1$d</string>
+    <string name="straighten_tilt">%1$s° टेढ़ा</string>
+    <string name="straighten_straight">सीधा</string>
+    <string name="straighten_has_text">टेक्स्ट है, पहले से सीधा</string>
+    <string name="straighten_unmeasured">मापने के लिए पेज पर बहुत कम है</string>
+    <string name="straighten_note">पेज अपने केंद्र पर घूमते हैं और आकार वही रहता है, इसलिए घुमाए गए स्कैन के कोने थोड़े कट जाते हैं।</string>
+    <string name="straighten_save">सीधा करें (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">%d पेज सीधा किया</item>
+        <item quantity="other">%d पेज सीधे किए</item>
+    </plurals>
+
 </resources>
