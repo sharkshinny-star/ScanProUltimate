@@ -55,7 +55,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 ## Latest results (2026-11-29, F299 footer numbers, name sort, trash clock, foreground imports, Linux cloud container with the Android SDK)
 
-- `:app:testDebugUnitTest`: 1,276 tests, 0 failed, 163 skipped (opt-in). Room schema `5.json` exported and committed. Lint: run started, result recorded in the next commit. Not run: `bundleRelease`, a phone.
+- `:app:testDebugUnitTest`: 1,276 tests, 0 failed, 163 skipped (opt-in). Room schema `5.json` exported and committed. `:app:lintDebug`: 0 errors (a first run was cut short when the build process was killed for memory while three tool builds ran alongside; the rerun passed). Not run: `bundleRelease`, a phone.
 
 ## Latest results (2026-11-29, F295 remove watermark, existing page numbers, Linux cloud container with the Android SDK)
 

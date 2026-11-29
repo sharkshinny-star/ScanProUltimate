@@ -53,9 +53,10 @@ class StampToolScreensTest {
     }
 
     private fun save(name: String) {
-        if (System.getProperty("scanpro.screenshots") == null && System.getenv("SCANPRO_SHOTS") == null) return
+        // Only when a folder is given (SCANPRO_SHOTS): never into the source tree.
+        val dir = System.getenv("SCANPRO_SHOTS") ?: return
         val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
-        File(System.getenv("SCANPRO_SHOTS") ?: ".", "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun waitForText(text: String) {
