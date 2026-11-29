@@ -42,6 +42,13 @@ If your session was assigned a different branch, check out this one instead
 
 ## Ground rules
 
+- UI layout changes (owner's request after F294, where a top-bar search field stretched to the whole screen on a
+  phone): every composable that is put inside another screen's bar, row or slot gets a fixed or bounded size
+  (`requiredHeight`/`requiredSize`, `wrapContent…`; no `fillMaxSize()` inside a slot whose height is not fixed), and the
+  change ships with a Robolectric layout test that renders the real screen, focuses its inputs, and asserts the sizes
+  (pattern: `FilesTopBarLayoutTest`). A UI change is never reported as done from a still render alone: record its
+  device check in `AUDIT_FINDINGS.md`.
+
 - British English spelling in UI text, comments and docs (colour, centre, grey, organise, favourite, cancelled); never rename
   code identifiers, APIs or resource names for spelling.
 

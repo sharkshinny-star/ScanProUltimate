@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.foundation.layout.requiredHeightIn
 import com.example.scanpro.core.text.takeWhole
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.rememberScrollState
@@ -516,7 +517,9 @@ internal fun LibraryScreen(
                                 com.example.scanpro.core.designsystem.HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
                             }
                             isSearch -> Text(stringResource(R.string.common_search))
-                            else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Never taller than the bar (F294): the On this phone search beside the title once stretched it to
+                            // the whole screen on a phone.
+                            else -> Row(Modifier.requiredHeightIn(max = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TitleWithStatus(
                                     stringResource(R.string.lib_title_files),
                                     when {

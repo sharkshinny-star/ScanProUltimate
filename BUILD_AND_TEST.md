@@ -53,6 +53,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-11-29, F294 Files search pill, Linux cloud container with the Android SDK)
+
+- `:app:testDebugUnitTest`: 1,260 tests, 0 failed, 163 skipped (opt-in); new `FilesTopBarLayoutTest` (2), its 800 dp case seen failing on the old code. `:app:lintDebug`: 0 errors. Not run: `bundleRelease`, a phone.
+
 ## Latest results (2026-11-29, F293 non-tool features review, Linux cloud container with the Android SDK)
 
 - `:app:compileDebugKotlin` and `:app:lintDebug`: pass (0 errors). `:app:testDebugUnitTest`: 1,258 tests, 0 failed, 163 skipped (opt-in). `scripts/ci/scanpro-quality-audit.py`: PASS. Room schema `4.json` exported and committed.
