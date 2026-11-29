@@ -53,6 +53,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-11-29, F292 scan title digits and OCR bitmap, Linux cloud container with the Android SDK)
+
+- `:app:compileDebugKotlin` passes; `ScanTitleTest` (7) and `OcrLayoutTest` (4) pass. Full suite, lint and bundle not re-run for this small change (last full run: F291, 1,254 tests 0 failed).
+
 ## Latest results (2026-11-29, F291 R94 tools leftovers, Linux cloud container with the Android SDK)
 
 - `:app:compileDebugKotlin`: passes. `:app:testDebugUnitTest`: 1,254 tests, 0 failed, 163 skipped (opt-in screenshot tests and `RealPhotoEquivalenceTest`); 13 new tests. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS.

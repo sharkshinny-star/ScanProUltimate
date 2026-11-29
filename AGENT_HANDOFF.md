@@ -52,6 +52,7 @@ Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history 
 
 <!-- coderabbit-ai-generated-section:v1:82b475149fcb0f97bb594bc8515f8cfc354e7620ddf00579ea17499760915d7a -->
 
+- F292 (2026-11-29): F269 leftovers: scan titles use ASCII digits; OCR frees the page bitmap when ML Kit refuses at once. Tests pass. A review of the non-tool features is running.
 - F291 (2026-11-29): the R94 leftovers of the F290 review, fixed (see `AUDIT_FINDINGS.md` F291); two checked and needing no change (Crop PDF's note exists; the photo picker's grant survives the system closing the app). 13 new tests; 1,254 unit tests 0 failed; lint 0 errors. Not on a phone.
 - F290 (2026-11-29): tools reviewed by four parallel read-only reviewers (page engines, convert/text, image tools, screens); each finding checked in the code, about 30 fixed (see `AUDIT_FINDINGS.md` F290), one false report dropped, the rest listed as R94. 7 new regression tests, each seen failing first. 1,243 unit tests 0 failed, lint 0 errors. Not on a phone; release bundle not built.
 - F289 (2026-11-27): first build of F251–F288 (the "uncompiled" notes below for them are now out of date): one compile error fixed in `PdfTextEditTool.kt`; 1,235 unit tests 0 failed; lint 0 errors. Not on a phone; release bundle not built.
