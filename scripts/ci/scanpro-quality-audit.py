@@ -89,9 +89,15 @@ def audit() -> tuple[list[str], list[str]]:
     else:
         errors.append("AndroidManifest.xml not found")
 
-    screen = (TOOLS / "PdfToolsScreen.kt").read_text(encoding="utf-8")
+    # Tiles moved from PdfToolsScreen.kt to ToolCatalogue.kt; read every file so a later move is still covered.
     landing = (TOOLS / "ToolsLanding.kt").read_text(encoding="utf-8")
-    tool_ids = re.findall(r'PdfToolCard\("([a-z0-9_]+)"', screen)
+    tool_ids = [
+        tool
+        for source in sorted(TOOLS.glob("*.kt"))
+        for tool in re.findall(r'PdfToolCard\("([a-z0-9_]+)"', source.read_text(encoding="utf-8"))
+    ]
+    if not tool_ids:
+        errors.append("No tool tiles found (PdfToolCard(\"id\", ...)): the tile check would silently check nothing")
     keywords = set(re.findall(r'^\s*"([a-z0-9_]+)" to "', landing, flags=re.M))
     if len(tool_ids) != len(set(tool_ids)):
         errors.append("Two tool tiles share an id")

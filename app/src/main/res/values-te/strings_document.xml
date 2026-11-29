@@ -276,6 +276,9 @@
     <string name="doc_share_as_word_hint">ScanPro కనుగొన్న పదాల నుండి సవరించగల టెక్స్ట్</string>
     <string name="doc_colour_hex">హెక్స్ కోడ్</string>
     <string name="doc_colour_palette">రంగుల పాలెట్</string>
+    <string name="doc_colour_chosen">ఎంచుకున్న రంగు %1$s</string>
+    <string name="doc_colour_next">తదుపరి రంగు</string>
+    <string name="doc_colour_previous">మునుపటి రంగు</string>
     <string name="doc_colour_picker_title">రంగును ఎంచుకోండి</string>
     <string name="doc_colour_use">ఈ రంగు వాడండి</string>
     <string name="doc_ink_custom">మీ రంగు</string>

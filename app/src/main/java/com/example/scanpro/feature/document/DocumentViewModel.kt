@@ -2,6 +2,8 @@ package com.example.scanpro.feature.document
 
 import kotlinx.coroutines.flow.combine
 import android.content.Context
+import com.example.scanpro.core.ui.findActivity
+import java.lang.ref.WeakReference
 import android.graphics.Bitmap
 import android.net.Uri
 import kotlinx.coroutines.NonCancellable
@@ -314,14 +316,14 @@ class DocumentViewModel @Inject constructor(
      * Runs [onReady] with a document whose PDF is current. Page edits defer the PDF rebuild, so share,
      * open, print and save go through here; when the PDF is already current this is immediate.
      */
-    fun withFreshPdf(onFailed: () -> Unit = {}, onReady: (ScanDocument) -> Unit) {
+    fun withFreshPdf(requester: Context, onFailed: () -> Unit = {}, onReady: (ScanDocument, Context) -> Unit) {
         val current = document.value
         if (current == null) {
             onFailed()
             return
         }
         if (current.hasCurrentPdf()) {
-            onReady(current)
+            onReady(current, requester)
             return
         }
         // Queued rather than rejected while busy: by now the user has already asked for the file
@@ -333,8 +335,23 @@ class DocumentViewModel @Inject constructor(
                 withContext(Dispatchers.Main) { onFailed() }
                 throw error
             }
-            withContext(Dispatchers.Main) { onReady(fresh) }
+            withContext(Dispatchers.Main) {
+                // R95 (5): the screen showing now; the one that asked may have been closed by a turn of the phone.
+                val target = readyTarget(host?.get(), requester)
+                if (target != null) onReady(fresh, target)
+            }
         }
+    }
+
+    /** The document screen showing now, held weakly so the view model never keeps a closed screen alive. */
+    private var host: WeakReference<Context>? = null
+
+    fun attachHost(context: Context) {
+        host = WeakReference(context)
+    }
+
+    fun detachHost(context: Context) {
+        if (host?.get() === context) host = null
     }
 
     /**
@@ -395,3 +412,10 @@ internal suspend fun savePdfCopy(
     if (!saved) deleteDestination()
     return saved
 }
+
+/**
+ * R95 (5): where a PDF that finished rebuilding goes: the document screen showing now, else the screen that asked if it
+ * is still open; null when neither is (the user left), so nothing is printed or shared from a closed screen.
+ */
+internal fun readyTarget(showing: Context?, requester: Context): Context? =
+    showing ?: requester.takeIf { it.findActivity()?.isDestroyed == false }

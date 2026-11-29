@@ -210,6 +210,9 @@
     <string name="doc_ink_custom">Custom colour</string>
     <string name="doc_colour_picker_title">Choose a colour</string>
     <string name="doc_colour_palette">Colour palette</string>
+    <string name="doc_colour_chosen">Chosen colour %1$s</string>
+    <string name="doc_colour_next">Next colour</string>
+    <string name="doc_colour_previous">Previous colour</string>
     <string name="doc_colour_hex">Hex code</string>
     <string name="doc_colour_use">Use colour</string>
     <string name="doc_place_signature">Place signature</string>

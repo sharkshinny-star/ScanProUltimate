@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -45,7 +46,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -137,6 +141,9 @@ private fun Swatch(
 /** Rings of hexagons around the centre: 6 rings gives 127 colours, 13 cells across the middle row. */
 private const val HexRings = 6
 
+/** Width over height of the grid: 13 cells across plus half a cell each side, by 3 * rings + 2 half-heights. */
+private val HexAspect = kotlin.math.sqrt(3f) * (2 * HexRings + 1) / (3f * HexRings + 2f)
+
 private class HexCell(val x: Float, val y: Float, val colour: Color)
 
 /**
@@ -223,7 +230,7 @@ fun InkColourPickerDialog(initial: Color, onDismiss: () -> Unit, onPick: (Color)
 
 /** The hexagon grid itself. Fills the width; the height follows from the cell geometry. */
 @Composable
-private fun HexPalette(selected: Color, description: String, onPick: (Color) -> Unit) {
+internal fun HexPalette(selected: Color, description: String, onPick: (Color) -> Unit) {
     val root3 = kotlin.math.sqrt(3f)
     var width by remember { mutableFloatStateOf(0f) }
     val ringColour = MaterialTheme.colorScheme.onSurface
@@ -231,8 +238,16 @@ private fun HexPalette(selected: Color, description: String, onPick: (Color) -> 
     // cellSize is the cell's centre-to-corner distance; 13 cells across plus half a cell of margin each side.
     val cellSize = width / (root3 * (2 * HexRings + 1))
     val heightPx = cellSize * (3f * HexRings + 2f)
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val centre = Offset(width / 2f, heightPx / 2f)
+
+    val chosenIndex = HexCells.indexOfFirst { it.colour == selected }
+    val chosenDescription = stringResource(R.string.doc_colour_chosen, "#%06X".format(selected.toArgb() and 0xFFFFFF))
+    val nextLabel = stringResource(R.string.doc_colour_next)
+    val previousLabel = stringResource(R.string.doc_colour_previous)
+    fun step(by: Int) {
+        val from = if (chosenIndex >= 0) chosenIndex else if (by > 0) -1 else 0
+        onPick(HexCells[Math.floorMod(from + by, HexCells.size)].colour)
+    }
 
     fun nearest(p: Offset): HexCell {
         var best = HexCells[0]
@@ -249,9 +264,20 @@ private fun HexPalette(selected: Color, description: String, onPick: (Color) -> 
     Box(
         Modifier
             .fillMaxWidth()
-            .height(with(density) { heightPx.toDp() }.coerceAtLeast(1.dp))
+            // Height from a fixed ratio, not from the measured width fed back through state: inside the dialog that
+            // round trip re-measured the dialog every frame, and the screen never settled (found by a TalkBack test).
+            .aspectRatio(HexAspect)
             .onSizeChanged { width = it.width.toFloat() }
-            .semantics { contentDescription = description }
+            // R63: the grid is one node for TalkBack, so it says which colour is chosen and offers next and previous
+            // colour as actions; without them a TalkBack user could only type a hex code.
+            .semantics {
+                contentDescription = description
+                stateDescription = chosenDescription
+                customActions = listOf(
+                    CustomAccessibilityAction(nextLabel) { step(1); true },
+                    CustomAccessibilityAction(previousLabel) { step(-1); true }
+                )
+            }
             .pointerInput(cellSize) {
                 detectTapGestures { p -> if (cellSize > 0f) onPick(nearest(p).colour) }
             }
