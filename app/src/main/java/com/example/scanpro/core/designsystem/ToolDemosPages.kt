@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.math.roundToInt
 
 /*
- * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Page numbers, Compress PDF.
+ * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Compare PDFs, Page numbers, Compress PDF.
  * Built with the shared pieces in ToolDemos.kt. Keep the map lazy (or at the bottom of the file): top-level values
  * are set in file order, so a map above the scenes it names would hold nulls.
  *
@@ -36,6 +36,7 @@ internal val PAGE_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "insert_pages" to InsertPagesScene,
         "blank_pages" to BlankPagesScene,
         "nup" to NupScene,
+        "compare" to CompareScene,
         "page_numbers" to PageNumbersScene,
         "compress" to CompressScene,
     )
@@ -358,6 +359,57 @@ val NupScene = DemoScene(5_200) { f ->
     }
     drawPill("4 → 1", Offset(sheet.center.x, sheet.bottom + size.height * 0.02f), c, f, seg(t, 0.62f, 0.68f))
     drawDoneBadge(Offset(sheet.right, sheet.top + sheet.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.66f, 0.72f))
+    loopFade(t, c)
+}
+
+/** The removed-text red of the Compare PDFs scene: the same red the tool's notes use. */
+private val CompareRemoved = Color(0xFFE5484D)
+
+/**
+ * Compare PDFs (F296): the older and the newer page lie side by side; a reading line passes down both, and where they
+ * differ the old line turns red and the new one green; a done badge settles on the newer page.
+ */
+val CompareScene = DemoScene(5_400) { f ->
+    val c = f.c
+    val t = f.t
+    val h = size.height * 0.66f
+    val older = pageAt(Offset(size.width * 0.3f, size.height * 0.5f), h)
+    val newer = pageAt(Offset(size.width * 0.7f, size.height * 0.52f), h)
+    val count = 6
+    // Lines that differ: the old one is marked red, the new one green, each as the reading line passes it.
+    val differing = listOf(1 to 0.32f, 4 to 0.5f)
+    val scan = seg(t, 0.16f, 0.62f)
+    for ((page, lift) in listOf(older to 0f, newer to 0.3f * window(t, 0.62f, 0.9f, 0.05f))) {
+        drawPaper(page, c, lift = lift)
+        drawTextLines(page, c, count = count, skip = differing.map { it.first }.toSet())
+        for ((line, at) in differing) {
+            val y = lineY(page, line, count)
+            val (l, r) = lineSpan(page, line)
+            // The newer page's line is a little longer: words were added.
+            val right = if (page == newer) l + (r - l) * 1.12f else r * 0.98f
+            val stroke = page.height * 0.022f
+            drawLine(c.inkSoft, Offset(l, y), Offset(minOf(right, page.right - page.width * 0.08f), y), stroke, StrokeCap.Round)
+            val mark = seg(t, at, at + 0.06f)
+            if (mark > 0f) {
+                val colour = if (page == newer) c.mint else CompareRemoved
+                drawRoundRect(
+                    colour.copy(alpha = 0.42f * mark),
+                    Offset(l - stroke * 0.6f, y - stroke * 1.4f),
+                    Size((minOf(right, page.right - page.width * 0.08f) - l + stroke * 1.2f) * mark, stroke * 2.8f),
+                    CornerRadius(stroke * 0.5f)
+                )
+            }
+        }
+    }
+    // The reading line sweeping down both pages together.
+    val sweep = window(t, 0.14f, 0.64f, 0.04f)
+    if (sweep > 0f) {
+        val y = mixf(older.top + older.height * 0.18f, older.bottom - older.height * 0.12f, scan)
+        drawLine(c.accent.copy(alpha = 0.7f * sweep), Offset(older.left, y), Offset(older.right, y), 2.5f, StrokeCap.Round)
+        drawLine(c.accent.copy(alpha = 0.7f * sweep), Offset(newer.left, y + (newer.top - older.top)), Offset(newer.right, y + (newer.top - older.top)), 2.5f, StrokeCap.Round)
+    }
+    drawPill("2", Offset(newer.center.x, newer.bottom + size.height * 0.02f), c, f, seg(t, 0.64f, 0.7f), background = c.mint)
+    drawDoneBadge(Offset(newer.right, newer.top + newer.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.68f, 0.74f))
     loopFade(t, c)
 }
 

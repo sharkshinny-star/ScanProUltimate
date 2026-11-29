@@ -221,4 +221,49 @@
     <string name="pn_existing_remove_hint">பக்க எண்கள் நீக்கப்படும், எதுவும் சேர்க்கப்படாது.</string>
     <string name="pn_action_replace">பக்க எண்களை மாற்று</string>
     <string name="pn_action_remove">பக்க எண்களை நீக்கு</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">PDF ஒப்பிடு</string>
+    <string name="tools_tile_compare">ஒப்பிடு</string>
+    <string name="tools_desc_compare">இரண்டு பதிப்புகளுக்கு இடையே என்ன மாறியது எனக் காட்டு</string>
+    <string name="hint_tool_compare">ஒரு PDF-இன் பழைய மற்றும் புதிய பதிப்புகளைத் தேர்வுசெய்யவும். சேர்த்த சொற்கள் ஹைலைட் செய்யப்பட்டு, நீக்கிய சொற்கள் குறிப்புகளில் காட்டப்பட்டு புதியது திரும்ப வரும்.</string>
+    <string name="tools_compare_body">உரை மட்டுமே ஒப்பிடப்படும், படங்களோ வடிவமைப்போ அல்ல; இடைவெளி வேறுபாடுகள் கணக்கில் வராது. முடிவு முன்னால் சுருக்கம் உள்ள மாறிய PDF: சேர்த்த சொற்கள் பச்சையில் ஹைலைட், நீக்கிய சொற்கள் சிவப்புக் குறிப்புகளில்; எந்த PDF ரீடரும் இவற்றைக் காட்டும்.</string>
+    <string name="tools_compare_original">அசல் (பழையது)</string>
+    <string name="tools_compare_changed">மாறியது (புதியது)</string>
+    <string name="tools_compare_choose">PDF-ஐத் தேர்வுசெய்</string>
+    <string name="tools_compare_pick_label">வேறு PDF-ஐத் தேர்வுசெய்</string>
+    <string name="tools_compare_swap">இடமாற்று</string>
+    <string name="tools_compare_files_title">இரண்டு PDF-கள்</string>
+    <string name="tools_compare_ignore_case">பெரிய/சிறிய எழுத்தைப் புறக்கணி</string>
+    <string name="tools_compare_ignore_case_hint">“Total”, “total” இரண்டும் ஒரே சொல்லாகக் கணக்கிடப்படும்.</string>
+    <string name="tools_compare_action">ஒப்பிடு</string>
+    <string name="tools_compare_need_two">ஒப்பிட இரண்டு PDF-களையும் தேர்வுசெய்யவும்.</string>
+    <string name="tools_compare_progress">PDF-களை ஒப்பிடுகிறது…</string>
+    <string name="tools_compare_err_failed">இந்த PDF-களை ஒப்பிட முடியவில்லை.</string>
+    <string name="tools_compare_err_no_text">“%1$s”-இல் ஒப்பிட உரை இல்லை: இது ஸ்கேன் போலத் தெரிகிறது. முதலில் இதில் தேடக்கூடியதாக்கு இயக்கி, பிறகு மீண்டும் ஒப்பிடவும்.</string>
+    <string name="tools_compare_err_locked">“%1$s” கடவுச்சொல்லால் பாதுகாக்கப்பட்டுள்ளது. முதலில் அன்லாக் செய்து, பிறகு மீண்டும் ஒப்பிடவும்.</string>
+    <string name="tools_compare_same">இரண்டு PDF-களிலும் ஒரே உரை உள்ளது.</string>
+    <string name="tools_compare_done">%2$s-இல் %1$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d மாற்றம்</item>
+        <item quantity="other">%d மாற்றங்கள்</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d பக்கம்</item>
+        <item quantity="other">%d பக்கங்கள்</item>
+    </plurals>
+    <string name="tools_compare_note_added">சேர்க்கப்பட்டது: “%1$s”</string>
+    <string name="tools_compare_note_removed">நீக்கப்பட்டது: “%1$s”</string>
+    <string name="tools_compare_report_title">இரண்டு PDF-களின் ஒப்பீடு</string>
+    <string name="tools_compare_report_original">அசல்: %1$s</string>
+    <string name="tools_compare_report_changed">மாறியது: %1$s</string>
+    <string name="tools_compare_report_added">சேர்த்த சொற்கள்: %1$d</string>
+    <string name="tools_compare_report_removed">நீக்கிய சொற்கள்: %1$d</string>
+    <string name="tools_compare_report_pages">மாற்றங்கள் உள்ள பக்கங்கள்: %1$s</string>
+    <string name="tools_compare_report_coarse">வரிக்கு வரி பொருத்த முடியாத அளவு PDF-கள் வேறுபடுகின்றன, எனவே ஒவ்வொரு பக்கமும் மற்ற PDF-இன் அதே பக்கத்துடன் ஒப்பிடப்பட்டது.</string>
+    <string name="tools_compare_report_key">பக்க எண்கள் மாறிய PDF-இனுடையவை; அதன் பக்கங்கள் இந்தச் சுருக்கத்திற்குப் பின் வருகின்றன. சேர்த்த சொற்கள் பச்சையில் ஹைலைட் செய்யப்பட்டுள்ளன; நீக்கிய சொற்கள் சிவப்புக் குறிப்புகளில் உள்ளன.</string>
+    <string name="tools_compare_report_changes">மாற்றங்கள்</string>
+    <string name="tools_compare_report_more">பக்கங்களில் குறிக்கப்பட்டு இங்கே பட்டியலிடப்படாத கூடுதல் மாற்றங்கள்: %1$d</string>
+    <string name="tools_compare_summary_both">பக்கம் %1$d: நீக்கியது “%2$s”, சேர்த்தது “%3$s”</string>
+    <string name="tools_compare_summary_removed">பக்கம் %1$d: நீக்கியது “%2$s”</string>
+    <string name="tools_compare_summary_added">பக்கம் %1$d: சேர்த்தது “%2$s”</string>
 </resources>

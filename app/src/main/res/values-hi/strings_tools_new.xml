@@ -221,4 +221,49 @@
     <string name="pn_existing_remove_hint">पेज नंबर हटा दिए जाते हैं और कुछ नहीं जोड़ा जाता।</string>
     <string name="pn_action_replace">पेज नंबर बदलें</string>
     <string name="pn_action_remove">पेज नंबर हटाएँ</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">PDF की तुलना करें</string>
+    <string name="tools_tile_compare">तुलना</string>
+    <string name="tools_desc_compare">दो संस्करणों के बीच क्या बदला, दिखाएँ</string>
+    <string name="hint_tool_compare">किसी PDF का पुराना और नया संस्करण चुनें। नया संस्करण जोड़े गए शब्दों को हाइलाइट करके और हटाए गए शब्दों को नोट्स में दिखाकर लौटता है।</string>
+    <string name="tools_compare_body">केवल टेक्स्ट की तुलना होती है, चित्रों या लेआउट की नहीं, और रिक्त स्थान के अंतर कभी नहीं गिने जाते। परिणाम बदला हुआ PDF है जिसके आगे सारांश है: जोड़े गए शब्द हरे रंग में हाइलाइट और हटाए गए शब्द लाल नोट्स में, जिन्हें हर PDF रीडर दिखाता है।</string>
+    <string name="tools_compare_original">मूल (पुराना)</string>
+    <string name="tools_compare_changed">बदला हुआ (नया)</string>
+    <string name="tools_compare_choose">PDF चुनें</string>
+    <string name="tools_compare_pick_label">दूसरा PDF चुनें</string>
+    <string name="tools_compare_swap">अदला-बदली</string>
+    <string name="tools_compare_files_title">दोनों PDF</string>
+    <string name="tools_compare_ignore_case">बड़े-छोटे अक्षर अनदेखा करें</string>
+    <string name="tools_compare_ignore_case_hint">“Total” और “total” एक ही शब्द माने जाते हैं।</string>
+    <string name="tools_compare_action">तुलना करें</string>
+    <string name="tools_compare_need_two">तुलना के लिए दोनों PDF चुनें।</string>
+    <string name="tools_compare_progress">PDF की तुलना हो रही है…</string>
+    <string name="tools_compare_err_failed">इन PDF की तुलना नहीं की जा सकी।</string>
+    <string name="tools_compare_err_no_text">“%1$s” में तुलना के लिए कोई टेक्स्ट नहीं है: यह स्कैन लगता है। पहले इस पर खोजने लायक बनाएं चलाएँ, फिर दोबारा तुलना करें।</string>
+    <string name="tools_compare_err_locked">“%1$s” पासवर्ड से सुरक्षित है। पहले इसे अनलॉक करें, फिर दोबारा तुलना करें।</string>
+    <string name="tools_compare_same">दोनों PDF में एक जैसा टेक्स्ट है।</string>
+    <string name="tools_compare_done">%2$s पर %1$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d बदलाव</item>
+        <item quantity="other">%d बदलाव</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d पेज</item>
+        <item quantity="other">%d पेजों</item>
+    </plurals>
+    <string name="tools_compare_note_added">जोड़ा गया: “%1$s”</string>
+    <string name="tools_compare_note_removed">हटाया गया: “%1$s”</string>
+    <string name="tools_compare_report_title">दो PDF की तुलना</string>
+    <string name="tools_compare_report_original">मूल: %1$s</string>
+    <string name="tools_compare_report_changed">बदला हुआ: %1$s</string>
+    <string name="tools_compare_report_added">जोड़े गए शब्द: %1$d</string>
+    <string name="tools_compare_report_removed">हटाए गए शब्द: %1$d</string>
+    <string name="tools_compare_report_pages">बदलाव वाले पेज: %1$s</string>
+    <string name="tools_compare_report_coarse">PDF में इतना अंतर है कि पंक्ति-दर-पंक्ति मिलान नहीं हो सका, इसलिए हर पेज की तुलना दूसरे PDF के उसी पेज से की गई।</string>
+    <string name="tools_compare_report_key">पेज नंबर बदले हुए PDF के हैं, जिसके पेज इस सारांश के बाद आते हैं। जोड़े गए शब्द हरे रंग में हाइलाइट हैं; हटाए गए शब्द लाल नोट्स में हैं।</string>
+    <string name="tools_compare_report_changes">बदलाव</string>
+    <string name="tools_compare_report_more">और बदलाव, जो पेजों पर चिह्नित हैं पर यहाँ सूचीबद्ध नहीं: %1$d</string>
+    <string name="tools_compare_summary_both">पेज %1$d: हटाया “%2$s”, जोड़ा “%3$s”</string>
+    <string name="tools_compare_summary_removed">पेज %1$d: हटाया “%2$s”</string>
+    <string name="tools_compare_summary_added">पेज %1$d: जोड़ा “%2$s”</string>
 </resources>

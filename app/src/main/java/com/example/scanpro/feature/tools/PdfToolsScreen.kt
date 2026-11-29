@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools
 
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -170,6 +171,11 @@ fun PdfToolsScreen(
     var showCropPdfDialog by rememberSaveable { mutableStateOf(false) }
     var showRedactDialog by rememberSaveable { mutableStateOf(false) }
     var showNupDialog by rememberSaveable { mutableStateOf(false) }
+    // Compare PDFs (F296): the original and the changed file (either still missing while picked one at a time), the
+    // slot the single picker fills, and the pair last compared, which a failure brings back instead of the picker.
+    var compareFiles by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
+    var compareSlot by rememberSaveable { mutableIntStateOf(0) }
+    var lastCompare by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
     var showRedactBoxesEditor by rememberSaveable { mutableStateOf(false) }
     var showHeaderFooterDialog by rememberSaveable { mutableStateOf(false) }
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
@@ -348,6 +354,8 @@ fun PdfToolsScreen(
             "redact" -> showRedactDialog = true
             "redact_box" -> showRedactBoxesEditor = true
             "nup" -> showNupDialog = true
+            // From "Use with a tool": this file is the original; the changed one is picked on the page.
+            "compare" -> compareFiles = listOf(uri, null)
             "header_footer" -> showHeaderFooterDialog = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -401,6 +409,17 @@ fun PdfToolsScreen(
         if (uris.isNotEmpty() && selectedTool == "merge") {
             viewModel.rememberPdfs(uris)
             ordering = uris
+        } else if (uris.isNotEmpty() && selectedTool == "compare") {
+            // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
+            viewModel.rememberPdfs(uris.take(2))
+            compareFiles = listOf(uris[0], uris.getOrNull(1))
+        }
+    }
+    val compareSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val files = compareFiles
+        if (uri != null && files != null) {
+            viewModel.rememberPdfs(listOf(uri))
+            compareFiles = files.toMutableList().also { while (it.size < 2) it += null }.also { it[compareSlot.coerceIn(0, 1)] = uri }
         }
     }
     val imagesPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -480,7 +499,7 @@ fun PdfToolsScreen(
     val openTool: (PdfToolCard) -> Unit = { tool ->
         selectedTool = tool.id
         when (tool.id) {
-            "merge" -> multiPdfPicker.launch(arrayOf("application/pdf"))
+            "merge", "compare" -> multiPdfPicker.launch(arrayOf("application/pdf"))
             "img2pdf" -> imagesPicker.launch("image/*")
             "office" -> officePicker.launch(OFFICE_MIME_TYPES)
             "pdf_info" -> anyFilePicker.launch(arrayOf("*/*"))
@@ -603,7 +622,10 @@ fun PdfToolsScreen(
                         {
                             viewModel.clearFailure()
                             val arranged = lastMergeOrder
-                            if (failedTool == "merge" && arranged != null) ordering = arranged else launchTool(card)
+                            val compared = lastCompare
+                            if (failedTool == "merge" && arranged != null) ordering = arranged
+                            else if (failedTool == "compare" && compared != null) compareFiles = compared
+                            else launchTool(card)
                         }
                     } else null,
                     // A PDF that can't be read gets one more chance: Repair rewrites it with the forgiving parser and,
@@ -618,6 +640,7 @@ fun PdfToolsScreen(
             LaunchedEffect(lastResult) {
                 if (lastResult != null) {
                     lastMergeOrder = null
+                    lastCompare = null
                     OPTION_PAGES.forEach(optionsMemory::removeState)
                 }
             }
@@ -949,6 +972,25 @@ fun PdfToolsScreen(
                 }
             }
 
+            compareFiles?.let { files ->
+                optionsMemory.SaveableStateProvider("showCompareDialog") {
+                    ComparePdfsPage(
+                        files = files,
+                        displayName = viewModel::displayName,
+                        onPick = { slot -> compareSlot = slot; compareSlotPicker.launch(arrayOf("application/pdf")) },
+                        onSwap = { compareFiles = listOf(files.getOrNull(1), files.getOrNull(0)) },
+                        onDismiss = { compareFiles = null },
+                        onConfirm = { original, changed, ignoreCase ->
+                            compareFiles = null
+                            lastCompare = listOf(original, changed)
+                            selectedTool = "compare"
+                            viewModel.forgetUnlockedSource()
+                            viewModel.compare(original, changed, ignoreCase)
+                        }
+                    )
+                }
+            }
+
             if (showHeaderFooterDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showHeaderFooterDialog") {
                     HeaderFooterDialog(
@@ -1225,7 +1267,7 @@ private val RETRYABLE_TOOLS = setOf(
 private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", "convert_img")
 
 /** Tools that start from several files or from a document that is not a PDF: after a failure they can only be picked again. */
-private val MULTI_FILE_TOOLS = setOf("merge", "img2pdf", "office", "convert_img")
+private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "convert_img")
 
 /**
  * Tools that open one PDF's pages and so need it unlocked: a protected file is asked about once and an unlocked working
@@ -1251,6 +1293,12 @@ internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
     // Any other file a tool hands back (File info saves copies of every kind): its own type, never "PDF" by default.
     else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
 }
+
+/** Keeps the two Compare PDFs slots through a rotation; an empty slot is saved as an empty string. */
+private val SlotUriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri?>?, java.util.ArrayList<String>>(
+    save = { list -> list?.let { java.util.ArrayList(it.map { uri -> uri?.toString().orEmpty() }) } },
+    restore = { saved -> saved.map { s -> s.takeIf { it.isNotEmpty() }?.let(Uri::parse) } }
+)
 
 /** Keeps the files picked for Merge or Images to PDF through a rotation (null when nothing is picked). */
 private val UriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri>?, java.util.ArrayList<String>>(
@@ -1304,6 +1352,7 @@ private val OPTION_PAGES = listOf(
     "showOcrDialog",
     "showGreyscaleDialog",
     "showNupDialog",
+    "showCompareDialog",
     "showHeaderFooterDialog",
     "showCropPdfDialog",
     "showRedactDialog",

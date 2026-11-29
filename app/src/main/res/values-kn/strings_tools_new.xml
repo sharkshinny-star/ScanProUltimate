@@ -221,4 +221,49 @@
     <string name="pn_existing_remove_hint">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ ಮತ್ತು ಏನನ್ನೂ ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="pn_action_replace">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ಬದಲಿಸಿ</string>
     <string name="pn_action_remove">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ತೆಗೆಯಿರಿ</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">PDF ಹೋಲಿಸಿ</string>
+    <string name="tools_tile_compare">ಹೋಲಿಕೆ</string>
+    <string name="tools_desc_compare">ಎರಡು ಆವೃತ್ತಿಗಳ ನಡುವೆ ಏನು ಬದಲಾಗಿದೆ ಎಂದು ತೋರಿಸಿ</string>
+    <string name="hint_tool_compare">PDF ನ ಹಳೆಯ ಮತ್ತು ಹೊಸ ಆವೃತ್ತಿಯನ್ನು ಆರಿಸಿ. ಹೊಸದು ಸೇರಿಸಿದ ಪದಗಳನ್ನು ಹೈಲೈಟ್ ಮಾಡಿ, ತೆಗೆದ ಪದಗಳನ್ನು ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ತೋರಿಸಿ ಹಿಂತಿರುಗುತ್ತದೆ.</string>
+    <string name="tools_compare_body">ಪಠ್ಯವನ್ನು ಮಾತ್ರ ಹೋಲಿಸಲಾಗುತ್ತದೆ, ಚಿತ್ರಗಳು ಅಥವಾ ವಿನ್ಯಾಸವನ್ನಲ್ಲ; ಖಾಲಿ ಜಾಗದ ವ್ಯತ್ಯಾಸಗಳನ್ನು ಎಣಿಸುವುದಿಲ್ಲ. ಫಲಿತಾಂಶವು ಮುಂದೆ ಸಾರಾಂಶವಿರುವ ಬದಲಾದ PDF: ಸೇರಿಸಿದ ಪದಗಳು ಹಸಿರಿನಲ್ಲಿ ಹೈಲೈಟ್, ತೆಗೆದ ಪದಗಳು ಕೆಂಪು ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ; ಯಾವುದೇ PDF ರೀಡರ್ ಇವನ್ನು ತೋರಿಸುತ್ತದೆ.</string>
+    <string name="tools_compare_original">ಮೂಲ (ಹಳೆಯದು)</string>
+    <string name="tools_compare_changed">ಬದಲಾದದ್ದು (ಹೊಸದು)</string>
+    <string name="tools_compare_choose">PDF ಆರಿಸಿ</string>
+    <string name="tools_compare_pick_label">ಬೇರೆ PDF ಆರಿಸಿ</string>
+    <string name="tools_compare_swap">ಅದಲುಬದಲು</string>
+    <string name="tools_compare_files_title">ಎರಡು PDF ಗಳು</string>
+    <string name="tools_compare_ignore_case">ದೊಡ್ಡಕ್ಷರ-ಸಣ್ಣಕ್ಷರ ಕಡೆಗಣಿಸಿ</string>
+    <string name="tools_compare_ignore_case_hint">“Total” ಮತ್ತು “total” ಒಂದೇ ಪದವೆಂದು ಎಣಿಸಲಾಗುತ್ತದೆ.</string>
+    <string name="tools_compare_action">ಹೋಲಿಸಿ</string>
+    <string name="tools_compare_need_two">ಹೋಲಿಸಲು ಎರಡೂ PDF ಗಳನ್ನು ಆರಿಸಿ.</string>
+    <string name="tools_compare_progress">PDF ಗಳನ್ನು ಹೋಲಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="tools_compare_err_failed">ಈ PDF ಗಳನ್ನು ಹೋಲಿಸಲಾಗಲಿಲ್ಲ.</string>
+    <string name="tools_compare_err_no_text">“%1$s” ನಲ್ಲಿ ಹೋಲಿಸಲು ಪಠ್ಯವಿಲ್ಲ: ಇದು ಸ್ಕ್ಯಾನ್‌ನಂತೆ ಕಾಣುತ್ತದೆ. ಮೊದಲು ಇದರ ಮೇಲೆ ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ ಬಳಸಿ, ನಂತರ ಮತ್ತೆ ಹೋಲಿಸಿ.</string>
+    <string name="tools_compare_err_locked">“%1$s” ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಹೋಲಿಸಿ.</string>
+    <string name="tools_compare_same">ಎರಡೂ PDF ಗಳಲ್ಲಿ ಒಂದೇ ಪಠ್ಯವಿದೆ.</string>
+    <string name="tools_compare_done">%2$s ನಲ್ಲಿ %1$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d ಬದಲಾವಣೆ</item>
+        <item quantity="other">%d ಬದಲಾವಣೆಗಳು</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d ಪುಟ</item>
+        <item quantity="other">%d ಪುಟಗಳು</item>
+    </plurals>
+    <string name="tools_compare_note_added">ಸೇರಿಸಲಾಗಿದೆ: “%1$s”</string>
+    <string name="tools_compare_note_removed">ತೆಗೆಯಲಾಗಿದೆ: “%1$s”</string>
+    <string name="tools_compare_report_title">ಎರಡು PDF ಗಳ ಹೋಲಿಕೆ</string>
+    <string name="tools_compare_report_original">ಮೂಲ: %1$s</string>
+    <string name="tools_compare_report_changed">ಬದಲಾದದ್ದು: %1$s</string>
+    <string name="tools_compare_report_added">ಸೇರಿಸಿದ ಪದಗಳು: %1$d</string>
+    <string name="tools_compare_report_removed">ತೆಗೆದ ಪದಗಳು: %1$d</string>
+    <string name="tools_compare_report_pages">ಬದಲಾವಣೆಗಳಿರುವ ಪುಟಗಳು: %1$s</string>
+    <string name="tools_compare_report_coarse">PDF ಗಳು ಸಾಲು-ಸಾಲಾಗಿ ಹೊಂದಿಸಲಾಗದಷ್ಟು ಭಿನ್ನವಾಗಿವೆ, ಆದ್ದರಿಂದ ಪ್ರತಿ ಪುಟವನ್ನು ಇನ್ನೊಂದು PDF ನ ಅದೇ ಪುಟದೊಂದಿಗೆ ಹೋಲಿಸಲಾಗಿದೆ.</string>
+    <string name="tools_compare_report_key">ಪುಟ ಸಂಖ್ಯೆಗಳು ಬದಲಾದ PDF ನವು; ಅದರ ಪುಟಗಳು ಈ ಸಾರಾಂಶದ ನಂತರ ಬರುತ್ತವೆ. ಸೇರಿಸಿದ ಪದಗಳು ಹಸಿರಿನಲ್ಲಿ ಹೈಲೈಟ್ ಆಗಿವೆ; ತೆಗೆದ ಪದಗಳು ಕೆಂಪು ಟಿಪ್ಪಣಿಗಳಲ್ಲಿವೆ.</string>
+    <string name="tools_compare_report_changes">ಬದಲಾವಣೆಗಳು</string>
+    <string name="tools_compare_report_more">ಪುಟಗಳಲ್ಲಿ ಗುರುತಿಸಿದ ಆದರೆ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡದ ಇನ್ನಷ್ಟು ಬದಲಾವಣೆಗಳು: %1$d</string>
+    <string name="tools_compare_summary_both">ಪುಟ %1$d: ತೆಗೆದದ್ದು “%2$s”, ಸೇರಿಸಿದ್ದು “%3$s”</string>
+    <string name="tools_compare_summary_removed">ಪುಟ %1$d: ತೆಗೆದದ್ದು “%2$s”</string>
+    <string name="tools_compare_summary_added">ಪುಟ %1$d: ಸೇರಿಸಿದ್ದು “%2$s”</string>
 </resources>

@@ -1009,7 +1009,16 @@ class PdfToolsViewModel @Inject constructor(
         com.example.scanpro.imaging.PdfNupTools.nup(context, uri, perSheet, named(uri, "$perSheet-up"), ::report)
     }
 
-    fun headerFooter(uri: Uri, config: com.example.scanpro.imaging.PdfHeaderFooterTools.HeaderFooterConfig) =
+    /** Compare PDFs (F296): the changed PDF comes back marked, with a summary of the changes in front. */
+    fun compare(original: Uri, changed: Uri, ignoreCase: Boolean) =
+        launchTool(R.string.tools_compare_progress, R.string.tools_compare_err_failed) {
+            com.example.scanpro.imaging.PdfCompareTools.compare(
+                context, original, changed, ignoreCase, named(changed, "compared"),
+                originalName = displayName(original), changedName = displayName(changed), onProgress = ::report
+            )
+        }
+
+    fun headerFooter(uri: Uri, config:com.example.scanpro.imaging.PdfHeaderFooterTools.HeaderFooterConfig) =
         launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed) {
             com.example.scanpro.imaging.PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, "header footer"), ::report)
         }

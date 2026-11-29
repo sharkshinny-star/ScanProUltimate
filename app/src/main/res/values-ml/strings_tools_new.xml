@@ -221,4 +221,49 @@
     <string name="pn_existing_remove_hint">പേജ് നമ്പറുകൾ നീക്കുന്നു, ഒന്നും ചേർക്കുന്നില്ല.</string>
     <string name="pn_action_replace">പേജ് നമ്പറുകൾ മാറ്റുക</string>
     <string name="pn_action_remove">പേജ് നമ്പറുകൾ നീക്കുക</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">PDF താരതമ്യം ചെയ്യുക</string>
+    <string name="tools_tile_compare">താരതമ്യം</string>
+    <string name="tools_desc_compare">രണ്ട് പതിപ്പുകൾക്കിടയിൽ എന്ത് മാറി എന്ന് കാണിക്കുക</string>
+    <string name="hint_tool_compare">ഒരു PDF-ന്റെ പഴയതും പുതിയതുമായ പതിപ്പുകൾ തിരഞ്ഞെടുക്കുക. ചേർത്ത വാക്കുകൾ ഹൈലൈറ്റ് ചെയ്തും നീക്കിയ വാക്കുകൾ കുറിപ്പുകളിലാക്കിയും പുതിയത് തിരികെ ലഭിക്കും.</string>
+    <string name="tools_compare_body">ടെക്സ്റ്റ് മാത്രമാണ് താരതമ്യം ചെയ്യുന്നത്, ചിത്രങ്ങളോ ലേഔട്ടോ അല്ല; സ്പേസിലെ വ്യത്യാസങ്ങൾ കണക്കാക്കില്ല. ഫലം മുന്നിൽ ഒരു സംഗ്രഹമുള്ള മാറിയ PDF ആണ്: ചേർത്ത വാക്കുകൾ പച്ചയിൽ ഹൈലൈറ്റ്, നീക്കിയ വാക്കുകൾ ചുവന്ന കുറിപ്പുകളിൽ; ഏത് PDF റീഡറും ഇവ കാണിക്കും.</string>
+    <string name="tools_compare_original">യഥാർത്ഥം (പഴയത്)</string>
+    <string name="tools_compare_changed">മാറിയത് (പുതിയത്)</string>
+    <string name="tools_compare_choose">PDF തിരഞ്ഞെടുക്കുക</string>
+    <string name="tools_compare_pick_label">മറ്റൊരു PDF തിരഞ്ഞെടുക്കുക</string>
+    <string name="tools_compare_swap">പരസ്പരം മാറ്റുക</string>
+    <string name="tools_compare_files_title">രണ്ട് PDF-കൾ</string>
+    <string name="tools_compare_ignore_case">വലിയക്ഷരം-ചെറിയക്ഷരം അവഗണിക്കുക</string>
+    <string name="tools_compare_ignore_case_hint">“Total”, “total” എന്നിവ ഒരേ വാക്കായി കണക്കാക്കും.</string>
+    <string name="tools_compare_action">താരതമ്യം ചെയ്യുക</string>
+    <string name="tools_compare_need_two">താരതമ്യം ചെയ്യാൻ രണ്ട് PDF-കളും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tools_compare_progress">PDF-കൾ താരതമ്യം ചെയ്യുന്നു…</string>
+    <string name="tools_compare_err_failed">ഈ PDF-കൾ താരതമ്യം ചെയ്യാനായില്ല.</string>
+    <string name="tools_compare_err_no_text">“%1$s”-ൽ താരതമ്യം ചെയ്യാൻ ടെക്സ്റ്റ് ഇല്ല: ഇതൊരു സ്കാൻ പോലെ തോന്നുന്നു. ആദ്യം ഇതിൽ തിരയാവുന്നതാക്കുക പ്രവർത്തിപ്പിക്കുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
+    <string name="tools_compare_err_locked">“%1$s” പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിച്ചിരിക്കുന്നു. ആദ്യം അൺലോക്ക് ചെയ്യുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
+    <string name="tools_compare_same">രണ്ട് PDF-കളിലും ഒരേ ടെക്സ്റ്റാണ്.</string>
+    <string name="tools_compare_done">%2$s-ൽ %1$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d മാറ്റം</item>
+        <item quantity="other">%d മാറ്റങ്ങൾ</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d പേജ്</item>
+        <item quantity="other">%d പേജുകൾ</item>
+    </plurals>
+    <string name="tools_compare_note_added">ചേർത്തു: “%1$s”</string>
+    <string name="tools_compare_note_removed">നീക്കി: “%1$s”</string>
+    <string name="tools_compare_report_title">രണ്ട് PDF-കളുടെ താരതമ്യം</string>
+    <string name="tools_compare_report_original">യഥാർത്ഥം: %1$s</string>
+    <string name="tools_compare_report_changed">മാറിയത്: %1$s</string>
+    <string name="tools_compare_report_added">ചേർത്ത വാക്കുകൾ: %1$d</string>
+    <string name="tools_compare_report_removed">നീക്കിയ വാക്കുകൾ: %1$d</string>
+    <string name="tools_compare_report_pages">മാറ്റങ്ങളുള്ള പേജുകൾ: %1$s</string>
+    <string name="tools_compare_report_coarse">വരി വരിയായി പൊരുത്തപ്പെടുത്താൻ കഴിയാത്തത്ര PDF-കൾ വ്യത്യസ്തമാണ്, അതിനാൽ ഓരോ പേജും മറ്റേ PDF-ന്റെ അതേ പേജുമായി താരതമ്യം ചെയ്തു.</string>
+    <string name="tools_compare_report_key">പേജ് നമ്പറുകൾ മാറിയ PDF-ന്റേതാണ്; അതിന്റെ പേജുകൾ ഈ സംഗ്രഹത്തിന് ശേഷം വരുന്നു. ചേർത്ത വാക്കുകൾ പച്ചയിൽ ഹൈലൈറ്റ് ചെയ്തിരിക്കുന്നു; നീക്കിയ വാക്കുകൾ ചുവന്ന കുറിപ്പുകളിലാണ്.</string>
+    <string name="tools_compare_report_changes">മാറ്റങ്ങൾ</string>
+    <string name="tools_compare_report_more">പേജുകളിൽ അടയാളപ്പെടുത്തിയെങ്കിലും ഇവിടെ പട്ടികപ്പെടുത്താത്ത കൂടുതൽ മാറ്റങ്ങൾ: %1$d</string>
+    <string name="tools_compare_summary_both">പേജ് %1$d: നീക്കിയത് “%2$s”, ചേർത്തത് “%3$s”</string>
+    <string name="tools_compare_summary_removed">പേജ് %1$d: നീക്കിയത് “%2$s”</string>
+    <string name="tools_compare_summary_added">പേജ് %1$d: ചേർത്തത് “%2$s”</string>
 </resources>

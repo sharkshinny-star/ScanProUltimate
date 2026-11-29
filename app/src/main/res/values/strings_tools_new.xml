@@ -231,4 +231,49 @@
     <string name="pn_existing_remove_hint">The page numbers are taken out and nothing is added.</string>
     <string name="pn_action_replace">Replace page numbers</string>
     <string name="pn_action_remove">Remove page numbers</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">Compare PDFs</string>
+    <string name="tools_tile_compare">Compare</string>
+    <string name="tools_desc_compare">Show what changed between two versions</string>
+    <string name="hint_tool_compare">Pick an older and a newer version of a PDF. The newer one comes back with added words highlighted and removed words in notes.</string>
+    <string name="tools_compare_body">Only the text is compared, not pictures or layout, and differences in spacing never count. The result is the changed PDF with a summary in front: added words highlighted in green and removed words in red notes, which any PDF reader shows.</string>
+    <string name="tools_compare_original">Original (older)</string>
+    <string name="tools_compare_changed">Changed (newer)</string>
+    <string name="tools_compare_choose">Choose a PDF</string>
+    <string name="tools_compare_pick_label">Choose another PDF</string>
+    <string name="tools_compare_swap">Swap</string>
+    <string name="tools_compare_files_title">The two PDFs</string>
+    <string name="tools_compare_ignore_case">Ignore case</string>
+    <string name="tools_compare_ignore_case_hint">“Total” and “total” count as the same word.</string>
+    <string name="tools_compare_action">Compare</string>
+    <string name="tools_compare_need_two">Choose both PDFs to compare them.</string>
+    <string name="tools_compare_progress">Comparing the PDFs…</string>
+    <string name="tools_compare_err_failed">Couldn\'t compare these PDFs.</string>
+    <string name="tools_compare_err_no_text">“%1$s” has no text to compare: it looks like a scan. Run Make searchable on it first, then compare again.</string>
+    <string name="tools_compare_err_locked">“%1$s” is protected with a password. Unlock it first, then compare again.</string>
+    <string name="tools_compare_same">The two PDFs have the same text.</string>
+    <string name="tools_compare_done">%1$s on %2$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d change</item>
+        <item quantity="other">%d changes</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <string name="tools_compare_note_added">Added: “%1$s”</string>
+    <string name="tools_compare_note_removed">Removed: “%1$s”</string>
+    <string name="tools_compare_report_title">Comparison of two PDFs</string>
+    <string name="tools_compare_report_original">Original: %1$s</string>
+    <string name="tools_compare_report_changed">Changed: %1$s</string>
+    <string name="tools_compare_report_added">Words added: %1$d</string>
+    <string name="tools_compare_report_removed">Words removed: %1$d</string>
+    <string name="tools_compare_report_pages">Pages with changes: %1$s</string>
+    <string name="tools_compare_report_coarse">The PDFs differ too much to match line by line, so each page was compared with the same page of the other PDF.</string>
+    <string name="tools_compare_report_key">Page numbers are those of the changed PDF, whose pages follow this summary. Added words are highlighted in green; removed words are in red notes.</string>
+    <string name="tools_compare_report_changes">Changes</string>
+    <string name="tools_compare_report_more">More changes, marked on the pages but not listed here: %1$d</string>
+    <string name="tools_compare_summary_both">Page %1$d: removed “%2$s”, added “%3$s”</string>
+    <string name="tools_compare_summary_removed">Page %1$d: removed “%2$s”</string>
+    <string name="tools_compare_summary_added">Page %1$d: added “%2$s”</string>
 </resources>
