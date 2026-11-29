@@ -8,6 +8,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `BUILD_AND_TEST.md` | How to build and test, the last results, known build problems |
 | `AUDIT_FINDINGS.md` | Every bug, security issue and fix, with status and evidence |
 | `ARCHITECTURE.md` | Modules, packages, dependencies and the reasons behind key decisions |
+| `ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 | `FULL_AUDIT_REPORT.md` | Comprehensive production audit: R8 metrics, CameraX pipeline, and Play Policy compliance |
 
 **Keep these four files current.** After any significant change (a fix, a feature, a dependency bump, a build or test run),
@@ -52,6 +53,7 @@ Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history 
 
 <!-- coderabbit-ai-generated-section:v1:82b475149fcb0f97bb594bc8515f8cfc354e7620ddf00579ea17499760915d7a -->
 
+- ROADMAP.md (2026-11-29): practices, phased plan, benchmark targets and about 60 enhancements; docs only.
 - F293 (2026-11-29): four-way review of the non-tool features; about 35 fixes (see `AUDIT_FINDINGS.md` F293), database version 4. Owner decision needed: should 'Open with ScanPro' view a PDF instead of importing a copy each time?
 - F292 (2026-11-29): F269 leftovers: scan titles use ASCII digits; OCR frees the page bitmap when ML Kit refuses at once. Tests pass. A review of the non-tool features is running.
 - F291 (2026-11-29): the R94 leftovers of the F290 review, fixed (see `AUDIT_FINDINGS.md` F291); two checked and needing no change (Crop PDF's note exists; the photo picker's grant survives the system closing the app). 13 new tests; 1,254 unit tests 0 failed; lint 0 errors. Not on a phone.
