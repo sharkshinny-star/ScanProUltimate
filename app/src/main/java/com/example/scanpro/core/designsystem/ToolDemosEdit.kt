@@ -43,6 +43,7 @@ internal val EDIT_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "protect" to ProtectScene,
         "unlock" to UnlockScene,
         "sign" to SignScene,
+        "annotate" to AnnotateScene,
     )
 }
 
@@ -419,4 +420,68 @@ val SignScene = DemoScene(5_600) { f ->
         if (written < 1f) drawFinger(measure.getPosition(measure.length * written), c, window(t, 0.08f, 0.44f), pressed = true)
     }
     drawDoneBadge(Offset(page.right - page.width * 0.04f, lineY + page.height * 0.07f), page.width * 0.09f, c, seg(t, 0.7f, 0.76f) * (1f - seg(t, 0.9f, 0.94f)))
+}
+
+/**
+ * Annotate PDF (F297): a highlighter sweeps along a line of text, a pen rings a word lower down, a sticky note pops
+ * up in the margin with a few typed lines, then the done badge.
+ */
+val AnnotateScene = DemoScene(6_400) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.8f)
+    drawPaper(page, c)
+    val count = 6
+    drawTextLines(page, c, count = count)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val stroke = page.height * 0.022f
+
+    // The highlighter: along line 1, left to right, see-through yellow over the words.
+    val sweep = seg(t, 0.06f, 0.3f)
+    val (hl, hr) = lineSpan(page, 1)
+    val hy = lineY(page, 1, count)
+    if (sweep > 0f) {
+        val right = mixf(hl, hr, sweep)
+        drawRoundRect(
+            Color(0xFFFFD600).copy(alpha = 0.45f * reset),
+            Offset(hl - stroke * 0.4f, hy - stroke * 1.3f),
+            Size(right - hl + stroke * 0.8f, stroke * 2.6f),
+            CornerRadius(stroke * 0.4f)
+        )
+        if (sweep < 1f) drawFinger(Offset(right, hy), c, window(t, 0.04f, 0.32f), pressed = true)
+    }
+
+    // The pen: a loop around a word on line 3.
+    val ring = seg(t, 0.36f, 0.6f)
+    val (rl, rr) = lineSpan(page, 3)
+    val ry = lineY(page, 3, count)
+    val word = Rect(rl + (rr - rl) * 0.38f, ry - stroke * 2.2f, rl + (rr - rl) * 0.72f, ry + stroke * 2.2f)
+    if (ring > 0f) {
+        val loop = Path().apply { addOval(word) }
+        val measure = PathMeasure()
+        measure.setPath(loop, false)
+        val partial = Path()
+        measure.getSegment(0f, measure.length * ring, partial, true)
+        drawPath(partial, Color(0xFFE53935).copy(alpha = reset), style = Stroke(stroke * 0.55f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (ring < 1f) drawFinger(measure.getPosition(measure.length * ring), c, window(t, 0.34f, 0.62f), pressed = true)
+    }
+
+    // The note: pops up by the last line, with a bounce, then a few lines are typed into it.
+    val pop = seg(t, 0.64f, 0.72f)
+    if (pop > 0f) {
+        val bounce = if (pop < 1f) pop * (1.15f - 0.15f * pop) else 1f
+        val side = page.width * 0.3f * bounce
+        val centre = Offset(page.right - page.width * 0.24f, lineY(page, 5, count) - page.height * 0.02f)
+        val note = Rect(centre.x - side / 2f, centre.y - side / 2f, centre.x + side / 2f, centre.y + side / 2f)
+        drawRoundRect(c.shadow.copy(alpha = c.shadow.alpha * reset), note.topLeft + Offset(0f, side * 0.06f), note.size, CornerRadius(side * 0.08f))
+        drawRoundRect(Color(0xFFFFE082).copy(alpha = reset), note.topLeft, note.size, CornerRadius(side * 0.08f))
+        val typed = seg(t, 0.72f, 0.84f)
+        for (k in 0 until 3) {
+            val share = ((typed * 3f) - k).coerceIn(0f, 1f) * (if (k == 2) 0.5f else 0.75f)
+            if (share <= 0f) continue
+            val y = note.top + side * (0.3f + k * 0.2f)
+            drawLine(Color(0xFF5D4037).copy(alpha = 0.7f * reset), Offset(note.left + side * 0.14f, y), Offset(note.left + side * (0.14f + share), y), side * 0.06f, StrokeCap.Round)
+        }
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.84f, 0.88f) * reset)
 }

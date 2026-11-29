@@ -57,6 +57,7 @@ internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "crop_pdf" -> ToolIntro(R.string.hint_tool_crop_pdf, HintInput.Pdf)
     "redact" -> ToolIntro(R.string.hint_tool_redact, HintInput.Pdf)
     "redact_box" -> ToolIntro(R.string.hint_tool_redact_box, HintInput.Pdf)
+    "annotate" -> ToolIntro(R.string.hint_tool_annotate, HintInput.Pdf)
     "nup" -> ToolIntro(R.string.hint_tool_nup, HintInput.Pdf)
     "compare" -> ToolIntro(R.string.hint_tool_compare, HintInput.Pdfs)
     "batch" -> ToolIntro(R.string.hint_tool_batch, HintInput.Pdfs)

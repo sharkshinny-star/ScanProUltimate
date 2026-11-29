@@ -331,4 +331,52 @@
         <item quantity="one">%d ఫైల్ వదిలేశాం:</item>
         <item quantity="other">%d ఫైల్‌లు వదిలేశాం:</item>
     </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">PDF పై వ్యాఖ్యలు చేయండి</string>
+    <string name="tools_tile_annotate">వ్యాఖ్యానించు</string>
+    <string name="tools_desc_annotate">హైలైట్ చేయండి, గీయండి, నోట్‌లు జోడించండి</string>
+    <string name="hint_tool_annotate">టెక్స్ట్‌ను హైలైట్, అండర్‌లైన్ లేదా కొట్టివేయండి, పెన్‌తో గీయండి, బాక్స్‌లు, బాణాలు, స్టిక్కీ నోట్‌లు జోడించండి. ఇవి నిజమైన PDF వ్యాఖ్యలుగా సేవ్ అవుతాయి; ఇతర రీడర్‌లు వాటిని మార్చవచ్చు లేదా తీసివేయవచ్చు.</string>
+    <string name="annotate_progress">వ్యాఖ్యలు జోడిస్తోంది…</string>
+    <string name="annotate_err_failed">ఈ PDF పై వ్యాఖ్యలు చేయలేకపోయాము</string>
+    <string name="annotate_err_none">ముందుగా కనీసం ఒక వ్యాఖ్య జోడించండి</string>
+    <string name="annotate_err_preview">ఈ PDF పేజీలను చూపించలేకపోయాము</string>
+    <string name="annotate_tool_select">ఎంచుకోండి</string>
+    <string name="annotate_tool_highlight">హైలైట్</string>
+    <string name="annotate_tool_underline">అండర్‌లైన్</string>
+    <string name="annotate_tool_strikeout">కొట్టివేయి</string>
+    <string name="annotate_tool_pen">పెన్</string>
+    <string name="annotate_tool_rectangle">బాక్స్</string>
+    <string name="annotate_tool_arrow">బాణం</string>
+    <string name="annotate_tool_note">నోట్</string>
+    <string name="annotate_colour_yellow">పసుపు</string>
+    <string name="annotate_colour_green">ఆకుపచ్చ</string>
+    <string name="annotate_colour_blue">నీలం</string>
+    <string name="annotate_colour_pink">గులాబీ</string>
+    <string name="annotate_colour_red">ఎరుపు</string>
+    <string name="annotate_colour_black">నలుపు</string>
+    <string name="annotate_width_thin">సన్నని గీత</string>
+    <string name="annotate_width_medium">మధ్యస్థ గీత</string>
+    <string name="annotate_width_thick">మందపాటి గీత</string>
+    <string name="annotate_hint_markup">పదాలను గుర్తించడానికి వాటిపై లాగండి</string>
+    <string name="annotate_hint_draw">గీయడానికి లాగండి. జూమ్ చేయడానికి రెండు వేళ్లతో పించ్ చేయండి</string>
+    <string name="annotate_hint_note">నోట్ కావలసిన చోట నొక్కండి</string>
+    <string name="annotate_hint_select">రంగు మార్చడానికి లేదా తొలగించడానికి ఒక వ్యాఖ్యను నొక్కండి. పేజీ మార్చడానికి స్వైప్ చేయండి</string>
+    <string name="annotate_note_title">నోట్</string>
+    <string name="annotate_note_placeholder">మీ నోట్ టైప్ చేయండి</string>
+    <string name="annotate_note_edit">నోట్ సవరించండి</string>
+    <string name="annotate_discard_title">మీ వ్యాఖ్యలను విస్మరించాలా?</string>
+    <string name="annotate_discard_body">మీరు జోడించిన వ్యాఖ్యలు ఇంకా సేవ్ కాలేదు.</string>
+    <string name="annotate_discard">విస్మరించు</string>
+    <string name="annotate_keep_editing">సవరణ కొనసాగించు</string>
+    <string name="annotate_save">సేవ్ చేయి (%1$d)</string>
+    <string name="annotate_selected">ఎంచుకోబడింది</string>
+    <plurals name="annotate_done">
+        <item quantity="one">%d వ్యాఖ్య జోడించబడింది</item>
+        <item quantity="other">%d వ్యాఖ్యలు జోడించబడ్డాయి</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">ఈ PDF లో ఇప్పటికే %d వ్యాఖ్య ఉంది. అది ఉంచబడుతుంది.</item>
+        <item quantity="other">ఈ PDF లో ఇప్పటికే %d వ్యాఖ్యలు ఉన్నాయి. అవి ఉంచబడతాయి.</item>
+    </plurals>
 </resources>

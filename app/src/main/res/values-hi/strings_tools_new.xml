@@ -331,4 +331,52 @@
         <item quantity="one">%d फ़ाइल छोड़ी गई:</item>
         <item quantity="other">%d फ़ाइलें छोड़ी गईं:</item>
     </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">PDF पर टिप्पणी करें</string>
+    <string name="tools_tile_annotate">टिप्पणी</string>
+    <string name="tools_desc_annotate">हाइलाइट करें, ड्रॉ करें और नोट जोड़ें</string>
+    <string name="hint_tool_annotate">टेक्स्ट को हाइलाइट, अंडरलाइन या काटें, पेन से ड्रॉ करें, और बॉक्स, तीर और स्टिकी नोट जोड़ें। ये असली PDF टिप्पणियों के रूप में सेव होते हैं, जिन्हें दूसरे रीडर बदल या हटा सकते हैं।</string>
+    <string name="annotate_progress">टिप्पणियाँ जोड़ी जा रही हैं…</string>
+    <string name="annotate_err_failed">इस PDF पर टिप्पणी नहीं की जा सकी</string>
+    <string name="annotate_err_none">पहले कम से कम एक टिप्पणी जोड़ें</string>
+    <string name="annotate_err_preview">इस PDF के पेज नहीं दिखाए जा सके</string>
+    <string name="annotate_tool_select">चुनें</string>
+    <string name="annotate_tool_highlight">हाइलाइट</string>
+    <string name="annotate_tool_underline">अंडरलाइन</string>
+    <string name="annotate_tool_strikeout">काटें</string>
+    <string name="annotate_tool_pen">पेन</string>
+    <string name="annotate_tool_rectangle">बॉक्स</string>
+    <string name="annotate_tool_arrow">तीर</string>
+    <string name="annotate_tool_note">नोट</string>
+    <string name="annotate_colour_yellow">पीला</string>
+    <string name="annotate_colour_green">हरा</string>
+    <string name="annotate_colour_blue">नीला</string>
+    <string name="annotate_colour_pink">गुलाबी</string>
+    <string name="annotate_colour_red">लाल</string>
+    <string name="annotate_colour_black">काला</string>
+    <string name="annotate_width_thin">पतली रेखा</string>
+    <string name="annotate_width_medium">मध्यम रेखा</string>
+    <string name="annotate_width_thick">मोटी रेखा</string>
+    <string name="annotate_hint_markup">शब्दों पर उंगली खींचकर उन्हें चिह्नित करें</string>
+    <string name="annotate_hint_draw">ड्रॉ करने के लिए खींचें। ज़ूम करने के लिए दो उंगलियों से पिंच करें</string>
+    <string name="annotate_hint_note">जहाँ नोट चाहिए वहाँ टैप करें</string>
+    <string name="annotate_hint_select">रंग बदलने या हटाने के लिए किसी टिप्पणी पर टैप करें। पेज बदलने के लिए स्वाइप करें</string>
+    <string name="annotate_note_title">नोट</string>
+    <string name="annotate_note_placeholder">अपना नोट लिखें</string>
+    <string name="annotate_note_edit">नोट बदलें</string>
+    <string name="annotate_discard_title">अपनी टिप्पणियाँ हटा दें?</string>
+    <string name="annotate_discard_body">आपकी जोड़ी गई टिप्पणियाँ अभी सेव नहीं हुई हैं।</string>
+    <string name="annotate_discard">हटाएँ</string>
+    <string name="annotate_keep_editing">संपादन जारी रखें</string>
+    <string name="annotate_save">सेव करें (%1$d)</string>
+    <string name="annotate_selected">चुना गया</string>
+    <plurals name="annotate_done">
+        <item quantity="one">%d टिप्पणी जोड़ी गई</item>
+        <item quantity="other">%d टिप्पणियाँ जोड़ी गईं</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">इस PDF में पहले से %d टिप्पणी है। वह रखी जाएगी।</item>
+        <item quantity="other">इस PDF में पहले से %d टिप्पणियाँ हैं। वे रखी जाएँगी।</item>
+    </plurals>
 </resources>

@@ -341,4 +341,52 @@
         <item quantity="one">Skipped %d file:</item>
         <item quantity="other">Skipped %d files:</item>
     </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">Annotate PDF</string>
+    <string name="tools_tile_annotate">Annotate</string>
+    <string name="tools_desc_annotate">Highlight, draw and add notes</string>
+    <string name="hint_tool_annotate">Highlight, underline or strike through text, draw with a pen, and add boxes, arrows and sticky notes. They are saved as real PDF annotations that other readers can edit or remove.</string>
+    <string name="annotate_progress">Adding annotations…</string>
+    <string name="annotate_err_failed">Could not annotate this PDF</string>
+    <string name="annotate_err_none">Add at least one annotation first</string>
+    <string name="annotate_err_preview">The pages of this PDF could not be shown</string>
+    <string name="annotate_tool_select">Select</string>
+    <string name="annotate_tool_highlight">Highlight</string>
+    <string name="annotate_tool_underline">Underline</string>
+    <string name="annotate_tool_strikeout">Strike through</string>
+    <string name="annotate_tool_pen">Pen</string>
+    <string name="annotate_tool_rectangle">Box</string>
+    <string name="annotate_tool_arrow">Arrow</string>
+    <string name="annotate_tool_note">Note</string>
+    <string name="annotate_colour_yellow">Yellow</string>
+    <string name="annotate_colour_green">Green</string>
+    <string name="annotate_colour_blue">Blue</string>
+    <string name="annotate_colour_pink">Pink</string>
+    <string name="annotate_colour_red">Red</string>
+    <string name="annotate_colour_black">Black</string>
+    <string name="annotate_width_thin">Thin line</string>
+    <string name="annotate_width_medium">Medium line</string>
+    <string name="annotate_width_thick">Thick line</string>
+    <string name="annotate_hint_markup">Drag across the words to mark them</string>
+    <string name="annotate_hint_draw">Drag to draw. Pinch with two fingers to zoom</string>
+    <string name="annotate_hint_note">Tap where the note should go</string>
+    <string name="annotate_hint_select">Tap an annotation to change its colour or delete it. Swipe to turn the page</string>
+    <string name="annotate_note_title">Note</string>
+    <string name="annotate_note_placeholder">Type your note</string>
+    <string name="annotate_note_edit">Edit note</string>
+    <string name="annotate_discard_title">Discard your annotations?</string>
+    <string name="annotate_discard_body">The annotations you added have not been saved yet.</string>
+    <string name="annotate_discard">Discard</string>
+    <string name="annotate_keep_editing">Keep editing</string>
+    <string name="annotate_save">Save (%1$d)</string>
+    <string name="annotate_selected">Selected</string>
+    <plurals name="annotate_done">
+        <item quantity="one">Added %d annotation</item>
+        <item quantity="other">Added %d annotations</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">This PDF already has %d annotation. It is kept.</item>
+        <item quantity="other">This PDF already has %d annotations. They are kept.</item>
+    </plurals>
 </resources>

@@ -1077,6 +1077,14 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfRedactTools.redactBoxes(context, uri, boxes, named(uri, "redacted"), ::report)
         }
 
+    /** Annotate PDF (F297): adds the annotations drawn in the editor as real PDF annotations. */
+    fun annotate(uri: Uri, annotations: List<com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation>) =
+        launchTool(R.string.annotate_progress, R.string.annotate_err_failed) {
+            com.example.scanpro.imaging.PdfAnnotateTools.annotatePdf(
+                context, uri, annotations, named(uri, "annotated"), context.getString(R.string.app_name), ::report
+            )
+        }
+
     fun cropPdf(uri: Uri, options: com.example.scanpro.imaging.PdfCropTools.CropOptions) =
         launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed) {
             com.example.scanpro.imaging.PdfCropTools.cropPdf(context, uri, options, named(uri, "cropped"), ::report)

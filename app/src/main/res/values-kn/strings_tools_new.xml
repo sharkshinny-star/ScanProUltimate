@@ -331,4 +331,52 @@
         <item quantity="one">%d ಫೈಲ್ ಬಿಡಲಾಗಿದೆ:</item>
         <item quantity="other">%d ಫೈಲ್‌ಗಳನ್ನು ಬಿಡಲಾಗಿದೆ:</item>
     </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">PDF ಗೆ ಟಿಪ್ಪಣಿ ಮಾಡಿ</string>
+    <string name="tools_tile_annotate">ಟಿಪ್ಪಣಿ</string>
+    <string name="tools_desc_annotate">ಹೈಲೈಟ್ ಮಾಡಿ, ಚಿತ್ರಿಸಿ ಮತ್ತು ಟಿಪ್ಪಣಿ ಸೇರಿಸಿ</string>
+    <string name="hint_tool_annotate">ಪಠ್ಯವನ್ನು ಹೈಲೈಟ್, ಅಂಡರ್‌ಲೈನ್ ಅಥವಾ ಹೊಡೆದುಹಾಕಿ, ಪೆನ್‌ನಿಂದ ಚಿತ್ರಿಸಿ, ಮತ್ತು ಬಾಕ್ಸ್‌ಗಳು, ಬಾಣಗಳು ಮತ್ತು ಸ್ಟಿಕಿ ನೋಟ್‌ಗಳನ್ನು ಸೇರಿಸಿ. ಇವು ನಿಜವಾದ PDF ಟಿಪ್ಪಣಿಗಳಾಗಿ ಉಳಿಸಲ್ಪಡುತ್ತವೆ; ಬೇರೆ ರೀಡರ್‌ಗಳು ಅವನ್ನು ಬದಲಿಸಬಹುದು ಅಥವಾ ತೆಗೆಯಬಹುದು.</string>
+    <string name="annotate_progress">ಟಿಪ್ಪಣಿಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="annotate_err_failed">ಈ PDF ಗೆ ಟಿಪ್ಪಣಿ ಮಾಡಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="annotate_err_none">ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಟಿಪ್ಪಣಿ ಸೇರಿಸಿ</string>
+    <string name="annotate_err_preview">ಈ PDF ನ ಪುಟಗಳನ್ನು ತೋರಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="annotate_tool_select">ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="annotate_tool_highlight">ಹೈಲೈಟ್</string>
+    <string name="annotate_tool_underline">ಅಂಡರ್‌ಲೈನ್</string>
+    <string name="annotate_tool_strikeout">ಹೊಡೆದುಹಾಕಿ</string>
+    <string name="annotate_tool_pen">ಪೆನ್</string>
+    <string name="annotate_tool_rectangle">ಬಾಕ್ಸ್</string>
+    <string name="annotate_tool_arrow">ಬಾಣ</string>
+    <string name="annotate_tool_note">ನೋಟ್</string>
+    <string name="annotate_colour_yellow">ಹಳದಿ</string>
+    <string name="annotate_colour_green">ಹಸಿರು</string>
+    <string name="annotate_colour_blue">ನೀಲಿ</string>
+    <string name="annotate_colour_pink">ಗುಲಾಬಿ</string>
+    <string name="annotate_colour_red">ಕೆಂಪು</string>
+    <string name="annotate_colour_black">ಕಪ್ಪು</string>
+    <string name="annotate_width_thin">ತೆಳುವಾದ ಗೆರೆ</string>
+    <string name="annotate_width_medium">ಮಧ್ಯಮ ಗೆರೆ</string>
+    <string name="annotate_width_thick">ದಪ್ಪ ಗೆರೆ</string>
+    <string name="annotate_hint_markup">ಪದಗಳನ್ನು ಗುರುತಿಸಲು ಅವುಗಳ ಮೇಲೆ ಎಳೆಯಿರಿ</string>
+    <string name="annotate_hint_draw">ಚಿತ್ರಿಸಲು ಎಳೆಯಿರಿ. ಜೂಮ್ ಮಾಡಲು ಎರಡು ಬೆರಳುಗಳಿಂದ ಪಿಂಚ್ ಮಾಡಿ</string>
+    <string name="annotate_hint_note">ನೋಟ್ ಬೇಕಾದ ಸ್ಥಳದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="annotate_hint_select">ಬಣ್ಣ ಬದಲಿಸಲು ಅಥವಾ ಅಳಿಸಲು ಟಿಪ್ಪಣಿಯ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ಪುಟ ಬದಲಿಸಲು ಸ್ವೈಪ್ ಮಾಡಿ</string>
+    <string name="annotate_note_title">ನೋಟ್</string>
+    <string name="annotate_note_placeholder">ನಿಮ್ಮ ನೋಟ್ ಬರೆಯಿರಿ</string>
+    <string name="annotate_note_edit">ನೋಟ್ ಸಂಪಾದಿಸಿ</string>
+    <string name="annotate_discard_title">ನಿಮ್ಮ ಟಿಪ್ಪಣಿಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
+    <string name="annotate_discard_body">ನೀವು ಸೇರಿಸಿದ ಟಿಪ್ಪಣಿಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
+    <string name="annotate_discard">ತ್ಯಜಿಸಿ</string>
+    <string name="annotate_keep_editing">ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ</string>
+    <string name="annotate_save">ಉಳಿಸಿ (%1$d)</string>
+    <string name="annotate_selected">ಆಯ್ಕೆಯಾಗಿದೆ</string>
+    <plurals name="annotate_done">
+        <item quantity="one">%d ಟಿಪ್ಪಣಿ ಸೇರಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಟಿಪ್ಪಣಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ %d ಟಿಪ್ಪಣಿ ಇದೆ. ಅದನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.</item>
+        <item quantity="other">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ %d ಟಿಪ್ಪಣಿಗಳಿವೆ. ಅವುಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.</item>
+    </plurals>
 </resources>

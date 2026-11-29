@@ -331,4 +331,52 @@
         <item quantity="one">%d கோப்பு தவிர்க்கப்பட்டது:</item>
         <item quantity="other">%d கோப்புகள் தவிர்க்கப்பட்டன:</item>
     </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">PDF-இல் குறிப்பு சேர்</string>
+    <string name="tools_tile_annotate">குறிப்பிடு</string>
+    <string name="tools_desc_annotate">ஹைலைட் செய், வரை, குறிப்புகள் சேர்</string>
+    <string name="hint_tool_annotate">உரையை ஹைலைட் செய்யவும், அடிக்கோடிடவும் அல்லது அடித்துவிடவும், பேனாவால் வரையவும், பெட்டிகள், அம்புகள், ஒட்டும் குறிப்புகளைச் சேர்க்கவும். இவை உண்மையான PDF குறிப்புகளாகச் சேமிக்கப்படும்; மற்ற ரீடர்கள் அவற்றைத் திருத்தலாம் அல்லது நீக்கலாம்.</string>
+    <string name="annotate_progress">குறிப்புகள் சேர்க்கப்படுகின்றன…</string>
+    <string name="annotate_err_failed">இந்த PDF-இல் குறிப்பு சேர்க்க முடியவில்லை</string>
+    <string name="annotate_err_none">முதலில் குறைந்தது ஒரு குறிப்பைச் சேர்க்கவும்</string>
+    <string name="annotate_err_preview">இந்த PDF-இன் பக்கங்களைக் காட்ட முடியவில்லை</string>
+    <string name="annotate_tool_select">தேர்ந்தெடு</string>
+    <string name="annotate_tool_highlight">ஹைலைட்</string>
+    <string name="annotate_tool_underline">அடிக்கோடு</string>
+    <string name="annotate_tool_strikeout">அடித்துவிடு</string>
+    <string name="annotate_tool_pen">பேனா</string>
+    <string name="annotate_tool_rectangle">பெட்டி</string>
+    <string name="annotate_tool_arrow">அம்பு</string>
+    <string name="annotate_tool_note">குறிப்பு</string>
+    <string name="annotate_colour_yellow">மஞ்சள்</string>
+    <string name="annotate_colour_green">பச்சை</string>
+    <string name="annotate_colour_blue">நீலம்</string>
+    <string name="annotate_colour_pink">இளஞ்சிவப்பு</string>
+    <string name="annotate_colour_red">சிவப்பு</string>
+    <string name="annotate_colour_black">கருப்பு</string>
+    <string name="annotate_width_thin">மெல்லிய கோடு</string>
+    <string name="annotate_width_medium">நடுத்தர கோடு</string>
+    <string name="annotate_width_thick">தடித்த கோடு</string>
+    <string name="annotate_hint_markup">சொற்களைக் குறிக்க அவற்றின் மேல் இழுக்கவும்</string>
+    <string name="annotate_hint_draw">வரைய இழுக்கவும். பெரிதாக்க இரண்டு விரல்களால் பிஞ்ச் செய்யவும்</string>
+    <string name="annotate_hint_note">குறிப்பு வேண்டிய இடத்தில் தட்டவும்</string>
+    <string name="annotate_hint_select">நிறத்தை மாற்ற அல்லது நீக்க ஒரு குறிப்பைத் தட்டவும். பக்கத்தை மாற்ற ஸ்வைப் செய்யவும்</string>
+    <string name="annotate_note_title">குறிப்பு</string>
+    <string name="annotate_note_placeholder">உங்கள் குறிப்பைத் தட்டச்சு செய்யவும்</string>
+    <string name="annotate_note_edit">குறிப்பைத் திருத்து</string>
+    <string name="annotate_discard_title">உங்கள் குறிப்புகளை நிராகரிக்கவா?</string>
+    <string name="annotate_discard_body">நீங்கள் சேர்த்த குறிப்புகள் இன்னும் சேமிக்கப்படவில்லை.</string>
+    <string name="annotate_discard">நிராகரி</string>
+    <string name="annotate_keep_editing">திருத்துவதைத் தொடர்</string>
+    <string name="annotate_save">சேமி (%1$d)</string>
+    <string name="annotate_selected">தேர்ந்தெடுக்கப்பட்டது</string>
+    <plurals name="annotate_done">
+        <item quantity="one">%d குறிப்பு சேர்க்கப்பட்டது</item>
+        <item quantity="other">%d குறிப்புகள் சேர்க்கப்பட்டன</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">இந்த PDF-இல் ஏற்கெனவே %d குறிப்பு உள்ளது. அது வைக்கப்படும்.</item>
+        <item quantity="other">இந்த PDF-இல் ஏற்கெனவே %d குறிப்புகள் உள்ளன. அவை வைக்கப்படும்.</item>
+    </plurals>
 </resources>

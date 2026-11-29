@@ -331,4 +331,52 @@
         <item quantity="one">%d ഫയൽ ഒഴിവാക്കി:</item>
         <item quantity="other">%d ഫയലുകൾ ഒഴിവാക്കി:</item>
     </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">PDF-ൽ കുറിപ്പുകൾ ചേർക്കുക</string>
+    <string name="tools_tile_annotate">അടയാളപ്പെടുത്തുക</string>
+    <string name="tools_desc_annotate">ഹൈലൈറ്റ് ചെയ്യുക, വരയ്ക്കുക, കുറിപ്പുകൾ ചേർക്കുക</string>
+    <string name="hint_tool_annotate">ടെക്സ്റ്റ് ഹൈലൈറ്റ് ചെയ്യുക, അടിവരയിടുക അല്ലെങ്കിൽ വെട്ടുക, പേന കൊണ്ട് വരയ്ക്കുക, ബോക്സുകൾ, അമ്പുകൾ, സ്റ്റിക്കി നോട്ടുകൾ എന്നിവ ചേർക്കുക. ഇവ യഥാർത്ഥ PDF അനോട്ടേഷനുകളായി സേവ് ചെയ്യപ്പെടും; മറ്റ് റീഡറുകൾക്ക് അവ മാറ്റാനോ നീക്കാനോ കഴിയും.</string>
+    <string name="annotate_progress">അനോട്ടേഷനുകൾ ചേർക്കുന്നു…</string>
+    <string name="annotate_err_failed">ഈ PDF-ൽ അനോട്ടേഷൻ ചേർക്കാനായില്ല</string>
+    <string name="annotate_err_none">ആദ്യം ഒരു അനോട്ടേഷനെങ്കിലും ചേർക്കുക</string>
+    <string name="annotate_err_preview">ഈ PDF-ന്റെ പേജുകൾ കാണിക്കാനായില്ല</string>
+    <string name="annotate_tool_select">തിരഞ്ഞെടുക്കുക</string>
+    <string name="annotate_tool_highlight">ഹൈലൈറ്റ്</string>
+    <string name="annotate_tool_underline">അടിവര</string>
+    <string name="annotate_tool_strikeout">വെട്ടുക</string>
+    <string name="annotate_tool_pen">പേന</string>
+    <string name="annotate_tool_rectangle">ബോക്സ്</string>
+    <string name="annotate_tool_arrow">അമ്പ്</string>
+    <string name="annotate_tool_note">കുറിപ്പ്</string>
+    <string name="annotate_colour_yellow">മഞ്ഞ</string>
+    <string name="annotate_colour_green">പച്ച</string>
+    <string name="annotate_colour_blue">നീല</string>
+    <string name="annotate_colour_pink">പിങ്ക്</string>
+    <string name="annotate_colour_red">ചുവപ്പ്</string>
+    <string name="annotate_colour_black">കറുപ്പ്</string>
+    <string name="annotate_width_thin">നേർത്ത വര</string>
+    <string name="annotate_width_medium">ഇടത്തരം വര</string>
+    <string name="annotate_width_thick">കട്ടിയുള്ള വര</string>
+    <string name="annotate_hint_markup">വാക്കുകൾ അടയാളപ്പെടുത്താൻ അവയ്ക്ക് മുകളിലൂടെ വലിക്കുക</string>
+    <string name="annotate_hint_draw">വരയ്ക്കാൻ വലിക്കുക. സൂം ചെയ്യാൻ രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക</string>
+    <string name="annotate_hint_note">കുറിപ്പ് വേണ്ട സ്ഥലത്ത് ടാപ്പ് ചെയ്യുക</string>
+    <string name="annotate_hint_select">നിറം മാറ്റാനോ ഇല്ലാതാക്കാനോ ഒരു അനോട്ടേഷനിൽ ടാപ്പ് ചെയ്യുക. പേജ് മാറ്റാൻ സ്വൈപ്പ് ചെയ്യുക</string>
+    <string name="annotate_note_title">കുറിപ്പ്</string>
+    <string name="annotate_note_placeholder">നിങ്ങളുടെ കുറിപ്പ് ടൈപ്പ് ചെയ്യുക</string>
+    <string name="annotate_note_edit">കുറിപ്പ് തിരുത്തുക</string>
+    <string name="annotate_discard_title">നിങ്ങളുടെ അനോട്ടേഷനുകൾ ഉപേക്ഷിക്കണോ?</string>
+    <string name="annotate_discard_body">നിങ്ങൾ ചേർത്ത അനോട്ടേഷനുകൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <string name="annotate_discard">ഉപേക്ഷിക്കുക</string>
+    <string name="annotate_keep_editing">തിരുത്തൽ തുടരുക</string>
+    <string name="annotate_save">സേവ് ചെയ്യുക (%1$d)</string>
+    <string name="annotate_selected">തിരഞ്ഞെടുത്തു</string>
+    <plurals name="annotate_done">
+        <item quantity="one">%d അനോട്ടേഷൻ ചേർത്തു</item>
+        <item quantity="other">%d അനോട്ടേഷനുകൾ ചേർത്തു</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷൻ ഉണ്ട്. അത് നിലനിർത്തും.</item>
+        <item quantity="other">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷനുകൾ ഉണ്ട്. അവ നിലനിർത്തും.</item>
+    </plurals>
 </resources>
