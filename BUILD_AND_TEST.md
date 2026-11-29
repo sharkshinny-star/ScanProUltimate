@@ -55,7 +55,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 ## Latest results (2026-11-29, F296-F298 Compare, Annotate, Batch tools merged, Linux cloud container with the Android SDK)
 
-- `:app:testDebugUnitTest`: 1,307 tests, 0 failed, 163 skipped (opt-in), on `286d6df`. `:app:lintDebug`: 0 errors, 195 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS (its tool-tile check still finds 0 tiles, see F296). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53 MB, debug-signed fallback, no upload key here). Not run: a phone.
+- `:app:testDebugUnitTest`: 1,307 tests, 0 failed, 163 skipped (opt-in), on `286d6df`. `:app:lintDebug`: 0 errors, 195 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS (its tool-tile check still finds 0 tiles, see F296). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53 MB, unsigned: no upload key in this container, policy check skipped; not for upload). Not run: a phone.
 
 ## Earlier results (2026-11-29, F299 footer numbers, name sort, trash clock, foreground imports, Linux cloud container with the Android SDK)
 
