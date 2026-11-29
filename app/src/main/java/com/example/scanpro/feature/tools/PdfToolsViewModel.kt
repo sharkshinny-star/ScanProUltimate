@@ -927,7 +927,7 @@ class PdfToolsViewModel @Inject constructor(
     fun cropImage(uri: Uri, quad: CropQuad, format: ImageExportFormat = ImageExportFormat.JPEG) =
         launchTool(R.string.tools_progress_cropping_img, R.string.tools_err_crop_img) {
             val out = named(uri, "cropped", format.extension)
-            ImageToolsEngine.cropImage(context, uri, quad, out, format, ::report).also { deleteOwnedPrecrop(uri) }
+            ImageToolsEngine.cropImage(context, uri, quad, out, format, ::report)
         }
 
     /** Crop image: a straight cut with turn and mirror, kept in the picture's own format (a PNG keeps its transparency). */

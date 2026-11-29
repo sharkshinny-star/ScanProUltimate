@@ -83,14 +83,30 @@ class PdfPreviewSession private constructor(
         /** Renders wider than this are full-page previews, not grid thumbnails. */
         private const val LARGE_FROM_WIDTH = 600
 
-        suspend fun open(context: Context, uri: Uri): PdfPreviewSession = withContext(Dispatchers.IO) {
+        /**
+         * When the caller is cancelled while the copy runs, withContext throws as it returns and the session built
+         * inside was lost with its renderer, descriptor and full-size copy until the hourly sweep (F290); it is kept
+         * here and closed instead.
+         */
+        suspend fun open(context: Context, uri: Uri): PdfPreviewSession {
+            var built: PdfPreviewSession? = null
+            try {
+                withContext(Dispatchers.IO) { built = build(context, uri) }
+                return requireNotNull(built)
+            } catch (error: Throwable) {
+                built?.close()
+                throw error
+            }
+        }
+
+        private fun build(context: Context, uri: Uri): PdfPreviewSession {
             val copy = File(context.cacheDir, "thumb_${UUID.randomUUID()}.pdf")
             try {
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(copy).buffered(64 * 1024).use { input.copyTo(it, 64 * 1024) }
                 } ?: userError(R.string.err_could_not_read_pdf_location)
                 val descriptor = ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
-                try {
+                return try {
                     PdfPreviewSession(copy, descriptor, PdfRenderer(descriptor))
                 } catch (error: Throwable) {
                     descriptor.close()

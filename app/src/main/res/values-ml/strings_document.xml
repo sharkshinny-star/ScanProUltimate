@@ -46,6 +46,10 @@
     <string name="doc_suggested_tags">നിർദ്ദേശിച്ച ടാഗുകൾ</string>
     <string name="doc_apply_suggested_tags">നിർദ്ദേശിച്ച ടാഗുകൾ ചേർക്കുക</string>
     <string name="doc_ask_about_scan">ഈ ഡോക്യുമെന്റിനോട് ചോദിക്കുക</string>
+    <string name="doc_ask_chip_summary">സംഗ്രഹം</string>
+    <string name="doc_ask_chip_total">ആകെയും അടയ്ക്കേണ്ടതും</string>
+    <string name="doc_ask_chip_dates">തീയതികൾ</string>
+    <string name="doc_ask_chip_actions">ചെയ്യേണ്ട കാര്യങ്ങൾ</string>
     <string name="doc_ask_placeholder">ഉദാ. എപ്പോഴാണ് അവസാന തീയതി?</string>
     <string name="doc_ask_supporting">ഉത്തരങ്ങളിൽ യോജിക്കുന്ന ടെക്സ്റ്റ് ഉദ്ധരിക്കും. ഒന്നും പുതുതായി ഉണ്ടാക്കുകയോ എവിടേക്കും അയയ്ക്കുകയോ ചെയ്യുന്നില്ല.</string>
     <string name="doc_find_answer">ഉത്തരം കണ്ടെത്തുക</string>

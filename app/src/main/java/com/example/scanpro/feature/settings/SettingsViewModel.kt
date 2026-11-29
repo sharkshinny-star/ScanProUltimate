@@ -93,10 +93,15 @@ class SettingsViewModel @Inject constructor(
     /** Writes every document as an encrypted package into the folder the user picked; see DocumentRepository.backupAll. */
     fun backupAll(folder: Uri, password: String) {
         operations.enqueue(context.getString(R.string.settings_backup_running), null) {
-            val count = repository.backupAll(folder, password)
+            val outcome = repository.backupAll(folder, password)
+            val count = outcome.written
             // An empty library writes nothing, so it must not show "backed up".
             if (count > 0) settings.recordBackup()
-            operations.showMessage(context.resources.getQuantityString(R.plurals.settings_backup_done, count, count))
+            val done = context.resources.getQuantityString(R.plurals.settings_backup_done, count, count)
+            operations.showMessage(
+                if (outcome.skipped == 0) done
+                else done + " " + context.resources.getQuantityString(R.plurals.settings_backup_skipped, outcome.skipped, outcome.skipped)
+            )
         }
     }
 

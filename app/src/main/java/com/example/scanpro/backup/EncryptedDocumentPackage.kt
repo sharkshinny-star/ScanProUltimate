@@ -75,7 +75,7 @@ class EncryptedDocumentPackage(private val context: Context) {
         val scanMode: ScanMode,
         val ocrScript: OcrScript,
         val pages: List<RestoredPage>,
-        val tempDir: File,
+        val tempDir: File
     )
 
     fun export(document: ScanDocument, password: CharArray, destination: File) {
@@ -194,7 +194,9 @@ class EncryptedDocumentPackage(private val context: Context) {
                                 put("pageNumbers", document.pageNumbers)
                                 put("scanMode", document.scanMode.name)
                                 put("ocrScript", document.ocrScript.name)
-                                put("pages", JSONArray().apply {
+                                put("createdAt", document.createdAt)
+                            put("updatedAt", document.updatedAt)
+                            put("favorite", document.isFavorite)put("pages", JSONArray().apply {
                                     sortedPages.forEachIndexed { index, page ->
                                         put(
                                             JSONObject().apply {
@@ -225,8 +227,10 @@ class EncryptedDocumentPackage(private val context: Context) {
                                 zip.closeEntry()
                             }
                             sortedPages.forEachIndexed { index, page ->
-                                addFile(pageEntry(index), File(page.imagePath))
-                                val source = File(page.sourcePath)
+                                // A page whose finished picture is missing is backed up from its original photo instead,
+                            // rather than failing the whole document (F293); with neither, the document is skipped.
+                            val rendered = File(page.imagePath)
+                                val source = File(page.sourcePath)addFile(pageEntry(index), if (rendered.isFile || !source.isFile) rendered else source)
                                 if (source.isFile) addFile(sourceEntry(index), source)
                                 page.annotations.forEachIndexed { k, annotation ->
                                     if ((annotation.type == AnnotationType.SIGNATURE) && File(annotation.assetPath).isFile) {
@@ -357,7 +361,8 @@ class EncryptedDocumentPackage(private val context: Context) {
                                 ocrWords = JsonCodec.decodeWords(pageJson.optString("words")),
                                 sourceFile = sourceFile,
                                 filter = enumOrDefault(pageJson.optString("filter"), PageFilter.ORIGINAL),
-                                rotationDegrees = pageJson.optInt("rotation", 0),
+                                // Only quarter turns: a damaged or crafted backup could ask for any angle (F293).
+                                rotationDegrees = pageJson.optInt("rotation", 0).let { r -> ((r % 360) + 360) % 360 }.takeIf { it % 90 == 0 } ?: 0,
                                 crop = JsonCodec.decodeCrop(pageJson.optString("crop")),
                                 adjustments = JsonCodec.decodeAdjustments(pageJson.optString("adjustments")),
                                 annotations = annotations
@@ -380,7 +385,10 @@ class EncryptedDocumentPackage(private val context: Context) {
                     scanMode = enumOrDefault(manifest.optString("scanMode"), ScanMode.DOCUMENT),
                     ocrScript = enumOrDefault(manifest.optString("ocrScript"), OcrScript.LATIN),
                     pages = pages,
-                    tempDir = outDir
+                    tempDir = outDir,
+                    createdAt = manifest.optLong("createdAt", 0L).coerceAtLeast(0L),
+                    updatedAt = manifest.optLong("updatedAt", 0L).coerceAtLeast(0L),
+                    favorite = manifest.optBoolean("favorite", false)
                 )
             } catch (error: BackupTooLargeException) {
                 outDir.deleteRecursively()

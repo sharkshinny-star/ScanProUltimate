@@ -25,6 +25,10 @@ import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.ui.COPY_BUFFER
 
 object PdfExporter {
+    /** Hidden text strip: the tightest line pitch in points, and a ceiling on lines (about 400,000 characters). */
+    private const val MIN_HIDDEN_PITCH = 0.35f
+    private const val MAX_HIDDEN_LINES = 4_000
+
     private const val A4_WIDTH = 595
     private const val A4_HEIGHT = 842
     private const val LETTER_WIDTH = 612
@@ -183,22 +187,31 @@ object PdfExporter {
                         }
                     } else {
                         // No word positions (older scans) or hand-corrected text: a small text strip along the page edge.
-                        val hiddenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            color = hiddenColor
-                            textSize = 1.4f
-                        }
                         val lines = pageModel.ocrText
                             .replace('\u0000', ' ')
                             .lineSequence()
                             .flatMap { chunkText(it.trim(), 100).asSequence() }
                             .filter { it.isNotBlank() }
-                            .take(160)
+                            .take(MAX_HIDDEN_LINES)
                             .toList()
-                        // Top to bottom, so viewers that order text by position copy it in reading order.
-                        var y = (pageHeight - 3f - 1.5f * (lines.size - 1)).coerceAtLeast(1f)
-                        lines.forEach { line ->
-                            canvas.drawText(line, 2f, y, hiddenPaint)
-                            y += 1.5f
+                        // Every line is kept (R94: only the first 160 were, about 16,000 characters): the pitch tightens
+                        // to fit the page's height, down to a floor, and the rest goes on in further columns. Top to
+                        // bottom, so viewers that order text by position copy it in reading order.
+                        val avail = (pageHeight - 4f).coerceAtLeast(1f)
+                        val pitch = (avail / lines.size.coerceAtLeast(1)).coerceIn(MIN_HIDDEN_PITCH, 1.5f)
+                        val perColumn = (avail / pitch).toInt().coerceAtLeast(1)
+                        val hiddenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = hiddenColor
+                            textSize = pitch * 0.93f
+                        }
+                        val columnWidth = hiddenPaint.measureText("M".repeat(60)) + 2f
+                        lines.chunked(perColumn).forEachIndexed { column, chunk ->
+                            var y = (pageHeight - 3f - pitch * (chunk.size - 1)).coerceAtLeast(1f)
+                            val x = 2f + column * columnWidth
+                            chunk.forEach { line ->
+                                canvas.drawText(line, x, y, hiddenPaint)
+                                y += pitch
+                            }
                         }
                     }
                 }

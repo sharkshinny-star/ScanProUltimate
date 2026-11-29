@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-43 open items: 15 P1, 21 P2, 7 P3.
+41 open items: 14 P1, 20 P2, 7 P3.
 
 ### P1
 
@@ -79,12 +79,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
-- **R96** (Device check (F295); `ScanReviewScreen.kt`, `DocumentScreen.kt`, `PagePreviewDialog.kt`, `ImagesToPdfEditor.kt`). After-scan filter live preview, Shadow/Finger clean-up switches, Compare Original hold/toggle, batch filter actions, Merge empty state, and Watermark custom range validation passed unit tests and release compilation, not live device checks.
-  - Next: On a phone, release build: slide Brightness/Contrast/Saturation and toggle Shadows/Fingers in Scan Review and Document Adjust, press-and-hold Compare Original, run "Use <Filter> on all pages" in DocumentScreen and Images to PDF, and verify Merge empty state and Watermark Custom page range.
-- **R95** (Device check (F293); `MainActivity.kt`, `HtmlToPdf.kt`, `PhonePdfsScreen.kt`, `CameraScannerScreen.kt`, …). Security, resource-leak, UI/UX, edge-to-edge, and TalkBack accessibility fixes passed `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, full `:app:testDebugUnitTest` (1,050 passed), and `:app:assembleDebug`, but have not yet been exercised live on a physical Android device or TalkBack session.
-  - Next: On a phone: (1) share a PDF/image from another app omitting `intent.type` or sending `*/*` via `ACTION_SEND`; (2) trigger Office-to-PDF `PrintManager` print dialogue and dismiss to verify `WebView` cleanup; (3) test permanently denied storage access on Android 7–10 (`READ_EXTERNAL_STORAGE` -> App Details); (4) open landscape `ImagePreviewDialog` & `PageOrganizer` full-page preview for system-bar insets and scroll; (5) verify TalkBack announcements on camera `HD` toggle, `ModeTab` strips, `PhoneFilesStrip` heading, and Edit PDF colour swatches.
-- **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 535 issues by 2026-11-20 and is still opening more, about 200 in ten minutes: "Add docstring to <function>" (about 400, most for the generated OpenCV wrappers or for test functions whose names already say what they check), duplicate-code and complexity reports for Compose screens and… (more in the row)
-  - Next: In CodeAnt's dashboard (not in this repo): exclude `opencv/` (generated, project rule says not to edit it), switch off the docstring rule or exclude `app/src/test/`, and stop it creating issues per finding; then close the remaining issues as "not planned". Until then new ones will keep arriving. I did not close or comment on any issue.
+- **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.
+  - Next: In CodeAnt's dashboard (not in this repo): exclude `opencv/` (generated, project rule says not to edit it), switch off the docstring rule or exclude `app/src/test/`, and stop it creating issues per finding; then close the remaining issues as "not planned". A new scan may open more.
 - **R90** (Device check / Play; F232 (drink-water reminders)). The reworked reminders ran only as unit tests of the schedule; the notice, its two buttons and the Settings rows were never seen on a phone.
   - Next: On a phone: reminders arrive at about the set times and survive a restart; "I drank" and "Skip" put the notice away without opening the app; changing a timing moves the next reminder; the three rows hide when the switch is off; the hour labels follow the 12/24-hour setting. In Play Console: answer the Health apps declaration as described in `PLAY_STORE_CHECKLIST.md` section 3.
 - **R87** (Device check (F221); `core/designsystem/Components.kt` (`TaskBanner`), …). The task banner and the bar above it were looked at as two still renders only, never moving or on a phone. The Files change (no search, sort or grid switch in the top bar while On this phone shows) compiles and the unit suite passes, but was not rendered or seen.

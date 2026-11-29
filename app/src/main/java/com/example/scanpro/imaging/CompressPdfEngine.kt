@@ -107,10 +107,17 @@ object CompressPdfEngine {
             suspend fun attempt(scale: Float, quality: Int, rasterTextPages: Boolean): CompressionResult {
                 if (hasSearchableText) {
                     // Strategy A: Preserve vector text/OCR layers while recompressing embedded images
-                    val success = runCatching {
+                    // Cancelling is not a failure to shrink: it was caught here and the original copied out as a
+                    // finished result (a full copy left behind). Running out of memory on a huge picture still falls
+                    // back, but no longer hides cancellation.
+                    val success = try {
                         recompressEmbeddedImages(context, tempInput, outputFile, scale, quality, onProgress)
                         true
-                    }.getOrDefault(false)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Throwable) {
+                        false
+                    }
 
                     if (success && outputFile.exists() && outputFile.length() < originalSize) {
                         return CompressionResult(
@@ -235,14 +242,18 @@ object CompressPdfEngine {
             val totalPages = pdDoc.numberOfPages
             val replaced = HashMap<com.tom_roush.pdfbox.cos.COSBase, PDImageXObject>()
             val produced = HashSet<com.tom_roush.pdfbox.cos.COSBase>()
-            pdDoc.pages.forEachIndexed { index, page ->
-                currentCoroutineContext().ensureActive()
-                val pageLabel = context.getString(R.string.tools_compress_progress_page, index + 1, totalPages)
-                onProgress(index + 1, totalPages, pageLabel)
-                val resources = page.resources ?: return@forEachIndexed
+            val formsSeen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<com.tom_roush.pdfbox.cos.COSBase, Boolean>())
+            suspend fun shrinkIn(resources: com.tom_roush.pdfbox.pdmodel.PDResources) {
                 for (xObjectName in resources.xObjectNames) {
                     currentCoroutineContext().ensureActive()
                     val xObject = resources.getXObject(xObjectName)
+                    if (xObject is com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject) {
+                        // Office and InDesign exports (and N-up sheets) draw their photos inside forms; only the
+                        // page's own list was looked at, so such a file kept its full size and was called small.
+                        val inner = xObject.resources
+                        if (inner != null && formsSeen.add(xObject.cosObject)) shrinkIn(inner)
+                        continue
+                    }
                     if (xObject is PDImageXObject && !xObject.isStencil) {
                         val original = xObject.cosObject
                         if (original in produced) continue
@@ -277,6 +288,13 @@ object CompressPdfEngine {
                         }
                     }
                 }
+            }
+            pdDoc.pages.forEachIndexed { index, page ->
+                currentCoroutineContext().ensureActive()
+                val pageLabel = context.getString(R.string.tools_compress_progress_page, index + 1, totalPages)
+                onProgress(index + 1, totalPages, pageLabel)
+                val resources = page.resources ?: return@forEachIndexed
+                shrinkIn(resources)
             }
             onProgress(totalPages, totalPages, context.getString(R.string.tools_compress_progress_rebuilding))
             pdDoc.save(outputPdf)

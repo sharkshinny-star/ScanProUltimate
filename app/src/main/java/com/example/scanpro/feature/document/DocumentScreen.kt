@@ -466,15 +466,18 @@ internal fun DocumentDetailScreen(
     var selectedPageId by rememberSaveable(document.id) { mutableStateOf(pages.firstOrNull()?.id) }
     val currentPage = pages.firstOrNull { it.id == selectedPageId } ?: pages.firstOrNull()
     val currentIndex = pages.indexOfFirst { it.id == currentPage?.id }.coerceAtLeast(0)
-    val hasText = document.ocrText.isNotBlank()
+    // Joined once per page set: the document's text is built from every page on each read, which ran several times a
+    // redraw on the main thread and was compared whole as a key (F293).
+    val ocrText = remember(document.pages) { document.ocrText }
+    val hasText = ocrText.isNotBlank()
     // ~40 regex passes over the whole OCR text; off the main thread so long documents don't jank.
-    val insights: DocumentInsights by produceState(initialValue = remember { DocumentIntelligenceEngine.analyze("") }, document.ocrText) {
-        value = withContext(Dispatchers.Default) { DocumentIntelligenceEngine.analyze(document.ocrText) }
+    val insights: DocumentInsights by produceState(initialValue = remember { DocumentIntelligenceEngine.analyze("") }, ocrText) {
+        value = withContext(Dispatchers.Default) { DocumentIntelligenceEngine.analyze(ocrText) }
     }
     // Only read as a business card when the text has contact details; parsing runs off the main thread.
-    val businessCard: BusinessCard? by produceState<BusinessCard?>(initialValue = null, document.ocrText) {
+    val businessCard: BusinessCard? by produceState<BusinessCard?>(initialValue = null, ocrText) {
         value = withContext(Dispatchers.Default) {
-            BusinessCardParser.parse(document.ocrText).takeIf { it.isUseful }
+            BusinessCardParser.parse(ocrText).takeIf { it.isUseful }
         }
     }
     val addContact: (BusinessCard) -> Unit = { card ->
@@ -516,7 +519,9 @@ internal fun DocumentDetailScreen(
     var tagsOpen by rememberSaveable { mutableStateOf(false) }
     var folderOpen by rememberSaveable { mutableStateOf(false) }
     var signatureOpen by rememberSaveable { mutableStateOf(false) }
-    var pendingSignature by remember { mutableStateOf<PendingSignature?>(null) }
+    // Saved (a drawn one through a small file in the cache): turning the phone during placement lost it (F293).
+    val signatureSaver = remember(context) { pendingSignatureSaver(java.io.File(context.cacheDir, "pending_signature.png")) }
+    var pendingSignature by rememberSaveable(stateSaver = signatureSaver) { mutableStateOf<PendingSignature?>(null) }
     var watermarkOpen by rememberSaveable { mutableStateOf(false) }
     var annotationTextOpen by rememberSaveable { mutableStateOf(false) }
     var cropOpen by rememberSaveable { mutableStateOf(false) }
@@ -587,7 +592,7 @@ internal fun DocumentDetailScreen(
             onSaveToDrive = saveToDrive,
             onPrint = { title -> onWithFreshPdf({}) { printPdf(context, it.copy(title = title)) } },
             onDismiss = onDismissScanSaved,
-            highlight = scanHighlight(insights, businessCard, document.ocrText),
+            highlight = scanHighlight(insights, businessCard, ocrText),
             onAddContact = { businessCard?.let(addContact) },
             onCopy = { copyText(context, it) },
             onAddPages = onAddPagesWithCamera,
@@ -1034,8 +1039,14 @@ internal fun DocumentDetailScreen(
                                 asking = true
                                 assistantQuestion = query
                                 scope.launch {
-                                    assistantAnswer = withContext(Dispatchers.Default) { DocumentIntelligenceEngine.answer(query, text) }
-                                    asking = false
+                                    // Always cleared: an error while answering left the card saying it was still asking (F293).
+                                    try {
+                                        assistantAnswer = runCatching {
+                                            withContext(Dispatchers.Default) { DocumentIntelligenceEngine.answer(query, text) }
+                                        }.getOrElse { error -> if (error is kotlinx.coroutines.CancellationException) throw error else assistantAnswer }
+                                    } finally {
+                                        asking = false
+                                    }
                                 }
                             }
                         }
@@ -1044,11 +1055,13 @@ internal fun DocumentDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier.padding(bottom = 8.dp)
                             ) {
+                                // Labels in the app's language; the questions stay English, the language the assistant
+                                // reads them in (F293: the labels were English in every language).
                                 listOf(
-                                    "Summary" to "summary of this document",
-                                    "Total & due" to "what is the total amount due",
-                                    "Dates" to "what are the key dates",
-                                    "Action items" to "what are the action items"
+                                    stringResource(R.string.doc_ask_chip_summary) to "summary of this document",
+                                    stringResource(R.string.doc_ask_chip_total) to "what is the total amount due",
+                                    stringResource(R.string.doc_ask_chip_dates) to "what are the key dates",
+                                    stringResource(R.string.doc_ask_chip_actions) to "what are the action items"
                                 ).forEach { (label, q) ->
                                     AssistChip(
                                         onClick = { ask(q) },
@@ -1868,6 +1881,27 @@ private sealed interface PendingSignature {
     class Drawn(val bitmap: Bitmap, val keep: Boolean) : PendingSignature
     class Saved(val file: java.io.File) : PendingSignature
 }
+
+private fun pendingSignatureSaver(scratch: java.io.File) = androidx.compose.runtime.saveable.Saver<PendingSignature?, String>(
+    save = { pending ->
+        when (pending) {
+            null -> ""
+            is PendingSignature.Saved -> "S|" + pending.file.absolutePath
+            is PendingSignature.Drawn -> runCatching {
+                scratch.outputStream().use { pending.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                "D|" + pending.keep
+            }.getOrDefault("")
+        }
+    },
+    restore = { saved ->
+        when {
+            saved.startsWith("S|") -> java.io.File(saved.removePrefix("S|")).takeIf { it.isFile }?.let { PendingSignature.Saved(it) }
+            saved.startsWith("D|") -> android.graphics.BitmapFactory.decodeFile(scratch.absolutePath)
+                ?.let { PendingSignature.Drawn(it.copy(Bitmap.Config.ARGB_8888, false), saved.removePrefix("D|").toBoolean()) }
+            else -> null
+        }
+    }
+)
 
 /**
  * What the document screen shows while its pages are read: the same bar and tabs as the loaded screen, on the

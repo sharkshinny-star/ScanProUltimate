@@ -52,6 +52,10 @@
     <string name="doc_suggested_tags">Suggested tags</string>
     <string name="doc_apply_suggested_tags">Apply suggested tags</string>
     <string name="doc_ask_about_scan">Ask this document</string>
+    <string name="doc_ask_chip_summary">Summary</string>
+    <string name="doc_ask_chip_total">Total &amp; due</string>
+    <string name="doc_ask_chip_dates">Dates</string>
+    <string name="doc_ask_chip_actions">Action items</string>
     <string name="doc_ask_placeholder">e.g. when is it due?</string>
     <string name="doc_ask_supporting">Answers quote the matching text. Nothing is generated or sent anywhere.</string>
     <string name="doc_find_answer">Find answer</string>

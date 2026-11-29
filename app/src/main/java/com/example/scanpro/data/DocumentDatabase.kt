@@ -86,7 +86,7 @@ data class PageEntity(
  * We intentionally mirror page/document ids instead of relying on an external-content
  * FTS table so updates remain explicit and easy to reason about.
  */
-@Fts4
+@Fts4(tokenizer = androidx.room.FtsOptions.TOKENIZER_UNICODE61)
 @Entity(tableName = "page_fts")
 data class PageFtsEntity(
     @ColumnInfo(name = "document_id") val documentId: String,
@@ -284,7 +284,27 @@ internal interface ScanDao {
 }
 
 private const val DATABASE_NAME = "scanpro-room.db"
-private const val DATABASE_VERSION = 3
+private const val DATABASE_VERSION = 4
+
+/**
+ * Version 4 (F293): the page-text index uses SQLite's unicode61 tokenizer, which folds case (and accents) for every
+ * script; the default one folded ASCII only, so "договор" or "österreich" never found "Договор" or "Österreich" in a
+ * page's text. The index holds copies of the pages' text only, so it is rebuilt from the old one: nothing else changes.
+ */
+internal val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `page_fts_copy` (`document_id` TEXT NOT NULL, `page_id` TEXT NOT NULL, `content` TEXT NOT NULL)")
+        db.execSQL("INSERT INTO `page_fts_copy` (`document_id`, `page_id`, `content`) SELECT `document_id`, `page_id`, `content` FROM `page_fts`")
+        db.execSQL("DROP TABLE `page_fts`")
+        db.execSQL(PAGE_FTS_CREATE_V4)
+        db.execSQL("INSERT INTO `page_fts` (`document_id`, `page_id`, `content`) SELECT `document_id`, `page_id`, `content` FROM `page_fts_copy`")
+        db.execSQL("DROP TABLE `page_fts_copy`")
+    }
+}
+
+/** As Room creates it for [PageFtsEntity] (see `schemas/.../4.json`). */
+internal const val PAGE_FTS_CREATE_V4 =
+    "CREATE VIRTUAL TABLE IF NOT EXISTS `page_fts` USING FTS4(`document_id` TEXT NOT NULL, `page_id` TEXT NOT NULL, `content` TEXT NOT NULL, tokenize=unicode61)"
 
 /**
  * When an older build opens a database written by a newer one (a downgrade or a rolled-back update), Room cannot
@@ -372,6 +392,7 @@ class DocumentDatabase internal constructor(
         setAsideNewerDatabase(context, databaseName, DATABASE_VERSION)
         Room.databaseBuilder(context, ScanRoomDatabase::class.java, databaseName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .addMigrations(MIGRATION_3_4)
             .build()
     }
 
@@ -404,14 +425,25 @@ class DocumentDatabase internal constructor(
     fun restoreMovedAsideLibrary(library: MovedAsideLibrary): Int {
         val source = Room.databaseBuilder(appContext, ScanRoomDatabase::class.java, library.fileName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .addMigrations(MIGRATION_3_4)
             .build()
         var added = 0
         try {
             val from = source.scanDao()
             for (entity in from.loadActiveDocuments() + from.loadTrashDocuments()) {
-                if (dao.loadDocument(entity.id) != null) continue
+                val existing = dao.loadDocument(entity.id)
                 if (java.io.File(entity.pdfPath).parentFile?.isDirectory != true) continue
                 val pages = from.loadPages(entity.id)
+                if (existing != null) {
+                    // Library Recovery rebuilt this document from its files (flattened pages, no text, a date for a
+                    // title): the moved-aside record is the better copy, and skipping it lost the text, titles,
+                    // folders, tags and stars of every recovered document (F293). Only when the recovered copy was
+                    // never edited (recovery sets both times alike) and every page picture the record needs is there.
+                    val existingPages = dao.loadPages(entity.id)
+                    val untouchedRecovery = existing.createdAt == existing.updatedAt && existingPages.isNotEmpty() &&
+                        existingPages.all { java.io.File(it.sourcePath).name.startsWith("recovered_") }
+                    if (!untouchedRecovery || pages.isEmpty() || pages.any { !java.io.File(it.imagePath).isFile }) continue
+                }
                 val ftsRows = pages.map { PageFtsEntity(documentId = it.documentId, pageId = it.id, content = it.ocrText) }
                 dao.replaceDocument(entity, pages, ftsRows)
                 added++
@@ -543,7 +575,11 @@ class DocumentDatabase internal constructor(
             for (word in words) {
                 val ids = HashSet<String>()
                 // Escape LIKE wildcards so typing % or _ searches for those characters instead of matching everything.
-                dao.searchMetadata(word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))
+                // SQLite's LOWER and LIKE fold ASCII only, so a word with other letters ("österreich", "договор")
+                // never found a title written with a capital: such words are matched here, in Kotlin (F293).
+                val candidates = if (word.any { it.code > 127 }) dao.loadActiveDocuments()
+                else dao.searchMetadata(word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))
+                candidates
                     .filter { entity ->
                         entity.title.contains(word, ignoreCase = true) ||
                             entity.folderName.contains(word, ignoreCase = true) ||

@@ -15,6 +15,10 @@ import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.ui.COPY_BUFFER
 import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.data.CropQuad
+import androidx.exifinterface.media.ExifInterface
+import com.example.scanpro.imaging.metadata.FileMetadataEngine
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -106,7 +110,9 @@ object ImageToolsEngine {
 
     /** [bitmap] encoded as [format] at [quality], in memory: what the screens use for their size estimates and previews. */
     fun encodeBytes(bitmap: Bitmap, format: ImageExportFormat, quality: Int): ByteArray {
-        val prepared = prepareForFormat(bitmap, format)
+        // Never in place: the screens pass their shown preview here, and flattening it would turn its transparency
+        // white on screen and in every later PNG or WebP estimate.
+        val prepared = prepareForFormat(bitmap, format, inPlace = false)
         return try {
             ByteArrayOutputStream().also { encodeToStream(prepared, format, quality, it) }.toByteArray()
         } finally {
@@ -176,9 +182,12 @@ object ImageToolsEngine {
         if (prepared !== cut) cut.recycle()
         try {
             destination.parentFile?.mkdirs()
-            FileOutputStream(destination).buffered(COPY_BUFFER).use { out ->
-                // Near-lossless: a crop should not visibly cost quality.
-                encodeToStream(prepared, outFormat, 95, out)
+            // A failed or cut-short write leaves no half picture behind (F290).
+            destination.deleteIfFails {
+                FileOutputStream(destination).buffered(COPY_BUFFER).use { out ->
+                    // Near-lossless: a crop should not visibly cost quality.
+                    encodeToStream(prepared, outFormat, 95, out)
+                }
             }
         } finally {
             prepared.recycle()
@@ -315,8 +324,18 @@ object ImageToolsEngine {
                 "webp" -> sourceMime == "image/webp"
                 else -> false
             }
-            val keptOriginal = outputFile.length() >= originalSize && sameFormat
-            if (keptOriginal) tempFile.copyTo(outputFile, overwrite = true)
+            // Only when the original also meets the size asked for: a 4000 px photo was handed back for "at most
+            // 3000 px" whenever the smaller copy came out bigger. Its location is taken out, as a re-encoded copy has
+            // none: whether a shared picture gave away where it was taken depended on its file size.
+            val origSide = ImageProcessor.orientedSize(tempFile.absolutePath)?.let { max(it.first, it.second) } ?: Int.MAX_VALUE
+            val withinSize = config.maxDimension == null || origSide <= config.maxDimension
+            val keptOriginal = outputFile.length() >= originalSize && sameFormat && withinSize && targetMet(originalSize, targetBytes)
+            if (keptOriginal) {
+                outputFile.deleteIfFails {
+                    tempFile.copyTo(outputFile, overwrite = true)
+                    stripLocation(outputFile)
+                }
+            }
 
             val outputSize = outputFile.length()
             val savings = if (originalSize > 0) {
@@ -381,7 +400,7 @@ object ImageToolsEngine {
      * below [MIN_KEEP_QUALITY]. The old search started from a guessed resolution (1280 px for 50 KB), so a photo that
      * would have fitted at full size came out small. Returns false when nothing fitted; the smallest try is written then.
      */
-    private fun compressToTargetSize(
+    private suspend fun compressToTargetSize(
         sourceFile: File,
         outputFile: File,
         targetBytes: Long,
@@ -397,8 +416,6 @@ object ImageToolsEngine {
         var fitted: ByteArray? = null
         for (attempt in 0 until 8) {
             val bitmap = ImageProcessor.decodeOrientedScaled(sourceFile.absolutePath, currentDim) ?: break
-            val prepared = prepareForFormat(bitmap, format)
-            if (prepared !== bitmap && !bitmap.isRecycled) bitmap.recycle()
             try {
                 val found = bestQualityWithin(prepared, format, targetBytes, MIN_KEEP_QUALITY)
                     // At the smallest size tried, any quality is better than missing the target.
@@ -412,7 +429,7 @@ object ImageToolsEngine {
             } finally {
                 prepared.recycle()
             }
-            val next = (currentDim * 0.8f).toInt().coerceAtLeast(320)
+            val next = (minOf(currentDim, decodedSide) * 0.8f).toInt().coerceAtLeast(320)
             if (next == currentDim) break
             currentDim = next
         }
@@ -471,8 +488,10 @@ object ImageToolsEngine {
                     PdfToolsEngine.uniqueFile(runDir, "$base.${targetFormat.extension}")
                 }
 
-                FileOutputStream(singleOut).buffered(COPY_BUFFER).use { out ->
-                    encodeToStream(prepared, targetFormat, quality, out)
+                singleOut.deleteIfFails {
+                    FileOutputStream(singleOut).buffered(COPY_BUFFER).use { out ->
+                        encodeToStream(prepared, targetFormat, quality, out)
+                    }
                 }
                 prepared.recycle()
                 convertedFiles.add(singleOut)
@@ -502,6 +521,37 @@ object ImageToolsEngine {
         }
     }
 
+    private fun targetMet(size: Long, targetBytes: Long?) = targetBytes == null || targetBytes <= 0 || size <= targetBytes
+
+    /** Removes the GPS tags from an image file in place; formats ExifInterface cannot write are left as they are. */
+    private fun stripLocation(file: File) {
+        runCatching {
+            val exif = ExifInterface(file.absolutePath)
+            if (FileMetadataEngine.EXIF_GPS_TAGS.none { exif.getAttribute(it) != null }) return
+            FileMetadataEngine.EXIF_GPS_TAGS.forEach { exif.setAttribute(it, null) }
+            exif.saveAttributes()
+        }
+    }
+
+    /**
+     * [source] scaled to [w] x [h], halving each side in turn while it is still at least twice the target, then one
+     * filtered step: a single bilinear step over a large reduction skips pixels and aliases. [source] is left alone.
+     */
+    internal fun smoothScale(source: Bitmap, w: Int, h: Int): Bitmap {
+        var current = source
+        while (current.width >= w * 2 || current.height >= h * 2) {
+            val nw = if (current.width >= w * 2) current.width / 2 else current.width
+            val nh = if (current.height >= h * 2) current.height / 2 else current.height
+            val next = Bitmap.createScaledBitmap(current, nw, nh, true)
+            if (current !== source && current !== next) current.recycle()
+            current = next
+        }
+        if (current.width == w && current.height == h) return current
+        val out = Bitmap.createScaledBitmap(current, w, h, true)
+        if (current !== source && current !== out) current.recycle()
+        return out
+    }
+
     /**
      * Resizes an image to specified pixel dimensions with high quality bilinear filtering.
      */
@@ -523,23 +573,41 @@ object ImageToolsEngine {
             val originalSize = tempFile.length()
             onProgress(1, 2, AppStrings.get(R.string.tools_progress_resizing_img))
 
-            val bitmap = ImageProcessor.decodeOrientedScaled(tempFile.absolutePath, max(targetWidth, targetHeight) * 2)
+            // Decoded at the scale the result needs (from the upright size), so a big reduction is not done in one
+            // bilinear step from a picture twice the box (moiré, broken text), and Fill never builds a picture larger
+            // than the box: it cuts the box's shape out first. A 12000x1500 panorama filled into 6000x4000 used to be
+            // grown to 32000x4000 (about 512 MB) before cutting.
+            val (srcW, srcH) = ImageProcessor.orientedSize(tempFile.absolutePath)
                 ?: userError(R.string.tools_err_image_undecodable, 1)
+            val wantScale = when (config.fit) {
+                ImageResizeFit.FIT -> minOf(targetWidth.toFloat() / srcW, targetHeight.toFloat() / srcH)
+                ImageResizeFit.FILL, ImageResizeFit.STRETCH -> maxOf(targetWidth.toFloat() / srcW, targetHeight.toFloat() / srcH)
+            }
+            val decodeSide = kotlin.math.ceil(max(srcW, srcH) * wantScale.toDouble()).toInt().coerceIn(1, max(srcW, srcH))
+            val bitmap = ImageProcessor.decodeOrientedScaled(tempFile.absolutePath, decodeSide)
+                ?: userError(R.string.tools_err_image_undecodable, 1)
+            ensureActive()
 
             val scaled = when (config.fit) {
-                ImageResizeFit.STRETCH -> Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
-                ImageResizeFit.FIT -> {
-                    val k = minOf(targetWidth.toFloat() / bitmap.width, targetHeight.toFloat() / bitmap.height)
-                    Bitmap.createScaledBitmap(bitmap, (bitmap.width * k).roundToInt().coerceAtLeast(1), (bitmap.height * k).roundToInt().coerceAtLeast(1), true)
-                }
+                ImageResizeFit.STRETCH -> smoothScale(bitmap, targetWidth, targetHeight)
+                // The size from the original's proportions, rounded: the decoded picture's own can be a pixel short
+                // (1000x800 decoded to 600 wide comes out 479 tall, not 480).
+                ImageResizeFit.FIT -> smoothScale(
+                    bitmap,
+                    (srcW * wantScale).roundToInt().coerceIn(1, targetWidth),
+                    (srcH * wantScale).roundToInt().coerceIn(1, targetHeight)
+                )
                 ImageResizeFit.FILL -> {
-                    val k = maxOf(targetWidth.toFloat() / bitmap.width, targetHeight.toFloat() / bitmap.height)
-                    val w = kotlin.math.ceil(bitmap.width * k).toInt().coerceAtLeast(targetWidth)
-                    val h = kotlin.math.ceil(bitmap.height * k).toInt().coerceAtLeast(targetHeight)
-                    val grown = Bitmap.createScaledBitmap(bitmap, w, h, true)
-                    val cropped = Bitmap.createBitmap(grown, (w - targetWidth) / 2, (h - targetHeight) / 2, targetWidth, targetHeight)
-                    if (grown !== cropped && grown !== bitmap && !grown.isRecycled) grown.recycle()
-                    cropped
+                    val boxRatio = targetWidth.toFloat() / targetHeight
+                    val (cw, ch) = if (bitmap.width.toFloat() / bitmap.height > boxRatio) {
+                        (bitmap.height * boxRatio).roundToInt().coerceIn(1, bitmap.width) to bitmap.height
+                    } else {
+                        bitmap.width to (bitmap.width / boxRatio).roundToInt().coerceIn(1, bitmap.height)
+                    }
+                    val cut = Bitmap.createBitmap(bitmap, (bitmap.width - cw) / 2, (bitmap.height - ch) / 2, cw, ch)
+                    val out = smoothScale(cut, targetWidth, targetHeight)
+                    if (cut !== out && cut !== bitmap && !cut.isRecycled) cut.recycle()
+                    out
                 }
             }
             if ((scaled !== bitmap) && !bitmap.isRecycled) bitmap.recycle()
@@ -590,23 +658,30 @@ object ImageToolsEngine {
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         outputFile.parentFile?.mkdirs()
         val tempFile = PdfToolsEngine.copyUriToTemp(context, inputUri, "crop_in_${UUID.randomUUID()}.tmp")
+        val stagingOut = File(outputFile.parentFile, "staged_${UUID.randomUUID()}.jpg")
         try {
             val originalSize = tempFile.length()
             userRequire(originalSize > 0, R.string.tools_err_image_unreadable, 1)
             onProgress(1, 2, AppStrings.get(R.string.tools_progress_cropping_img))
 
-            val cropped = ImageProcessor.cropSourceToBitmap(tempFile, quad, MAX_IMAGE_SIDE, flattenOnWhite = false)
-            val prepared = prepareForFormat(cropped, format)
-            if (prepared !== cropped && !cropped.isRecycled) cropped.recycle()
-            try {
-                val quality = if (format == ImageExportFormat.JPEG) 98 else 100
+            ImageProcessor.cropSourceToNewFile(tempFile, stagingOut, quad)
+            userRequire(stagingOut.exists() && stagingOut.length() > 0, R.string.tools_err_crop_img)
+
+            if (format != ImageExportFormat.JPEG) {
+                val bmp = ImageProcessor.decodeOrientedScaled(stagingOut.absolutePath, 4200)
+                    ?: userError(R.string.tools_err_image_undecodable, 1)
+                val prepared = prepareForFormat(bmp, format)
+                if (prepared !== bmp && !bmp.isRecycled) bmp.recycle()
                 outputFile.deleteIfFails {
                     FileOutputStream(outputFile).buffered(COPY_BUFFER).use { out ->
-                        encodeToStream(prepared, format, quality, out)
+                        encodeToStream(prepared, format, 100, out)
                     }
                 }
-            } finally {
-                if (!prepared.isRecycled) prepared.recycle()
+                prepared.recycle()
+                stagingOut.delete()
+            } else {
+                stagingOut.copyTo(outputFile, overwrite = true)
+                stagingOut.delete()
             }
 
             onProgress(2, 2, AppStrings.get(R.string.tools_progress_cropping_img))
@@ -622,13 +697,14 @@ object ImageToolsEngine {
             )
         } finally {
             tempFile.delete()
+            stagingOut.delete() // also when the crop failed part-way
         }
     }
 
     private fun prepareForFormat(source: Bitmap, format: ImageExportFormat): Bitmap {
         if (format == ImageExportFormat.JPEG && source.hasAlpha()) {
             // A bitmap we may draw on is flattened where it is: a second copy beside a very large one is what ran out of memory.
-            if (source.isMutable) {
+            if (inPlace && source.isMutable) {
                 Canvas(source).drawColor(Color.WHITE, android.graphics.PorterDuff.Mode.DST_OVER)
                 source.setHasAlpha(false)
                 return source
@@ -648,7 +724,7 @@ object ImageToolsEngine {
         quality: Int,
         out: OutputStream
     ) {
-        when (format) {
+        val written = when (format) {
             ImageExportFormat.PNG -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             ImageExportFormat.JPEG -> bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), out)
             ImageExportFormat.WEBP -> {
@@ -664,5 +740,7 @@ object ImageToolsEngine {
                 }
             }
         }
+        // compress() says false when the encoder failed; the file was reported as saved with nothing in it.
+        userRequire(written, R.string.err_could_not_save_image, format.name)
     }
 }

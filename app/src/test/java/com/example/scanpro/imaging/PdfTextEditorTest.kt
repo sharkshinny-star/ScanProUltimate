@@ -100,6 +100,51 @@ class PdfTextEditorTest {
         }
     }
 
+    @Test fun anEditAfterNextLineInstructionsCutsTheRightLetters() {
+        // F290: T*, TD, ' and " run sub-operators through processOperator, which counted them as instructions of their
+        // own; after the first T* the edit cut letters out of a different instruction.
+        val doc0 = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc0.addPage(page)
+        PDPageContentStream(doc0, page).use { cs ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.setLeading(20f); cs.newLineAtOffset(72f, 700f)
+            cs.showText("Line one"); cs.newLine(); cs.showText("Line two"); cs.newLine(); cs.showText("Line three")
+            cs.endText()
+        }
+        reload(doc0).use { doc ->
+            val two = PdfTextEditor.spans(doc, 0).first { it.text == "Line two" }
+            val outcome = PdfTextEditor.apply(doc, listOf(PdfTextEditor.Edit(0, two.index, "Changed", bold = false, italic = false, size = two.fontSize)))
+            assertEquals("cut out, not covered with a white box", 0, outcome.covered)
+            reload(doc).use { after ->
+                val texts = PdfTextEditor.spans(after, 0).map { it.text }
+                assertTrue(texts.toString(), "Line one" in texts && "Changed" in texts && "Line three" in texts)
+                assertFalse(texts.toString(), texts.any { "two" in it })
+            }
+        }
+    }
+
+    @Test fun anEditLeavesTheNextSpansFirstLetterAlone() {
+        // F290: a footnote "1" right after "Total", no space, smaller size: within a quarter em of the "l" it was cut
+        // out with the edited word and never drawn back.
+        val doc0 = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc0.addPage(page)
+        PDPageContentStream(doc0, page).use { cs ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 700f); cs.showText("Total")
+            cs.setFont(PDType1Font.TIMES_ROMAN, 7f); cs.newLineAtOffset(26.7f, 4f); cs.showText("1"); cs.endText()
+        }
+        reload(doc0).use { doc ->
+            val spans = PdfTextEditor.spans(doc, 0)
+            val total = spans.first { it.text == "Total" }
+            PdfTextEditor.apply(doc, listOf(PdfTextEditor.Edit(0, total.index, "Sum", bold = false, italic = false, size = total.fontSize)))
+            reload(doc).use { after ->
+                val all = text(after)
+                assertTrue(all, "Sum" in all)
+                assertTrue("the footnote went too: $all (spans before: ${spans.map { it.text }})", "1" in all)
+            }
+        }
+    }
+
     @Test fun cuttingPartOfAnInstructionLeavesTheRestWhereItWas() {
         sample().use { doc0 ->
             val before = PdfTextEditor.spans(doc0, 0)

@@ -46,6 +46,10 @@
     <string name="doc_suggested_tags">సూచించిన ట్యాగ్‌లు</string>
     <string name="doc_apply_suggested_tags">సూచించిన ట్యాగ్‌లు వర్తింపజేయండి</string>
     <string name="doc_ask_about_scan">ఈ డాక్యుమెంట్‌ను అడగండి</string>
+    <string name="doc_ask_chip_summary">సారాంశం</string>
+    <string name="doc_ask_chip_total">మొత్తం &amp; చెల్లించాల్సింది</string>
+    <string name="doc_ask_chip_dates">తేదీలు</string>
+    <string name="doc_ask_chip_actions">చేయాల్సిన పనులు</string>
     <string name="doc_ask_placeholder">ఉదా. చివరి తేదీ ఎప్పుడు?</string>
     <string name="doc_ask_supporting">సమాధానాలు సరిపోయే టెక్స్ట్‌ను చూపిస్తాయి. ఏదీ కొత్తగా తయారు చేయబడదు, ఎక్కడికీ పంపబడదు.</string>
     <string name="doc_find_answer">సమాధానం కనుగొనండి</string>

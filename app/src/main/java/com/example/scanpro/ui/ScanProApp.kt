@@ -96,7 +96,11 @@ fun ScanProApp(
         else importTipOpen = true
     }
 
-    LaunchedEffect(message) {
+    // Locked: messages (which can name documents) and a finished export's share sheet wait for the unlock. Shown over
+    // the lock screen, the share sheet let anyone holding the phone send the document without unlocking (F293).
+    val contentHidden = appLock != false && !sessionUnlocked
+    LaunchedEffect(message, contentHidden) {
+        if (contentHidden) return@LaunchedEffect
         message?.let { current ->
             val result = try {
                 snackbarHostState.showSnackbar(
@@ -117,7 +121,8 @@ fun ScanProApp(
             if (result == SnackbarResult.ActionPerformed) current.onAction?.invoke() else current.onDismiss?.invoke()
         }
     }
-    LaunchedEffect(exportArtifact) {
+    LaunchedEffect(exportArtifact, contentHidden) {
+        if (contentHidden) return@LaunchedEffect
         exportArtifact?.let {
             shareFile(context, it.path, it.mimeType, it.title, it.extraPaths)
             viewModel.clearExportArtifact()
@@ -379,7 +384,11 @@ fun ScanProApp(
                 val completedScans = remember(currentRoute) { com.example.scanpro.data.FeedbackPrompts.load(context).completedScans }
                 // Looked up again whenever the screen changes: a PDF may just have been opened, or ScanPro made the default.
                 val pdfOpened = remember(currentRoute) { FilesAccessPrompts.pdfOpened(context) }
-                val alreadyDefault = remember(currentRoute, defaultViewerShown) { !defaultViewerShown && isDefaultPdfViewer(context) }
+                // Off the main thread: a package manager lookup in composition on every screen change (F293). Until it
+                // answers, counted as default, so the sheet never appears before the answer.
+                val alreadyDefault by androidx.compose.runtime.produceState(true, currentRoute, defaultViewerShown) {
+                    value = !defaultViewerShown && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { isDefaultPdfViewer(context) }
+                }
                 val defaultViewerAllowed = DefaultViewerPrompt.isDue(
                     DefaultViewerPromptState(
                         alreadyShown = defaultViewerShown,

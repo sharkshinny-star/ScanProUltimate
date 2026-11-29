@@ -30,7 +30,9 @@ object ScanTitle {
         val text = smartTitle?.trim()?.takeIf { it.isNotEmpty() }
         if (pattern.isBlank()) return text ?: fallback
         val date = Date(created)
-        fun stamp(format: String) = SimpleDateFormat(format, Locale.getDefault()).apply { timeZone = zone }.format(date)
+        // Numbers only, so ASCII digits whatever the phone's language: file names with Arabic-Indic or Devanagari
+        // digits sorted apart from the rest and could not be found by typing the date (F269).
+        fun stamp(format: String) = SimpleDateFormat(format, Locale.ROOT).apply { timeZone = zone }.format(date)
         // One pass over the pattern: text that came from the page is inserted as it is, so a page that happens
         // to read "{date}" cannot be expanded a second time.
         val expanded = TOKEN.replace(pattern) { match ->

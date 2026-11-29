@@ -117,13 +117,24 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
         val width = (bitmap?.width ?: image.width).toFloat()
         val height = (bitmap?.height ?: image.height).toFloat()
 
-        val task = recognizer.process(image)
+        // Read before recognition starts: the bitmap is recycled when ML Kit is done, possibly before the size is used.
+        val decodedWidth = bitmap?.width
+        val decodedHeight = bitmap?.height
+        val task = try {
+            recognizer.process(image)
+        } catch (error: Throwable) {
+            // Refused at once (a closed recognizer): no completion listener will ever free the pixels (F269).
+            bitmap?.recycle()
+            throw error
+        }
         // Recycle when ML Kit is done, not when this coroutine ends: a cancelled await would otherwise
         // free the pixels while recognition is still reading them.
         if (bitmap != null) task.addOnCompleteListener { bitmap.recycle() }
         val result = task.await()
         // Without a decoded bitmap (ML Kit read the file itself) the boxes are in the image's own pixels: without its
         // size every word was dropped, and Make searchable counted a page with text as "no text found".
+        val width = (bitmap?.width ?: image.width).toFloat()
+        val height = (bitmap?.height ?: image.height).toFloat()
         val words = if (width <= 0f || height <= 0f) emptyList() else buildList {
             result.textBlocks.forEach { block ->
                 block.lines.forEach { line ->

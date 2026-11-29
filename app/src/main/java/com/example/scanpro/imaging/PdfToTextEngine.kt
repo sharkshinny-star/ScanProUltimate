@@ -91,7 +91,19 @@ object PdfToTextEngine {
             if (visible > 0 && !sparse) {
                 pages += layerPage()
             } else if (visible == 0) {
-                val read = ocrPage(index)
+                // One page that cannot be drawn or read no longer fails the whole export (F290): it is left empty,
+                // as the sparse-page path below already does.
+                val read = try {
+                    ocrPage(index)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                if (read == null) {
+                    pages += PdfTextPage("", PageTextSource.NONE, emptyList())
+                    continue
+                }
                 val text = read.text.trim()
                 pages += PdfTextPage(text, if (text.isEmpty()) PageTextSource.NONE else PageTextSource.OCR, if (withWords) read.words else emptyList())
             } else {
@@ -261,11 +273,15 @@ object PdfToTextEngine {
         override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
             var current = mutableListOf<TextPosition>()
             fun flush() {
-                val word = current.joinToString("") { it.unicode.orEmpty() }.trim()
+                // Reading order with plain letters (R94): an Arabic or Hebrew word was written into its cell backwards.
+                val word = VisualText.logical(current.joinToString("") { it.unicode.orEmpty() }.trim())
                 if (word.isNotEmpty()) {
                     val first = current.first()
-                    val width = first.pageWidth.coerceAtLeast(1f)
-                    val height = first.pageHeight.coerceAtLeast(1f)
+                    // The box is measured along the text's own direction; on a turned page that runs along the page's
+                    // height, so the page's sides swap (R94: fractions above 1 scrambled the rebuilt table).
+                    val turned = first.dir == 90f || first.dir == 270f
+                    val width = (if (turned) first.pageHeight else first.pageWidth).coerceAtLeast(1f)
+                    val height = (if (turned) first.pageWidth else first.pageHeight).coerceAtLeast(1f)
                     found += OcrWord(
                         word,
                         current.minOf { it.xDirAdj } / width,

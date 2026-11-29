@@ -86,4 +86,51 @@ class SplitLinksTest {
             }
         }
     }
+
+    @Test
+    fun `a form field shown on every page does not drag the other pages into a one-page split`() {
+        // F290: the widget's /Parent field lists the widgets on the other pages, each with its /P page.
+        PDDocument().use { src ->
+            val pages = List(3) { PDPage(PDRectangle.A4).also(src::addPage) }
+            val junk = COSStream()
+            junk.createOutputStream().use { out -> out.write(ByteArray(300_000) { (it * 31 % 251).toByte() }) }
+            pages[2].cosObject.setItem(COSName.getPDFName("Heavy"), junk)
+            val form = com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm(src)
+            src.documentCatalog.acroForm = form
+            val field = com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField(form).apply { partialName = "Name" }
+            val widgets = pages.map { page ->
+                com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget().apply {
+                    rectangle = PDRectangle(50f, 50f, 200f, 20f)
+                    this.page = page
+                    page.annotations = page.annotations + this
+                }
+            }
+            field.widgets = widgets
+            form.fields = listOf(field)
+            PDDocument().use { single ->
+                with(PdfToolsEngine) {
+                    single.addImportedPage(src.getPage(0))
+                    single.dropLinksToMissingPages()
+                }
+                assertTrue("one page with a field: ${bytes(single)} bytes", bytes(single) < 20_000)
+                assertEquals(1, single.getPage(0).annotations.size)
+            }
+        }
+    }
+
+    @Test
+    fun `removing a page cuts the bookmark and the form field that pointed at it`() {
+        source().use { doc ->
+            val target = doc.getPage(2)
+            val outline = com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline()
+            doc.documentCatalog.documentOutline = outline
+            outline.addLast(com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem().apply {
+                title = "Three"
+                destination = PDPageFitDestination().apply { page = target }
+            })
+            doc.removePage(2)
+            with(PdfToolsEngine) { doc.dropLinksToMissingPages() }
+            assertTrue("removed page still in the file: ${bytes(doc)} bytes", bytes(doc) < 20_000)
+        }
+    }
 }

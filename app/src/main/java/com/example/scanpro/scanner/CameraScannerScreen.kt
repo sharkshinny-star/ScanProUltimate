@@ -552,7 +552,7 @@ fun CameraScannerScreen(
     // Auto-capture is live only when it is switched on, nothing is in the way (tips, a capture in progress, the
     // review step, a full page list) and the mode shows the outline it fires on: ID cards are lined up in the
     // bracket by hand, with no outline or guidance, so firing the shutter there would come as a surprise.
-    val autoCaptureActive = autoCapture && !barcodeMode && !capturing && !reviewing &&
+    val autoCaptureActive = autoCapture && !barcodeMode && !capturing && !reviewing && !processing && !completed &&
         (retaking || pages.size < pageLimit) && scanMode != ScanMode.ID_CARD
     // The hint only changes once the new one has held for GUIDANCE_HOLD_MS: the detector's verdict flips between
     // "too dark", "hold steady" and "ready" from frame to frame, and a pill that changes text four times a second
@@ -846,8 +846,14 @@ fun CameraScannerScreen(
 
     fun capturePage() {
         val capture = imageCapture ?: return
-        // A retake replaces a page, so it is allowed at the page limit.
-        if (capturing || (!retaking && pages.size >= pageLimit)) return
+        // A retake replaces a page, so it is allowed at the page limit. Not while Done is saving or once the scan is
+        // finished: such a shot was never imported and silently lost (F293). A two-page book shot needs room for both
+        // halves, or 99 pages plus a spread made 101.
+        val roomNeeded = if (scanMode == ScanMode.BOOK && bookLayout != 0) 2 else 1
+        if (capturing || processing || completed || (!retaking && pages.size + roomNeeded > pageLimit)) return
+        // The page this shot replaces, fixed now: a retake cancelled with Back while the shutter ran used to be added
+        // as an extra page, and the index alone can point at another page by the time the photo arrives.
+        val retakeTarget: Uri? = if (retaking) pages[retakeIndex] else null
         capturing = true
         status = resources.getString(R.string.scan_status_capturing)
         val previewQuadAtCapture = shownQuad?.copy()
@@ -882,8 +888,13 @@ fun CameraScannerScreen(
                     }
                     // Keep the raw photo: cropping happens in the review step, from the full-size original.
                     val captured = Uri.fromFile(raw)
-                    // Read once: the checks below wait for the page inspector, and Back in that time clears retakeIndex.
-                    val retakeAt = retakeIndex.takeIf { it in pages.indices } ?: -1
+                    // The page this retake replaces, where it is now; gone (retake cancelled, page deleted) drops the shot.
+                    val retakeAt = retakeTarget?.let { target -> pages.indexOf(target).takeIf { retakeIndex >= 0 } ?: -1 } ?: -1
+                    if (completed || (retakeTarget != null && retakeAt < 0)) {
+                        capturing = false
+                        deleteInBackground(raw)
+                        return
+                    }
                     val replacing = retakeAt >= 0
                     if (replacing) {
                         val old = pages[retakeAt]
@@ -940,7 +951,8 @@ fun CameraScannerScreen(
                                 runCatching { com.example.scanpro.imaging.BookSpread.split(raw, quad, leftFile, rightFile) }.isSuccess
                             }
                             val at = pages.indexOf(captured)
-                            if (ok && at >= 0) {
+                            // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
+                            if (ok && at >= 0 && !processing && !completed) {
                                 val halves = com.example.scanpro.imaging.BookSpread.ordered(Uri.fromFile(leftFile), Uri.fromFile(rightFile), leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout))
                                 pages.removeAt(at)
                                 pages.addAll(at, halves)
@@ -1313,7 +1325,10 @@ fun CameraScannerScreen(
         }
     }
 
-    if (!permissionGranted) {
+    // Pages already taken (restored after the system closed the app, which also takes back a one-time camera
+    // permission) go to the review, which needs no camera: the permission panel used to hide them, Back did nothing
+    // and its Cancel deleted every page without asking.
+    if (!permissionGranted && pages.isEmpty()) {
         val activity = context.findActivity()
         val askable = activity == null || !permissionRefused ||
             androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
@@ -1326,7 +1341,7 @@ fun CameraScannerScreen(
         return
     }
 
-    if (reviewing && pages.isNotEmpty()) {
+    if ((reviewing || !permissionGranted) && pages.isNotEmpty()) {
         ScanReviewScreen(
             pages = pages,
             quads = quads,
@@ -1390,6 +1405,7 @@ fun CameraScannerScreen(
                     TextButton(onClick = {
                         val at = deleted.index.coerceAtMost(pages.size)
                         pages.add(at, deleted.uri)
+                        if (retakeIndex >= at) retakeIndex++
                         val key = deleted.uri.toString()
                         deleted.quad?.let { quads[key] = it }
                         deleted.filter?.let { filters[key] = it }
@@ -1892,6 +1908,13 @@ fun CameraScannerScreen(
                         quads.remove(key); filters.remove(key); adjustments.remove(key)
                         if (idComposite == key) idComposite = null
                         pages.removeAt(index)
+                        // The page being retaken keeps its place: deleting one before it used to make the next shot
+                        // overwrite (and delete) the page after it (F293).
+                        retakeIndex = when {
+                            retakeIndex == index -> -1
+                            retakeIndex > index -> retakeIndex - 1
+                            else -> retakeIndex
+                        }
                         status = resources.getString(R.string.scan_status_page_removed, index + 1)
                         undoStatus = status
                     }
@@ -1937,6 +1960,13 @@ fun CameraScannerScreen(
                         quads.remove(key); filters.remove(key); adjustments.remove(key)
                         if (idComposite == key) idComposite = null
                         pages.removeAt(index)
+                        // The page being retaken keeps its place: deleting one before it used to make the next shot
+                        // overwrite (and delete) the page after it (F293).
+                        retakeIndex = when {
+                            retakeIndex == index -> -1
+                            retakeIndex > index -> retakeIndex - 1
+                            else -> retakeIndex
+                        }
                         status = resources.getString(R.string.scan_status_page_removed, index + 1)
                         undoStatus = status
                     }

@@ -161,7 +161,11 @@ fun PenDialog(
                                         onDragStart = { current = listOf(at(it.x, it.y)) },
                                         onDrag = { change, _ ->
                                             change.consume()
-                                            current = current + at(change.position.x, change.position.y)
+                                            // A point barely moved from the last is dropped: each one copies the stroke
+                                            // so far, which slowed long strokes down (F293).
+                                            val point = at(change.position.x, change.position.y)
+                                            val last = current.lastOrNull()
+                                            if (last == null || kotlin.math.hypot(point.x - last.x, point.y - last.y) > 0.002f) current = current + point
                                         },
                                         onDragEnd = {
                                             if (current.isNotEmpty()) strokes += InkStroke(thinPoints(current), colour.color.toArgb(), width.size)

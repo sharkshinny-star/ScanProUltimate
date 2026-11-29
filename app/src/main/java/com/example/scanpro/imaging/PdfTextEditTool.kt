@@ -262,7 +262,7 @@ internal object PdfTextEditTool {
                     if (outcome.covered > 0) add(AppStrings.plural(R.plurals.tools_edit_covered, outcome.covered, outcome.covered))
                 }
                 // Cancelled while saving: leave no finished-looking file behind (the catch below removes it).
-                coroutineContext[kotlinx.coroutines.Job]?.ensureActive()
+                ensureActive()
                 if (!staging.renameTo(outputFile)) {
                     staging.copyTo(outputFile, overwrite = true)
                     staging.delete()

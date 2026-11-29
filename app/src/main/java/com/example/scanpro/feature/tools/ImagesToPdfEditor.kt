@@ -98,6 +98,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -224,6 +225,7 @@ internal fun ImagesToPdfEditor(
         }
     }
 
+    val jobLock = remember { kotlinx.coroutines.sync.Mutex() }
     val finishAndClean = {
         val dir = stagingDir
         Thread { dir.deleteRecursively() }.start()
@@ -231,97 +233,23 @@ internal fun ImagesToPdfEditor(
     }
     val requestClose = { if (changed) confirmDiscard = true else finishAndClean() }
 
-    suspend fun applyGeometry(id: String, addRotation: Int = 0, makeUnstyled: (File) -> File) {
+    fun replaceFile(id: String, transform: (OrderedImage, File) -> OrderedImage, makeFile: (File) -> File) {
         val item = order.firstOrNull { it.id == id } ?: return
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                val newUnstyled = makeUnstyled(item.unstyled)
-                val newFinal = if (item.filter == PageFilter.ORIGINAL) {
-                    newUnstyled
-                } else {
-                    try {
-                        File(stagingDir, "filtered_${UUID.randomUUID()}.jpg").also {
-                            ImageProcessor.applyFilterToFile(newUnstyled, it, item.filter)
-                        }
-                    } catch (error: Throwable) {
-                        if (newUnstyled != item.original) newUnstyled.delete()
-                        throw error
-                    }
-                }
-                newUnstyled to newFinal
-            }
-        }
-        result.onSuccess { (newUnstyled, newFinal) ->
-            val idx = order.indexOfFirst { it.id == id }
-            if (idx != -1) {
-                val currentItem = order[idx]
-                val prevFile = currentItem.file
-                val prevUnstyled = currentItem.unstyled
-                val original = currentItem.original
-                order[idx] = currentItem.copy(
-                    file = newFinal,
-                    unstyled = newUnstyled,
-                    rotation = (currentItem.rotation + addRotation) % 360
-                )
-                changed = true
-                withContext(Dispatchers.IO) {
-                    if (prevFile != original && prevFile != newFinal && prevFile != newUnstyled) prevFile.delete()
-                    if (prevUnstyled != original && prevUnstyled != newFinal && prevUnstyled != newUnstyled && prevUnstyled != prevFile) prevUnstyled.delete()
-                }
-            } else {
-                withContext(Dispatchers.IO) {
-                    if (newFinal != item.original) newFinal.delete()
-                    if (newUnstyled != item.original && newUnstyled != newFinal) newUnstyled.delete()
-                }
-            }
-        }.onFailure { error ->
-            if (error is CancellationException) throw error
-            cropFailed = true
-        }
-    }
-
-    suspend fun applyFilterToItem(id: String, chosen: PageFilter) {
-        val item = order.firstOrNull { it.id == id } ?: return
-        if (item.filter == chosen) return
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                if (chosen == PageFilter.ORIGINAL) {
-                    item.unstyled
-                } else {
-                    File(stagingDir, "filtered_${UUID.randomUUID()}.jpg").also {
-                        ImageProcessor.applyFilterToFile(item.unstyled, it, chosen)
-                    }
-                }
-            }
-        }
-        result.onSuccess { dest ->
-            val idx = order.indexOfFirst { it.id == id }
-            if (idx != -1) {
-                val currentItem = order[idx]
-                val previous = currentItem.file
-                val original = currentItem.original
-                val unstyled = currentItem.unstyled
-                order[idx] = currentItem.copy(file = dest, filter = chosen)
-                changed = true
-                if (previous != original && previous != unstyled && previous != dest) {
-                    withContext(Dispatchers.IO) { previous.delete() }
-                }
-            } else if (dest != item.unstyled && dest != item.original) {
-                withContext(Dispatchers.IO) { dest.delete() }
-            }
-        }.onFailure { error ->
-            if (error is CancellationException) throw error
-            cropFailed = true
-        }
-    }
-
-    fun applyFilter(id: String, chosen: PageFilter) {
         pendingJobs++
         scope.launch {
-            try {
-                applyFilterToItem(id, chosen)
-            } finally {
-                pendingJobs--
+            val result = withContext(Dispatchers.IO) { runCatching { makeFile(item.file) } }
+            pendingJobs--
+            result.onSuccess { dest ->
+                val idx = order.indexOfFirst { it.id == id }
+                if (idx != -1) {
+                    val previous = order[idx].file
+                    order[idx] = transform(order[idx], dest)
+                    changed = true
+                    if (previous != order[idx].original && previous != dest) previous.delete()
+                } else dest.delete()
+            }.onFailure { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                cropFailed = true
             }
         }
     }

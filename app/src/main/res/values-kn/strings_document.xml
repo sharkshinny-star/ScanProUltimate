@@ -46,6 +46,10 @@
     <string name="doc_suggested_tags">ಸೂಚಿಸಿದ ಟ್ಯಾಗ್‌ಗಳು</string>
     <string name="doc_apply_suggested_tags">ಸೂಚಿಸಿದ ಟ್ಯಾಗ್‌ಗಳನ್ನು ಅನ್ವಯಿಸಿ</string>
     <string name="doc_ask_about_scan">ಈ ಡಾಕ್ಯುಮೆಂಟ್‌ಗೆ ಕೇಳಿ</string>
+    <string name="doc_ask_chip_summary">ಸಾರಾಂಶ</string>
+    <string name="doc_ask_chip_total">ಒಟ್ಟು ಮತ್ತು ಬಾಕಿ</string>
+    <string name="doc_ask_chip_dates">ದಿನಾಂಕಗಳು</string>
+    <string name="doc_ask_chip_actions">ಮಾಡಬೇಕಾದ ಕೆಲಸಗಳು</string>
     <string name="doc_ask_placeholder">ಉದಾ. ಕೊನೆಯ ದಿನಾಂಕ ಯಾವಾಗ?</string>
     <string name="doc_ask_supporting">ಉತ್ತರಗಳು ಹೊಂದುವ ಪಠ್ಯವನ್ನು ಉಲ್ಲೇಖಿಸುತ್ತವೆ. ಏನನ್ನೂ ರಚಿಸುವುದಿಲ್ಲ ಅಥವಾ ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.</string>
     <string name="doc_find_answer">ಉತ್ತರ ಹುಡುಕಿ</string>

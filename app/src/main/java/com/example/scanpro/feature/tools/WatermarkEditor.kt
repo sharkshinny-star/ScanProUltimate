@@ -144,11 +144,17 @@ internal fun WatermarkEditor(
             )
         }
     }
+    // Measured once per text, not on every frame of a size or opacity drag (F290); widths scale with the size.
+    val latinText = remember(text) { com.example.scanpro.imaging.PdfTextImage.canEncode(PDType1Font.HELVETICA_BOLD, text) }
+    val widthPerPt = remember(text, latinText) {
+        if (latinText) PDType1Font.HELVETICA_BOLD.getStringWidth(text) / 1000f
+        else com.example.scanpro.imaging.PdfTextImage.widthPt(text, 100f) / 100f
+    }
     val summary: String? = facts?.let { f ->
         val total = f.pageCount ?: return@let null
         val on = chosenPages ?: return@let null
         // Text adds a few hundred bytes per page; a picture of the words (other scripts) is stored once and reused.
-        val pictureText = !com.example.scanpro.imaging.PdfTextImage.canEncode(PDType1Font.HELVETICA_BOLD, text)
+        val pictureText = !latinText
         val bytes = f.sizeBytes + on * (if (tiled) 2_000L else 250L) + if (pictureText) 25_000L else 0L
         pluralStringResource(R.plurals.edit_wm_pages, total, on, total) + " · " +
             stringResource(R.string.img_tool_about, com.example.scanpro.core.ui.formatBytes(context, bytes))
@@ -156,13 +162,7 @@ internal fun WatermarkEditor(
 
     // Helvetica Bold, as the writer uses it, so the preview text is the width the saved text will be.
     // The width the PDF writer will use: Helvetica's for Latin text, the picture's for any other script.
-    val helveticaWidth = remember(text, sizePt) {
-        if (com.example.scanpro.imaging.PdfTextImage.canEncode(PDType1Font.HELVETICA_BOLD, text)) {
-            PDType1Font.HELVETICA_BOLD.getStringWidth(text) / 1000f * sizePt
-        } else {
-            com.example.scanpro.imaging.PdfTextImage.widthPt(text, sizePt)
-        }
-    }
+    val helveticaWidth = widthPerPt * sizePt
 
     Dialog(
         onDismissRequest = onDismiss,

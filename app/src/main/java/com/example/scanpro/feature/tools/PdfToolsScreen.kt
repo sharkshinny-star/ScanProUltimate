@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.produceState
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -125,6 +127,25 @@ fun PdfToolsScreen(
 
     var selectedTool by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // Each options page keeps what was typed and chosen after it closes, so Try again after a failure reopens it as it
+    // was instead of with the defaults (R94); forgotten once a tool finishes, so the next run starts fresh.
+    val optionsMemory = rememberSaveableStateHolder()
+    var optionsFor by rememberSaveable { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(pendingUri) {
+        // Another file: the kept settings belonged to the last one (page ranges, crops).
+        val current = pendingUri
+        if (current != null && current != optionsFor) {
+            if (optionsFor != null) OPTION_PAGES.forEach(optionsMemory::removeState)
+            optionsFor = current
+        }
+    }
+    // A protected PDF is worked on from an unlocked copy in the cache, which a new view model clears after the app was
+    // closed by the system; the restored page then failed with "couldn't open". Forgotten instead, so the page closes
+    // and the file is picked again (F290).
+    LaunchedEffect(Unit) {
+        val restored = pendingUri
+        if (restored?.scheme == "file" && restored.path?.let { !java.io.File(it).exists() } == true) pendingUri = null
+    }
     var pendingImageUris by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var showCompressDialog by rememberSaveable { mutableStateOf(false) }
     var showCompressImageDialog by rememberSaveable { mutableStateOf(false) }
@@ -364,7 +385,8 @@ fun PdfToolsScreen(
     }
     // File info and metadata (F243) takes any file, not only PDFs, and opens it straight away.
     val anyFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.openFileInfo(uri)
+        // Retry and Repair after a failure act on pendingUri: without this they ran on the previous tool's file (F290).
+        if (uri != null) { pendingUri = uri; viewModel.openFileInfo(uri) }
     }
     val printFallback by viewModel.printFallback.collectAsStateWithLifecycle()
     val activityContext = LocalContext.current
@@ -380,6 +402,9 @@ fun PdfToolsScreen(
         startTool(tool, uri)
     }
     var ordering by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
+    // The files in the order they were merged, until the merge finishes: a cancelled password prompt or a failure
+    // brings the arranged list back instead of starting again from the picker (F290).
+    var lastMergeOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var imagesToOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var imagesToConvert by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -415,6 +440,7 @@ fun PdfToolsScreen(
             onDismiss = { ordering = null },
             onConfirm = { inOrder ->
                 ordering = null
+                lastMergeOrder = inOrder
                 viewModel.merge(inOrder)
             },
             onPicked = viewModel::rememberPdfs
@@ -596,7 +622,7 @@ fun PdfToolsScreen(
                         { viewModel.clearFailure(); startTool(failedTool!!, failedUri) }
                     } else null,
                     onChooseAnother = if (card != null && (failedTool in RETRYABLE_TOOLS || failedTool in MULTI_FILE_TOOLS)) {
-                        { viewModel.clearFailure(); viewModel.forgetUnlockedSource(); launchTool(card) }
+                        { viewModel.clearFailure(); launchTool(card) }
                     } else null,
                     // A PDF that can't be read gets one more chance: Repair rewrites it with the forgiving parser and,
                     // failing that, keeps the pages the system renderer can still draw (owner's clean-up: no Repair tile).
@@ -610,6 +636,12 @@ fun PdfToolsScreen(
                 )
             }
 
+            LaunchedEffect(lastResult) {
+                if (lastResult != null) {
+                    lastMergeOrder = null
+                    OPTION_PAGES.forEach(optionsMemory::removeState)
+                }
+            }
             lastResult?.let { result ->
                 ResultDialog(
                     result = result,
@@ -633,56 +665,64 @@ fun PdfToolsScreen(
 
             val uri = pendingUri
             if (showCompressDialog && uri != null) {
-                CompressPdfDialog(
-                    context = context,
-                    uri = uri,
-                    onDismiss = { showCompressDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { preset, customTargetBytes ->
-                        showCompressDialog = false
-                        viewModel.compress(uri, preset, customTargetBytes)
-                    }
-                )
+                optionsMemory.SaveableStateProvider("showCompressDialog") {
+                    CompressPdfDialog(
+                        context = context,
+                        uri = uri,
+                        onDismiss = { showCompressDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { preset, customTargetBytes ->
+                            showCompressDialog = false
+                            viewModel.compress(uri, preset, customTargetBytes)
+                        }
+                    )
+                }
             }
 
             if (showWatermarkDialog && uri != null) {
-                WatermarkEditor(
-                    uri = uri,
-                    onDismiss = { showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { config ->
-                        showWatermarkDialog = false
-                        viewModel.watermarkPdf(uri, config)
-                    }
-                )
+                optionsMemory.SaveableStateProvider("showWatermarkDialog") {
+                    WatermarkEditor(
+                        uri = uri,
+                        onDismiss = { showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { config ->
+                            showWatermarkDialog = false
+                            viewModel.watermarkPdf(uri, config)
+                        }
+                    )
+                }
             }
 
             if (showPageNumbersDialog && uri != null) {
-                PageNumbersPdfDialog(
-                    uri = uri,
-                    onDismiss = { showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { config ->
-                        showPageNumbersDialog = false
-                        viewModel.addPageNumbers(uri, config)
-                    }
-                )
+                optionsMemory.SaveableStateProvider("showPageNumbersDialog") {
+                    PageNumbersPdfDialog(
+                        uri = uri,
+                        onDismiss = { showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { config ->
+                            showPageNumbersDialog = false
+                            viewModel.addPageNumbers(uri, config)
+                        }
+                    )
+                }
             }
 
             if (showCompressImageDialog && uri != null) {
-                CompressImageDialog(
-                    context = context,
-                    uri = uri,
-                    onDismiss = {
+                optionsMemory.SaveableStateProvider("showCompressImageDialog") {
+                    CompressImageDialog(
+                        context = context,
+                        uri = uri,
+                        onDismiss = {
                         showCompressImageDialog = false
                         deleteTempPrecrop(uri)
                     },
-                    onCrop = {
-                        showCompressImageDialog = false
-                        launchCropForUri(uri, CROP_RETURN_COMPRESS)
-                    },
-                    onConfirm = { config ->
-                        showCompressImageDialog = false
-                        viewModel.compressImage(uri, config)
-                    }
-                )
+                        onCrop = {
+                            showCompressImageDialog = false
+                            launchCropForUri(uri, CROP_RETURN_COMPRESS)
+                        },
+                        onConfirm = { config ->
+                            showCompressImageDialog = false
+                            viewModel.compressImage(uri, config)
+                        }
+                    )
+                }
             }
 
             pendingImageUris?.let { uris ->
@@ -716,22 +756,24 @@ fun PdfToolsScreen(
             }
 
             if (showResizeImageDialog && uri != null) {
-                ResizeImageDialog(
-                    context = context,
-                    uri = uri,
-                    onDismiss = {
+                optionsMemory.SaveableStateProvider("showResizeImageDialog") {
+                    ResizeImageDialog(
+                        context = context,
+                        uri = uri,
+                        onDismiss = {
                         showResizeImageDialog = false
                         deleteTempPrecrop(uri)
                     },
-                    onCrop = {
-                        showResizeImageDialog = false
-                        launchCropForUri(uri, CROP_RETURN_RESIZE)
-                    },
-                    onConfirm = { config ->
-                        showResizeImageDialog = false
-                        viewModel.resizeImage(uri, config)
-                    }
-                )
+                        onCrop = {
+                            showResizeImageDialog = false
+                            launchCropForUri(uri, CROP_RETURN_RESIZE)
+                        },
+                        onConfirm = { config ->
+                            showResizeImageDialog = false
+                            viewModel.resizeImage(uri, config)
+                        }
+                    )
+                }
             }
 
             if (showExtractImagesPage && uri != null) {
@@ -752,14 +794,16 @@ fun PdfToolsScreen(
             }
 
             if (showPdfToImagesDialog && uri != null) {
-                PdfToImagesDialog(
-                    uri = uri,
-                    onDismiss = { showPdfToImagesDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { format, pages, scale ->
-                        showPdfToImagesDialog = false
-                        viewModel.pdfToImages(uri, format, pages, scale)
-                    }
-                )
+                optionsMemory.SaveableStateProvider("showPdfToImagesDialog") {
+                    PdfToImagesDialog(
+                        uri = uri,
+                        onDismiss = { showPdfToImagesDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { format, pages, scale ->
+                            showPdfToImagesDialog = false
+                            viewModel.pdfToImages(uri, format, pages, scale)
+                        }
+                    )
+                }
             }
 
             unlockNotice?.let { (noticeUri, protection) ->
@@ -820,7 +864,7 @@ fun PdfToolsScreen(
                         isProtect = false,
                         mergeFileName = request.fileName,
                         initialError = if (request.wrongPassword) stringResource(R.string.tools_wrong_password_try_again) else null,
-                        onDismiss = viewModel::cancelMergePassword,
+                        onDismiss = { viewModel.cancelMergePassword(); ordering = request.uris },
                         onConfirm = viewModel::submitMergePassword
                     )
                 }
@@ -838,26 +882,30 @@ fun PdfToolsScreen(
             }
 
             if (showPdfToTextDialog && uri != null) {
-                PdfToTextDialog(
-                    uri = uri,
-                    initialFormat = pdfTextFormat,
-                    onDismiss = { showPdfToTextDialog = false },
-                    onConfirm = { format, script ->
-                        showPdfToTextDialog = false
-                        viewModel.pdfToText(uri, format, script)
-                    }
-                )
+                optionsMemory.SaveableStateProvider("showPdfToTextDialog") {
+                    PdfToTextDialog(
+                        uri = uri,
+                        initialFormat = pdfTextFormat,
+                        onDismiss = { showPdfToTextDialog = false },
+                        onConfirm = { format, script ->
+                            showPdfToTextDialog = false
+                            viewModel.pdfToText(uri, format, script)
+                        }
+                    )
+                }
             }
 
             if (showOcrDialog && uri != null) {
-                OcrScriptDialog(
-                    uri = uri,
-                    onDismiss = { showOcrDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { script ->
-                        showOcrDialog = false
-                        viewModel.makeSearchable(uri, script)
-                    }
-                )
+                optionsMemory.SaveableStateProvider("showOcrDialog") {
+                    OcrScriptDialog(
+                        uri = uri,
+                        onDismiss = { showOcrDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { script ->
+                            showOcrDialog = false
+                            viewModel.makeSearchable(uri, script)
+                        }
+                    )
+                }
             }
 
             formWithoutFields?.let { uri ->
@@ -893,12 +941,14 @@ fun PdfToolsScreen(
             }
 
             if (showGreyscaleDialog && uri != null) {
-                RecolourPdfPage(
-                    uri = uri,
-                    invert = false,
-                    onDismiss = { showGreyscaleDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { showGreyscaleDialog = false; viewModel.greyscale(uri) }
-                )
+                optionsMemory.SaveableStateProvider("showGreyscaleDialog") {
+                    RecolourPdfPage(
+                        uri = uri,
+                        invert = false,
+                        onDismiss = { showGreyscaleDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { showGreyscaleDialog = false; viewModel.greyscale(uri) }
+                    )
+                }
             }
 
             if (showRedactBoxesEditor && uri != null) {
@@ -910,62 +960,78 @@ fun PdfToolsScreen(
             }
 
             if (showNupDialog && uri != null) {
-                NupDialog(
-                    uri = uri,
-                    onDismiss = { showNupDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { perSheet -> showNupDialog = false; viewModel.nup(uri, perSheet) }
-                )
+                optionsMemory.SaveableStateProvider("showNupDialog") {
+                    NupDialog(
+                        uri = uri,
+                        onDismiss = { showNupDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { perSheet -> showNupDialog = false; viewModel.nup(uri, perSheet) }
+                    )
+                }
             }
 
             if (showHeaderFooterDialog && uri != null) {
-                HeaderFooterDialog(
-                    uri = uri,
-                    onDismiss = { showHeaderFooterDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { config -> showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
-                )
+                optionsMemory.SaveableStateProvider("showHeaderFooterDialog") {
+                    HeaderFooterDialog(
+                        uri = uri,
+                        onDismiss = { showHeaderFooterDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { config -> showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
+                    )
+                }
             }
 
             if (showCropPdfDialog && uri != null) {
-                CropPdfDialog(
-                    uri = uri,
-                    onDismiss = { showCropPdfDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { options -> showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
-                    onConfirmPlan = { plan -> showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
-                )
+                optionsMemory.SaveableStateProvider("showCropPdfDialog") {
+                    CropPdfDialog(
+                        uri = uri,
+                        onDismiss = { showCropPdfDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { options -> showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
+                        onConfirmPlan = { plan -> showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
+                    )
+                }
             }
 
             if (showRedactDialog && uri != null) {
-                RedactDialog(
-                    uri = uri,
-                    onDismiss = { showRedactDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { terms, matchCase -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase) }
-                )
+                optionsMemory.SaveableStateProvider("showRedactDialog") {
+                    RedactDialog(
+                        uri = uri,
+                        onDismiss = { showRedactDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { terms, matchCase -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase) }
+                    )
+                }
             }
 
             if (showEditPdf && uri != null) {
+                // Looked up off the main thread: a slow provider (a cloud drive) froze the screen as the editor opened.
+                val editName by produceState("", uri) {
+                    value = withContext(Dispatchers.IO) { viewModel.displayName(uri) } + " edited"
+                }
                 EditPdfTextEditor(
                     uri = uri,
-                    suggestedName = remember(uri) { viewModel.displayName(uri) + " edited" },
+                    suggestedName = editName,
                     onDismiss = { showEditPdf = false; viewModel.forgetUnlockedSource() },
                     onSave = { edits, name -> showEditPdf = false; viewModel.editPdfText(uri, edits, name) }
                 )
             }
 
             if (showInvertDialog && uri != null) {
-                RecolourPdfPage(
-                    uri = uri,
-                    invert = true,
-                    onDismiss = { showInvertDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { showInvertDialog = false; viewModel.invertColors(uri) }
-                )
+                optionsMemory.SaveableStateProvider("showInvertDialog") {
+                    RecolourPdfPage(
+                        uri = uri,
+                        invert = true,
+                        onDismiss = { showInvertDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { showInvertDialog = false; viewModel.invertColors(uri) }
+                    )
+                }
             }
 
             if (showFlattenDialog && uri != null) {
-                FlattenPage(
-                    uri = uri,
-                    onDismiss = { showFlattenDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { showFlattenDialog = false; viewModel.flatten(uri) }
-                )
+                optionsMemory.SaveableStateProvider("showFlattenDialog") {
+                    FlattenPage(
+                        uri = uri,
+                        onDismiss = { showFlattenDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { showFlattenDialog = false; viewModel.flatten(uri) }
+                    )
+                }
             }
 
             fileInfo?.let { session ->
@@ -981,14 +1047,16 @@ fun PdfToolsScreen(
             }
 
             if (showSplitDialog && uri != null) {
-                SplitDialog(
-                    uri = uri,
-                    onDismiss = { showSplitDialog = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { mode, rangesText, everyN ->
-                        showSplitDialog = false
-                        viewModel.split(uri, mode, rangesText, everyN)
-                    }
-                )
+                optionsMemory.SaveableStateProvider("showSplitDialog") {
+                    SplitDialog(
+                        uri = uri,
+                        onDismiss = { showSplitDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { mode, rangesText, everyN ->
+                            showSplitDialog = false
+                            viewModel.split(uri, mode, rangesText, everyN)
+                        }
+                    )
+                }
             }
 
             val tool = selectedTool
@@ -1230,3 +1298,23 @@ private const val CROP_RETURN_CONVERT = "convert:"
 
 /** Staged Images to PDF folders older than this (six hours) are swept; newer ones may still be in use. */
 private const val STALE_STAGING_MS = 6L * 60 * 60 * 1000
+
+/** The option pages whose settings are kept for Try again (keys of the screen's SaveableStateHolder). */
+private val OPTION_PAGES = listOf(
+    "showCompressDialog",
+    "showWatermarkDialog",
+    "showPageNumbersDialog",
+    "showCompressImageDialog",
+    "showResizeImageDialog",
+    "showPdfToImagesDialog",
+    "showPdfToTextDialog",
+    "showOcrDialog",
+    "showGreyscaleDialog",
+    "showNupDialog",
+    "showHeaderFooterDialog",
+    "showCropPdfDialog",
+    "showRedactDialog",
+    "showInvertDialog",
+    "showFlattenDialog",
+    "showSplitDialog",
+)

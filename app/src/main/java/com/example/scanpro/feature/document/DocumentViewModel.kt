@@ -235,11 +235,23 @@ class DocumentViewModel @Inject constructor(
     val pdfSizeEstimates: StateFlow<Pair<Set<String>, Map<PdfQuality, Long>>?> = _pdfSizeEstimates
 
     /** Works out the size per quality for [pageIds] in the background, once per page choice. */
+    private var estimateJob: kotlinx.coroutines.Job? = null
+    private var estimateKey: Pair<Set<String>, Long>? = null
+
+    /**
+     * One estimate at a time, for the current choice and the document as it is now (F293): ticking pages quickly let an
+     * older estimate finish last and show its sizes for the new choice (and "Keep under" picked a quality from them),
+     * and estimates were never redone after the pages were edited.
+     */
     fun estimatePdfSizes(pageIds: Set<String>) {
-        if (_pdfSizeEstimates.value?.first == pageIds) return
-        viewModelScope.launch {
+        val key = pageIds to (document.value?.updatedAt ?: 0L)
+        if (key == estimateKey && _pdfSizeEstimates.value?.first == pageIds) return
+        estimateKey = key
+        estimateJob?.cancel()
+        _pdfSizeEstimates.value = null
+        estimateJob = viewModelScope.launch {
             val sizes = runCatching { repository.estimatePdfSizes(id, pageIds) }.getOrNull() ?: return@launch
-            _pdfSizeEstimates.value = pageIds to sizes
+            if (estimateKey == key) _pdfSizeEstimates.value = pageIds to sizes
         }
     }
 

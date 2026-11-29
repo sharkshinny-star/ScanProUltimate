@@ -353,11 +353,7 @@ object ImageProcessor {
         val totalRotation = ((degrees % 360) + 360) % 360
         if (totalRotation == 0 && source.absolutePath == destination.absolutePath) return
         var bitmap = decodeScaled(source.absolutePath, 4200)?.let(PdfExporter::onWhite) ?: userError(R.string.err_could_not_decode_source)
-        val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
-        val combined = ((exifRotation + totalRotation) % 360 + 360) % 360
-        if (combined != 0) {
-            bitmap = bitmap.then { rotate(it, combined) }
-        }
+        uprightMatrix(source.absolutePath, totalRotation)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
         try {
             saveJpeg(bitmap, destination, 98)
         } finally {
@@ -369,8 +365,7 @@ object ImageProcessor {
     fun cropSourceToBitmap(source: File, quad: CropQuad, maxDimension: Int, flattenOnWhite: Boolean = true): Bitmap {
         var bitmap = decodeScaled(source.absolutePath, maxDimension) ?: userError(R.string.err_could_not_decode_source)
         if (flattenOnWhite) bitmap = bitmap.then(PdfExporter::onWhite)
-        val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
-        if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
+        uprightMatrix(source.absolutePath)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
         return bitmap.then { cropPage(it, quad) }
     }
 
@@ -382,6 +377,15 @@ object ImageProcessor {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val turned = runCatching { ExifInterface(path).rotationDegrees }.getOrDefault(0) % 180 != 0
         return if (turned) bounds.outHeight.toFloat() / bounds.outWidth else bounds.outWidth.toFloat() / bounds.outHeight
+    }
+
+    /** Width and height of the photo as shown (after its EXIF rotation), read without decoding pixels. */
+    fun orientedSize(path: String): Pair<Int, Int>? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val turned = runCatching { ExifInterface(path).rotationDegrees }.getOrDefault(0) % 180 != 0
+        return if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
     }
 
     /** Width divided by height of an image as stored (rendered pages are already upright), read without decoding pixels. */
@@ -464,8 +468,7 @@ object ImageProcessor {
     fun decodeOrientedScaled(path: String, maxDimension: Int): Bitmap? {
         return try {
             var bitmap = decodeScaled(path, maxDimension) ?: return null
-            val exifRotation = runCatching { ExifInterface(path).rotationDegrees }.getOrDefault(0)
-            if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
+            uprightMatrix(path)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
             bitmap
         } catch (_: Throwable) {
             null
@@ -553,6 +556,25 @@ object ImageProcessor {
             false
         }
     }
+
+    /**
+     * The EXIF orientation of [path] plus [extraDegrees] clockwise, as one matrix: the mirror of orientations 2, 4, 5
+     * and 7 first, then the turn (as [bakeMirroredOrientation] does); null when the picture is already upright.
+     * Pictures picked in the image tools are not baked like scans, so a mirrored front-camera photo came out reversed.
+     */
+    private fun uprightMatrix(path: String, extraDegrees: Int = 0): Matrix? {
+        val exif = runCatching { ExifInterface(path) }.getOrNull()
+        val flipped = exif?.isFlipped == true
+        val degrees = (((exif?.rotationDegrees ?: 0) + extraDegrees) % 360 + 360) % 360
+        if (!flipped && degrees == 0) return null
+        return Matrix().apply {
+            if (flipped) setScale(-1f, 1f)
+            postRotate(degrees.toFloat())
+        }
+    }
+
+    private fun transform(source: Bitmap, matrix: Matrix): Bitmap =
+        Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
 
     private fun rotate(source: Bitmap, degrees: Int): Bitmap {
         val matrix = Matrix().apply { postRotate(degrees.toFloat()) }

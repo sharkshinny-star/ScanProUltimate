@@ -478,7 +478,8 @@ fun PdfViewerScreen(
                             IconButton(
                                 onClick = {
                                     if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = previousMatchIndex(matchingPageIndices, currentPage - 1)
+                                        currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, -1, listState)
+                                            ?: previousMatchIndex(matchingPageIndices, currentPage - 1)
                                         scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
                                     }
                                 }
@@ -488,7 +489,8 @@ fun PdfViewerScreen(
                             IconButton(
                                 onClick = {
                                     if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = nextMatchIndex(matchingPageIndices, currentPage - 1)
+                                        currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, 1, listState)
+                                            ?: nextMatchIndex(matchingPageIndices, currentPage - 1)
                                         scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
                                     }
                                 }
@@ -886,7 +888,10 @@ private fun PdfPageItem(
                 val bmp = renderPage(renderer, renderLock, pageIndex, targetW) { aspectRatio = it }
                 pageCache.put(pageIndex, bmp)
                 bitmap = bmp
-            } catch (e: Exception) {
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                // Out of memory too: one page that cannot be drawn shows blank instead of closing the app.
                 bitmap = null
             } finally {
                 isPageLoading = false
@@ -952,12 +957,26 @@ private fun PdfPageItem(
 internal fun nextMatchIndex(matches: List<Int>, currentPage: Int): Int =
     matches.indexOfFirst { it > currentPage }.takeIf { it >= 0 } ?: 0
 
+/**
+ * One match on from [current] (wrapping), when that match's page is still on screen: near the end of the file the
+ * last pages can never reach the top, so going by the page on screen kept returning to the same match (F293). Null
+ * when the reader has scrolled away, so the page on screen decides as before.
+ */
+private fun steppedMatchIndex(matches: List<Int>, current: Int, step: Int, listState: androidx.compose.foundation.lazy.LazyListState): Int? {
+    val page = matches.getOrNull(current) ?: return null
+    if (listState.layoutInfo.visibleItemsInfo.none { it.index == page }) return null
+    return Math.floorMod(current + step, matches.size)
+}
+
 /** The match to go to for "previous": the last page before the one on screen, wrapping to the last match. */
 internal fun previousMatchIndex(matches: List<Int>, currentPage: Int): Int =
     matches.indexOfLast { it < currentPage }.takeIf { it >= 0 } ?: matches.lastIndex
 
 /** Any run of white space (spaces, tabs, line breaks) in page text or in a search, compared as one space. */
 private val SEARCH_WHITESPACE = Regex("\\s+")
+
+/** Largest page bitmap at normal size, in pixels (about 24 MB as ARGB). */
+private const val PAGE_PIXEL_BUDGET = 6_000_000f
 
 /** Largest zoomed page bitmap, in pixels (about 40 MB as ARGB). */
 private const val ZOOM_PIXEL_BUDGET = 10_000_000f
@@ -968,8 +987,11 @@ private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageInd
         renderer.openPage(pageIndex).use { page ->
             val aspect = page.width.toFloat() / page.height.toFloat()
             onAspect(aspect)
-            val targetH = (targetW / aspect).toInt().coerceAtLeast(1)
-            val bmp = createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+            // Capped by pixels as well as width: a receipt or long strip (1:10) asked for 2400 x 24000, about 230 MB,
+            // and the viewer crashed out of memory (F293).
+            val width = minOf(targetW, kotlin.math.sqrt(PAGE_PIXEL_BUDGET * aspect).toInt()).coerceAtLeast(1)
+            val targetH = (width / aspect).toInt().coerceAtLeast(1)
+            val bmp = createBitmap(width, targetH, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(android.graphics.Color.WHITE)
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bmp

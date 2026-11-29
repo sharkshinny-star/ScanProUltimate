@@ -61,6 +61,8 @@ internal class LibraryRecovery(private val store: DocumentStore) {
     }
 
     private fun rebuild(folder: File): ScanDocument? {
+        // Pages the user deleted whose files were still waiting for the Undo window: never brought back (F293).
+        RemovedPageMarker.purge(folder)
         val found = File(folder, "rendered").listFiles { file -> file.isFile }.orEmpty().mapNotNull { file ->
             val match = RENDERED_NAME.matchEntire(file.name) ?: return@mapNotNull null
             // The position is group 1 for "page_003_<id>", group 2 for "book_003_<id>"; older "book_<id>" files have none.

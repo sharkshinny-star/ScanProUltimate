@@ -227,7 +227,20 @@ object PdfCropTools {
         var changed = 0
         boxes.forEachIndexed { i, box ->
             if (box != null && i < doc.numberOfPages) {
-                doc.getPage(i).cropBox = box
+                val page = doc.getPage(i)
+                page.cropBox = box
+                // The trim, bleed and art boxes must lie inside the crop box; left larger, a print shop or a viewer
+                // that honours them showed or printed the cut-away margins again (F290). Clipped, or dropped when
+                // they no longer overlap (they then default to the crop box).
+                for (key in listOf("TrimBox", "BleedBox", "ArtBox")) {
+                    val name = com.tom_roush.pdfbox.cos.COSName.getPDFName(key)
+                    val arr = page.cosObject.getDictionaryObject(name) as? com.tom_roush.pdfbox.cos.COSArray ?: continue
+                    val old = PDRectangle(arr)
+                    val llx = maxOf(old.lowerLeftX, box.lowerLeftX); val lly = maxOf(old.lowerLeftY, box.lowerLeftY)
+                    val urx = minOf(old.upperRightX, box.upperRightX); val ury = minOf(old.upperRightY, box.upperRightY)
+                    if (urx - llx < 1f || ury - lly < 1f) page.cosObject.removeItem(name)
+                    else page.cosObject.setItem(name, PDRectangle(llx, lly, urx - llx, ury - lly).cosArray)
+                }
                 changed++
             }
         }

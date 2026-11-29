@@ -128,6 +128,10 @@
         <item quantity="one">Backed up %1$d document</item>
         <item quantity="other">Backed up %1$d documents</item>
     </plurals>
+    <plurals name="settings_backup_skipped">
+        <item quantity="one">%1$d document could not be backed up: its pages are missing or damaged.</item>
+        <item quantity="other">%1$d documents could not be backed up: their pages are missing or damaged.</item>
+    </plurals>
     <string name="settings_restore_backup">Restore from backup</string>
     <string name="settings_restore_backup_subtitle">Add a document back from a .scanpro backup file</string>
     <string name="settings_recover_library">Recover missing documents</string>
@@ -323,4 +327,5 @@
     <string name="settings_stat_documents">Documents</string>
     <string name="settings_stat_storage">Storage used</string>
     <string name="settings_stat_recycle_bin">In recycle bin</string>
+    <string name="phone_file_gone">This file is no longer there. It may have been moved or deleted.</string>
 </resources>

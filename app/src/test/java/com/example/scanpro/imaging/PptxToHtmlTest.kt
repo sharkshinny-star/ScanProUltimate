@@ -40,7 +40,8 @@ class PptxToHtmlTest {
         assertTrue(html.contains("<h2 class=\"slide-title\">First slide title</h2>"))
         assertTrue("body text kept, line break kept", html.contains("<p>Point one<br>continued</p>"))
         assertTrue("text inside a group is found", html.contains("Grouped note"))
-        assertTrue("the picture is embedded", html.contains("<img src=\"data:image/png;base64,"))
+        // R94: the picture's data sits once in a style rule that the <img> names.
+        assertTrue("the picture is embedded", html.contains("{content:url(data:image/png;base64,") && html.contains("<img alt=\"\" class=\"m0\">"))
         assertTrue("special characters are escaped", html.contains("Q&amp;A"))
     }
 

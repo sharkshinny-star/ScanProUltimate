@@ -46,6 +46,10 @@
     <string name="doc_suggested_tags">सुझाए गए टैग</string>
     <string name="doc_apply_suggested_tags">सुझाए गए टैग लगाएं</string>
     <string name="doc_ask_about_scan">इस डॉक्यूमेंट से पूछें</string>
+    <string name="doc_ask_chip_summary">सारांश</string>
+    <string name="doc_ask_chip_total">कुल और देय</string>
+    <string name="doc_ask_chip_dates">तारीखें</string>
+    <string name="doc_ask_chip_actions">करने के काम</string>
     <string name="doc_ask_placeholder">जैसे, इसकी आखिरी तारीख कब है?</string>
     <string name="doc_ask_supporting">जवाब में मिलता-जुलता टेक्स्ट दिखाया जाता है। कुछ भी नया नहीं बनाया जाता या कहीं भेजा नहीं जाता।</string>
     <string name="doc_find_answer">जवाब खोजें</string>

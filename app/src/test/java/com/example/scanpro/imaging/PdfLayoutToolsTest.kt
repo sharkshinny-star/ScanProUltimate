@@ -153,9 +153,49 @@ class PdfLayoutToolsTest {
         val out = File(dir, "nup-rot.pdf")
         PdfNupTools.nup(context, android.net.Uri.fromFile(file), 2, out)
         PDDocument.load(out).use { doc ->
-            val text = PDFTextStripper().getText(doc)
+            // The turned page's text is vertical on the sheet, as it is seen; the stripper splits vertical words.
+            val text = PDFTextStripper().getText(doc).filterNot { it.isWhitespace() }
             assertTrue(text.contains("Plain"))
             assertTrue(text.contains("Turned"))
+        }
+    }
+
+    @Test
+    fun turnedAndCroppedPagesLandInsideTheirCellsTheWayTheyAreSeen() = runBlocking {
+        // F290: LayerUtility's own /Matrix was applied on top of seenMatrix, turning a /Rotate 90 page twice and
+        // shifting a cropped page off its cell; the test above only checks the words are somewhere in the file.
+        val file = File(dir, "rot-crop.pdf")
+        PDDocument().use { doc ->
+            val turned = PDPage(PDRectangle(PDRectangle.A4.height, PDRectangle.A4.width))
+            turned.rotation = 90
+            doc.addPage(turned)
+            PDPageContentStream(doc, turned).use { it.beginText(); it.setFont(PDType1Font.HELVETICA, 24f); it.newLineAtOffset(400f, 300f); it.showText("Turned"); it.endText() }
+            val cropped = PDPage(PDRectangle.A4)
+            cropped.cropBox = PDRectangle(100f, 100f, 395f, 642f)
+            doc.addPage(cropped)
+            PDPageContentStream(doc, cropped).use { it.beginText(); it.setFont(PDType1Font.HELVETICA, 24f); it.newLineAtOffset(150f, 400f); it.showText("Cropped"); it.endText() }
+            doc.save(file)
+        }
+        val out = File(dir, "nup-rot-crop.pdf")
+        PdfNupTools.nup(context, android.net.Uri.fromFile(file), 2, out)
+        PDDocument.load(out).use { doc ->
+            val sheet = doc.getPage(0).mediaBox
+            // Glyphs in drawing order: the turned page's form is drawn first ("Turned"), then the cropped one's.
+            val glyphs = mutableListOf<TextPosition>()
+            object : PDFTextStripper() {
+                override fun processTextPosition(text: TextPosition) { glyphs += text }
+            }.getText(doc)
+            assertEquals("Turned".length + "Cropped".length, glyphs.size)
+            val turned = glyphs.take(6)
+            val cropped = glyphs.drop(6)
+            assertTrue(sheet.width > sheet.height)
+            // A /Rotate 90 page shows its text a quarter turn round, and must on the sheet too; the double transform
+            // turned it half way round.
+            for (g in turned) assertTrue("turned glyph dir ${g.dir}", g.dir == 90f || g.dir == 270f)
+            for (g in cropped) assertEquals(0f, g.dir, 0.5f)
+            // Two pages side by side: the first wholly in the left half, the second wholly in the right half.
+            for (g in turned) assertTrue("turned glyph at ${g.x},${g.y}", g.x in 0f..(sheet.width / 2) && g.y in 0f..sheet.height)
+            for (g in cropped) assertTrue("cropped glyph at ${g.x},${g.y}", g.x in (sheet.width / 2)..sheet.width && g.y in 0f..sheet.height)
         }
     }
 

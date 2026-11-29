@@ -53,57 +53,6 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
-## Latest results (2026-11-27, F295 after-scan filters & tools improvements)
-
-- `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`: PASS (0 errors).
-- `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, and `:app:lintVitalRelease`: PASS (0 errors).
-- `:app:testDebugUnitTest` (full JVM suite): PASS (`1,053 passed, 207 skipped, 0 failed` — includes new tests in `ReviewAdjustmentsTest`, `DocumentEditTest`, `RepositoryEditsTest`, and `PdfToolsFeaturesTest`; skips on macOS are Linux-only native OpenCV `MatFiltersGoldenTest`/`MatFiltersEquivalenceTest` and gated screenshot/photo suites).
-
-## Latest results (2026-11-27, F294 Play release & R8 hardening)
-
-- `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, and `:app:lintVitalRelease`: PASS (`return-value-release.txt` = 0, 0 fatal errors, including follow-up fixes to `OpenCvScanProcessor.detectMultiScale`, `DocumentSegmenter`, and `CaptureSizes`).
-- `app/build/reports/lint-results-debug.txt`: 0 errors, 180 warnings, 9 hints (0 `MissingTranslation` / `ExtraTranslation` errors). (Re-running `:app:lintDebug` timed out at the 180 s MCP RPC limit.)
-- Merged release manifest (`app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`): verified `MANAGE_EXTERNAL_STORAGE` is absent and `android:windowSoftInputMode="adjustResize"` is present.
-- R8 verification (`app/build/outputs/mapping/release/seeds.txt` 19,860 lines & `usage.txt`): verified `com.google.ai.edge.litert.*` (`LiteRtException`, `Status`, `Accelerator`, `CompiledModel`, `Environment`) and `.gpu.*` / `MlKitTranslator` are preserved. `:app:minifyReleaseWithR8` and `:app:bundleRelease` exceed the 180 s MCP tool RPC limit and must be run locally via `./gradlew :app:bundleRelease` (after `bash scripts/setup-upload-key.sh` for Play signing).
-- `:app:testDebugUnitTest` (full JVM suite with `scanpro.allFilesAccess=false`): PASS (`1,050 passed, 207 skipped, 0 failed`).
-
-## Latest results (2026-11-27, F293 security, UI/UX & accessibility audit fixes)
-
-- `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, and `:app:assembleDebug`: PASS (0 errors).
-- `:app:testDebugUnitTest --tests "com.example.scanpro.data.RecentPdfStoreTest" --tests "com.example.scanpro.MainActivityIntentTest"`: PASS (`11 passed, 0 skipped, 0 failed`).
-- `:app:testDebugUnitTest` (full JVM suite): PASS (`1,050 passed, 207 skipped, 0 failed` — skips are Linux-only native OpenCV and gated screenshot/photo suites on macOS).
-
-## Latest results (2026-11-27, F292 ML scanning & page detection overhaul)
-
-- Desktop ML training & verification (`scripts/scan-bench`, trained outputs in `scripts/scan-bench/build/`):
-  - Residual U-Net (`app/src/main/assets/scanpro_doc_seg_v1.tflite`, `186,000 bytes`, 44,118 params, 42 TFLite v3 ops, bit-exact FlatBuffer round-trip `0.00000000`, gradient check max rel err `0.004252`, 16 epochs on 4,800 augmented synthetic scenes): held-out `valPageIoU = 0.917`, `valBndF1 = 0.701`, `valNegReject = 0.851`.
-  - Dual-MLP candidate reranker & clutter classifier (`DocumentMlScorer` v6, 6,738 train / 2,090 val candidates): Hybrid 18-feature `valFitMAE = 0.069, valPosRecall = 0.966, valNegReject = 0.964`; Visual fallback 14-feature `valFitMAE = 0.124, valPosRecall = 0.881, valNegReject = 0.975`.
-  - Full hybrid ML stack (`after_ml_v6.txt`): `bench` mean IoU `0.984` (worst `0.73`), `colour bench` mean IoU `0.984`, `extra` (grey-only) `0.972` (`21/21 < 2%` err vs `0.921` baseline), `colour extra` `0.987 (21/21)`, `card cases` grey `0.949 (9/9)` / colour `0.939 (8/9)`, `post-capture gate`: `pages 49/50, cards 9/9, no-page 0/12` (down from `6/12` baseline), `jitter`: `missing 0, jumps 0, tremble 0.28`, `MlPreprocess` median `1.26 ms`, OpenCV + scorer median `10.11 ms`.
-  - Pure-OpenCV fallback (`after_noml_v2.txt`, `segmentation == null`): `bench 0.986`, `colour bench 0.982`, `extra 0.948`, `card grey 0.955 (9/9)`.
-- Android build & JVM unit tests (macOS):
-  - `:app:compileDebugKotlin`, `:app:compileDebugAndroidTestKotlin`, `:app:assembleDebug`: PASS (0 errors).
-  - `:app:testDebugUnitTest --tests "com.example.scanpro.scanner.*"`: PASS (`150 passed, 21 skipped, 0 failed` — skips are Linux-x86_64-only `NativeOpenCv.require()` checks on macOS; new `MlScannerModelTest` verifies `.tflite` asset `TFL3` header & size, `isUsableOutline` ID-card/clutter/framed-object gating, and JVM-safe uninitialized `DocumentMlRuntime` fallback).
-  - Earlier in the same verification pass prior to the `isMainThread()` tweak in `DocumentSegmenter.kt`: `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*" --tests "com.example.scanpro.data.*" --tests "com.example.scanpro.scanner.*"` passed `642 passed, 46 skipped, 0 failed`. `:app:minifyReleaseWithR8 -Pscanpro.allowMissingPolicy=true` timed out at the 180 s MCP tool limit.
-
-## Latest results (2026-11-27, F291 tools rotation state & cleanup fixes)
-
-- `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, and `:app:assembleDebug`: PASS (0 errors).
-- `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*" --tests "com.example.scanpro.feature.tools.*" --tests "com.example.scanpro.work.CacheCleanerTest" --tests "com.example.scanpro.data.Tool*"`: PASS (398 passed, 25 skipped, 0 failed — includes new saver round-trip tests in `PdfToolsFeaturesTest`).
-
-## Latest results (2026-11-25, F290 follow-up tools hardening)
-
-- `:app:compileDebugKotlin` & `:app:compileDebugUnitTestKotlin`: PASS (0 errors).
-- `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*" --tests "com.example.scanpro.feature.tools.*" --tests "com.example.scanpro.work.CacheCleanerTest" --tests "com.example.scanpro.data.Tool*"`: PASS (396 passed, 25 skipped, 0 failed — includes new regression tests in `ConvertToolChecksTest`, `CacheCleanerTest`, `PdfToolsFeaturesTest`).
-- `:app:lintDebug`: timed out after 180 s MCP tool limit.
-
-## Latest results (2026-11-25, F289 end-to-end tools review & fixes)
-
-- `:app:compileDebugKotlin` & `:app:compileDebugUnitTestKotlin`: PASS (0 errors).
-- `:app:testDebugUnitTest --tests "com.example.scanpro.imaging.*"`: PASS (328 passed, 25 skipped, 0 failed — includes new regression tests in `DocxExporterTest`, `ImageToolsEngineTest`, `ConvertToolChecksTest`).
-- `:app:testDebugUnitTest --tests "com.example.scanpro.feature.tools.*" --tests "com.example.scanpro.data.Tool*"`: PASS (61 passed, 0 failed).
-- `:app:testDebugUnitTest --tests "com.example.scanpro.ui.screenshots.ToolsScreenshotTest"`: PASS (0 passed, 12 skipped, 0 failed).
-- `:app:testDebugUnitTest` (full unfiltered suite): timed out after 180 s MCP tool limit before completing; targeted imaging and tools suites verified above.
-
 ## Latest results (2026-11-22, F288 out-of-space message, Linux cloud container)
 
 - Not run: the Android build and unit tests (cloud Gradle cannot resolve the Android plugin); the F288 edits to the Sign PDF, Edit PDF text and crop screens are uncompiled.

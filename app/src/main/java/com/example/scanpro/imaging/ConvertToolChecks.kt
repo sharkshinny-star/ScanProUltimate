@@ -316,7 +316,8 @@ class OfficeSurvey(
                         SLIDE.matches(name) -> slides++
                         MEDIA.matches(name) -> pictures++
                         // The workbook part is small: read it for the sheet list (hidden sheets are not printed).
-                        name == "xl/workbook.xml" -> workbook = zip.readBytes().toString(Charsets.UTF_8)
+                        // Capped: a crafted entry can inflate from a few KB to gigabytes.
+                        name == "xl/workbook.xml" -> workbook = zip.readNBytesCompat(4 * 1024 * 1024).toString(Charsets.UTF_8)
                     }
                 }
             }
@@ -366,4 +367,16 @@ object PaperSizes {
     fun toMillimetres(points: Float): Float = points * 25.4f / 72f
 
     fun toInches(points: Float): Float = points / 72f
+}
+
+/** At most [limit] bytes of the current entry (readNBytes needs Java 11, not on every Android version). */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }
