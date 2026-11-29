@@ -4,7 +4,7 @@ Last updated: 2026-11-29 (rewritten after F290–F295; the 2026-11-10 list was o
 Insert pages are built). When an item is done, record it in `AUDIT_FINDINGS.md` (F id, commit) and delete it here.
 The wider plan is `ROADMAP.md` (section 4.3 lists the same PDF items with benchmark targets).
 
-## What exists (38 tools)
+## What exists (39 tools; Compare PDFs added in F296)
 
 Merge, Split, Organise (reorder, rotate, delete, insert), Extract pages, Remove blank pages, Compress PDF, Repair,
 Protect, Unlock, Sign PDF, Fill form, Flatten, Edit PDF text, Redact text, Redact areas, Crop PDF, Watermark (add and
@@ -16,7 +16,6 @@ Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: 
 
 | # | Tool | Priority | Notes |
 |---|---|---|---|
-| N1 | Compare two PDFs | P1 | text diff (added / removed / changed words, page by page) and a visual overlay; the main gap |
 | N2 | Annotate PDF | P1 | highlight, underline, strike-through, comments, sticky notes, shapes, freehand, saved as real PDF annotations other readers can edit |
 | N3 | Batch processing and saved tool chains | P1 | run one tool on many files, or a chain ("compress → watermark → protect") saved for reuse |
 | N4 | Add image or stamp to PDF | P2 | logo, "PAID"/"APPROVED" stamps, photo placed and sized on chosen pages |
