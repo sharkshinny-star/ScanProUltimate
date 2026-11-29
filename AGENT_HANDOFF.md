@@ -53,7 +53,8 @@ Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history 
 
 <!-- coderabbit-ai-generated-section:v1:82b475149fcb0f97bb594bc8515f8cfc354e7620ddf00579ea17499760915d7a -->
 
-- F296 (2026-11-29): Compare PDFs tool merged (summary pages + highlighted changed PDF); 11 tests. Annotate (F297) and Batch (F298) still being built.
+- F298 (2026-11-29): Batch processing tool merged (chains of steps over up to 50 PDFs, saved chains); 7 tests.
+- F296 (2026-11-29): Compare PDFs tool merged (summary pages + highlighted changed PDF); 11 tests. Annotate (F297) still being built.
 - F299 (2026-11-29): E2 and R95 items 2-4 done (see AUDIT_FINDINGS). Database version 5.
 - TOOLS_IMPROVEMENTS.md rewritten (2026-11-29): current tool list, 13 missing tools (Compare PDFs, Annotate, Batch first) and 11 improvements to existing ones; docs only.
 - F295 (2026-11-29): Remove watermark; existing page numbers found and replaced, kept or removed; ScanPro's own marks now labelled; Watermark demo adds then erases. Needs a phone check with real PDFs from other apps.
