@@ -183,4 +183,42 @@
     <string name="tools_redact_box_err_preview">ये पेज दिखाए नहीं जा सकते। अगर PDF को पासवर्ड चाहिए, पहले उसे अनलॉक करें।</string>
     <string name="tools_redact_box_err_none">इस PDF के पेजों पर कोई बॉक्स नहीं बनाया गया।</string>
     <string name="tools_redact_box_done">%2$d पेजों पर %1$d क्षेत्र काले किए</string>
+    <string name="tools_progress_removing_watermark">वॉटरमार्क हटाया जा रहा है…</string>
+    <string name="tools_watermark_none_found">इस PDF में कोई वॉटरमार्क नहीं मिला।</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">%d पेज से वॉटरमार्क हटाया गया</item>
+        <item quantity="other">%d पेजों से वॉटरमार्क हटाया गया</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">इस PDF में कोई पेज नंबर नहीं मिला।</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">%d पेज से पेज नंबर हटाए गए</item>
+        <item quantity="other">%d पेजों से पेज नंबर हटाए गए</item>
+    </plurals>
+    <string name="wm_mode_add">जोड़ें</string>
+    <string name="wm_mode_remove">हटाएँ</string>
+    <string name="wm_remove_searching">वॉटरमार्क खोजा जा रहा है…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">%1$d पेज पर वॉटरमार्क मिला: “%2$s”</item>
+        <item quantity="other">%1$d पेजों पर वॉटरमार्क मिला: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">%d पेज पर वॉटरमार्क मिला।</item>
+        <item quantity="other">%d पेजों पर वॉटरमार्क मिला।</item>
+    </plurals>
+    <string name="wm_remove_none">कोई वॉटरमार्क नहीं मिला। स्कैन किए गए पेज की तस्वीर का हिस्सा बना वॉटरमार्क हटाया नहीं जा सकता; रिडैक्ट एरिया से उसे ढका जा सकता है।</string>
+    <string name="wm_remove_action">वॉटरमार्क हटाएँ</string>
+    <string name="wm_remove_note">ScanPro, Acrobat या Word से जोड़े गए वॉटरमार्क, और ज़्यादातर पेजों पर तिरछे या पारदर्शी दोहराए गए टेक्स्ट या चित्र हटाता है। हर पेज का बाकी हिस्सा जैसा है वैसा रहता है।</string>
+    <string name="pn_existing_title">इस PDF में पहले से पेज नंबर हैं</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">उदाहरण “%2$s”, %1$d पेज पर। चुनें कि उनके साथ क्या करना है।</item>
+        <item quantity="other">उदाहरण “%2$s”, %1$d पेजों पर। चुनें कि उनके साथ क्या करना है।</item>
+    </plurals>
+    <string name="pn_existing_replace">बदलें</string>
+    <string name="pn_existing_add">साथ में जोड़ें</string>
+    <string name="pn_existing_remove">सिर्फ़ हटाएँ</string>
+    <string name="pn_existing_replace_hint">पुराने नंबर हटाकर उनकी जगह नए लिखे जाते हैं, नीचे दी गई सेटिंग के अनुसार (पुराने नंबरों से ली गई)।</string>
+    <string name="pn_existing_add_hint">पुराने नंबर रहते हैं; नए भी जोड़े जाते हैं, इसलिए किसी पेज पर दो दिख सकते हैं।</string>
+    <string name="pn_existing_remove_hint">पेज नंबर हटा दिए जाते हैं और कुछ नहीं जोड़ा जाता।</string>
+    <string name="pn_action_replace">पेज नंबर बदलें</string>
+    <string name="pn_action_remove">पेज नंबर हटाएँ</string>
 </resources>

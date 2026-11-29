@@ -53,6 +53,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-11-29, F295 remove watermark, existing page numbers, Linux cloud container with the Android SDK)
+
+- `:app:testDebugUnitTest`: 1,268 tests, 0 failed, 163 skipped (opt-in); new `PdfStampToolsTest` (6) and `StampToolScreensTest` (2, renders of both screens on real PDFs; set `SCANPRO_SHOTS=<dir>` to save the pictures). `:app:lintDebug`: 0 errors. Audit: PASS. Not run: `bundleRelease`, a phone.
+
 ## Latest results (2026-11-29, F294 Files search pill, Linux cloud container with the Android SDK)
 
 - `:app:testDebugUnitTest`: 1,260 tests, 0 failed, 163 skipped (opt-in); new `FilesTopBarLayoutTest` (2), its 800 dp case seen failing on the old code. `:app:lintDebug`: 0 errors. Not run: `bundleRelease`, a phone.

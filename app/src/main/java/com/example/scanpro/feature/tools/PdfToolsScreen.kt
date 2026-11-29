@@ -665,6 +665,10 @@ fun PdfToolsScreen(
                         onConfirm = { config ->
                             showWatermarkDialog = false
                             viewModel.watermarkPdf(uri, config)
+                        },
+                        onRemove = {
+                            showWatermarkDialog = false
+                            viewModel.removeWatermark(uri)
                         }
                     )
                 }
@@ -678,6 +682,10 @@ fun PdfToolsScreen(
                         onConfirm = { config ->
                             showPageNumbersDialog = false
                             viewModel.addPageNumbers(uri, config)
+                        },
+                        onRemove = {
+                            showPageNumbersDialog = false
+                            viewModel.removePageNumbers(uri)
                         }
                     )
                 }

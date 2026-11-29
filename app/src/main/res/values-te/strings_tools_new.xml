@@ -183,4 +183,42 @@
     <string name="tools_redact_box_err_preview">ఈ పేజీలను చూపించలేం. PDFకి పాస్‌వర్డ్ అవసరమైతే ముందుగా అన్‌లాక్ చేయండి.</string>
     <string name="tools_redact_box_err_none">ఈ PDF పేజీలలో బాక్సులేవీ గీయలేదు.</string>
     <string name="tools_redact_box_done">%2$d పేజీలలో %1$d ప్రాంతాలు నల్లగా చేయబడ్డాయి</string>
+    <string name="tools_progress_removing_watermark">వాటర్‌మార్క్ తీసివేస్తోంది…</string>
+    <string name="tools_watermark_none_found">ఈ PDFలో వాటర్‌మార్క్ ఏదీ కనబడలేదు.</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">%d పేజీ నుండి వాటర్‌మార్క్ తీసివేయబడింది</item>
+        <item quantity="other">%d పేజీల నుండి వాటర్‌మార్క్ తీసివేయబడింది</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">ఈ PDFలో పేజీ సంఖ్యలు కనబడలేదు.</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">%d పేజీ నుండి పేజీ సంఖ్యలు తీసివేయబడ్డాయి</item>
+        <item quantity="other">%d పేజీల నుండి పేజీ సంఖ్యలు తీసివేయబడ్డాయి</item>
+    </plurals>
+    <string name="wm_mode_add">జోడించు</string>
+    <string name="wm_mode_remove">తీసివేయి</string>
+    <string name="wm_remove_searching">వాటర్‌మార్క్ కోసం వెతుకుతోంది…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">%1$d పేజీలో వాటర్‌మార్క్ ఉంది: “%2$s”</item>
+        <item quantity="other">%1$d పేజీలలో వాటర్‌మార్క్ ఉంది: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">%d పేజీలో వాటర్‌మార్క్ ఉంది.</item>
+        <item quantity="other">%d పేజీలలో వాటర్‌మార్క్ ఉంది.</item>
+    </plurals>
+    <string name="wm_remove_none">వాటర్‌మార్క్ ఏదీ కనబడలేదు. స్కాన్ చేసిన పేజీ చిత్రంలో భాగమైన వాటర్‌మార్క్‌ను తీసివేయలేము; ప్రాంతాలను దాచు దాన్ని కప్పగలదు.</string>
+    <string name="wm_remove_action">వాటర్‌మార్క్ తీసివేయి</string>
+    <string name="wm_remove_note">ScanPro, Acrobat లేదా Word జోడించిన వాటర్‌మార్క్‌లను, మరియు చాలా పేజీలలో వాలుగా లేదా పారదర్శకంగా పునరావృతమయ్యే వచనం లేదా చిత్రాలను తీసివేస్తుంది. ప్రతి పేజీలో మిగతా భాగం అలాగే ఉంటుంది.</string>
+    <string name="pn_existing_title">ఈ PDFలో ఇప్పటికే పేజీ సంఖ్యలు ఉన్నాయి</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">ఉదాహరణకు “%2$s”, %1$d పేజీలో. వాటిని ఏమి చేయాలో ఎంచుకోండి.</item>
+        <item quantity="other">ఉదాహరణకు “%2$s”, %1$d పేజీలలో. వాటిని ఏమి చేయాలో ఎంచుకోండి.</item>
+    </plurals>
+    <string name="pn_existing_replace">మార్చు</string>
+    <string name="pn_existing_add">తోడుగా జోడించు</string>
+    <string name="pn_existing_remove">తీసివేయి మాత్రమే</string>
+    <string name="pn_existing_replace_hint">పాత సంఖ్యలు తీసివేసి వాటి స్థానంలో కొత్తవి రాయబడతాయి, క్రింద ఉన్నట్లు (పాతవాటి నుండి తీసుకున్నది).</string>
+    <string name="pn_existing_add_hint">పాత సంఖ్యలు ఉంటాయి; కొత్తవి కూడా జోడించబడతాయి, కాబట్టి ఒక పేజీలో రెండు కనిపించవచ్చు.</string>
+    <string name="pn_existing_remove_hint">పేజీ సంఖ్యలు తీసివేయబడతాయి, ఏదీ జోడించబడదు.</string>
+    <string name="pn_action_replace">పేజీ సంఖ్యలు మార్చు</string>
+    <string name="pn_action_remove">పేజీ సంఖ్యలు తీసివేయి</string>
 </resources>

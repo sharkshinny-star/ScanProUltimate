@@ -183,4 +183,42 @@
     <string name="tools_redact_box_err_preview">ಈ ಪುಟಗಳನ್ನು ತೋರಿಸಲಾಗದು. PDF ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಬೇಕಿದ್ದರೆ ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಿ.</string>
     <string name="tools_redact_box_err_none">ಈ PDF ಪುಟಗಳಲ್ಲಿ ಯಾವುದೇ ಬಾಕ್ಸ್ ಎಳೆದಿಲ್ಲ.</string>
     <string name="tools_redact_box_done">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ಪ್ರದೇಶಗಳನ್ನು ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
+    <string name="tools_progress_removing_watermark">ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
+    <string name="tools_watermark_none_found">ಈ PDF ನಲ್ಲಿ ಯಾವುದೇ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿಲ್ಲ.</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">%d ಪುಟದಿಂದ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಪುಟಗಳಿಂದ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲಾಗಿದೆ</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">ಈ PDF ನಲ್ಲಿ ಯಾವುದೇ ಪುಟ ಸಂಖ್ಯೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ.</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">%d ಪುಟದಿಂದ ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಪುಟಗಳಿಂದ ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ</item>
+    </plurals>
+    <string name="wm_mode_add">ಸೇರಿಸಿ</string>
+    <string name="wm_mode_remove">ತೆಗೆಯಿರಿ</string>
+    <string name="wm_remove_searching">ವಾಟರ್‌ಮಾರ್ಕ್ ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">%1$d ಪುಟದಲ್ಲಿ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿದೆ: “%2$s”</item>
+        <item quantity="other">%1$d ಪುಟಗಳಲ್ಲಿ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿದೆ: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">%d ಪುಟದಲ್ಲಿ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿದೆ.</item>
+        <item quantity="other">%d ಪುಟಗಳಲ್ಲಿ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿದೆ.</item>
+    </plurals>
+    <string name="wm_remove_none">ಯಾವುದೇ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟದ ಚಿತ್ರದ ಭಾಗವಾಗಿರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ; ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡು ಅದನ್ನು ಮುಚ್ಚಬಹುದು.</string>
+    <string name="wm_remove_action">ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಿರಿ</string>
+    <string name="wm_remove_note">ScanPro, Acrobat ಅಥವಾ Word ಸೇರಿಸಿದ ವಾಟರ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು, ಮತ್ತು ಹೆಚ್ಚಿನ ಪುಟಗಳಲ್ಲಿ ಓರೆಯಾಗಿ ಅಥವಾ ಪಾರದರ್ಶಕವಾಗಿ ಪುನರಾವರ್ತಿತ ಪಠ್ಯ ಅಥವಾ ಚಿತ್ರಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ. ಪ್ರತಿ ಪುಟದ ಉಳಿದ ಭಾಗ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="pn_existing_title">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ ಪುಟ ಸಂಖ್ಯೆಗಳಿವೆ</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">ಉದಾಹರಣೆಗೆ “%2$s”, %1$d ಪುಟದಲ್ಲಿ. ಅವುಗಳನ್ನು ಏನು ಮಾಡಬೇಕೆಂದು ಆರಿಸಿ.</item>
+        <item quantity="other">ಉದಾಹರಣೆಗೆ “%2$s”, %1$d ಪುಟಗಳಲ್ಲಿ. ಅವುಗಳನ್ನು ಏನು ಮಾಡಬೇಕೆಂದು ಆರಿಸಿ.</item>
+    </plurals>
+    <string name="pn_existing_replace">ಬದಲಿಸಿ</string>
+    <string name="pn_existing_add">ಜೊತೆಗೆ ಸೇರಿಸಿ</string>
+    <string name="pn_existing_remove">ತೆಗೆಯಿರಿ ಮಾತ್ರ</string>
+    <string name="pn_existing_replace_hint">ಹಳೆಯ ಸಂಖ್ಯೆಗಳನ್ನು ತೆಗೆದು ಅವುಗಳ ಸ್ಥಳದಲ್ಲಿ ಹೊಸದನ್ನು ಬರೆಯಲಾಗುತ್ತದೆ, ಕೆಳಗಿನಂತೆ (ಹಳೆಯವುಗಳಿಂದ ತೆಗೆದುಕೊಂಡದ್ದು).</string>
+    <string name="pn_existing_add_hint">ಹಳೆಯ ಸಂಖ್ಯೆಗಳು ಉಳಿಯುತ್ತವೆ; ಹೊಸದನ್ನೂ ಸೇರಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಪುಟದಲ್ಲಿ ಎರಡು ಕಾಣಬಹುದು.</string>
+    <string name="pn_existing_remove_hint">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ ಮತ್ತು ಏನನ್ನೂ ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="pn_action_replace">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ಬದಲಿಸಿ</string>
+    <string name="pn_action_remove">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ತೆಗೆಯಿರಿ</string>
 </resources>

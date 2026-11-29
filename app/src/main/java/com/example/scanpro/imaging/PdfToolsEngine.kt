@@ -244,6 +244,8 @@ data class PageNumbersConfig(
     val bold: Boolean = false,
     val italic: Boolean = false,
     val underline: Boolean = false,
+    /** Take out the page numbers the PDF already has before adding these (F295). */
+    val replaceExisting: Boolean = false,
 )
 
 const val DEFAULT_PAGE_NUMBER_COLOUR: Int = 0xFF333333.toInt()
@@ -995,6 +997,9 @@ object PdfToolsEngine {
                         val visible = page.cropBox
                         val stamps = WatermarkGeometry.stamps(config, textWidth, fontSize, visible.width, visible.height, rotation)
                         PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                            // Labelled as a watermark (F295), so Remove watermark can take it out exactly later.
+                            with(PdfStampTools) { cs.beginStamp(watermark = true) }
+                            cs.saveGraphicsState()
                             cs.setGraphicsStateParameters(gState)
                             cs.setNonStrokingColor(r, g, b)
                             stamps.forEach { stamp ->
@@ -1018,6 +1023,8 @@ object PdfToolsEngine {
                                 cs.showText(config.text)
                                 cs.endText()
                             }
+                            cs.restoreGraphicsState()
+                            cs.endMarkedContent()
                         }
                         watermarkedCount++
                     }
@@ -1085,6 +1092,10 @@ object PdfToolsEngine {
                 val totalPages = doc.numberOfPages
                 userRequire(totalPages > 0, R.string.tools_err_no_pages)
 
+                // Numbers already on the pages go first when the user chose to replace them (F295).
+                if (config.replaceExisting) {
+                    PdfStampTools.scanPageNumbers(doc)?.let { PdfStampTools.removePageNumbers(doc, it) }
+                }
                 val font = pageNumberFont(context, doc, config)
                 val baseFontSize = config.fontSizePt.coerceIn(MIN_PAGE_NUMBER_PT, MAX_PAGE_NUMBER_PT)
                 val red = ((config.colourArgb shr 16) and 0xFF) / 255f
@@ -1122,6 +1133,8 @@ object PdfToolsEngine {
                     val sin = Math.sin(spot.angleRad).toFloat()
 
                     PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                        // Labelled as a page number (F295), so a later run can find and replace it exactly.
+                        with(PdfStampTools) { cs.beginStamp(watermark = false) }
                         // Drawn in a frame turned and moved to the number's spot, so the underline turns with it.
                         cs.saveGraphicsState()
                         cs.transform(Matrix(cos, sin, -sin, cos, box.lowerLeftX + spot.x, box.lowerLeftY + spot.y))
@@ -1140,6 +1153,7 @@ object PdfToolsEngine {
                             cs.stroke()
                         }
                         cs.restoreGraphicsState()
+                        cs.endMarkedContent()
                     }
                     numberedCount++
                 }

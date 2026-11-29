@@ -947,6 +947,20 @@ class PdfToolsViewModel @Inject constructor(
             PdfToolsEngine.watermarkPdf(context, uri, config, out, ::report)
         }
 
+    /** Takes the watermark out of the PDF (F295). */
+    fun removeWatermark(uri: Uri) =
+        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_watermark) {
+            val out = named(uri, "no_watermark", "pdf")
+            com.example.scanpro.imaging.PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
+        }
+
+    /** Takes the page numbers out of the PDF and adds none (F295). */
+    fun removePageNumbers(uri: Uri) =
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers) {
+            val out = named(uri, "no_page_numbers", "pdf")
+            com.example.scanpro.imaging.PdfStampTools.removePageNumbersFile(context, uri, out, ::report)
+        }
+
     fun addPageNumbers(uri: Uri, config: PageNumbersConfig) =
         launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers) {
             val out = named(uri, "numbered", "pdf")

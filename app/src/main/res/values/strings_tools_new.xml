@@ -193,4 +193,42 @@
     <string name="tools_redact_box_err_preview">These pages can\'t be shown. If the PDF needs a password, unlock it first.</string>
     <string name="tools_redact_box_err_none">No boxes were drawn on this PDF\'s pages.</string>
     <string name="tools_redact_box_done" tools:ignore="PluralsCandidate">Blacked out %1$d areas on %2$d pages</string>
+    <string name="tools_progress_removing_watermark">Removing the watermark…</string>
+    <string name="tools_watermark_none_found">No watermark was found in this PDF.</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">Watermark removed from %d page</item>
+        <item quantity="other">Watermark removed from %d pages</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">No page numbers were found in this PDF.</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">Page numbers removed from %d page</item>
+        <item quantity="other">Page numbers removed from %d pages</item>
+    </plurals>
+    <string name="wm_mode_add">Add</string>
+    <string name="wm_mode_remove">Remove</string>
+    <string name="wm_remove_searching">Looking for a watermark…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">Found a watermark on %1$d page: “%2$s”</item>
+        <item quantity="other">Found a watermark on %1$d pages: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">Found a watermark on %d page.</item>
+        <item quantity="other">Found a watermark on %d pages.</item>
+    </plurals>
+    <string name="wm_remove_none">No watermark found. One that is part of a scanned page\'s picture can\'t be taken out; Redact areas can cover it.</string>
+    <string name="wm_remove_action">Remove watermark</string>
+    <string name="wm_remove_note">Takes out watermarks added by ScanPro, Acrobat or Word, and text or pictures repeated on most pages at an angle or see-through. The rest of each page stays as it is.</string>
+    <string name="pn_existing_title">This PDF already has page numbers</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">For example “%2$s”, on %1$d page. Choose what to do with them.</item>
+        <item quantity="other">For example “%2$s”, on %1$d pages. Choose what to do with them.</item>
+    </plurals>
+    <string name="pn_existing_replace">Replace</string>
+    <string name="pn_existing_add">Add as well</string>
+    <string name="pn_existing_remove">Only remove</string>
+    <string name="pn_existing_replace_hint">The old numbers are taken out and the new ones written in their place, set out as below (taken from the old ones).</string>
+    <string name="pn_existing_add_hint">The old numbers stay; new ones are added as well, so a page may show two.</string>
+    <string name="pn_existing_remove_hint">The page numbers are taken out and nothing is added.</string>
+    <string name="pn_action_replace">Replace page numbers</string>
+    <string name="pn_action_remove">Remove page numbers</string>
 </resources>

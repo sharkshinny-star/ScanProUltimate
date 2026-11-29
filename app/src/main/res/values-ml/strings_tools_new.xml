@@ -183,4 +183,42 @@
     <string name="tools_redact_box_err_preview">ഈ പേജുകൾ കാണിക്കാനാവില്ല. PDF-ന് പാസ്‌വേഡ് വേണമെങ്കിൽ ആദ്യം അൺലോക്ക് ചെയ്യുക.</string>
     <string name="tools_redact_box_err_none">ഈ PDF-ന്റെ പേജുകളിൽ ബോക്സുകളൊന്നും വരച്ചിട്ടില്ല.</string>
     <string name="tools_redact_box_done">%2$d പേജുകളിൽ %1$d ഭാഗങ്ങൾ കറുപ്പിച്ചു</string>
+    <string name="tools_progress_removing_watermark">വാട്ടർമാർക്ക് നീക്കുന്നു…</string>
+    <string name="tools_watermark_none_found">ഈ PDF-ൽ വാട്ടർമാർക്ക് ഒന്നും കണ്ടെത്തിയില്ല.</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">%d പേജിൽ നിന്ന് വാട്ടർമാർക്ക് നീക്കി</item>
+        <item quantity="other">%d പേജുകളിൽ നിന്ന് വാട്ടർമാർക്ക് നീക്കി</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">ഈ PDF-ൽ പേജ് നമ്പറുകൾ കണ്ടെത്തിയില്ല.</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">%d പേജിൽ നിന്ന് പേജ് നമ്പറുകൾ നീക്കി</item>
+        <item quantity="other">%d പേജുകളിൽ നിന്ന് പേജ് നമ്പറുകൾ നീക്കി</item>
+    </plurals>
+    <string name="wm_mode_add">ചേർക്കുക</string>
+    <string name="wm_mode_remove">നീക്കുക</string>
+    <string name="wm_remove_searching">വാട്ടർമാർക്ക് തിരയുന്നു…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">%1$d പേജിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി: “%2$s”</item>
+        <item quantity="other">%1$d പേജുകളിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">%d പേജിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി.</item>
+        <item quantity="other">%d പേജുകളിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി.</item>
+    </plurals>
+    <string name="wm_remove_none">വാട്ടർമാർക്ക് കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജിന്റെ ചിത്രത്തിന്റെ ഭാഗമായ വാട്ടർമാർക്ക് നീക്കാനാവില്ല; ഭാഗങ്ങൾ മറയ്ക്കുക ഉപയോഗിച്ച് അത് മൂടാം.</string>
+    <string name="wm_remove_action">വാട്ടർമാർക്ക് നീക്കുക</string>
+    <string name="wm_remove_note">ScanPro, Acrobat അല്ലെങ്കിൽ Word ചേർത്ത വാട്ടർമാർക്കുകളും, മിക്ക പേജുകളിലും ചരിഞ്ഞോ സുതാര്യമായോ ആവർത്തിക്കുന്ന ടെക്സ്റ്റും ചിത്രങ്ങളും നീക്കുന്നു. ഓരോ പേജിന്റെയും ബാക്കി ഭാഗം അതുപോലെ നിലനിൽക്കും.</string>
+    <string name="pn_existing_title">ഈ PDF-ൽ ഇതിനകം പേജ് നമ്പറുകളുണ്ട്</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">ഉദാഹരണം “%2$s”, %1$d പേജിൽ. അവ എന്തു ചെയ്യണമെന്ന് തിരഞ്ഞെടുക്കുക.</item>
+        <item quantity="other">ഉദാഹരണം “%2$s”, %1$d പേജുകളിൽ. അവ എന്തു ചെയ്യണമെന്ന് തിരഞ്ഞെടുക്കുക.</item>
+    </plurals>
+    <string name="pn_existing_replace">മാറ്റുക</string>
+    <string name="pn_existing_add">കൂടെ ചേർക്കുക</string>
+    <string name="pn_existing_remove">നീക്കുക മാത്രം</string>
+    <string name="pn_existing_replace_hint">പഴയ നമ്പറുകൾ നീക്കി അവയുടെ സ്ഥാനത്ത് പുതിയവ എഴുതുന്നു, താഴെ കാണുന്ന പോലെ (പഴയവയിൽ നിന്ന് എടുത്തത്).</string>
+    <string name="pn_existing_add_hint">പഴയ നമ്പറുകൾ നിലനിൽക്കും; പുതിയവയും ചേർക്കും, അതിനാൽ ഒരു പേജിൽ രണ്ടെണ്ണം കാണാം.</string>
+    <string name="pn_existing_remove_hint">പേജ് നമ്പറുകൾ നീക്കുന്നു, ഒന്നും ചേർക്കുന്നില്ല.</string>
+    <string name="pn_action_replace">പേജ് നമ്പറുകൾ മാറ്റുക</string>
+    <string name="pn_action_remove">പേജ് നമ്പറുകൾ നീക്കുക</string>
 </resources>

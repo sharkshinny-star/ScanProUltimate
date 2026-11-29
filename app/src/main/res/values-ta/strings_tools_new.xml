@@ -183,4 +183,42 @@
     <string name="tools_redact_box_err_preview">இந்தப் பக்கங்களைக் காட்ட முடியவில்லை. PDF-க்கு கடவுச்சொல் தேவையெனில் முதலில் திறக்கவும்.</string>
     <string name="tools_redact_box_err_none">இந்த PDF-இன் பக்கங்களில் பெட்டிகள் வரையப்படவில்லை.</string>
     <string name="tools_redact_box_done">%2$d பக்கங்களில் %1$d பகுதிகள் கறுப்பாக்கப்பட்டன</string>
+    <string name="tools_progress_removing_watermark">வாட்டர்மார்க் நீக்கப்படுகிறது…</string>
+    <string name="tools_watermark_none_found">இந்த PDF-இல் வாட்டர்மார்க் எதுவும் இல்லை.</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">%d பக்கத்திலிருந்து வாட்டர்மார்க் நீக்கப்பட்டது</item>
+        <item quantity="other">%d பக்கங்களிலிருந்து வாட்டர்மார்க் நீக்கப்பட்டது</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">இந்த PDF-இல் பக்க எண்கள் எதுவும் இல்லை.</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">%d பக்கத்திலிருந்து பக்க எண்கள் நீக்கப்பட்டன</item>
+        <item quantity="other">%d பக்கங்களிலிருந்து பக்க எண்கள் நீக்கப்பட்டன</item>
+    </plurals>
+    <string name="wm_mode_add">சேர்</string>
+    <string name="wm_mode_remove">நீக்கு</string>
+    <string name="wm_remove_searching">வாட்டர்மார்க் தேடப்படுகிறது…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">%1$d பக்கத்தில் வாட்டர்மார்க் உள்ளது: “%2$s”</item>
+        <item quantity="other">%1$d பக்கங்களில் வாட்டர்மார்க் உள்ளது: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">%d பக்கத்தில் வாட்டர்மார்க் உள்ளது.</item>
+        <item quantity="other">%d பக்கங்களில் வாட்டர்மார்க் உள்ளது.</item>
+    </plurals>
+    <string name="wm_remove_none">வாட்டர்மார்க் எதுவும் இல்லை. ஸ்கேன் செய்த பக்கத்தின் படத்தின் பகுதியாக உள்ள வாட்டர்மார்க்கை நீக்க முடியாது; பகுதிகளை மறை மூலம் அதை மூடலாம்.</string>
+    <string name="wm_remove_action">வாட்டர்மார்க்கை நீக்கு</string>
+    <string name="wm_remove_note">ScanPro, Acrobat அல்லது Word சேர்த்த வாட்டர்மார்க்குகளையும், பெரும்பாலான பக்கங்களில் சாய்வாக அல்லது ஒளிபுகும் வகையில் திரும்பத் திரும்ப வரும் உரை அல்லது படங்களையும் நீக்குகிறது. ஒவ்வொரு பக்கத்தின் மீதி பகுதி அப்படியே இருக்கும்.</string>
+    <string name="pn_existing_title">இந்த PDF-இல் ஏற்கனவே பக்க எண்கள் உள்ளன</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">எடுத்துக்காட்டு “%2$s”, %1$d பக்கத்தில். அவற்றை என்ன செய்வது என்று தேர்வுசெய்யவும்.</item>
+        <item quantity="other">எடுத்துக்காட்டு “%2$s”, %1$d பக்கங்களில். அவற்றை என்ன செய்வது என்று தேர்வுசெய்யவும்.</item>
+    </plurals>
+    <string name="pn_existing_replace">மாற்று</string>
+    <string name="pn_existing_add">கூடவே சேர்</string>
+    <string name="pn_existing_remove">நீக்கு மட்டும்</string>
+    <string name="pn_existing_replace_hint">பழைய எண்கள் நீக்கப்பட்டு அவற்றின் இடத்தில் புதியவை எழுதப்படும், கீழே உள்ளபடி (பழையவற்றிலிருந்து எடுக்கப்பட்டது).</string>
+    <string name="pn_existing_add_hint">பழைய எண்கள் இருக்கும்; புதியவையும் சேர்க்கப்படும், எனவே ஒரு பக்கத்தில் இரண்டு தெரியலாம்.</string>
+    <string name="pn_existing_remove_hint">பக்க எண்கள் நீக்கப்படும், எதுவும் சேர்க்கப்படாது.</string>
+    <string name="pn_action_replace">பக்க எண்களை மாற்று</string>
+    <string name="pn_action_remove">பக்க எண்களை நீக்கு</string>
 </resources>

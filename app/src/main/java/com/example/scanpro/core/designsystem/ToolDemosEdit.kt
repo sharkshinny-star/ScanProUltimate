@@ -28,7 +28,7 @@ import kotlin.math.sin
  * are set in file order, so a map above the scenes it names would hold nulls.
  *
  * Each scene shows what the tool really does to the file: Crop moves the visible edges in (the content stays where it
- * is), Watermark stamps every page of the stack, Greyscale and Invert redraw the page with a sweep, Protect locks the
+ * is), Watermark stamps every page of the stack and erases it again, Greyscale and Invert redraw the page with a sweep, Protect locks the
  * file behind a password (its contents scramble), Unlock lifts the lock and the text reads again, and Sign draws a
  * signature that is then laid onto the page's signature line.
  */
@@ -159,13 +159,16 @@ val CropPdfScene = DemoScene(5_200) { f ->
 }
 
 /**
- * Watermark: the word comes down onto the top page of a stack as a translucent diagonal stamp, then the stack fans
- * out and every page carries it.
+ * Watermark, both halves of the tool (F295): the word comes down onto the top page of a stack as a translucent diagonal
+ * stamp and the stack fans out with it on every page (Add); then an eraser sweeps across each page and the stamp
+ * fades away behind it, leaving the pages clean (Remove).
  */
-val WatermarkScene = DemoScene(5_400) { f ->
+val WatermarkScene = DemoScene(8_000) { f ->
     val c = f.c
     val t = f.t
-    val fan = seg(t, 0.46f, 0.64f) * (1f - seg(t, 0.92f, 1f))
+    // Add takes the first half, on its own clock; Remove the second.
+    val a = (t / 0.5f).coerceIn(0f, 1f)
+    val fan = seg(a, 0.46f, 0.64f) * (1f - seg(t, 0.93f, 1f))
     val baseHeight = size.height * mixf(0.76f, 0.58f, fan)
     val word = "DRAFT"
     // The middle page (1) is drawn last: it is the front of the stack, where the stamp lands first.
@@ -178,23 +181,37 @@ val WatermarkScene = DemoScene(5_400) { f ->
         drawPaper(page, c)
         drawTextLines(page, c, count = 6, top = 0.22f, bottom = 0.8f)
         // The stamp: dropped onto the front page first, then appearing on the others as they come out.
-        val stamp = if (i == 1) seg(t, 0.1f, 0.32f) else seg(t, 0.56f + i * 0.04f, 0.66f + i * 0.04f)
-        val on = stamp * (1f - seg(t, 0.9f, 0.97f))
-        if (on > 0f) {
+        val stamp = if (i == 1) seg(a, 0.1f, 0.32f) else seg(a, 0.56f + i * 0.04f, 0.66f + i * 0.04f)
+        // Remove: the eraser crosses the pages left to right, one after another.
+        val order = when (i) { 0 -> 0; 1 -> 1; else -> 2 }
+        val erase = seg(t, 0.6f + order * 0.08f, 0.72f + order * 0.08f)
+        if (stamp > 0f && erase < 1f) {
             val drop = if (i == 1) 1f + 0.5f * (1f - stamp) else 1f
             val style = TextStyle(
                 fontSize = (page.width * 0.2f * drop / density).sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFD32F2F).copy(alpha = 0.38f * on),
+                color = Color(0xFFD32F2F).copy(alpha = 0.38f * stamp),
                 letterSpacing = (page.width * 0.012f / density).sp
             )
             val layout = f.text.measure(word, style)
-            rotate(-45f, pivot = page.center) {
-                drawText(layout, topLeft = page.center - Offset(layout.size.width / 2f, layout.size.height / 2f))
+            // Only what the eraser has not reached yet is left: the page is cut at its sweep line.
+            val sweepX = page.left + page.width * erase
+            clipRect(left = sweepX, top = page.top, right = page.right, bottom = page.bottom) {
+                rotate(-45f, pivot = page.center) {
+                    drawText(layout, topLeft = page.center - Offset(layout.size.width / 2f, layout.size.height / 2f))
+                }
             }
         }
+        if (erase > 0f && erase < 1f) {
+            // The eraser: a bright line down the page with a small block riding on top.
+            val x = page.left + page.width * erase
+            drawLine(c.accent.copy(alpha = 0.8f), Offset(x, page.top), Offset(x, page.bottom), page.width * 0.02f, StrokeCap.Round)
+            val block = Size(page.width * 0.16f, page.height * 0.07f)
+            drawRoundRect(c.accent, Offset(x - block.width / 2f, page.top - block.height * 0.6f), block, CornerRadius(block.height * 0.3f))
+        }
     }
-    drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.84f), size.minDimension * 0.07f, c, seg(t, 0.74f, 0.8f) * (1f - seg(t, 0.9f, 0.95f)))
+    drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.84f), size.minDimension * 0.07f, c, seg(a, 0.74f, 0.8f) * (1f - seg(a, 0.9f, 0.95f)))
+    drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.84f), size.minDimension * 0.07f, c, seg(t, 0.86f, 0.9f) * (1f - seg(t, 0.95f, 0.99f)))
 }
 
 /** The colourful page the Greyscale and Invert scenes recolour: [tint] maps every colour (identity, grey, inverted). */
