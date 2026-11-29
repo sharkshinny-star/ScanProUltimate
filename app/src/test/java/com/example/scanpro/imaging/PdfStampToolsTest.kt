@@ -173,4 +173,47 @@ class PdfStampToolsTest {
         }
         load(once).use { assertNull(PdfStampTools.scanPageNumbers(it)) }
     }
+
+    @Test fun aNumberInsideAFooterIsRemovedAndTheRestOfTheLineKept() = runBlocking {
+        // E2: "Confidential - Page 2 of 4": only the page number goes.
+        val src = pdf("footer-numbers.pdf", pages = 4) { _, _, cs, i ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 9f); cs.newLineAtOffset(200f, 30f)
+            cs.showText("Confidential - Page ${i + 1} of 4"); cs.endText()
+        }
+        load(src).use { doc ->
+            val found = PdfStampTools.scanPageNumbers(doc)!!
+            assertEquals(4, found.pages)
+            assertEquals(PageNumberFormat.PAGE_N_OF_M, found.format)
+        }
+        val clean = File(folder.root, "footer-clean.pdf")
+        PdfStampTools.removePageNumbersFile(context, Uri.fromFile(src), clean)
+        val after = text(clean)
+        assertFalse(after, after.contains("Page2of4"))
+        assertTrue(after, after.contains("Confidential"))
+        assertTrue(after.contains("Bodytextofthecontract"))
+    }
+
+    @Test fun romanPageNumbersAreFound() {
+        val src = pdf("roman.pdf", pages = 4) { _, _, cs, i ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 10f); cs.newLineAtOffset(290f, 30f)
+            cs.showText(listOf("i", "ii", "iii", "iv")[i]); cs.endText()
+        }
+        load(src).use { doc ->
+            val found = PdfStampTools.scanPageNumbers(doc)!!
+            assertEquals(4, found.pages)
+            assertEquals(1, found.startsAt)
+        }
+        assertEquals(4, PdfStampTools.romanValue("iv"))
+        assertEquals(1994, PdfStampTools.romanValue("MCMXCIV"))
+        assertNull(PdfStampTools.romanValue("iiii"))
+        assertNull(PdfStampTools.romanValue("mix up"))
+    }
+
+    @Test fun aDateInTheFooterIsNotAPageNumber() {
+        val src = pdf("dated.pdf", pages = 3) { _, _, cs, _ ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 9f); cs.newLineAtOffset(200f, 30f)
+            cs.showText("Printed 2026 - rev 3"); cs.endText()
+        }
+        load(src).use { assertNull(PdfStampTools.scanPageNumbers(it)) }
+    }
 }

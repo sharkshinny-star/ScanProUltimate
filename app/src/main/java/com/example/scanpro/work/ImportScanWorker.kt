@@ -70,6 +70,15 @@ class ImportScanWorker @AssistedInject constructor(
             return Result.success()
         }
 
+        // A foreground job, so a long import (or one waiting behind a backup) is not stopped at the job time limit
+        // and restarted (R95). Refused when the system allows no foreground start now: it then runs as before.
+        runCatching {
+            setForeground(
+                com.example.scanpro.core.operations.OperationForegroundService.workerForeground(
+                    applicationContext, applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())
+                )
+            )
+        }
         val document = try {
             operations.perform(applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())) {
                 repository.importImages(

@@ -75,7 +75,8 @@ object PdfStampTools {
         val firstNumberedPage: Int,
         val startsAt: Int,
         val tagged: Boolean,
-        val spans: Map<Int, List<PdfTextEditor.Span>> = emptyMap()
+        val spans: Map<Int, List<PdfTextEditor.Span>> = emptyMap(),
+        val remainders: Map<Pair<Int, Int>, String> = emptyMap()
     )
 
     // ------------------------------------------------------------------ files
@@ -272,7 +273,8 @@ object PdfStampTools {
                 firstNumberedPage = taggedPages.first() + 1,
                 startsAt = best?.let { taggedPages.first() + 1 + it.offset } ?: (taggedPages.first() + 1),
                 tagged = true,
-                spans = best?.spans ?: emptyMap()
+                spans = best?.spans ?: emptyMap(),
+                remainders = best?.remainders ?: emptyMap()
             )
         }
         if (total < 2) return null
@@ -288,7 +290,8 @@ object PdfStampTools {
             firstNumberedPage = first + 1,
             startsAt = first + 1 + best.offset,
             tagged = false,
-            spans = best.spans
+            spans = best.spans,
+            remainders = best.remainders
         )
     }
 
@@ -307,9 +310,12 @@ object PdfStampTools {
         }
         // The rest, read from the text: deleted line by line as Edit PDF text deletes a line (glyphs cut out; a white
         // cover only where they cannot be). Pages already cleared above are read afresh, so nothing is cut twice.
-        val remaining = if (finding.tagged) readNumbers(doc).bestGroup()?.spans.orEmpty().filterKeys { it !in changed } else finding.spans
+        val group = if (finding.tagged) readNumbers(doc).bestGroup() else null
+        val remaining = if (finding.tagged) group?.spans.orEmpty().filterKeys { it !in changed } else finding.spans
+        val keep = if (finding.tagged) group?.remainders.orEmpty() else finding.remainders
+        // A number alone on its line is deleted; one inside a footer leaves the rest of the line in place.
         val edits = remaining.flatMap { (page, spans) ->
-            spans.map { PdfTextEditor.Edit(page, it.index, "", bold = it.bold, italic = it.italic, size = it.fontSize) }
+            spans.map { PdfTextEditor.Edit(page, it.index, keep[page to it.index].orEmpty(), bold = it.bold, italic = it.italic, size = it.fontSize) }
         }
         if (edits.isNotEmpty()) {
             PdfTextEditor.apply(doc, edits)
@@ -318,11 +324,17 @@ object PdfStampTools {
         return changed.size
     }
 
-    private class Reading(val page: Int, val span: PdfTextEditor.Span, val number: Int, val format: PageNumberFormat, val top: Boolean, val column: Int)
+    /** [remainder]: the line without its page number ("" when the line is only the number). */
+    private class Reading(
+        val page: Int, val span: PdfTextEditor.Span, val number: Int, val format: PageNumberFormat, val top: Boolean, val column: Int,
+        val remainder: String = ""
+    )
 
     private class NumberGroup(
         val offset: Int, val top: Boolean, val column: Int, val format: PageNumberFormat?,
-        val sample: String, val spans: Map<Int, List<PdfTextEditor.Span>>
+        val sample: String, val spans: Map<Int, List<PdfTextEditor.Span>>,
+        /** Per span (page to index), the words of its line that are not the page number, kept when it is removed. */
+        val remainders: Map<Pair<Int, Int>, String> = emptyMap()
     ) {
         val position: PageNumberPosition get() = when (column) {
             0 -> if (top) PageNumberPosition.TOP_LEFT else PageNumberPosition.BOTTOM_LEFT
@@ -342,7 +354,8 @@ object PdfStampTools {
             column = key.third,
             format = formats.maxByOrNull { it.value }?.key,
             sample = readings.first().span.text,
-            spans = readings.groupBy { it.page }.mapValues { (_, list) -> list.map { it.span } }
+            spans = readings.groupBy { it.page }.mapValues { (_, list) -> list.map { it.span } },
+            remainders = readings.filter { it.remainder.isNotEmpty() }.associate { (it.page to it.span.index) to it.remainder }
         )
     }
 
@@ -358,19 +371,65 @@ object PdfStampTools {
                 val bottom = span.top > seenH * (1f - EDGE_BAND)
                 if (!top && !bottom) continue
                 val text = span.text.trim()
-                val (number, format) = NUMBER_PATTERNS.firstNotNullOfOrNull { (pattern, format) ->
-                    pattern.matchEntire(text)?.let { m -> m.groupValues[1].toIntOrNull()?.let { it to format } }
-                } ?: continue
+                val whole = NUMBER_PATTERNS.firstNotNullOfOrNull { (pattern, format) ->
+                    pattern.matchEntire(text)?.let { m -> m.groupValues[1].toIntOrNull()?.let { Triple(it, format, "") } }
+                }
+                // E2: Roman numerals on their own ("iv", "Page xii"), and a page number inside a longer footer
+                // ("Confidential – Page 3 of 12"), where only the number is taken out and the rest stays.
+                val (number, format, remainder) = whole ?: romanNumber(text) ?: numberInLine(text) ?: continue
                 val centre = (span.left + span.right) / 2f / seenW
                 val column = when {
                     centre < 0.36f -> 0
                     centre > 0.64f -> 2
                     else -> 1
                 }
-                out += Reading(i, span, number, format, top, column)
+                out += Reading(i, span, number, format, top, column, remainder)
             }
         }
         return out
+    }
+
+    private val ROMAN_LINE = Regex("""^(?:page\s+)?([ivxlcdm]{1,8})$""", RegexOption.IGNORE_CASE)
+    private val NUMBER_IN_LINE = Regex(
+        """(?:^|(?<=[\s|•·–—-]))(?:page|pg\.?|p\.)\s*(\d{1,4})(?:\s*(of|/)\s*(\d{1,4}))?(?=$|[\s|•·–—-])""",
+        RegexOption.IGNORE_CASE
+    )
+    private val SEPARATOR = """[|•·–—-]"""
+
+    private fun romanNumber(text: String): Triple<Int, PageNumberFormat, String>? {
+        val m = ROMAN_LINE.matchEntire(text) ?: return null
+        return romanValue(m.groupValues[1])?.let { Triple(it, PageNumberFormat.SIMPLE, "") }
+    }
+
+    /** A strictly formed Roman numeral's value (i to mmmcmxcix), or null. */
+    internal fun romanValue(raw: String): Int? {
+        val r = raw.lowercase()
+        if (!Regex("""^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$""").matches(r) || r.isEmpty()) return null
+        val values = mapOf('i' to 1, 'v' to 5, 'x' to 10, 'l' to 50, 'c' to 100, 'd' to 500, 'm' to 1000)
+        var total = 0
+        for (k in r.indices) {
+            val v = values.getValue(r[k])
+            total += if (k + 1 < r.length && values.getValue(r[k + 1]) > v) -v else v
+        }
+        return total
+    }
+
+    private fun numberInLine(text: String): Triple<Int, PageNumberFormat, String>? {
+        val m = NUMBER_IN_LINE.find(text) ?: return null
+        // The whole line would have matched above; this is only for a number with other words around it.
+        if (m.range.first == 0 && m.range.last == text.lastIndex) return null
+        val number = m.groupValues[1].toIntOrNull() ?: return null
+        val format = when {
+            m.groupValues[2].equals("of", ignoreCase = true) -> PageNumberFormat.PAGE_N_OF_M
+            m.groupValues[2] == "/" -> PageNumberFormat.N_SLASH_M
+            else -> PageNumberFormat.SIMPLE
+        }
+        val rest = (text.substring(0, m.range.first) + " " + text.substring(m.range.last + 1))
+            .replace(Regex("""\s*$SEPARATOR\s*$SEPARATOR\s*"""), " - ")
+            .replace(Regex("""^\s*$SEPARATOR\s*|\s*$SEPARATOR\s*$"""), "")
+            .replace(Regex("""\s{2,}"""), " ")
+            .trim()
+        return if (rest.isEmpty()) null else Triple(number, format, rest)
     }
 
     /** The top and bottom part of the page where page numbers are looked for. */

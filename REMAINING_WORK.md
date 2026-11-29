@@ -82,8 +82,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
-- **R95** (F290–F293 review leftovers; `feature/library`, `data/DocumentDatabase.kt`, `MainActivity.kt`, `data/DocumentTrash.kt`, …). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (2) Name sort and folder filter in SQL are ASCII-only (É, Ö, Cyrillic sort after Z; 'Scan 10' before 'Scan 2')… (more in the row)
-  - Next: (1) owner decides; (2) a normalised sort/folder key column; (3) skip purging when the clock looks wrong or cap a purge; (4) setForeground in doWork; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
+- **R95** (F290–F293 review leftovers; `MainActivity.kt`, `feature/document/DocumentScreen.kt`, new strings). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (5) Print or share after turning the phone during a PDF rebuild uses the old screen (unverified).
+  - Next: (1) owner decides; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
 - **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.
   - Next: In CodeAnt's dashboard (not in this repo): exclude `opencv/` (generated, project rule says not to edit it), switch off the docstring rule or exclude `app/src/test/`, and stop it creating issues per finding; then close the remaining issues as "not planned". A new scan may open more.
 - **R90** (Device check / Play; F232 (drink-water reminders)). The reworked reminders ran only as unit tests of the schedule; the notice, its two buttons and the Settings rows were never seen on a phone.

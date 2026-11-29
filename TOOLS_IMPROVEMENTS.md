@@ -35,7 +35,6 @@ Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: 
 | # | Tool | Priority | Improvement |
 |---|---|---|---|
 | E1 | Watermark (remove) | P2 | recognise a watermark inside a longer footer or drawn as vector paths; offer per-page review before removing |
-| E2 | Page numbers (existing) | P2 | recognise numbers inside a longer footer line ("Confidential – Page 3") and Roman numerals (i, ii, iii) |
 | E3 | Edit PDF text | P2 | paragraph reflow; text inside form XObjects (lines pushed down there do not move, F258); replace images |
 | E4 | Office to PDF | P2 | embedded fonts, charts, SmartArt, footnotes, headers/footers (text boxes, tables, dates done in F291) |
 | E5 | PDF to Word | P2 | keep layout: columns, tables, images (today text-based) |

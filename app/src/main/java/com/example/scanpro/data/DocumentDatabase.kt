@@ -47,7 +47,9 @@ data class DocumentEntity(
     @ColumnInfo(name = "page_numbers") val pageNumbers: Boolean,
     @ColumnInfo(name = "scan_mode") val scanMode: String,
     @ColumnInfo(name = "ocr_script") val ocrScript: String,
-    @ColumnInfo(name = "trashed_at") val trashedAt: Long
+    @ColumnInfo(name = "trashed_at") val trashedAt: Long,
+    /** [TitleSortKey] of [title]: what sorting by name orders by (version 5, R95). */
+    @ColumnInfo(name = "title_sort", defaultValue = "") val titleSort: String = ""
 )
 
 @Entity(
@@ -146,7 +148,7 @@ internal interface ScanDao {
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
             "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%') " +
-            "ORDER BY (CASE WHEN :ascending = 1 THEN d.title END) COLLATE NOCASE ASC, (CASE WHEN :ascending = 0 THEN d.title END) COLLATE NOCASE DESC, d.id"
+            "ORDER BY (CASE WHEN :ascending = 1 THEN d.title_sort END) ASC, (CASE WHEN :ascending = 0 THEN d.title_sort END) DESC, d.id"
     )
     fun pagedByName(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
 
@@ -215,13 +217,14 @@ internal interface ScanDao {
     // Targeted UPDATEs, never REPLACE (which deletes the row and cascade-deletes its pages). Each writer
     // touches only its own columns, so a background PDF rebuild and a rename can't overwrite each other.
     @Query(
-        "UPDATE documents SET title = :title, updated_at = :updatedAt, is_favorite = :isFavorite, " +
+        "UPDATE documents SET title = :title, title_sort = :titleSort, updated_at = :updatedAt, is_favorite = :isFavorite, " +
             "tags_json = :tagsJson, folder_name = :folderName, scan_mode = :scanMode, trashed_at = :trashedAt " +
             "WHERE id = :id"
     )
     fun updateMetadata(
         id: String,
         title: String,
+        titleSort: String,
         updatedAt: Long,
         isFavorite: Boolean,
         tagsJson: String,
@@ -281,7 +284,23 @@ internal interface ScanDao {
 }
 
 private const val DATABASE_NAME = "scanpro-room.db"
-private const val DATABASE_VERSION = 4
+private const val DATABASE_VERSION = 5
+
+/**
+ * Version 5 (R95): a sort key beside each title, so sorting by name puts "Émile" among the E's (SQLite's NOCASE put
+ * every accented or non-Latin name after Z) and "Scan 2" before "Scan 10"; the library list (SQL) and search results
+ * (Kotlin) order by the same key. Filled here for the documents already in the library.
+ */
+internal val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `documents` ADD COLUMN `title_sort` TEXT NOT NULL DEFAULT ''")
+        val keys = ArrayList<Pair<String, String>>()
+        db.query("SELECT `id`, `title` FROM `documents`").use { c ->
+            while (c.moveToNext()) keys += c.getString(0) to TitleSortKey.of(c.getString(1).orEmpty())
+        }
+        keys.forEach { (id, key) -> db.execSQL("UPDATE `documents` SET `title_sort` = ? WHERE `id` = ?", arrayOf<Any>(key, id)) }
+    }
+}
 
 /**
  * Version 4 (F293): the page-text index uses SQLite's unicode61 tokenizer, which folds case (and accents) for every
@@ -386,7 +405,7 @@ class DocumentDatabase internal constructor(
         setAsideNewerDatabase(context, databaseName, DATABASE_VERSION)
         Room.databaseBuilder(context, ScanRoomDatabase::class.java, databaseName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-            .addMigrations(MIGRATION_3_4)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
             .build()
     }
 
@@ -419,7 +438,7 @@ class DocumentDatabase internal constructor(
     fun restoreMovedAsideLibrary(library: MovedAsideLibrary): Int {
         val source = Room.databaseBuilder(appContext, ScanRoomDatabase::class.java, library.fileName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-            .addMigrations(MIGRATION_3_4)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
             .build()
         var added = 0
         try {
@@ -524,6 +543,7 @@ class DocumentDatabase internal constructor(
         dao.updateMetadata(
             id = entity.id,
             title = entity.title,
+            titleSort = entity.titleSort,
             updatedAt = entity.updatedAt,
             isFavorite = entity.isFavorite,
             tagsJson = entity.tagsJson,
@@ -652,7 +672,8 @@ private fun ScanDocument.toEntity() = DocumentEntity(
     pageNumbers = pageNumbers,
     scanMode = scanMode.name,
     ocrScript = ocrScript.name,
-    trashedAt = if (isTrashed && trashedAt == 0L) System.currentTimeMillis() else trashedAt
+    trashedAt = if (isTrashed && trashedAt == 0L) System.currentTimeMillis() else trashedAt,
+    titleSort = TitleSortKey.of(title)
 )
 
 private fun DocumentEntity.toModel(pages: List<ScanPage>) = ScanDocument(
@@ -727,3 +748,17 @@ private fun PageEntity.toModel() = ScanPage(
 
 private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, fallback: T): T =
     runCatching { enumValueOf<T>(value) }.getOrDefault(fallback)
+
+/**
+ * The key documents are sorted by name with (R95): accents and other marks folded away (é → e), case folded, and runs
+ * of digits padded so numbers compare by value ("scan 0000000002" before "scan 0000000010").
+ */
+internal object TitleSortKey {
+    private val MARKS = Regex("\\p{Mn}+")
+    private val DIGITS = Regex("\\d+")
+
+    fun of(title: String): String {
+        val plain = java.text.Normalizer.normalize(title.trim(), java.text.Normalizer.Form.NFKD).replace(MARKS, "")
+        return DIGITS.replace(plain.lowercase(java.util.Locale.ROOT)) { m -> m.value.trimStart('0').ifEmpty { "0" }.padStart(10, '0') }
+    }
+}

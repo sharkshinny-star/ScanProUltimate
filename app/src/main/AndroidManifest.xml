@@ -127,6 +127,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- WorkManager's own foreground service, for scan imports run as foreground jobs (R95). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <!-- StartupTracingConfigStoreIsEnabledGate in tracing-perfetto is an abstract BroadcastReceiver
              that throws InstantiationException in Robolectric tests on API 24-27. -->
         <!--suppress AndroidDomInspection -->
