@@ -53,6 +53,7 @@ Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history 
 
 <!-- coderabbit-ai-generated-section:v1:82b475149fcb0f97bb594bc8515f8cfc354e7620ddf00579ea17499760915d7a -->
 
+- TOOLS_IMPROVEMENTS.md rewritten (2026-11-29): current tool list, 13 missing tools (Compare PDFs, Annotate, Batch first) and 11 improvements to existing ones; docs only.
 - F295 (2026-11-29): Remove watermark; existing page numbers found and replaced, kept or removed; ScanPro's own marks now labelled; Watermark demo adds then erases. Needs a phone check with real PDFs from other apps.
 - F294 (2026-11-29): Files › On this phone search pill filled the screen on a phone (from F234); pinned to 44 dp, `FilesTopBarLayoutTest`, CLAUDE.md layout rule. Needs the owner's phone check.
 - ROADMAP.md (2026-11-29): practices, phased plan, benchmark targets and about 60 enhancements; docs only.
