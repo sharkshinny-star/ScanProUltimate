@@ -498,4 +498,76 @@
         <item quantity="one">%d പഴയ പതിപ്പ് ഒഴിവാക്കി.</item>
         <item quantity="other">%d പഴയ പതിപ്പുകൾ ഒഴിവാക്കി.</item>
     </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">ബുക്ക്മാർക്കുകൾ എഡിറ്റ് ചെയ്യുക</string>
+    <string name="tools_tile_bookmarks">ബുക്ക്മാർക്കുകൾ</string>
+    <string name="tools_desc_bookmarks">ബുക്ക്മാർക്കുകൾ ചേർക്കുക, പേരുമാറ്റുക, ക്രമീകരിക്കുക, ഉള്ളിലാക്കുക, അല്ലെങ്കിൽ തലക്കെട്ടുകളിൽ നിന്ന് നിർമ്മിക്കുക</string>
+    <string name="hint_tool_bookmarks">PDF-ന്റെ ബുക്ക്മാർക്കുകൾ മാറ്റാവുന്ന ഒരു പട്ടികയായി കാണുക: ചേർക്കുക, പേരുമാറ്റുക, നീക്കുക, ഉള്ളിലാക്കുക, ഇല്ലാതാക്കുക, അല്ലെങ്കിൽ ടെക്സ്റ്റിലെ തലക്കെട്ടുകളിൽ നിന്ന് ഉള്ളടക്കപ്പട്ടിക നിർമ്മിക്കുക. പുതിയ ബുക്ക്മാർക്കുകളോടെ ഒരു പകർപ്പ് സേവ് ചെയ്യുന്നു; മറ്റൊന്നും മാറുന്നില്ല.</string>
+    <string name="bookmarks_save">ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുക</string>
+    <string name="bookmarks_no_changes">പകർപ്പ് സേവ് ചെയ്യാൻ ബുക്ക്മാർക്കുകൾ മാറ്റുക.</string>
+    <string name="bookmarks_loading">ബുക്ക്മാർക്കുകൾ വായിക്കുന്നു…</string>
+    <string name="bookmarks_failed">ഈ PDF-ന്റെ ബുക്ക്മാർക്കുകൾ വായിക്കാനായില്ല.</string>
+    <string name="bookmarks_add">ബുക്ക്മാർക്ക് ചേർക്കുക</string>
+    <string name="bookmarks_from_headings">തലക്കെട്ടുകളിൽ നിന്ന് നിർമ്മിക്കുക</string>
+    <string name="bookmarks_finding">തലക്കെട്ടുകൾ തിരയുന്നു…</string>
+    <string name="bookmarks_empty">ഈ PDF-ൽ ഇതുവരെ ബുക്ക്മാർക്കുകളില്ല. ഒന്ന് ചേർക്കുക, അല്ലെങ്കിൽ ടെക്സ്റ്റിലെ തലക്കെട്ടുകളിൽ നിന്ന് നിർമ്മിക്കുക.</string>
+    <string name="bookmarks_list_title">ഈ PDF-ലെ ബുക്ക്മാർക്കുകൾ</string>
+    <string name="bookmarks_page">പേ. %1$d</string>
+    <string name="bookmarks_no_page">ലിങ്ക്</string>
+    <string name="bookmarks_edit">ബുക്ക്മാർക്ക് എഡിറ്റ് ചെയ്യുക</string>
+    <string name="bookmarks_move_up">മുകളിലേക്ക് നീക്കുക</string>
+    <string name="bookmarks_move_down">താഴേക്ക് നീക്കുക</string>
+    <string name="bookmarks_indent">മുകളിലെ ബുക്ക്മാർക്കിന് കീഴിലാക്കുക</string>
+    <string name="bookmarks_outdent">ഒരു തലം പുറത്തേക്ക് നീക്കുക</string>
+    <string name="bookmarks_delete">ബുക്ക്മാർക്ക് ഇല്ലാതാക്കുക</string>
+    <string name="bookmarks_new_title">പുതിയ ബുക്ക്മാർക്ക്</string>
+    <string name="bookmarks_edit_title">ബുക്ക്മാർക്ക് എഡിറ്റ് ചെയ്യുക</string>
+    <string name="bookmarks_title_label">തലക്കെട്ട്</string>
+    <string name="bookmarks_page_label">പേജ് (1 മുതൽ %1$d വരെ)</string>
+    <string name="bookmarks_page_invalid">1 മുതൽ %1$d വരെയുള്ള പേജ് നൽകുക.</string>
+    <string name="bookmarks_headings_title">കണ്ടെത്തിയ തലക്കെട്ടുകൾ</string>
+    <string name="bookmarks_headings_none">തലക്കെട്ടുകളൊന്നും കണ്ടെത്തിയില്ല. പ്രധാന ടെക്സ്റ്റിനേക്കാൾ വലുതോ കട്ടിയുള്ളതോ ആയ വരികൾ, അല്ലെങ്കിൽ “1.2 തലക്കെട്ട്” പോലെ നമ്പറിട്ടവയാണ് തലക്കെട്ടുകൾ. സ്കാൻ ചെയ്ത പേജുകൾക്ക് ആദ്യം OCR വേണം.</string>
+    <string name="bookmarks_headings_body">തലക്കെട്ടല്ലാത്ത വരിയുടെ ടിക്ക് മാറ്റുക. ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുക ടാപ്പ് ചെയ്യുന്നതുവരെ ഒന്നും സേവ് ചെയ്യില്ല.</string>
+    <string name="bookmarks_headings_replace">നിലവിലെ ബുക്ക്മാർക്കുകൾ മാറ്റിസ്ഥാപിക്കുക</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">%d തലക്കെട്ട് ഉപയോഗിക്കുക</item>
+        <item quantity="other">%d തലക്കെട്ടുകൾ ഉപയോഗിക്കുക</item>
+    </plurals>
+    <string name="bookmarks_body">എഡിറ്റ് ചെയ്യാനോ നീക്കാനോ ഉള്ളിലാക്കാനോ ഇല്ലാതാക്കാനോ ഒരു ബുക്ക്മാർക്ക് ടാപ്പ് ചെയ്യുക. മാറ്റങ്ങൾ ഒരു പകർപ്പിൽ സേവ് ചെയ്യുന്നു; യഥാർത്ഥ ഫയൽ നിലനിർത്തുന്നു.</string>
+    <string name="bookmarks_progress">ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുന്നു…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d ബുക്ക്മാർക്ക് സേവ് ചെയ്തു</item>
+        <item quantity="other">%d ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്തു</item>
+    </plurals>
+    <string name="bookmarks_done_none">ബുക്ക്മാർക്കുകൾ നീക്കം ചെയ്തു</string>
+    <string name="bookmarks_err_failed">ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യാനായില്ല.</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">ആർക്കൈവിംഗിനായി PDF/A</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">ദീർഘകാല ആർക്കൈവിംഗിനായി ഒരു പകർപ്പ് ഉണ്ടാക്കുക (PDF/A-2b-നായി നിർമ്മിച്ചത്)</string>
+    <string name="hint_tool_pdfa">വർഷങ്ങൾക്ക് ശേഷവും അതേപോലെ കാണുന്ന ഒരു പകർപ്പ് ഉണ്ടാക്കുന്നു: ഫോണ്ടുകൾ എംബെഡ് ചെയ്യുന്നു, കളർ പ്രൊഫൈലും ആർക്കൈവ് മെറ്റാഡാറ്റയും ചേർക്കുന്നു, സ്ക്രിപ്റ്റുകളും അറ്റാച്ച്മെന്റുകളും നീക്കുന്നു. ഇത് PDF/A-2b-നായി നിർമ്മിച്ചതാണ്, പക്ഷേ ഈ ആപ്പിന് ഇത് വാലിഡേറ്റർ ഉപയോഗിച്ച് പരിശോധിക്കാനാവില്ല.</string>
+    <string name="pdfa_action">PDF/A പകർപ്പ് ഉണ്ടാക്കുക</string>
+    <string name="pdfa_changes_title">പകർപ്പ് എന്ത് മാറ്റുന്നു</string>
+    <string name="pdfa_change_fonts">ഫോണ്ടുകൾ എംബെഡ് ചെയ്യുന്നു. എംബെഡ് ചെയ്യാത്ത Helvetica അല്ലെങ്കിൽ Arial-ന് പകരം അതേ അക്ഷരവീതിയുള്ള Liberation Sans വരുന്നു.</string>
+    <string name="pdfa_change_pictures">എംബെഡ് ചെയ്യാത്ത മറ്റൊരു ഫോണ്ടോ പ്രിന്റ് (CMYK) നിറങ്ങളോ ഉപയോഗിക്കുന്ന പേജ് 200 dpi-ൽ ചിത്രമാക്കുന്നു. അപ്പോൾ അതിലെ ടെക്സ്റ്റ് തിരഞ്ഞെടുക്കാനോ തിരയാനോ കഴിയില്ല.</string>
+    <string name="pdfa_change_removed">JavaScript, അറ്റാച്ച് ചെയ്ത ഫയലുകൾ, മറ്റ് പ്രോഗ്രാമുകൾ തുറക്കുന്ന പ്രവർത്തനങ്ങൾ, മറച്ചതോ പിന്തുണയില്ലാത്തതോ ആയ കമന്റുകൾ എന്നിവ നീക്കം ചെയ്യുന്നു.</string>
+    <string name="pdfa_change_colour">ഒരു sRGB കളർ പ്രൊഫൈൽ, ആർക്കൈവ് മെറ്റാഡാറ്റ, ഡോക്യുമെന്റ് ID എന്നിവ ചേർക്കുന്നു.</string>
+    <string name="pdfa_not_validated">PDF/A-2b-നായി നിർമ്മിച്ചത്, പരിശോധിച്ചിട്ടില്ല. veraPDF പോലുള്ള വാലിഡേറ്റർ ഉപയോഗിച്ച് ഫലം പരിശോധിക്കാൻ ഈ ആപ്പിനാവില്ല; ആർക്കൈവിന് തെളിവ് വേണമെങ്കിൽ അവിടെ പരിശോധിക്കുക.</string>
+    <string name="pdfa_body">സംരക്ഷിത PDF-കൾ ആദ്യം അൺലോക്ക് ചെയ്യണം. യഥാർത്ഥ ഫയൽ നിലനിർത്തുന്നു.</string>
+    <string name="pdfa_progress">PDF/A പകർപ്പ് ഉണ്ടാക്കുന്നു…</string>
+    <string name="pdfa_done">PDF/A-2b-നായി നിർമ്മിച്ചു (പരിശോധിച്ചിട്ടില്ല).</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d ഫോണ്ട് എംബെഡ് ചെയ്തു.</item>
+        <item quantity="other">%d ഫോണ്ടുകൾ എംബെഡ് ചെയ്തു.</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d പേജ് ചിത്രമാക്കി.</item>
+        <item quantity="other">%d പേജുകൾ ചിത്രങ്ങളാക്കി.</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d ഇനം നീക്കം ചെയ്തു.</item>
+        <item quantity="other">%d ഇനങ്ങൾ നീക്കം ചെയ്തു.</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">ഈ PDF സംരക്ഷിതമാണ്. PDF/A സംരക്ഷണം അനുവദിക്കുന്നില്ല: ആദ്യം PDF അൺലോക്ക് ചെയ്യുക ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക, തുടർന്ന് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="pdfa_err_failed">PDF/A പകർപ്പ് ഉണ്ടാക്കാനായില്ല.</string>
 </resources>

@@ -508,4 +508,76 @@
         <item quantity="one">%d earlier version was dropped.</item>
         <item quantity="other">%d earlier versions were dropped.</item>
     </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">Edit bookmarks</string>
+    <string name="tools_tile_bookmarks">Bookmarks</string>
+    <string name="tools_desc_bookmarks">Add, rename, nest and reorder bookmarks, or build them from headings</string>
+    <string name="hint_tool_bookmarks">See the PDF\'s bookmarks as a list you can change: add, rename, move, nest or delete them, or build a table of contents from the headings in the text. A copy is saved with the new bookmarks; nothing else changes.</string>
+    <string name="bookmarks_save">Save bookmarks</string>
+    <string name="bookmarks_no_changes">Change the bookmarks to save a copy.</string>
+    <string name="bookmarks_loading">Reading bookmarks…</string>
+    <string name="bookmarks_failed">This PDF\'s bookmarks could not be read.</string>
+    <string name="bookmarks_add">Add bookmark</string>
+    <string name="bookmarks_from_headings">Build from headings</string>
+    <string name="bookmarks_finding">Finding headings…</string>
+    <string name="bookmarks_empty">This PDF has no bookmarks yet. Add one, or build them from the headings in the text.</string>
+    <string name="bookmarks_list_title">Bookmarks in this PDF</string>
+    <string name="bookmarks_page">p. %1$d</string>
+    <string name="bookmarks_no_page">Link</string>
+    <string name="bookmarks_edit">Edit bookmark</string>
+    <string name="bookmarks_move_up">Move up</string>
+    <string name="bookmarks_move_down">Move down</string>
+    <string name="bookmarks_indent">Nest under the bookmark above</string>
+    <string name="bookmarks_outdent">Move out one level</string>
+    <string name="bookmarks_delete">Delete bookmark</string>
+    <string name="bookmarks_new_title">New bookmark</string>
+    <string name="bookmarks_edit_title">Edit bookmark</string>
+    <string name="bookmarks_title_label">Title</string>
+    <string name="bookmarks_page_label">Page (1 to %1$d)</string>
+    <string name="bookmarks_page_invalid">Enter a page from 1 to %1$d.</string>
+    <string name="bookmarks_headings_title">Headings found</string>
+    <string name="bookmarks_headings_none">No headings were found. Headings are lines set larger or bolder than the body text, or numbered like “1.2 Title”. Scanned pages need OCR first.</string>
+    <string name="bookmarks_headings_body">Untick any line that is not a heading. Nothing is saved until you tap Save bookmarks.</string>
+    <string name="bookmarks_headings_replace">Replace the current bookmarks</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">Use %d heading</item>
+        <item quantity="other">Use %d headings</item>
+    </plurals>
+    <string name="bookmarks_body">Tap a bookmark to edit, move, nest or delete it. The changes are saved to a copy; the original file is kept.</string>
+    <string name="bookmarks_progress">Saving bookmarks…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d bookmark saved</item>
+        <item quantity="other">%d bookmarks saved</item>
+    </plurals>
+    <string name="bookmarks_done_none">Bookmarks removed</string>
+    <string name="bookmarks_err_failed">The bookmarks could not be saved.</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">PDF/A for archiving</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">Make a copy for long-term archiving (made for PDF/A-2b)</string>
+    <string name="hint_tool_pdfa">Makes a copy meant to look the same in years to come: fonts embedded, a colour profile and archive metadata added, scripts and attachments removed. It is made for PDF/A-2b, but this app cannot check it with a validator.</string>
+    <string name="pdfa_action">Make PDF/A copy</string>
+    <string name="pdfa_changes_title">What the copy changes</string>
+    <string name="pdfa_change_fonts">Fonts are embedded. Helvetica or Arial that is not embedded gets Liberation Sans, which has the same letter widths.</string>
+    <string name="pdfa_change_pictures">A page that uses another font that is not embedded, or print (CMYK) colours, is turned into a picture at 200 dpi. Its text can then no longer be selected or searched.</string>
+    <string name="pdfa_change_removed">JavaScript, attached files, actions that open other programs, and hidden or unsupported comments are removed.</string>
+    <string name="pdfa_change_colour">An sRGB colour profile, archive metadata and a document ID are added.</string>
+    <string name="pdfa_not_validated">Made for PDF/A-2b, not validated. This app cannot check the result with a validator such as veraPDF; check it there if an archive requires proof.</string>
+    <string name="pdfa_body">Protected PDFs must be unlocked first. The original file is kept.</string>
+    <string name="pdfa_progress">Making PDF/A copy…</string>
+    <string name="pdfa_done">Made for PDF/A-2b (not validated).</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d font embedded.</item>
+        <item quantity="other">%d fonts embedded.</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d page turned into a picture.</item>
+        <item quantity="other">%d pages turned into pictures.</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d item removed.</item>
+        <item quantity="other">%d items removed.</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">This PDF is protected. PDF/A does not allow protection: unlock it with Unlock PDF first, then try again.</string>
+    <string name="pdfa_err_failed">The PDF/A copy could not be made.</string>
 </resources>

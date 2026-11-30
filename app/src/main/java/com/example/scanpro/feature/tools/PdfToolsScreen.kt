@@ -129,6 +129,9 @@ fun PdfToolsScreen(
     val annotateState by annotateViewModel.state.collectAsStateWithLifecycle()
     // Straighten pages (N9): the PDF being measured; the choices live in the editor.
     var straightenUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // Bookmarks editor (N5) keeps its list in a view model with saved state, as Annotate PDF does.
+    val bookmarksViewModel: BookmarksEditorViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val bookmarksState by bookmarksViewModel.state.collectAsStateWithLifecycle()
     var showOcrDialog by rememberSaveable { mutableStateOf(false) }
 
     var selectedTool by rememberSaveable { mutableStateOf<String?>(null) }
@@ -176,6 +179,7 @@ fun PdfToolsScreen(
     var showCropPdfDialog by rememberSaveable { mutableStateOf(false) }
     var showRedactDialog by rememberSaveable { mutableStateOf(false) }
     var showNupDialog by rememberSaveable { mutableStateOf(false) }
+    var showPdfADialog by rememberSaveable { mutableStateOf(false) }
     // Compare PDFs (F296): the original and the changed file (either still missing while picked one at a time), the
     // slot the single picker fills, and the pair last compared, which a failure brings back instead of the picker.
     var compareFiles by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
@@ -367,6 +371,8 @@ fun PdfToolsScreen(
             "annotate" -> annotateViewModel.open(uri)
             "straighten" -> straightenUri = uri
             "nup" -> showNupDialog = true
+            "bookmarks" -> bookmarksViewModel.open(uri)
+            "pdfa" -> showPdfADialog = true
             // From "Use with a tool": this file is the original; the changed one is picked on the page.
             "compare" -> compareFiles = listOf(uri, null)
             // One PDF sent here from a recent file or a result: a batch of one.
@@ -622,6 +628,19 @@ fun PdfToolsScreen(
                     uri = source,
                     onDismiss = { straightenUri = null },
                     onConfirm = { angles -> straightenUri = null; viewModel.straightenPages(source, angles) }
+                )
+            }
+            if (bookmarksState.uri != null) {
+                BookmarksEditorPage(
+                    state = bookmarksState,
+                    actions = bookmarksViewModel.actions(),
+                    onDismiss = bookmarksViewModel::close,
+                    onSave = {
+                        val source = bookmarksState.uri
+                        val list = bookmarksState.bookmarks
+                        bookmarksViewModel.close()
+                        if (source != null) viewModel.saveBookmarks(source, list)
+                    }
                 )
             }
 
@@ -1022,6 +1041,19 @@ fun PdfToolsScreen(
                 }
             }
 
+            if (showPdfADialog && uri != null) {
+                optionsMemory.SaveableStateProvider("showPdfADialog") {
+                    val name by produceState<String?>(null, uri) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { viewModel.displayName(uri) }.getOrNull() }
+                    }
+                    PdfAExportPage(
+                        fileName = name,
+                        onDismiss = { showPdfADialog = false },
+                        onConfirm = { showPdfADialog = false; viewModel.exportPdfA(uri) }
+                    )
+                }
+            }
+
             compareFiles?.let { files ->
                 optionsMemory.SaveableStateProvider("showCompareDialog") {
                     ComparePdfsPage(
@@ -1331,7 +1363,8 @@ private val RETRYABLE_TOOLS = setOf(
     "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", "extract", "rotate", "ocr", "page_numbers",
     "watermark", "crop_img", "compress_img", "resize_img", "pdf2text", "pdf2excel",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer",
-    "add_image", "sanitise"
+    "add_image", "sanitise",
+    "bookmarks", "pdfa"
 )
 
 /** Tools whose input is a picture, not a PDF: their failures are never offered Repair. */
@@ -1347,7 +1380,8 @@ private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "c
 private val OPENS_PAGES = setOf(
     "compress", "pdf2img", "split", "organize", "extract", "rotate", "fill", "ocr", "page_numbers", "watermark",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer",
-    "add_image", "sanitise"
+    "add_image", "sanitise",
+    "bookmarks", "pdfa"
 )
 
 internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
@@ -1424,6 +1458,7 @@ private val OPTION_PAGES = listOf(
     "showOcrDialog",
     "showGreyscaleDialog",
     "showNupDialog",
+    "showPdfADialog",
     "showCompareDialog",
     "showHeaderFooterDialog",
     "showAddImagePage",

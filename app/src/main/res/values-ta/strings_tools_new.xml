@@ -498,4 +498,76 @@
         <item quantity="one">%d பழைய பதிப்பு நீக்கப்பட்டது.</item>
         <item quantity="other">%d பழைய பதிப்புகள் நீக்கப்பட்டன.</item>
     </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">புக்மார்க்குகளைத் திருத்து</string>
+    <string name="tools_tile_bookmarks">புக்மார்க்குகள்</string>
+    <string name="tools_desc_bookmarks">புக்மார்க்குகளைச் சேர், மறுபெயரிடு, வரிசைப்படுத்து, உள்ளடக்கு, அல்லது தலைப்புகளிலிருந்து உருவாக்கு</string>
+    <string name="hint_tool_bookmarks">PDF-இன் புக்மார்க்குகளை மாற்றக்கூடிய பட்டியலாகப் பாருங்கள்: சேர்க்கவும், மறுபெயரிடவும், நகர்த்தவும், உள்ளடக்கவும் அல்லது நீக்கவும், அல்லது உரையின் தலைப்புகளிலிருந்து பொருளடக்கம் உருவாக்கவும். புதிய புக்மார்க்குகளுடன் ஒரு நகல் சேமிக்கப்படும்; வேறு எதுவும் மாறாது.</string>
+    <string name="bookmarks_save">புக்மார்க்குகளைச் சேமி</string>
+    <string name="bookmarks_no_changes">நகலைச் சேமிக்க புக்மார்க்குகளை மாற்றவும்.</string>
+    <string name="bookmarks_loading">புக்மார்க்குகள் படிக்கப்படுகின்றன…</string>
+    <string name="bookmarks_failed">இந்த PDF-இன் புக்மார்க்குகளைப் படிக்க முடியவில்லை.</string>
+    <string name="bookmarks_add">புக்மார்க் சேர்</string>
+    <string name="bookmarks_from_headings">தலைப்புகளிலிருந்து உருவாக்கு</string>
+    <string name="bookmarks_finding">தலைப்புகள் தேடப்படுகின்றன…</string>
+    <string name="bookmarks_empty">இந்த PDF-இல் இன்னும் புக்மார்க்குகள் இல்லை. ஒன்றைச் சேர்க்கவும், அல்லது உரையின் தலைப்புகளிலிருந்து உருவாக்கவும்.</string>
+    <string name="bookmarks_list_title">இந்த PDF-இன் புக்மார்க்குகள்</string>
+    <string name="bookmarks_page">ப. %1$d</string>
+    <string name="bookmarks_no_page">இணைப்பு</string>
+    <string name="bookmarks_edit">புக்மார்க்கைத் திருத்து</string>
+    <string name="bookmarks_move_up">மேலே நகர்த்து</string>
+    <string name="bookmarks_move_down">கீழே நகர்த்து</string>
+    <string name="bookmarks_indent">மேலுள்ள புக்மார்க்கின் கீழ் வை</string>
+    <string name="bookmarks_outdent">ஒரு நிலை வெளியே நகர்த்து</string>
+    <string name="bookmarks_delete">புக்மார்க்கை நீக்கு</string>
+    <string name="bookmarks_new_title">புதிய புக்மார்க்</string>
+    <string name="bookmarks_edit_title">புக்மார்க்கைத் திருத்து</string>
+    <string name="bookmarks_title_label">தலைப்பு</string>
+    <string name="bookmarks_page_label">பக்கம் (1 முதல் %1$d வரை)</string>
+    <string name="bookmarks_page_invalid">1 முதல் %1$d வரையிலான பக்கத்தை உள்ளிடவும்.</string>
+    <string name="bookmarks_headings_title">கண்டறிந்த தலைப்புகள்</string>
+    <string name="bookmarks_headings_none">தலைப்புகள் எதுவும் கிடைக்கவில்லை. முதன்மை உரையை விடப் பெரிய அல்லது தடித்த வரிகள், அல்லது “1.2 தலைப்பு” போல எண்ணிடப்பட்டவை தலைப்புகள். ஸ்கேன் செய்த பக்கங்களுக்கு முதலில் OCR தேவை.</string>
+    <string name="bookmarks_headings_body">தலைப்பு அல்லாத வரியின் குறியை நீக்கவும். புக்மார்க்குகளைச் சேமி என்பதைத் தட்டும் வரை எதுவும் சேமிக்கப்படாது.</string>
+    <string name="bookmarks_headings_replace">தற்போதைய புக்மார்க்குகளை மாற்று</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">%d தலைப்பைப் பயன்படுத்து</item>
+        <item quantity="other">%d தலைப்புகளைப் பயன்படுத்து</item>
+    </plurals>
+    <string name="bookmarks_body">ஒரு புக்மார்க்கைத் திருத்த, நகர்த்த, உள்ளடக்க அல்லது நீக்க அதைத் தட்டவும். மாற்றங்கள் ஒரு நகலில் சேமிக்கப்படும்; அசல் கோப்பு வைக்கப்படும்.</string>
+    <string name="bookmarks_progress">புக்மார்க்குகள் சேமிக்கப்படுகின்றன…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d புக்மார்க் சேமிக்கப்பட்டது</item>
+        <item quantity="other">%d புக்மார்க்குகள் சேமிக்கப்பட்டன</item>
+    </plurals>
+    <string name="bookmarks_done_none">புக்மார்க்குகள் அகற்றப்பட்டன</string>
+    <string name="bookmarks_err_failed">புக்மார்க்குகளைச் சேமிக்க முடியவில்லை.</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">காப்பகத்திற்கான PDF/A</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">நீண்டகாலக் காப்பகத்திற்கு ஒரு நகல் உருவாக்கு (PDF/A-2b-க்காக உருவாக்கப்பட்டது)</string>
+    <string name="hint_tool_pdfa">ஆண்டுகள் கழித்தும் அப்படியே தோன்றும் நகலை உருவாக்குகிறது: எழுத்துருக்கள் உட்பொதிக்கப்படும், வண்ணச் சுயவிவரமும் காப்பக மெட்டாடேட்டாவும் சேர்க்கப்படும், ஸ்கிரிப்டுகளும் இணைப்புகளும் அகற்றப்படும். இது PDF/A-2b-க்காக உருவாக்கப்பட்டது, ஆனால் இந்த ஆப் இதைச் சரிபார்ப்பி மூலம் சோதிக்க முடியாது.</string>
+    <string name="pdfa_action">PDF/A நகல் உருவாக்கு</string>
+    <string name="pdfa_changes_title">நகல் என்ன மாற்றுகிறது</string>
+    <string name="pdfa_change_fonts">எழுத்துருக்கள் உட்பொதிக்கப்படும். உட்பொதிக்கப்படாத Helvetica அல்லது Arial-க்குப் பதிலாக அதே எழுத்து அகலங்கள் கொண்ட Liberation Sans வரும்.</string>
+    <string name="pdfa_change_pictures">உட்பொதிக்கப்படாத வேறு எழுத்துருவையோ அச்சு (CMYK) வண்ணங்களையோ பயன்படுத்தும் பக்கம் 200 dpi படமாக மாற்றப்படும். பிறகு அதன் உரையைத் தேர்ந்தெடுக்கவோ தேடவோ முடியாது.</string>
+    <string name="pdfa_change_removed">JavaScript, இணைக்கப்பட்ட கோப்புகள், பிற நிரல்களைத் திறக்கும் செயல்கள், மறைக்கப்பட்ட அல்லது ஆதரிக்கப்படாத கருத்துகள் அகற்றப்படும்.</string>
+    <string name="pdfa_change_colour">sRGB வண்ணச் சுயவிவரம், காப்பக மெட்டாடேட்டா, ஆவண ID சேர்க்கப்படும்.</string>
+    <string name="pdfa_not_validated">PDF/A-2b-க்காக உருவாக்கப்பட்டது, சரிபார்க்கப்படவில்லை. veraPDF போன்ற சரிபார்ப்பியால் முடிவைச் சோதிக்க இந்த ஆப்பால் முடியாது; காப்பகத்திற்குச் சான்று தேவைப்பட்டால் அங்கே சோதிக்கவும்.</string>
+    <string name="pdfa_body">பாதுகாக்கப்பட்ட PDF-களை முதலில் திறக்க வேண்டும். அசல் கோப்பு வைக்கப்படும்.</string>
+    <string name="pdfa_progress">PDF/A நகல் உருவாக்கப்படுகிறது…</string>
+    <string name="pdfa_done">PDF/A-2b-க்காக உருவாக்கப்பட்டது (சரிபார்க்கப்படவில்லை).</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d எழுத்துரு உட்பொதிக்கப்பட்டது.</item>
+        <item quantity="other">%d எழுத்துருக்கள் உட்பொதிக்கப்பட்டன.</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d பக்கம் படமாக மாற்றப்பட்டது.</item>
+        <item quantity="other">%d பக்கங்கள் படங்களாக மாற்றப்பட்டன.</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d உருப்படி அகற்றப்பட்டது.</item>
+        <item quantity="other">%d உருப்படிகள் அகற்றப்பட்டன.</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">இந்த PDF பாதுகாக்கப்பட்டுள்ளது. PDF/A பாதுகாப்பை அனுமதிக்காது: முதலில் PDF-ஐத் திற மூலம் திறந்து, மீண்டும் முயலவும்.</string>
+    <string name="pdfa_err_failed">PDF/A நகலை உருவாக்க முடியவில்லை.</string>
 </resources>

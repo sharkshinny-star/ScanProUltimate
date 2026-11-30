@@ -1077,6 +1077,18 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfRedactTools.redactBoxes(context, uri, boxes, named(uri, "redacted"), ::report)
         }
 
+    /** Bookmarks editor (N5): a copy with the edited bookmarks in place of the file's own. */
+    fun saveBookmarks(uri: Uri, bookmarks: List<com.example.scanpro.imaging.PdfBookmarkTools.Bookmark>) =
+        launchTool(R.string.bookmarks_progress, R.string.bookmarks_err_failed) {
+            com.example.scanpro.imaging.PdfBookmarkTools.save(context, uri, bookmarks, named(uri, "bookmarks"), ::report)
+        }
+
+    /** PDF/A export (N6): a copy made for PDF/A-2b, with a note of what had to change. */
+    fun exportPdfA(uri: Uri) =
+        launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed) {
+            com.example.scanpro.imaging.PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+        }
+
     /** Annotate PDF (F297): adds the annotations drawn in the editor as real PDF annotations. */
     fun annotate(uri: Uri, annotations: List<com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation>) =
         launchTool(R.string.annotate_progress, R.string.annotate_err_failed) {

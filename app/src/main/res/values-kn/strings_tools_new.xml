@@ -498,4 +498,76 @@
         <item quantity="one">%d ಹಳೆಯ ಆವೃತ್ತಿ ತೆಗೆಯಲಾಗಿದೆ.</item>
         <item quantity="other">%d ಹಳೆಯ ಆವೃತ್ತಿಗಳು ತೆಗೆಯಲಾಗಿದೆ.</item>
     </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಸಂಪಾದಿಸಿ</string>
+    <string name="tools_tile_bookmarks">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು</string>
+    <string name="tools_desc_bookmarks">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಸೇರಿಸಿ, ಮರುಹೆಸರಿಸಿ, ಕ್ರಮ ಬದಲಿಸಿ, ಒಳಗೊಳಿಸಿ, ಅಥವಾ ಶೀರ್ಷಿಕೆಗಳಿಂದ ರಚಿಸಿ</string>
+    <string name="hint_tool_bookmarks">PDF ನ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದಾದ ಪಟ್ಟಿಯಾಗಿ ನೋಡಿ: ಸೇರಿಸಿ, ಮರುಹೆಸರಿಸಿ, ಸರಿಸಿ, ಒಳಗೊಳಿಸಿ ಅಥವಾ ಅಳಿಸಿ, ಅಥವಾ ಪಠ್ಯದ ಶೀರ್ಷಿಕೆಗಳಿಂದ ವಿಷಯಸೂಚಿ ರಚಿಸಿ. ಹೊಸ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳೊಂದಿಗೆ ಪ್ರತಿಯನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ; ಬೇರೇನೂ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="bookmarks_save">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಿ</string>
+    <string name="bookmarks_no_changes">ಪ್ರತಿಯನ್ನು ಉಳಿಸಲು ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಬದಲಿಸಿ.</string>
+    <string name="bookmarks_loading">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>
+    <string name="bookmarks_failed">ಈ PDF ನ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ.</string>
+    <string name="bookmarks_add">ಬುಕ್‌ಮಾರ್ಕ್ ಸೇರಿಸಿ</string>
+    <string name="bookmarks_from_headings">ಶೀರ್ಷಿಕೆಗಳಿಂದ ರಚಿಸಿ</string>
+    <string name="bookmarks_finding">ಶೀರ್ಷಿಕೆಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
+    <string name="bookmarks_empty">ಈ PDF ನಲ್ಲಿ ಇನ್ನೂ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳಿಲ್ಲ. ಒಂದನ್ನು ಸೇರಿಸಿ, ಅಥವಾ ಪಠ್ಯದ ಶೀರ್ಷಿಕೆಗಳಿಂದ ರಚಿಸಿ.</string>
+    <string name="bookmarks_list_title">ಈ PDF ನ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು</string>
+    <string name="bookmarks_page">ಪು. %1$d</string>
+    <string name="bookmarks_no_page">ಲಿಂಕ್</string>
+    <string name="bookmarks_edit">ಬುಕ್‌ಮಾರ್ಕ್ ಸಂಪಾದಿಸಿ</string>
+    <string name="bookmarks_move_up">ಮೇಲಕ್ಕೆ ಸರಿಸಿ</string>
+    <string name="bookmarks_move_down">ಕೆಳಕ್ಕೆ ಸರಿಸಿ</string>
+    <string name="bookmarks_indent">ಮೇಲಿನ ಬುಕ್‌ಮಾರ್ಕ್‌ನ ಅಡಿಯಲ್ಲಿ ಇರಿಸಿ</string>
+    <string name="bookmarks_outdent">ಒಂದು ಹಂತ ಹೊರಗೆ ಸರಿಸಿ</string>
+    <string name="bookmarks_delete">ಬುಕ್‌ಮಾರ್ಕ್ ಅಳಿಸಿ</string>
+    <string name="bookmarks_new_title">ಹೊಸ ಬುಕ್‌ಮಾರ್ಕ್</string>
+    <string name="bookmarks_edit_title">ಬುಕ್‌ಮಾರ್ಕ್ ಸಂಪಾದಿಸಿ</string>
+    <string name="bookmarks_title_label">ಶೀರ್ಷಿಕೆ</string>
+    <string name="bookmarks_page_label">ಪುಟ (1 ರಿಂದ %1$d)</string>
+    <string name="bookmarks_page_invalid">1 ರಿಂದ %1$d ವರೆಗಿನ ಪುಟವನ್ನು ನಮೂದಿಸಿ.</string>
+    <string name="bookmarks_headings_title">ಸಿಕ್ಕ ಶೀರ್ಷಿಕೆಗಳು</string>
+    <string name="bookmarks_headings_none">ಯಾವುದೇ ಶೀರ್ಷಿಕೆ ಸಿಗಲಿಲ್ಲ. ಶೀರ್ಷಿಕೆಗಳು ಮುಖ್ಯ ಪಠ್ಯಕ್ಕಿಂತ ದೊಡ್ಡ ಅಥವಾ ದಪ್ಪ ಸಾಲುಗಳು, ಅಥವಾ “1.2 ಶೀರ್ಷಿಕೆ” ಯಂತೆ ಸಂಖ್ಯೆಯುಳ್ಳವು. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳಿಗೆ ಮೊದಲು OCR ಬೇಕು.</string>
+    <string name="bookmarks_headings_body">ಶೀರ್ಷಿಕೆಯಲ್ಲದ ಸಾಲಿನ ಗುರುತು ತೆಗೆಯಿರಿ. ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಿ ಟ್ಯಾಪ್ ಮಾಡುವವರೆಗೆ ಏನೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="bookmarks_headings_replace">ಈಗಿನ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಬದಲಿಸಿ</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">%d ಶೀರ್ಷಿಕೆ ಬಳಸಿ</item>
+        <item quantity="other">%d ಶೀರ್ಷಿಕೆಗಳನ್ನು ಬಳಸಿ</item>
+    </plurals>
+    <string name="bookmarks_body">ಬುಕ್‌ಮಾರ್ಕ್ ಅನ್ನು ಸಂಪಾದಿಸಲು, ಸರಿಸಲು, ಒಳಗೊಳಿಸಲು ಅಥವಾ ಅಳಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಬದಲಾವಣೆಗಳನ್ನು ಪ್ರತಿಯಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ; ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="bookmarks_progress">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d ಬುಕ್‌ಮಾರ್ಕ್ ಉಳಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ</item>
+    </plurals>
+    <string name="bookmarks_done_none">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
+    <string name="bookmarks_err_failed">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">ಸಂಗ್ರಹಕ್ಕಾಗಿ PDF/A</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">ದೀರ್ಘಕಾಲೀನ ಸಂಗ್ರಹಕ್ಕಾಗಿ ಪ್ರತಿ ಮಾಡಿ (PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ)</string>
+    <string name="hint_tool_pdfa">ವರ್ಷಗಳ ನಂತರವೂ ಹಾಗೆಯೇ ಕಾಣುವ ಪ್ರತಿಯನ್ನು ಮಾಡುತ್ತದೆ: ಫಾಂಟ್‌ಗಳನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ, ಬಣ್ಣದ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸಂಗ್ರಹ ಮೆಟಾಡೇಟಾ ಸೇರಿಸಿ, ಸ್ಕ್ರಿಪ್ಟ್‌ಗಳು ಮತ್ತು ಲಗತ್ತುಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ. ಇದು PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ, ಆದರೆ ಈ ಆ್ಯಪ್ ಇದನ್ನು ವ್ಯಾಲಿಡೇಟರ್‌ನಿಂದ ಪರಿಶೀಲಿಸಲಾಗದು.</string>
+    <string name="pdfa_action">PDF/A ಪ್ರತಿ ಮಾಡಿ</string>
+    <string name="pdfa_changes_title">ಪ್ರತಿ ಏನನ್ನು ಬದಲಿಸುತ್ತದೆ</string>
+    <string name="pdfa_change_fonts">ಫಾಂಟ್‌ಗಳನ್ನು ಎಂಬೆಡ್ ಮಾಡಲಾಗುತ್ತದೆ. ಎಂಬೆಡ್ ಆಗದ Helvetica ಅಥವಾ Arial ಬದಲಿಗೆ ಅದೇ ಅಕ್ಷರ ಅಗಲಗಳ Liberation Sans ಬರುತ್ತದೆ.</string>
+    <string name="pdfa_change_pictures">ಎಂಬೆಡ್ ಆಗದ ಬೇರೆ ಫಾಂಟ್ ಅಥವಾ ಮುದ್ರಣ (CMYK) ಬಣ್ಣಗಳನ್ನು ಬಳಸುವ ಪುಟವನ್ನು 200 dpi ಚಿತ್ರವಾಗಿ ಮಾಡಲಾಗುತ್ತದೆ. ಆಗ ಅದರ ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಅಥವಾ ಹುಡುಕಲು ಆಗುವುದಿಲ್ಲ.</string>
+    <string name="pdfa_change_removed">JavaScript, ಲಗತ್ತಿಸಿದ ಫೈಲ್‌ಗಳು, ಬೇರೆ ಪ್ರೋಗ್ರಾಂಗಳನ್ನು ತೆರೆಯುವ ಕ್ರಿಯೆಗಳು ಮತ್ತು ಮರೆಮಾಡಿದ ಅಥವಾ ಬೆಂಬಲವಿಲ್ಲದ ಟಿಪ್ಪಣಿಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ.</string>
+    <string name="pdfa_change_colour">sRGB ಬಣ್ಣದ ಪ್ರೊಫೈಲ್, ಸಂಗ್ರಹ ಮೆಟಾಡೇಟಾ ಮತ್ತು ದಾಖಲೆ ID ಸೇರಿಸಲಾಗುತ್ತದೆ.</string>
+    <string name="pdfa_not_validated">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ, ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ಈ ಆ್ಯಪ್ ಫಲಿತಾಂಶವನ್ನು veraPDF ನಂತಹ ವ್ಯಾಲಿಡೇಟರ್‌ನಿಂದ ಪರಿಶೀಲಿಸಲಾಗದು; ಸಂಗ್ರಹಕ್ಕೆ ಪುರಾವೆ ಬೇಕಾದರೆ ಅಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="pdfa_body">ಸುರಕ್ಷಿತ PDF ಗಳನ್ನು ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಬೇಕು. ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="pdfa_progress">PDF/A ಪ್ರತಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
+    <string name="pdfa_done">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ (ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ).</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d ಫಾಂಟ್ ಎಂಬೆಡ್ ಮಾಡಲಾಗಿದೆ.</item>
+        <item quantity="other">%d ಫಾಂಟ್‌ಗಳನ್ನು ಎಂಬೆಡ್ ಮಾಡಲಾಗಿದೆ.</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d ಪುಟವನ್ನು ಚಿತ್ರವಾಗಿಸಲಾಗಿದೆ.</item>
+        <item quantity="other">%d ಪುಟಗಳನ್ನು ಚಿತ್ರಗಳಾಗಿಸಲಾಗಿದೆ.</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d ಅಂಶ ತೆಗೆಯಲಾಗಿದೆ.</item>
+        <item quantity="other">%d ಅಂಶಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ.</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">ಈ PDF ಸುರಕ್ಷಿತವಾಗಿದೆ. PDF/A ಸುರಕ್ಷೆಯನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ: ಮೊದಲು PDF ಅನ್‌ಲಾಕ್ ಮಾಡಿ ಬಳಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="pdfa_err_failed">PDF/A ಪ್ರತಿ ಮಾಡಲಾಗಲಿಲ್ಲ.</string>
 </resources>

@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.math.roundToInt
 
 /*
- * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Compare PDFs, Batch processing, Page numbers, Compress PDF.
+ * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Compare PDFs, Bookmarks editor, PDF/A export, Batch processing, Page numbers, Compress PDF.
  * Built with the shared pieces in ToolDemos.kt. Keep the map lazy (or at the bottom of the file): top-level values
  * are set in file order, so a map above the scenes it names would hold nulls.
  *
@@ -37,6 +37,8 @@ internal val PAGE_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "blank_pages" to BlankPagesScene,
         "nup" to NupScene,
         "compare" to CompareScene,
+        "bookmarks" to BookmarksScene,
+        "pdfa" to PdfAScene,
         "batch" to BatchScene,
         "page_numbers" to PageNumbersScene,
         "compress" to CompressScene,
@@ -617,4 +619,66 @@ val StraightenScene = DemoScene(5_200) { f ->
         drawPill("6.0°", Offset(page.center.x, page.top - page.height * 0.06f), c, f, guide)
     }
     drawDoneBadge(Offset(page.right - page.width * 0.06f, page.bottom - page.height * 0.06f), page.width * 0.08f, c, seg(t, 0.68f, 0.74f) * reset)
+}
+
+/**
+ * Bookmarks editor (N5): a page with two headings beside a bookmarks panel; entries appear in the panel one by one,
+ * the third slides in under the second (nested), then the done badge.
+ */
+val BookmarksScene = DemoScene(5_400) { f ->
+    val c = f.c
+    val t = f.t
+    val page = pageAt(Offset(size.width * 0.64f, size.height * 0.5f), size.height * 0.7f)
+    drawPaper(page, c)
+    drawTextLines(page, c, count = 6, heading = true, top = 0.3f)
+    // A second heading half-way down the page.
+    val stroke = page.height * 0.022f
+    val h2 = page.top + page.height * 0.56f
+    drawLine(c.accent.copy(alpha = 0.6f), Offset(page.left + page.width * 0.14f, h2), Offset(page.left + page.width * 0.44f, h2), stroke * 1.2f, StrokeCap.Round)
+    // The bookmarks panel on the left.
+    val panel = Rect(size.width * 0.06f, page.top + page.height * 0.08f, size.width * 0.38f, page.bottom - page.height * 0.08f)
+    drawRoundRect(c.surface, panel.topLeft, panel.size, CornerRadius(panel.width * 0.08f))
+    val rows = listOf(0f to 0.12f, 0f to 0.34f, 1f to 0.56f, 0f to 0.72f)
+    rows.forEachIndexed { i, (level, at) ->
+        val show = seg(t, at, at + 0.08f)
+        if (show <= 0f) return@forEachIndexed
+        val y = panel.top + panel.height * (0.16f + i * 0.2f)
+        val left = panel.left + panel.width * (0.12f + 0.14f * level) - panel.width * 0.2f * (1f - show)
+        drawCircle(c.accent.copy(alpha = show), stroke * 0.8f, Offset(left, y))
+        drawLine(c.inkSoft.copy(alpha = c.inkSoft.alpha * show), Offset(left + stroke * 2f, y), Offset(panel.right - panel.width * 0.12f, y), stroke, StrokeCap.Round)
+    }
+    // A finger taps the nested entry while it moves in.
+    drawFinger(Offset(panel.left + panel.width * 0.5f, panel.top + panel.height * 0.56f), c, window(t, 0.5f, 0.66f), pressed = true)
+    drawDoneBadge(Offset(page.right, page.top + page.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
+    loopFade(t, c)
+}
+
+/**
+ * PDF/A export (N6): a page is checked line by line, an "A" seal is stamped on its corner, and it slides into an
+ * archive box; then the done badge.
+ */
+val PdfAScene = DemoScene(5_400) { f ->
+    val c = f.c
+    val t = f.t
+    val drop = seg(t, 0.6f, 0.78f)
+    val page = pageAt(Offset(size.width * 0.5f, size.height * (0.44f + 0.12f * drop)), size.height * 0.62f * (1f - 0.25f * drop))
+    // The archive box behind the page, drawn first so the page slides into it.
+    val box = Rect(size.width * 0.26f, size.height * 0.66f, size.width * 0.74f, size.height * 0.92f)
+    val boxAlpha = seg(t, 0.5f, 0.6f)
+    if (boxAlpha > 0f) drawRoundRect(c.accent.copy(alpha = 0.35f * boxAlpha), box.topLeft, box.size, CornerRadius(box.height * 0.12f))
+    drawPaper(page, c, lift = 0.2f * window(t, 0.05f, 0.6f))
+    drawTextLines(page, c, count = 6)
+    drawScanPass(page, mixf(page.top + page.height * 0.18f, page.bottom - page.height * 0.12f, seg(t, 0.08f, 0.4f)), c, window(t, 0.06f, 0.42f))
+    // The seal: a ring with an A.
+    val seal = seg(t, 0.42f, 0.5f)
+    if (seal > 0f) {
+        val centre = Offset(page.right - page.width * 0.2f, page.bottom - page.height * 0.16f)
+        val r = page.width * 0.12f * (1.3f - 0.3f * seal)
+        drawCircle(c.mint.copy(alpha = seal), r, centre, style = Stroke(r * 0.18f))
+        drawPill("A", centre, c, f, seal, background = Color.Transparent, foreground = c.mint)
+    }
+    // The front of the box, over the page's foot.
+    if (boxAlpha > 0f) drawRoundRect(c.accent.copy(alpha = 0.55f * boxAlpha), Offset(box.left, box.top + box.height * 0.45f), Size(box.width, box.height * 0.55f), CornerRadius(box.height * 0.12f))
+    drawDoneBadge(Offset(box.right, box.top), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
+    loopFade(t, c)
 }

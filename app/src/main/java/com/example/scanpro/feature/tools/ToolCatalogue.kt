@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Merge
 import androidx.compose.material.icons.filled.Difference
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.TableChart
@@ -102,6 +104,7 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("compare", R.string.tools_card_compare, Icons.Default.Difference, TileTone.Teal, label = R.string.tools_tile_compare),
             PdfToolCard("split", R.string.tools_card_split, Icons.AutoMirrored.Filled.CallSplit, TileTone.Indigo),
             PdfToolCard("organize", R.string.tools_card_organize, Icons.Default.Description, TileTone.Sky, label = R.string.tools_tile_organize),
+            PdfToolCard("bookmarks", R.string.tools_card_bookmarks, Icons.Default.Bookmarks, TileTone.Violet, label = R.string.tools_tile_bookmarks),
             PdfToolCard("rotate", R.string.tools_card_rotate, Icons.AutoMirrored.Filled.RotateRight, TileTone.Sky, label = R.string.tools_tile_rotate),
             PdfToolCard("extract", R.string.tools_card_extract, Icons.AutoMirrored.Filled.DriveFileMove, TileTone.Indigo, label = R.string.tools_tile_extract),
             PdfToolCard("blank_pages", R.string.tools_card_blank_pages, Icons.Default.DeleteSweep, TileTone.Sky, label = R.string.tools_tile_blank_pages),
@@ -145,7 +148,8 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("pdf2img", R.string.tools_card_pdf2img, Icons.Default.PictureAsPdf, TileTone.Coral),
             PdfToolCard("pdf2text", R.string.tools_card_pdf2text, Icons.AutoMirrored.Filled.Article, TileTone.Teal, label = R.string.tools_tile_pdf2text),
             PdfToolCard("pdf2excel", R.string.tools_card_pdf2excel, Icons.Default.TableChart, TileTone.Teal, beta = true),
-            PdfToolCard("extract_images", R.string.tools_card_extract_images, Icons.Default.Collections, TileTone.Coral)
+            PdfToolCard("extract_images", R.string.tools_card_extract_images, Icons.Default.Collections, TileTone.Coral),
+            PdfToolCard("pdfa", R.string.tools_card_pdfa, Icons.Default.Archive, TileTone.Slate, label = R.string.tools_tile_pdfa)
         ),
         subtitle = R.string.tools_subtitle_convert
     ),

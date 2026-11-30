@@ -498,4 +498,76 @@
         <item quantity="one">%d పాత సంస్కరణ తొలగించబడింది.</item>
         <item quantity="other">%d పాత సంస్కరణలు తొలగించబడ్డాయి.</item>
     </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">బుక్‌మార్క్‌లను సవరించండి</string>
+    <string name="tools_tile_bookmarks">బుక్‌మార్క్‌లు</string>
+    <string name="tools_desc_bookmarks">బుక్‌మార్క్‌లను జోడించండి, పేరు మార్చండి, క్రమం మార్చండి, లోపలికి చేర్చండి, లేదా శీర్షికల నుండి రూపొందించండి</string>
+    <string name="hint_tool_bookmarks">PDF బుక్‌మార్క్‌లను మార్చగల జాబితాగా చూడండి: జోడించండి, పేరు మార్చండి, తరలించండి, లోపలికి చేర్చండి లేదా తొలగించండి, లేదా వచనంలోని శీర్షికల నుండి విషయసూచిక రూపొందించండి. కొత్త బుక్‌మార్క్‌లతో ఒక కాపీ సేవ్ అవుతుంది; ఇంకేమీ మారదు.</string>
+    <string name="bookmarks_save">బుక్‌మార్క్‌లను సేవ్ చేయండి</string>
+    <string name="bookmarks_no_changes">కాపీని సేవ్ చేయడానికి బుక్‌మార్క్‌లను మార్చండి.</string>
+    <string name="bookmarks_loading">బుక్‌మార్క్‌లు చదువుతోంది…</string>
+    <string name="bookmarks_failed">ఈ PDF బుక్‌మార్క్‌లను చదవలేకపోయాం.</string>
+    <string name="bookmarks_add">బుక్‌మార్క్ జోడించండి</string>
+    <string name="bookmarks_from_headings">శీర్షికల నుండి రూపొందించండి</string>
+    <string name="bookmarks_finding">శీర్షికలు వెతుకుతోంది…</string>
+    <string name="bookmarks_empty">ఈ PDF‌లో ఇంకా బుక్‌మార్క్‌లు లేవు. ఒకటి జోడించండి, లేదా వచనంలోని శీర్షికల నుండి రూపొందించండి.</string>
+    <string name="bookmarks_list_title">ఈ PDF‌లోని బుక్‌మార్క్‌లు</string>
+    <string name="bookmarks_page">పే. %1$d</string>
+    <string name="bookmarks_no_page">లింక్</string>
+    <string name="bookmarks_edit">బుక్‌మార్క్‌ను సవరించండి</string>
+    <string name="bookmarks_move_up">పైకి తరలించండి</string>
+    <string name="bookmarks_move_down">కిందికి తరలించండి</string>
+    <string name="bookmarks_indent">పై బుక్‌మార్క్ కింద చేర్చండి</string>
+    <string name="bookmarks_outdent">ఒక స్థాయి బయటకు తరలించండి</string>
+    <string name="bookmarks_delete">బుక్‌మార్క్‌ను తొలగించండి</string>
+    <string name="bookmarks_new_title">కొత్త బుక్‌మార్క్</string>
+    <string name="bookmarks_edit_title">బుక్‌మార్క్‌ను సవరించండి</string>
+    <string name="bookmarks_title_label">శీర్షిక</string>
+    <string name="bookmarks_page_label">పేజీ (1 నుండి %1$d)</string>
+    <string name="bookmarks_page_invalid">1 నుండి %1$d వరకు పేజీని నమోదు చేయండి.</string>
+    <string name="bookmarks_headings_title">కనుగొన్న శీర్షికలు</string>
+    <string name="bookmarks_headings_none">శీర్షికలు ఏవీ కనబడలేదు. ప్రధాన వచనం కంటే పెద్దగా లేదా బోల్డ్‌గా ఉన్న పంక్తులు, లేదా “1.2 శీర్షిక” లాగా సంఖ్యలున్నవి శీర్షికలు. స్కాన్ చేసిన పేజీలకు ముందు OCR అవసరం.</string>
+    <string name="bookmarks_headings_body">శీర్షిక కాని పంక్తి టిక్ తీసివేయండి. బుక్‌మార్క్‌లను సేవ్ చేయండి నొక్కే వరకు ఏదీ సేవ్ కాదు.</string>
+    <string name="bookmarks_headings_replace">ప్రస్తుత బుక్‌మార్క్‌లను భర్తీ చేయండి</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">%d శీర్షికను ఉపయోగించండి</item>
+        <item quantity="other">%d శీర్షికలను ఉపయోగించండి</item>
+    </plurals>
+    <string name="bookmarks_body">సవరించడానికి, తరలించడానికి, లోపలికి చేర్చడానికి లేదా తొలగించడానికి బుక్‌మార్క్‌ను నొక్కండి. మార్పులు ఒక కాపీలో సేవ్ అవుతాయి; అసలు ఫైల్ అలాగే ఉంటుంది.</string>
+    <string name="bookmarks_progress">బుక్‌మార్క్‌లు సేవ్ చేస్తోంది…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d బుక్‌మార్క్ సేవ్ అయింది</item>
+        <item quantity="other">%d బుక్‌మార్క్‌లు సేవ్ అయ్యాయి</item>
+    </plurals>
+    <string name="bookmarks_done_none">బుక్‌మార్క్‌లు తీసివేయబడ్డాయి</string>
+    <string name="bookmarks_err_failed">బుక్‌మార్క్‌లను సేవ్ చేయలేకపోయాం.</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">ఆర్కైవింగ్ కోసం PDF/A</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">దీర్ఘకాల ఆర్కైవింగ్ కోసం కాపీ చేయండి (PDF/A-2b కోసం తయారైంది)</string>
+    <string name="hint_tool_pdfa">సంవత్సరాల తర్వాత కూడా అలాగే కనిపించే కాపీని తయారు చేస్తుంది: ఫాంట్‌లు ఎంబెడ్ అవుతాయి, రంగు ప్రొఫైల్ మరియు ఆర్కైవ్ మెటాడేటా జోడించబడతాయి, స్క్రిప్ట్‌లు మరియు అటాచ్‌మెంట్‌లు తీసివేయబడతాయి. ఇది PDF/A-2b కోసం తయారైంది, కానీ ఈ యాప్ దీన్ని వాలిడేటర్‌తో తనిఖీ చేయలేదు.</string>
+    <string name="pdfa_action">PDF/A కాపీ తయారు చేయండి</string>
+    <string name="pdfa_changes_title">కాపీ ఏమి మారుస్తుంది</string>
+    <string name="pdfa_change_fonts">ఫాంట్‌లు ఎంబెడ్ అవుతాయి. ఎంబెడ్ కాని Helvetica లేదా Arial బదులు అవే అక్షర వెడల్పులున్న Liberation Sans వస్తుంది.</string>
+    <string name="pdfa_change_pictures">ఎంబెడ్ కాని వేరే ఫాంట్ లేదా ప్రింట్ (CMYK) రంగులు వాడే పేజీ 200 dpi చిత్రంగా మారుతుంది. అప్పుడు దాని వచనాన్ని ఎంచుకోలేరు లేదా వెతకలేరు.</string>
+    <string name="pdfa_change_removed">JavaScript, అటాచ్ చేసిన ఫైల్‌లు, ఇతర ప్రోగ్రామ్‌లను తెరిచే చర్యలు, దాచిన లేదా మద్దతు లేని వ్యాఖ్యలు తీసివేయబడతాయి.</string>
+    <string name="pdfa_change_colour">sRGB రంగు ప్రొఫైల్, ఆర్కైవ్ మెటాడేటా మరియు డాక్యుమెంట్ ID జోడించబడతాయి.</string>
+    <string name="pdfa_not_validated">PDF/A-2b కోసం తయారైంది, తనిఖీ చేయలేదు. veraPDF వంటి వాలిడేటర్‌తో ఫలితాన్ని ఈ యాప్ తనిఖీ చేయలేదు; ఆర్కైవ్‌కు రుజువు కావాలంటే అక్కడ తనిఖీ చేయండి.</string>
+    <string name="pdfa_body">రక్షిత PDF‌లను ముందుగా అన్‌లాక్ చేయాలి. అసలు ఫైల్ అలాగే ఉంటుంది.</string>
+    <string name="pdfa_progress">PDF/A కాపీ తయారవుతోంది…</string>
+    <string name="pdfa_done">PDF/A-2b కోసం తయారైంది (తనిఖీ చేయలేదు).</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d ఫాంట్ ఎంబెడ్ అయింది.</item>
+        <item quantity="other">%d ఫాంట్‌లు ఎంబెడ్ అయ్యాయి.</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d పేజీ చిత్రంగా మారింది.</item>
+        <item quantity="other">%d పేజీలు చిత్రాలుగా మారాయి.</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d అంశం తీసివేయబడింది.</item>
+        <item quantity="other">%d అంశాలు తీసివేయబడ్డాయి.</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">ఈ PDF రక్షితం. PDF/A రక్షణను అనుమతించదు: ముందుగా PDF అన్‌లాక్ చేయండితో అన్‌లాక్ చేసి, మళ్లీ ప్రయత్నించండి.</string>
+    <string name="pdfa_err_failed">PDF/A కాపీని తయారు చేయలేకపోయాం.</string>
 </resources>
