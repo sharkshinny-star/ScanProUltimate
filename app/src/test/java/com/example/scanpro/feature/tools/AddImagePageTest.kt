@@ -1,0 +1,130 @@
+package com.example.scanpro.feature.tools
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.imaging.PdfAddImageTools
+import com.example.scanpro.imaging.PdfAddImageTools.Mark
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Add image or stamp (N4): the real options page on a phone-sized screen, with the page preview at its fixed height,
+ * the stamp's text field focused and typed into, and the choices reaching the action.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class AddImagePageTest {
+    @get:Rule val rule = createComposeRule()
+    private val uri = Uri.parse("file:///nowhere/invoice.pdf")
+    private val page: Bitmap = Bitmap.createBitmap(600, 848, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+    private val facts = PdfFacts(3, 120_000, page, 595, 842)
+
+    @Before fun setUp() = PDFBoxResourceLoader.init(ApplicationProvider.getApplicationContext())
+
+    private fun SemanticsNodeInteraction.assertOnScreen() {
+        val bounds = fetchSemanticsNode().boundsInRoot
+        val root = rule.onAllNodes(isRoot()).fetchSemanticsNodes().last().boundsInRoot
+        assertTrue("$bounds outside $root", bounds.top >= root.top && bounds.bottom <= root.bottom && bounds.left >= root.left && bounds.right <= root.right)
+        assertTrue("$bounds has no size", bounds.width > 0f && bounds.height > 0f)
+    }
+
+    private fun dp(px: Float) = px / rule.density.density
+
+    private fun action() = rule.onNode(hasText("Add to PDF") and hasClickAction())
+
+    private fun show(onConfirm: (PdfAddImageTools.Options) -> Unit = {}) {
+        rule.setContent { MaterialTheme { AddImagePageContent(uri, facts, onDismiss = {}, onConfirm = onConfirm) } }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun thePreviewKeepsItsHeightAndAPresetStampReachesTheAction() {
+        var confirmed: PdfAddImageTools.Options? = null
+        show { confirmed = it }
+        val preview = rule.onNodeWithTag(ADD_IMAGE_PREVIEW_TAG)
+        preview.assertOnScreen()
+        assertEquals("preview height", 320f, dp(preview.fetchSemanticsNode().boundsInRoot.height), 0.5f)
+        val root = rule.onAllNodes(isRoot()).fetchSemanticsNodes().last().boundsInRoot
+        assertTrue(preview.fetchSemanticsNode().boundsInRoot.width <= root.width)
+        listOf("PAID", "APPROVED", "Your own").forEach { rule.onNodeWithText(it).performScrollTo().assertOnScreen() }
+        action().assertOnScreen()
+        action().assertIsEnabled()
+        rule.onNodeWithText("APPROVED").performClick()
+        action().performClick()
+        val options = confirmed!!
+        assertEquals("APPROVED", (options.mark as Mark.Stamp).text)
+        assertEquals(null, options.pages)
+        assertTrue(options.placement.width in PdfAddImageTools.MIN_WIDTH..PdfAddImageTools.MAX_WIDTH)
+    }
+
+    @Test
+    fun theOwnTextFieldTakesFocusKeepsALineHighAndIsUsed() {
+        var confirmed: PdfAddImageTools.Options? = null
+        show { confirmed = it }
+        rule.onNodeWithText("Your own").performScrollTo().performClick()
+        val field = rule.onNode(hasSetTextAction())
+        field.performScrollTo().performClick()
+        field.assertIsFocused()
+        field.performTextInput("CHECKED")
+        val height = dp(field.fetchSemanticsNode().boundsInRoot.height)
+        assertTrue("text field height $height", height in 40f..96f)
+        field.assertOnScreen()
+        assertEquals("preview height after typing", 320f, dp(rule.onNodeWithTag(ADD_IMAGE_PREVIEW_TAG).fetchSemanticsNode().boundsInRoot.height), 0.5f)
+        action().assertOnScreen()
+        action().performClick()
+        assertEquals("CHECKED", (confirmed!!.mark as Mark.Stamp).text)
+    }
+
+    @Test
+    fun chosenPagesAreCheckedAndPassedOn() {
+        var confirmed: PdfAddImageTools.Options? = null
+        show { confirmed = it }
+        rule.onNodeWithText("Choose pages").performScrollTo().performClick()
+        val field = rule.onNode(hasSetTextAction())
+        field.performScrollTo().performClick()
+        field.assertIsFocused()
+        field.performTextInput("9")
+        action().assertIsNotEnabled()
+        field.performTextReplacement("2-3")
+        action().assertIsEnabled()
+        action().performClick()
+        assertEquals(setOf(1, 2), confirmed!!.pages)
+    }
+
+    @Test
+    fun aPictureIsAskedForBeforeTheActionTurnsOn() {
+        show()
+        rule.onNodeWithText("Picture").performClick()
+        rule.onNodeWithText("Choose picture").performScrollTo().assertOnScreen()
+        rule.onNodeWithText("Choose a picture to add.").assertOnScreen()
+        action().assertIsNotEnabled()
+    }
+}

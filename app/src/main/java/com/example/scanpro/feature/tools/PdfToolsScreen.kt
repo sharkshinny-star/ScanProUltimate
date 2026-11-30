@@ -186,6 +186,9 @@ fun PdfToolsScreen(
     var batchTrimmed by rememberSaveable { mutableStateOf(false) }
     var showRedactBoxesEditor by rememberSaveable { mutableStateOf(false) }
     var showHeaderFooterDialog by rememberSaveable { mutableStateOf(false) }
+    // Add image or stamp (N4) and Remove hidden data (N7): one options page each.
+    var showAddImagePage by rememberSaveable { mutableStateOf(false) }
+    var showSanitisePage by rememberSaveable { mutableStateOf(false) }
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
     val pdfInfo by viewModel.pdfInfo.collectAsStateWithLifecycle()
     val fileInfo by viewModel.fileInfo.collectAsStateWithLifecycle()
@@ -369,6 +372,8 @@ fun PdfToolsScreen(
             // One PDF sent here from a recent file or a result: a batch of one.
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
+            "add_image" -> showAddImagePage = true
+            "sanitise" -> showSanitisePage = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
         }
@@ -1036,6 +1041,26 @@ fun PdfToolsScreen(
                 }
             }
 
+            if (showAddImagePage && uri != null) {
+                optionsMemory.SaveableStateProvider("showAddImagePage") {
+                    AddImagePage(
+                        uri = uri,
+                        onDismiss = { showAddImagePage = false },
+                        onConfirm = { options -> showAddImagePage = false; viewModel.addImage(uri, options) }
+                    )
+                }
+            }
+
+            if (showSanitisePage && uri != null) {
+                optionsMemory.SaveableStateProvider("showSanitisePage") {
+                    SanitisePdfPage(
+                        uri = uri,
+                        onDismiss = { showSanitisePage = false },
+                        onConfirm = { chosen -> showSanitisePage = false; viewModel.sanitise(uri, chosen) }
+                    )
+                }
+            }
+
             if (showHeaderFooterDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showHeaderFooterDialog") {
                     HeaderFooterDialog(
@@ -1305,7 +1330,8 @@ private const val RESULTS_SHOWN = 5
 private val RETRYABLE_TOOLS = setOf(
     "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", "extract", "rotate", "ocr", "page_numbers",
     "watermark", "crop_img", "compress_img", "resize_img", "pdf2text", "pdf2excel",
-    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer"
+    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer",
+    "add_image", "sanitise"
 )
 
 /** Tools whose input is a picture, not a PDF: their failures are never offered Repair. */
@@ -1320,7 +1346,8 @@ private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "c
  */
 private val OPENS_PAGES = setOf(
     "compress", "pdf2img", "split", "organize", "extract", "rotate", "fill", "ocr", "page_numbers", "watermark",
-    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer"
+    "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "straighten", "nup", "header_footer",
+    "add_image", "sanitise"
 )
 
 internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
@@ -1399,6 +1426,8 @@ private val OPTION_PAGES = listOf(
     "showNupDialog",
     "showCompareDialog",
     "showHeaderFooterDialog",
+    "showAddImagePage",
+    "showSanitisePage",
     "showCropPdfDialog",
     "showRedactDialog",
     "showInvertDialog",

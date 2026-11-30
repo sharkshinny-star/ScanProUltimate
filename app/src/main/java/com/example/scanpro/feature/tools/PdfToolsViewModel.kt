@@ -1091,6 +1091,18 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfStraightenTools.straightenPdf(context, uri, angles, named(uri, "straightened"), ::report)
         }
 
+    /** Add image or stamp (N4): the picture or stamp placed on the page preview, on the chosen pages. */
+    fun addImage(uri: Uri, options: com.example.scanpro.imaging.PdfAddImageTools.Options) =
+        launchTool(R.string.add_image_progress, R.string.add_image_err_failed) {
+            com.example.scanpro.imaging.PdfAddImageTools.addImage(context, uri, options, named(uri, "stamped"), ::report)
+        }
+
+    /** Remove hidden data (N7): removes the ticked kinds and saves the whole file afresh (earlier versions dropped). */
+    fun sanitise(uri: Uri, chosen: Set<com.example.scanpro.imaging.PdfSanitiseTools.Category>) =
+        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed) {
+            com.example.scanpro.imaging.PdfSanitiseTools.sanitise(context, uri, chosen, named(uri, "cleaned"), ::report)
+        }
+
     fun cropPdf(uri: Uri, options: com.example.scanpro.imaging.PdfCropTools.CropOptions) =
         launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed) {
             com.example.scanpro.imaging.PdfCropTools.cropPdf(context, uri, options, named(uri, "cropped"), ::report)

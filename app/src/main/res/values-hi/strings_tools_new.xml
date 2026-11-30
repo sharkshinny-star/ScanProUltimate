@@ -402,4 +402,96 @@
         <item quantity="other">%d पेज सीधे किए</item>
     </plurals>
 
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">चित्र या मुहर जोड़ें</string>
+    <string name="tools_tile_add_image">चित्र जोड़ें</string>
+    <string name="tools_desc_add_image">पेजों पर लोगो, फ़ोटो या मुहर लगाएँ</string>
+    <string name="hint_tool_add_image">चुने हुए पेजों पर एक चित्र (लोगो, फ़ोटो या हस्ताक्षर) या PAID या APPROVED जैसी मुहर लगाएँ। पूर्वावलोकन पर खींचकर जगह तय करें, और आकार के लिए दो उँगलियों से पिंच करें या स्लाइडर का उपयोग करें।</string>
+    <string name="add_image_progress">पेजों पर जोड़ा जा रहा है…</string>
+    <string name="add_image_err_failed">इस PDF में नहीं जोड़ा जा सका</string>
+    <string name="add_image_err_picture">यह चित्र पढ़ा नहीं जा सका</string>
+    <string name="add_image_err_no_text">पहले मुहर का टेक्स्ट लिखें</string>
+    <string name="add_image_err_no_pages">चुने गए पेजों में से कोई भी इस PDF में नहीं है</string>
+    <string name="add_image_need_picture">जोड़ने के लिए एक चित्र चुनें।</string>
+    <string name="add_image_action">PDF में जोड़ें</string>
+    <string name="add_image_kind_stamp">मुहर</string>
+    <string name="add_image_kind_picture">चित्र</string>
+    <string name="add_image_section_stamp">मुहर</string>
+    <string name="add_image_section_picture">चित्र</string>
+    <string name="add_image_section_look">रूप</string>
+    <string name="add_image_section_pages">पेज</string>
+    <string name="add_image_stamp_paid">भुगतान हुआ</string>
+    <string name="add_image_stamp_approved">स्वीकृत</string>
+    <string name="add_image_stamp_draft">मसौदा</string>
+    <string name="add_image_stamp_copy">प्रति</string>
+    <string name="add_image_stamp_received">प्राप्त</string>
+    <string name="add_image_stamp_custom">अपना टेक्स्ट</string>
+    <string name="add_image_custom_label">मुहर का टेक्स्ट</string>
+    <string name="add_image_date">आज की तारीख जोड़ें</string>
+    <string name="add_image_outline">गोल किनारों वाली रेखा</string>
+    <string name="add_image_tilt">थोड़ा तिरछा</string>
+    <string name="add_image_choose_picture">चित्र चुनें</string>
+    <string name="add_image_change_picture">चित्र बदलें</string>
+    <string name="add_image_size">आकार</string>
+    <string name="add_image_opacity">अपारदर्शिता %1$d%%</string>
+    <string name="add_image_pages_all">सभी पेज</string>
+    <string name="add_image_pages_first">पहला पेज</string>
+    <string name="add_image_pages_choose">पेज चुनें</string>
+    <string name="add_image_drag_hint">खिसकाने के लिए खींचें। आकार बदलने के लिए दो उँगलियों से पिंच करें।</string>
+    <string name="add_image_preview_label">चित्र या मुहर के साथ पेज का पूर्वावलोकन</string>
+    <plurals name="add_image_done">
+        <item quantity="one">%d पेज पर जोड़ा गया</item>
+        <item quantity="other">%d पेजों पर जोड़ा गया</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <string name="tools_card_sanitise">छिपा डेटा हटाएँ</string>
+    <string name="tools_tile_sanitise">छिपा डेटा</string>
+    <string name="tools_desc_sanitise">मेटाडेटा, स्क्रिप्ट, अटैचमेंट और बहुत कुछ हटाएँ</string>
+    <string name="hint_tool_sanitise">PDF में पेजों के अलावा जो कुछ है उसे खोजें और हटाएँ: दस्तावेज़ विवरण, संलग्न फ़ाइलें, स्क्रिप्ट, छिपी परतें, टिप्पणियाँ, फ़ॉर्म के उत्तर और पुराने संस्करण। कुछ भी हटाने से पहले आप देखते हैं कि क्या मिला।</string>
+    <string name="sanitise_body">परिणाम एक नई प्रति है; आपकी मूल फ़ाइल नहीं बदलती। पासवर्ड से सुरक्षित PDF पहले अनलॉक होती है और परिणाम उसी पासवर्ड से फिर लॉक किया जाता है।</string>
+    <string name="sanitise_progress">छिपा डेटा हटाया जा रहा है…</string>
+    <string name="sanitise_err_failed">इस PDF को साफ़ नहीं किया जा सका</string>
+    <string name="sanitise_err_protected">इस PDF पर प्रतिबंध लगाने वाला स्वामी पासवर्ड है। पहले Unlock PDF से प्रतिबंध हटाएँ, फिर छिपा डेटा हटाएँ।</string>
+    <string name="sanitise_scan_failed">इस PDF की जाँच नहीं हो सकी</string>
+    <string name="sanitise_scanning">छिपा डेटा खोजा जा रहा है…</string>
+    <string name="sanitise_section_found">इस PDF में मिला</string>
+    <string name="sanitise_section_versions">पुराने संस्करण</string>
+    <string name="sanitise_action">छिपा डेटा हटाएँ</string>
+    <string name="sanitise_nothing_ticked">मिले हुए डेटा में से कम से कम एक प्रकार चुनें।</string>
+    <string name="sanitise_none_found">कुछ नहीं मिला</string>
+    <string name="sanitise_versions_none">इस फ़ाइल में कोई पुराना संस्करण सहेजा नहीं है।</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">हटाया गया: %1$s।</string>
+    <string name="sanitise_done_nothing">कुछ हटाने की ज़रूरत नहीं थी। PDF नए सिरे से सहेजी गई।</string>
+    <string name="sanitise_cat_metadata">दस्तावेज़ विवरण और मेटाडेटा</string>
+    <string name="sanitise_cat_attachments">संलग्न फ़ाइलें</string>
+    <string name="sanitise_cat_scripts">स्क्रिप्ट और प्रोग्राम खोलने वाली क्रियाएँ</string>
+    <string name="sanitise_cat_links">वेबसाइटों और अन्य फ़ाइलों के लिंक</string>
+    <string name="sanitise_cat_layers">छिपी परतें</string>
+    <string name="sanitise_cat_comments">टिप्पणियाँ और निशान</string>
+    <string name="sanitise_cat_form">फ़ॉर्म के उत्तर</string>
+    <string name="sanitise_cat_thumbnails">पेज थंबनेल</string>
+    <string name="sanitise_cat_piece_info">संपादन प्रोग्राम का डेटा</string>
+    <string name="sanitise_hint_metadata">शीर्षक, लेखक, विषय, कीवर्ड, उपयोग किया गया प्रोग्राम और तारीखें</string>
+    <string name="sanitise_hint_attachments">PDF में जुड़ी या पेजों पर लगी फ़ाइलें</string>
+    <string name="sanitise_hint_scripts">JavaScript और प्रोग्राम खोलने वाली क्रियाएँ</string>
+    <string name="sanitise_hint_links">वेब लिंक और अन्य फ़ाइलों के लिंक; टेक्स्ट बना रहता है</string>
+    <string name="sanitise_hint_layers">बंद परतों की सामग्री जो दिखाई नहीं देती</string>
+    <string name="sanitise_hint_comments">समीक्षकों द्वारा जोड़े गए नोट, हाइलाइट, चित्र और मुहरें</string>
+    <string name="sanitise_hint_form">फ़ॉर्म फ़ील्ड में लिखा टेक्स्ट और चुने गए बॉक्स</string>
+    <string name="sanitise_hint_thumbnails">कुछ प्रोग्राम द्वारा रखे छोटे पेज चित्र</string>
+    <string name="sanitise_hint_piece_info">संपादन प्रोग्राम द्वारा छोड़ा गया निजी डेटा</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d मिला</item>
+        <item quantity="other">%d मिले</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">इस फ़ाइल में %d पुराना संस्करण सहेजा है। यह हमेशा हटता है, क्योंकि परिणाम पूरा सहेजा जाता है।</item>
+        <item quantity="other">इस फ़ाइल में %d पुराने संस्करण सहेजे हैं। वे हमेशा हटते हैं, क्योंकि परिणाम पूरा सहेजा जाता है।</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d पुराना संस्करण हटाया गया।</item>
+        <item quantity="other">%d पुराने संस्करण हटाए गए।</item>
+    </plurals>
 </resources>

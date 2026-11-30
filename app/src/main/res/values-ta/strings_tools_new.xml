@@ -402,4 +402,96 @@
         <item quantity="other">%d பக்கங்கள் நேராக்கப்பட்டன</item>
     </plurals>
 
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">படம் அல்லது முத்திரை சேர்</string>
+    <string name="tools_tile_add_image">படம் சேர்</string>
+    <string name="tools_desc_add_image">பக்கங்களில் லோகோ, புகைப்படம் அல்லது முத்திரை வை</string>
+    <string name="hint_tool_add_image">தேர்ந்தெடுத்த பக்கங்களில் ஒரு படம் (லோகோ, புகைப்படம் அல்லது கையொப்பம்) அல்லது PAID, APPROVED போன்ற முத்திரையை வைக்கவும். இடத்திற்கு முன்னோட்டத்தில் இழுக்கவும்; அளவிற்கு இரண்டு விரல்களால் பிஞ்ச் செய்யவும் அல்லது ஸ்லைடரைப் பயன்படுத்தவும்.</string>
+    <string name="add_image_progress">பக்கங்களில் சேர்க்கப்படுகிறது…</string>
+    <string name="add_image_err_failed">இந்த PDF-இல் சேர்க்க முடியவில்லை</string>
+    <string name="add_image_err_picture">இந்தப் படத்தைப் படிக்க முடியவில்லை</string>
+    <string name="add_image_err_no_text">முதலில் முத்திரையின் உரையை எழுதவும்</string>
+    <string name="add_image_err_no_pages">தேர்ந்தெடுத்த பக்கங்கள் எதுவும் இந்த PDF-இல் இல்லை</string>
+    <string name="add_image_need_picture">சேர்க்க ஒரு படத்தைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="add_image_action">PDF-இல் சேர்</string>
+    <string name="add_image_kind_stamp">முத்திரை</string>
+    <string name="add_image_kind_picture">படம்</string>
+    <string name="add_image_section_stamp">முத்திரை</string>
+    <string name="add_image_section_picture">படம்</string>
+    <string name="add_image_section_look">தோற்றம்</string>
+    <string name="add_image_section_pages">பக்கங்கள்</string>
+    <string name="add_image_stamp_paid">செலுத்தப்பட்டது</string>
+    <string name="add_image_stamp_approved">அங்கீகரிக்கப்பட்டது</string>
+    <string name="add_image_stamp_draft">வரைவு</string>
+    <string name="add_image_stamp_copy">நகல்</string>
+    <string name="add_image_stamp_received">பெறப்பட்டது</string>
+    <string name="add_image_stamp_custom">உங்கள் சொந்தம்</string>
+    <string name="add_image_custom_label">முத்திரை உரை</string>
+    <string name="add_image_date">இன்றைய தேதியைச் சேர்</string>
+    <string name="add_image_outline">வட்ட ஓரக் கோடு</string>
+    <string name="add_image_tilt">சற்று சாய்வாக</string>
+    <string name="add_image_choose_picture">படத்தைத் தேர்ந்தெடு</string>
+    <string name="add_image_change_picture">படத்தை மாற்று</string>
+    <string name="add_image_size">அளவு</string>
+    <string name="add_image_opacity">ஒளிபுகாமை %1$d%%</string>
+    <string name="add_image_pages_all">அனைத்துப் பக்கங்கள்</string>
+    <string name="add_image_pages_first">முதல் பக்கம்</string>
+    <string name="add_image_pages_choose">பக்கங்களைத் தேர்ந்தெடு</string>
+    <string name="add_image_drag_hint">நகர்த்த இழுக்கவும். அளவை மாற்ற இரண்டு விரல்களால் பிஞ்ச் செய்யவும்.</string>
+    <string name="add_image_preview_label">படம் அல்லது முத்திரையுடன் பக்க முன்னோட்டம்</string>
+    <plurals name="add_image_done">
+        <item quantity="one">%d பக்கத்தில் சேர்க்கப்பட்டது</item>
+        <item quantity="other">%d பக்கங்களில் சேர்க்கப்பட்டது</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <string name="tools_card_sanitise">மறைந்த தரவை அகற்று</string>
+    <string name="tools_tile_sanitise">மறைந்த தரவு</string>
+    <string name="tools_desc_sanitise">மெட்டாடேட்டா, ஸ்கிரிப்ட், இணைப்புகள் மற்றும் பலவற்றை அகற்று</string>
+    <string name="hint_tool_sanitise">PDF-இல் பக்கங்களைத் தவிர உள்ளவற்றைக் கண்டறிந்து அகற்றவும்: ஆவண விவரங்கள், இணைக்கப்பட்ட கோப்புகள், ஸ்கிரிப்ட்கள், மறைந்த அடுக்குகள், கருத்துகள், படிவ பதில்கள் மற்றும் பழைய பதிப்புகள். எதையும் அகற்றும் முன் கண்டறிந்ததை நீங்கள் பார்ப்பீர்கள்.</string>
+    <string name="sanitise_body">முடிவு ஒரு புதிய நகல்; உங்கள் அசல் கோப்பு மாறாது. கடவுச்சொல் பாதுகாக்கப்பட்ட PDF முதலில் திறக்கப்பட்டு, முடிவு அதே கடவுச்சொல்லால் மீண்டும் பூட்டப்படும்.</string>
+    <string name="sanitise_progress">மறைந்த தரவு அகற்றப்படுகிறது…</string>
+    <string name="sanitise_err_failed">இந்த PDF-ஐச் சுத்தம் செய்ய முடியவில்லை</string>
+    <string name="sanitise_err_protected">இந்த PDF-க்குக் கட்டுப்பாடுகள் விதிக்கும் உரிமையாளர் கடவுச்சொல் உள்ளது. முதலில் Unlock PDF மூலம் கட்டுப்பாடுகளை அகற்றி, பின்னர் மறைந்த தரவை அகற்றவும்.</string>
+    <string name="sanitise_scan_failed">இந்த PDF-ஐச் சரிபார்க்க முடியவில்லை</string>
+    <string name="sanitise_scanning">மறைந்த தரவு தேடப்படுகிறது…</string>
+    <string name="sanitise_section_found">இந்த PDF-இல் கண்டறிந்தவை</string>
+    <string name="sanitise_section_versions">பழைய பதிப்புகள்</string>
+    <string name="sanitise_action">மறைந்த தரவை அகற்று</string>
+    <string name="sanitise_nothing_ticked">கண்டறிந்த தரவில் குறைந்தது ஒரு வகையைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="sanitise_none_found">எதுவும் இல்லை</string>
+    <string name="sanitise_versions_none">இந்தக் கோப்பில் பழைய பதிப்புகள் எதுவும் சேமிக்கப்படவில்லை.</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">அகற்றப்பட்டது: %1$s.</string>
+    <string name="sanitise_done_nothing">அகற்ற எதுவும் தேவையில்லை. PDF புதிதாகச் சேமிக்கப்பட்டது.</string>
+    <string name="sanitise_cat_metadata">ஆவண விவரங்கள் மற்றும் மெட்டாடேட்டா</string>
+    <string name="sanitise_cat_attachments">இணைக்கப்பட்ட கோப்புகள்</string>
+    <string name="sanitise_cat_scripts">ஸ்கிரிப்ட்கள் மற்றும் நிரல் திறக்கும் செயல்கள்</string>
+    <string name="sanitise_cat_links">இணையதளங்கள் மற்றும் பிற கோப்புகளுக்கான இணைப்புகள்</string>
+    <string name="sanitise_cat_layers">மறைந்த அடுக்குகள்</string>
+    <string name="sanitise_cat_comments">கருத்துகள் மற்றும் குறியீடுகள்</string>
+    <string name="sanitise_cat_form">படிவ பதில்கள்</string>
+    <string name="sanitise_cat_thumbnails">பக்க சிறுபடங்கள்</string>
+    <string name="sanitise_cat_piece_info">திருத்தும் நிரல் தரவு</string>
+    <string name="sanitise_hint_metadata">தலைப்பு, ஆசிரியர், பொருள், முக்கியச் சொற்கள், பயன்படுத்திய நிரல் மற்றும் தேதிகள்</string>
+    <string name="sanitise_hint_attachments">PDF-இல் உட்பொதிந்த அல்லது பக்கங்களில் இணைத்த கோப்புகள்</string>
+    <string name="sanitise_hint_scripts">JavaScript மற்றும் நிரல்களைத் திறக்கும் செயல்கள்</string>
+    <string name="sanitise_hint_links">இணைய இணைப்புகள் மற்றும் பிற கோப்புகளுக்கான இணைப்புகள்; உரை அப்படியே இருக்கும்</string>
+    <string name="sanitise_hint_layers">அணைக்கப்பட்ட, காட்டப்படாத அடுக்குகளில் உள்ள உள்ளடக்கம்</string>
+    <string name="sanitise_hint_comments">மதிப்பாய்வாளர்கள் சேர்த்த குறிப்புகள், சிறப்பம்சங்கள், வரைபடங்கள் மற்றும் முத்திரைகள்</string>
+    <string name="sanitise_hint_form">படிவப் புலங்களில் எழுதிய உரை மற்றும் டிக் செய்த பெட்டிகள்</string>
+    <string name="sanitise_hint_thumbnails">சில நிரல்கள் வைக்கும் சிறிய பக்கப் படங்கள்</string>
+    <string name="sanitise_hint_piece_info">திருத்தும் நிரல்கள் விட்டுச்சென்ற தனிப்பட்ட தரவு</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d கண்டறியப்பட்டது</item>
+        <item quantity="other">%d கண்டறியப்பட்டன</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">இந்தக் கோப்பில் %d பழைய பதிப்பு சேமிக்கப்பட்டுள்ளது. முடிவு முழுமையாகச் சேமிக்கப்படுவதால் அது எப்போதும் நீக்கப்படும்.</item>
+        <item quantity="other">இந்தக் கோப்பில் %d பழைய பதிப்புகள் சேமிக்கப்பட்டுள்ளன. முடிவு முழுமையாகச் சேமிக்கப்படுவதால் அவை எப்போதும் நீக்கப்படும்.</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d பழைய பதிப்பு நீக்கப்பட்டது.</item>
+        <item quantity="other">%d பழைய பதிப்புகள் நீக்கப்பட்டன.</item>
+    </plurals>
 </resources>

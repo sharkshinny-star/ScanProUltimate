@@ -44,6 +44,8 @@ internal val EDIT_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "unlock" to UnlockScene,
         "sign" to SignScene,
         "annotate" to AnnotateScene,
+        "add_image" to AddImageScene,
+        "sanitise" to SanitiseScene,
     )
 }
 
@@ -484,4 +486,67 @@ val AnnotateScene = DemoScene(6_400) { f ->
         }
     }
     drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.84f, 0.88f) * reset)
+}
+
+/**
+ * Add image or stamp (N4): a red "PAID" stamp drops onto the page, a finger drags it to the top corner, it tilts a
+ * little as it settles, then the done badge.
+ */
+val AddImageScene = DemoScene(5_600) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.8f)
+    drawPaper(page, c)
+    drawTextLines(page, c, count = 6)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val drop = seg(t, 0.08f, 0.22f)
+    if (drop > 0f) {
+        val drag = seg(t, 0.3f, 0.58f)
+        val start = Offset(page.center.x, page.center.y + page.height * 0.08f)
+        val end = Offset(page.right - page.width * 0.3f, page.top + page.height * 0.14f)
+        val at = Offset(mixf(start.x, end.x, drag), mixf(start.y, end.y, drag))
+        val grow = if (drop < 1f) 1.4f - 0.4f * drop else 1f
+        val w = page.width * 0.42f * grow
+        val h = w * 0.36f
+        val red = Color(0xFFC62828).copy(alpha = drop * reset * 0.9f)
+        val tilt = -12f * seg(t, 0.6f, 0.68f)
+        rotate(tilt, at) {
+            drawRoundRect(red, Offset(at.x - w / 2f, at.y - h / 2f), Size(w, h), CornerRadius(h * 0.18f), style = Stroke(h * 0.08f))
+            val style = TextStyle(fontSize = (h * 0.5f / density).sp, fontWeight = FontWeight.Bold, color = red)
+            val layout = f.text.measure("PAID", style)
+            drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
+        }
+        if (drag > 0f && drag < 1f) drawFinger(at, c, window(t, 0.28f, 0.6f), pressed = true)
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.bottom - page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.74f, 0.78f) * reset)
+}
+
+/**
+ * Remove hidden data (N7): tags for what hides in the file (details, a paper clip, a script) float beside the page,
+ * a scan line passes, each tag is struck out and fades, then the done badge.
+ */
+val SanitiseScene = DemoScene(5_600) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.74f, dx = -size.width * 0.12f)
+    drawPaper(page, c)
+    drawTextLines(page, c, count = 6)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val tags = listOf("Author", "file.zip", "JavaScript")
+    val pass = seg(t, 0.3f, 0.6f)
+    if (pass > 0f && pass < 1f) drawScanPass(page, mixf(page.top, page.bottom, pass), c, 1f)
+    tags.forEachIndexed { i, label ->
+        val appear = seg(t, 0.06f + i * 0.06f, 0.14f + i * 0.06f)
+        if (appear <= 0f) return@forEachIndexed
+        val gone = seg(t, 0.62f + i * 0.05f, 0.7f + i * 0.05f)
+        val alpha = appear * (1f - gone) * reset
+        val at = Offset(page.right + size.width * 0.14f, page.top + page.height * (0.25f + i * 0.22f))
+        drawPill(label, at, c, f, alpha = alpha, background = c.accentSoft, foreground = c.ink)
+        val strike = seg(t, 0.5f + i * 0.04f, 0.58f + i * 0.04f)
+        if (strike > 0f && alpha > 0f) {
+            val half = size.width * 0.12f
+            drawLine(c.redact.copy(alpha = alpha), Offset(at.x - half, at.y), Offset(at.x - half + 2 * half * strike, at.y), size.minDimension * 0.012f, StrokeCap.Round)
+        }
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.09f, c, seg(t, 0.82f, 0.86f) * reset)
 }

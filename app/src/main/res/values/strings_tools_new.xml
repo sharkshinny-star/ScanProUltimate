@@ -412,4 +412,96 @@
         <item quantity="other">Straightened %d pages</item>
     </plurals>
 
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">Add image or stamp</string>
+    <string name="tools_tile_add_image">Add image</string>
+    <string name="tools_desc_add_image">Place a logo, photo or stamp on pages</string>
+    <string name="hint_tool_add_image">Place a picture (a logo, a photo or a signature) or a stamp such as PAID or APPROVED on the pages you choose. Drag it on the preview to place it, and pinch or use the slider to size it.</string>
+    <string name="add_image_progress">Adding to pages…</string>
+    <string name="add_image_err_failed">Could not add to this PDF</string>
+    <string name="add_image_err_picture">This picture could not be read</string>
+    <string name="add_image_err_no_text">Type the stamp\'s text first</string>
+    <string name="add_image_err_no_pages">None of the chosen pages are in this PDF</string>
+    <string name="add_image_need_picture">Choose a picture to add.</string>
+    <string name="add_image_action">Add to PDF</string>
+    <string name="add_image_kind_stamp">Stamp</string>
+    <string name="add_image_kind_picture">Picture</string>
+    <string name="add_image_section_stamp">Stamp</string>
+    <string name="add_image_section_picture">Picture</string>
+    <string name="add_image_section_look">Look</string>
+    <string name="add_image_section_pages">Pages</string>
+    <string name="add_image_stamp_paid">PAID</string>
+    <string name="add_image_stamp_approved">APPROVED</string>
+    <string name="add_image_stamp_draft">DRAFT</string>
+    <string name="add_image_stamp_copy">COPY</string>
+    <string name="add_image_stamp_received">RECEIVED</string>
+    <string name="add_image_stamp_custom">Your own</string>
+    <string name="add_image_custom_label">Stamp text</string>
+    <string name="add_image_date">Add today\'s date</string>
+    <string name="add_image_outline">Rounded outline</string>
+    <string name="add_image_tilt">Tilt slightly</string>
+    <string name="add_image_choose_picture">Choose picture</string>
+    <string name="add_image_change_picture">Change picture</string>
+    <string name="add_image_size">Size</string>
+    <string name="add_image_opacity">Opacity %1$d%%</string>
+    <string name="add_image_pages_all">All pages</string>
+    <string name="add_image_pages_first">First page</string>
+    <string name="add_image_pages_choose">Choose pages</string>
+    <string name="add_image_drag_hint">Drag to move it. Pinch with two fingers to resize it.</string>
+    <string name="add_image_preview_label">Page preview with the picture or stamp</string>
+    <plurals name="add_image_done">
+        <item quantity="one">Added to %d page</item>
+        <item quantity="other">Added to %d pages</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <string name="tools_card_sanitise">Remove hidden data</string>
+    <string name="tools_tile_sanitise">Hidden data</string>
+    <string name="tools_desc_sanitise">Strip metadata, scripts, attachments and more</string>
+    <string name="hint_tool_sanitise">Find and remove what a PDF carries besides its pages: document details, attached files, scripts, hidden layers, comments, form answers and earlier versions. You see what was found before anything is removed.</string>
+    <string name="sanitise_body">The result is a new copy; your original is not changed. A password-protected PDF is unlocked first and the result is locked again with the same password.</string>
+    <string name="sanitise_progress">Removing hidden data…</string>
+    <string name="sanitise_err_failed">Could not clean this PDF</string>
+    <string name="sanitise_err_protected">This PDF has an owner password that restricts it. Remove the restrictions with Unlock PDF first, then remove hidden data.</string>
+    <string name="sanitise_scan_failed">This PDF could not be checked</string>
+    <string name="sanitise_scanning">Looking for hidden data…</string>
+    <string name="sanitise_section_found">Found in this PDF</string>
+    <string name="sanitise_section_versions">Earlier versions</string>
+    <string name="sanitise_action">Remove hidden data</string>
+    <string name="sanitise_nothing_ticked">Tick at least one kind of data that was found.</string>
+    <string name="sanitise_none_found">None found</string>
+    <string name="sanitise_versions_none">No earlier versions are saved inside this file.</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">Removed %1$s.</string>
+    <string name="sanitise_done_nothing">Nothing needed removing. The PDF was saved afresh.</string>
+    <string name="sanitise_cat_metadata">Document details and metadata</string>
+    <string name="sanitise_cat_attachments">Attached files</string>
+    <string name="sanitise_cat_scripts">Scripts and launch actions</string>
+    <string name="sanitise_cat_links">Links to websites and other files</string>
+    <string name="sanitise_cat_layers">Hidden layers</string>
+    <string name="sanitise_cat_comments">Comments and mark-up</string>
+    <string name="sanitise_cat_form">Form answers</string>
+    <string name="sanitise_cat_thumbnails">Page thumbnails</string>
+    <string name="sanitise_cat_piece_info">Editing-program data</string>
+    <string name="sanitise_hint_metadata">Title, author, subject, keywords, the program used and dates</string>
+    <string name="sanitise_hint_attachments">Files embedded in the PDF or pinned to its pages</string>
+    <string name="sanitise_hint_scripts">JavaScript and actions that open programs</string>
+    <string name="sanitise_hint_links">Web links and links to other files; the text stays</string>
+    <string name="sanitise_hint_layers">Content in layers that are switched off and not shown</string>
+    <string name="sanitise_hint_comments">Notes, highlights, drawings and stamps added by reviewers</string>
+    <string name="sanitise_hint_form">Text typed and boxes ticked in form fields</string>
+    <string name="sanitise_hint_thumbnails">Small page pictures some programs store</string>
+    <string name="sanitise_hint_piece_info">Private data left by editing programs</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d found</item>
+        <item quantity="other">%d found</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">%d earlier version is saved inside this file. It is always dropped, because the result is saved in full.</item>
+        <item quantity="other">%d earlier versions are saved inside this file. They are always dropped, because the result is saved in full.</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d earlier version was dropped.</item>
+        <item quantity="other">%d earlier versions were dropped.</item>
+    </plurals>
 </resources>

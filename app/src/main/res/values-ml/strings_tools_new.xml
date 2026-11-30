@@ -402,4 +402,96 @@
         <item quantity="other">%d പേജുകൾ നേരെയാക്കി</item>
     </plurals>
 
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">ചിത്രമോ മുദ്രയോ ചേർക്കുക</string>
+    <string name="tools_tile_add_image">ചിത്രം ചേർക്കുക</string>
+    <string name="tools_desc_add_image">പേജുകളിൽ ലോഗോ, ഫോട്ടോ അല്ലെങ്കിൽ മുദ്ര വയ്ക്കുക</string>
+    <string name="hint_tool_add_image">തിരഞ്ഞെടുത്ത പേജുകളിൽ ഒരു ചിത്രം (ലോഗോ, ഫോട്ടോ അല്ലെങ്കിൽ ഒപ്പ്) അല്ലെങ്കിൽ PAID, APPROVED പോലുള്ള മുദ്ര വയ്ക്കുക. സ്ഥാനത്തിനായി പ്രിവ്യൂവിൽ വലിക്കുക; വലുപ്പത്തിനായി രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക അല്ലെങ്കിൽ സ്ലൈഡർ ഉപയോഗിക്കുക.</string>
+    <string name="add_image_progress">പേജുകളിൽ ചേർക്കുന്നു…</string>
+    <string name="add_image_err_failed">ഈ PDF-ൽ ചേർക്കാനായില്ല</string>
+    <string name="add_image_err_picture">ഈ ചിത്രം വായിക്കാനായില്ല</string>
+    <string name="add_image_err_no_text">ആദ്യം മുദ്രയുടെ വാചകം എഴുതുക</string>
+    <string name="add_image_err_no_pages">തിരഞ്ഞെടുത്ത പേജുകളൊന്നും ഈ PDF-ൽ ഇല്ല</string>
+    <string name="add_image_need_picture">ചേർക്കാൻ ഒരു ചിത്രം തിരഞ്ഞെടുക്കുക.</string>
+    <string name="add_image_action">PDF-ൽ ചേർക്കുക</string>
+    <string name="add_image_kind_stamp">മുദ്ര</string>
+    <string name="add_image_kind_picture">ചിത്രം</string>
+    <string name="add_image_section_stamp">മുദ്ര</string>
+    <string name="add_image_section_picture">ചിത്രം</string>
+    <string name="add_image_section_look">രൂപം</string>
+    <string name="add_image_section_pages">പേജുകൾ</string>
+    <string name="add_image_stamp_paid">പണം നൽകി</string>
+    <string name="add_image_stamp_approved">അംഗീകരിച്ചു</string>
+    <string name="add_image_stamp_draft">കരട്</string>
+    <string name="add_image_stamp_copy">പകർപ്പ്</string>
+    <string name="add_image_stamp_received">ലഭിച്ചു</string>
+    <string name="add_image_stamp_custom">സ്വന്തം</string>
+    <string name="add_image_custom_label">മുദ്രയുടെ വാചകം</string>
+    <string name="add_image_date">ഇന്നത്തെ തീയതി ചേർക്കുക</string>
+    <string name="add_image_outline">ഉരുണ്ട അരികുള്ള വര</string>
+    <string name="add_image_tilt">അൽപം ചരിച്ച്</string>
+    <string name="add_image_choose_picture">ചിത്രം തിരഞ്ഞെടുക്കുക</string>
+    <string name="add_image_change_picture">ചിത്രം മാറ്റുക</string>
+    <string name="add_image_size">വലുപ്പം</string>
+    <string name="add_image_opacity">അതാര്യത %1$d%%</string>
+    <string name="add_image_pages_all">എല്ലാ പേജുകളും</string>
+    <string name="add_image_pages_first">ആദ്യ പേജ്</string>
+    <string name="add_image_pages_choose">പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="add_image_drag_hint">നീക്കാൻ വലിക്കുക. വലുപ്പം മാറ്റാൻ രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക.</string>
+    <string name="add_image_preview_label">ചിത്രമോ മുദ്രയോ ഉള്ള പേജ് പ്രിവ്യൂ</string>
+    <plurals name="add_image_done">
+        <item quantity="one">%d പേജിൽ ചേർത്തു</item>
+        <item quantity="other">%d പേജുകളിൽ ചേർത്തു</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <string name="tools_card_sanitise">മറഞ്ഞ ഡാറ്റ നീക്കുക</string>
+    <string name="tools_tile_sanitise">മറഞ്ഞ ഡാറ്റ</string>
+    <string name="tools_desc_sanitise">മെറ്റാഡാറ്റ, സ്ക്രിപ്റ്റുകൾ, അറ്റാച്ച്‌മെന്റുകൾ എന്നിവയും മറ്റും നീക്കുക</string>
+    <string name="hint_tool_sanitise">PDF-ൽ പേജുകൾക്ക് പുറമെ ഉള്ളവ കണ്ടെത്തി നീക്കുക: പ്രമാണ വിവരങ്ങൾ, അറ്റാച്ച് ചെയ്ത ഫയലുകൾ, സ്ക്രിപ്റ്റുകൾ, മറഞ്ഞ ലെയറുകൾ, കമന്റുകൾ, ഫോം ഉത്തരങ്ങൾ, പഴയ പതിപ്പുകൾ. എന്തെങ്കിലും നീക്കുന്നതിന് മുമ്പ് കണ്ടെത്തിയത് നിങ്ങൾ കാണും.</string>
+    <string name="sanitise_body">ഫലം ഒരു പുതിയ പകർപ്പാണ്; നിങ്ങളുടെ യഥാർത്ഥ ഫയൽ മാറുന്നില്ല. പാസ്‌വേഡ് സംരക്ഷിത PDF ആദ്യം അൺലോക്ക് ചെയ്യുകയും ഫലം അതേ പാസ്‌വേഡ് കൊണ്ട് വീണ്ടും ലോക്ക് ചെയ്യുകയും ചെയ്യും.</string>
+    <string name="sanitise_progress">മറഞ്ഞ ഡാറ്റ നീക്കുന്നു…</string>
+    <string name="sanitise_err_failed">ഈ PDF വൃത്തിയാക്കാനായില്ല</string>
+    <string name="sanitise_err_protected">ഈ PDF-ന് നിയന്ത്രണങ്ങൾ വയ്ക്കുന്ന ഉടമ പാസ്‌വേഡ് ഉണ്ട്. ആദ്യം Unlock PDF ഉപയോഗിച്ച് നിയന്ത്രണങ്ങൾ നീക്കുക, തുടർന്ന് മറഞ്ഞ ഡാറ്റ നീക്കുക.</string>
+    <string name="sanitise_scan_failed">ഈ PDF പരിശോധിക്കാനായില്ല</string>
+    <string name="sanitise_scanning">മറഞ്ഞ ഡാറ്റ തിരയുന്നു…</string>
+    <string name="sanitise_section_found">ഈ PDF-ൽ കണ്ടെത്തിയത്</string>
+    <string name="sanitise_section_versions">പഴയ പതിപ്പുകൾ</string>
+    <string name="sanitise_action">മറഞ്ഞ ഡാറ്റ നീക്കുക</string>
+    <string name="sanitise_nothing_ticked">കണ്ടെത്തിയ ഡാറ്റയിൽ കുറഞ്ഞത് ഒരു തരം തിരഞ്ഞെടുക്കുക.</string>
+    <string name="sanitise_none_found">ഒന്നും കണ്ടെത്തിയില്ല</string>
+    <string name="sanitise_versions_none">ഈ ഫയലിൽ പഴയ പതിപ്പുകളൊന്നും സംരക്ഷിച്ചിട്ടില്ല.</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">നീക്കി: %1$s.</string>
+    <string name="sanitise_done_nothing">ഒന്നും നീക്കേണ്ടിയിരുന്നില്ല. PDF പുതുതായി സംരക്ഷിച്ചു.</string>
+    <string name="sanitise_cat_metadata">പ്രമാണ വിവരങ്ങളും മെറ്റാഡാറ്റയും</string>
+    <string name="sanitise_cat_attachments">അറ്റാച്ച് ചെയ്ത ഫയലുകൾ</string>
+    <string name="sanitise_cat_scripts">സ്ക്രിപ്റ്റുകളും പ്രോഗ്രാം തുറക്കുന്ന പ്രവർത്തനങ്ങളും</string>
+    <string name="sanitise_cat_links">വെബ്‌സൈറ്റുകളിലേക്കും മറ്റ് ഫയലുകളിലേക്കുമുള്ള ലിങ്കുകൾ</string>
+    <string name="sanitise_cat_layers">മറഞ്ഞ ലെയറുകൾ</string>
+    <string name="sanitise_cat_comments">കമന്റുകളും അടയാളങ്ങളും</string>
+    <string name="sanitise_cat_form">ഫോം ഉത്തരങ്ങൾ</string>
+    <string name="sanitise_cat_thumbnails">പേജ് ലഘുചിത്രങ്ങൾ</string>
+    <string name="sanitise_cat_piece_info">എഡിറ്റിംഗ് പ്രോഗ്രാം ഡാറ്റ</string>
+    <string name="sanitise_hint_metadata">ശീർഷകം, രചയിതാവ്, വിഷയം, കീവേഡുകൾ, ഉപയോഗിച്ച പ്രോഗ്രാം, തീയതികൾ</string>
+    <string name="sanitise_hint_attachments">PDF-ൽ ഉൾച്ചേർത്തതോ പേജുകളിൽ പതിച്ചതോ ആയ ഫയലുകൾ</string>
+    <string name="sanitise_hint_scripts">JavaScript-ഉം പ്രോഗ്രാമുകൾ തുറക്കുന്ന പ്രവർത്തനങ്ങളും</string>
+    <string name="sanitise_hint_links">വെബ് ലിങ്കുകളും മറ്റ് ഫയലുകളിലേക്കുള്ള ലിങ്കുകളും; വാചകം നിലനിൽക്കും</string>
+    <string name="sanitise_hint_layers">ഓഫ് ചെയ്ത, കാണാത്ത ലെയറുകളിലെ ഉള്ളടക്കം</string>
+    <string name="sanitise_hint_comments">നിരൂപകർ ചേർത്ത കുറിപ്പുകൾ, ഹൈലൈറ്റുകൾ, വരകൾ, മുദ്രകൾ</string>
+    <string name="sanitise_hint_form">ഫോം ഫീൽഡുകളിൽ എഴുതിയ വാചകവും ടിക്ക് ചെയ്ത ബോക്സുകളും</string>
+    <string name="sanitise_hint_thumbnails">ചില പ്രോഗ്രാമുകൾ സൂക്ഷിക്കുന്ന ചെറിയ പേജ് ചിത്രങ്ങൾ</string>
+    <string name="sanitise_hint_piece_info">എഡിറ്റിംഗ് പ്രോഗ്രാമുകൾ ബാക്കിവച്ച സ്വകാര്യ ഡാറ്റ</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d കണ്ടെത്തി</item>
+        <item quantity="other">%d കണ്ടെത്തി</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">ഈ ഫയലിൽ %d പഴയ പതിപ്പ് സംരക്ഷിച്ചിട്ടുണ്ട്. ഫലം പൂർണ്ണമായി സംരക്ഷിക്കുന്നതിനാൽ അത് എപ്പോഴും ഒഴിവാകും.</item>
+        <item quantity="other">ഈ ഫയലിൽ %d പഴയ പതിപ്പുകൾ സംരക്ഷിച്ചിട്ടുണ്ട്. ഫലം പൂർണ്ണമായി സംരക്ഷിക്കുന്നതിനാൽ അവ എപ്പോഴും ഒഴിവാകും.</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d പഴയ പതിപ്പ് ഒഴിവാക്കി.</item>
+        <item quantity="other">%d പഴയ പതിപ്പുകൾ ഒഴിവാക്കി.</item>
+    </plurals>
 </resources>

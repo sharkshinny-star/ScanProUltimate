@@ -42,6 +42,8 @@ import androidx.compose.material.icons.filled.HighlightAlt
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -114,6 +116,7 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("sign", R.string.tools_card_sign, Icons.Default.Draw, TileTone.Violet),
             PdfToolCard("annotate", R.string.tools_card_annotate, Icons.Default.BorderColor, TileTone.Amber, label = R.string.tools_tile_annotate),
             PdfToolCard("fill", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck, TileTone.Violet),
+            PdfToolCard("add_image", R.string.tools_card_add_image, Icons.Default.AddPhotoAlternate, TileTone.Coral, label = R.string.tools_tile_add_image),
             PdfToolCard("watermark", R.string.tools_card_watermark, Icons.AutoMirrored.Filled.BrandingWatermark, TileTone.Rose, label = R.string.tools_tile_watermark),
             PdfToolCard("page_numbers", R.string.tools_card_page_numbers, Icons.Default.FormatListNumbered, TileTone.Sky, label = R.string.tools_tile_page_numbers),
             PdfToolCard("header_footer", R.string.tools_card_header_footer, Icons.Default.VerticalAlignTop, TileTone.Slate, label = R.string.tools_tile_header_footer),
@@ -150,7 +153,8 @@ internal val TOOL_SECTIONS = listOf(
         "secure", R.string.tools_section_secure, listOf(
             PdfToolCard("protect", R.string.tools_card_protect, Icons.Default.Lock, TileTone.Rose),
             PdfToolCard("unlock", R.string.tools_card_unlock, Icons.Default.LockOpen, TileTone.Rose),
-            PdfToolCard("pdf_info", R.string.tools_card_pdf_info, Icons.Default.Info, TileTone.Slate, label = R.string.tools_tile_pdf_info)
+            PdfToolCard("pdf_info", R.string.tools_card_pdf_info, Icons.Default.Info, TileTone.Slate, label = R.string.tools_tile_pdf_info),
+            PdfToolCard("sanitise", R.string.tools_card_sanitise, Icons.Default.CleaningServices, TileTone.Teal, label = R.string.tools_tile_sanitise)
         ),
         subtitle = R.string.tools_subtitle_secure
     ),

@@ -402,4 +402,96 @@
         <item quantity="other">%d పేజీలు నిటారుగా చేయబడ్డాయి</item>
     </plurals>
 
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">చిత్రం లేదా ముద్ర జోడించండి</string>
+    <string name="tools_tile_add_image">చిత్రం జోడించండి</string>
+    <string name="tools_desc_add_image">పేజీలపై లోగో, ఫోటో లేదా ముద్ర ఉంచండి</string>
+    <string name="hint_tool_add_image">ఎంచుకున్న పేజీలపై ఒక చిత్రం (లోగో, ఫోటో లేదా సంతకం) లేదా PAID, APPROVED వంటి ముద్ర ఉంచండి. స్థానం కోసం ప్రివ్యూపై లాగండి; పరిమాణం కోసం రెండు వేళ్లతో పించ్ చేయండి లేదా స్లయిడర్ ఉపయోగించండి.</string>
+    <string name="add_image_progress">పేజీలకు జోడిస్తోంది…</string>
+    <string name="add_image_err_failed">ఈ PDFకి జోడించలేకపోయాం</string>
+    <string name="add_image_err_picture">ఈ చిత్రాన్ని చదవలేకపోయాం</string>
+    <string name="add_image_err_no_text">ముందుగా ముద్ర వచనం రాయండి</string>
+    <string name="add_image_err_no_pages">ఎంచుకున్న పేజీలలో ఏదీ ఈ PDFలో లేదు</string>
+    <string name="add_image_need_picture">జోడించడానికి ఒక చిత్రాన్ని ఎంచుకోండి.</string>
+    <string name="add_image_action">PDFకి జోడించండి</string>
+    <string name="add_image_kind_stamp">ముద్ర</string>
+    <string name="add_image_kind_picture">చిత్రం</string>
+    <string name="add_image_section_stamp">ముద్ర</string>
+    <string name="add_image_section_picture">చిత్రం</string>
+    <string name="add_image_section_look">రూపం</string>
+    <string name="add_image_section_pages">పేజీలు</string>
+    <string name="add_image_stamp_paid">చెల్లించబడింది</string>
+    <string name="add_image_stamp_approved">ఆమోదించబడింది</string>
+    <string name="add_image_stamp_draft">ముసాయిదా</string>
+    <string name="add_image_stamp_copy">నకలు</string>
+    <string name="add_image_stamp_received">అందుకున్నాం</string>
+    <string name="add_image_stamp_custom">మీ సొంతం</string>
+    <string name="add_image_custom_label">ముద్ర వచనం</string>
+    <string name="add_image_date">నేటి తేదీ జోడించండి</string>
+    <string name="add_image_outline">గుండ్రని అంచుల గీత</string>
+    <string name="add_image_tilt">కొద్దిగా వంచి</string>
+    <string name="add_image_choose_picture">చిత్రం ఎంచుకోండి</string>
+    <string name="add_image_change_picture">చిత్రం మార్చండి</string>
+    <string name="add_image_size">పరిమాణం</string>
+    <string name="add_image_opacity">అపారదర్శకత %1$d%%</string>
+    <string name="add_image_pages_all">అన్ని పేజీలు</string>
+    <string name="add_image_pages_first">మొదటి పేజీ</string>
+    <string name="add_image_pages_choose">పేజీలు ఎంచుకోండి</string>
+    <string name="add_image_drag_hint">కదిలించడానికి లాగండి. పరిమాణం మార్చడానికి రెండు వేళ్లతో పించ్ చేయండి.</string>
+    <string name="add_image_preview_label">చిత్రం లేదా ముద్రతో పేజీ ప్రివ్యూ</string>
+    <plurals name="add_image_done">
+        <item quantity="one">%d పేజీకి జోడించబడింది</item>
+        <item quantity="other">%d పేజీలకు జోడించబడింది</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <string name="tools_card_sanitise">దాచిన డేటా తీసివేయండి</string>
+    <string name="tools_tile_sanitise">దాచిన డేటా</string>
+    <string name="tools_desc_sanitise">మెటాడేటా, స్క్రిప్ట్‌లు, జోడింపులు మరియు మరిన్ని తీసివేయండి</string>
+    <string name="hint_tool_sanitise">PDFలో పేజీలు కాకుండా ఉన్నవాటిని కనుగొని తీసివేయండి: పత్రం వివరాలు, జోడించిన ఫైళ్లు, స్క్రిప్ట్‌లు, దాచిన పొరలు, వ్యాఖ్యలు, ఫారమ్ సమాధానాలు మరియు పాత సంస్కరణలు. ఏదైనా తీసివేసే ముందు ఏమి దొరికిందో మీరు చూస్తారు.</string>
+    <string name="sanitise_body">ఫలితం ఒక కొత్త కాపీ; మీ అసలు ఫైల్ మారదు. పాస్‌వర్డ్ రక్షిత PDF ముందుగా అన్‌లాక్ చేయబడుతుంది, ఫలితం అదే పాస్‌వర్డ్‌తో మళ్లీ లాక్ చేయబడుతుంది.</string>
+    <string name="sanitise_progress">దాచిన డేటా తీసివేస్తోంది…</string>
+    <string name="sanitise_err_failed">ఈ PDFని శుభ్రం చేయలేకపోయాం</string>
+    <string name="sanitise_err_protected">ఈ PDFకి పరిమితులు విధించే యజమాని పాస్‌వర్డ్ ఉంది. ముందుగా Unlock PDFతో పరిమితులు తీసివేసి, ఆపై దాచిన డేటా తీసివేయండి.</string>
+    <string name="sanitise_scan_failed">ఈ PDFని తనిఖీ చేయలేకపోయాం</string>
+    <string name="sanitise_scanning">దాచిన డేటా కోసం వెతుకుతోంది…</string>
+    <string name="sanitise_section_found">ఈ PDFలో దొరికినవి</string>
+    <string name="sanitise_section_versions">పాత సంస్కరణలు</string>
+    <string name="sanitise_action">దాచిన డేటా తీసివేయండి</string>
+    <string name="sanitise_nothing_ticked">దొరికిన డేటాలో కనీసం ఒక రకాన్ని ఎంచుకోండి.</string>
+    <string name="sanitise_none_found">ఏమీ దొరకలేదు</string>
+    <string name="sanitise_versions_none">ఈ ఫైల్‌లో పాత సంస్కరణలు ఏవీ సేవ్ చేయబడలేదు.</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">తీసివేయబడింది: %1$s.</string>
+    <string name="sanitise_done_nothing">ఏదీ తీసివేయాల్సిన అవసరం లేదు. PDF కొత్తగా సేవ్ చేయబడింది.</string>
+    <string name="sanitise_cat_metadata">పత్రం వివరాలు మరియు మెటాడేటా</string>
+    <string name="sanitise_cat_attachments">జోడించిన ఫైళ్లు</string>
+    <string name="sanitise_cat_scripts">స్క్రిప్ట్‌లు మరియు ప్రోగ్రామ్ తెరిచే చర్యలు</string>
+    <string name="sanitise_cat_links">వెబ్‌సైట్‌లు మరియు ఇతర ఫైళ్లకు లింక్‌లు</string>
+    <string name="sanitise_cat_layers">దాచిన పొరలు</string>
+    <string name="sanitise_cat_comments">వ్యాఖ్యలు మరియు గుర్తులు</string>
+    <string name="sanitise_cat_form">ఫారమ్ సమాధానాలు</string>
+    <string name="sanitise_cat_thumbnails">పేజీ థంబ్‌నెయిల్‌లు</string>
+    <string name="sanitise_cat_piece_info">ఎడిటింగ్ ప్రోగ్రామ్ డేటా</string>
+    <string name="sanitise_hint_metadata">శీర్షిక, రచయిత, విషయం, కీవర్డ్‌లు, ఉపయోగించిన ప్రోగ్రామ్ మరియు తేదీలు</string>
+    <string name="sanitise_hint_attachments">PDFలో పొందుపరిచిన లేదా పేజీలకు జోడించిన ఫైళ్లు</string>
+    <string name="sanitise_hint_scripts">JavaScript మరియు ప్రోగ్రామ్‌లను తెరిచే చర్యలు</string>
+    <string name="sanitise_hint_links">వెబ్ లింక్‌లు మరియు ఇతర ఫైళ్లకు లింక్‌లు; వచనం అలాగే ఉంటుంది</string>
+    <string name="sanitise_hint_layers">ఆఫ్ చేసిన, కనిపించని పొరలలోని విషయం</string>
+    <string name="sanitise_hint_comments">సమీక్షకులు జోడించిన గమనికలు, హైలైట్‌లు, గీతలు మరియు ముద్రలు</string>
+    <string name="sanitise_hint_form">ఫారమ్ ఫీల్డ్‌లలో రాసిన వచనం మరియు టిక్ చేసిన పెట్టెలు</string>
+    <string name="sanitise_hint_thumbnails">కొన్ని ప్రోగ్రామ్‌లు ఉంచే చిన్న పేజీ చిత్రాలు</string>
+    <string name="sanitise_hint_piece_info">ఎడిటింగ్ ప్రోగ్రామ్‌లు వదిలిన ప్రైవేట్ డేటా</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d దొరికింది</item>
+        <item quantity="other">%d దొరికాయి</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">ఈ ఫైల్‌లో %d పాత సంస్కరణ సేవ్ చేయబడింది. ఫలితం పూర్తిగా సేవ్ చేయబడుతుంది కాబట్టి అది ఎల్లప్పుడూ తొలగించబడుతుంది.</item>
+        <item quantity="other">ఈ ఫైల్‌లో %d పాత సంస్కరణలు సేవ్ చేయబడ్డాయి. ఫలితం పూర్తిగా సేవ్ చేయబడుతుంది కాబట్టి అవి ఎల్లప్పుడూ తొలగించబడతాయి.</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d పాత సంస్కరణ తొలగించబడింది.</item>
+        <item quantity="other">%d పాత సంస్కరణలు తొలగించబడ్డాయి.</item>
+    </plurals>
 </resources>

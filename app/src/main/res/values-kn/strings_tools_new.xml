@@ -402,4 +402,96 @@
         <item quantity="other">%d ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಲಾಗಿದೆ</item>
     </plurals>
 
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">ಚಿತ್ರ ಅಥವಾ ಮುದ್ರೆ ಸೇರಿಸಿ</string>
+    <string name="tools_tile_add_image">ಚಿತ್ರ ಸೇರಿಸಿ</string>
+    <string name="tools_desc_add_image">ಪುಟಗಳಲ್ಲಿ ಲೋಗೋ, ಫೋಟೋ ಅಥವಾ ಮುದ್ರೆ ಇರಿಸಿ</string>
+    <string name="hint_tool_add_image">ಆಯ್ದ ಪುಟಗಳಲ್ಲಿ ಚಿತ್ರ (ಲೋಗೋ, ಫೋಟೋ ಅಥವಾ ಸಹಿ) ಅಥವಾ PAID, APPROVED ನಂತಹ ಮುದ್ರೆ ಇರಿಸಿ. ಸ್ಥಾನಕ್ಕಾಗಿ ಮುನ್ನೋಟದಲ್ಲಿ ಎಳೆಯಿರಿ; ಗಾತ್ರಕ್ಕಾಗಿ ಎರಡು ಬೆರಳುಗಳಿಂದ ಪಿಂಚ್ ಮಾಡಿ ಅಥವಾ ಸ್ಲೈಡರ್ ಬಳಸಿ.</string>
+    <string name="add_image_progress">ಪುಟಗಳಿಗೆ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="add_image_err_failed">ಈ PDF ಗೆ ಸೇರಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="add_image_err_picture">ಈ ಚಿತ್ರವನ್ನು ಓದಲಾಗಲಿಲ್ಲ</string>
+    <string name="add_image_err_no_text">ಮೊದಲು ಮುದ್ರೆಯ ಪಠ್ಯ ಬರೆಯಿರಿ</string>
+    <string name="add_image_err_no_pages">ಆಯ್ದ ಪುಟಗಳಲ್ಲಿ ಯಾವುದೂ ಈ PDF ನಲ್ಲಿ ಇಲ್ಲ</string>
+    <string name="add_image_need_picture">ಸೇರಿಸಲು ಒಂದು ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="add_image_action">PDF ಗೆ ಸೇರಿಸಿ</string>
+    <string name="add_image_kind_stamp">ಮುದ್ರೆ</string>
+    <string name="add_image_kind_picture">ಚಿತ್ರ</string>
+    <string name="add_image_section_stamp">ಮುದ್ರೆ</string>
+    <string name="add_image_section_picture">ಚಿತ್ರ</string>
+    <string name="add_image_section_look">ರೂಪ</string>
+    <string name="add_image_section_pages">ಪುಟಗಳು</string>
+    <string name="add_image_stamp_paid">ಪಾವತಿಸಲಾಗಿದೆ</string>
+    <string name="add_image_stamp_approved">ಅನುಮೋದಿತ</string>
+    <string name="add_image_stamp_draft">ಕರಡು</string>
+    <string name="add_image_stamp_copy">ಪ್ರತಿ</string>
+    <string name="add_image_stamp_received">ಸ್ವೀಕರಿಸಲಾಗಿದೆ</string>
+    <string name="add_image_stamp_custom">ನಿಮ್ಮದೇ</string>
+    <string name="add_image_custom_label">ಮುದ್ರೆಯ ಪಠ್ಯ</string>
+    <string name="add_image_date">ಇಂದಿನ ದಿನಾಂಕ ಸೇರಿಸಿ</string>
+    <string name="add_image_outline">ದುಂಡಗಿನ ಅಂಚಿನ ಗೆರೆ</string>
+    <string name="add_image_tilt">ಸ್ವಲ್ಪ ಓರೆ</string>
+    <string name="add_image_choose_picture">ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="add_image_change_picture">ಚಿತ್ರ ಬದಲಿಸಿ</string>
+    <string name="add_image_size">ಗಾತ್ರ</string>
+    <string name="add_image_opacity">ಅಪಾರದರ್ಶಕತೆ %1$d%%</string>
+    <string name="add_image_pages_all">ಎಲ್ಲಾ ಪುಟಗಳು</string>
+    <string name="add_image_pages_first">ಮೊದಲ ಪುಟ</string>
+    <string name="add_image_pages_choose">ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="add_image_drag_hint">ಸರಿಸಲು ಎಳೆಯಿರಿ. ಗಾತ್ರ ಬದಲಿಸಲು ಎರಡು ಬೆರಳುಗಳಿಂದ ಪಿಂಚ್ ಮಾಡಿ.</string>
+    <string name="add_image_preview_label">ಚಿತ್ರ ಅಥವಾ ಮುದ್ರೆಯೊಂದಿಗೆ ಪುಟದ ಮುನ್ನೋಟ</string>
+    <plurals name="add_image_done">
+        <item quantity="one">%d ಪುಟಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಪುಟಗಳಿಗೆ ಸೇರಿಸಲಾಗಿದೆ</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <string name="tools_card_sanitise">ಮರೆಮಾಡಿದ ಡೇಟಾ ತೆಗೆಯಿರಿ</string>
+    <string name="tools_tile_sanitise">ಮರೆಮಾಡಿದ ಡೇಟಾ</string>
+    <string name="tools_desc_sanitise">ಮೆಟಾಡೇಟಾ, ಸ್ಕ್ರಿಪ್ಟ್, ಲಗತ್ತುಗಳು ಮತ್ತು ಇನ್ನಷ್ಟು ತೆಗೆಯಿರಿ</string>
+    <string name="hint_tool_sanitise">PDF ನಲ್ಲಿ ಪುಟಗಳ ಹೊರತಾಗಿ ಇರುವುದನ್ನು ಹುಡುಕಿ ತೆಗೆಯಿರಿ: ದಾಖಲೆ ವಿವರಗಳು, ಲಗತ್ತಿಸಿದ ಫೈಲ್‌ಗಳು, ಸ್ಕ್ರಿಪ್ಟ್‌ಗಳು, ಮರೆಮಾಡಿದ ಪದರಗಳು, ಟಿಪ್ಪಣಿಗಳು, ಫಾರ್ಮ್ ಉತ್ತರಗಳು ಮತ್ತು ಹಳೆಯ ಆವೃತ್ತಿಗಳು. ಏನನ್ನಾದರೂ ತೆಗೆಯುವ ಮೊದಲು ಏನು ಸಿಕ್ಕಿತು ಎಂದು ನೀವು ನೋಡುತ್ತೀರಿ.</string>
+    <string name="sanitise_body">ಫಲಿತಾಂಶ ಹೊಸ ಪ್ರತಿ; ನಿಮ್ಮ ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ. ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತ PDF ಅನ್ನು ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು ಫಲಿತಾಂಶವನ್ನು ಅದೇ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಮತ್ತೆ ಲಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ.</string>
+    <string name="sanitise_progress">ಮರೆಮಾಡಿದ ಡೇಟಾ ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
+    <string name="sanitise_err_failed">ಈ PDF ಅನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="sanitise_err_protected">ಈ PDF ಗೆ ನಿರ್ಬಂಧ ಹಾಕುವ ಮಾಲೀಕ ಪಾಸ್‌ವರ್ಡ್ ಇದೆ. ಮೊದಲು Unlock PDF ನಿಂದ ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆಯಿರಿ, ನಂತರ ಮರೆಮಾಡಿದ ಡೇಟಾ ತೆಗೆಯಿರಿ.</string>
+    <string name="sanitise_scan_failed">ಈ PDF ಅನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="sanitise_scanning">ಮರೆಮಾಡಿದ ಡೇಟಾ ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
+    <string name="sanitise_section_found">ಈ PDF ನಲ್ಲಿ ಸಿಕ್ಕಿದ್ದು</string>
+    <string name="sanitise_section_versions">ಹಳೆಯ ಆವೃತ್ತಿಗಳು</string>
+    <string name="sanitise_action">ಮರೆಮಾಡಿದ ಡೇಟಾ ತೆಗೆಯಿರಿ</string>
+    <string name="sanitise_nothing_ticked">ಸಿಕ್ಕಿದ ಡೇಟಾದಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಪ್ರಕಾರ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="sanitise_none_found">ಏನೂ ಸಿಗಲಿಲ್ಲ</string>
+    <string name="sanitise_versions_none">ಈ ಫೈಲ್‌ನಲ್ಲಿ ಯಾವುದೇ ಹಳೆಯ ಆವೃತ್ತಿ ಉಳಿಸಿಲ್ಲ.</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">ತೆಗೆಯಲಾಗಿದೆ: %1$s.</string>
+    <string name="sanitise_done_nothing">ಏನನ್ನೂ ತೆಗೆಯುವ ಅಗತ್ಯವಿರಲಿಲ್ಲ. PDF ಅನ್ನು ಹೊಸದಾಗಿ ಉಳಿಸಲಾಗಿದೆ.</string>
+    <string name="sanitise_cat_metadata">ದಾಖಲೆ ವಿವರಗಳು ಮತ್ತು ಮೆಟಾಡೇಟಾ</string>
+    <string name="sanitise_cat_attachments">ಲಗತ್ತಿಸಿದ ಫೈಲ್‌ಗಳು</string>
+    <string name="sanitise_cat_scripts">ಸ್ಕ್ರಿಪ್ಟ್‌ಗಳು ಮತ್ತು ಪ್ರೋಗ್ರಾಂ ತೆರೆಯುವ ಕ್ರಿಯೆಗಳು</string>
+    <string name="sanitise_cat_links">ವೆಬ್‌ಸೈಟ್ ಮತ್ತು ಇತರ ಫೈಲ್‌ಗಳ ಲಿಂಕ್‌ಗಳು</string>
+    <string name="sanitise_cat_layers">ಮರೆಮಾಡಿದ ಪದರಗಳು</string>
+    <string name="sanitise_cat_comments">ಟಿಪ್ಪಣಿಗಳು ಮತ್ತು ಗುರುತುಗಳು</string>
+    <string name="sanitise_cat_form">ಫಾರ್ಮ್ ಉತ್ತರಗಳು</string>
+    <string name="sanitise_cat_thumbnails">ಪುಟ ಥಂಬ್‌ನೇಲ್‌ಗಳು</string>
+    <string name="sanitise_cat_piece_info">ಸಂಪಾದನಾ ಪ್ರೋಗ್ರಾಂ ಡೇಟಾ</string>
+    <string name="sanitise_hint_metadata">ಶೀರ್ಷಿಕೆ, ಲೇಖಕ, ವಿಷಯ, ಕೀವರ್ಡ್‌ಗಳು, ಬಳಸಿದ ಪ್ರೋಗ್ರಾಂ ಮತ್ತು ದಿನಾಂಕಗಳು</string>
+    <string name="sanitise_hint_attachments">PDF ನಲ್ಲಿ ಅಡಕವಾದ ಅಥವಾ ಪುಟಗಳಿಗೆ ಲಗತ್ತಿಸಿದ ಫೈಲ್‌ಗಳು</string>
+    <string name="sanitise_hint_scripts">JavaScript ಮತ್ತು ಪ್ರೋಗ್ರಾಂ ತೆರೆಯುವ ಕ್ರಿಯೆಗಳು</string>
+    <string name="sanitise_hint_links">ವೆಬ್ ಲಿಂಕ್‌ಗಳು ಮತ್ತು ಇತರ ಫೈಲ್‌ಗಳ ಲಿಂಕ್‌ಗಳು; ಪಠ್ಯ ಉಳಿಯುತ್ತದೆ</string>
+    <string name="sanitise_hint_layers">ಆಫ್ ಮಾಡಿದ, ಕಾಣದ ಪದರಗಳಲ್ಲಿನ ವಿಷಯ</string>
+    <string name="sanitise_hint_comments">ವಿಮರ್ಶಕರು ಸೇರಿಸಿದ ಟಿಪ್ಪಣಿ, ಹೈಲೈಟ್, ಚಿತ್ರ ಮತ್ತು ಮುದ್ರೆಗಳು</string>
+    <string name="sanitise_hint_form">ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಬರೆದ ಪಠ್ಯ ಮತ್ತು ಟಿಕ್ ಮಾಡಿದ ಪೆಟ್ಟಿಗೆಗಳು</string>
+    <string name="sanitise_hint_thumbnails">ಕೆಲವು ಪ್ರೋಗ್ರಾಂಗಳು ಇಡುವ ಸಣ್ಣ ಪುಟ ಚಿತ್ರಗಳು</string>
+    <string name="sanitise_hint_piece_info">ಸಂಪಾದನಾ ಪ್ರೋಗ್ರಾಂಗಳು ಬಿಟ್ಟ ಖಾಸಗಿ ಡೇಟಾ</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d ಸಿಕ್ಕಿದೆ</item>
+        <item quantity="other">%d ಸಿಕ್ಕಿವೆ</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">ಈ ಫೈಲ್‌ನಲ್ಲಿ %d ಹಳೆಯ ಆವೃತ್ತಿ ಉಳಿಸಲಾಗಿದೆ. ಫಲಿತಾಂಶವನ್ನು ಪೂರ್ಣವಾಗಿ ಉಳಿಸುವುದರಿಂದ ಅದು ಯಾವಾಗಲೂ ತೆಗೆಯಲ್ಪಡುತ್ತದೆ.</item>
+        <item quantity="other">ಈ ಫೈಲ್‌ನಲ್ಲಿ %d ಹಳೆಯ ಆವೃತ್ತಿಗಳು ಉಳಿಸಲಾಗಿದೆ. ಫಲಿತಾಂಶವನ್ನು ಪೂರ್ಣವಾಗಿ ಉಳಿಸುವುದರಿಂದ ಅವು ಯಾವಾಗಲೂ ತೆಗೆಯಲ್ಪಡುತ್ತವೆ.</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d ಹಳೆಯ ಆವೃತ್ತಿ ತೆಗೆಯಲಾಗಿದೆ.</item>
+        <item quantity="other">%d ಹಳೆಯ ಆವೃತ್ತಿಗಳು ತೆಗೆಯಲಾಗಿದೆ.</item>
+    </plurals>
 </resources>
