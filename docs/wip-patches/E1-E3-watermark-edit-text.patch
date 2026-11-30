@@ -1,0 +1,794 @@
+diff --git a/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsScreen.kt b/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsScreen.kt
+index b357562..b33146d 100644
+--- a/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsScreen.kt
++++ b/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsScreen.kt
+@@ -770,9 +770,9 @@ fun PdfToolsScreen(
+                             showWatermarkDialog = false
+                             viewModel.watermarkPdf(uri, config)
+                         },
+-                        onRemove = {
++                        onRemove = { pages ->
+                             showWatermarkDialog = false
+-                            viewModel.removeWatermark(uri)
++                            viewModel.removeWatermark(uri, pages)
+                         }
+                     )
+                 }
+diff --git a/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsViewModel.kt b/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsViewModel.kt
+index 3494417..fbb77dc 100644
+--- a/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsViewModel.kt
++++ b/app/src/main/java/com/example/scanpro/feature/tools/PdfToolsViewModel.kt
+@@ -947,11 +947,11 @@ class PdfToolsViewModel @Inject constructor(
+             PdfToolsEngine.watermarkPdf(context, uri, config, out, ::report)
+         }
+ 
+-    /** Takes the watermark out of the PDF (F295). */
+-    fun removeWatermark(uri: Uri) =
++    /** Takes the watermark out of the PDF (F295); only on [pages] (0-based) when the review left some off (E1). */
++    fun removeWatermark(uri: Uri, pages: Set<Int>? = null) =
+         launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_watermark) {
+             val out = named(uri, "no_watermark", "pdf")
+-            com.example.scanpro.imaging.PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
++            com.example.scanpro.imaging.PdfStampTools.removeWatermarkFile(context, uri, out, ::report, pages = pages)
+         }
+ 
+     /** Takes the page numbers out of the PDF and adds none (F295). */
+diff --git a/app/src/main/java/com/example/scanpro/feature/tools/WatermarkEditor.kt b/app/src/main/java/com/example/scanpro/feature/tools/WatermarkEditor.kt
+index a214cef..b110996 100644
+--- a/app/src/main/java/com/example/scanpro/feature/tools/WatermarkEditor.kt
++++ b/app/src/main/java/com/example/scanpro/feature/tools/WatermarkEditor.kt
+@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.navigationBarsPadding
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.requiredHeight
++import androidx.compose.foundation.layout.requiredSize
++import androidx.compose.foundation.layout.wrapContentSize
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+@@ -109,20 +112,27 @@ internal fun WatermarkEditor(
+     uri: Uri,
+     onDismiss: () -> Unit,
+     onConfirm: (WatermarkConfig) -> Unit,
+-    /** Remove mode (F295): take out the watermark the PDF already has. */
+-    onRemove: () -> Unit = {}
++    /**
++     * Remove mode (F295): take out the watermark the PDF already has. The pages chosen in the review (0-based), or
++     * null when every page it was found on stays chosen (E1).
++     */
++    onRemove: (Set<Int>?) -> Unit = {}
+ ) {
+     val context = LocalContext.current
+     var removing by rememberSaveable { mutableStateOf(false) }
+     // Looked for once, the first time Remove is chosen: whether there is a watermark, on how many pages, its words.
+     var searched by remember(uri) { mutableStateOf(false) }
+     var finding by remember(uri) { mutableStateOf<com.example.scanpro.imaging.PdfStampTools.WatermarkFinding?>(null) }
++    // E1: pages switched off in the review (all on by default), so the watermark stays on them.
++    var skipped by remember(uri) { mutableStateOf(emptySet<Int>()) }
+     LaunchedEffect(uri, removing) {
+         if (removing && !searched) {
+             finding = runCatching { com.example.scanpro.imaging.PdfStampTools.inspectWatermark(context, uri) }.getOrNull()
+             searched = true
+         }
+     }
++    val foundPages = finding?.pageList.orEmpty()
++    val chosenToRemove = foundPages.filterNot { it in skipped }
+     var text by rememberSaveable { mutableStateOf("CONFIDENTIAL") }
+     var colourIndex by rememberSaveable { mutableIntStateOf(1) }
+     var opacity by rememberSaveable { mutableFloatStateOf(30f) }
+@@ -206,8 +216,8 @@ internal fun WatermarkEditor(
+                             )
+                         }
+                         if (removing) Button(
+-                            onClick = onRemove,
+-                            enabled = finding != null,
++                            onClick = { onRemove(if (skipped.none { it in foundPages }) null else chosenToRemove.toSet()) },
++                            enabled = finding != null && (foundPages.isEmpty() || chosenToRemove.isNotEmpty()),
+                             shape = RoundedCornerShape(16.dp),
+                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp)
+                         ) {
+@@ -291,6 +301,14 @@ internal fun WatermarkEditor(
+                                     fontWeight = if (found != null) FontWeight.SemiBold else FontWeight.Normal
+                                 )
+                                 Text(stringResource(R.string.wm_remove_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
++                                if (found != null && foundPages.isNotEmpty()) {
++                                    WatermarkPageReview(
++                                        uri = uri,
++                                        pages = foundPages,
++                                        skipped = skipped,
++                                        onToggle = { p, on -> skipped = if (on) skipped - p else skipped + p }
++                                    )
++                                }
+                             }
+                         }
+                         return@Column
+@@ -492,3 +510,57 @@ private fun WatermarkPreviewPage(
+         }
+     }
+ }
++
++/**
++ * E1: the pages a watermark was found on, each with a small picture and a switch (all on to begin with); Remove takes
++ * it out only on the pages left on. The list keeps to a bounded height and scrolls, so a long PDF cannot push the
++ * Remove button off the screen; each row has a fixed height.
++ */
++@Composable
++internal fun WatermarkPageReview(uri: Uri, pages: List<Int>, skipped: Set<Int>, onToggle: (Int, Boolean) -> Unit) {
++    val context = LocalContext.current
++    // Small pictures of the pages, drawn once off the main thread; a page that cannot be drawn keeps a plain sheet.
++    val thumbnails by androidx.compose.runtime.produceState(emptyMap<Int, Bitmap>(), uri, pages) {
++        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
++            runCatching {
++                com.example.scanpro.imaging.PdfPreviewSession.open(context, uri).use { session ->
++                    pages.take(MAX_REVIEW_THUMBNAILS).mapNotNull { p -> session.render(p, 120)?.let { p to it } }.toMap()
++                }
++            }.getOrDefault(emptyMap())
++        }
++    }
++    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
++        Text(
++            stringResource(if (pages.all { it in skipped }) R.string.wm_remove_pages_none else R.string.wm_remove_pages_label),
++            style = MaterialTheme.typography.labelMedium,
++            color = if (pages.all { it in skipped }) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
++        )
++        Column(Modifier.fillMaxWidth().heightIn(max = 232.dp).verticalScroll(rememberScrollState())) {
++            pages.forEach { p ->
++                val on = p !in skipped
++                val label = stringResource(R.string.tools_page_number, p + 1)
++                Row(
++                    Modifier
++                        .fillMaxWidth()
++                        .requiredHeight(64.dp)
++                        .clickable(role = Role.Switch) { onToggle(p, !on) }
++                        .semantics(mergeDescendants = true) {},
++                    verticalAlignment = Alignment.CenterVertically
++                ) {
++                    Box(
++                        Modifier.requiredSize(width = 40.dp, height = 56.dp).clip(RoundedCornerShape(4.dp)).background(Color.White)
++                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
++                    ) {
++                        thumbnails[p]?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
++                    }
++                    Spacer(Modifier.width(12.dp))
++                    Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
++                    Switch(checked = on, onCheckedChange = null, modifier = Modifier.wrapContentSize())
++                }
++            }
++        }
++    }
++}
++
++/** Pictures are drawn for at most this many pages; the rest of a long list shows plain sheets. */
++private const val MAX_REVIEW_THUMBNAILS = 60
+diff --git a/app/src/main/java/com/example/scanpro/imaging/PdfStampTools.kt b/app/src/main/java/com/example/scanpro/imaging/PdfStampTools.kt
+index 590ffbe..865d5dc 100644
+--- a/app/src/main/java/com/example/scanpro/imaging/PdfStampTools.kt
++++ b/app/src/main/java/com/example/scanpro/imaging/PdfStampTools.kt
+@@ -60,8 +60,11 @@ object PdfStampTools {
+ 
+     // ------------------------------------------------------------------ what was found
+ 
+-    /** A watermark found in a PDF: on how many pages, and its words when they can be read. */
+-    data class WatermarkFinding(val pages: Int, val sample: String?)
++    /**
++     * A watermark found in a PDF: on how many pages, and its words when they can be read. [pageList]: the pages it was
++     * found on (0-based, in order), for the per-page choice before removing (E1).
++     */
++    data class WatermarkFinding(val pages: Int, val sample: String?, val pageList: List<Int> = emptyList())
+ 
+     /**
+      * Page numbers found in a PDF: on how many pages, where, what they look like, and how to take them out.
+@@ -98,13 +101,17 @@ object PdfStampTools {
+         }
+     }
+ 
+-    /** Writes a copy of the PDF at [uri] without its watermark; fails with a message when none is found. */
++    /**
++     * Writes a copy of the PDF at [uri] without its watermark; fails with a message when none is found. [pages]: only
++     * on these pages (0-based), as chosen in the review; null for every page it is on.
++     */
+     suspend fun removeWatermarkFile(
+         context: Context,
+         uri: Uri,
+         outputFile: File,
+         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+-        password: String = ""
++        password: String = "",
++        pages: Set<Int>? = null
+     ): PdfToolResult = withContext(BackgroundWork.tools) {
+         outputFile.parentFile?.mkdirs()
+         val temp = PdfToolsEngine.copyUriToTemp(context, uri, "wm_rm_${UUID.randomUUID()}.pdf")
+@@ -112,7 +119,7 @@ object PdfStampTools {
+             val originalSize = temp.length()
+             val (total, changed) = PdfToolsEngine.openPdf(temp, password).use { doc ->
+                 onProgress(1, 2, AppStrings.get(R.string.tools_progress_removing_watermark))
+-                val changed = removeWatermarks(doc)
++                val changed = removeWatermarks(doc, pages)
+                 userRequire(changed > 0, R.string.tools_watermark_none_found)
+                 onProgress(2, 2, AppStrings.get(R.string.tools_progress_removing_watermark))
+                 outputFile.deleteIfFails { doc.save(outputFile) }
+@@ -168,15 +175,20 @@ object PdfStampTools {
+     /** A watermark in [doc], or null. */
+     fun scanWatermarks(doc: PDDocument): WatermarkFinding? {
+         val plan = planWatermarks(doc)
+-        return if (plan.pagesTouched == 0) null else WatermarkFinding(plan.pagesTouched, plan.sample)
++        return if (plan.pagesTouched == 0) null else WatermarkFinding(plan.pagesTouched, plan.sample, plan.pageList)
+     }
+ 
+-    /** Takes every watermark out of [doc] (in memory) and returns on how many pages one was. */
+-    suspend fun removeWatermarks(doc: PDDocument): Int {
++    /**
++     * Takes every watermark out of [doc] (in memory) and returns on how many pages one was. [onlyPages] (0-based)
++     * limits it to the pages chosen in the review; the others are left exactly as they were.
++     */
++    suspend fun removeWatermarks(doc: PDDocument, onlyPages: Set<Int>? = null): Int {
+         val plan = planWatermarks(doc)
+         var changed = 0
++        val footerEdits = ArrayList<PdfTextEditor.Edit>()
+         doc.pages.forEachIndexed { index, page ->
+             currentCoroutineContext().ensureActive()
++            if (onlyPages != null && index !in onlyPages) return@forEachIndexed
+             var touched = false
+             val annotations = runCatching { page.annotations }.getOrNull()
+             if (annotations != null && annotations.any { it.subtype == "Watermark" }) {
+@@ -189,13 +201,24 @@ object PdfStampTools {
+                 drop += analysis.marked.filter { it.kind == Kind.WATERMARK }.map { it.range }
+                 drop += analysis.blocks.filter { it.key in plan.textKeys && it.marking == null }.map { it.range }
+                 drop += analysis.images.filter { it.key in plan.imageKeys && it.marking == null }.map { it.range }
++                drop += analysis.vectors.filter { it.key in plan.vectorKeys && it.marking == null }.map { it.range }
+                 if (drop.isNotEmpty()) {
+                     rewrite(doc, page, analysis.tokens, drop)
+                     touched = true
+                 }
+             }
++            // E1: watermark words inside a header or footer line. Read afresh after the drawing above was rewritten,
++            // so the line indexes are the ones the text editor sees; only the words go, the rest of the line stays.
++            if (!plan.footer.isEmpty && index in plan.footer.pages) {
++                val edits = footerEdits(doc, index, plan.footer)
++                if (edits.isNotEmpty()) {
++                    footerEdits += edits
++                    touched = true
++                }
++            }
+             if (touched) changed++
+         }
++        if (footerEdits.isNotEmpty()) PdfTextEditor.apply(doc, footerEdits)
+         return changed
+     }
+ 
+@@ -204,7 +227,10 @@ object PdfStampTools {
+         val textKeys: Set<String>,
+         val imageKeys: Set<COSBase>,
+         val pagesTouched: Int,
+-        val sample: String?
++        val sample: String?,
++        val vectorKeys: Set<String> = emptySet(),
++        val footer: FooterPlan = FooterPlan(emptySet(), emptySet(), emptySet()),
++        val pageList: List<Int> = emptyList()
+     )
+ 
+     private fun planWatermarks(doc: PDDocument): WatermarkPlan {
+@@ -213,6 +239,7 @@ object PdfStampTools {
+         val textPages = HashMap<String, MutableSet<Int>>()
+         val textLooks = HashMap<String, Boolean>()
+         val imagePages = IdentityHashMap<COSBase, MutableSet<Int>>()
++        val vectorPages = HashMap<String, MutableSet<Int>>()
+         val touched = HashSet<Int>()
+         var sample: String? = null
+         doc.pages.forEachIndexed { index, page ->
+@@ -232,6 +259,7 @@ object PdfStampTools {
+             analysis.images.filter { it.marking == null && it.seeThrough }.forEach { use ->
+                 imagePages.getOrPut(use.key) { HashSet() } += index
+             }
++            analysis.vectors.filter { it.marking == null }.forEach { block -> vectorPages.getOrPut(block.key) { HashSet() } += index }
+         }
+         // On most pages (at least two); a one-page PDF needs both a turn and transparency to be sure.
+         val needed = if (total <= 1) 1 else maxOf(2, (total + 1) / 2)
+@@ -239,12 +267,111 @@ object PdfStampTools {
+             onPages.size >= needed && textLooks[key] == true && (total > 1 || pages.values.any { p -> p.blocks.any { it.key == key && it.turned && it.seeThrough } })
+         }.keys
+         val imageKeys = imagePages.filter { (_, onPages) -> total > 1 && onPages.size >= needed }.keys
++        // E1: outlined text (many small filled shapes), the same on most pages, turned or see-through.
++        val vectorKeys = vectorPages.filter { (_, onPages) -> total > 1 && onPages.size >= needed }.keys
+         textKeys.forEach { key -> touched += textPages.getValue(key) }
+         imageKeys.forEach { key -> touched += imagePages.getValue(key) }
++        vectorKeys.forEach { key -> touched += vectorPages.getValue(key) }
+         if (sample == null) sample = pages.values.asSequence().flatMap { it.blocks.asSequence() }.firstOrNull { it.key in textKeys }?.text
+-        return WatermarkPlan(pages, textKeys, imageKeys.toCollection(java.util.Collections.newSetFromMap(IdentityHashMap())), touched.size, sample)
++        val footer = if (total > 1) planFooter(doc, needed) else FooterPlan(emptySet(), emptySet(), emptySet())
++        touched += footer.pages
++        if (sample == null) sample = footer.words.firstOrNull() ?: footer.styled.firstOrNull()
++        return WatermarkPlan(
++            pages, textKeys, imageKeys.toCollection(java.util.Collections.newSetFromMap(IdentityHashMap())), touched.size, sample,
++            vectorKeys, footer, touched.sorted()
++        )
++    }
++
++    // ------------------------------------------------------------------ watermark words in a header or footer (E1)
++
++    /**
++     * Words of a watermark found inside header or footer lines: [words] are typical watermark words in capitals
++     * ("CONFIDENTIAL", "DRAFT"); [styled] are short capitalised runs set larger and paler than the rest of their line. Each
++     * is on most pages. [pages]: where they are.
++     */
++    private class FooterPlan(val words: Set<String>, val styled: Set<String>, val pages: Set<Int>) {
++        val isEmpty: Boolean get() = words.isEmpty() && styled.isEmpty()
++    }
++
++    /**
++     * Typical watermark words, longest first so "STRICTLY CONFIDENTIAL" is taken whole. Only in capitals: a footer
++     * that says "Confidential" in ordinary type is part of the document's wording, and is left alone.
++     */
++    private val WATERMARK_WORDS = listOf(
++        "FOR INTERNAL USE ONLY", "NOT FOR DISTRIBUTION", "STRICTLY CONFIDENTIAL", "UNCONTROLLED COPY", "INTERNAL USE ONLY",
++        "DO NOT DISTRIBUTE", "EVALUATION COPY", "NOT FOR RELEASE", "DO NOT COPY", "TRIAL VERSION", "CONFIDENTIAL",
++        "PRELIMINARY", "PROPRIETARY", "UNREGISTERED", "TOP SECRET", "RESTRICTED", "WATERMARK", "SPECIMEN", "SAMPLE",
++        "DRAFT", "COPY", "VOID", "PROOF"
++    )
++    private val WATERMARK_WORD: Regex = run {
++        val words = WATERMARK_WORDS.joinToString("|") { w -> w.split(' ').joinToString("\\s+") { Regex.escape(it) } }
++        Regex("(?<![\\p{L}\\p{N}])($words)(?![\\p{L}\\p{N}])")
++    }
++    private val STYLED_RUN = Regex("""^[A-Z]{4,}(?:[ -][A-Z]{2,}){0,2}$""")
++
++    private fun normalWords(text: String) = text.trim().replace(Regex("""\s+"""), " ")
++
++    /** The lines in the top or bottom eighth of page [index], as the page is shown. */
++    private fun edgeSpans(doc: PDDocument, index: Int): List<PdfTextEditor.Span> {
++        val page = doc.getPage(index)
++        val (seenW, seenH) = WatermarkGeometry.seenSize(page.cropBox.width, page.cropBox.height, page.rotation)
++        if (seenW <= 0f || seenH <= 0f) return emptyList()
++        return runCatching { PdfTextEditor.spans(doc, index) }.getOrDefault(emptyList())
++            .filter { it.bottom < seenH * EDGE_BAND || it.top > seenH * (1f - EDGE_BAND) }
++    }
++
++    /**
++     * Short capitalised runs on edge lines that look like a stamp, not like a running title: set at least half as large
++     * again as the rest of their line AND in a pale colour (every channel 0x99 or lighter: grey or a washed-out tint).
++     * Larger or bolder alone is not enough, as a header's title is often both. Truly see-through text is found by the
++     * drawing rule in [planWatermarks] instead.
++     */
++    private fun styledRuns(edge: List<PdfTextEditor.Span>): List<PdfTextEditor.Span> = edge.filter { span ->
++        val text = normalWords(span.text)
++        if (!STYLED_RUN.matches(text)) return@filter false
++        val c = span.colour
++        val pale = (c shr 16 and 0xFF) >= 0x99 && (c shr 8 and 0xFF) >= 0x99 && (c and 0xFF) >= 0x99
++        if (!pale) return@filter false
++        val row = edge.filter { it !== span && abs(it.bottom - span.bottom) < minOf(it.fontSize, span.fontSize) * 0.6f }
++        row.isNotEmpty() && span.fontSize >= row.maxOf { it.fontSize } * 1.5f
+     }
+ 
++    private fun planFooter(doc: PDDocument, needed: Int): FooterPlan {
++        val wordPages = HashMap<String, MutableSet<Int>>()
++        val styledPages = HashMap<String, MutableSet<Int>>()
++        for (i in 0 until doc.numberOfPages) {
++            val edge = edgeSpans(doc, i)
++            for (span in edge) {
++                WATERMARK_WORD.findAll(span.text).forEach { m -> wordPages.getOrPut(normalWords(m.value)) { HashSet() } += i }
++            }
++            styledRuns(edge).forEach { styledPages.getOrPut(normalWords(it.text)) { HashSet() } += i }
++        }
++        val words = wordPages.filterValues { it.size >= needed }
++        val styled = styledPages.filterValues { it.size >= needed }
++        return FooterPlan(words.keys, styled.keys, (words.values.flatten() + styled.values.flatten()).toSet())
++    }
++
++    /** Edits that take [plan]'s words out of page [index]'s header and footer lines, keeping the rest of each line. */
++    private fun footerEdits(doc: PDDocument, index: Int, plan: FooterPlan): List<PdfTextEditor.Edit> {
++        val edge = edgeSpans(doc, index)
++        val styled = styledRuns(edge).filter { normalWords(it.text) in plan.styled }.toSet()
++        return edge.mapNotNull { span ->
++            val rest = if (span in styled) "" else {
++                val kept = WATERMARK_WORD.replace(span.text) { m -> if (normalWords(m.value) in plan.words) " " else m.value }
++                if (kept == span.text) return@mapNotNull null
++                tidyRemainder(kept)
++            }
++            PdfTextEditor.Edit(index, span.index, rest, bold = span.bold, italic = span.italic, size = span.fontSize)
++        }
++    }
++
++    /** What is left of a line once words were taken out: no separator left dangling at an end or doubled up. */
++    private fun tidyRemainder(rest: String): String = rest
++        .replace(Regex("""\s*$SEPARATOR\s*$SEPARATOR\s*"""), " - ")
++        .replace(Regex("""^\s*$SEPARATOR\s*|\s*$SEPARATOR\s*$"""), "")
++        .replace(Regex("""\s{2,}"""), " ")
++        .trim()
++
+     // ------------------------------------------------------------------ page numbers
+ 
+     private val NUMBER_PATTERNS = listOf(
+@@ -424,11 +551,7 @@ object PdfStampTools {
+             m.groupValues[2] == "/" -> PageNumberFormat.N_SLASH_M
+             else -> PageNumberFormat.SIMPLE
+         }
+-        val rest = (text.substring(0, m.range.first) + " " + text.substring(m.range.last + 1))
+-            .replace(Regex("""\s*$SEPARATOR\s*$SEPARATOR\s*"""), " - ")
+-            .replace(Regex("""^\s*$SEPARATOR\s*|\s*$SEPARATOR\s*$"""), "")
+-            .replace(Regex("""\s{2,}"""), " ")
+-            .trim()
++        val rest = tidyRemainder(text.substring(0, m.range.first) + " " + text.substring(m.range.last + 1))
+         return if (rest.isEmpty()) null else Triple(number, format, rest)
+     }
+ 
+@@ -442,7 +565,51 @@ object PdfStampTools {
+     private class Marked(val range: IntRange, val kind: Kind)
+     private class TextBlock(val range: IntRange, val key: String, val text: String?, val turned: Boolean, val seeThrough: Boolean, val marking: Kind?)
+     private class ImageUse(val range: IntRange, val key: COSBase, val seeThrough: Boolean, val marking: Kind?)
+-    private class PageTokens(val tokens: List<Any>, val marked: List<Marked>, val blocks: List<TextBlock>, val images: List<ImageUse>)
++    private class VectorBlock(val range: IntRange, val key: String, val marking: Kind?)
++    private class PageTokens(
++        val tokens: List<Any>, val marked: List<Marked>, val blocks: List<TextBlock>, val images: List<ImageUse>,
++        val vectors: List<VectorBlock> = emptyList()
++    )
++
++    /** A q..Q group being read: whether it holds only path drawing, and how many path pieces and fills. */
++    private class VectorGroup(val start: Int) {
++        var pure = true
++        var segments = 0
++        var painted = 0
++    }
++
++    private val PATH_BUILD = setOf("m", "l", "c", "v", "y", "re", "h")
++    private val PATH_PAINT = setOf("f", "F", "f*", "B", "B*", "b", "b*", "S", "s")
++    private val PATH_STATE = setOf(
++        "n", "W", "W*", "cm", "gs", "w", "J", "j", "M", "d", "ri", "i", "g", "G", "rg", "RG", "k", "K", "cs", "CS",
++        "sc", "SC", "scn", "SCN", "q", "Q", "BDC", "BMC", "EMC"
++    )
++
++    /** At least this many path pieces in a group: outlined letters, not a ruled line or a box. */
++    private const val MIN_OUTLINE_SEGMENTS = 20
++
++    /**
++     * The same drawing on another page gives the same key: the operators and their numbers rounded to a tenth of a
++     * point, without where the group is moved to (the last two numbers of each `cm`), so a page of another size still
++     * matches.
++     */
++    private fun vectorKey(tokens: List<Any>, from: Int, to: Int): String {
++        val digest = java.security.MessageDigest.getInstance("SHA-1")
++        val operands = ArrayList<String>()
++        for (k in from..to) {
++            when (val token = tokens[k]) {
++                is Operator -> {
++                    val kept = if (token.name == "cm" && operands.size >= 2) operands.subList(0, operands.size - 2) else operands
++                    digest.update((kept.joinToString(",") + token.name + ";").toByteArray())
++                    operands.clear()
++                }
++                is COSNumber -> operands += "%.1f".format(java.util.Locale.ROOT, token.floatValue())
++                is COSName -> operands += token.name
++                else -> operands += token.javaClass.simpleName
++            }
++        }
++        return digest.digest().joinToString("") { "%02x".format(it) }
++    }
+ 
+     private class GState(var turned: Boolean = false, var seeThrough: Boolean = false)
+ 
+@@ -454,6 +621,8 @@ object PdfStampTools {
+         val marked = ArrayList<Marked>()
+         val blocks = ArrayList<TextBlock>()
+         val images = ArrayList<ImageUse>()
++        val vectors = ArrayList<VectorBlock>()
++        val groups = ArrayList<VectorGroup>()
+         val markStack = ArrayList<Pair<Int, Kind>>()
+         val states = ArrayList<GState>().apply { add(GState()) }
+         var operandsFrom = 0
+@@ -465,9 +634,27 @@ object PdfStampTools {
+         for ((i, token) in tokens.withIndex()) {
+             if (token !is Operator) continue
+             val operands = tokens.subList(operandsFrom, i)
++            // E1: groups drawn only with paths (outlined text), for watermarks drawn as shapes.
++            if (groups.isNotEmpty()) when (token.name) {
++                in PATH_BUILD -> groups.forEach { it.segments++ }
++                in PATH_PAINT -> groups.forEach { it.painted++ }
++                in PATH_STATE -> Unit
++                else -> groups.forEach { it.pure = false }
++            }
+             when (token.name) {
+-                "q" -> states += GState(state().turned, state().seeThrough)
+-                "Q" -> if (states.size > 1) states.removeAt(states.lastIndex)
++                "q" -> {
++                    states += GState(state().turned, state().seeThrough)
++                    groups += VectorGroup(i)
++                }
++                "Q" -> {
++                    val group = groups.removeLastOrNull()
++                    if (group != null && group.pure && group.segments >= MIN_OUTLINE_SEGMENTS && group.painted > 0 &&
++                        (state().turned || state().seeThrough)
++                    ) {
++                        vectors += VectorBlock(group.start..i, vectorKey(tokens, group.start, i), marking())
++                    }
++                    if (states.size > 1) states.removeAt(states.lastIndex)
++                }
+                 "cm" -> if (operands.size >= 4 && (abs(num(operands[1])) > 0.01f || abs(num(operands[2])) > 0.01f)) state().turned = true
+                 "gs" -> {
+                     val name = operands.lastOrNull() as? COSName
+@@ -509,7 +696,7 @@ object PdfStampTools {
+             }
+             operandsFrom = i + 1
+         }
+-        return PageTokens(tokens, marked, blocks, images)
++        return PageTokens(tokens, marked, blocks, images, vectors)
+     }
+ 
+     private fun kindOf(tag: COSName?, props: COSDictionary?): Kind {
+diff --git a/app/src/main/res/values-hi/strings_tools_new.xml b/app/src/main/res/values-hi/strings_tools_new.xml
+index 86d63e7..0eab0a3 100644
+--- a/app/src/main/res/values-hi/strings_tools_new.xml
++++ b/app/src/main/res/values-hi/strings_tools_new.xml
+@@ -595,4 +595,6 @@
+         <item quantity="one">%d जगह भरी गई</item>
+         <item quantity="other">%d जगहें भरी गईं</item>
+     </plurals>
++    <string name="wm_remove_pages_label">इन पृष्ठों से हटाएँ</string>
++    <string name="wm_remove_pages_none">कम से कम एक पृष्ठ चालू करें</string>
+ </resources>
+diff --git a/app/src/main/res/values-kn/strings_tools_new.xml b/app/src/main/res/values-kn/strings_tools_new.xml
+index 60d43d3..e8a3e51 100644
+--- a/app/src/main/res/values-kn/strings_tools_new.xml
++++ b/app/src/main/res/values-kn/strings_tools_new.xml
+@@ -595,4 +595,6 @@
+         <item quantity="one">%d ಸ್ಥಳ ಭರ್ತಿಯಾಗಿದೆ</item>
+         <item quantity="other">%d ಸ್ಥಳಗಳು ಭರ್ತಿಯಾಗಿವೆ</item>
+     </plurals>
++    <string name="wm_remove_pages_label">ಈ ಪುಟಗಳಿಂದ ತೆಗೆದುಹಾಕಿ</string>
++    <string name="wm_remove_pages_none">ಕನಿಷ್ಠ ಒಂದು ಪುಟವನ್ನು ಆನ್ ಮಾಡಿ</string>
+ </resources>
+diff --git a/app/src/main/res/values-ml/strings_tools_new.xml b/app/src/main/res/values-ml/strings_tools_new.xml
+index d1a09cd..32800a6 100644
+--- a/app/src/main/res/values-ml/strings_tools_new.xml
++++ b/app/src/main/res/values-ml/strings_tools_new.xml
+@@ -595,4 +595,6 @@
+         <item quantity="one">%d ഇടം പൂരിപ്പിച്ചു</item>
+         <item quantity="other">%d ഇടങ്ങൾ പൂരിപ്പിച്ചു</item>
+     </plurals>
++    <string name="wm_remove_pages_label">ഈ പേജുകളിൽ നിന്ന് നീക്കം ചെയ്യുക</string>
++    <string name="wm_remove_pages_none">കുറഞ്ഞത് ഒരു പേജെങ്കിലും ഓണാക്കുക</string>
+ </resources>
+diff --git a/app/src/main/res/values-ta/strings_tools_new.xml b/app/src/main/res/values-ta/strings_tools_new.xml
+index e8ef7a8..45d63dc 100644
+--- a/app/src/main/res/values-ta/strings_tools_new.xml
++++ b/app/src/main/res/values-ta/strings_tools_new.xml
+@@ -595,4 +595,6 @@
+         <item quantity="one">%d இடம் நிரப்பப்பட்டது</item>
+         <item quantity="other">%d இடங்கள் நிரப்பப்பட்டன</item>
+     </plurals>
++    <string name="wm_remove_pages_label">இந்தப் பக்கங்களிலிருந்து அகற்று</string>
++    <string name="wm_remove_pages_none">குறைந்தது ஒரு பக்கத்தையாவது இயக்கவும்</string>
+ </resources>
+diff --git a/app/src/main/res/values-te/strings_tools_new.xml b/app/src/main/res/values-te/strings_tools_new.xml
+index de28d7f..91f2e5c 100644
+--- a/app/src/main/res/values-te/strings_tools_new.xml
++++ b/app/src/main/res/values-te/strings_tools_new.xml
+@@ -595,4 +595,6 @@
+         <item quantity="one">%d స్థలం నింపబడింది</item>
+         <item quantity="other">%d స్థలాలు నింపబడ్డాయి</item>
+     </plurals>
++    <string name="wm_remove_pages_label">ఈ పేజీల నుండి తీసివేయండి</string>
++    <string name="wm_remove_pages_none">కనీసం ఒక పేజీని ఆన్ చేయండి</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings_tools_new.xml b/app/src/main/res/values/strings_tools_new.xml
+index 1c61af3..43324e4 100644
+--- a/app/src/main/res/values/strings_tools_new.xml
++++ b/app/src/main/res/values/strings_tools_new.xml
+@@ -605,4 +605,6 @@
+         <item quantity="one">Filled in %d place</item>
+         <item quantity="other">Filled in %d places</item>
+     </plurals>
++    <string name="wm_remove_pages_label">Remove it on these pages</string>
++    <string name="wm_remove_pages_none">Turn on at least one page</string>
+ </resources>
+diff --git a/app/src/test/java/com/example/scanpro/feature/tools/StampToolScreensTest.kt b/app/src/test/java/com/example/scanpro/feature/tools/StampToolScreensTest.kt
+index 1faed35..365037f 100644
+--- a/app/src/test/java/com/example/scanpro/feature/tools/StampToolScreensTest.kt
++++ b/app/src/test/java/com/example/scanpro/feature/tools/StampToolScreensTest.kt
+@@ -21,6 +21,7 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+ import java.io.File
+ import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertTrue
+ import org.junit.Before
+ import org.junit.Rule
+@@ -76,6 +77,34 @@ class StampToolScreensTest {
+         assertTrue(removed)
+     }
+ 
++    /** E1: the per-page review in Remove mode: a row per page with a switch, all on; a page turned off is left alone. */
++    @Test fun removeModeListsThePagesAndRemovesOnlyThoseLeftOn() {
++        val marked = File(context.cacheDir, "marked_review_${System.nanoTime()}.pdf")
++        runBlocking { PdfToolsEngine.watermarkPdf(context, Uri.fromFile(plain()), WatermarkConfig("DRAFT"), marked) }
++        var chosen: Set<Int>? = setOf(-1)
++        rule.setContent { MaterialTheme { WatermarkEditor(Uri.fromFile(marked), onDismiss = {}, onConfirm = {}, onRemove = { chosen = it }) } }
++        rule.onNodeWithText("Remove").performClick()
++        waitForText("Found a watermark on 3 pages")
++        rule.waitForIdle()
++        val density = context.resources.displayMetrics.density
++        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
++        for (n in 1..3) {
++            val row = rule.onNodeWithText("Page $n").fetchSemanticsNode().boundsInRoot
++            // A fixed-height row, never stretched by the panel or the list around it.
++            assertEquals("row $n height", 64f * density, row.height, 1.5f)
++            assertTrue("row $n on screen: $row", row.bottom <= root.bottom && row.top >= 0f)
++        }
++        val button = rule.onNodeWithText("Remove watermark").fetchSemanticsNode().boundsInRoot
++        assertTrue("button on screen: $button", button.bottom <= root.bottom && button.height <= 64f * density)
++        // All on: every page it was found on.
++        rule.onNodeWithText("Remove watermark").performClick()
++        assertEquals(null, chosen)
++        rule.onNodeWithText("Page 2").performClick()
++        rule.onNodeWithText("Remove watermark").performClick()
++        assertEquals(setOf(0, 2), chosen)
++        save("watermark_remove_review")
++    }
++
+     @Test fun numberedPdfShowsTheNoticeWithReplaceChosen() {
+         val numbered = File(context.cacheDir, "numbered_${System.nanoTime()}.pdf")
+         runBlocking { PdfToolsEngine.addPageNumbers(context, Uri.fromFile(plain()), PageNumbersConfig(), numbered) }
+diff --git a/app/src/test/java/com/example/scanpro/imaging/PdfStampToolsWatermarkMoreTest.kt b/app/src/test/java/com/example/scanpro/imaging/PdfStampToolsWatermarkMoreTest.kt
+new file mode 100644
+index 0000000..9e4629c
+--- /dev/null
++++ b/app/src/test/java/com/example/scanpro/imaging/PdfStampToolsWatermarkMoreTest.kt
+@@ -0,0 +1,161 @@
++package com.example.scanpro.imaging
++
++import android.content.Context
++import android.net.Uri
++import androidx.test.core.app.ApplicationProvider
++import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
++import com.tom_roush.pdfbox.contentstream.operator.Operator
++import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
++import com.tom_roush.pdfbox.pdmodel.PDDocument
++import com.tom_roush.pdfbox.pdmodel.PDPage
++import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
++import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
++import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
++import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
++import com.tom_roush.pdfbox.text.PDFTextStripper
++import com.tom_roush.pdfbox.util.Matrix
++import java.io.File
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++
++/** E1: watermark words inside a footer, watermarks drawn as shapes, and removing only on the pages chosen. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34])
++class PdfStampToolsWatermarkMoreTest {
++    private val context: Context = ApplicationProvider.getApplicationContext()
++
++    @get:Rule val folder = TemporaryFolder()
++
++    @Before fun setUp() = PDFBoxResourceLoader.init(context)
++
++    private fun pdf(name: String, pages: Int = 3, extra: (PDPageContentStream, Int) -> Unit): File {
++        val file = folder.newFile(name)
++        PDDocument().use { doc ->
++            repeat(pages) { i ->
++                val page = PDPage(PDRectangle.A4)
++                doc.addPage(page)
++                PDPageContentStream(doc, page).use { cs ->
++                    cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 600f)
++                    cs.showText("Body text of the contract 2026"); cs.endText()
++                    extra(cs, i)
++                }
++            }
++            doc.save(file)
++        }
++        return file
++    }
++
++    private fun text(file: File, page: Int? = null) = PDDocument.load(file).use { doc ->
++        PDFTextStripper().apply { if (page != null) { startPage = page + 1; endPage = page + 1 } }.getText(doc)
++    }.filterNot { it.isWhitespace() }
++
++    private fun footer(cs: PDPageContentStream, line: String) {
++        cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 9f); cs.newLineAtOffset(72f, 30f); cs.showText(line); cs.endText()
++    }
++
++    @Test fun aWatermarkWordInAFooterGoesAndTheRestOfTheFooterStays() = runBlocking {
++        val src = pdf("footer-wm.pdf") { cs, i -> footer(cs, "CONFIDENTIAL - Acme Ltd - Page ${i + 1}") }
++        PDDocument.load(src).use { doc ->
++            val found = PdfStampTools.scanWatermarks(doc)
++            assertNotNull(found)
++            assertEquals(3, found!!.pages)
++            assertEquals(listOf(0, 1, 2), found.pageList)
++            assertEquals("CONFIDENTIAL", found.sample)
++        }
++        val clean = File(folder.root, "footer-clean.pdf")
++        PdfStampTools.removeWatermarkFile(context, Uri.fromFile(src), clean)
++        for (page in 0..2) {
++            val after = text(clean, page)
++            assertFalse(after, after.contains("CONFIDENTIAL"))
++            assertTrue(after, after.contains("AcmeLtd-Page${page + 1}"))
++            assertTrue(after, after.contains("Bodytextofthecontract"))
++        }
++    }
++
++    @Test fun anOrdinaryRepeatedFooterIsNotTouched() = runBlocking {
++        val src = pdf("footer-plain.pdf") { cs, i -> footer(cs, "Acme Ltd - Quarterly Report - Confidential - Page ${i + 1}") }
++        PDDocument.load(src).use { doc -> assertNull(PdfStampTools.scanWatermarks(doc)) }
++        PDDocument.load(src).use { doc ->
++            assertEquals(0, PdfStampTools.removeWatermarks(doc))
++            val out = File(folder.root, "footer-plain-out.pdf")
++            doc.save(out)
++            assertTrue(text(out).contains("AcmeLtd-QuarterlyReport-Confidential-Page2"))
++        }
++    }
++
++    /** A word drawn as shapes: many small filled pieces, turned and see-through, inside q..Q. */
++    private fun outlinedWord(cs: PDPageContentStream) {
++        cs.saveGraphicsState()
++        cs.setGraphicsStateParameters(PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = 0.25f })
++        cs.transform(Matrix.getRotateInstance(Math.toRadians(45.0), 200f, 250f))
++        cs.setNonStrokingColor(0.6f, 0.6f, 0.6f)
++        repeat(8) { letter ->
++            val x = letter * 40f
++            cs.moveTo(x, 0f); cs.lineTo(x + 10f, 60f); cs.lineTo(x + 20f, 0f); cs.lineTo(x + 15f, 0f)
++            cs.curveTo(x + 12f, 20f, x + 8f, 20f, x + 5f, 0f); cs.closePath()
++            cs.fill()
++        }
++        cs.restoreGraphicsState()
++    }
++
++    private fun fills(doc: PDDocument, page: Int): Int {
++        val parser = PDFStreamParser(doc.getPage(page)); parser.parse()
++        return parser.tokens.count { it is Operator && it.name == "f" }
++    }
++
++    @Test fun aWatermarkDrawnAsShapesIsFoundAndRemovedAndTheBodyStays() = runBlocking {
++        val src = pdf("vector-wm.pdf") { cs, _ ->
++            // A ruled line under the body: ordinary drawing that must stay.
++            cs.moveTo(72f, 590f); cs.lineTo(400f, 590f); cs.stroke()
++            outlinedWord(cs)
++        }
++        PDDocument.load(src).use { doc ->
++            assertEquals(8, fills(doc, 0))
++            val found = PdfStampTools.scanWatermarks(doc)
++            assertEquals(3, found?.pages)
++            assertEquals(3, PdfStampTools.removeWatermarks(doc))
++            for (page in 0..2) assertEquals(0, fills(doc, page))
++            val out = File(folder.root, "vector-clean.pdf")
++            doc.save(out)
++            PDDocument.load(out).use { again ->
++                val parser = PDFStreamParser(again.getPage(1)); parser.parse()
++                assertTrue("the ruled line stays", parser.tokens.any { it is Operator && it.name == "S" })
++            }
++            assertTrue(text(out).contains("Bodytextofthecontract"))
++        }
++    }
++
++    @Test fun shapesOnOnlyOnePageAreNotAWatermark() {
++        val src = pdf("vector-once.pdf") { cs, i -> if (i == 0) outlinedWord(cs) }
++        PDDocument.load(src).use { doc -> assertNull(PdfStampTools.scanWatermarks(doc)) }
++    }
++
++    @Test fun onlyTheChosenPagesLoseTheirWatermark() = runBlocking {
++        val src = pdf("chosen.pdf") { cs, _ ->
++            cs.saveGraphicsState()
++            cs.setGraphicsStateParameters(PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = 0.3f })
++            cs.beginText(); cs.setFont(PDType1Font.HELVETICA_BOLD, 60f)
++            cs.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(45.0), 150f, 300f))
++            cs.showText("SAMPLECOPY"); cs.endText()
++            cs.restoreGraphicsState()
++        }
++        val clean = File(folder.root, "chosen-clean.pdf")
++        val result = PdfStampTools.removeWatermarkFile(context, Uri.fromFile(src), clean, pages = setOf(0, 2))
++        assertEquals(3, result.pageCount)
++        assertFalse(text(clean, 0).contains("SAMPLECOPY"))
++        assertTrue("page 2 was left on", text(clean, 1).contains("SAMPLECOPY"))
++        assertFalse(text(clean, 2).contains("SAMPLECOPY"))
++        for (page in 0..2) assertTrue(text(clean, page).contains("Bodytextofthecontract"))
++    }
++}

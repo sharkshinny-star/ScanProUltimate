@@ -53,6 +53,7 @@ Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history 
 
 <!-- coderabbit-ai-generated-section:v1:82b475149fcb0f97bb594bc8515f8cfc354e7620ddf00579ea17499760915d7a -->
 
+- P2 improvements E1, E3, E4, E5, E8, E11 (2026-11-30): started by three helpers, stopped by the owner; the unfinished, untested changes are saved in `docs/wip-patches/` (see its README). Nothing of them is on the branch.
 - F301-F306 (2026-11-30): six P2 tools from TOOLS_IMPROVEMENTS N4-N9, built by three helper agents and merged; see AUDIT_FINDINGS rows. Device check R96.
 - F300 (2026-11-30): R95 (5) print/share after a turn, R63 TalkBack actions on the colour grid, R36 (1) closed, quality audit tile check fixed.
 - F297 (2026-11-29): Annotate PDF tool merged (highlight/underline/strike snapped to words, ink, shapes, notes as real annotations); 13 tests. Full suite 1,307 tests 0 failed, lint 0 errors, not on a phone.
