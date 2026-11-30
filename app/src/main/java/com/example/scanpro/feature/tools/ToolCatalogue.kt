@@ -120,6 +120,7 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("annotate", R.string.tools_card_annotate, Icons.Default.BorderColor, TileTone.Amber, label = R.string.tools_tile_annotate),
             PdfToolCard("fill", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck, TileTone.Violet),
             PdfToolCard("add_image", R.string.tools_card_add_image, Icons.Default.AddPhotoAlternate, TileTone.Coral, label = R.string.tools_tile_add_image),
+            PdfToolCard("fill_scan", R.string.tools_card_fill_scan, Icons.Default.EditNote, TileTone.Teal, label = R.string.tools_tile_fill_scan),
             PdfToolCard("watermark", R.string.tools_card_watermark, Icons.AutoMirrored.Filled.BrandingWatermark, TileTone.Rose, label = R.string.tools_tile_watermark),
             PdfToolCard("page_numbers", R.string.tools_card_page_numbers, Icons.Default.FormatListNumbered, TileTone.Sky, label = R.string.tools_tile_page_numbers),
             PdfToolCard("header_footer", R.string.tools_card_header_footer, Icons.Default.VerticalAlignTop, TileTone.Slate, label = R.string.tools_tile_header_footer),

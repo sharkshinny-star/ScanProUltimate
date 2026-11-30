@@ -570,4 +570,29 @@
     </plurals>
     <string name="pdfa_err_encrypted">ಈ PDF ಸುರಕ್ಷಿತವಾಗಿದೆ. PDF/A ಸುರಕ್ಷೆಯನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ: ಮೊದಲು PDF ಅನ್‌ಲಾಕ್ ಮಾಡಿ ಬಳಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="pdfa_err_failed">PDF/A ಪ್ರತಿ ಮಾಡಲಾಗಲಿಲ್ಲ.</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಫಾರ್ಮ್ ಭರ್ತಿಮಾಡಿ</string>
+    <string name="tools_tile_fill_scan">ಸ್ಕ್ಯಾನ್ ಭರ್ತಿ</string>
+    <string name="tools_desc_fill_scan">ಕಾಗದದ ಫಾರ್ಮ್‌ನ ಗೆರೆ ಮತ್ತು ಪೆಟ್ಟಿಗೆಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ</string>
+    <string name="hint_tool_fill_scan">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಅಥವಾ ಸಮತಟ್ಟಾಗಿ ಮುದ್ರಿಸಿದ ಫಾರ್ಮ್‌ಗಳಿಗೆ: ಪ್ರತಿ ಪುಟದಲ್ಲಿ ಗೆರೆಗಳು, ಪೆಟ್ಟಿಗೆಗಳು ಮತ್ತು ಟಿಕ್ ಪೆಟ್ಟಿಗೆಗಳನ್ನು ಹುಡುಕುತ್ತದೆ. ಟೈಪ್ ಮಾಡಲು ಅಥವಾ ಟಿಕ್ ಮಾಡಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ ಪಠ್ಯ ಸೇರಿಸಿ. ಪಠ್ಯವನ್ನು ಪುಟದಲ್ಲಿ ಬರೆಯಲಾಗುತ್ತದೆ ಮತ್ತು ಹುಡುಕಬಹುದು.</string>
+    <string name="fill_scan_progress">ಫಾರ್ಮ್ ಭರ್ತಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
+    <string name="fill_scan_err_failed">ಈ PDF ಅನ್ನು ಭರ್ತಿ ಮಾಡಲಾಗಲಿಲ್ಲ</string>
+    <string name="fill_scan_err_none">ಮೊದಲು ಏನಾದರೂ ಟೈಪ್ ಅಥವಾ ಟಿಕ್ ಮಾಡಿ</string>
+    <string name="fill_scan_err_preview">ಈ PDF ನ ಪುಟಗಳನ್ನು ತೋರಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="fill_scan_finding">ಬರೆಯುವ ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
+    <string name="fill_scan_none_found">ಈ ಪುಟದಲ್ಲಿ ಗೆರೆ ಅಥವಾ ಪೆಟ್ಟಿಗೆ ಸಿಗಲಿಲ್ಲ. ಪಠ್ಯ ಸೇರಿಸಲು ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="fill_scan_sign_hint">ಸಹಿ ಮಾಡಲು, ಉಳಿಸಿ, ನಂತರ “ಈ ಫೈಲ್‌ನೊಂದಿಗೆ ಮುಂದುವರಿಸಿ” ಯಲ್ಲಿ PDF ಗೆ ಸಹಿ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="fill_scan_text_placeholder">ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ</string>
+    <string name="fill_scan_delete">ಅಳಿಸಿ</string>
+    <string name="fill_scan_discard_title">ಟೈಪ್ ಮಾಡಿದ್ದನ್ನು ತ್ಯಜಿಸಬೇಕೆ?</string>
+    <string name="fill_scan_discard_body">ನೀವು ಸೇರಿಸಿದ ಪಠ್ಯ ಮತ್ತು ಟಿಕ್‌ಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
+    <string name="fill_scan_save">ಉಳಿಸಿ (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">ಬರೆಯಲು %d ಸ್ಥಳ ಸಿಕ್ಕಿದೆ. ಟೈಪ್ ಮಾಡಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ ಪಠ್ಯ ಸೇರಿಸಿ.</item>
+        <item quantity="other">ಬರೆಯಲು %d ಸ್ಥಳಗಳು ಸಿಕ್ಕಿವೆ. ಟೈಪ್ ಮಾಡಲು ಒಂದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ ಪಠ್ಯ ಸೇರಿಸಿ.</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">%d ಸ್ಥಳ ಭರ್ತಿಯಾಗಿದೆ</item>
+        <item quantity="other">%d ಸ್ಥಳಗಳು ಭರ್ತಿಯಾಗಿವೆ</item>
+    </plurals>
 </resources>

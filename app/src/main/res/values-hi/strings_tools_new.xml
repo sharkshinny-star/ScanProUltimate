@@ -570,4 +570,29 @@
     </plurals>
     <string name="pdfa_err_encrypted">यह PDF सुरक्षित है। PDF/A सुरक्षा की अनुमति नहीं देता: पहले PDF अनलॉक करें से इसे अनलॉक करें, फिर दोबारा कोशिश करें।</string>
     <string name="pdfa_err_failed">PDF/A कॉपी नहीं बन सकी।</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">स्कैन किया फ़ॉर्म भरें</string>
+    <string name="tools_tile_fill_scan">स्कैन भरें</string>
+    <string name="tools_desc_fill_scan">कागज़ी फ़ॉर्म की लाइनों और बॉक्स में टाइप करें</string>
+    <string name="hint_tool_fill_scan">स्कैन किए या सपाट छपे फ़ॉर्म के लिए: हर पेज पर लाइनें, बॉक्स और टिक बॉक्स ढूँढता है। टाइप या टिक करने के लिए उस पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें। टेक्स्ट पेज में लिखा जाता है और खोजा जा सकता है।</string>
+    <string name="fill_scan_progress">फ़ॉर्म भरा जा रहा है…</string>
+    <string name="fill_scan_err_failed">यह PDF भरा नहीं जा सका</string>
+    <string name="fill_scan_err_none">पहले कुछ टाइप या टिक करें</string>
+    <string name="fill_scan_err_preview">इस PDF के पेज दिखाए नहीं जा सके</string>
+    <string name="fill_scan_finding">लिखने की जगहें ढूँढी जा रही हैं…</string>
+    <string name="fill_scan_none_found">इस पेज पर कोई लाइन या बॉक्स नहीं मिला। टेक्स्ट जोड़ने के लिए कहीं भी टैप करें।</string>
+    <string name="fill_scan_sign_hint">हस्ताक्षर के लिए सेव करें, फिर “इस फ़ाइल के साथ जारी रखें” में PDF पर हस्ताक्षर चुनें।</string>
+    <string name="fill_scan_text_placeholder">यहाँ टाइप करें</string>
+    <string name="fill_scan_delete">हटाएँ</string>
+    <string name="fill_scan_discard_title">टाइप किया हुआ हटाएँ?</string>
+    <string name="fill_scan_discard_body">आपके जोड़े गए टेक्स्ट और टिक अभी सेव नहीं हुए हैं।</string>
+    <string name="fill_scan_save">सेव करें (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">लिखने की %d जगह मिली। टाइप करने के लिए उस पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</item>
+        <item quantity="other">लिखने की %d जगहें मिलीं। टाइप करने के लिए किसी पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">%d जगह भरी गई</item>
+        <item quantity="other">%d जगहें भरी गईं</item>
+    </plurals>
 </resources>

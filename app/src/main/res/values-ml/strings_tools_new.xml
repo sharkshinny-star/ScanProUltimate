@@ -570,4 +570,29 @@
     </plurals>
     <string name="pdfa_err_encrypted">ഈ PDF സംരക്ഷിതമാണ്. PDF/A സംരക്ഷണം അനുവദിക്കുന്നില്ല: ആദ്യം PDF അൺലോക്ക് ചെയ്യുക ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക, തുടർന്ന് വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="pdfa_err_failed">PDF/A പകർപ്പ് ഉണ്ടാക്കാനായില്ല.</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">സ്കാൻ ചെയ്ത ഫോം പൂരിപ്പിക്കുക</string>
+    <string name="tools_tile_fill_scan">സ്കാൻ പൂരിപ്പിക്കൽ</string>
+    <string name="tools_desc_fill_scan">പേപ്പർ ഫോമിലെ വരകളിലും ബോക്സുകളിലും ടൈപ്പ് ചെയ്യുക</string>
+    <string name="hint_tool_fill_scan">സ്കാൻ ചെയ്തതോ പരന്ന രീതിയിൽ അച്ചടിച്ചതോ ആയ ഫോമുകൾക്ക്: ഓരോ പേജിലെയും വരകൾ, ബോക്സുകൾ, ടിക്ക് ബോക്സുകൾ കണ്ടെത്തുന്നു. ടൈപ്പ് ചെയ്യാനോ ടിക്ക് ചെയ്യാനോ അതിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക. ടെക്സ്റ്റ് പേജിൽ എഴുതുന്നു, തിരയാനും കഴിയും.</string>
+    <string name="fill_scan_progress">ഫോം പൂരിപ്പിക്കുന്നു…</string>
+    <string name="fill_scan_err_failed">ഈ PDF പൂരിപ്പിക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="fill_scan_err_none">ആദ്യം എന്തെങ്കിലും ടൈപ്പ് ചെയ്യുകയോ ടിക്ക് ചെയ്യുകയോ ചെയ്യുക</string>
+    <string name="fill_scan_err_preview">ഈ PDF-ന്റെ പേജുകൾ കാണിക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="fill_scan_finding">എഴുതാനുള്ള ഇടങ്ങൾ കണ്ടെത്തുന്നു…</string>
+    <string name="fill_scan_none_found">ഈ പേജിൽ വരകളോ ബോക്സുകളോ കണ്ടെത്തിയില്ല. ടെക്സ്റ്റ് ചേർക്കാൻ എവിടെയും ടാപ്പ് ചെയ്യുക.</string>
+    <string name="fill_scan_sign_hint">ഒപ്പിടാൻ, സേവ് ചെയ്യുക, തുടർന്ന് “ഈ ഫയലുമായി തുടരുക” എന്നതിൽ PDF ഒപ്പിടുക തിരഞ്ഞെടുക്കുക.</string>
+    <string name="fill_scan_text_placeholder">ഇവിടെ ടൈപ്പ് ചെയ്യുക</string>
+    <string name="fill_scan_delete">ഇല്ലാതാക്കുക</string>
+    <string name="fill_scan_discard_title">ടൈപ്പ് ചെയ്തത് ഉപേക്ഷിക്കണോ?</string>
+    <string name="fill_scan_discard_body">നിങ്ങൾ ചേർത്ത ടെക്സ്റ്റും ടിക്കുകളും ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <string name="fill_scan_save">സേവ് ചെയ്യുക (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">എഴുതാൻ %d ഇടം കണ്ടെത്തി. ടൈപ്പ് ചെയ്യാൻ അതിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക.</item>
+        <item quantity="other">എഴുതാൻ %d ഇടങ്ങൾ കണ്ടെത്തി. ടൈപ്പ് ചെയ്യാൻ ഒന്നിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക.</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">%d ഇടം പൂരിപ്പിച്ചു</item>
+        <item quantity="other">%d ഇടങ്ങൾ പൂരിപ്പിച്ചു</item>
+    </plurals>
 </resources>

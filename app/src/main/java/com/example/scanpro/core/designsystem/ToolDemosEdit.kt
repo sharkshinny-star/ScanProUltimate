@@ -46,6 +46,7 @@ internal val EDIT_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "annotate" to AnnotateScene,
         "add_image" to AddImageScene,
         "sanitise" to SanitiseScene,
+        "fill_scan" to FillScanScene,
     )
 }
 
@@ -549,4 +550,57 @@ val SanitiseScene = DemoScene(5_600) { f ->
         }
     }
     drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.09f, c, seg(t, 0.82f, 0.86f) * reset)
+}
+
+/**
+ * Fill scanned forms (N8): a printed form with two lines and a tick box; the places to write light up, a tap on the
+ * first line types a name onto it, a tap ticks the box, then the done badge.
+ */
+val FillScanScene = DemoScene(5_800) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.8f)
+    drawPaper(page, c)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val stroke = page.height * 0.006f
+    val left = page.left + page.width * 0.14f
+    val right = page.right - page.width * 0.14f
+    // Two labelled lines to write on.
+    val rows = listOf(page.top + page.height * 0.3f, page.top + page.height * 0.45f)
+    rows.forEach { y ->
+        drawLine(c.inkSoft, Offset(left, y - page.height * 0.02f), Offset(left + page.width * 0.16f, y - page.height * 0.02f), page.height * 0.018f, StrokeCap.Round)
+        drawLine(c.ink.copy(alpha = 0.7f), Offset(left + page.width * 0.22f, y), Offset(right, y), stroke)
+    }
+    // A tick box with its label.
+    val side = page.width * 0.09f
+    val box = Rect(left, page.top + page.height * 0.6f, left + side, page.top + page.height * 0.6f + side)
+    drawRect(c.ink.copy(alpha = 0.7f), box.topLeft, box.size, style = Stroke(stroke))
+    drawLine(c.inkSoft, Offset(box.right + side * 0.5f, box.center.y), Offset(right - page.width * 0.2f, box.center.y), page.height * 0.018f, StrokeCap.Round)
+    // The places found light up.
+    val found = window(t, 0.1f, 0.9f) * reset
+    if (found > 0f) {
+        val glow = c.accent.copy(alpha = 0.18f * found)
+        rows.forEach { y -> drawRect(glow, Offset(left + page.width * 0.22f, y - page.height * 0.05f), Size(right - left - page.width * 0.22f, page.height * 0.05f)) }
+        drawRect(glow, box.topLeft, box.size)
+    }
+    // Typing on the first line.
+    val tapLine = Offset(left + page.width * 0.4f, rows[0] - page.height * 0.02f)
+    drawFinger(tapLine, c, window(t, 0.22f, 0.32f), pressed = true)
+    val typed = seg(t, 0.32f, 0.55f) * reset
+    if (typed > 0f) {
+        val x0 = left + page.width * 0.24f
+        drawLine(Color(0xFF1A237E).copy(alpha = reset), Offset(x0, rows[0] - page.height * 0.022f), Offset(x0 + (right - x0) * 0.6f * typed, rows[0] - page.height * 0.022f), page.height * 0.022f, StrokeCap.Round)
+    }
+    // Ticking the box.
+    drawFinger(box.center, c, window(t, 0.58f, 0.68f), pressed = true)
+    val tick = seg(t, 0.64f, 0.72f) * reset
+    if (tick > 0f) {
+        val path = Path().apply {
+            moveTo(box.left + side * 0.2f, box.top + side * 0.55f)
+            lineTo(box.left + side * 0.42f, box.top + side * 0.78f)
+            lineTo(box.left + side * 0.82f, box.top + side * 0.22f)
+        }
+        drawPath(path, Color(0xFF1A237E).copy(alpha = tick), style = Stroke(side * 0.14f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.78f, 0.84f) * reset)
 }

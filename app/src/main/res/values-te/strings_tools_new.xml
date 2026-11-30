@@ -570,4 +570,29 @@
     </plurals>
     <string name="pdfa_err_encrypted">ఈ PDF రక్షితం. PDF/A రక్షణను అనుమతించదు: ముందుగా PDF అన్‌లాక్ చేయండితో అన్‌లాక్ చేసి, మళ్లీ ప్రయత్నించండి.</string>
     <string name="pdfa_err_failed">PDF/A కాపీని తయారు చేయలేకపోయాం.</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">స్కాన్ చేసిన ఫారమ్ నింపండి</string>
+    <string name="tools_tile_fill_scan">స్కాన్ నింపు</string>
+    <string name="tools_desc_fill_scan">కాగితపు ఫారమ్ గీతలు, పెట్టెల్లో టైప్ చేయండి</string>
+    <string name="hint_tool_fill_scan">స్కాన్ చేసిన లేదా చదునుగా ముద్రించిన ఫారమ్‌ల కోసం: ప్రతి పేజీలో గీతలు, పెట్టెలు, టిక్ పెట్టెలను కనుగొంటుంది. టైప్ చేయడానికి లేదా టిక్ చేయడానికి దాన్ని నొక్కండి, లేదా ఎక్కడైనా నొక్కి టెక్స్ట్ జోడించండి. టెక్స్ట్ పేజీలో రాయబడుతుంది, వెతకవచ్చు.</string>
+    <string name="fill_scan_progress">ఫారమ్ నింపుతోంది…</string>
+    <string name="fill_scan_err_failed">ఈ PDFని నింపలేకపోయింది</string>
+    <string name="fill_scan_err_none">ముందు ఏదైనా టైప్ చేయండి లేదా టిక్ చేయండి</string>
+    <string name="fill_scan_err_preview">ఈ PDF పేజీలను చూపించలేకపోయింది</string>
+    <string name="fill_scan_finding">రాయడానికి స్థలాలను వెతుకుతోంది…</string>
+    <string name="fill_scan_none_found">ఈ పేజీలో గీతలు లేదా పెట్టెలు కనబడలేదు. టెక్స్ట్ జోడించడానికి ఎక్కడైనా నొక్కండి.</string>
+    <string name="fill_scan_sign_hint">సంతకం చేయడానికి, సేవ్ చేసి, ఆపై “ఈ ఫైల్‌తో కొనసాగించండి”లో PDFపై సంతకం ఎంచుకోండి.</string>
+    <string name="fill_scan_text_placeholder">ఇక్కడ టైప్ చేయండి</string>
+    <string name="fill_scan_delete">తొలగించు</string>
+    <string name="fill_scan_discard_title">టైప్ చేసినది విస్మరించాలా?</string>
+    <string name="fill_scan_discard_body">మీరు జోడించిన టెక్స్ట్, టిక్‌లు ఇంకా సేవ్ కాలేదు.</string>
+    <string name="fill_scan_save">సేవ్ చేయండి (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">రాయడానికి %d స్థలం దొరికింది. టైప్ చేయడానికి దాన్ని నొక్కండి, లేదా ఎక్కడైనా నొక్కి టెక్స్ట్ జోడించండి.</item>
+        <item quantity="other">రాయడానికి %d స్థలాలు దొరికాయి. టైప్ చేయడానికి ఒకదాన్ని నొక్కండి, లేదా ఎక్కడైనా నొక్కి టెక్స్ట్ జోడించండి.</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">%d స్థలం నింపబడింది</item>
+        <item quantity="other">%d స్థలాలు నింపబడ్డాయి</item>
+    </plurals>
 </resources>

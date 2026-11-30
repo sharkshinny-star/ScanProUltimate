@@ -580,4 +580,29 @@
     </plurals>
     <string name="pdfa_err_encrypted">This PDF is protected. PDF/A does not allow protection: unlock it with Unlock PDF first, then try again.</string>
     <string name="pdfa_err_failed">The PDF/A copy could not be made.</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">Fill scanned form</string>
+    <string name="tools_tile_fill_scan">Fill scan</string>
+    <string name="tools_desc_fill_scan">Type on the lines and boxes of a paper form</string>
+    <string name="hint_tool_fill_scan">For forms that were scanned or printed flat: finds the lines, boxes and tick boxes on each page. Tap one to type or tick, or tap anywhere to add text. The text is written into the page and stays searchable.</string>
+    <string name="fill_scan_progress">Filling in the form…</string>
+    <string name="fill_scan_err_failed">Could not fill in this PDF</string>
+    <string name="fill_scan_err_none">Type or tick something first</string>
+    <string name="fill_scan_err_preview">The pages of this PDF could not be shown</string>
+    <string name="fill_scan_finding">Finding places to write…</string>
+    <string name="fill_scan_none_found">No lines or boxes found on this page. Tap anywhere to add text.</string>
+    <string name="fill_scan_sign_hint">To sign, save, then choose Sign PDF under “Continue with this file”.</string>
+    <string name="fill_scan_text_placeholder">Type here</string>
+    <string name="fill_scan_delete">Delete</string>
+    <string name="fill_scan_discard_title">Discard what you typed?</string>
+    <string name="fill_scan_discard_body">The text and ticks you added have not been saved yet.</string>
+    <string name="fill_scan_save">Save (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">Found %d place to write. Tap it to type, or tap anywhere to add text.</item>
+        <item quantity="other">Found %d places to write. Tap one to type, or tap anywhere to add text.</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">Filled in %d place</item>
+        <item quantity="other">Filled in %d places</item>
+    </plurals>
 </resources>

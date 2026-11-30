@@ -63,7 +63,6 @@ import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfStraightenTools
 import com.example.scanpro.imaging.PdfStraightenTools.PageSkew
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -257,7 +256,7 @@ private fun StraightenPageRow(row: StraightenRow, on: Boolean, onChange: (Boolea
                     skew.hasText -> stringResource(R.string.straighten_has_text)
                     angle == null -> stringResource(R.string.straighten_unmeasured)
                     abs(angle) < 0.05f -> stringResource(R.string.straighten_straight)
-                    else -> stringResource(R.string.straighten_tilt, String.format(Locale.getDefault(), "%.1f", angle))
+                    else -> stringResource(R.string.straighten_tilt, String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0], "%.1f", angle))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

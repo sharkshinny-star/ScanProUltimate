@@ -1115,6 +1115,12 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfSanitiseTools.sanitise(context, uri, chosen, named(uri, "cleaned"), ::report)
         }
 
+    /** Fill scanned forms (N8): writes the typed text and ticks into the pages. */
+    fun fillScannedForm(uri: Uri, entries: List<com.example.scanpro.imaging.PdfFillScanTools.FillEntry>) =
+        launchTool(R.string.fill_scan_progress, R.string.fill_scan_err_failed) {
+            com.example.scanpro.imaging.PdfFillScanTools.fillPdf(context, uri, entries, named(uri, "filled"), onProgress = ::report)
+        }
+
     fun cropPdf(uri: Uri, options: com.example.scanpro.imaging.PdfCropTools.CropOptions) =
         launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed) {
             com.example.scanpro.imaging.PdfCropTools.cropPdf(context, uri, options, named(uri, "cropped"), ::report)
