@@ -55,8 +55,11 @@ object PdfSanitiseTools {
         Category.METADATA, Category.ATTACHMENTS, Category.SCRIPTS, Category.HIDDEN_LAYERS, Category.THUMBNAILS, Category.PIECE_INFO
     )
 
-    /** What a scan found: a count per kind, and how many earlier versions the file still holds. */
-    data class Findings(val counts: Map<Category, Int>, val earlierVersions: Int, val pageCount: Int) {
+    /**
+     * What a scan found: a count per kind, how many earlier versions the file still holds, and how many digital
+     * signatures it carries (saving the file afresh makes them no longer valid, so the page warns first).
+     */
+    data class Findings(val counts: Map<Category, Int>, val earlierVersions: Int, val pageCount: Int, val signatures: Int = 0) {
         fun count(category: Category) = counts[category] ?: 0
     }
 
@@ -99,12 +102,15 @@ object PdfSanitiseTools {
             val versions = earlierVersions(temp)
             PdfToolsEngine.loadPdf(temp).use { doc ->
                 requireOpen(doc)
-                Findings(scan(doc), versions, doc.numberOfPages)
+                Findings(scan(doc), versions, doc.numberOfPages, signatureCount(doc))
             }
         } finally {
             temp.delete()
         }
     }
+
+    /** Signed signature fields: any change saved to the file breaks them, whatever is removed. */
+    internal fun signatureCount(doc: PDDocument): Int = runCatching { doc.signatureDictionaries.size }.getOrDefault(0)
 
     /** An owner password (restrictions) is refused too: removing data must not quietly drop the restrictions. */
     private fun requireOpen(doc: PDDocument) = userRequire(!doc.isEncrypted, R.string.sanitise_err_protected)

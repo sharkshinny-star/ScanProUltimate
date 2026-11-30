@@ -238,4 +238,21 @@ class PdfSanitiseToolsTest {
             assertTrue("$run", run is UserFacingException)
         }
     }
+
+    /** The page warns before a cleaned copy makes a digital signature no longer valid. */
+    @Test fun signaturesAreCounted() {
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle.A4); doc.addPage(page)
+            assertEquals(0, PdfSanitiseTools.signatureCount(doc))
+            val form = com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm(doc)
+            doc.documentCatalog.acroForm = form
+            val field = com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField(form)
+            field.value = com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.PDSignature().apply {
+                setFilter(com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.PDSignature.FILTER_ADOBE_PPKLITE)
+                setSubFilter(com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED)
+            }
+            form.fields.add(field)
+            assertEquals(1, PdfSanitiseTools.signatureCount(doc))
+        }
+    }
 }

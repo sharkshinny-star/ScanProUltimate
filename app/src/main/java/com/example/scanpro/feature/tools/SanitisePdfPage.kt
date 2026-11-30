@@ -107,6 +107,10 @@ internal fun SanitisePdfContent(uri: Uri?, scan: SanitiseScan, onDismiss: () -> 
                     }
                 }
                 ToolSection(stringResource(R.string.sanitise_section_versions)) {
+                    val signatures = scan.findings.signatures
+                    if (signatures > 0) {
+                        ToolHint(pluralStringResource(R.plurals.sanitise_signed, signatures, signatures))
+                    }
                     val versions = scan.findings.earlierVersions
                     ToolHint(
                         if (versions > 0) pluralStringResource(R.plurals.sanitise_versions, versions, versions)

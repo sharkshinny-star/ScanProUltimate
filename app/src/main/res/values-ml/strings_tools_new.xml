@@ -445,6 +445,10 @@
     </plurals>
 
     <!-- N7 Remove hidden data -->
+    <plurals name="sanitise_signed">
+        <item quantity="one">ഈ PDF-ൽ %d ഡിജിറ്റൽ ഒപ്പ് ഉണ്ട്. വൃത്തിയാക്കിയ പകർപ്പ് സേവ് ചെയ്താൽ അത് സാധുവല്ലാതാകും; ഒപ്പ് വേണമെങ്കിൽ യഥാർത്ഥ ഫയൽ സൂക്ഷിക്കുക.</item>
+        <item quantity="other">ഈ PDF-ൽ %d ഡിജിറ്റൽ ഒപ്പുകൾ ഉണ്ട്. വൃത്തിയാക്കിയ പകർപ്പ് സേവ് ചെയ്താൽ അവ സാധുവല്ലാതാകും; ഒപ്പുകൾ വേണമെങ്കിൽ യഥാർത്ഥ ഫയൽ സൂക്ഷിക്കുക.</item>
+    </plurals>
     <string name="tools_card_sanitise">മറഞ്ഞ ഡാറ്റ നീക്കുക</string>
     <string name="tools_tile_sanitise">മറഞ്ഞ ഡാറ്റ</string>
     <string name="tools_desc_sanitise">മെറ്റാഡാറ്റ, സ്ക്രിപ്റ്റുകൾ, അറ്റാച്ച്‌മെന്റുകൾ എന്നിവയും മറ്റും നീക്കുക</string>

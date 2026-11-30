@@ -445,6 +445,10 @@
     </plurals>
 
     <!-- N7 Remove hidden data -->
+    <plurals name="sanitise_signed">
+        <item quantity="one">ఈ PDFలో %d డిజిటల్ సంతకం ఉంది. శుభ్రమైన కాపీని సేవ్ చేస్తే అది చెల్లదు; సంతకం కావాలంటే అసలు ఫైల్‌ను ఉంచుకోండి.</item>
+        <item quantity="other">ఈ PDFలో %d డిజిటల్ సంతకాలు ఉన్నాయి. శుభ్రమైన కాపీని సేవ్ చేస్తే అవి చెల్లవు; సంతకాలు కావాలంటే అసలు ఫైల్‌ను ఉంచుకోండి.</item>
+    </plurals>
     <string name="tools_card_sanitise">దాచిన డేటా తీసివేయండి</string>
     <string name="tools_tile_sanitise">దాచిన డేటా</string>
     <string name="tools_desc_sanitise">మెటాడేటా, స్క్రిప్ట్‌లు, జోడింపులు మరియు మరిన్ని తీసివేయండి</string>

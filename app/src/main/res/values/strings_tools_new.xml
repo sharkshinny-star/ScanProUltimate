@@ -455,6 +455,10 @@
     </plurals>
 
     <!-- N7 Remove hidden data -->
+    <plurals name="sanitise_signed">
+        <item quantity="one">This PDF has %d digital signature. Saving a cleaned copy makes it no longer valid; keep the original if you need the signature.</item>
+        <item quantity="other">This PDF has %d digital signatures. Saving a cleaned copy makes them no longer valid; keep the original if you need the signatures.</item>
+    </plurals>
     <string name="tools_card_sanitise">Remove hidden data</string>
     <string name="tools_tile_sanitise">Hidden data</string>
     <string name="tools_desc_sanitise">Strip metadata, scripts, attachments and more</string>

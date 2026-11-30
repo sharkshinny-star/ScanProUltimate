@@ -445,6 +445,10 @@
     </plurals>
 
     <!-- N7 Remove hidden data -->
+    <plurals name="sanitise_signed">
+        <item quantity="one">இந்த PDF-இல் %d டிஜிட்டல் கையொப்பம் உள்ளது. சுத்தமான நகலைச் சேமித்தால் அது செல்லாததாகும்; கையொப்பம் தேவையெனில் மூலக் கோப்பை வைத்திருங்கள்.</item>
+        <item quantity="other">இந்த PDF-இல் %d டிஜிட்டல் கையொப்பங்கள் உள்ளன. சுத்தமான நகலைச் சேமித்தால் அவை செல்லாதவையாகும்; கையொப்பங்கள் தேவையெனில் மூலக் கோப்பை வைத்திருங்கள்.</item>
+    </plurals>
     <string name="tools_card_sanitise">மறைந்த தரவை அகற்று</string>
     <string name="tools_tile_sanitise">மறைந்த தரவு</string>
     <string name="tools_desc_sanitise">மெட்டாடேட்டா, ஸ்கிரிப்ட், இணைப்புகள் மற்றும் பலவற்றை அகற்று</string>
