@@ -276,6 +276,9 @@
     <string name="doc_share_as_word_hint">ScanPro को मिले शब्दों से संपादन योग्य टेक्स्ट</string>
     <string name="doc_colour_hex">हेक्स कोड</string>
     <string name="doc_colour_palette">रंग पैलेट</string>
+    <string name="doc_colour_chosen">चुना गया रंग %1$s</string>
+    <string name="doc_colour_next">अगला रंग</string>
+    <string name="doc_colour_previous">पिछला रंग</string>
     <string name="doc_colour_picker_title">रंग चुनें</string>
     <string name="doc_colour_use">यह रंग लगाएँ</string>
     <string name="doc_ink_custom">अपना रंग</string>

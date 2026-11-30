@@ -276,6 +276,9 @@
     <string name="doc_share_as_word_hint">ScanPro கண்டறிந்த சொற்களிலிருந்து திருத்தக்கூடிய உரை</string>
     <string name="doc_colour_hex">ஹெக்ஸ் குறியீடு</string>
     <string name="doc_colour_palette">வண்ணத் தட்டு</string>
+    <string name="doc_colour_chosen">தேர்ந்தெடுத்த வண்ணம் %1$s</string>
+    <string name="doc_colour_next">அடுத்த வண்ணம்</string>
+    <string name="doc_colour_previous">முந்தைய வண்ணம்</string>
     <string name="doc_colour_picker_title">ஒரு வண்ணத்தைத் தேர்வுசெய்</string>
     <string name="doc_colour_use">இந்த வண்ணத்தைப் பயன்படுத்து</string>
     <string name="doc_ink_custom">விருப்ப வண்ணம்</string>

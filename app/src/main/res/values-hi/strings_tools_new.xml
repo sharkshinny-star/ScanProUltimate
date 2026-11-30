@@ -183,4 +183,416 @@
     <string name="tools_redact_box_err_preview">ये पेज दिखाए नहीं जा सकते। अगर PDF को पासवर्ड चाहिए, पहले उसे अनलॉक करें।</string>
     <string name="tools_redact_box_err_none">इस PDF के पेजों पर कोई बॉक्स नहीं बनाया गया।</string>
     <string name="tools_redact_box_done">%2$d पेजों पर %1$d क्षेत्र काले किए</string>
+    <string name="tools_progress_removing_watermark">वॉटरमार्क हटाया जा रहा है…</string>
+    <string name="tools_watermark_none_found">इस PDF में कोई वॉटरमार्क नहीं मिला।</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">%d पेज से वॉटरमार्क हटाया गया</item>
+        <item quantity="other">%d पेजों से वॉटरमार्क हटाया गया</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">इस PDF में कोई पेज नंबर नहीं मिला।</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">%d पेज से पेज नंबर हटाए गए</item>
+        <item quantity="other">%d पेजों से पेज नंबर हटाए गए</item>
+    </plurals>
+    <string name="wm_mode_add">जोड़ें</string>
+    <string name="wm_mode_remove">हटाएँ</string>
+    <string name="wm_remove_searching">वॉटरमार्क खोजा जा रहा है…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">%1$d पेज पर वॉटरमार्क मिला: “%2$s”</item>
+        <item quantity="other">%1$d पेजों पर वॉटरमार्क मिला: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">%d पेज पर वॉटरमार्क मिला।</item>
+        <item quantity="other">%d पेजों पर वॉटरमार्क मिला।</item>
+    </plurals>
+    <string name="wm_remove_none">कोई वॉटरमार्क नहीं मिला। स्कैन किए गए पेज की तस्वीर का हिस्सा बना वॉटरमार्क हटाया नहीं जा सकता; रिडैक्ट एरिया से उसे ढका जा सकता है।</string>
+    <string name="wm_remove_action">वॉटरमार्क हटाएँ</string>
+    <string name="wm_remove_note">ScanPro, Acrobat या Word से जोड़े गए वॉटरमार्क, और ज़्यादातर पेजों पर तिरछे या पारदर्शी दोहराए गए टेक्स्ट या चित्र हटाता है। हर पेज का बाकी हिस्सा जैसा है वैसा रहता है।</string>
+    <string name="pn_existing_title">इस PDF में पहले से पेज नंबर हैं</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">उदाहरण “%2$s”, %1$d पेज पर। चुनें कि उनके साथ क्या करना है।</item>
+        <item quantity="other">उदाहरण “%2$s”, %1$d पेजों पर। चुनें कि उनके साथ क्या करना है।</item>
+    </plurals>
+    <string name="pn_existing_replace">बदलें</string>
+    <string name="pn_existing_add">साथ में जोड़ें</string>
+    <string name="pn_existing_remove">सिर्फ़ हटाएँ</string>
+    <string name="pn_existing_replace_hint">पुराने नंबर हटाकर उनकी जगह नए लिखे जाते हैं, नीचे दी गई सेटिंग के अनुसार (पुराने नंबरों से ली गई)।</string>
+    <string name="pn_existing_add_hint">पुराने नंबर रहते हैं; नए भी जोड़े जाते हैं, इसलिए किसी पेज पर दो दिख सकते हैं।</string>
+    <string name="pn_existing_remove_hint">पेज नंबर हटा दिए जाते हैं और कुछ नहीं जोड़ा जाता।</string>
+    <string name="pn_action_replace">पेज नंबर बदलें</string>
+    <string name="pn_action_remove">पेज नंबर हटाएँ</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">PDF की तुलना करें</string>
+    <string name="tools_tile_compare">तुलना</string>
+    <string name="tools_desc_compare">दो संस्करणों के बीच क्या बदला, दिखाएँ</string>
+    <string name="hint_tool_compare">किसी PDF का पुराना और नया संस्करण चुनें। नया संस्करण जोड़े गए शब्दों को हाइलाइट करके और हटाए गए शब्दों को नोट्स में दिखाकर लौटता है।</string>
+    <string name="tools_compare_body">केवल टेक्स्ट की तुलना होती है, चित्रों या लेआउट की नहीं, और रिक्त स्थान के अंतर कभी नहीं गिने जाते। परिणाम बदला हुआ PDF है जिसके आगे सारांश है: जोड़े गए शब्द हरे रंग में हाइलाइट और हटाए गए शब्द लाल नोट्स में, जिन्हें हर PDF रीडर दिखाता है।</string>
+    <string name="tools_compare_original">मूल (पुराना)</string>
+    <string name="tools_compare_changed">बदला हुआ (नया)</string>
+    <string name="tools_compare_choose">PDF चुनें</string>
+    <string name="tools_compare_pick_label">दूसरा PDF चुनें</string>
+    <string name="tools_compare_swap">अदला-बदली</string>
+    <string name="tools_compare_files_title">दोनों PDF</string>
+    <string name="tools_compare_ignore_case">बड़े-छोटे अक्षर अनदेखा करें</string>
+    <string name="tools_compare_ignore_case_hint">“Total” और “total” एक ही शब्द माने जाते हैं।</string>
+    <string name="tools_compare_action">तुलना करें</string>
+    <string name="tools_compare_need_two">तुलना के लिए दोनों PDF चुनें।</string>
+    <string name="tools_compare_progress">PDF की तुलना हो रही है…</string>
+    <string name="tools_compare_err_failed">इन PDF की तुलना नहीं की जा सकी।</string>
+    <string name="tools_compare_err_no_text">“%1$s” में तुलना के लिए कोई टेक्स्ट नहीं है: यह स्कैन लगता है। पहले इस पर खोजने लायक बनाएं चलाएँ, फिर दोबारा तुलना करें।</string>
+    <string name="tools_compare_err_locked">“%1$s” पासवर्ड से सुरक्षित है। पहले इसे अनलॉक करें, फिर दोबारा तुलना करें।</string>
+    <string name="tools_compare_same">दोनों PDF में एक जैसा टेक्स्ट है।</string>
+    <string name="tools_compare_done">%2$s पर %1$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d बदलाव</item>
+        <item quantity="other">%d बदलाव</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d पेज</item>
+        <item quantity="other">%d पेजों</item>
+    </plurals>
+    <string name="tools_compare_note_added">जोड़ा गया: “%1$s”</string>
+    <string name="tools_compare_note_removed">हटाया गया: “%1$s”</string>
+    <string name="tools_compare_report_title">दो PDF की तुलना</string>
+    <string name="tools_compare_report_original">मूल: %1$s</string>
+    <string name="tools_compare_report_changed">बदला हुआ: %1$s</string>
+    <string name="tools_compare_report_added">जोड़े गए शब्द: %1$d</string>
+    <string name="tools_compare_report_removed">हटाए गए शब्द: %1$d</string>
+    <string name="tools_compare_report_pages">बदलाव वाले पेज: %1$s</string>
+    <string name="tools_compare_report_coarse">PDF में इतना अंतर है कि पंक्ति-दर-पंक्ति मिलान नहीं हो सका, इसलिए हर पेज की तुलना दूसरे PDF के उसी पेज से की गई।</string>
+    <string name="tools_compare_report_key">पेज नंबर बदले हुए PDF के हैं, जिसके पेज इस सारांश के बाद आते हैं। जोड़े गए शब्द हरे रंग में हाइलाइट हैं; हटाए गए शब्द लाल नोट्स में हैं।</string>
+    <string name="tools_compare_report_changes">बदलाव</string>
+    <string name="tools_compare_report_more">और बदलाव, जो पेजों पर चिह्नित हैं पर यहाँ सूचीबद्ध नहीं: %1$d</string>
+    <string name="tools_compare_summary_both">पेज %1$d: हटाया “%2$s”, जोड़ा “%3$s”</string>
+    <string name="tools_compare_summary_removed">पेज %1$d: हटाया “%2$s”</string>
+    <string name="tools_compare_summary_added">पेज %1$d: जोड़ा “%2$s”</string>
+    <!-- F298 Batch processing -->
+    <string name="tools_card_batch">बैच प्रोसेसिंग</string>
+    <string name="tools_tile_batch">बैच</string>
+    <string name="tools_desc_batch">कई PDF पर एक साथ वही चरण चलाएँ</string>
+    <string name="hint_tool_batch">50 तक PDF चुनें और हर एक पर चरणों की एक श्रृंखला चलाएँ, जैसे कंप्रेस, वॉटरमार्क और पेज नंबर। श्रृंखला को सहेजें ताकि उसे फिर से इस्तेमाल कर सकें।</string>
+    <string name="tools_batch_body">हर फ़ाइल क्रम से चरणों से गुज़रती है; हर चरण पिछले चरण के नतीजे पर काम करता है। जो फ़ाइल प्रोसेस नहीं हो पाती उसे छोड़ दिया जाता है और अंत में बताया जाता है; बाकी फ़ाइलें पूरी होती हैं। कई नतीजे एक zip में मिलते हैं।</string>
+    <string name="tools_batch_too_many">बैच प्रोसेसिंग में अधिकतम %1$d फ़ाइलें ली जाती हैं, इसलिए सिर्फ़ पहली %1$d रखी गईं।</string>
+    <string name="tools_batch_files_title">फ़ाइलें</string>
+    <string name="tools_batch_chains_title">तैयार और सहेजी गई श्रृंखलाएँ</string>
+    <string name="tools_batch_chain_shrink">छोटा करें और पेज नंबर डालें</string>
+    <string name="tools_batch_chain_draft">ड्राफ़्ट के रूप में चिह्नित करें</string>
+    <string name="tools_batch_chain_delete">श्रृंखला %s मिटाएँ</string>
+    <string name="tools_batch_steps_title">चरण</string>
+    <string name="tools_batch_no_steps">कम से कम एक चरण जोड़ें।</string>
+    <string name="tools_batch_add_step">चरण जोड़ें</string>
+    <string name="tools_batch_step_rotate">सभी पेज घुमाएँ</string>
+    <string name="tools_batch_step_protect">पासवर्ड से सुरक्षित करें</string>
+    <string name="tools_batch_sum_watermark">“%s”, तिरछा, स्लेटी</string>
+    <string name="tools_batch_sum_remove_watermark">PDF में पहले से मौजूद वॉटरमार्क हटाता है</string>
+    <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
+    <string name="tools_batch_sum_greyscale">रंग स्लेटी के शेड बन जाते हैं</string>
+    <string name="tools_batch_sum_flatten">फ़ॉर्म फ़ील्ड और टिप्पणियाँ पेज का हिस्सा बन जाती हैं</string>
+    <string name="tools_batch_sum_rotate">%d° घड़ी की दिशा में</string>
+    <string name="tools_batch_sum_protect">पासवर्ड नीचे लिखें; यह कभी सहेजा नहीं जाता</string>
+    <string name="tools_batch_move_up">ऊपर ले जाएँ</string>
+    <string name="tools_batch_move_down">नीचे ले जाएँ</string>
+    <string name="tools_batch_edit_step">चरण बदलें</string>
+    <string name="tools_batch_remove_step">चरण हटाएँ</string>
+    <string name="tools_batch_protect_last">सुरक्षा हमेशा आख़िर में चलती है, ताकि बाकी चरण फ़ाइल खोल सकें।</string>
+    <string name="tools_batch_password_label">तैयार PDF के लिए पासवर्ड</string>
+    <string name="tools_batch_password_hint">कम से कम %d अक्षर। यह कभी सहेजा नहीं जाता, सहेजी गई श्रृंखला के साथ भी नहीं।</string>
+    <string name="tools_batch_save_title">यह श्रृंखला सहेजें</string>
+    <string name="tools_batch_chain_name">श्रृंखला का नाम</string>
+    <string name="tools_batch_saved">श्रृंखला “%s” सहेजी गई</string>
+    <string name="tools_batch_chains_full">अधिकतम %d श्रृंखलाएँ सहेजी जा सकती हैं। पहले एक मिटाएँ।</string>
+    <string name="tools_batch_watermark_text">वॉटरमार्क टेक्स्ट</string>
+    <string name="tools_batch_rotate_by">हर पेज को इतना घुमाएँ</string>
+    <string name="tools_batch_progress">फ़ाइलें प्रोसेस हो रही हैं…</string>
+    <string name="tools_batch_progress_step">फ़ाइल %1$d / %2$d · %3$s</string>
+    <string name="tools_batch_err_failed">बैच प्रोसेसिंग विफल रही।</string>
+    <string name="tools_batch_err_none">कोई भी फ़ाइल प्रोसेस नहीं हो सकी।</string>
+    <string name="tools_batch_skip_line">%1$s (%2$s पर): %3$s</string>
+    <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
+    <string name="tools_batch_skip_protected">इसे खोलने के लिए पासवर्ड चाहिए। पहले Unlock PDF से इसे अनलॉक करें, फिर बैच में जोड़ें।</string>
+    <string name="tools_batch_skip_unreadable">इसे पढ़ा नहीं जा सका; यह ख़राब हो सकती है या PDF नहीं है।</string>
+    <plurals name="tools_batch_files_count">
+        <item quantity="one">%d PDF चुनी गई</item>
+        <item quantity="other">%d PDF चुनी गईं</item>
+    </plurals>
+    <plurals name="tools_batch_files_more">
+        <item quantity="one">और %d</item>
+        <item quantity="other">और %d</item>
+    </plurals>
+    <plurals name="tools_batch_action_files">
+        <item quantity="one">%d फ़ाइल प्रोसेस करें</item>
+        <item quantity="other">%d फ़ाइलें प्रोसेस करें</item>
+    </plurals>
+    <plurals name="tools_batch_result">
+        <item quantity="one">%2$d में से %1$d फ़ाइल प्रोसेस हुई।</item>
+        <item quantity="other">%2$d में से %1$d फ़ाइलें प्रोसेस हुईं।</item>
+    </plurals>
+    <plurals name="tools_batch_skipped">
+        <item quantity="one">%d फ़ाइल छोड़ी गई:</item>
+        <item quantity="other">%d फ़ाइलें छोड़ी गईं:</item>
+    </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">PDF पर टिप्पणी करें</string>
+    <string name="tools_tile_annotate">टिप्पणी</string>
+    <string name="tools_desc_annotate">हाइलाइट करें, ड्रॉ करें और नोट जोड़ें</string>
+    <string name="hint_tool_annotate">टेक्स्ट को हाइलाइट, अंडरलाइन या काटें, पेन से ड्रॉ करें, और बॉक्स, तीर और स्टिकी नोट जोड़ें। ये असली PDF टिप्पणियों के रूप में सेव होते हैं, जिन्हें दूसरे रीडर बदल या हटा सकते हैं।</string>
+    <string name="annotate_progress">टिप्पणियाँ जोड़ी जा रही हैं…</string>
+    <string name="annotate_err_failed">इस PDF पर टिप्पणी नहीं की जा सकी</string>
+    <string name="annotate_err_none">पहले कम से कम एक टिप्पणी जोड़ें</string>
+    <string name="annotate_err_preview">इस PDF के पेज नहीं दिखाए जा सके</string>
+    <string name="annotate_tool_select">चुनें</string>
+    <string name="annotate_tool_highlight">हाइलाइट</string>
+    <string name="annotate_tool_underline">अंडरलाइन</string>
+    <string name="annotate_tool_strikeout">काटें</string>
+    <string name="annotate_tool_pen">पेन</string>
+    <string name="annotate_tool_rectangle">बॉक्स</string>
+    <string name="annotate_tool_arrow">तीर</string>
+    <string name="annotate_tool_note">नोट</string>
+    <string name="annotate_colour_yellow">पीला</string>
+    <string name="annotate_colour_green">हरा</string>
+    <string name="annotate_colour_blue">नीला</string>
+    <string name="annotate_colour_pink">गुलाबी</string>
+    <string name="annotate_colour_red">लाल</string>
+    <string name="annotate_colour_black">काला</string>
+    <string name="annotate_width_thin">पतली रेखा</string>
+    <string name="annotate_width_medium">मध्यम रेखा</string>
+    <string name="annotate_width_thick">मोटी रेखा</string>
+    <string name="annotate_hint_markup">शब्दों पर उंगली खींचकर उन्हें चिह्नित करें</string>
+    <string name="annotate_hint_draw">ड्रॉ करने के लिए खींचें। ज़ूम करने के लिए दो उंगलियों से पिंच करें</string>
+    <string name="annotate_hint_note">जहाँ नोट चाहिए वहाँ टैप करें</string>
+    <string name="annotate_hint_select">रंग बदलने या हटाने के लिए किसी टिप्पणी पर टैप करें। पेज बदलने के लिए स्वाइप करें</string>
+    <string name="annotate_note_title">नोट</string>
+    <string name="annotate_note_placeholder">अपना नोट लिखें</string>
+    <string name="annotate_note_edit">नोट बदलें</string>
+    <string name="annotate_discard_title">अपनी टिप्पणियाँ हटा दें?</string>
+    <string name="annotate_discard_body">आपकी जोड़ी गई टिप्पणियाँ अभी सेव नहीं हुई हैं।</string>
+    <string name="annotate_discard">हटाएँ</string>
+    <string name="annotate_keep_editing">संपादन जारी रखें</string>
+    <string name="annotate_save">सेव करें (%1$d)</string>
+    <string name="annotate_selected">चुना गया</string>
+    <plurals name="annotate_done">
+        <item quantity="one">%d टिप्पणी जोड़ी गई</item>
+        <item quantity="other">%d टिप्पणियाँ जोड़ी गईं</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">इस PDF में पहले से %d टिप्पणी है। वह रखी जाएगी।</item>
+        <item quantity="other">इस PDF में पहले से %d टिप्पणियाँ हैं। वे रखी जाएँगी।</item>
+    </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">पेज सीधे करें</string>
+    <string name="tools_tile_straighten">सीधा करें</string>
+    <string name="tools_desc_straighten">टेढ़े स्कैन किए पेज ठीक करें</string>
+    <string name="hint_tool_straighten">हर स्कैन किया पेज कितना टेढ़ा है, यह मापकर उसे सीधा करता है। असली टेक्स्ट वाले पेज पहले से सीधे होते हैं और वैसे ही रहते हैं। स्कैन को दोबारा कंप्रेस नहीं किया जाता।</string>
+    <string name="straighten_progress">पेज सीधे किए जा रहे हैं…</string>
+    <string name="straighten_err_failed">यह PDF सीधा नहीं किया जा सका</string>
+    <string name="straighten_err_none">सीधा करने के लिए कम से कम एक पेज चुनें</string>
+    <string name="straighten_auto">0.3° से ज़्यादा टेढ़े पेज सीधे करें</string>
+    <string name="straighten_measuring">पेज %1$d / %2$d मापा जा रहा है…</string>
+    <string name="straighten_page">पेज %1$d</string>
+    <string name="straighten_tilt">%1$s° टेढ़ा</string>
+    <string name="straighten_straight">सीधा</string>
+    <string name="straighten_has_text">टेक्स्ट है, पहले से सीधा</string>
+    <string name="straighten_unmeasured">मापने के लिए पेज पर बहुत कम है</string>
+    <string name="straighten_note">पेज अपने केंद्र पर घूमते हैं और आकार वही रहता है, इसलिए घुमाए गए स्कैन के कोने थोड़े कट जाते हैं।</string>
+    <string name="straighten_save">सीधा करें (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">%d पेज सीधा किया</item>
+        <item quantity="other">%d पेज सीधे किए</item>
+    </plurals>
+
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">चित्र या मुहर जोड़ें</string>
+    <string name="tools_tile_add_image">चित्र जोड़ें</string>
+    <string name="tools_desc_add_image">पेजों पर लोगो, फ़ोटो या मुहर लगाएँ</string>
+    <string name="hint_tool_add_image">चुने हुए पेजों पर एक चित्र (लोगो, फ़ोटो या हस्ताक्षर) या PAID या APPROVED जैसी मुहर लगाएँ। पूर्वावलोकन पर खींचकर जगह तय करें, और आकार के लिए दो उँगलियों से पिंच करें या स्लाइडर का उपयोग करें।</string>
+    <string name="add_image_progress">पेजों पर जोड़ा जा रहा है…</string>
+    <string name="add_image_err_failed">इस PDF में नहीं जोड़ा जा सका</string>
+    <string name="add_image_err_picture">यह चित्र पढ़ा नहीं जा सका</string>
+    <string name="add_image_err_no_text">पहले मुहर का टेक्स्ट लिखें</string>
+    <string name="add_image_err_no_pages">चुने गए पेजों में से कोई भी इस PDF में नहीं है</string>
+    <string name="add_image_need_picture">जोड़ने के लिए एक चित्र चुनें।</string>
+    <string name="add_image_action">PDF में जोड़ें</string>
+    <string name="add_image_kind_stamp">मुहर</string>
+    <string name="add_image_kind_picture">चित्र</string>
+    <string name="add_image_section_stamp">मुहर</string>
+    <string name="add_image_section_picture">चित्र</string>
+    <string name="add_image_section_look">रूप</string>
+    <string name="add_image_section_pages">पेज</string>
+    <string name="add_image_stamp_paid">भुगतान हुआ</string>
+    <string name="add_image_stamp_approved">स्वीकृत</string>
+    <string name="add_image_stamp_draft">मसौदा</string>
+    <string name="add_image_stamp_copy">प्रति</string>
+    <string name="add_image_stamp_received">प्राप्त</string>
+    <string name="add_image_stamp_custom">अपना टेक्स्ट</string>
+    <string name="add_image_custom_label">मुहर का टेक्स्ट</string>
+    <string name="add_image_date">आज की तारीख जोड़ें</string>
+    <string name="add_image_outline">गोल किनारों वाली रेखा</string>
+    <string name="add_image_tilt">थोड़ा तिरछा</string>
+    <string name="add_image_choose_picture">चित्र चुनें</string>
+    <string name="add_image_change_picture">चित्र बदलें</string>
+    <string name="add_image_size">आकार</string>
+    <string name="add_image_opacity">अपारदर्शिता %1$d%%</string>
+    <string name="add_image_pages_all">सभी पेज</string>
+    <string name="add_image_pages_first">पहला पेज</string>
+    <string name="add_image_pages_choose">पेज चुनें</string>
+    <string name="add_image_drag_hint">खिसकाने के लिए खींचें। आकार बदलने के लिए दो उँगलियों से पिंच करें।</string>
+    <string name="add_image_preview_label">चित्र या मुहर के साथ पेज का पूर्वावलोकन</string>
+    <plurals name="add_image_done">
+        <item quantity="one">%d पेज पर जोड़ा गया</item>
+        <item quantity="other">%d पेजों पर जोड़ा गया</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <plurals name="sanitise_signed">
+        <item quantity="one">इस PDF में %d डिजिटल हस्ताक्षर है। साफ़ प्रति सहेजने पर वह मान्य नहीं रहेगा; हस्ताक्षर चाहिए तो मूल फ़ाइल रखें।</item>
+        <item quantity="other">इस PDF में %d डिजिटल हस्ताक्षर हैं। साफ़ प्रति सहेजने पर वे मान्य नहीं रहेंगे; हस्ताक्षर चाहिए तो मूल फ़ाइल रखें।</item>
+    </plurals>
+    <string name="tools_card_sanitise">छिपा डेटा हटाएँ</string>
+    <string name="tools_tile_sanitise">छिपा डेटा</string>
+    <string name="tools_desc_sanitise">मेटाडेटा, स्क्रिप्ट, अटैचमेंट और बहुत कुछ हटाएँ</string>
+    <string name="hint_tool_sanitise">PDF में पेजों के अलावा जो कुछ है उसे खोजें और हटाएँ: दस्तावेज़ विवरण, संलग्न फ़ाइलें, स्क्रिप्ट, छिपी परतें, टिप्पणियाँ, फ़ॉर्म के उत्तर और पुराने संस्करण। कुछ भी हटाने से पहले आप देखते हैं कि क्या मिला।</string>
+    <string name="sanitise_body">परिणाम एक नई प्रति है; आपकी मूल फ़ाइल नहीं बदलती। पासवर्ड से सुरक्षित PDF पहले अनलॉक होती है और परिणाम उसी पासवर्ड से फिर लॉक किया जाता है।</string>
+    <string name="sanitise_progress">छिपा डेटा हटाया जा रहा है…</string>
+    <string name="sanitise_err_failed">इस PDF को साफ़ नहीं किया जा सका</string>
+    <string name="sanitise_err_protected">इस PDF पर प्रतिबंध लगाने वाला स्वामी पासवर्ड है। पहले Unlock PDF से प्रतिबंध हटाएँ, फिर छिपा डेटा हटाएँ।</string>
+    <string name="sanitise_scan_failed">इस PDF की जाँच नहीं हो सकी</string>
+    <string name="sanitise_scanning">छिपा डेटा खोजा जा रहा है…</string>
+    <string name="sanitise_section_found">इस PDF में मिला</string>
+    <string name="sanitise_section_versions">पुराने संस्करण</string>
+    <string name="sanitise_action">छिपा डेटा हटाएँ</string>
+    <string name="sanitise_nothing_ticked">मिले हुए डेटा में से कम से कम एक प्रकार चुनें।</string>
+    <string name="sanitise_none_found">कुछ नहीं मिला</string>
+    <string name="sanitise_versions_none">इस फ़ाइल में कोई पुराना संस्करण सहेजा नहीं है।</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">हटाया गया: %1$s।</string>
+    <string name="sanitise_done_nothing">कुछ हटाने की ज़रूरत नहीं थी। PDF नए सिरे से सहेजी गई।</string>
+    <string name="sanitise_cat_metadata">दस्तावेज़ विवरण और मेटाडेटा</string>
+    <string name="sanitise_cat_attachments">संलग्न फ़ाइलें</string>
+    <string name="sanitise_cat_scripts">स्क्रिप्ट और प्रोग्राम खोलने वाली क्रियाएँ</string>
+    <string name="sanitise_cat_links">वेबसाइटों और अन्य फ़ाइलों के लिंक</string>
+    <string name="sanitise_cat_layers">छिपी परतें</string>
+    <string name="sanitise_cat_comments">टिप्पणियाँ और निशान</string>
+    <string name="sanitise_cat_form">फ़ॉर्म के उत्तर</string>
+    <string name="sanitise_cat_thumbnails">पेज थंबनेल</string>
+    <string name="sanitise_cat_piece_info">संपादन प्रोग्राम का डेटा</string>
+    <string name="sanitise_hint_metadata">शीर्षक, लेखक, विषय, कीवर्ड, उपयोग किया गया प्रोग्राम और तारीखें</string>
+    <string name="sanitise_hint_attachments">PDF में जुड़ी या पेजों पर लगी फ़ाइलें</string>
+    <string name="sanitise_hint_scripts">JavaScript और प्रोग्राम खोलने वाली क्रियाएँ</string>
+    <string name="sanitise_hint_links">वेब लिंक और अन्य फ़ाइलों के लिंक; टेक्स्ट बना रहता है</string>
+    <string name="sanitise_hint_layers">बंद परतों की सामग्री जो दिखाई नहीं देती</string>
+    <string name="sanitise_hint_comments">समीक्षकों द्वारा जोड़े गए नोट, हाइलाइट, चित्र और मुहरें</string>
+    <string name="sanitise_hint_form">फ़ॉर्म फ़ील्ड में लिखा टेक्स्ट और चुने गए बॉक्स</string>
+    <string name="sanitise_hint_thumbnails">कुछ प्रोग्राम द्वारा रखे छोटे पेज चित्र</string>
+    <string name="sanitise_hint_piece_info">संपादन प्रोग्राम द्वारा छोड़ा गया निजी डेटा</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d मिला</item>
+        <item quantity="other">%d मिले</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">इस फ़ाइल में %d पुराना संस्करण सहेजा है। यह हमेशा हटता है, क्योंकि परिणाम पूरा सहेजा जाता है।</item>
+        <item quantity="other">इस फ़ाइल में %d पुराने संस्करण सहेजे हैं। वे हमेशा हटते हैं, क्योंकि परिणाम पूरा सहेजा जाता है।</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d पुराना संस्करण हटाया गया।</item>
+        <item quantity="other">%d पुराने संस्करण हटाए गए।</item>
+    </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">बुकमार्क संपादित करें</string>
+    <string name="tools_tile_bookmarks">बुकमार्क</string>
+    <string name="tools_desc_bookmarks">बुकमार्क जोड़ें, नाम बदलें, क्रम बदलें और नेस्ट करें, या शीर्षकों से बनाएँ</string>
+    <string name="hint_tool_bookmarks">PDF के बुकमार्क एक सूची में देखें और बदलें: जोड़ें, नाम बदलें, खिसकाएँ, नेस्ट करें या हटाएँ, या टेक्स्ट के शीर्षकों से विषय-सूची बनाएँ। नए बुकमार्क के साथ एक कॉपी सहेजी जाती है; बाकी कुछ नहीं बदलता।</string>
+    <string name="bookmarks_save">बुकमार्क सहेजें</string>
+    <string name="bookmarks_no_changes">कॉपी सहेजने के लिए बुकमार्क बदलें।</string>
+    <string name="bookmarks_loading">बुकमार्क पढ़े जा रहे हैं…</string>
+    <string name="bookmarks_failed">इस PDF के बुकमार्क पढ़े नहीं जा सके।</string>
+    <string name="bookmarks_add">बुकमार्क जोड़ें</string>
+    <string name="bookmarks_from_headings">शीर्षकों से बनाएँ</string>
+    <string name="bookmarks_finding">शीर्षक खोजे जा रहे हैं…</string>
+    <string name="bookmarks_empty">इस PDF में अभी कोई बुकमार्क नहीं है। एक जोड़ें, या टेक्स्ट के शीर्षकों से बनाएँ।</string>
+    <string name="bookmarks_list_title">इस PDF के बुकमार्क</string>
+    <string name="bookmarks_page">पृ. %1$d</string>
+    <string name="bookmarks_no_page">लिंक</string>
+    <string name="bookmarks_edit">बुकमार्क संपादित करें</string>
+    <string name="bookmarks_move_up">ऊपर ले जाएँ</string>
+    <string name="bookmarks_move_down">नीचे ले जाएँ</string>
+    <string name="bookmarks_indent">ऊपर वाले बुकमार्क के नीचे नेस्ट करें</string>
+    <string name="bookmarks_outdent">एक स्तर बाहर ले जाएँ</string>
+    <string name="bookmarks_delete">बुकमार्क हटाएँ</string>
+    <string name="bookmarks_new_title">नया बुकमार्क</string>
+    <string name="bookmarks_edit_title">बुकमार्क संपादित करें</string>
+    <string name="bookmarks_title_label">शीर्षक</string>
+    <string name="bookmarks_page_label">पृष्ठ (1 से %1$d)</string>
+    <string name="bookmarks_page_invalid">1 से %1$d तक का पृष्ठ दर्ज करें।</string>
+    <string name="bookmarks_headings_title">मिले हुए शीर्षक</string>
+    <string name="bookmarks_headings_none">कोई शीर्षक नहीं मिला। शीर्षक वे पंक्तियाँ हैं जो मुख्य टेक्स्ट से बड़ी या मोटी हों, या “1.2 शीर्षक” जैसी क्रमांकित हों। स्कैन किए पृष्ठों के लिए पहले OCR चाहिए।</string>
+    <string name="bookmarks_headings_body">जो पंक्ति शीर्षक नहीं है उसका निशान हटाएँ। बुकमार्क सहेजें पर टैप करने तक कुछ नहीं सहेजा जाता।</string>
+    <string name="bookmarks_headings_replace">मौजूदा बुकमार्क बदलें</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">%d शीर्षक इस्तेमाल करें</item>
+        <item quantity="other">%d शीर्षक इस्तेमाल करें</item>
+    </plurals>
+    <string name="bookmarks_body">किसी बुकमार्क को संपादित करने, खिसकाने, नेस्ट करने या हटाने के लिए उस पर टैप करें। बदलाव एक कॉपी में सहेजे जाते हैं; मूल फ़ाइल रखी जाती है।</string>
+    <string name="bookmarks_progress">बुकमार्क सहेजे जा रहे हैं…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d बुकमार्क सहेजा गया</item>
+        <item quantity="other">%d बुकमार्क सहेजे गए</item>
+    </plurals>
+    <string name="bookmarks_done_none">बुकमार्क हटा दिए गए</string>
+    <string name="bookmarks_err_failed">बुकमार्क सहेजे नहीं जा सके।</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">संग्रह के लिए PDF/A</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">लंबे समय तक संग्रह के लिए कॉपी बनाएँ (PDF/A-2b के लिए बनाई गई)</string>
+    <string name="hint_tool_pdfa">ऐसी कॉपी बनाता है जो वर्षों बाद भी वैसी ही दिखे: फ़ॉन्ट एम्बेड, रंग प्रोफ़ाइल और संग्रह मेटाडेटा जोड़े जाते हैं, स्क्रिप्ट और अटैचमेंट हटाए जाते हैं। यह PDF/A-2b के लिए बनाई जाती है, पर यह ऐप इसे वैलिडेटर से जाँच नहीं सकता।</string>
+    <string name="pdfa_action">PDF/A कॉपी बनाएँ</string>
+    <string name="pdfa_changes_title">कॉपी में क्या बदलता है</string>
+    <string name="pdfa_change_fonts">फ़ॉन्ट एम्बेड किए जाते हैं। एम्बेड न किए गए Helvetica या Arial की जगह Liberation Sans आता है, जिसके अक्षरों की चौड़ाई वही है।</string>
+    <string name="pdfa_change_pictures">जो पृष्ठ एम्बेड न किया गया कोई और फ़ॉन्ट या प्रिंट (CMYK) रंग इस्तेमाल करता है, वह 200 dpi पर चित्र बन जाता है। तब उसका टेक्स्ट चुना या खोजा नहीं जा सकता।</string>
+    <string name="pdfa_change_removed">JavaScript, अटैच की गई फ़ाइलें, दूसरे प्रोग्राम खोलने वाली क्रियाएँ, और छिपी या असमर्थित टिप्पणियाँ हटा दी जाती हैं।</string>
+    <string name="pdfa_change_colour">sRGB रंग प्रोफ़ाइल, संग्रह मेटाडेटा और दस्तावेज़ ID जोड़े जाते हैं।</string>
+    <string name="pdfa_not_validated">PDF/A-2b के लिए बनाई गई, जाँची नहीं गई। यह ऐप परिणाम को veraPDF जैसे वैलिडेटर से नहीं जाँच सकता; अगर संग्रह को प्रमाण चाहिए तो वहाँ जाँचें।</string>
+    <string name="pdfa_body">सुरक्षित PDF को पहले अनलॉक करना होगा। मूल फ़ाइल रखी जाती है।</string>
+    <string name="pdfa_progress">PDF/A कॉपी बन रही है…</string>
+    <string name="pdfa_done">PDF/A-2b के लिए बनाई गई (जाँची नहीं गई)।</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d फ़ॉन्ट एम्बेड किया गया।</item>
+        <item quantity="other">%d फ़ॉन्ट एम्बेड किए गए।</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d पृष्ठ चित्र में बदला गया।</item>
+        <item quantity="other">%d पृष्ठ चित्रों में बदले गए।</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d आइटम हटाया गया।</item>
+        <item quantity="other">%d आइटम हटाए गए।</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">यह PDF सुरक्षित है। PDF/A सुरक्षा की अनुमति नहीं देता: पहले PDF अनलॉक करें से इसे अनलॉक करें, फिर दोबारा कोशिश करें।</string>
+    <string name="pdfa_err_failed">PDF/A कॉपी नहीं बन सकी।</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">स्कैन किया फ़ॉर्म भरें</string>
+    <string name="tools_tile_fill_scan">स्कैन भरें</string>
+    <string name="tools_desc_fill_scan">कागज़ी फ़ॉर्म की लाइनों और बॉक्स में टाइप करें</string>
+    <string name="hint_tool_fill_scan">स्कैन किए या सपाट छपे फ़ॉर्म के लिए: हर पेज पर लाइनें, बॉक्स और टिक बॉक्स ढूँढता है। टाइप या टिक करने के लिए उस पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें। टेक्स्ट पेज में लिखा जाता है और खोजा जा सकता है।</string>
+    <string name="fill_scan_progress">फ़ॉर्म भरा जा रहा है…</string>
+    <string name="fill_scan_err_failed">यह PDF भरा नहीं जा सका</string>
+    <string name="fill_scan_err_none">पहले कुछ टाइप या टिक करें</string>
+    <string name="fill_scan_err_preview">इस PDF के पेज दिखाए नहीं जा सके</string>
+    <string name="fill_scan_finding">लिखने की जगहें ढूँढी जा रही हैं…</string>
+    <string name="fill_scan_none_found">इस पेज पर कोई लाइन या बॉक्स नहीं मिला। टेक्स्ट जोड़ने के लिए कहीं भी टैप करें।</string>
+    <string name="fill_scan_sign_hint">हस्ताक्षर के लिए सेव करें, फिर “इस फ़ाइल के साथ जारी रखें” में PDF पर हस्ताक्षर चुनें।</string>
+    <string name="fill_scan_text_placeholder">यहाँ टाइप करें</string>
+    <string name="fill_scan_delete">हटाएँ</string>
+    <string name="fill_scan_discard_title">टाइप किया हुआ हटाएँ?</string>
+    <string name="fill_scan_discard_body">आपके जोड़े गए टेक्स्ट और टिक अभी सेव नहीं हुए हैं।</string>
+    <string name="fill_scan_save">सेव करें (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">लिखने की %d जगह मिली। टाइप करने के लिए उस पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</item>
+        <item quantity="other">लिखने की %d जगहें मिलीं। टाइप करने के लिए किसी पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">%d जगह भरी गई</item>
+        <item quantity="other">%d जगहें भरी गईं</item>
+    </plurals>
 </resources>

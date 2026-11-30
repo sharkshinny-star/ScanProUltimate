@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.math.roundToInt
 
 /*
- * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Page numbers, Compress PDF.
+ * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Compare PDFs, Bookmarks editor, PDF/A export, Batch processing, Page numbers, Compress PDF.
  * Built with the shared pieces in ToolDemos.kt. Keep the map lazy (or at the bottom of the file): top-level values
  * are set in file order, so a map above the scenes it names would hold nulls.
  *
@@ -36,8 +36,13 @@ internal val PAGE_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "insert_pages" to InsertPagesScene,
         "blank_pages" to BlankPagesScene,
         "nup" to NupScene,
+        "compare" to CompareScene,
+        "bookmarks" to BookmarksScene,
+        "pdfa" to PdfAScene,
+        "batch" to BatchScene,
         "page_numbers" to PageNumbersScene,
         "compress" to CompressScene,
+        "straighten" to StraightenScene,
     )
 }
 
@@ -361,6 +366,57 @@ val NupScene = DemoScene(5_200) { f ->
     loopFade(t, c)
 }
 
+/** The removed-text red of the Compare PDFs scene: the same red the tool's notes use. */
+private val CompareRemoved = Color(0xFFE5484D)
+
+/**
+ * Compare PDFs (F296): the older and the newer page lie side by side; a reading line passes down both, and where they
+ * differ the old line turns red and the new one green; a done badge settles on the newer page.
+ */
+val CompareScene = DemoScene(5_400) { f ->
+    val c = f.c
+    val t = f.t
+    val h = size.height * 0.66f
+    val older = pageAt(Offset(size.width * 0.3f, size.height * 0.5f), h)
+    val newer = pageAt(Offset(size.width * 0.7f, size.height * 0.52f), h)
+    val count = 6
+    // Lines that differ: the old one is marked red, the new one green, each as the reading line passes it.
+    val differing = listOf(1 to 0.32f, 4 to 0.5f)
+    val scan = seg(t, 0.16f, 0.62f)
+    for ((page, lift) in listOf(older to 0f, newer to 0.3f * window(t, 0.62f, 0.9f, 0.05f))) {
+        drawPaper(page, c, lift = lift)
+        drawTextLines(page, c, count = count, skip = differing.map { it.first }.toSet())
+        for ((line, at) in differing) {
+            val y = lineY(page, line, count)
+            val (l, r) = lineSpan(page, line)
+            // The newer page's line is a little longer: words were added.
+            val right = if (page == newer) l + (r - l) * 1.12f else r * 0.98f
+            val stroke = page.height * 0.022f
+            drawLine(c.inkSoft, Offset(l, y), Offset(minOf(right, page.right - page.width * 0.08f), y), stroke, StrokeCap.Round)
+            val mark = seg(t, at, at + 0.06f)
+            if (mark > 0f) {
+                val colour = if (page == newer) c.mint else CompareRemoved
+                drawRoundRect(
+                    colour.copy(alpha = 0.42f * mark),
+                    Offset(l - stroke * 0.6f, y - stroke * 1.4f),
+                    Size((minOf(right, page.right - page.width * 0.08f) - l + stroke * 1.2f) * mark, stroke * 2.8f),
+                    CornerRadius(stroke * 0.5f)
+                )
+            }
+        }
+    }
+    // The reading line sweeping down both pages together.
+    val sweep = window(t, 0.14f, 0.64f, 0.04f)
+    if (sweep > 0f) {
+        val y = mixf(older.top + older.height * 0.18f, older.bottom - older.height * 0.12f, scan)
+        drawLine(c.accent.copy(alpha = 0.7f * sweep), Offset(older.left, y), Offset(older.right, y), 2.5f, StrokeCap.Round)
+        drawLine(c.accent.copy(alpha = 0.7f * sweep), Offset(newer.left, y + (newer.top - older.top)), Offset(newer.right, y + (newer.top - older.top)), 2.5f, StrokeCap.Round)
+    }
+    drawPill("2", Offset(newer.center.x, newer.bottom + size.height * 0.02f), c, f, seg(t, 0.64f, 0.7f), background = c.mint)
+    drawDoneBadge(Offset(newer.right, newer.top + newer.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.68f, 0.74f))
+    loopFade(t, c)
+}
+
 /** Page numbers: three pages fanned out; a stamp comes down on the foot of each in turn and leaves its number. */
 val PageNumbersScene = DemoScene(5_400) { f ->
     val c = f.c
@@ -463,5 +519,166 @@ val CompressScene = DemoScene(5_600) { f ->
     drawRoundRect(c.inkSoft.copy(alpha = 0.25f), Offset(counter.x - barW / 2f, counter.y + size.height * 0.08f), Size(barW, size.height * 0.03f), CornerRadius(size.height * 0.015f))
     drawRoundRect(c.accent, Offset(counter.x - barW / 2f, counter.y + size.height * 0.08f), Size(barW * mb / 4.8f, size.height * 0.03f), CornerRadius(size.height * 0.015f))
     drawDoneBadge(Offset(size.width * 0.8f, size.height * 0.72f), size.minDimension * 0.07f, c, seg(t, 0.64f, 0.7f))
+    loopFade(t, c)
+}
+
+/**
+ * Batch processing (F298): a stack of three files; one at a time each slides along a belt under a row of step tiles
+ * (compress, watermark, page numbers), picking up each step's mark as it passes, and lands on the finished stack.
+ */
+val BatchScene = DemoScene(6_000) { f ->
+    val c = f.c
+    val t = f.t
+    val h = size.height * 0.32f
+    val laneY = size.height * 0.6f
+    val startX = size.width * 0.13f
+    val endX = size.width * 0.87f
+    val gates = listOf(0.34f, 0.5f, 0.66f)
+    val gateTints = listOf(c.accent, c.highlight, c.mint)
+    fun travel(i: Int) = seg(t, 0.06f + i * 0.24f, 0.3f + i * 0.24f)
+    fun gateAt(g: Int) = (size.width * gates[g] - startX) / (endX - startX)
+    // The belt the files travel along.
+    drawLine(c.inkSoft.copy(alpha = 0.35f), Offset(startX, laneY + h * 0.58f), Offset(endX, laneY + h * 0.58f), size.minDimension * 0.012f, StrokeCap.Round)
+    // The step tiles, each lighting up while a file passes under it.
+    val tile = size.minDimension * 0.13f
+    gates.forEachIndexed { g, gx ->
+        val centre = Offset(size.width * gx, size.height * 0.2f)
+        val active = (0 until 3).maxOf { i -> window(travel(i), gateAt(g) - 0.07f, gateAt(g) + 0.07f, 0.03f) }
+        drawLine(
+            gateTints[g].copy(alpha = 0.25f + 0.5f * active), centre + Offset(0f, tile * 0.5f), Offset(centre.x, laneY - h * 0.5f),
+            size.minDimension * 0.006f, StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+        )
+        drawRoundRect(gateTints[g].copy(alpha = 0.35f + 0.65f * active), centre - Offset(tile / 2f, tile / 2f), Size(tile, tile), CornerRadius(tile * 0.25f))
+        val s = tile * 0.26f
+        val w = size.minDimension * 0.012f
+        when (g) {
+            // Compress: two bars pressing in from above and below.
+            0 -> {
+                drawLine(Color.White, centre + Offset(-s, -s), centre + Offset(s, -s), w, StrokeCap.Round)
+                drawLine(Color.White, centre + Offset(-s, s), centre + Offset(s, s), w, StrokeCap.Round)
+                drawLine(Color.White, centre + Offset(0f, -s * 0.6f), centre + Offset(0f, s * 0.6f), w, StrokeCap.Round)
+            }
+            // Watermark: a slanted stroke.
+            1 -> drawLine(Color.White, centre + Offset(-s, s), centre + Offset(s, -s), w * 1.4f, StrokeCap.Round)
+            // Page numbers: a number sign.
+            else -> drawSmallText("#", centre - Offset(tile * 0.16f, tile * 0.3f), Color.White, f, scale = 0.06f, bold = true)
+        }
+    }
+    // The files: waiting ones on the left, finished ones on the right, the moving one drawn last, on top.
+    val order = (0 until 3).sortedBy { i -> travel(i).let { p -> if (p > 0f && p < 1f) 1 else 0 } }
+    for (i in order) {
+        val p = travel(i)
+        val stackOffset = Offset(-size.width * 0.012f * i, -size.height * 0.018f * i)
+        val doneOffset = Offset(size.width * 0.012f * i, -size.height * 0.018f * i)
+        val centre = mix(Offset(startX, laneY) + stackOffset, Offset(endX, laneY) + doneOffset, p)
+        val squeezed = seg(p, gateAt(0) - 0.02f, gateAt(0) + 0.05f)
+        val marked = seg(p, gateAt(1) - 0.02f, gateAt(1) + 0.05f)
+        val numbered = seg(p, gateAt(2) - 0.02f, gateAt(2) + 0.05f)
+        val lift = window(p, 0.02f, 0.98f, 0.04f)
+        val page = pageAt(centre - Offset(0f, h * 0.08f * lift), h * mixf(1f, 0.86f, squeezed))
+        docPage(page, c, gateTints[i % gateTints.size], lift = lift)
+        if (marked > 0f) {
+            drawLine(
+                c.highlight.copy(alpha = 0.7f * marked),
+                Offset(page.left + page.width * 0.15f, page.bottom - page.height * 0.25f),
+                Offset(page.right - page.width * 0.15f, page.top + page.height * 0.3f),
+                page.width * 0.07f, StrokeCap.Round
+            )
+        }
+        if (numbered > 0f) pageNumber(page, "${i + 1}", f, numbered)
+    }
+    drawDoneBadge(Offset(endX + size.width * 0.06f, laneY - h * 0.62f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
+    loopFade(t, c)
+}
+
+/**
+ * Straighten pages (N9): a scanned page lies tilted, a level guide appears along its first line with the measured
+ * angle, then the page turns straight and the done badge shows.
+ */
+val StraightenScene = DemoScene(5_200) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.78f)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val tiltAngle = 6f * (1f - seg(t, 0.42f, 0.66f)) * reset + 6f * (1f - reset)
+    rotate(tiltAngle, page.center) {
+        drawPaper(page, c)
+        drawTextLines(page, c)
+    }
+    // The level guide and the angle measured, while the page is still tilted.
+    val guide = window(t, 0.12f, 0.6f)
+    if (guide > 0f) {
+        val y = page.top + page.height * 0.24f
+        drawLine(
+            c.accent.copy(alpha = 0.85f * guide),
+            Offset(page.left - page.width * 0.08f, y),
+            Offset(page.right + page.width * 0.08f, y),
+            page.height * 0.008f,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(page.width * 0.04f, page.width * 0.025f))
+        )
+        drawPill("6.0°", Offset(page.center.x, page.top - page.height * 0.06f), c, f, guide)
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.06f, page.bottom - page.height * 0.06f), page.width * 0.08f, c, seg(t, 0.68f, 0.74f) * reset)
+}
+
+/**
+ * Bookmarks editor (N5): a page with two headings beside a bookmarks panel; entries appear in the panel one by one,
+ * the third slides in under the second (nested), then the done badge.
+ */
+val BookmarksScene = DemoScene(5_400) { f ->
+    val c = f.c
+    val t = f.t
+    val page = pageAt(Offset(size.width * 0.64f, size.height * 0.5f), size.height * 0.7f)
+    drawPaper(page, c)
+    drawTextLines(page, c, count = 6, heading = true, top = 0.3f)
+    // A second heading half-way down the page.
+    val stroke = page.height * 0.022f
+    val h2 = page.top + page.height * 0.56f
+    drawLine(c.accent.copy(alpha = 0.6f), Offset(page.left + page.width * 0.14f, h2), Offset(page.left + page.width * 0.44f, h2), stroke * 1.2f, StrokeCap.Round)
+    // The bookmarks panel on the left.
+    val panel = Rect(size.width * 0.06f, page.top + page.height * 0.08f, size.width * 0.38f, page.bottom - page.height * 0.08f)
+    drawRoundRect(c.surface, panel.topLeft, panel.size, CornerRadius(panel.width * 0.08f))
+    val rows = listOf(0f to 0.12f, 0f to 0.34f, 1f to 0.56f, 0f to 0.72f)
+    rows.forEachIndexed { i, (level, at) ->
+        val show = seg(t, at, at + 0.08f)
+        if (show <= 0f) return@forEachIndexed
+        val y = panel.top + panel.height * (0.16f + i * 0.2f)
+        val left = panel.left + panel.width * (0.12f + 0.14f * level) - panel.width * 0.2f * (1f - show)
+        drawCircle(c.accent.copy(alpha = show), stroke * 0.8f, Offset(left, y))
+        drawLine(c.inkSoft.copy(alpha = c.inkSoft.alpha * show), Offset(left + stroke * 2f, y), Offset(panel.right - panel.width * 0.12f, y), stroke, StrokeCap.Round)
+    }
+    // A finger taps the nested entry while it moves in.
+    drawFinger(Offset(panel.left + panel.width * 0.5f, panel.top + panel.height * 0.56f), c, window(t, 0.5f, 0.66f), pressed = true)
+    drawDoneBadge(Offset(page.right, page.top + page.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
+    loopFade(t, c)
+}
+
+/**
+ * PDF/A export (N6): a page is checked line by line, an "A" seal is stamped on its corner, and it slides into an
+ * archive box; then the done badge.
+ */
+val PdfAScene = DemoScene(5_400) { f ->
+    val c = f.c
+    val t = f.t
+    val drop = seg(t, 0.6f, 0.78f)
+    val page = pageAt(Offset(size.width * 0.5f, size.height * (0.44f + 0.12f * drop)), size.height * 0.62f * (1f - 0.25f * drop))
+    // The archive box behind the page, drawn first so the page slides into it.
+    val box = Rect(size.width * 0.26f, size.height * 0.66f, size.width * 0.74f, size.height * 0.92f)
+    val boxAlpha = seg(t, 0.5f, 0.6f)
+    if (boxAlpha > 0f) drawRoundRect(c.accent.copy(alpha = 0.35f * boxAlpha), box.topLeft, box.size, CornerRadius(box.height * 0.12f))
+    drawPaper(page, c, lift = 0.2f * window(t, 0.05f, 0.6f))
+    drawTextLines(page, c, count = 6)
+    drawScanPass(page, mixf(page.top + page.height * 0.18f, page.bottom - page.height * 0.12f, seg(t, 0.08f, 0.4f)), c, window(t, 0.06f, 0.42f))
+    // The seal: a ring with an A.
+    val seal = seg(t, 0.42f, 0.5f)
+    if (seal > 0f) {
+        val centre = Offset(page.right - page.width * 0.2f, page.bottom - page.height * 0.16f)
+        val r = page.width * 0.12f * (1.3f - 0.3f * seal)
+        drawCircle(c.mint.copy(alpha = seal), r, centre, style = Stroke(r * 0.18f))
+        drawPill("A", centre, c, f, seal, background = Color.Transparent, foreground = c.mint)
+    }
+    // The front of the box, over the page's foot.
+    if (boxAlpha > 0f) drawRoundRect(c.accent.copy(alpha = 0.55f * boxAlpha), Offset(box.left, box.top + box.height * 0.45f), Size(box.width, box.height * 0.55f), CornerRadius(box.height * 0.12f))
+    drawDoneBadge(Offset(box.right, box.top), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
     loopFade(t, c)
 }

@@ -62,38 +62,56 @@ class OperationForegroundService : Service() {
         stopSelf()
     }
 
-    private fun buildNotification(label: String?): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(label ?: getString(R.string.operation_notification_working))
-            .setOngoing(true)
-            .setSilent(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(
-                0,
-                getString(R.string.common_cancel),
-                PendingIntent.getService(
-                    this, 1, intent(this).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            )
-            .build()
+    private fun buildNotification(label: String?): Notification = notification(this, label)
 
-    private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < 26) return
-        val manager = getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.operation_channel_name), NotificationManager.IMPORTANCE_LOW).apply {
-                description = getString(R.string.operation_channel_description)
-                setShowBadge(false)
-            }
-        )
-    }
+    private fun ensureChannel() = ensureChannel(this)
 
     companion object {
+        /** The ongoing notice, shared by this service and long WorkManager jobs ([workerForeground]). */
+        internal fun notification(context: Context, label: String?): Notification =
+            NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(label ?: context.getString(R.string.operation_notification_working))
+                .setOngoing(true)
+                .setSilent(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                .addAction(
+                    0,
+                    context.getString(R.string.common_cancel),
+                    PendingIntent.getService(
+                        context, 1, intent(context).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                    )
+                )
+                .build()
+
+        internal fun ensureChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, context.getString(R.string.operation_channel_name), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = context.getString(R.string.operation_channel_description)
+                    setShowBadge(false)
+                }
+            )
+        }
+
+        /**
+         * Makes a WorkManager job a foreground job with the same notice (R95): a long scan import waiting behind a
+         * backup could pass the job time limit and be stopped and started again from the beginning.
+         */
+        internal fun workerForeground(context: Context, label: String?): androidx.work.ForegroundInfo {
+            ensureChannel(context)
+            val notice = notification(context, label)
+            return if (Build.VERSION.SDK_INT >= 29) {
+                androidx.work.ForegroundInfo(WORKER_NOTIFICATION_ID, notice, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else androidx.work.ForegroundInfo(WORKER_NOTIFICATION_ID, notice)
+        }
+
+        private const val WORKER_NOTIFICATION_ID = 0x5CA8
         private const val CHANNEL_ID = "operations"
         private const val NOTIFICATION_ID = 0x5CA7
         private const val EXTRA_LABEL = "label"

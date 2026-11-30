@@ -321,8 +321,9 @@
     <string name="tools_resize_img_action">పరిమాణం మార్చు</string>
     <string name="tools_resize_img_unchanged">అసలు కంటే వేరే పరిమాణాన్ని ఎంచుకోండి.</string>
     <string name="tools_fill_no_fields_title">పూరించదగిన ఫీల్డ్‌లు లేవు</string>
-    <string name="tools_fill_no_fields_body">ఈ PDFలో పూరించడానికి ఫారమ్ ఫీల్డ్‌లు లేవు. అయినా దాని పేజీలలో ఎక్కడైనా టెక్స్ట్ టైప్ చేయవచ్చు లేదా మీ సంతకాన్ని జోడించవచ్చు.</string>
     <string name="tools_fill_no_fields_action">PDFపై టైప్ చేయండి</string>
+    <string name="tools_fill_no_fields_body_scan">ఈ PDFలో నింపడానికి ఫారమ్ ఫీల్డ్‌లు లేవు. ఇది స్కాన్ చేసిన లేదా ముద్రించిన ఫారమ్ అయితే, ScanPro దాని గీతలు మరియు పెట్టెలను కనుగొంటుంది, అక్కడ మీరు రాయవచ్చు, టిక్ చేయవచ్చు. దాని పేజీలలో ఎక్కడైనా రాయవచ్చు లేదా సంతకం చేయవచ్చు.</string>
+    <string name="tools_fill_no_fields_scan_action">స్కాన్ చేసిన ఫారమ్‌గా నింపండి</string>
     <string name="tools_resize_img_success">%1$d × %2$d pxకి మార్చబడింది (%3$s)</string>
 
     <string name="tools_progress_compressing_img">చిత్రాన్ని కుదిస్తోంది…</string>

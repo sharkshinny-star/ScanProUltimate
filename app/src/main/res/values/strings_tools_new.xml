@@ -193,4 +193,416 @@
     <string name="tools_redact_box_err_preview">These pages can\'t be shown. If the PDF needs a password, unlock it first.</string>
     <string name="tools_redact_box_err_none">No boxes were drawn on this PDF\'s pages.</string>
     <string name="tools_redact_box_done" tools:ignore="PluralsCandidate">Blacked out %1$d areas on %2$d pages</string>
+    <string name="tools_progress_removing_watermark">Removing the watermark…</string>
+    <string name="tools_watermark_none_found">No watermark was found in this PDF.</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">Watermark removed from %d page</item>
+        <item quantity="other">Watermark removed from %d pages</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">No page numbers were found in this PDF.</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">Page numbers removed from %d page</item>
+        <item quantity="other">Page numbers removed from %d pages</item>
+    </plurals>
+    <string name="wm_mode_add">Add</string>
+    <string name="wm_mode_remove">Remove</string>
+    <string name="wm_remove_searching">Looking for a watermark…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">Found a watermark on %1$d page: “%2$s”</item>
+        <item quantity="other">Found a watermark on %1$d pages: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">Found a watermark on %d page.</item>
+        <item quantity="other">Found a watermark on %d pages.</item>
+    </plurals>
+    <string name="wm_remove_none">No watermark found. One that is part of a scanned page\'s picture can\'t be taken out; Redact areas can cover it.</string>
+    <string name="wm_remove_action">Remove watermark</string>
+    <string name="wm_remove_note">Takes out watermarks added by ScanPro, Acrobat or Word, and text or pictures repeated on most pages at an angle or see-through. The rest of each page stays as it is.</string>
+    <string name="pn_existing_title">This PDF already has page numbers</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">For example “%2$s”, on %1$d page. Choose what to do with them.</item>
+        <item quantity="other">For example “%2$s”, on %1$d pages. Choose what to do with them.</item>
+    </plurals>
+    <string name="pn_existing_replace">Replace</string>
+    <string name="pn_existing_add">Add as well</string>
+    <string name="pn_existing_remove">Only remove</string>
+    <string name="pn_existing_replace_hint">The old numbers are taken out and the new ones written in their place, set out as below (taken from the old ones).</string>
+    <string name="pn_existing_add_hint">The old numbers stay; new ones are added as well, so a page may show two.</string>
+    <string name="pn_existing_remove_hint">The page numbers are taken out and nothing is added.</string>
+    <string name="pn_action_replace">Replace page numbers</string>
+    <string name="pn_action_remove">Remove page numbers</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">Compare PDFs</string>
+    <string name="tools_tile_compare">Compare</string>
+    <string name="tools_desc_compare">Show what changed between two versions</string>
+    <string name="hint_tool_compare">Pick an older and a newer version of a PDF. The newer one comes back with added words highlighted and removed words in notes.</string>
+    <string name="tools_compare_body">Only the text is compared, not pictures or layout, and differences in spacing never count. The result is the changed PDF with a summary in front: added words highlighted in green and removed words in red notes, which any PDF reader shows.</string>
+    <string name="tools_compare_original">Original (older)</string>
+    <string name="tools_compare_changed">Changed (newer)</string>
+    <string name="tools_compare_choose">Choose a PDF</string>
+    <string name="tools_compare_pick_label">Choose another PDF</string>
+    <string name="tools_compare_swap">Swap</string>
+    <string name="tools_compare_files_title">The two PDFs</string>
+    <string name="tools_compare_ignore_case">Ignore case</string>
+    <string name="tools_compare_ignore_case_hint">“Total” and “total” count as the same word.</string>
+    <string name="tools_compare_action">Compare</string>
+    <string name="tools_compare_need_two">Choose both PDFs to compare them.</string>
+    <string name="tools_compare_progress">Comparing the PDFs…</string>
+    <string name="tools_compare_err_failed">Couldn\'t compare these PDFs.</string>
+    <string name="tools_compare_err_no_text">“%1$s” has no text to compare: it looks like a scan. Run Make searchable on it first, then compare again.</string>
+    <string name="tools_compare_err_locked">“%1$s” is protected with a password. Unlock it first, then compare again.</string>
+    <string name="tools_compare_same">The two PDFs have the same text.</string>
+    <string name="tools_compare_done">%1$s on %2$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d change</item>
+        <item quantity="other">%d changes</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <string name="tools_compare_note_added">Added: “%1$s”</string>
+    <string name="tools_compare_note_removed">Removed: “%1$s”</string>
+    <string name="tools_compare_report_title">Comparison of two PDFs</string>
+    <string name="tools_compare_report_original">Original: %1$s</string>
+    <string name="tools_compare_report_changed">Changed: %1$s</string>
+    <string name="tools_compare_report_added">Words added: %1$d</string>
+    <string name="tools_compare_report_removed">Words removed: %1$d</string>
+    <string name="tools_compare_report_pages">Pages with changes: %1$s</string>
+    <string name="tools_compare_report_coarse">The PDFs differ too much to match line by line, so each page was compared with the same page of the other PDF.</string>
+    <string name="tools_compare_report_key">Page numbers are those of the changed PDF, whose pages follow this summary. Added words are highlighted in green; removed words are in red notes.</string>
+    <string name="tools_compare_report_changes">Changes</string>
+    <string name="tools_compare_report_more">More changes, marked on the pages but not listed here: %1$d</string>
+    <string name="tools_compare_summary_both">Page %1$d: removed “%2$s”, added “%3$s”</string>
+    <string name="tools_compare_summary_removed">Page %1$d: removed “%2$s”</string>
+    <string name="tools_compare_summary_added">Page %1$d: added “%2$s”</string>
+    <!-- F298 Batch processing -->
+    <string name="tools_card_batch">Batch processing</string>
+    <string name="tools_tile_batch">Batch</string>
+    <string name="tools_desc_batch">Run the same steps on many PDFs at once</string>
+    <string name="hint_tool_batch">Pick up to 50 PDFs and run one chain of steps on each, such as compress, watermark and page numbers. Save a chain to use it again.</string>
+    <string name="tools_batch_body">Each file goes through the steps in order, each step working on the result of the one before. A file that can\'t be processed is skipped and listed at the end; the others still finish. Several results come as one zip.</string>
+    <string name="tools_batch_too_many">Batch processing takes up to %1$d files, so only the first %1$d were kept.</string>
+    <string name="tools_batch_files_title">Files</string>
+    <string name="tools_batch_chains_title">Ready-made and saved chains</string>
+    <string name="tools_batch_chain_shrink">Shrink and number pages</string>
+    <string name="tools_batch_chain_draft">Mark as draft</string>
+    <string name="tools_batch_chain_delete">Delete chain %s</string>
+    <string name="tools_batch_steps_title">Steps</string>
+    <string name="tools_batch_no_steps">Add at least one step.</string>
+    <string name="tools_batch_add_step">Add a step</string>
+    <string name="tools_batch_step_rotate">Rotate all pages</string>
+    <string name="tools_batch_step_protect">Protect with password</string>
+    <string name="tools_batch_sum_watermark">“%s”, diagonal, grey</string>
+    <string name="tools_batch_sum_remove_watermark">Takes out a watermark the PDF already has</string>
+    <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
+    <string name="tools_batch_sum_greyscale">Colours become shades of grey</string>
+    <string name="tools_batch_sum_flatten">Form fields and comments become part of the page</string>
+    <string name="tools_batch_sum_rotate">%d° clockwise</string>
+    <string name="tools_batch_sum_protect">Password typed below; never saved</string>
+    <string name="tools_batch_move_up">Move up</string>
+    <string name="tools_batch_move_down">Move down</string>
+    <string name="tools_batch_edit_step">Edit step</string>
+    <string name="tools_batch_remove_step">Remove step</string>
+    <string name="tools_batch_protect_last">Protect always runs last, so the other steps can still open the file.</string>
+    <string name="tools_batch_password_label">Password for the finished PDFs</string>
+    <string name="tools_batch_password_hint">At least %d characters. It is never saved, not even with a saved chain.</string>
+    <string name="tools_batch_save_title">Save this chain</string>
+    <string name="tools_batch_chain_name">Chain name</string>
+    <string name="tools_batch_saved">Chain “%s” saved</string>
+    <string name="tools_batch_chains_full">Up to %d chains can be saved. Delete one first.</string>
+    <string name="tools_batch_watermark_text">Watermark text</string>
+    <string name="tools_batch_rotate_by">Turn every page by</string>
+    <string name="tools_batch_progress">Processing files…</string>
+    <string name="tools_batch_progress_step">File %1$d of %2$d · %3$s</string>
+    <string name="tools_batch_err_failed">Batch processing failed.</string>
+    <string name="tools_batch_err_none">No file could be processed.</string>
+    <string name="tools_batch_skip_line">%1$s (at %2$s): %3$s</string>
+    <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
+    <string name="tools_batch_skip_protected">It needs a password to open. Unlock it first with Unlock PDF, then add it to a batch.</string>
+    <string name="tools_batch_skip_unreadable">It could not be read; it may be damaged or not a PDF.</string>
+    <plurals name="tools_batch_files_count">
+        <item quantity="one">%d PDF picked</item>
+        <item quantity="other">%d PDFs picked</item>
+    </plurals>
+    <plurals name="tools_batch_files_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <plurals name="tools_batch_action_files">
+        <item quantity="one">Process %d file</item>
+        <item quantity="other">Process %d files</item>
+    </plurals>
+    <plurals name="tools_batch_result">
+        <item quantity="one">Processed %1$d of %2$d file.</item>
+        <item quantity="other">Processed %1$d of %2$d files.</item>
+    </plurals>
+    <plurals name="tools_batch_skipped">
+        <item quantity="one">Skipped %d file:</item>
+        <item quantity="other">Skipped %d files:</item>
+    </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">Annotate PDF</string>
+    <string name="tools_tile_annotate">Annotate</string>
+    <string name="tools_desc_annotate">Highlight, draw and add notes</string>
+    <string name="hint_tool_annotate">Highlight, underline or strike through text, draw with a pen, and add boxes, arrows and sticky notes. They are saved as real PDF annotations that other readers can edit or remove.</string>
+    <string name="annotate_progress">Adding annotations…</string>
+    <string name="annotate_err_failed">Could not annotate this PDF</string>
+    <string name="annotate_err_none">Add at least one annotation first</string>
+    <string name="annotate_err_preview">The pages of this PDF could not be shown</string>
+    <string name="annotate_tool_select">Select</string>
+    <string name="annotate_tool_highlight">Highlight</string>
+    <string name="annotate_tool_underline">Underline</string>
+    <string name="annotate_tool_strikeout">Strike through</string>
+    <string name="annotate_tool_pen">Pen</string>
+    <string name="annotate_tool_rectangle">Box</string>
+    <string name="annotate_tool_arrow">Arrow</string>
+    <string name="annotate_tool_note">Note</string>
+    <string name="annotate_colour_yellow">Yellow</string>
+    <string name="annotate_colour_green">Green</string>
+    <string name="annotate_colour_blue">Blue</string>
+    <string name="annotate_colour_pink">Pink</string>
+    <string name="annotate_colour_red">Red</string>
+    <string name="annotate_colour_black">Black</string>
+    <string name="annotate_width_thin">Thin line</string>
+    <string name="annotate_width_medium">Medium line</string>
+    <string name="annotate_width_thick">Thick line</string>
+    <string name="annotate_hint_markup">Drag across the words to mark them</string>
+    <string name="annotate_hint_draw">Drag to draw. Pinch with two fingers to zoom</string>
+    <string name="annotate_hint_note">Tap where the note should go</string>
+    <string name="annotate_hint_select">Tap an annotation to change its colour or delete it. Swipe to turn the page</string>
+    <string name="annotate_note_title">Note</string>
+    <string name="annotate_note_placeholder">Type your note</string>
+    <string name="annotate_note_edit">Edit note</string>
+    <string name="annotate_discard_title">Discard your annotations?</string>
+    <string name="annotate_discard_body">The annotations you added have not been saved yet.</string>
+    <string name="annotate_discard">Discard</string>
+    <string name="annotate_keep_editing">Keep editing</string>
+    <string name="annotate_save">Save (%1$d)</string>
+    <string name="annotate_selected">Selected</string>
+    <plurals name="annotate_done">
+        <item quantity="one">Added %d annotation</item>
+        <item quantity="other">Added %d annotations</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">This PDF already has %d annotation. It is kept.</item>
+        <item quantity="other">This PDF already has %d annotations. They are kept.</item>
+    </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">Straighten pages</string>
+    <string name="tools_tile_straighten">Straighten</string>
+    <string name="tools_desc_straighten">Fix tilted scanned pages</string>
+    <string name="hint_tool_straighten">Measures how far each scanned page is tilted and turns it straight. Pages with real text are already straight and are left as they are. The scan is not re-compressed.</string>
+    <string name="straighten_progress">Straightening pages…</string>
+    <string name="straighten_err_failed">Could not straighten this PDF</string>
+    <string name="straighten_err_none">Choose at least one page to straighten</string>
+    <string name="straighten_auto">Straighten pages whose tilt is over 0.3°</string>
+    <string name="straighten_measuring">Measuring page %1$d of %2$d…</string>
+    <string name="straighten_page">Page %1$d</string>
+    <string name="straighten_tilt">Tilted %1$s°</string>
+    <string name="straighten_straight">Straight</string>
+    <string name="straighten_has_text">Has text, already straight</string>
+    <string name="straighten_unmeasured">Too little on the page to measure</string>
+    <string name="straighten_note">Pages turn about their centre and keep their size, so the corners of a turned scan are trimmed slightly.</string>
+    <string name="straighten_save">Straighten (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">Straightened %d page</item>
+        <item quantity="other">Straightened %d pages</item>
+    </plurals>
+
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">Add image or stamp</string>
+    <string name="tools_tile_add_image">Add image</string>
+    <string name="tools_desc_add_image">Place a logo, photo or stamp on pages</string>
+    <string name="hint_tool_add_image">Place a picture (a logo, a photo or a signature) or a stamp such as PAID or APPROVED on the pages you choose. Drag it on the preview to place it, and pinch or use the slider to size it.</string>
+    <string name="add_image_progress">Adding to pages…</string>
+    <string name="add_image_err_failed">Could not add to this PDF</string>
+    <string name="add_image_err_picture">This picture could not be read</string>
+    <string name="add_image_err_no_text">Type the stamp\'s text first</string>
+    <string name="add_image_err_no_pages">None of the chosen pages are in this PDF</string>
+    <string name="add_image_need_picture">Choose a picture to add.</string>
+    <string name="add_image_action">Add to PDF</string>
+    <string name="add_image_kind_stamp">Stamp</string>
+    <string name="add_image_kind_picture">Picture</string>
+    <string name="add_image_section_stamp">Stamp</string>
+    <string name="add_image_section_picture">Picture</string>
+    <string name="add_image_section_look">Look</string>
+    <string name="add_image_section_pages">Pages</string>
+    <string name="add_image_stamp_paid">PAID</string>
+    <string name="add_image_stamp_approved">APPROVED</string>
+    <string name="add_image_stamp_draft">DRAFT</string>
+    <string name="add_image_stamp_copy">COPY</string>
+    <string name="add_image_stamp_received">RECEIVED</string>
+    <string name="add_image_stamp_custom">Your own</string>
+    <string name="add_image_custom_label">Stamp text</string>
+    <string name="add_image_date">Add today\'s date</string>
+    <string name="add_image_outline">Rounded outline</string>
+    <string name="add_image_tilt">Tilt slightly</string>
+    <string name="add_image_choose_picture">Choose picture</string>
+    <string name="add_image_change_picture">Change picture</string>
+    <string name="add_image_size">Size</string>
+    <string name="add_image_opacity">Opacity %1$d%%</string>
+    <string name="add_image_pages_all">All pages</string>
+    <string name="add_image_pages_first">First page</string>
+    <string name="add_image_pages_choose">Choose pages</string>
+    <string name="add_image_drag_hint">Drag to move it. Pinch with two fingers to resize it.</string>
+    <string name="add_image_preview_label">Page preview with the picture or stamp</string>
+    <plurals name="add_image_done">
+        <item quantity="one">Added to %d page</item>
+        <item quantity="other">Added to %d pages</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <plurals name="sanitise_signed">
+        <item quantity="one">This PDF has %d digital signature. Saving a cleaned copy makes it no longer valid; keep the original if you need the signature.</item>
+        <item quantity="other">This PDF has %d digital signatures. Saving a cleaned copy makes them no longer valid; keep the original if you need the signatures.</item>
+    </plurals>
+    <string name="tools_card_sanitise">Remove hidden data</string>
+    <string name="tools_tile_sanitise">Hidden data</string>
+    <string name="tools_desc_sanitise">Strip metadata, scripts, attachments and more</string>
+    <string name="hint_tool_sanitise">Find and remove what a PDF carries besides its pages: document details, attached files, scripts, hidden layers, comments, form answers and earlier versions. You see what was found before anything is removed.</string>
+    <string name="sanitise_body">The result is a new copy; your original is not changed. A password-protected PDF is unlocked first and the result is locked again with the same password.</string>
+    <string name="sanitise_progress">Removing hidden data…</string>
+    <string name="sanitise_err_failed">Could not clean this PDF</string>
+    <string name="sanitise_err_protected">This PDF has an owner password that restricts it. Remove the restrictions with Unlock PDF first, then remove hidden data.</string>
+    <string name="sanitise_scan_failed">This PDF could not be checked</string>
+    <string name="sanitise_scanning">Looking for hidden data…</string>
+    <string name="sanitise_section_found">Found in this PDF</string>
+    <string name="sanitise_section_versions">Earlier versions</string>
+    <string name="sanitise_action">Remove hidden data</string>
+    <string name="sanitise_nothing_ticked">Tick at least one kind of data that was found.</string>
+    <string name="sanitise_none_found">None found</string>
+    <string name="sanitise_versions_none">No earlier versions are saved inside this file.</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">Removed %1$s.</string>
+    <string name="sanitise_done_nothing">Nothing needed removing. The PDF was saved afresh.</string>
+    <string name="sanitise_cat_metadata">Document details and metadata</string>
+    <string name="sanitise_cat_attachments">Attached files</string>
+    <string name="sanitise_cat_scripts">Scripts and launch actions</string>
+    <string name="sanitise_cat_links">Links to websites and other files</string>
+    <string name="sanitise_cat_layers">Hidden layers</string>
+    <string name="sanitise_cat_comments">Comments and mark-up</string>
+    <string name="sanitise_cat_form">Form answers</string>
+    <string name="sanitise_cat_thumbnails">Page thumbnails</string>
+    <string name="sanitise_cat_piece_info">Editing-program data</string>
+    <string name="sanitise_hint_metadata">Title, author, subject, keywords, the program used and dates</string>
+    <string name="sanitise_hint_attachments">Files embedded in the PDF or pinned to its pages</string>
+    <string name="sanitise_hint_scripts">JavaScript and actions that open programs</string>
+    <string name="sanitise_hint_links">Web links and links to other files; the text stays</string>
+    <string name="sanitise_hint_layers">Content in layers that are switched off and not shown</string>
+    <string name="sanitise_hint_comments">Notes, highlights, drawings and stamps added by reviewers</string>
+    <string name="sanitise_hint_form">Text typed and boxes ticked in form fields</string>
+    <string name="sanitise_hint_thumbnails">Small page pictures some programs store</string>
+    <string name="sanitise_hint_piece_info">Private data left by editing programs</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d found</item>
+        <item quantity="other">%d found</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">%d earlier version is saved inside this file. It is always dropped, because the result is saved in full.</item>
+        <item quantity="other">%d earlier versions are saved inside this file. They are always dropped, because the result is saved in full.</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d earlier version was dropped.</item>
+        <item quantity="other">%d earlier versions were dropped.</item>
+    </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">Edit bookmarks</string>
+    <string name="tools_tile_bookmarks">Bookmarks</string>
+    <string name="tools_desc_bookmarks">Add, rename, nest and reorder bookmarks, or build them from headings</string>
+    <string name="hint_tool_bookmarks">See the PDF\'s bookmarks as a list you can change: add, rename, move, nest or delete them, or build a table of contents from the headings in the text. A copy is saved with the new bookmarks; nothing else changes.</string>
+    <string name="bookmarks_save">Save bookmarks</string>
+    <string name="bookmarks_no_changes">Change the bookmarks to save a copy.</string>
+    <string name="bookmarks_loading">Reading bookmarks…</string>
+    <string name="bookmarks_failed">This PDF\'s bookmarks could not be read.</string>
+    <string name="bookmarks_add">Add bookmark</string>
+    <string name="bookmarks_from_headings">Build from headings</string>
+    <string name="bookmarks_finding">Finding headings…</string>
+    <string name="bookmarks_empty">This PDF has no bookmarks yet. Add one, or build them from the headings in the text.</string>
+    <string name="bookmarks_list_title">Bookmarks in this PDF</string>
+    <string name="bookmarks_page">p. %1$d</string>
+    <string name="bookmarks_no_page">Link</string>
+    <string name="bookmarks_edit">Edit bookmark</string>
+    <string name="bookmarks_move_up">Move up</string>
+    <string name="bookmarks_move_down">Move down</string>
+    <string name="bookmarks_indent">Nest under the bookmark above</string>
+    <string name="bookmarks_outdent">Move out one level</string>
+    <string name="bookmarks_delete">Delete bookmark</string>
+    <string name="bookmarks_new_title">New bookmark</string>
+    <string name="bookmarks_edit_title">Edit bookmark</string>
+    <string name="bookmarks_title_label">Title</string>
+    <string name="bookmarks_page_label">Page (1 to %1$d)</string>
+    <string name="bookmarks_page_invalid">Enter a page from 1 to %1$d.</string>
+    <string name="bookmarks_headings_title">Headings found</string>
+    <string name="bookmarks_headings_none">No headings were found. Headings are lines set larger or bolder than the body text, or numbered like “1.2 Title”. Scanned pages need OCR first.</string>
+    <string name="bookmarks_headings_body">Untick any line that is not a heading. Nothing is saved until you tap Save bookmarks.</string>
+    <string name="bookmarks_headings_replace">Replace the current bookmarks</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">Use %d heading</item>
+        <item quantity="other">Use %d headings</item>
+    </plurals>
+    <string name="bookmarks_body">Tap a bookmark to edit, move, nest or delete it. The changes are saved to a copy; the original file is kept.</string>
+    <string name="bookmarks_progress">Saving bookmarks…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d bookmark saved</item>
+        <item quantity="other">%d bookmarks saved</item>
+    </plurals>
+    <string name="bookmarks_done_none">Bookmarks removed</string>
+    <string name="bookmarks_err_failed">The bookmarks could not be saved.</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">PDF/A for archiving</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">Make a copy for long-term archiving (made for PDF/A-2b)</string>
+    <string name="hint_tool_pdfa">Makes a copy meant to look the same in years to come: fonts embedded, a colour profile and archive metadata added, scripts and attachments removed. It is made for PDF/A-2b, but this app cannot check it with a validator.</string>
+    <string name="pdfa_action">Make PDF/A copy</string>
+    <string name="pdfa_changes_title">What the copy changes</string>
+    <string name="pdfa_change_fonts">Fonts are embedded. Helvetica or Arial that is not embedded gets Liberation Sans, which has the same letter widths.</string>
+    <string name="pdfa_change_pictures">A page that uses another font that is not embedded, or print (CMYK) colours, is turned into a picture at 200 dpi. Its text can then no longer be selected or searched.</string>
+    <string name="pdfa_change_removed">JavaScript, attached files, actions that open other programs, and hidden or unsupported comments are removed.</string>
+    <string name="pdfa_change_colour">An sRGB colour profile, archive metadata and a document ID are added.</string>
+    <string name="pdfa_not_validated">Made for PDF/A-2b, not validated. This app cannot check the result with a validator such as veraPDF; check it there if an archive requires proof.</string>
+    <string name="pdfa_body">Protected PDFs must be unlocked first. The original file is kept.</string>
+    <string name="pdfa_progress">Making PDF/A copy…</string>
+    <string name="pdfa_done">Made for PDF/A-2b (not validated).</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d font embedded.</item>
+        <item quantity="other">%d fonts embedded.</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d page turned into a picture.</item>
+        <item quantity="other">%d pages turned into pictures.</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d item removed.</item>
+        <item quantity="other">%d items removed.</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">This PDF is protected. PDF/A does not allow protection: unlock it with Unlock PDF first, then try again.</string>
+    <string name="pdfa_err_failed">The PDF/A copy could not be made.</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">Fill scanned form</string>
+    <string name="tools_tile_fill_scan">Fill scan</string>
+    <string name="tools_desc_fill_scan">Type on the lines and boxes of a paper form</string>
+    <string name="hint_tool_fill_scan">For forms that were scanned or printed flat: finds the lines, boxes and tick boxes on each page. Tap one to type or tick, or tap anywhere to add text. The text is written into the page and stays searchable.</string>
+    <string name="fill_scan_progress">Filling in the form…</string>
+    <string name="fill_scan_err_failed">Could not fill in this PDF</string>
+    <string name="fill_scan_err_none">Type or tick something first</string>
+    <string name="fill_scan_err_preview">The pages of this PDF could not be shown</string>
+    <string name="fill_scan_finding">Finding places to write…</string>
+    <string name="fill_scan_none_found">No lines or boxes found on this page. Tap anywhere to add text.</string>
+    <string name="fill_scan_sign_hint">To sign, save, then choose Sign PDF under “Continue with this file”.</string>
+    <string name="fill_scan_text_placeholder">Type here</string>
+    <string name="fill_scan_delete">Delete</string>
+    <string name="fill_scan_discard_title">Discard what you typed?</string>
+    <string name="fill_scan_discard_body">The text and ticks you added have not been saved yet.</string>
+    <string name="fill_scan_save">Save (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">Found %d place to write. Tap it to type, or tap anywhere to add text.</item>
+        <item quantity="other">Found %d places to write. Tap one to type, or tap anywhere to add text.</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">Filled in %d place</item>
+        <item quantity="other">Filled in %d places</item>
+    </plurals>
 </resources>

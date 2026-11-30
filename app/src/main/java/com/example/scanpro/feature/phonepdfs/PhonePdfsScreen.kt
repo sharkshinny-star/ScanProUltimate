@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.phonepdfs
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.ui.semantics.selected
 import android.Manifest
 import android.app.Activity
@@ -427,10 +429,10 @@ fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsVie
         singleLine = true,
         textStyle = style,
         cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.height(44.dp),
         decorationBox = { field ->
             Row(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(start = 12.dp, end = 2.dp),
+                Modifier.fillMaxWidth().requiredHeight(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(start = 12.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

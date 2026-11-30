@@ -321,8 +321,9 @@
     <string name="tools_resize_img_action">रीसाइज़ करें</string>
     <string name="tools_resize_img_unchanged">मूल से अलग आकार चुनें।</string>
     <string name="tools_fill_no_fields_title">भरने योग्य फ़ील्ड नहीं</string>
-    <string name="tools_fill_no_fields_body">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। आप फिर भी इसके पन्नों पर कहीं भी टेक्स्ट लिख सकते हैं या अपना हस्ताक्षर जोड़ सकते हैं।</string>
     <string name="tools_fill_no_fields_action">PDF पर लिखें</string>
+    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanPro इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें। आप इसके पन्नों पर कहीं भी लिख या हस्ताक्षर भी कर सकते हैं।</string>
+    <string name="tools_fill_no_fields_scan_action">स्कैन किए फ़ॉर्म की तरह भरें</string>
     <string name="tools_resize_img_success">%1$d × %2$d px पर रीसाइज़ किया गया (%3$s)</string>
 
     <string name="tools_progress_compressing_img">इमेज कंप्रेस हो रही है…</string>

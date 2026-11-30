@@ -28,7 +28,7 @@ import kotlin.math.sin
  * are set in file order, so a map above the scenes it names would hold nulls.
  *
  * Each scene shows what the tool really does to the file: Crop moves the visible edges in (the content stays where it
- * is), Watermark stamps every page of the stack, Greyscale and Invert redraw the page with a sweep, Protect locks the
+ * is), Watermark stamps every page of the stack and erases it again, Greyscale and Invert redraw the page with a sweep, Protect locks the
  * file behind a password (its contents scramble), Unlock lifts the lock and the text reads again, and Sign draws a
  * signature that is then laid onto the page's signature line.
  */
@@ -43,6 +43,10 @@ internal val EDIT_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "protect" to ProtectScene,
         "unlock" to UnlockScene,
         "sign" to SignScene,
+        "annotate" to AnnotateScene,
+        "add_image" to AddImageScene,
+        "sanitise" to SanitiseScene,
+        "fill_scan" to FillScanScene,
     )
 }
 
@@ -159,13 +163,16 @@ val CropPdfScene = DemoScene(5_200) { f ->
 }
 
 /**
- * Watermark: the word comes down onto the top page of a stack as a translucent diagonal stamp, then the stack fans
- * out and every page carries it.
+ * Watermark, both halves of the tool (F295): the word comes down onto the top page of a stack as a translucent diagonal
+ * stamp and the stack fans out with it on every page (Add); then an eraser sweeps across each page and the stamp
+ * fades away behind it, leaving the pages clean (Remove).
  */
-val WatermarkScene = DemoScene(5_400) { f ->
+val WatermarkScene = DemoScene(8_000) { f ->
     val c = f.c
     val t = f.t
-    val fan = seg(t, 0.46f, 0.64f) * (1f - seg(t, 0.92f, 1f))
+    // Add takes the first half, on its own clock; Remove the second.
+    val a = (t / 0.5f).coerceIn(0f, 1f)
+    val fan = seg(a, 0.46f, 0.64f) * (1f - seg(t, 0.93f, 1f))
     val baseHeight = size.height * mixf(0.76f, 0.58f, fan)
     val word = "DRAFT"
     // The middle page (1) is drawn last: it is the front of the stack, where the stamp lands first.
@@ -178,23 +185,37 @@ val WatermarkScene = DemoScene(5_400) { f ->
         drawPaper(page, c)
         drawTextLines(page, c, count = 6, top = 0.22f, bottom = 0.8f)
         // The stamp: dropped onto the front page first, then appearing on the others as they come out.
-        val stamp = if (i == 1) seg(t, 0.1f, 0.32f) else seg(t, 0.56f + i * 0.04f, 0.66f + i * 0.04f)
-        val on = stamp * (1f - seg(t, 0.9f, 0.97f))
-        if (on > 0f) {
+        val stamp = if (i == 1) seg(a, 0.1f, 0.32f) else seg(a, 0.56f + i * 0.04f, 0.66f + i * 0.04f)
+        // Remove: the eraser crosses the pages left to right, one after another.
+        val order = when (i) { 0 -> 0; 1 -> 1; else -> 2 }
+        val erase = seg(t, 0.6f + order * 0.08f, 0.72f + order * 0.08f)
+        if (stamp > 0f && erase < 1f) {
             val drop = if (i == 1) 1f + 0.5f * (1f - stamp) else 1f
             val style = TextStyle(
                 fontSize = (page.width * 0.2f * drop / density).sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFD32F2F).copy(alpha = 0.38f * on),
+                color = Color(0xFFD32F2F).copy(alpha = 0.38f * stamp),
                 letterSpacing = (page.width * 0.012f / density).sp
             )
             val layout = f.text.measure(word, style)
-            rotate(-45f, pivot = page.center) {
-                drawText(layout, topLeft = page.center - Offset(layout.size.width / 2f, layout.size.height / 2f))
+            // Only what the eraser has not reached yet is left: the page is cut at its sweep line.
+            val sweepX = page.left + page.width * erase
+            clipRect(left = sweepX, top = page.top, right = page.right, bottom = page.bottom) {
+                rotate(-45f, pivot = page.center) {
+                    drawText(layout, topLeft = page.center - Offset(layout.size.width / 2f, layout.size.height / 2f))
+                }
             }
         }
+        if (erase > 0f && erase < 1f) {
+            // The eraser: a bright line down the page with a small block riding on top.
+            val x = page.left + page.width * erase
+            drawLine(c.accent.copy(alpha = 0.8f), Offset(x, page.top), Offset(x, page.bottom), page.width * 0.02f, StrokeCap.Round)
+            val block = Size(page.width * 0.16f, page.height * 0.07f)
+            drawRoundRect(c.accent, Offset(x - block.width / 2f, page.top - block.height * 0.6f), block, CornerRadius(block.height * 0.3f))
+        }
     }
-    drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.84f), size.minDimension * 0.07f, c, seg(t, 0.74f, 0.8f) * (1f - seg(t, 0.9f, 0.95f)))
+    drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.84f), size.minDimension * 0.07f, c, seg(a, 0.74f, 0.8f) * (1f - seg(a, 0.9f, 0.95f)))
+    drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.84f), size.minDimension * 0.07f, c, seg(t, 0.86f, 0.9f) * (1f - seg(t, 0.95f, 0.99f)))
 }
 
 /** The colourful page the Greyscale and Invert scenes recolour: [tint] maps every colour (identity, grey, inverted). */
@@ -402,4 +423,184 @@ val SignScene = DemoScene(5_600) { f ->
         if (written < 1f) drawFinger(measure.getPosition(measure.length * written), c, window(t, 0.08f, 0.44f), pressed = true)
     }
     drawDoneBadge(Offset(page.right - page.width * 0.04f, lineY + page.height * 0.07f), page.width * 0.09f, c, seg(t, 0.7f, 0.76f) * (1f - seg(t, 0.9f, 0.94f)))
+}
+
+/**
+ * Annotate PDF (F297): a highlighter sweeps along a line of text, a pen rings a word lower down, a sticky note pops
+ * up in the margin with a few typed lines, then the done badge.
+ */
+val AnnotateScene = DemoScene(6_400) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.8f)
+    drawPaper(page, c)
+    val count = 6
+    drawTextLines(page, c, count = count)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val stroke = page.height * 0.022f
+
+    // The highlighter: along line 1, left to right, see-through yellow over the words.
+    val sweep = seg(t, 0.06f, 0.3f)
+    val (hl, hr) = lineSpan(page, 1)
+    val hy = lineY(page, 1, count)
+    if (sweep > 0f) {
+        val right = mixf(hl, hr, sweep)
+        drawRoundRect(
+            Color(0xFFFFD600).copy(alpha = 0.45f * reset),
+            Offset(hl - stroke * 0.4f, hy - stroke * 1.3f),
+            Size(right - hl + stroke * 0.8f, stroke * 2.6f),
+            CornerRadius(stroke * 0.4f)
+        )
+        if (sweep < 1f) drawFinger(Offset(right, hy), c, window(t, 0.04f, 0.32f), pressed = true)
+    }
+
+    // The pen: a loop around a word on line 3.
+    val ring = seg(t, 0.36f, 0.6f)
+    val (rl, rr) = lineSpan(page, 3)
+    val ry = lineY(page, 3, count)
+    val word = Rect(rl + (rr - rl) * 0.38f, ry - stroke * 2.2f, rl + (rr - rl) * 0.72f, ry + stroke * 2.2f)
+    if (ring > 0f) {
+        val loop = Path().apply { addOval(word) }
+        val measure = PathMeasure()
+        measure.setPath(loop, false)
+        val partial = Path()
+        measure.getSegment(0f, measure.length * ring, partial, true)
+        drawPath(partial, Color(0xFFE53935).copy(alpha = reset), style = Stroke(stroke * 0.55f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (ring < 1f) drawFinger(measure.getPosition(measure.length * ring), c, window(t, 0.34f, 0.62f), pressed = true)
+    }
+
+    // The note: pops up by the last line, with a bounce, then a few lines are typed into it.
+    val pop = seg(t, 0.64f, 0.72f)
+    if (pop > 0f) {
+        val bounce = if (pop < 1f) pop * (1.15f - 0.15f * pop) else 1f
+        val side = page.width * 0.3f * bounce
+        val centre = Offset(page.right - page.width * 0.24f, lineY(page, 5, count) - page.height * 0.02f)
+        val note = Rect(centre.x - side / 2f, centre.y - side / 2f, centre.x + side / 2f, centre.y + side / 2f)
+        drawRoundRect(c.shadow.copy(alpha = c.shadow.alpha * reset), note.topLeft + Offset(0f, side * 0.06f), note.size, CornerRadius(side * 0.08f))
+        drawRoundRect(Color(0xFFFFE082).copy(alpha = reset), note.topLeft, note.size, CornerRadius(side * 0.08f))
+        val typed = seg(t, 0.72f, 0.84f)
+        for (k in 0 until 3) {
+            val share = ((typed * 3f) - k).coerceIn(0f, 1f) * (if (k == 2) 0.5f else 0.75f)
+            if (share <= 0f) continue
+            val y = note.top + side * (0.3f + k * 0.2f)
+            drawLine(Color(0xFF5D4037).copy(alpha = 0.7f * reset), Offset(note.left + side * 0.14f, y), Offset(note.left + side * (0.14f + share), y), side * 0.06f, StrokeCap.Round)
+        }
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.84f, 0.88f) * reset)
+}
+
+/**
+ * Add image or stamp (N4): a red "PAID" stamp drops onto the page, a finger drags it to the top corner, it tilts a
+ * little as it settles, then the done badge.
+ */
+val AddImageScene = DemoScene(5_600) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.8f)
+    drawPaper(page, c)
+    drawTextLines(page, c, count = 6)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val drop = seg(t, 0.08f, 0.22f)
+    if (drop > 0f) {
+        val drag = seg(t, 0.3f, 0.58f)
+        val start = Offset(page.center.x, page.center.y + page.height * 0.08f)
+        val end = Offset(page.right - page.width * 0.3f, page.top + page.height * 0.14f)
+        val at = Offset(mixf(start.x, end.x, drag), mixf(start.y, end.y, drag))
+        val grow = if (drop < 1f) 1.4f - 0.4f * drop else 1f
+        val w = page.width * 0.42f * grow
+        val h = w * 0.36f
+        val red = Color(0xFFC62828).copy(alpha = drop * reset * 0.9f)
+        val tilt = -12f * seg(t, 0.6f, 0.68f)
+        rotate(tilt, at) {
+            drawRoundRect(red, Offset(at.x - w / 2f, at.y - h / 2f), Size(w, h), CornerRadius(h * 0.18f), style = Stroke(h * 0.08f))
+            val style = TextStyle(fontSize = (h * 0.5f / density).sp, fontWeight = FontWeight.Bold, color = red)
+            val layout = f.text.measure("PAID", style)
+            drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
+        }
+        if (drag > 0f && drag < 1f) drawFinger(at, c, window(t, 0.28f, 0.6f), pressed = true)
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.bottom - page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.74f, 0.78f) * reset)
+}
+
+/**
+ * Remove hidden data (N7): tags for what hides in the file (details, a paper clip, a script) float beside the page,
+ * a scan line passes, each tag is struck out and fades, then the done badge.
+ */
+val SanitiseScene = DemoScene(5_600) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.74f, dx = -size.width * 0.12f)
+    drawPaper(page, c)
+    drawTextLines(page, c, count = 6)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val tags = listOf("Author", "file.zip", "JavaScript")
+    val pass = seg(t, 0.3f, 0.6f)
+    if (pass > 0f && pass < 1f) drawScanPass(page, mixf(page.top, page.bottom, pass), c, 1f)
+    tags.forEachIndexed { i, label ->
+        val appear = seg(t, 0.06f + i * 0.06f, 0.14f + i * 0.06f)
+        if (appear <= 0f) return@forEachIndexed
+        val gone = seg(t, 0.62f + i * 0.05f, 0.7f + i * 0.05f)
+        val alpha = appear * (1f - gone) * reset
+        val at = Offset(page.right + size.width * 0.14f, page.top + page.height * (0.25f + i * 0.22f))
+        drawPill(label, at, c, f, alpha = alpha, background = c.accentSoft, foreground = c.ink)
+        val strike = seg(t, 0.5f + i * 0.04f, 0.58f + i * 0.04f)
+        if (strike > 0f && alpha > 0f) {
+            val half = size.width * 0.12f
+            drawLine(c.redact.copy(alpha = alpha), Offset(at.x - half, at.y), Offset(at.x - half + 2 * half * strike, at.y), size.minDimension * 0.012f, StrokeCap.Round)
+        }
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.09f, c, seg(t, 0.82f, 0.86f) * reset)
+}
+
+/**
+ * Fill scanned forms (N8): a printed form with two lines and a tick box; the places to write light up, a tap on the
+ * first line types a name onto it, a tap ticks the box, then the done badge.
+ */
+val FillScanScene = DemoScene(5_800) { f ->
+    val c = f.c
+    val t = f.t
+    val page = mainPage(scale = 0.8f)
+    drawPaper(page, c)
+    val reset = 1f - seg(t, 0.92f, 0.99f)
+    val stroke = page.height * 0.006f
+    val left = page.left + page.width * 0.14f
+    val right = page.right - page.width * 0.14f
+    // Two labelled lines to write on.
+    val rows = listOf(page.top + page.height * 0.3f, page.top + page.height * 0.45f)
+    rows.forEach { y ->
+        drawLine(c.inkSoft, Offset(left, y - page.height * 0.02f), Offset(left + page.width * 0.16f, y - page.height * 0.02f), page.height * 0.018f, StrokeCap.Round)
+        drawLine(c.ink.copy(alpha = 0.7f), Offset(left + page.width * 0.22f, y), Offset(right, y), stroke)
+    }
+    // A tick box with its label.
+    val side = page.width * 0.09f
+    val box = Rect(left, page.top + page.height * 0.6f, left + side, page.top + page.height * 0.6f + side)
+    drawRect(c.ink.copy(alpha = 0.7f), box.topLeft, box.size, style = Stroke(stroke))
+    drawLine(c.inkSoft, Offset(box.right + side * 0.5f, box.center.y), Offset(right - page.width * 0.2f, box.center.y), page.height * 0.018f, StrokeCap.Round)
+    // The places found light up.
+    val found = window(t, 0.1f, 0.9f) * reset
+    if (found > 0f) {
+        val glow = c.accent.copy(alpha = 0.18f * found)
+        rows.forEach { y -> drawRect(glow, Offset(left + page.width * 0.22f, y - page.height * 0.05f), Size(right - left - page.width * 0.22f, page.height * 0.05f)) }
+        drawRect(glow, box.topLeft, box.size)
+    }
+    // Typing on the first line.
+    val tapLine = Offset(left + page.width * 0.4f, rows[0] - page.height * 0.02f)
+    drawFinger(tapLine, c, window(t, 0.22f, 0.32f), pressed = true)
+    val typed = seg(t, 0.32f, 0.55f) * reset
+    if (typed > 0f) {
+        val x0 = left + page.width * 0.24f
+        drawLine(Color(0xFF1A237E).copy(alpha = reset), Offset(x0, rows[0] - page.height * 0.022f), Offset(x0 + (right - x0) * 0.6f * typed, rows[0] - page.height * 0.022f), page.height * 0.022f, StrokeCap.Round)
+    }
+    // Ticking the box.
+    drawFinger(box.center, c, window(t, 0.58f, 0.68f), pressed = true)
+    val tick = seg(t, 0.64f, 0.72f) * reset
+    if (tick > 0f) {
+        val path = Path().apply {
+            moveTo(box.left + side * 0.2f, box.top + side * 0.55f)
+            lineTo(box.left + side * 0.42f, box.top + side * 0.78f)
+            lineTo(box.left + side * 0.82f, box.top + side * 0.22f)
+        }
+        drawPath(path, Color(0xFF1A237E).copy(alpha = tick), style = Stroke(side * 0.14f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.78f, 0.84f) * reset)
 }

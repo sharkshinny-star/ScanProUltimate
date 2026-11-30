@@ -321,8 +321,9 @@
     <string name="tools_resize_img_action">റീസൈസ് ചെയ്യുക</string>
     <string name="tools_resize_img_unchanged">യഥാർത്ഥത്തിൽ നിന്ന് വ്യത്യസ്തമായ വലുപ്പം തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_title">പൂരിപ്പിക്കാവുന്ന ഫീൽഡുകളില്ല</string>
-    <string name="tools_fill_no_fields_body">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. എങ്കിലും അതിന്റെ പേജുകളിൽ എവിടെയും ടെക്സ്റ്റ് ടൈപ്പ് ചെയ്യാനോ ഒപ്പ് ചേർക്കാനോ കഴിയും.</string>
     <string name="tools_fill_no_fields_action">PDF-ൽ ടൈപ്പ് ചെയ്യുക</string>
+    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanPro അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും. അതിന്റെ പേജുകളിൽ എവിടെയും എഴുതാനോ ഒപ്പിടാനോ കഴിയും.</string>
+    <string name="tools_fill_no_fields_scan_action">സ്കാൻ ചെയ്ത ഫോം ആയി പൂരിപ്പിക്കുക</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ലേക്ക് റീസൈസ് ചെയ്തു (%3$s)</string>
 
     <string name="tools_progress_compressing_img">ചിത്രം കംപ്രസ് ചെയ്യുന്നു…</string>

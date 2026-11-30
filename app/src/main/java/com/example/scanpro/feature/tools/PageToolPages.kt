@@ -317,7 +317,9 @@ private fun numberPosition(top: Boolean, column: Int): PageNumberPosition = when
 internal fun PageNumbersPdfDialog(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (PageNumbersConfig) -> Unit
+    onConfirm: (PageNumbersConfig) -> Unit,
+    /** Only take the PDF's own page numbers out (F295). */
+    onRemove: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
@@ -331,11 +333,33 @@ internal fun PageNumbersPdfDialog(
     var underline by rememberSaveable { mutableStateOf(false) }
     var sizePt by rememberSaveable { mutableFloatStateOf(11f) }
     var colourArgb by rememberSaveable { mutableIntStateOf(DEFAULT_PAGE_NUMBER_COLOUR) }
+    // Page numbers the PDF already has (F295): found when the page opens; the user then replaces them (the default),
+    // adds new ones as well, or only takes them out. Replacing starts from where and how the old ones were.
+    var existing by remember(uri) { mutableStateOf<com.example.scanpro.imaging.PdfStampTools.PageNumberFinding?>(null) }
+    var existingChoice by rememberSaveable { mutableIntStateOf(EXISTING_REPLACE) }
+    var preset by rememberSaveable(uri) { mutableStateOf(false) }
+    LaunchedEffect(uri) {
+        val found = runCatching { com.example.scanpro.imaging.PdfStampTools.inspectPageNumbers(context, uri) }.getOrNull()
+        existing = found
+        if (found != null && !preset) {
+            position = found.position
+            found.format?.let { format = it }
+            skipCover = found.firstNumberedPage == 2
+            preset = true
+        }
+    }
+    val existingFound = existing
+    // The notice arrives after the page is drawn: brought into view at the top, where it is put, so it is never
+    // above the visible part of the page (seen in a render, F295).
+    val pageScroll = androidx.compose.foundation.rememberScrollState()
+    LaunchedEffect(existingFound != null) { if (existingFound != null) pageScroll.scrollTo(0) }
+    val removeOnly = existingFound != null && existingChoice == EXISTING_REMOVE
     val loaded = facts
     val pages = loaded?.pageCount
     val config = PageNumbersConfig(
         position = position, format = format, skipFirstPage = skipCover, fontSizePt = sizePt,
-        colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline
+        colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline,
+        replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE
     )
 
     // With the cover skipped, the preview shows page 2: the first page that gets a number.
@@ -375,13 +399,48 @@ internal fun PageNumbersPdfDialog(
     ToolPage(
         title = stringResource(R.string.tools_page_numbers_title),
         onClose = onDismiss,
-        actionLabel = stringResource(R.string.tools_page_numbers_action),
+        actionLabel = stringResource(
+            when {
+                existingFound == null -> R.string.tools_page_numbers_action
+                existingChoice == EXISTING_REMOVE -> R.string.pn_action_remove
+                existingChoice == EXISTING_REPLACE -> R.string.pn_action_replace
+                else -> R.string.tools_page_numbers_action
+            }
+        ),
         actionIcon = Icons.Default.FormatListNumbered,
-        onAction = { onConfirm(config) },
-        actionEnabled = problem == null,
-        actionSupport = problem ?: if (pages != null) pluralStringResource(R.plurals.pages_numbers_numbered, numbered, numbered) else null,
-        demoToolId = "page_numbers"
+        onAction = { if (removeOnly) onRemove() else onConfirm(config) },
+        actionEnabled = removeOnly || problem == null,
+        actionSupport = if (removeOnly) null else problem ?: if (pages != null) pluralStringResource(R.plurals.pages_numbers_numbered, numbered, numbered) else null,
+        demoToolId = "page_numbers",
+        scrollState = pageScroll
     ) {
+        if (existingFound != null) {
+            ToolSection(stringResource(R.string.pn_existing_title)) {
+                Text(
+                    pluralStringResource(R.plurals.pn_existing_body, existingFound.pages, existingFound.pages, existingFound.sample),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                SegmentedChoice(
+                    options = listOf(
+                        EXISTING_REPLACE to stringResource(R.string.pn_existing_replace),
+                        EXISTING_ADD to stringResource(R.string.pn_existing_add),
+                        EXISTING_REMOVE to stringResource(R.string.pn_existing_remove)
+                    ),
+                    selected = existingChoice,
+                    onSelect = { existingChoice = it }
+                )
+                ToolHint(
+                    stringResource(
+                        when (existingChoice) {
+                            EXISTING_REMOVE -> R.string.pn_existing_remove_hint
+                            EXISTING_ADD -> R.string.pn_existing_add_hint
+                            else -> R.string.pn_existing_replace_hint
+                        }
+                    )
+                )
+            }
+            if (removeOnly) return@ToolPage
+        }
         PdfResultPreview(
             facts = shownFacts,
             result = { page ->
@@ -1028,3 +1087,8 @@ private fun InsertRibbon(kept: Int, inserted: Int, after: Int) {
         Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** What to do with page numbers a PDF already has (F295). */
+private const val EXISTING_REPLACE = 0
+private const val EXISTING_ADD = 1
+private const val EXISTING_REMOVE = 2

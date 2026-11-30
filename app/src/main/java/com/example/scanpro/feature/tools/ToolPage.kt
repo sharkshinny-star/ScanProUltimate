@@ -94,6 +94,8 @@ internal fun ToolPage(
      * introduction, so the page does not explain the same thing twice at full weight.
      */
     about: String? = null,
+    /** The page's scroll, for a tool that must bring something to the top (F295). */
+    scrollState: androidx.compose.foundation.ScrollState? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(
@@ -151,7 +153,7 @@ internal fun ToolPage(
                         .fillMaxSize()
                         .padding(padding)
                         .imePadding()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollState ?: rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {

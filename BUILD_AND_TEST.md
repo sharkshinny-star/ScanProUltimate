@@ -53,6 +53,37 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-11-29, F293 non-tool features review, Linux cloud container with the Android SDK)
+
+- `:app:compileDebugKotlin` and `:app:lintDebug`: pass (0 errors). `:app:testDebugUnitTest`: 1,258 tests, 0 failed, 163 skipped (opt-in). `scripts/ci/scanpro-quality-audit.py`: PASS. Room schema `4.json` exported and committed.
+- Not run: `bundleRelease` (last built at F291), anything on a phone.
+
+## Latest results (2026-11-29, F292 scan title digits and OCR bitmap, Linux cloud container with the Android SDK)
+
+- `:app:compileDebugKotlin` passes; `ScanTitleTest` (7) and `OcrLayoutTest` (4) pass. Full suite, lint and bundle not re-run for this small change (last full run: F291, 1,254 tests 0 failed).
+
+## Latest results (2026-11-29, F291 R94 tools leftovers, Linux cloud container with the Android SDK)
+
+- `:app:compileDebugKotlin`: passes. `:app:testDebugUnitTest`: 1,254 tests, 0 failed, 163 skipped (opt-in screenshot tests and `RealPhotoEquivalenceTest`); 13 new tests. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS.
+- Checked with this container's Chromium (Playwright): an `<img>` with no `src` shows the picture of a CSS `content:url(data:...)` rule, at its natural size or a set width (the basis of the once-stored Office pictures).
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true` (test bundle, not for upload): passed, R8 included, `app-release.aab` 52.7 MB.
+- Not run: sideload APKs, anything on a phone.
+
+## Latest results (2026-11-29, F290 tools review fixes, Linux cloud container with the Android SDK)
+
+- `:app:compileDebugKotlin`: passes.
+- `:app:testDebugUnitTest`: 1,243 tests, 0 failed, 163 skipped (opt-in screenshot tests and `RealPhotoEquivalenceTest`). 7 new tests, each first seen failing on the old code (or with the fix switched off), then passing. One existing test (`resizeImage_fitKeepsProportionsInsideTheBox`) caught a one-pixel rounding regression in the new resize path, fixed before committing.
+- `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS.
+- `:app:bundleRelease`: the bundle was built (R8 passed, `app-release.aab` 52.7 MB); the task then stopped at the project's check for a privacy policy link (`-Pscanpro.privacyPolicyUrl`), as intended for a bundle without one. Not run: sideload APKs, anything on a phone.
+
+## Latest results (2026-11-27, F289 build of F251–F288, Linux cloud container with the Android SDK)
+
+- Android SDK installed in the container (platform `android-37.0`, build-tools 37.0.0); Maven Central rate-limited (HTTP 429) the first downloads, a re-run resolved them.
+- `:app:compileDebugKotlin`: first run 1 error (`PdfTextEditTool.kt:258`, F258), fixed in F289; then passes.
+- `:app:testDebugUnitTest`: 1,235 tests, 0 failed, 163 skipped (screenshot tests and `RealPhotoEquivalenceTest` are opt-in and were not enabled).
+- `:app:lintDebug`: passed (0 errors). `scripts/ci/scanpro-quality-audit.py`: PASS.
+- Not run: `bundleRelease`, sideload APKs, screenshot tests, anything on a phone.
+
 ## Latest results (2026-11-22, F288 out-of-space message, Linux cloud container)
 
 - Not run: the Android build and unit tests (cloud Gradle cannot resolve the Android plugin); the F288 edits to the Sign PDF, Edit PDF text and crop screens are uncompiled.

@@ -1,0 +1,542 @@
+package com.example.scanpro.imaging
+
+import android.content.Context
+import android.net.Uri
+import com.example.scanpro.R
+import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.userRequire
+import com.example.scanpro.core.concurrent.BackgroundWork
+import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSNumber
+import com.tom_roush.pdfbox.cos.COSString
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
+import com.tom_roush.pdfbox.pdfwriter.ContentStreamWriter
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.documentinterchange.markedcontent.PDPropertyList
+import java.io.File
+import java.util.IdentityHashMap
+import java.util.UUID
+import kotlin.math.abs
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+/**
+ * Finding and removing watermarks and page numbers already in a PDF (owner's request, F295).
+ *
+ * What ScanPro draws is marked as the PDF standard asks: a watermark as `/Artifact <</Type /Pagination /Subtype
+ * /Watermark>>`, page numbers as `/Artifact <</Type /Pagination /Subtype /PageNum>>` (marked content around the
+ * drawing). Those are found and removed exactly, underline and all; Acrobat and Word mark theirs the same way or put
+ * them on an optional-content layer named "Watermark", or as Watermark annotations, which are found too.
+ *
+ * Marks from other apps that are not labelled are recognised by their pattern:
+ *  - a watermark is the same text (or the same picture) drawn on most pages, turned at an angle or see-through;
+ *  - page numbers are a line on its own in the top or bottom eighth of the page that reads as a page number ("7",
+ *    "Page 7", "Page 7 of 12", "7 / 12", "- 7 -") and counts up with the pages.
+ * Text on scanned pages is part of the picture and cannot be taken out; the finder then reports nothing.
+ */
+object PdfStampTools {
+
+    // ------------------------------------------------------------------ labelling what ScanPro draws
+
+    private val PAGINATION = COSName.getPDFName("Pagination")
+    private val WATERMARK = COSName.getPDFName("Watermark")
+    private val PAGE_NUM = COSName.getPDFName("PageNum")
+
+    /** Starts marked content around a watermark ([watermark] true) or page number, as the PDF standard labels them. */
+    internal fun PDPageContentStream.beginStamp(watermark: Boolean) {
+        val props = COSDictionary()
+        props.setItem(COSName.TYPE, PAGINATION)
+        props.setItem(COSName.SUBTYPE, if (watermark) WATERMARK else PAGE_NUM)
+        beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(props))
+    }
+
+    // ------------------------------------------------------------------ what was found
+
+    /** A watermark found in a PDF: on how many pages, and its words when they can be read. */
+    data class WatermarkFinding(val pages: Int, val sample: String?)
+
+    /**
+     * Page numbers found in a PDF: on how many pages, where, what they look like, and how to take them out.
+     * [firstNumberedPage] is 1-based; [startsAt] the number written on it.
+     */
+    internal data class PageNumberFinding(
+        val pages: Int,
+        val position: PageNumberPosition,
+        val format: PageNumberFormat?,
+        val sample: String,
+        val firstNumberedPage: Int,
+        val startsAt: Int,
+        val tagged: Boolean,
+        val spans: Map<Int, List<PdfTextEditor.Span>> = emptyMap(),
+        val remainders: Map<Pair<Int, Int>, String> = emptyMap()
+    )
+
+    // ------------------------------------------------------------------ files
+
+    /** The watermark in the PDF at [uri], or null (read only). */
+    suspend fun inspectWatermark(context: Context, uri: Uri, password: String = ""): WatermarkFinding? =
+        inspect(context, uri, password) { scanWatermarks(it) }
+
+    /** The page numbers in the PDF at [uri], or null (read only). */
+    internal suspend fun inspectPageNumbers(context: Context, uri: Uri, password: String = ""): PageNumberFinding? =
+        inspect(context, uri, password) { scanPageNumbers(it) }
+
+    private suspend fun <T> inspect(context: Context, uri: Uri, password: String, read: (PDDocument) -> T?): T? = withContext(BackgroundWork.tools) {
+        val temp = PdfToolsEngine.copyUriToTemp(context, uri, "stamp_scan_${UUID.randomUUID()}.pdf")
+        try {
+            PdfToolsEngine.openPdf(temp, password).use { doc -> runCatching { read(doc) }.getOrNull() }
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** Writes a copy of the PDF at [uri] without its watermark; fails with a message when none is found. */
+    suspend fun removeWatermarkFile(
+        context: Context,
+        uri: Uri,
+        outputFile: File,
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        password: String = ""
+    ): PdfToolResult = withContext(BackgroundWork.tools) {
+        outputFile.parentFile?.mkdirs()
+        val temp = PdfToolsEngine.copyUriToTemp(context, uri, "wm_rm_${UUID.randomUUID()}.pdf")
+        try {
+            val originalSize = temp.length()
+            val (total, changed) = PdfToolsEngine.openPdf(temp, password).use { doc ->
+                onProgress(1, 2, AppStrings.get(R.string.tools_progress_removing_watermark))
+                val changed = removeWatermarks(doc)
+                userRequire(changed > 0, R.string.tools_watermark_none_found)
+                onProgress(2, 2, AppStrings.get(R.string.tools_progress_removing_watermark))
+                outputFile.deleteIfFails { doc.save(outputFile) }
+                doc.numberOfPages to changed
+            }
+            PdfToolResult(
+                outputFile = outputFile,
+                pageCount = total,
+                originalSizeBytes = originalSize,
+                outputSizeBytes = outputFile.length(),
+                message = AppStrings.plural(R.plurals.tools_watermark_removed, changed, changed)
+            )
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** Writes a copy of the PDF at [uri] with its page numbers taken out; fails with a message when none are found. */
+    suspend fun removePageNumbersFile(
+        context: Context,
+        uri: Uri,
+        outputFile: File,
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        password: String = ""
+    ): PdfToolResult = withContext(BackgroundWork.tools) {
+        outputFile.parentFile?.mkdirs()
+        val temp = PdfToolsEngine.copyUriToTemp(context, uri, "num_rm_${UUID.randomUUID()}.pdf")
+        try {
+            val originalSize = temp.length()
+            val (total, changed) = PdfToolsEngine.openPdf(temp, password).use { doc ->
+                onProgress(1, 2, AppStrings.get(R.string.tools_progress_page_numbers))
+                val finding = scanPageNumbers(doc)
+                userRequire(finding != null, R.string.tools_page_numbers_none_found)
+                val changed = removePageNumbers(doc, finding!!)
+                onProgress(2, 2, AppStrings.get(R.string.tools_progress_page_numbers))
+                outputFile.deleteIfFails { doc.save(outputFile) }
+                doc.numberOfPages to changed
+            }
+            PdfToolResult(
+                outputFile = outputFile,
+                pageCount = total,
+                originalSizeBytes = originalSize,
+                outputSizeBytes = outputFile.length(),
+                message = AppStrings.plural(R.plurals.tools_page_numbers_removed, changed, changed)
+            )
+        } finally {
+            temp.delete()
+        }
+    }
+
+    // ------------------------------------------------------------------ watermarks
+
+    /** A watermark in [doc], or null. */
+    fun scanWatermarks(doc: PDDocument): WatermarkFinding? {
+        val plan = planWatermarks(doc)
+        return if (plan.pagesTouched == 0) null else WatermarkFinding(plan.pagesTouched, plan.sample)
+    }
+
+    /** Takes every watermark out of [doc] (in memory) and returns on how many pages one was. */
+    suspend fun removeWatermarks(doc: PDDocument): Int {
+        val plan = planWatermarks(doc)
+        var changed = 0
+        doc.pages.forEachIndexed { index, page ->
+            currentCoroutineContext().ensureActive()
+            var touched = false
+            val annotations = runCatching { page.annotations }.getOrNull()
+            if (annotations != null && annotations.any { it.subtype == "Watermark" }) {
+                page.annotations = annotations.filterNot { it.subtype == "Watermark" }
+                touched = true
+            }
+            val analysis = plan.pages[index]
+            if (analysis != null) {
+                val drop = ArrayList<IntRange>()
+                drop += analysis.marked.filter { it.kind == Kind.WATERMARK }.map { it.range }
+                drop += analysis.blocks.filter { it.key in plan.textKeys && it.marking == null }.map { it.range }
+                drop += analysis.images.filter { it.key in plan.imageKeys && it.marking == null }.map { it.range }
+                if (drop.isNotEmpty()) {
+                    rewrite(doc, page, analysis.tokens, drop)
+                    touched = true
+                }
+            }
+            if (touched) changed++
+        }
+        return changed
+    }
+
+    private class WatermarkPlan(
+        val pages: Map<Int, PageTokens>,
+        val textKeys: Set<String>,
+        val imageKeys: Set<COSBase>,
+        val pagesTouched: Int,
+        val sample: String?
+    )
+
+    private fun planWatermarks(doc: PDDocument): WatermarkPlan {
+        val total = doc.numberOfPages
+        val pages = HashMap<Int, PageTokens>()
+        val textPages = HashMap<String, MutableSet<Int>>()
+        val textLooks = HashMap<String, Boolean>()
+        val imagePages = IdentityHashMap<COSBase, MutableSet<Int>>()
+        val touched = HashSet<Int>()
+        var sample: String? = null
+        doc.pages.forEachIndexed { index, page ->
+            if (runCatching { page.annotations }.getOrNull()?.any { it.subtype == "Watermark" } == true) touched += index
+            val analysis = runCatching { analyse(page) }.getOrNull() ?: return@forEachIndexed
+            pages[index] = analysis
+            val marked = analysis.marked.filter { it.kind == Kind.WATERMARK }
+            if (marked.isNotEmpty()) {
+                touched += index
+                if (sample == null) sample = analysis.blocks.firstOrNull { b -> marked.any { b.range.first in it.range } }?.text
+            }
+            analysis.blocks.filter { it.marking == null }.forEach { block ->
+                textPages.getOrPut(block.key) { HashSet() } += index
+                // A watermark is turned or see-through on the pages it is on.
+                textLooks[block.key] = (textLooks[block.key] ?: false) || block.turned || block.seeThrough
+            }
+            analysis.images.filter { it.marking == null && it.seeThrough }.forEach { use ->
+                imagePages.getOrPut(use.key) { HashSet() } += index
+            }
+        }
+        // On most pages (at least two); a one-page PDF needs both a turn and transparency to be sure.
+        val needed = if (total <= 1) 1 else maxOf(2, (total + 1) / 2)
+        val textKeys = textPages.filter { (key, onPages) ->
+            onPages.size >= needed && textLooks[key] == true && (total > 1 || pages.values.any { p -> p.blocks.any { it.key == key && it.turned && it.seeThrough } })
+        }.keys
+        val imageKeys = imagePages.filter { (_, onPages) -> total > 1 && onPages.size >= needed }.keys
+        textKeys.forEach { key -> touched += textPages.getValue(key) }
+        imageKeys.forEach { key -> touched += imagePages.getValue(key) }
+        if (sample == null) sample = pages.values.asSequence().flatMap { it.blocks.asSequence() }.firstOrNull { it.key in textKeys }?.text
+        return WatermarkPlan(pages, textKeys, imageKeys.toCollection(java.util.Collections.newSetFromMap(IdentityHashMap())), touched.size, sample)
+    }
+
+    // ------------------------------------------------------------------ page numbers
+
+    private val NUMBER_PATTERNS = listOf(
+        Regex("""^(?:page|pg\.?|p\.)?\s*(\d{1,4})$""", RegexOption.IGNORE_CASE) to PageNumberFormat.SIMPLE,
+        Regex("""^page\s+(\d{1,4})\s+of\s+(\d{1,4})$""", RegexOption.IGNORE_CASE) to PageNumberFormat.PAGE_N_OF_M,
+        Regex("""^(\d{1,4})\s*/\s*(\d{1,4})$""") to PageNumberFormat.N_SLASH_M,
+        Regex("""^[-–—]\s*(\d{1,4})\s*[-–—]$""") to PageNumberFormat.DASH,
+    )
+
+    /** Page numbers in [doc], or null. */
+    internal fun scanPageNumbers(doc: PDDocument): PageNumberFinding? {
+        val total = doc.numberOfPages
+        if (total < 1) return null
+        // ScanPro's own (and other apps' labelled ones): exact.
+        val taggedPages = (0 until total).filter { i ->
+            runCatching { analyse(doc.getPage(i)).marked.any { it.kind == Kind.PAGE_NUMBER } }.getOrDefault(false)
+        }
+        val read = readNumbers(doc)
+        if (taggedPages.isNotEmpty()) {
+            val best = read.bestGroup()
+            return PageNumberFinding(
+                pages = taggedPages.size,
+                position = best?.position ?: PageNumberPosition.BOTTOM_CENTER,
+                format = best?.format,
+                sample = best?.sample ?: "",
+                firstNumberedPage = taggedPages.first() + 1,
+                startsAt = best?.let { taggedPages.first() + 1 + it.offset } ?: (taggedPages.first() + 1),
+                tagged = true,
+                spans = best?.spans ?: emptyMap(),
+                remainders = best?.remainders ?: emptyMap()
+            )
+        }
+        if (total < 2) return null
+        val best = read.bestGroup() ?: return null
+        // Counting up on at least half the pages (two at least): a lone "3" at the foot of a page is not enough.
+        if (best.spans.size < maxOf(2, (total + 1) / 2)) return null
+        val first = best.spans.keys.min()
+        return PageNumberFinding(
+            pages = best.spans.size,
+            position = best.position,
+            format = best.format,
+            sample = best.sample,
+            firstNumberedPage = first + 1,
+            startsAt = first + 1 + best.offset,
+            tagged = false,
+            spans = best.spans,
+            remainders = best.remainders
+        )
+    }
+
+    /** Takes the page numbers [finding] describes out of [doc] (in memory); returns on how many pages. */
+    internal fun removePageNumbers(doc: PDDocument, finding: PageNumberFinding): Int {
+        val changed = HashSet<Int>()
+        if (finding.tagged) {
+            doc.pages.forEachIndexed { index, page ->
+                val analysis = runCatching { analyse(page) }.getOrNull() ?: return@forEachIndexed
+                val drop = analysis.marked.filter { it.kind == Kind.PAGE_NUMBER }.map { it.range }
+                if (drop.isNotEmpty()) {
+                    rewrite(doc, page, analysis.tokens, drop)
+                    changed += index
+                }
+            }
+        }
+        // The rest, read from the text: deleted line by line as Edit PDF text deletes a line (glyphs cut out; a white
+        // cover only where they cannot be). Pages already cleared above are read afresh, so nothing is cut twice.
+        val group = if (finding.tagged) readNumbers(doc).bestGroup() else null
+        val remaining = if (finding.tagged) group?.spans.orEmpty().filterKeys { it !in changed } else finding.spans
+        val keep = if (finding.tagged) group?.remainders.orEmpty() else finding.remainders
+        // A number alone on its line is deleted; one inside a footer leaves the rest of the line in place.
+        val edits = remaining.flatMap { (page, spans) ->
+            spans.map { PdfTextEditor.Edit(page, it.index, keep[page to it.index].orEmpty(), bold = it.bold, italic = it.italic, size = it.fontSize) }
+        }
+        if (edits.isNotEmpty()) {
+            PdfTextEditor.apply(doc, edits)
+            changed += remaining.keys
+        }
+        return changed.size
+    }
+
+    /** [remainder]: the line without its page number ("" when the line is only the number). */
+    private class Reading(
+        val page: Int, val span: PdfTextEditor.Span, val number: Int, val format: PageNumberFormat, val top: Boolean, val column: Int,
+        val remainder: String = ""
+    )
+
+    private class NumberGroup(
+        val offset: Int, val top: Boolean, val column: Int, val format: PageNumberFormat?,
+        val sample: String, val spans: Map<Int, List<PdfTextEditor.Span>>,
+        /** Per span (page to index), the words of its line that are not the page number, kept when it is removed. */
+        val remainders: Map<Pair<Int, Int>, String> = emptyMap()
+    ) {
+        val position: PageNumberPosition get() = when (column) {
+            0 -> if (top) PageNumberPosition.TOP_LEFT else PageNumberPosition.BOTTOM_LEFT
+            2 -> if (top) PageNumberPosition.TOP_RIGHT else PageNumberPosition.BOTTOM_RIGHT
+            else -> if (top) PageNumberPosition.TOP_CENTER else PageNumberPosition.BOTTOM_CENTER
+        }
+    }
+
+    private fun List<Reading>.bestGroup(): NumberGroup? {
+        if (isEmpty()) return null
+        val groups = groupBy { Triple(it.page - it.number + 1 /* offset */, it.top, it.column) }
+        val (key, readings) = groups.maxByOrNull { (_, list) -> list.distinctBy { it.page }.size } ?: return null
+        val formats = readings.groupingBy { it.format }.eachCount()
+        return NumberGroup(
+            offset = -key.first,
+            top = key.second,
+            column = key.third,
+            format = formats.maxByOrNull { it.value }?.key,
+            sample = readings.first().span.text,
+            spans = readings.groupBy { it.page }.mapValues { (_, list) -> list.map { it.span } },
+            remainders = readings.filter { it.remainder.isNotEmpty() }.associate { (it.page to it.span.index) to it.remainder }
+        )
+    }
+
+    private fun readNumbers(doc: PDDocument): List<Reading> {
+        val out = ArrayList<Reading>()
+        for (i in 0 until doc.numberOfPages) {
+            val page = doc.getPage(i)
+            val (seenW, seenH) = WatermarkGeometry.seenSize(page.cropBox.width, page.cropBox.height, page.rotation)
+            if (seenW <= 0f || seenH <= 0f) continue
+            val spans = runCatching { PdfTextEditor.spans(doc, i) }.getOrDefault(emptyList())
+            for (span in spans) {
+                val top = span.bottom < seenH * EDGE_BAND
+                val bottom = span.top > seenH * (1f - EDGE_BAND)
+                if (!top && !bottom) continue
+                val text = span.text.trim()
+                val whole = NUMBER_PATTERNS.firstNotNullOfOrNull { (pattern, format) ->
+                    pattern.matchEntire(text)?.let { m -> m.groupValues[1].toIntOrNull()?.let { Triple(it, format, "") } }
+                }
+                // E2: Roman numerals on their own ("iv", "Page xii"), and a page number inside a longer footer
+                // ("Confidential – Page 3 of 12"), where only the number is taken out and the rest stays.
+                val (number, format, remainder) = whole ?: romanNumber(text) ?: numberInLine(text) ?: continue
+                val centre = (span.left + span.right) / 2f / seenW
+                val column = when {
+                    centre < 0.36f -> 0
+                    centre > 0.64f -> 2
+                    else -> 1
+                }
+                out += Reading(i, span, number, format, top, column, remainder)
+            }
+        }
+        return out
+    }
+
+    private val ROMAN_LINE = Regex("""^(?:page\s+)?([ivxlcdm]{1,8})$""", RegexOption.IGNORE_CASE)
+    private val NUMBER_IN_LINE = Regex(
+        """(?:^|(?<=[\s|•·–—-]))(?:page|pg\.?|p\.)\s*(\d{1,4})(?:\s*(of|/)\s*(\d{1,4}))?(?=$|[\s|•·–—-])""",
+        RegexOption.IGNORE_CASE
+    )
+    private val SEPARATOR = """[|•·–—-]"""
+
+    private fun romanNumber(text: String): Triple<Int, PageNumberFormat, String>? {
+        val m = ROMAN_LINE.matchEntire(text) ?: return null
+        return romanValue(m.groupValues[1])?.let { Triple(it, PageNumberFormat.SIMPLE, "") }
+    }
+
+    /** A strictly formed Roman numeral's value (i to mmmcmxcix), or null. */
+    internal fun romanValue(raw: String): Int? {
+        val r = raw.lowercase()
+        if (!Regex("""^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$""").matches(r) || r.isEmpty()) return null
+        val values = mapOf('i' to 1, 'v' to 5, 'x' to 10, 'l' to 50, 'c' to 100, 'd' to 500, 'm' to 1000)
+        var total = 0
+        for (k in r.indices) {
+            val v = values.getValue(r[k])
+            total += if (k + 1 < r.length && values.getValue(r[k + 1]) > v) -v else v
+        }
+        return total
+    }
+
+    private fun numberInLine(text: String): Triple<Int, PageNumberFormat, String>? {
+        val m = NUMBER_IN_LINE.find(text) ?: return null
+        // The whole line would have matched above; this is only for a number with other words around it.
+        if (m.range.first == 0 && m.range.last == text.lastIndex) return null
+        val number = m.groupValues[1].toIntOrNull() ?: return null
+        val format = when {
+            m.groupValues[2].equals("of", ignoreCase = true) -> PageNumberFormat.PAGE_N_OF_M
+            m.groupValues[2] == "/" -> PageNumberFormat.N_SLASH_M
+            else -> PageNumberFormat.SIMPLE
+        }
+        val rest = (text.substring(0, m.range.first) + " " + text.substring(m.range.last + 1))
+            .replace(Regex("""\s*$SEPARATOR\s*$SEPARATOR\s*"""), " - ")
+            .replace(Regex("""^\s*$SEPARATOR\s*|\s*$SEPARATOR\s*$"""), "")
+            .replace(Regex("""\s{2,}"""), " ")
+            .trim()
+        return if (rest.isEmpty()) null else Triple(number, format, rest)
+    }
+
+    /** The top and bottom part of the page where page numbers are looked for. */
+    private const val EDGE_BAND = 0.125f
+
+    // ------------------------------------------------------------------ reading a page's drawing
+
+    private enum class Kind { WATERMARK, PAGE_NUMBER, OTHER }
+
+    private class Marked(val range: IntRange, val kind: Kind)
+    private class TextBlock(val range: IntRange, val key: String, val text: String?, val turned: Boolean, val seeThrough: Boolean, val marking: Kind?)
+    private class ImageUse(val range: IntRange, val key: COSBase, val seeThrough: Boolean, val marking: Kind?)
+    private class PageTokens(val tokens: List<Any>, val marked: List<Marked>, val blocks: List<TextBlock>, val images: List<ImageUse>)
+
+    private class GState(var turned: Boolean = false, var seeThrough: Boolean = false)
+
+    private fun analyse(page: PDPage): PageTokens {
+        val parser = PDFStreamParser(page)
+        parser.parse()
+        val tokens: List<Any> = parser.tokens
+        val resources = page.resources
+        val marked = ArrayList<Marked>()
+        val blocks = ArrayList<TextBlock>()
+        val images = ArrayList<ImageUse>()
+        val markStack = ArrayList<Pair<Int, Kind>>()
+        val states = ArrayList<GState>().apply { add(GState()) }
+        var operandsFrom = 0
+        var blockStart = -1
+        var blockTurned = false
+        val blockBytes = java.io.ByteArrayOutputStream()
+        fun state() = states.last()
+        fun marking(): Kind? = markStack.lastOrNull { it.second != Kind.OTHER }?.second
+        for ((i, token) in tokens.withIndex()) {
+            if (token !is Operator) continue
+            val operands = tokens.subList(operandsFrom, i)
+            when (token.name) {
+                "q" -> states += GState(state().turned, state().seeThrough)
+                "Q" -> if (states.size > 1) states.removeAt(states.lastIndex)
+                "cm" -> if (operands.size >= 4 && (abs(num(operands[1])) > 0.01f || abs(num(operands[2])) > 0.01f)) state().turned = true
+                "gs" -> {
+                    val name = operands.lastOrNull() as? COSName
+                    val alpha = name?.let { runCatching { resources?.getExtGState(it)?.nonStrokingAlphaConstant }.getOrNull() }
+                    if (alpha != null && alpha < 0.99f) state().seeThrough = true
+                }
+                "BDC", "BMC" -> {
+                    val tag = operands.firstOrNull() as? COSName
+                    val props: COSDictionary? = when (val p = operands.getOrNull(1)) {
+                        is COSDictionary -> p
+                        is COSName -> runCatching { resources?.getProperties(p)?.cosObject }.getOrNull()
+                        else -> null
+                    }
+                    markStack += operandsFrom to kindOf(tag, props)
+                }
+                "EMC" -> if (markStack.isNotEmpty()) {
+                    val (start, kind) = markStack.removeAt(markStack.lastIndex)
+                    if (kind != Kind.OTHER) marked += Marked(start..i, kind)
+                }
+                "BT" -> { blockStart = operandsFrom; blockTurned = false; blockBytes.reset() }
+                "Tm" -> if (operands.size >= 6 && (abs(num(operands[1])) > 0.01f || abs(num(operands[2])) > 0.01f)) blockTurned = true
+                "Tj", "'", "\"" -> (operands.lastOrNull() as? COSString)?.let { blockBytes.write(it.bytes) }
+                "TJ" -> (operands.lastOrNull() as? COSArray)?.forEach { if (it is COSString) blockBytes.write(it.bytes) }
+                "ET" -> if (blockStart >= 0) {
+                    val bytes = blockBytes.toByteArray()
+                    if (bytes.isNotEmpty()) {
+                        val readable = String(bytes, Charsets.ISO_8859_1).takeIf { s -> s.all { it.code in 32..126 } }?.trim()
+                        blocks += TextBlock(blockStart..i, bytes.joinToString("") { "%02x".format(it) }, readable, blockTurned || state().turned, state().seeThrough, marking())
+                    }
+                    blockStart = -1
+                }
+                "Do" -> {
+                    val name = operands.lastOrNull() as? COSName
+                    val xobject = name?.let { runCatching { resources?.getXObject(it) }.getOrNull() }
+                    if (xobject is com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject) {
+                        images += ImageUse(operandsFrom..i, xobject.cosObject, state().seeThrough, marking())
+                    }
+                }
+            }
+            operandsFrom = i + 1
+        }
+        return PageTokens(tokens, marked, blocks, images)
+    }
+
+    private fun kindOf(tag: COSName?, props: COSDictionary?): Kind {
+        if (props == null) return Kind.OTHER
+        if (tag == COSName.ARTIFACT) {
+            return when (props.getCOSName(COSName.SUBTYPE)) {
+                WATERMARK -> Kind.WATERMARK
+                PAGE_NUM -> Kind.PAGE_NUMBER
+                else -> Kind.OTHER
+            }
+        }
+        // An optional-content layer named as a watermark (Acrobat and Word).
+        if (tag == COSName.OC && props.getCOSName(COSName.TYPE) == COSName.OCG) {
+            if (props.getString(COSName.NAME)?.contains("watermark", ignoreCase = true) == true) return Kind.WATERMARK
+        }
+        return Kind.OTHER
+    }
+
+    private fun num(token: Any?): Float = (token as? COSNumber)?.floatValue() ?: 0f
+
+    /** Writes [page]'s drawing back without the tokens in [drop]. */
+    private fun rewrite(doc: PDDocument, page: PDPage, tokens: List<Any>, drop: List<IntRange>) {
+        val skip = BooleanArray(tokens.size)
+        drop.forEach { range -> for (k in range) if (k in skip.indices) skip[k] = true }
+        val kept = tokens.filterIndexed { k, _ -> !skip[k] }
+        val stream = PDStream(doc)
+        stream.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
+        page.setContents(stream)
+    }
+}

@@ -36,3 +36,10 @@ __pycache__/
 *.pyc
 
 .claude/worktrees/
+
+# Claude Code: personal settings and helper worktrees stay local
+.claude/settings.local.json
+.claude/worktrees/
+
+# Screen-test pictures are written only to SCANPRO_SHOTS; never commit one left in the module folder
+/app/*.png

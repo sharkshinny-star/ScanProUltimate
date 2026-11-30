@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.systemBarsPadding
 import android.graphics.Bitmap
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -147,6 +148,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -269,6 +271,12 @@ fun DocumentRoute(
     val scanSaved by viewModel.scanSaved.collectAsStateWithLifecycle()
     val savedSignatures by viewModel.savedSignatures.collectAsStateWithLifecycle()
     val undoState by viewModel.undoState.collectAsStateWithLifecycle()
+    // R95 (5): a PDF rebuilt while the phone turned is handed to the screen showing now, not the one that asked.
+    val hostContext = LocalContext.current
+    DisposableEffect(hostContext) {
+        viewModel.attachHost(hostContext)
+        onDispose { viewModel.detachHost(hostContext) }
+    }
 
     // If the open document disappears (trashed or deleted elsewhere), leave instead of stranding the
     // user on an "unavailable" screen with no way back.
@@ -365,7 +373,7 @@ fun DocumentRoute(
         onSplitDocument = viewModel::splitDocument,
         onExportProtectedPdf = viewModel::exportPasswordProtectedPdf,
         onExportEncryptedBackup = viewModel::exportEncryptedBackup,
-        onWithFreshPdf = { onFailed, onReady -> viewModel.withFreshPdf(onFailed, onReady) },
+        onWithFreshPdf = { onFailed, onReady -> viewModel.withFreshPdf(hostContext, onFailed, onReady) },
         onSavePdfTo = viewModel::savePdfTo,
         scanSaved = scanSaved,
         undoState = undoState,
@@ -447,8 +455,12 @@ internal fun DocumentDetailScreen(
     onSplitDocument: () -> Unit,
     onExportProtectedPdf: (String) -> Unit,
     onExportEncryptedBackup: (String) -> Unit,
-    /** Runs onReady with a current PDF (page edits rebuild it lazily), or onFailed if that isn't possible. */
-    onWithFreshPdf: (onFailed: () -> Unit, onReady: (ScanDocument) -> Unit) -> Unit,
+    /**
+     * Runs onReady with a current PDF (page edits rebuild it lazily), or onFailed if that isn't possible. onReady gets
+     * the context of the screen showing when the PDF is ready, which after a turn of the phone is not the one that
+     * asked (R95); print, share and open use it rather than a context captured at the tap.
+     */
+    onWithFreshPdf: (onFailed: () -> Unit, onReady: (ScanDocument, Context) -> Unit) -> Unit,
     /** Saves the current PDF to a destination the picker created; deletes it again if saving fails. */
     onSavePdfTo: (Uri) -> Unit,
     /** True right after this document was scanned: offer share, save and rename straight away. */
@@ -558,14 +570,15 @@ internal fun DocumentDetailScreen(
 
     /** Google Drive's own "Save to Drive" screen; without Drive, the system picker, which lists other cloud apps too. */
     val saveToDrive: (String) -> Unit = { title ->
-        onWithFreshPdf({}) { fresh ->
-            if (!saveToGoogleDrive(context, fresh.pdfPath, "application/pdf", "$title.pdf")) {
-                android.widget.Toast.makeText(context, resources.getString(R.string.doc_drive_not_installed), android.widget.Toast.LENGTH_SHORT).show()
-                savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(title)}.pdf")
+        onWithFreshPdf({}) { fresh, host ->
+            if (!saveToGoogleDrive(host, fresh.pdfPath, "application/pdf", "$title.pdf")) {
+                android.widget.Toast.makeText(host, host.getString(R.string.doc_drive_not_installed), android.widget.Toast.LENGTH_SHORT).show()
+                // The picker belongs to this screen; after a turn of the phone it is gone, so only offer it here.
+                if (host === context) savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(title)}.pdf")
             }
         }
     }
-    val sharePdfNow: () -> Unit = { onWithFreshPdf({}) { sharePdf(context, it) } }
+    val sharePdfNow: () -> Unit = { onWithFreshPdf({}) { fresh, host -> sharePdf(host, fresh) } }
 
     val wordScope = rememberCoroutineScope()
     if (scanSaved) {
@@ -573,7 +586,7 @@ internal fun DocumentDetailScreen(
             document = document,
             busy = busy,
             onRename = onRename,
-            onSharePdf = { title -> onWithFreshPdf({}) { sharePdf(context, it.copy(title = title)) } },
+            onSharePdf = { title -> onWithFreshPdf({}) { fresh, host -> sharePdf(host, fresh.copy(title = title)) } },
             onShareJpg = { shareImages(context, document) },
             onShareWord = { title ->
                 wordScope.launch {
@@ -590,7 +603,7 @@ internal fun DocumentDetailScreen(
             },
             onSaveToDevice = { title -> savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(title)}.pdf") },
             onSaveToDrive = saveToDrive,
-            onPrint = { title -> onWithFreshPdf({}) { printPdf(context, it.copy(title = title)) } },
+            onPrint = { title -> onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh.copy(title = title)) } },
             onDismiss = onDismissScanSaved,
             highlight = scanHighlight(insights, businessCard, ocrText),
             onAddContact = { businessCard?.let(addContact) },
@@ -654,7 +667,7 @@ internal fun DocumentDetailScreen(
                                     MenuItem(stringResource(R.string.common_redo), Icons.AutoMirrored.Filled.Redo, !busy) { menuOpen = false; onRedo() }
                                 }
                                 HorizontalDivider()
-                                MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { menuOpen = false; onWithFreshPdf({}) { openPdf(context, it) } }
+                                MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { menuOpen = false; onWithFreshPdf({}) { fresh, host -> openPdf(host, fresh) } }
                                 MenuItem(stringResource(R.string.doc_share_png), Icons.Default.Image, !busy) { menuOpen = false; onExportPng() }
                                 MenuItem(stringResource(R.string.doc_duplicate_doc), Icons.Default.FileCopy, !busy) { menuOpen = false; onDuplicateDocument() }
                                 HorizontalDivider()
@@ -1169,7 +1182,7 @@ internal fun DocumentDetailScreen(
                 ExportRow(Icons.Default.Image, stringResource(R.string.doc_share_as_images), stringResource(R.string.doc_share_as_images_hint), !busy, run { shareImages(context, document) })
                 ExportRow(Icons.Default.ViewDay, stringResource(R.string.doc_long_image), stringResource(R.string.doc_long_image_hint), !busy, run(onExportLongImage))
                 ExportRow(Icons.Default.Badge, stringResource(R.string.doc_id_copy_sheet), stringResource(R.string.doc_id_copy_sheet_hint), !busy, run(onExportIdCopy))
-                ExportRow(Icons.Default.Print, stringResource(R.string.doc_print), stringResource(R.string.doc_print_hint), !busy, run { onWithFreshPdf({}) { printPdf(context, it) } })
+                ExportRow(Icons.Default.Print, stringResource(R.string.doc_print), stringResource(R.string.doc_print_hint), !busy, run { onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh) } })
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                 ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(document.title)}.pdf") })
                 ExportRow(Icons.Default.AddToDrive, stringResource(R.string.doc_save_to_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, run { saveToDrive(com.example.scanpro.data.fileSafeName(document.title)) })

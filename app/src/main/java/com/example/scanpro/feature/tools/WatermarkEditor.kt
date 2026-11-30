@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -105,9 +106,21 @@ private val SWATCHES = listOf(
 internal fun WatermarkEditor(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (WatermarkConfig) -> Unit
+    onConfirm: (WatermarkConfig) -> Unit,
+    /** Remove mode (F295): take out the watermark the PDF already has. */
+    onRemove: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    var removing by rememberSaveable { mutableStateOf(false) }
+    // Looked for once, the first time Remove is chosen: whether there is a watermark, on how many pages, its words.
+    var searched by remember(uri) { mutableStateOf(false) }
+    var finding by remember(uri) { mutableStateOf<com.example.scanpro.imaging.PdfStampTools.WatermarkFinding?>(null) }
+    LaunchedEffect(uri, removing) {
+        if (removing && !searched) {
+            finding = runCatching { com.example.scanpro.imaging.PdfStampTools.inspectWatermark(context, uri) }.getOrNull()
+            searched = true
+        }
+    }
     var text by rememberSaveable { mutableStateOf("CONFIDENTIAL") }
     var colourIndex by rememberSaveable { mutableIntStateOf(1) }
     var opacity by rememberSaveable { mutableFloatStateOf(30f) }
@@ -181,8 +194,7 @@ internal fun WatermarkEditor(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                       Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                        val showRangeError = !rangeOk && range.isNotBlank()
-                        val support = if (showRangeError) stringResource(R.string.tools_watermark_pages_invalid) else summary
+                        val support = if (!rangeOk) stringResource(R.string.tools_watermark_pages_invalid) else summary
                         if (support != null) {
                             Text(
                                 support,
@@ -192,7 +204,16 @@ internal fun WatermarkEditor(
                                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp)
                             )
                         }
-                        Button(
+                        if (removing) Button(
+                            onClick = onRemove,
+                            enabled = finding != null,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp)
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.wm_remove_action), fontWeight = FontWeight.SemiBold)
+                        } else Button(
                             onClick = {
                                 onConfirm(
                                     WatermarkConfig(
@@ -221,6 +242,13 @@ internal fun WatermarkEditor(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
+                    // Add a watermark, or take out the one the PDF has (F295).
+                    SegmentedChoice(
+                        options = listOf(false to stringResource(R.string.wm_mode_add), true to stringResource(R.string.wm_mode_remove)),
+                        selected = removing,
+                        onSelect = { removing = it },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
                     // The page, as large as the space above the controls allows.
                     Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 180.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                         val loaded = page
@@ -229,7 +257,8 @@ internal fun WatermarkEditor(
                         } else {
                             WatermarkPreviewPage(
                                 page = loaded,
-                                text = text,
+                                // Remove mode shows the page as it is, without a new stamp on it.
+                                text = if (removing) "" else text,
                                 sizePt = sizePt,
                                 angle = angle,
                                 opacity = opacity,
@@ -241,6 +270,29 @@ internal fun WatermarkEditor(
                                 onPlace = { x, y -> cx = x.coerceIn(0f, 1f); cy = y.coerceIn(0f, 1f) }
                             )
                         }
+                    }
+                    if (removing) {
+                        Surface(
+                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val found = finding
+                                Text(
+                                    when {
+                                        !searched -> stringResource(R.string.wm_remove_searching)
+                                        found == null -> stringResource(R.string.wm_remove_none)
+                                        found.sample.isNullOrBlank() -> pluralStringResource(R.plurals.wm_remove_found_unnamed, found.pages, found.pages)
+                                        else -> pluralStringResource(R.plurals.wm_remove_found, found.pages, found.pages, found.sample)
+                                    },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (found != null) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                                Text(stringResource(R.string.wm_remove_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        return@Column
                     }
                     Text(
                         stringResource(R.string.tools_watermark_drag_hint),

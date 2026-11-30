@@ -42,12 +42,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-41 open items: 14 P1, 20 P2, 7 P3.
+41 open items: 15 P1, 20 P2, 6 P3.
 
 ### P1
 
-- **R94** (Device check (F292); `scanner/DocumentSegmenter.kt`, `scanner/OpenCvScanProcessor.kt`). On-device LiteRT 2.3.0 neural segmentation (`scanpro_doc_seg_v1.tflite`) and v6 MLP candidate scorer were verified via desktop training/benchmarks and JVM/Gradle builds on macOS, not on a physical Android phone.
-  - Next: On a phone, release build: confirm `DocumentMlRuntime` loads GPU or XNNPACK CPU cleanly, verify live frame rate and thermal behaviour in `CameraScannerScreen`, and check silver/dark laptop, tablet-showing-page, and printed dark-border sheet captures in auto and manual modes.
 - **R92** (Owner + device check (F243); `imaging/metadata/`, `feature/tools/FileInfoScreen.kt`, `THIRD_PARTY_NOTICES.md`). File info and metadata was not compiled in the cloud (no Android SDK): only its pure parts ran (7 JUnit tests). jaudiotagger is LGPL 2.1.
   - Next: Owner: confirm the LGPL terms are acceptable for the Play build (licence text in the app's notices, source offer), or drop audio tag writing. On a phone: open a camera photo with location (see GPS, Remove location, check the copy in a map app shows none and is not turned sideways), a DOCX (edit title, open the copy in Word), an MP3 (edit artist; Android 7 shows read only), an MP4, a ZIP, a HEIC and a RAW; Export JSON and CSV; confirm the release build (R8) still reads audio tags and XMP.
 - **R88** (Device check; F222–F224). The 2026-11-19 animation, layout, rating and How-it-works changes were checked with rendered screens and unit tests only; no frame of motion was seen.
@@ -79,6 +77,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R95** (F290–F293 review leftovers; `feature/library`, `data/DocumentDatabase.kt`, `MainActivity.kt`, `data/DocumentTrash.kt`, …). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (2) Name sort and folder filter in SQL are ASCII-only (É, Ö, Cyrillic sort after Z; 'Scan 10' before 'Scan 2')… (more in the row)
+  - Next: (1) owner decides; (2) a normalised sort/folder key column; (3) skip purging when the clock looks wrong or cap a purge; (4) setForeground in doWork; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
 - **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.
   - Next: In CodeAnt's dashboard (not in this repo): exclude `opencv/` (generated, project rule says not to edit it), switch off the docstring rule or exclude `app/src/test/`, and stop it creating issues per finding; then close the remaining issues as "not planned". A new scan may open more.
 - **R90** (Device check / Play; F232 (drink-water reminders)). The reworked reminders ran only as unit tests of the schedule; the notice, its two buttons and the Settings rows were never seen on a phone.
@@ -96,7 +96,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R66** (Device check; F189, F190). Not compiled and not seen on a phone.
   - Next: F189: run Merge, Compress, OCR and a tool that never reports a count (e.g. Unlock); the card must keep its size when the % appears, the ring must ease from circling into filling, no glow cut at the edges (Images to PDF veil), badge centred under the page, tick at 100%; check light and dark and on a tablet or in landscape (card capped at 360dp). F190: the press-and-hold demo in Merge, Organise pages and Images to PDF plays three times, then holds a mid-drag frame; still with animations off; legible at 1.3x font size.
 - **R65** (Device check; F188). Written in the cloud container (no Android SDK or Gradle mirror there): the hexagon colour picker and the Save for next time row were never compiled or seen on a phone.
-  - Next: Check: Sign PDF > Signature and > Text or date, tap the rainbow "+" swatch, drag over the hexagons, type a hex code, Use colour; the chosen colour shows in the swatch row; Save for next time reads on one line at 1.3x font size; new strings are English only in the five other languages (fall back to English) and need translating.
+  - Next: Check: Sign PDF > Signature and > Text or date, tap the rainbow "+" swatch, drag over the hexagons, type a hex code, Use colour; the chosen colour shows in the swatch row; Save for next time reads on one line at 1.3x font size; new strings are English only in the five other languages (fall back to English) and need translating. Also listen with TalkBack (from R63, F300): the grid says "Chosen colour #RRGGBB" and offers Next colour / Previous colour actions.
 - **R67** (Device check; F191). Files' storage overview, Folders view, grid view and the cloud picker were written in the cloud container and not compiled there.
   - Next: On the phone: Files › On this phone: the counts, Downloads, Processed files (lands on Tools' results), Folders in and out (and the back button), grid and list, and Open from Google Drive with a PDF, a photo and a Word file.
 - **R61** (UI / UX; camera, review, viewer, tabs (audit 2026-11-18)). Audit findings not fixed in F179 (riskier or need a device to tune): camera guidance pill and corner dots flicker with `stable` (needs a hold like `GuidanceHold`), ID-card guide oversize in landscape, zoom/exposure sliders and preview insets read in composition, retake label vs hint pill overlap… (more in the row)
@@ -115,7 +115,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On a device: cold start from the launcher (Android 12+ and 11), app lock on, rotation during the animation, a share into the app (no animation).
 - **R25** (UX; `scanner/PageQuality.kt`). The blur, glare and darkness limits come from the live detector and synthetic tests, not from real photos. Glossy covers, white-on-white pages and IDs with holograms may be flagged too often or too rarely.
   - Next: Run `SCAN_QUALITY_TEST_PLAN.md` photos through `OpenCvScanProcessor.assessQuality` and tune `GLARE_MIN_SHARE` / the clipped level.
-- **R36** (Testing / UX; `feature/document/ScanSavedSheet.kt`, `scanner/PageQuality.kt`, `ui/LaunchIntro.kt`). Left over from the 2026-11-05 after-scan, page-quality and launch work: (1) whether OCR has finished when the "Scan saved" sheet opens is not verified on a device; (2) none of F64/F65 or the launch animation (R24) has run on a phone. Native-speaker review of strings in five languages completed (2026-11-21).
+- **R36** (Testing / UX; `feature/document/ScanSavedSheet.kt`, `scanner/PageQuality.kt`, `ui/LaunchIntro.kt`). Left over from the 2026-11-05 after-scan, page-quality and launch work: (1) the full `:app:testDebugUnitTest` + `:app:lintDebug` run for F65 was stopped by the owner before it finished; only compile and `ScanSavedSheetTest` (5) ran; (2) whether OCR has finished when the "Scan saved" sheet opens is… (more in the row)
   - Next: Run the full suite and lint; on a device scan a receipt, a business card and a letter and check the sheet; then R24/R25 device checks.
 - **R43** (Testing; `data/LibraryRecovery.kt`, `data/DocumentDatabase.kt` (`setAsideNewerDatabase`), …). F101 is unverified on a device: the recovery action and the moved-aside database have not been tried on one. CI is green on the single-job workflow (run 117, `698d7bc`), and `setAsideNewerDatabase`, `reOcrDocument`, `appendImages`, `splitBookSpread` and `importEncryptedBackup` have unit tests… (more in the row)
   - Next: Re-run CI; try "Recover missing documents" on a device after moving a database aside.
@@ -130,8 +130,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Needs real camera frames before more tuning; a straight-edge search for the enclosing outline when the winner touches a strong inner edge is the likely fix.
 - **R72** (Look check; F200, F203). The regrouped Tools tab was rendered (light, dark, Hindi) and looks right there; not yet seen on a phone.
   - Next: On the phone: Tools in light and dark, large text (two wide cards per row), the other four languages.
-- **R63** (Tools / UI; `feature/tools/SignPdfScreen.kt` (`SignTextDialog`)). Mostly closed by F201 (HD switch, font names, unused strings, `.artifacts/`). Left: whether the Sign text dialog's colour picker (F188) reads well with TalkBack, with R65.
-  - Next: Check with TalkBack on a phone.
 - **R59** (Limitation / owner decision; `scanner/PageFraming.kt` (F177)). Measured limits of the framed-object check (F178): (1) a dark frame printed right at the paper's edge (full-bleed certificates) is held back from auto-capture; (2) a silver laptop on a darker desk is still taken for a page; (3) a tablet or monitor showing a document is held back.
   - Next: Decide (3); check (1) and (2) with real objects on the phone before changing anything.
 

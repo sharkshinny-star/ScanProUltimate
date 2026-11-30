@@ -1013,6 +1013,20 @@ class PdfToolsViewModel @Inject constructor(
             PdfToolsEngine.watermarkPdf(context, uri, config, out, ::report)
         }
 
+    /** Takes the watermark out of the PDF (F295). */
+    fun removeWatermark(uri: Uri) =
+        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_watermark) {
+            val out = named(uri, "no_watermark", "pdf")
+            com.example.scanpro.imaging.PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
+        }
+
+    /** Takes the page numbers out of the PDF and adds none (F295). */
+    fun removePageNumbers(uri: Uri) =
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers) {
+            val out = named(uri, "no_page_numbers", "pdf")
+            com.example.scanpro.imaging.PdfStampTools.removePageNumbersFile(context, uri, out, ::report)
+        }
+
     fun addPageNumbers(uri: Uri, config: PageNumbersConfig) =
         launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers) {
             val out = named(uri, "numbered", "pdf")
@@ -1060,11 +1074,69 @@ class PdfToolsViewModel @Inject constructor(
         com.example.scanpro.imaging.PdfCleanupTools.greyscale(context, uri, named(uri, "greyscale"), ::report)
     }
 
+    /**
+     * Batch processing (F298): [steps] on each of [uris] in turn. Skipped files are listed in the result; when none
+     * went through, the run fails with that list. [password] is used by a Protect step and is not kept anywhere.
+     */
+    fun batch(uris: List<Uri>, steps: List<com.example.scanpro.imaging.BatchStep>, password: String?) =
+        launchTool(R.string.tools_batch_progress, R.string.tools_batch_err_failed) {
+            val chain = com.example.scanpro.imaging.BatchStep.normalise(steps)
+            val stamp = nameStamp()
+            inScratchDir("Batch $stamp") { dir ->
+                val outcome = com.example.scanpro.imaging.BatchTools.run(
+                    context, uris, chain, password, dir,
+                    nameOf = { PdfToolsEngine.sourceBaseName(context, it, context.getString(R.string.tools_file_fallback_name)) }
+                ) { file, files, stepIndex, step ->
+                    report(
+                        (file - 1) * chain.size + stepIndex, files * chain.size,
+                        context.getString(R.string.tools_batch_progress_step, file, files, context.getString(stepTitleRes(step)))
+                    )
+                }
+                val skipped = batchSkippedReport(outcome.skipped)
+                if (outcome.outputs.isEmpty()) {
+                    throw IllegalStateException(listOf(context.getString(R.string.tools_batch_err_none), skipped).filter { it.isNotEmpty() }.joinToString("\n"))
+                }
+                val output = PdfToolsEngine.bundleOutputs(context, outcome.outputs, "Batch $stamp")
+                // The zip holds them now; the loose copies would only double the space used.
+                if (outcome.outputs.size > 1) dir.deleteRecursively()
+                val done = outcome.outputs.size
+                PdfToolResult(
+                    outputFile = output,
+                    pageCount = done,
+                    originalSizeBytes = 0,
+                    outputSizeBytes = output.length(),
+                    message = listOf(context.resources.getQuantityString(R.plurals.tools_batch_result, outcome.total, done, outcome.total), skipped)
+                        .filter { it.isNotEmpty() }.joinToString("\n")
+                )
+            }
+        }
+
+    /** "Skipped 2 files:" and a line for each: which file, at which step, and why. Empty when none was skipped. */
+    private fun batchSkippedReport(skipped: List<com.example.scanpro.imaging.BatchSkip>): String {
+        if (skipped.isEmpty()) return ""
+        val lines = skipped.map { skip ->
+            val step = skip.step
+            if (step == null) context.getString(R.string.tools_batch_skip_line_open, skip.fileName, skip.reason)
+            else context.getString(R.string.tools_batch_skip_line, skip.fileName, context.getString(stepTitleRes(step)), skip.reason)
+        }
+        return (listOf(context.resources.getQuantityString(R.plurals.tools_batch_skipped, skipped.size, skipped.size)) + lines.map { "• $it" })
+            .joinToString("\n")
+    }
+
     fun nup(uri: Uri, perSheet: Int) = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed) {
         com.example.scanpro.imaging.PdfNupTools.nup(context, uri, perSheet, named(uri, "$perSheet-up"), ::report)
     }
 
-    fun headerFooter(uri: Uri, config: com.example.scanpro.imaging.PdfHeaderFooterTools.HeaderFooterConfig) =
+    /** Compare PDFs (F296): the changed PDF comes back marked, with a summary of the changes in front. */
+    fun compare(original: Uri, changed: Uri, ignoreCase: Boolean) =
+        launchTool(R.string.tools_compare_progress, R.string.tools_compare_err_failed) {
+            com.example.scanpro.imaging.PdfCompareTools.compare(
+                context, original, changed, ignoreCase, named(changed, "compared"),
+                originalName = displayName(original), changedName = displayName(changed), onProgress = ::report
+            )
+        }
+
+    fun headerFooter(uri: Uri, config:com.example.scanpro.imaging.PdfHeaderFooterTools.HeaderFooterConfig) =
         launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed) {
             com.example.scanpro.imaging.PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, "header footer"), ::report)
         }
@@ -1072,6 +1144,50 @@ class PdfToolsViewModel @Inject constructor(
     fun redactBoxes(uri: Uri, boxes: List<com.example.scanpro.imaging.PdfRedactTools.DrawnBox>) =
         launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed) {
             com.example.scanpro.imaging.PdfRedactTools.redactBoxes(context, uri, boxes, named(uri, "redacted"), ::report)
+        }
+
+    /** Bookmarks editor (N5): a copy with the edited bookmarks in place of the file's own. */
+    fun saveBookmarks(uri: Uri, bookmarks: List<com.example.scanpro.imaging.PdfBookmarkTools.Bookmark>) =
+        launchTool(R.string.bookmarks_progress, R.string.bookmarks_err_failed) {
+            com.example.scanpro.imaging.PdfBookmarkTools.save(context, uri, bookmarks, named(uri, "bookmarks"), ::report)
+        }
+
+    /** PDF/A export (N6): a copy made for PDF/A-2b, with a note of what had to change. */
+    fun exportPdfA(uri: Uri) =
+        launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed) {
+            com.example.scanpro.imaging.PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+        }
+
+    /** Annotate PDF (F297): adds the annotations drawn in the editor as real PDF annotations. */
+    fun annotate(uri: Uri, annotations: List<com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation>) =
+        launchTool(R.string.annotate_progress, R.string.annotate_err_failed) {
+            com.example.scanpro.imaging.PdfAnnotateTools.annotatePdf(
+                context, uri, annotations, named(uri, "annotated"), context.getString(R.string.app_name), ::report
+            )
+        }
+
+    /** Straighten pages (N9): turns the chosen pages straight by the tilt measured on each. */
+    fun straightenPages(uri: Uri, angles: Map<Int, Float>) =
+        launchTool(R.string.straighten_progress, R.string.straighten_err_failed) {
+            com.example.scanpro.imaging.PdfStraightenTools.straightenPdf(context, uri, angles, named(uri, "straightened"), ::report)
+        }
+
+    /** Add image or stamp (N4): the picture or stamp placed on the page preview, on the chosen pages. */
+    fun addImage(uri: Uri, options: com.example.scanpro.imaging.PdfAddImageTools.Options) =
+        launchTool(R.string.add_image_progress, R.string.add_image_err_failed) {
+            com.example.scanpro.imaging.PdfAddImageTools.addImage(context, uri, options, named(uri, "stamped"), ::report)
+        }
+
+    /** Remove hidden data (N7): removes the ticked kinds and saves the whole file afresh (earlier versions dropped). */
+    fun sanitise(uri: Uri, chosen: Set<com.example.scanpro.imaging.PdfSanitiseTools.Category>) =
+        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed) {
+            com.example.scanpro.imaging.PdfSanitiseTools.sanitise(context, uri, chosen, named(uri, "cleaned"), ::report)
+        }
+
+    /** Fill scanned forms (N8): writes the typed text and ticks into the pages. */
+    fun fillScannedForm(uri: Uri, entries: List<com.example.scanpro.imaging.PdfFillScanTools.FillEntry>) =
+        launchTool(R.string.fill_scan_progress, R.string.fill_scan_err_failed) {
+            com.example.scanpro.imaging.PdfFillScanTools.fillPdf(context, uri, entries, named(uri, "filled"), onProgress = ::report)
         }
 
     fun cropPdf(uri: Uri, options: com.example.scanpro.imaging.PdfCropTools.CropOptions) =
