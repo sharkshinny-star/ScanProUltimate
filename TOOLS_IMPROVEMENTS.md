@@ -1,13 +1,13 @@
 # PDF & Image Tools: improvements left to do
 
-Last updated: 2026-11-29 (rewritten after F290–F295; the 2026-11-10 list was out of date: Sign PDF, PDF to Word and
+Last updated: 2026-11-30 (N4–N9 built, F301–F306; rewritten after F290–F295; the 2026-11-10 list was out of date: Sign PDF, PDF to Word and
 Insert pages are built). When an item is done, record it in `AUDIT_FINDINGS.md` (F id, commit) and delete it here.
 The wider plan is `ROADMAP.md` (section 4.3 lists the same PDF items with benchmark targets).
 
-## What exists (41 tools; Compare PDFs, Annotate PDF and Batch processing added in F296-F298)
+## What exists (47 tools; nine added in F296-F306: Compare PDFs, Annotate PDF, Batch processing, Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms)
 
 Merge, Split, Organise (reorder, rotate, delete, insert), Extract pages, Remove blank pages, Compress PDF, Repair,
-Protect, Unlock, Sign PDF, Annotate PDF, Compare PDFs, Batch processing, Fill form, Flatten, Edit PDF text, Redact text, Redact areas, Crop PDF, Watermark (add and
+Protect, Unlock, Sign PDF, Annotate PDF, Compare PDFs, Batch processing, Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms, Fill form, Flatten, Edit PDF text, Redact text, Redact areas, Crop PDF, Watermark (add and
 remove, F295), Page numbers (detects existing ones: replace, add, remove, F295), Header and footer, N-up, Greyscale,
 Invert, OCR (make searchable), PDF to images, PDF to text, PDF to Excel, PDF to Word (via text), Office to PDF,
 Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: Compress, Convert, Resize, Crop.
@@ -16,12 +16,6 @@ Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: 
 
 | # | Tool | Priority | Notes |
 |---|---|---|---|
-| N4 | Add image or stamp to PDF | P2 | logo, "PAID"/"APPROVED" stamps, photo placed and sized on chosen pages |
-| N5 | Bookmarks editor | P2 | add, rename, reorder, nest; build a table of contents from headings |
-| N6 | PDF/A export (archiving) | P2 | fonts embedded, no transparency or encryption, metadata |
-| N7 | Remove hidden data / sanitise | P2 | metadata, attachments, JavaScript, hidden layers, old revisions, comments; report what was removed |
-| N8 | Fill and sign scanned (flat) forms | P2 | detect boxes and lines on a scanned form, type into them, flatten |
-| N9 | Deskew / straighten scanned PDF pages | P2 | auto-rotate slightly tilted scans, per page |
 | N10 | Alternate (interleave) merge | P3 | front and back scans from a one-sided feeder into one document |
 | N11 | Bates numbering and page labels | P3 | legal use; prefix, start number, position |
 | N12 | Certificate signatures (PAdES) and signature check | P3 | offline, with a user certificate; needs a security review first |
