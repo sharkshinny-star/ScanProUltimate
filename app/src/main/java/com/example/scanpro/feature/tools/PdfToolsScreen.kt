@@ -997,16 +997,22 @@ fun PdfToolsScreen(
                     onDismissRequest = viewModel::dismissFormWithoutFields,
                     icon = { Icon(Icons.Default.EditNote, contentDescription = null) },
                     title = { Text(stringResource(R.string.tools_fill_no_fields_title)) },
-                    text = { Text(stringResource(R.string.tools_fill_no_fields_body)) },
+                    text = { Text(stringResource(R.string.tools_fill_no_fields_body_scan)) },
+                    // A form with no fields is usually a scanned or printed one: Fill scanned form (N8) finds its lines
+                    // and boxes; typing or signing anywhere stays on offer. Tapping outside or Back closes the dialog.
                     confirmButton = {
                         Button(onClick = {
+                            viewModel.dismissFormWithoutFields()
+                            selectedTool = "fill_scan"
+                            fillScanViewModel.open(uri)
+                        }) { Text(stringResource(R.string.tools_fill_no_fields_scan_action)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
                             viewModel.dismissFormWithoutFields()
                             selectedTool = "sign"
                             signViewModel.open(uri)
                         }) { Text(stringResource(R.string.tools_fill_no_fields_action)) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = viewModel::dismissFormWithoutFields) { Text(stringResource(R.string.common_close)) }
                     }
                 )
             }

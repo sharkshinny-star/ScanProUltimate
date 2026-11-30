@@ -355,8 +355,9 @@
     <string name="tools_resize_img_action">Resize</string>
     <string name="tools_resize_img_unchanged">Pick a size different from the original.</string>
     <string name="tools_fill_no_fields_title">No fillable fields</string>
-    <string name="tools_fill_no_fields_body">This PDF has no form fields to fill. You can still type text or add your signature anywhere on its pages.</string>
     <string name="tools_fill_no_fields_action">Type on the PDF</string>
+    <string name="tools_fill_no_fields_body_scan">This PDF has no form fields to fill. If it is a scanned or printed form, ScanPro can find its lines and boxes so you can type and tick there. You can also type or sign anywhere on its pages.</string>
+    <string name="tools_fill_no_fields_scan_action">Fill as a scanned form</string>
     <string name="tools_resize_img_success">Resized to %1$d × %2$d px (%3$s)</string>
 
     <string name="tools_progress_compressing_img">Compressing image…</string>
