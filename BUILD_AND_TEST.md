@@ -53,6 +53,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-12-02, F307 ML detector training kit, Linux cloud container, Python 3.13, TensorFlow 2.22 CPU, no GPU)
+
+- `scripts/ml-detector`: `python3 -m unittest test_kit` 9 tests, 0 failed (the spine test was seen failing with the bug it guards). Pretrained MobileNetV3 weights download and load at 256 x 256.
+- Generator: 3,000 training and 300 test scenes (`--seed 3`, `--seed 99`), about 70 scenes a second on 4 CPUs; `--backgrounds` checked with spawned workers; `--start` append checked.
+- Classical baseline (`scripts/scan-bench` `gradle -q run --args="images=... out=..."`, 300 test scenes, about 35 ms a scene on this computer): found 78.2 %, false outlines 44.3 %, corner error median 1.01 % / 95th percentile 60.6 %, IoU median 0.969 (`--min-area 0.12`: found 87.7 %).
+- CPU check run (`train.py --data synth3k --epochs 10 --batch 32 --lr 3e-3 --no-pretrained`, about 2 to 3 minutes an epoch): still running at the F307 commit; after 4 of 10 epochs validation class accuracy 0.65 and corner loss 2.79 (0.53 and 5.67 after the first). Export, int8 drift and score follow in the next commit.
+- Not run: the Colab notebook on Colab, a full-size training run (needs a GPU), anything with real photos, anything on a phone. No app code changed, so the Android build, unit tests and lint were not run.
+
 ## Latest results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
 
 - `:app:testDebugUnitTest`: 1,364 tests, 0 failed, 163 skipped (opt-in), on `19b9573`. `:app:lintDebug`: 0 errors, 196 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS, 46 tool tiles checked (the check now reads `ToolCatalogue.kt`). Note: a Robolectric test that opens a Compose `AlertDialog` first in a fresh JVM can time out with `AppNotIdleException` on a busy machine; dialog-with-text-field screens are tested through their content (see F300, F304, F306). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53 MB, unsigned: no upload key in this container; not for upload). Not run: a phone.
