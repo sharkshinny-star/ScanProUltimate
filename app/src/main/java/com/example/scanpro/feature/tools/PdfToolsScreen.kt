@@ -67,6 +67,8 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -123,7 +125,10 @@ fun PdfToolsScreen(
     val formSession by viewModel.form.collectAsStateWithLifecycle()
     val formWithoutFields by viewModel.formWithoutFields.collectAsStateWithLifecycle()
     val signViewModel: SignPdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-    val signState by signViewModel.state.collectAsStateWithLifecycle()
+    // Only whether Sign PDF is open: its state changes on every frame of a stamp drag, and reading all of it here
+    // recomposed this whole screen each time.
+    val signOpen by remember(signViewModel) { signViewModel.state.map { it.visible }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(signViewModel.state.value.visible)
     // Annotate PDF (F297) keeps its session in a view model with saved state, as Sign PDF does.
     val annotateViewModel: AnnotatePdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val annotateState by annotateViewModel.state.collectAsStateWithLifecycle()
@@ -348,7 +353,8 @@ fun PdfToolsScreen(
             "repair" -> showRepairPage = true
             "split" -> showSplitDialog = true
             "organize", "extract", "rotate" -> { organizerMode = tool; showOrganizerSheet = true }
-            "viewer" -> onOpenPdfViewer(uri, viewModel.displayName(uri))
+            // The name is a query to the file's provider, slow for a cloud file: asked off the main thread.
+            "viewer" -> recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) }
             "fill" -> viewModel.openForm(uri)
             "ocr" -> showOcrDialog = true
             "page_numbers" -> showPageNumbersDialog = true
@@ -488,16 +494,17 @@ fun PdfToolsScreen(
         )
     }
     batchFiles?.let { picked ->
-        val names = remember(picked) { picked.map(viewModel::displayName) }
-        BatchDialog(
-            fileNames = names,
-            trimmed = batchTrimmed,
-            onDismiss = { batchFiles = null },
-            onConfirm = { steps, password ->
-                batchFiles = null
-                viewModel.batch(picked, steps, password)
-            }
-        )
+        PickedFileNames(picked, viewModel::displayName) { names ->
+            BatchDialog(
+                fileNames = names,
+                trimmed = batchTrimmed,
+                onDismiss = { batchFiles = null },
+                onConfirm = { steps, password ->
+                    batchFiles = null
+                    viewModel.batch(picked, steps, password)
+                }
+            )
+        }
     }
     imagesToOrder?.let { picked ->
         ImagesToPdfEditor(
@@ -610,7 +617,7 @@ fun PdfToolsScreen(
         snackbarHostState = snackbarHostState,
         // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open
         // the landing's title and the bottom bar make way for it (they showed above and below the editor).
-        editorOpen = (showOrganizerSheet && pendingUri != null && selectedTool != null) || signState.visible,
+        editorOpen = (showOrganizerSheet && pendingUri != null && selectedTool != null) || signOpen,
         overlayContent = {
             // Sign PDF fills the screen; the progress and result dialogs below are drawn over it.
             SignPdfScreen(
@@ -1417,6 +1424,32 @@ internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
     // Any other file a tool hands back (File info saves copies of every kind): its own type, never "PDF" by default.
     else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
 }
+
+/**
+ * Hands [content] the names of [files]. Each name is a query to the file's provider, slow for a cloud file and made for
+ * up to BatchTools.MAX_FILES files, so they are read off the main thread one at a time (read in composition, they froze
+ * the screen), with [provisionalName] until each arrives. Read here rather than in the Tools screen's body, so each
+ * name that arrives recomposes only [content].
+ */
+@Composable
+private fun PickedFileNames(files: List<Uri>, displayName: (Uri) -> String, content: @Composable (List<String>) -> Unit) {
+    val fallback = stringResource(R.string.tools_file_fallback_name)
+    var names by remember(files) { mutableStateOf(files.map { provisionalName(it, fallback) }) }
+    LaunchedEffect(files) {
+        files.forEachIndexed { index, uri ->
+            val name = withContext(Dispatchers.IO) { displayName(uri) }
+            names = names.toMutableList().also { it[index] = name }
+        }
+    }
+    content(names)
+}
+
+/**
+ * A picked file's name to show until its provider answers: the end of its address when that looks like a file name (a
+ * file on the phone), else [fallback], since an id such as "msf:24" means nothing to a person.
+ */
+private fun provisionalName(uri: Uri, fallback: String): String =
+    uri.lastPathSegment.orEmpty().substringAfterLast('/').substringBeforeLast('.', "").trim().ifBlank { fallback }
 
 /** Keeps the two Compare PDFs slots through a rotation; an empty slot is saved as an empty string. */
 private val SlotUriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri?>?, java.util.ArrayList<String>>(

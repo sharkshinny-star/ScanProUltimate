@@ -23,7 +23,15 @@ object CacheCleaner {
         "blank_in_", "blank_rm_", "pdfedit_", "grey_in_", "flatten_in_", "ximg_in_", "invert_in_",
         "staged_", "info_in_", "info_out_", "open_in_", "pdf_jpeg_", "sign_src_", "sign_work_",
         // F210 (security audit S8): a redaction killed mid-way left its unredacted input here.
-        "redact_in_", "redactb_in_", "hf_in_", "nup_in_", "img_preview_", "compress_in_", "estimate_"
+        "redact_in_", "redactb_in_", "hf_in_", "nup_in_", "img_preview_", "compress_in_", "estimate_",
+        // The Annotate, Bookmarks and Fill scanned form copies were never swept. An Annotate session open for over an
+        // hour keeps working: its document holds the working copy open, and Android keeps an open file readable.
+        "annot_", "bm_read_", "bm_head_", "bm_in_", "fillscan_work_", "fillscan_in_",
+        // Input copies of the tools added since F295 (each deleted when its tool finishes, but left behind when the
+        // app is closed mid-run), likewise never swept.
+        "wm_rm_", "num_rm_", "stamp_scan_", "straighten_in_", "straighten_scan_", "sanitise_in_", "sanitise_scan_",
+        "redact_find_", "pdfa_in_", "flatten_look_", "compress_est_", "compare_a_", "compare_b_", "add_image_in_",
+        "survey_", "meta_"
     )
     private const val SESSION_MAX_AGE_MS = 24L * 60 * 60 * 1000
     // A scan whose import never finished is kept this long, so it can still be saved from "Unsaved scans".

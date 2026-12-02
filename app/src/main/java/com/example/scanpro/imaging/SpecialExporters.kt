@@ -35,7 +35,9 @@ object SpecialExporters {
                 RectF(62f, 430f, 533f, 680f)
             )
             selected.forEachIndexed { index, model ->
-                val bitmap = ImageProcessor.decodeScaled(model.imagePath, quality.maxImageDimension)
+                // Read at the size its slot prints at, not the export size: PdfDocument keeps a drawn bitmap as lossless
+                // pixels, so pages read at 2800 or 3400 px made this one sheet many megabytes.
+                val bitmap = ImageProcessor.decodeScaled(model.imagePath, min(quality.maxImageDimension, ID_SLOT_MAX_SIDE))
                     ?: userError(R.string.export_err_page_unreadable, index + 1)
                 try {
                     drawFit(page.canvas, bitmap, slots[index])
@@ -109,6 +111,9 @@ object SpecialExporters {
             output.recycle()
         }
     }
+
+    /** An ID copy slot is 471 x 250 pt: this long side is at least 300 dpi there, whatever the shape of the card. */
+    private const val ID_SLOT_MAX_SIDE = 2000
 
     private const val MAX_LONG_IMAGE_PIXELS = 24_000_000L
     private const val MAX_JPEG_DIMENSION = 65_000

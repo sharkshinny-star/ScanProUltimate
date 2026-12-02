@@ -39,7 +39,6 @@ import com.example.scanpro.R
 import com.example.scanpro.data.PageAdjustments
 import com.example.scanpro.data.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withContext
@@ -75,7 +74,7 @@ fun AdjustmentsDialog(
     ) {
         // Avoid spawning expensive preview work for every tiny slider movement.
         delay(70.milliseconds)
-        value = withContext(Dispatchers.Default) {
+        value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
             runCatching {
                 ImageProcessor.renderPreview(
                     source = File(page.sourcePath),

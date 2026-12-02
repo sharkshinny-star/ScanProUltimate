@@ -3,6 +3,7 @@ package com.example.scanpro
 import com.example.scanpro.core.text.AppStrings
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -11,6 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.scanpro.core.crash.CrashReporter
 import com.example.scanpro.core.notifications.AppNotifications
+import com.example.scanpro.feature.tools.PdfStandardFonts
 import com.example.scanpro.imaging.OpenCvRuntime
 import com.example.scanpro.work.CacheCleaner
 import com.example.scanpro.work.CleanupWorker
@@ -46,6 +48,18 @@ class ScanProApplication : Application(), Configuration.Provider {
         AppStrings.init(this)
         if (BuildConfig.DEBUG) enableStrictMode()
         PDFBoxResourceLoader.init(this)
+        // PDFBox's standard fonts (PdfStandardFonts): the first time Watermark, Header and footer or Add image measured
+        // text, loading them held the main thread for a few hundred milliseconds. Loaded here
+        // rather than when the Tools tab first opens, since a tool's file is picked only a second or two after that.
+        // The thread starts once the main thread is first idle (after the first frame) and runs at the lowest priority,
+        // so it does not slow the app's start.
+        Looper.myQueue().addIdleHandler {
+            Thread { PdfStandardFonts.load() }.apply {
+                name = "pdfbox-fonts"
+                priority = Thread.MIN_PRIORITY
+            }.start()
+            false
+        }
         // Maven OpenCV packages the native libraries in the app. Load them off the main thread so they
         // don't hold up the first frame.
         OpenCvRuntime.preloadInBackground()

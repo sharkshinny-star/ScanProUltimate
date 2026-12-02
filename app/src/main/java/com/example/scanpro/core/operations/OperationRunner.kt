@@ -55,6 +55,13 @@ class OperationRunner @Inject constructor(
     private val _busyLabel = MutableStateFlow<String?>(null)
     val busyLabel: StateFlow<String?> = _busyLabel.asStateFlow()
 
+    /**
+     * True while the running work can be stopped (a queued operation). Saving a scan ([perform], from a worker) cannot:
+     * Stop showed for it and did nothing, so screens hide Stop while this is false.
+     */
+    private val _stoppable = MutableStateFlow(true)
+    val stoppable: StateFlow<Boolean> = _stoppable.asStateFlow()
+
     private val _message = MutableStateFlow<UiMessage?>(null)
     val message: StateFlow<UiMessage?> = _message.asStateFlow()
 
@@ -162,9 +169,13 @@ class OperationRunner @Inject constructor(
         try {
             return mutex.withLock {
                 synchronized(stateLock) { _busyLabel.value = label }
+                // Only while this runs: a queued operation sets it back when its turn comes, so Stop does not flicker
+                // between two operations that can both be stopped.
+                _stoppable.value = false
                 try {
                     action()
                 } finally {
+                    _stoppable.value = true
                     runCatching { library.refresh() }
                 }
             }
@@ -225,6 +236,7 @@ class OperationRunner @Inject constructor(
                         OperationForegroundService.show(context, label)
                     }
                     current = coroutineContext[kotlinx.coroutines.Job]
+                    _stoppable.value = true
                     val messageBefore = _message.value
                     try {
                         action()

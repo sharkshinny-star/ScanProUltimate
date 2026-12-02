@@ -47,10 +47,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-42 open items: 15 P1, 21 P2, 6 P3.
+44 open items: 16 P1, 22 P2, 6 P3.
 
 ### P1
 
+- **R97** (Device check / measure; F307–F311). None of the 2026-12-02 review fixes was tried on a phone or measured; the last full unit run did not include the final scanner group, and lint and the bundle were not run.
+  - Next: See `PENDING_2026-12-02.md` (device checklist and the commands to re-run).
 - **R96** (Device check; F296–F306). The nine tools added on 2026-11-29/30 (Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks, PDF/A, Fill scanned forms) were built and unit-tested in the cloud only.
   - Next: On a phone: open each from Tools, run it on a real file (scans for Straighten and Fill scanned forms, a long report for Bookmarks headings), check the layout with the keyboard up, the demo animation and how the translations read; open the outputs in another PDF reader (annotations, stamps, bookmarks); run a PDF/A output through veraPDF on a computer.
 - **R92** (Owner + device check (F243); `imaging/metadata/`, `feature/tools/FileInfoScreen.kt`, `THIRD_PARTY_NOTICES.md`). File info and metadata was not compiled in the cloud (no Android SDK): only its pure parts ran (7 JUnit tests). jaudiotagger is LGPL 2.1.
@@ -84,6 +86,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R98** (Performance leftovers; F311 review). Eight confirmed findings were left unfixed (detector colour maps at full size, preview re-decode, PDF copy before preview, lossless ID copy, and others).
+  - Next: See `PENDING_2026-12-02.md`; benchmark the detector change with `scripts/scan-bench` first.
 - **R95** (F290–F293 review leftovers; `MainActivity.kt`, `feature/document/DocumentScreen.kt`, new strings). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (6) New strings are machine-written in hi, kn, ml, ta, te (R19).
   - Next: (1) owner decides; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
 - **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.

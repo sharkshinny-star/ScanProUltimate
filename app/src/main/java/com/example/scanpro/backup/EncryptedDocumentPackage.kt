@@ -82,6 +82,16 @@ class EncryptedDocumentPackage(private val context: Context) {
         val favorite: Boolean = false
     )
 
+    /** Like [export], with a key prepared once for a whole run of packages (see [prepareKey]). */
+    fun export(document: ScanDocument, key: PreparedKey, destination: File) {
+        try {
+            writePackage(document, key, destination)
+        } catch (error: Throwable) {
+            destination.delete()
+            throw asUserFacing(error)
+        }
+    }
+
     fun export(document: ScanDocument, password: CharArray, destination: File) {
         try {
             write(document, password, destination)
@@ -110,6 +120,9 @@ class EncryptedDocumentPackage(private val context: Context) {
         val outDir = File(context.cacheDir, "restore_${UUID.randomUUID()}")
         return read(encrypted, outDir, password)
     }
+
+    /** A backup key derived from the password with [salt]; see [prepareKey]. */
+    class PreparedKey internal constructor(internal val salt: ByteArray, internal val key: SecretKeySpec)
 
     companion object {
         private val MAGIC = byteArrayOf('S'.code.toByte(), 'P'.code.toByte(), 'K'.code.toByte(), '1'.code.toByte())
@@ -145,18 +158,29 @@ class EncryptedDocumentPackage(private val context: Context) {
         /** Writes [document] as an encrypted package at [destination]; wipes [password] afterwards. */
         fun write(document: ScanDocument, password: CharArray, destination: File) {
             try {
-                writePackage(document, password, destination)
+                writePackage(document, prepareKey(password), destination)
             } finally {
                 password.fill('\u0000')
             }
         }
 
-        private fun writePackage(document: ScanDocument, password: CharArray, destination: File) {
+        /**
+         * Derives the package key once (600,000 PBKDF2 rounds, about a second on a phone). "Back up all" used to pay
+         * that for every document; it now prepares one key and salt per run. Every package still gets its own random
+         * nonce prefix (56 bits; the chunk counter fills the rest), so no nonce repeats under the shared key, and all
+         * packages of a run share one password anyway, so a shared salt gives a guesser nothing extra.
+         */
+        fun prepareKey(password: CharArray): PreparedKey {
             userRequire(password.size >= MIN_NEW_PASSWORD_LENGTH, R.string.err_backup_password_too_short, MIN_NEW_PASSWORD_LENGTH)
-            destination.parentFile?.mkdirs()
             val salt = ByteArray(16).also(SecureRandom()::nextBytes)
+            return PreparedKey(salt, deriveKey(password, salt, ITERATIONS))
+        }
+
+        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File) {
+            destination.parentFile?.mkdirs()
+            val salt = prepared.salt
             val noncePrefix = ByteArray(ChunkedAead.PREFIX_BYTES).also(SecureRandom()::nextBytes)
-            val key = deriveKey(password, salt, ITERATIONS)
+            val key = prepared.key
 
             val sortedPages = document.pages.sortedBy { it.position }
             fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"

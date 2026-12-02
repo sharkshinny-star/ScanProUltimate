@@ -21,6 +21,13 @@ object BackgroundWork {
         pool("scanpro-tools", threads = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 4))
     }
 
+    /**
+     * Live edit previews (adjustment sliders, filter strips): one thread, so a slow slider drag queues its renders
+     * instead of running several full page renders at once against the UI thread; a queued render whose request was
+     * replaced is dropped before it starts.
+     */
+    val previews: CoroutineDispatcher by lazy { pool("scanpro-preview", threads = 1) }
+
     /** Java priority 3 is nice 13 on Android; the normal priority of the UI thread is 5 (nice 0). */
     private const val LOW_PRIORITY = 3
 

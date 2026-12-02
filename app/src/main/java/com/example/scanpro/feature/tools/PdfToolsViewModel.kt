@@ -57,6 +57,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -668,7 +669,9 @@ class PdfToolsViewModel @Inject constructor(
         val staged = File(file.parentFile, file.name + ".protecting")
         return try {
             PdfSecurity.protect(file, staged, password, enforceMinimum = false)
-            staged.copyTo(file, overwrite = true)
+            // A rename in the same folder replaces the output without writing the whole file a second time; a copy
+            // only where the rename is refused. The finally below removes the staged file either way.
+            if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
             result.copy(
                 outputSizeBytes = file.length(),
                 message = listOf(result.message, context.getString(R.string.msg_tools_reprotected)).filter { it.isNotBlank() }.joinToString(" ")
@@ -809,7 +812,8 @@ class PdfToolsViewModel @Inject constructor(
                     margin.points
                 )
             } finally {
-                withContext(Dispatchers.IO) {
+                // NonCancellable: after Cancel, withContext would throw on entry and leave the ordered copies behind.
+                withContext(NonCancellable + Dispatchers.IO) {
                     uris.asSequence()
                         .mapNotNull { it.path?.let(::File)?.parentFile }
                         .filter { it.name.startsWith("img2pdf_order_") }
@@ -879,7 +883,10 @@ class PdfToolsViewModel @Inject constructor(
         PdfToolResult(output, pages, sourceSize, output.length(), context.resources.getQuantityString(R.plurals.msg_tools_office_done, pages, pages))
     }
 
-    /** A picked file's name, for the ordering step before Merge and Images to PDF. */
+    /**
+     * A picked file's name, for the ordering step before Merge and Images to PDF. It asks the file's provider, which is
+     * slow for a cloud file, so call it off the main thread.
+     */
     fun displayName(uri: Uri): String = PdfToolsEngine.sourceBaseName(context, uri, context.getString(R.string.tools_file_fallback_name))
 
     fun compressImage(uri: Uri, config: ImageCompressConfig) =

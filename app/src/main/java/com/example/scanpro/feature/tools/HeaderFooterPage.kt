@@ -92,7 +92,9 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
     val pages = f?.pageCount
     val widthPt = f?.pageWidthPt?.toFloat() ?: 0f
     val heightPt = f?.pageHeightPt?.toFloat() ?: 0f
-    val lines = remember(config, widthPt, heightPt, pages) {
+    // Placed with Helvetica's widths, which waited for PDFBox's fonts to load on the first keystroke; until they have
+    // loaded (see rememberWithStandardFonts) nothing is drawn.
+    val lines = rememberWithStandardFonts<List<PlacedLine>>(listOf(config, widthPt, heightPt, pages), fallback = emptyList()) {
         if (widthPt <= 0f || heightPt <= 0f) emptyList()
         else listOfNotNull(
             placeLine(config.headerText, true, config, widthPt, heightPt, 1, pages ?: 1),

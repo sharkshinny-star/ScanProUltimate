@@ -274,6 +274,16 @@ fun SignPdfScreen(
             }
         )
     }
+    // A signature or text that could not be added (a full phone, say): said here, where the app used to close.
+    state.stampError?.let { error ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissStampError,
+            text = { Text(stringResource(error)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissStampError) { Text(stringResource(R.string.common_close)) }
+            }
+        )
+    }
 }
 
 /** The page being signed, with the stamps placed on it; dragging a stamp moves it. */
@@ -289,6 +299,9 @@ private fun SignPagePreview(viewModel: SignPdfViewModel, state: SignUiState, fil
         FileLoadingAnimation()
         return
     }
+    // Wrapped once per page picture: this recomposes on every frame of a stamp drag, and a new wrapper each time gave
+    // the page's Image a new painter and redrew it.
+    val pageImage = remember(image) { image.asImageBitmap() }
     val density = LocalDensity.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val aspect = image.width.toFloat() / image.height.toFloat()
@@ -302,7 +315,7 @@ private fun SignPagePreview(viewModel: SignPdfViewModel, state: SignUiState, fil
                 .pointerInput(Unit) { detectTapGestures { viewModel.select(-1) } }
         ) {
             Image(
-                bitmap = image.asImageBitmap(),
+                bitmap = pageImage,
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
@@ -339,6 +352,8 @@ private fun SignStamp(
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeScaled(placement.imageFile.absolutePath, 600) }
     }
     val bitmap = picture ?: return
+    // As for the page: the stamp being dragged recomposes on every frame, so its picture is wrapped once.
+    val stampImage = remember(bitmap) { bitmap.asImageBitmap() }
     val density = LocalDensity.current
     // The gesture blocks below outlive a recomposition; they must call the latest callbacks, not the first ones.
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -362,7 +377,7 @@ private fun SignStamp(
             }
     ) {
         Image(
-            bitmap = bitmap.asImageBitmap(),
+            bitmap = stampImage,
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier

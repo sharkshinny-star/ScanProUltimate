@@ -241,6 +241,7 @@ fun LibraryRoute(
         onClearRecentSearches = viewModel::clearRecentSearches,
         onGridChange = viewModel::setLibraryGrid,
         onStop = viewModel::stopCurrent,
+        canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         onMoveToFolder = viewModel::moveToFolder,
         onSetFavorite = viewModel::setFavorite,
         onDeleteFolder = viewModel::deleteFolder,
@@ -363,6 +364,8 @@ internal fun LibraryScreen(
     onClearRecentSearches: () -> Unit = {},
     onGridChange: (Boolean) -> Unit = {},
     onStop: () -> Unit = {},
+    /** False while the running work cannot be stopped (a scan being saved): the banner shows without Stop. */
+    canStop: Boolean = true,
     onMoveToFolder: (Set<String>, String) -> Unit = { _, _ -> },
     onSetFavorite: (Set<String>, Boolean) -> Unit = { _, _ -> },
     onDeleteFolder: (String) -> Unit = {},
@@ -459,6 +462,13 @@ internal fun LibraryScreen(
             selected.removeAll { it in asked && it !in alive }
         }
     }
+    // A locked folder closing again (the app was left past the timeout) hides its documents, but a selection made
+    // while it was open kept them: the title counted them and Share or Move to folder acted on them with no unlock.
+    var lastHidden by remember { mutableStateOf(hiddenFolders) }
+    LaunchedEffect(hiddenFolders) {
+        if (!lastHidden.containsAll(hiddenFolders)) selected.clear()
+        lastHidden = hiddenFolders
+    }
     // A new folder, favourites filter or search shows different documents, so a selection made before it would
     // act on items no longer on screen. The last filters are saved with the selection, so a rotation keeps it.
     // (A new sort only reorders the same documents, and the saved sort loads asynchronously.)
@@ -502,7 +512,7 @@ internal fun LibraryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             // Home's title is the greeting, so the banner carries the task's words there; the other titles show them.
-            TopBarWithProgress(busy, onStop = onStop, status = if (isHome) busyLabel else null) {
+            TopBarWithProgress(busy, onStop = onStop, status = if (isHome) busyLabel else null, canStop = canStop) {
                 TopAppBar(
                     colors = topBarColors,
                     scrollBehavior = scrollBehavior,

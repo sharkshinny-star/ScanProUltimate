@@ -64,6 +64,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,7 +104,9 @@ import com.example.scanpro.imaging.PdfNupTools
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.SplitMode
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /*
@@ -359,12 +362,18 @@ internal fun PageNumbersPdfDialog(
         replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE
     )
 
-    // With the cover skipped, the preview shows page 2: the first page that gets a number.
-    val secondPage by produceState<Bitmap?>(null, uri, skipCover, pages) {
+    // With the cover skipped, the preview shows page 2: the first page that gets a number. It is drawn once, the first
+    // time it is wanted, and kept while the page is open; each turn of the switch used to copy the whole PDF again.
+    val secondPage by produceState<Bitmap?>(null, uri) {
         value = null
-        if (skipCover && pages != null && pages > 1) {
-            value = withContext(Dispatchers.IO) {
-                runCatching { PdfPreviewSession.open(context, uri).use { it.render(1, 900) } }.getOrNull()
+        snapshotFlow { skipCover && (facts?.pageCount ?: 0) > 1 }.first { it }
+        value = withContext(Dispatchers.IO) {
+            try {
+                PdfPreviewSession.open(context, uri).use { it.render(1, 900) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
             }
         }
     }

@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -77,9 +78,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.WatermarkConfig
 import com.example.scanpro.imaging.WatermarkGeometry
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import kotlinx.coroutines.withContext
 
 /** The first page as a picture, and its size in points, for the watermark to be drawn on. Null parts mean "could not read it". */
 private class PagePreview(val bitmap: Bitmap?, val widthPt: Float, val heightPt: Float)
@@ -159,11 +162,15 @@ internal fun WatermarkEditor(
         }
     }
     // Measured once per text, not on every frame of a size or opacity drag (F290); widths scale with the size.
-    val latinText = remember(text) { com.example.scanpro.imaging.PdfTextImage.canEncode(PDType1Font.HELVETICA_BOLD, text) }
-    val widthPerPt = remember(text, latinText) {
-        if (latinText) PDType1Font.HELVETICA_BOLD.getStringWidth(text) / 1000f
-        else com.example.scanpro.imaging.PdfTextImage.widthPt(text, 100f) / 100f
+    // Until PDFBox's fonts have loaded (see rememberWithStandardFonts) the phone's bold font stands in for the width.
+    val measured = rememberWithStandardFonts<Pair<Boolean, Float>?>(text, fallback = null) {
+        val latin = com.example.scanpro.imaging.PdfTextImage.canEncode(PDType1Font.HELVETICA_BOLD, text)
+        val width = if (latin) PDType1Font.HELVETICA_BOLD.getStringWidth(text) / 1000f
+            else com.example.scanpro.imaging.PdfTextImage.widthPt(text, 100f) / 100f
+        latin to width
     }
+    val latinText = measured?.first ?: true
+    val widthPerPt = measured?.second ?: (com.example.scanpro.imaging.PdfTextImage.widthPt(text, 100f) / 100f)
     val summary: String? = facts?.let { f ->
         val total = f.pageCount ?: return@let null
         val on = chosenPages ?: return@let null
@@ -265,8 +272,8 @@ internal fun WatermarkEditor(
                                 opacity = opacity,
                                 colour = SWATCHES[colourIndex].second,
                                 tiled = tiled,
-                                centerX = cx,
-                                centerY = cy,
+                                centerX = { cx },
+                                centerY = { cy },
                                 textWidthPt = helveticaWidth,
                                 onPlace = { x, y -> cx = x.coerceIn(0f, 1f); cy = y.coerceIn(0f, 1f) }
                             )
@@ -430,7 +437,11 @@ private fun PositionGrid(cx: Float, cy: Float, enabled: Boolean, onPick: (Float,
     }
 }
 
-/** The page picture with the watermark painted over it; drag or tap anywhere on it to place the text. */
+/**
+ * The page picture with the watermark painted over it; drag or tap anywhere on it to place the text. [centerX] and
+ * [centerY] are read while the page draws: a drag moves them on every touch event, and passing them in composed the
+ * editor again for each one, where now only the page is drawn again.
+ */
 @Composable
 private fun WatermarkPreviewPage(
     page: PagePreview,
@@ -440,8 +451,8 @@ private fun WatermarkPreviewPage(
     opacity: Float,
     colour: Int,
     tiled: Boolean,
-    centerX: Float,
-    centerY: Float,
+    centerX: () -> Float,
+    centerY: () -> Float,
     textWidthPt: Float,
     onPlace: (Float, Float) -> Unit
 ) {
@@ -453,9 +464,6 @@ private fun WatermarkPreviewPage(
         val density = LocalDensity.current
         val widthPx = with(density) { pageWidth.toPx() }
         val scale = widthPx / page.widthPt
-        val config = remember(angle, centerX, centerY, tiled) {
-            WatermarkConfig(text = text, angleDegrees = angle, centerX = centerX, centerY = centerY, tiled = tiled)
-        }
         val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) } }
         Surface(
             shadowElevation = 4.dp,
@@ -477,6 +485,7 @@ private fun WatermarkPreviewPage(
                 val measured = paint.measureText(text).takeIf { it > 0f } ?: wantedWidth
                 paint.textScaleX = (wantedWidth / measured).coerceIn(0.6f, 1.6f)
                 // The same stamps the PDF writer places: page coordinates run upwards, the screen's run downwards.
+                val config = WatermarkConfig(text = text, angleDegrees = angle, centerX = centerX(), centerY = centerY(), tiled = tiled)
                 val stamps = WatermarkGeometry.stamps(config, textWidthPt, sizePt, page.widthPt, page.heightPt, 0)
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
@@ -491,4 +500,44 @@ private fun WatermarkPreviewPage(
             }
         }
     }
+}
+
+/**
+ * PDFBox's 14 standard fonts (Helvetica and the rest). The first use of any of them builds all 14 (their metrics files)
+ * and PDFBox's font mapper (its bundled Liberation Sans): about 180 ms on a desktop, likely 150 to 400 ms on a phone,
+ * once per process. The app loads them on a low-priority thread soon after it starts (ScanProApplication); screens that
+ * measure text with them while composing go through [rememberWithStandardFonts], so the main thread never waits for them.
+ */
+internal object PdfStandardFonts {
+    /** True once the fonts are loaded; measuring text with them is then a lookup. */
+    @Volatile
+    var ready = false
+        private set
+
+    /** Loads the fonts on this thread unless they are loaded already; never call it on the main thread. */
+    fun load() {
+        if (ready) return
+        // Any one of them runs PDType1Font's static initialiser, which builds all 14. A failure is left for the tool that
+        // uses them to report: loading them early must never stop the app.
+        runCatching { PDType1Font.HELVETICA.name }.onSuccess { ready = true }
+    }
+}
+
+/**
+ * [compute] for [key], a value measured with PDFBox's standard fonts, worked out again when [key] changes. Once the
+ * fonts are loaded it runs while composing, as with remember. Before that it runs on a background thread, which loads
+ * them, and [fallback] stands in until it is done: loading them while composing held the first frame of Watermark and
+ * Add image, and the first keystroke in Header and footer, for a few hundred milliseconds.
+ */
+@Composable
+internal fun <T> rememberWithStandardFonts(key: Any?, fallback: T, compute: () -> T): T {
+    if (PdfStandardFonts.ready) return remember(key) { compute() }
+    val loaded by produceState<Pair<Any?, T>?>(null, key) {
+        value = key to withContext(BackgroundWork.previews) {
+            PdfStandardFonts.load()
+            compute()
+        }
+    }
+    val done = loaded
+    return if (done != null && done.first == key) done.second else fallback
 }

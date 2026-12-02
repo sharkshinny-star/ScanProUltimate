@@ -40,6 +40,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -158,13 +159,22 @@ internal fun AddImagePageContent(
     val previewPicture = pictureLoad.second?.takeIf { pictureLoad.first == pictureUri }
     val pictureFailed = pictureUri != null && pictureLoad.first == pictureUri && pictureLoad.second == null
 
-    val layout = remember(stampText, dateLine) { stampText.takeIf { it.isNotEmpty() }?.let { runCatching { PdfAddImageTools.layoutStamp(it, dateLine) }.getOrNull() } }
+    // Laid out with Helvetica Bold's widths; until PDFBox's fonts have loaded (see rememberWithStandardFonts) no stamp
+    // is drawn.
+    val layout = rememberWithStandardFonts<PdfAddImageTools.StampLayout?>(stampText to dateLine, fallback = null) {
+        stampText.takeIf { it.isNotEmpty() }?.let { runCatching { PdfAddImageTools.layoutStamp(it, dateLine) }.getOrNull() }
+    }
     val aspect = when {
         picture -> previewPicture?.let { it.height.toFloat() / it.width } ?: 0f
         else -> layout?.aspect ?: 0f
     }
     val pageAspect = f?.firstPage?.let { it.height.toFloat() / it.width } ?: f?.let { if (it.pageWidthPt > 0) it.pageHeightPt.toFloat() / it.pageWidthPt else null } ?: 1.414f
-    val placement = PdfAddImageTools.clamp(Placement(centreX, centreY, width), aspect.takeIf { it > 0f } ?: 0.3f, pageAspect)
+    val markAspect = aspect.takeIf { it > 0f } ?: 0.3f
+    // Read where it is used (as the preview draws, as a move is applied, when the action runs), not here: a drag changes
+    // it on every touch event, and reading it here composed the whole page again for each one.
+    val placement = { PdfAddImageTools.clamp(Placement(centreX, centreY, width), markAspect, pageAspect) }
+    // The size slider follows a pinch; a drag leaves the width as it is, so the slider is not composed again for it.
+    val markWidth by remember(markAspect, pageAspect) { derivedStateOf { placement().width } }
 
     val chosenPages: Result<Set<Int>?> = when {
         pageCount == null -> Result.success(null)
@@ -194,7 +204,7 @@ internal fun AddImagePageContent(
         actionIcon = Icons.Default.AddPhotoAlternate,
         onAction = {
             val m = mark ?: return@ToolPage
-            onConfirm(PdfAddImageTools.Options(m, placement, chosenPages.getOrNull(), opacity))
+            onConfirm(PdfAddImageTools.Options(m, placement(), chosenPages.getOrNull(), opacity))
         },
         actionEnabled = ready,
         actionSupport = problem,
@@ -216,9 +226,10 @@ internal fun AddImagePageContent(
             stamp = if (picture) null else (mark as? Mark.Stamp)?.let { it to layout },
             picture = if (picture) previewPicture else null,
             onMove = { dx, dy, zoom ->
+                val now = placement()
                 val moved = PdfAddImageTools.clamp(
-                    Placement(placement.centreX + dx, placement.centreY + dy, placement.width * zoom),
-                    aspect.takeIf { it > 0f } ?: 0.3f, pageAspect
+                    Placement(now.centreX + dx, now.centreY + dy, now.width * zoom),
+                    markAspect, pageAspect
                 )
                 centreX = moved.centreX; centreY = moved.centreY; width = moved.width
             }
@@ -227,7 +238,7 @@ internal fun AddImagePageContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.add_image_size), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
             Slider(
-                value = placement.width,
+                value = markWidth,
                 onValueChange = { width = it },
                 valueRange = PdfAddImageTools.MIN_WIDTH..PdfAddImageTools.MAX_WIDTH,
                 modifier = Modifier.weight(1f)
@@ -333,13 +344,14 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 /**
  * The first page with the mark on it, in a box of fixed height: one finger drags the mark, two pinch it larger or
- * smaller. Moves are reported as shares of the page ([onMove] dx, dy, and the zoom factor).
+ * smaller. Moves are reported as shares of the page ([onMove] dx, dy, and the zoom factor). [placement] is read while
+ * the page draws, so a drag only draws it again.
  */
 @Composable
 private fun PlacementPreview(
     page: Bitmap?,
     loading: Boolean,
-    placement: Placement,
+    placement: () -> Placement,
     aspect: Float,
     opacity: Float,
     stamp: Pair<Mark.Stamp, PdfAddImageTools.StampLayout?>?,
@@ -387,9 +399,10 @@ private fun PlacementPreview(
             drawImage(pageImage, dstOffset = IntOffset(rect.left.roundToInt(), rect.top.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()))
             drawRect(outlineColour, rect.topLeft, rect.size, style = Stroke(1f))
             if (aspect <= 0f) return@Canvas
-            val boxW = placement.width * rect.width
+            val spot = placement()
+            val boxW = spot.width * rect.width
             val boxH = boxW * aspect
-            val centre = Offset(rect.left + placement.centreX * rect.width, rect.top + placement.centreY * rect.height)
+            val centre = Offset(rect.left + spot.centreX * rect.width, rect.top + spot.centreY * rect.height)
             val box = Rect(centre.x - boxW / 2f, centre.y - boxH / 2f, centre.x + boxW / 2f, centre.y + boxH / 2f)
             val alpha = (opacity * 255).roundToInt().coerceIn(0, 255)
             if (pictureImage != null) {

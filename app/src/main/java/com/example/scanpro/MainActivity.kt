@@ -287,8 +287,13 @@ class MainActivity : FragmentActivity() {
      */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        publishShortcuts()
+        // Only a language change alters the shortcuts' words; rotations and size changes (which also arrive here)
+        // used to republish them each time, a call into the system's shortcut service on the main thread.
+        if (resources.configuration.locales.toLanguageTags() != shortcutLocales) publishShortcuts()
     }
+
+    /** The languages the launcher shortcuts were last published in. */
+    private var shortcutLocales: String? = null
 
     /**
      * Keeps the launch screen up until the saved theme, lock and welcome settings have loaded (normally a few
@@ -458,9 +463,15 @@ class MainActivity : FragmentActivity() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
                 }.filter(::isAllowedExternalUri)
-                // Several PDFs arrive as one document each; images become the pages of one document.
-                val pdfs = uris.filter { typeOf(it) == "application/pdf" || it.toString().endsWith(".pdf", ignoreCase = true) }
-                val images = uris.filter { it !in pdfs && typeOf(it).startsWith("image/") }
+                // Several PDFs arrive as one document each; images become the pages of one document. A sender that says
+                // all are images (or all PDFs) is trusted; otherwise each file's type is asked of its provider once, on
+                // the main thread here, so sharing 100 photos no longer made 200 calls into another app.
+                val types: (Uri) -> String = when {
+                    type.startsWith("image/") || type == "application/pdf" -> { _ -> type }
+                    else -> { val known = HashMap<Uri, String>(); { uri -> known.getOrPut(uri) { typeOf(uri) } } }
+                }
+                val pdfs = uris.filter { types(it) == "application/pdf" || it.toString().endsWith(".pdf", ignoreCase = true) }
+                val images = uris.filter { it !in pdfs && types(it).startsWith("image/") }
                 pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
                 if (images.isNotEmpty()) {
                     appViewModel.submitExternalImport { appViewModel.importImages(images) }
@@ -492,6 +503,7 @@ class MainActivity : FragmentActivity() {
      * between the debug and release builds, and each intent here is one this activity really handles.
      */
     private fun publishShortcuts() {
+        shortcutLocales = resources.configuration.locales.toLanguageTags()
         runCatching {
             fun shortcut(id: String, short: Int, long: Int, action: String) = launcherShortcut(this, id, short, long, action)
             ShortcutManagerCompat.setDynamicShortcuts(

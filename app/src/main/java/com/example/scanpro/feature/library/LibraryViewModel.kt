@@ -151,12 +151,13 @@ class LibraryViewModel @Inject constructor(
     fun hideHomeTips() { viewModelScope.launch { settings.setHomeTips(false) } }
 
     /**
-     * The documents to list. Without a search this is the paged database query for the current folder,
+     * The documents to list (an empty search is not debounced, so the list starts at once and clearing a search
+     * shows everything again without the typing delay). Without a search this is the paged database query for the current folder,
      * favourites and sort. A search returns its (small) result set, filtered and ordered the same way.
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val documents: Flow<PagingData<DocumentSummary>> =
-        combine(_query.debounce(180.milliseconds), folder, favoritesOnly, combine(sort, sortAscending, tag) { k, a, t -> Triple(k, a, t) }, folderLock.hidden) { query, folder, favorites, (sort, ascending, tag), hidden -> Filters(query, folder, favorites, sort, ascending, tag) to hidden }
+        combine(_query.debounce { if (it.isBlank()) kotlin.time.Duration.ZERO else 180.milliseconds }, folder, favoritesOnly, combine(sort, sortAscending, tag) { k, a, t -> Triple(k, a, t) }, folderLock.hidden) { query, folder, favorites, (sort, ascending, tag), hidden -> Filters(query, folder, favorites, sort, ascending, tag) to hidden }
             .flatMapLatest { (f, hidden) ->
                 // A closed locked folder shows nothing, and its documents stay out of All, favourites and search.
                 if (com.example.scanpro.core.security.FolderLock.hides(hidden, f.folder)) {
@@ -184,9 +185,10 @@ class LibraryViewModel @Inject constructor(
         return found.filteredAndSorted(f.folder, f.favoritesOnly, f.sort, f.ascending, f.tag)
     }
 
-    val trashCount: StateFlow<Int> = library.trash
-        .map { it.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.trash.value.size)
+    /** What the recycle bin lists: documents of closed locked folders are hidden there, so they are not counted here. */
+    val trashCount: StateFlow<Int> = combine(library.trash, folderLock.hidden) { trash, hidden ->
+        trash.count { !com.example.scanpro.core.security.FolderLock.hides(hidden, it.folderName) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.trash.value.size)
 
     /** Camera scans that couldn't be saved; Home points to them while there are any. */
     val keptScanCount: StateFlow<Int> = keptScans.scans
@@ -195,6 +197,8 @@ class LibraryViewModel @Inject constructor(
 
     val busy: StateFlow<Boolean> = operations.busy
     val busyLabel: StateFlow<String?> = operations.busyLabel
+    /** False while a scan is being saved, which cannot be stopped; Stop is hidden then. */
+    val stoppable: StateFlow<Boolean> = operations.stoppable
 
     fun setQuery(value: String) { _query.value = value }
 

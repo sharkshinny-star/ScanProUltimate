@@ -10,6 +10,7 @@ import com.example.scanpro.imaging.PdfBookmarkTools.Bookmark
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,13 +66,20 @@ class BookmarksEditorViewModel @Inject constructor(
     private fun load(uri: Uri, keepList: Boolean) {
         job?.cancel()
         job = viewModelScope.launch {
-            val outline = runCatching { PdfBookmarkTools.read(context, uri) }.getOrNull()
+            // A cancelled read stops here: taken for a failure, it marked the next session of the same file as failed.
+            val outline = try {
+                PdfBookmarkTools.read(context, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
             _state.update { s ->
                 when {
                     s.uri != uri -> s
                     outline == null -> s.copy(loading = false, failed = true)
-                    keepList && s.edited -> s.copy(loading = false, pageCount = outline.pageCount)
-                    else -> s.copy(loading = false, pageCount = outline.pageCount, bookmarks = outline.bookmarks, edited = false)
+                    keepList && s.edited -> s.copy(loading = false, failed = false, pageCount = outline.pageCount)
+                    else -> s.copy(loading = false, failed = false, pageCount = outline.pageCount, bookmarks = outline.bookmarks, edited = false)
                 }
             }
             persist()
@@ -123,7 +131,14 @@ class BookmarksEditorViewModel @Inject constructor(
         if (_state.value.suggesting) return
         _state.update { it.copy(suggesting = true) }
         job = viewModelScope.launch {
-            val found = runCatching { PdfBookmarkTools.suggestHeadings(context, uri) }.getOrDefault(emptyList())
+            // A cancelled search stops here too: taken for "none found", it opened an empty review in the next session.
+            val found = try {
+                PdfBookmarkTools.suggestHeadings(context, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                emptyList<Bookmark>()
+            }
             _state.update { if (it.uri == uri) it.copy(suggesting = false, suggestions = found) else it }
         }
     }

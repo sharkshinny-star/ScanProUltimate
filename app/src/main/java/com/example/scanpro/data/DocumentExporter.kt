@@ -154,6 +154,10 @@ internal class DocumentExporter(
         // Only the ids up front: loading every document first would hold all pages with their recognised text and word
         // positions in memory at once. Each one is read when its turn comes and released after it is written.
         val ids = db.loadSummaries().map { it.id }
+        // One key for the whole run: deriving it per document cost about a second each (see prepareKey).
+        val key = password.toCharArray().let { chars ->
+            try { EncryptedDocumentPackage.prepareKey(chars) } finally { chars.fill('\u0000') }
+        }
         val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
         var written = 0
         var skipped = 0
@@ -169,7 +173,7 @@ internal class DocumentExporter(
                 // One document whose page files are gone or unreadable used to end the whole run, and every document
                 // after it was never backed up (F293): it is skipped and counted. A full phone or folder still stops it.
                 try {
-                    encryptedPackages.export(doc, password.toCharArray(), temp)
+                    encryptedPackages.export(doc, key, temp)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {

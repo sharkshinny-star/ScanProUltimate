@@ -776,6 +776,9 @@ fun CameraScannerScreen(
         }
     }
 
+    // Each ID card side's crop as it is worked out after the shot, by page; Done waits for both before composing.
+    val idCropJobs = remember { HashMap<String, kotlinx.coroutines.Job>() }
+
     fun finishScan() {
         pendingDelete?.let { deleteInBackground(File(it.uri.path.orEmpty())); pendingDelete = null }
         if (completed || pages.isEmpty() || processing) return
@@ -784,10 +787,14 @@ fun CameraScannerScreen(
             processing = true
             status = resources.getString(R.string.scan_status_id_composing)
             val (front, back) = pages.toList()
-            val frontQuad = quads[front.toString()]
-            val backQuad = quads[back.toString()]
             val composed = File(sessionDir, "id_${UUID.randomUUID()}.jpg")
             scope.launch {
+                // A side shot a moment ago may still be finding its crop (up to a second with edge detection on);
+                // without it that side would go onto the page as the whole photo, desk and all.
+                idCropJobs.remove(front.toString())?.join()
+                idCropJobs.remove(back.toString())?.join()
+                val frontQuad = quads[front.toString()]
+                val backQuad = quads[back.toString()]
                 val ok = withContext(Dispatchers.Default) {
                     runCatching {
                         IdCardComposer.compose(File(front.path.orEmpty()), frontQuad, File(back.path.orEmpty()), backQuad, composed)
@@ -908,7 +915,7 @@ fun CameraScannerScreen(
                     val idMode = scanMode == ScanMode.ID_CARD
                     val idRatio = idKind.heightRatio
                     val detectsEdges = detectMode != DetectMode.NO_DETECT
-                    scope.launch {
+                    val cropJob = scope.launch {
                         val guideCrop = if (!idMode) null else withContext(Dispatchers.Default) {
                             runCatching {
                                 val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -918,7 +925,8 @@ fun CameraScannerScreen(
                                 idCardCrop(viewW, viewH, w, h, density, idRatio)
                             }.getOrNull()
                         }
-                        val detected = inspector.of(raw)?.first
+                        // With edge detection off an ID card's crop is the guide, so it does not wait for the detector.
+                        val detected = if (guideCrop != null && !detectsEdges) null else inspector.of(raw)?.first
                         // ID cards: the card's own outline when it lies inside the guide (a tight, straightened crop),
                         // else everything inside the guide as before. With edge detection off, always the guide.
                         val quad = when {
@@ -950,6 +958,7 @@ fun CameraScannerScreen(
                             }
                         }
                     }
+                    if (idMode) idCropJobs[captured.toString()] = cropJob
                     status = when {
                         replacing -> resources.getString(R.string.scan_status_page_retaken, retakeAt + 1)
                         scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_saved)
@@ -1291,6 +1300,11 @@ fun CameraScannerScreen(
         }
     }
 
+    // The page strip's thumbnails are kept here, above the review's early return, not in the strip: the strip leaves
+    // the screen whenever the review opens and moves to the side panel when the phone turns, and each time it rendered
+    // every thumbnail again from the full photos while the camera was starting up.
+    val stripThumbnails = remember { capturedStripCache() }
+
     // Pages already taken (restored after the system closed the app, which also takes back a one-time camera
     // permission) go to the review, which needs no camera: the permission panel used to hide them, Back did nothing
     // and its Cancel deleted every page without asking.
@@ -1343,7 +1357,24 @@ fun CameraScannerScreen(
             onNameChange = if (retakeOfPage == null && !appending) ({ documentName = it }) else null,
             folder = documentFolder,
             folders = folders,
-            onFolderChange = if (retakeOfPage == null && !appending) ({ documentFolder = it }) else null
+            onFolderChange = if (retakeOfPage == null && !appending) ({ documentFolder = it }) else null,
+            onRotated = { turned ->
+                // The inspector keeps one result per file, found on the photo the way up it was then, and Save falls
+                // back to its outline for a page that has none yet (a gallery pick not shown in the review): drop it
+                // for the turned photos, and find it again now on the turned photo so Save need not wait for it.
+                val stale = turned.mapTo(HashSet()) { File(it.path.orEmpty()).absolutePath }
+                inspector.retain(pages.mapTo(HashSet()) { File(it.path.orEmpty()).absolutePath } - stale)
+                scope.launch {
+                    turned.forEach { page ->
+                        if (pages.contains(page) && quads[page.toString()] == null) inspector.of(File(page.path.orEmpty()))
+                    }
+                }
+                // Their strip thumbnails go too: a page with no outline yet, or uncropped, keeps its key when turned.
+                val turnedKeys = turned.map { "$it#" }
+                stripThumbnails.snapshot().keys
+                    .filter { k -> turnedKeys.any { k.startsWith(it) } }
+                    .forEach { stripThumbnails.remove(it) }
+            }
         )
         return
     }
@@ -1831,6 +1862,7 @@ fun CameraScannerScreen(
                     quality = quality,
                     // The same fallback the save uses, so a thumbnail shows the look the page will get.
                     sessionFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
+                    cache = stripThumbnails,
                     onOpen = { index ->
                         reviewIndex = index
                         reviewing = true
@@ -1883,6 +1915,7 @@ fun CameraScannerScreen(
                     quality = quality,
                     // The same fallback the save uses, so a thumbnail shows the look the page will get.
                     sessionFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
+                    cache = stripThumbnails,
                     onOpen = { index ->
                         reviewIndex = index
                         reviewing = true
@@ -1915,17 +1948,7 @@ fun CameraScannerScreen(
 
             if (showAdjustments) {
                 if (maxZoomRatio > 1.05f) {
-                    val zoomLabel = "${(zoomRatio * 10).roundToInt() / 10f}x"
-                    val zoomDescription = stringResource(R.string.scan_zoom_level, zoomLabel)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(zoomLabel, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(36.dp))
-                        Slider(
-                            value = zoomRatio.coerceIn(1f, maxZoomRatio),
-                            onValueChange = { zoomRatio = it },
-                            valueRange = 1f..maxZoomRatio,
-                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = zoomDescription }
-                        )
-                    }
+                    ZoomSliderRow(zoomRatio = { zoomRatio }, maxZoomRatio = maxZoomRatio, onZoomChange = { zoomRatio = it })
                 }
                 if (exposureMin < exposureMax) {
                     val exposureDescription = stringResource(R.string.scan_exposure)
@@ -2355,6 +2378,26 @@ private fun ZoomPill(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange: 
     }
 }
 
+/**
+ * The zoom row of the Zoom & exposure panel. Its own composable for the reason [ZoomPill] is: a pinch or a slider
+ * move changes the zoom every frame, and reading it in the camera screen recomposed the whole screen for each step.
+ */
+@Composable
+private fun ZoomSliderRow(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange: (Float) -> Unit) {
+    val ratio = zoomRatio()
+    val zoomLabel = "${(ratio * 10).roundToInt() / 10f}x"
+    val zoomDescription = stringResource(R.string.scan_zoom_level, zoomLabel)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(zoomLabel, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(36.dp))
+        Slider(
+            value = ratio.coerceIn(1f, maxZoomRatio),
+            onValueChange = onZoomChange,
+            valueRange = 1f..maxZoomRatio,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = zoomDescription }
+        )
+    }
+}
+
 /** The square pills either side of the shutter (gallery; Auto or the page count). */
 @Composable
 private fun BottomPill(
@@ -2639,6 +2682,18 @@ private fun LevelBubble(tilt: () -> Offset, accent: Color, modifier: Modifier = 
 /** A page removed from the strip, held until Undo or the timeout (R30). */
 private class PendingDelete(val uri: Uri, val index: Int, val quad: CropQuad?, val filter: PageFilter?, val adjustments: PageAdjustments?, val wasComposite: Boolean)
 
+/** Memory the camera's page strip may spend on thumbnails: 8 MB, about a hundred, like the review's filmstrip. */
+private const val STRIP_THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
+
+/**
+ * The page strip's thumbnails, bounded by size: a camera session can run to a hundred pages, and every new outline or
+ * filter adds an entry. A thumbnail let go is not recycled, as the strip may still be drawing it.
+ */
+private fun capturedStripCache(): android.util.LruCache<String, Bitmap> =
+    object : android.util.LruCache<String, Bitmap>(STRIP_THUMBNAIL_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
 /**
  * The pages so far (R30, after Adobe Scan and Genius Scan): each drawn cut out and filtered the way it will be saved,
  * redrawn when its outline arrives from the background, with an amber mark on a page that needs a look (no outline
@@ -2653,9 +2708,10 @@ internal fun CapturedStrip(
     quality: Map<String, Set<PageIssue>>,
     sessionFilter: PageFilter?,
     onOpen: (Int) -> Unit,
-    onDelete: (Int) -> Unit
+    onDelete: (Int) -> Unit,
+    /** Rendered thumbnails; the camera screen passes one that outlives the strip (see [capturedStripCache]). */
+    cache: android.util.LruCache<String, Bitmap> = remember { capturedStripCache() }
 ) {
-    val cache = remember { HashMap<String, Bitmap>() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val haptic = LocalHapticFeedback.current
     val deleteHint = stringResource(R.string.scan_strip_delete_hint)
@@ -2680,9 +2736,10 @@ internal fun CapturedStrip(
             } else {
                 stringResource(R.string.scan_review_page_n, index + 1)
             }
-            // Keyed on the outline and filter too, so the thumbnail is redrawn when either changes.
-            val cacheKey = "$key#${quad?.let { "${it.topLeft},${it.topRight},${it.bottomRight},${it.bottomLeft}" }}#$filter"
-            val bitmap by produceState<Bitmap?>(initialValue = cache[cacheKey], cacheKey) {
+            // Keyed on the whole outline (bends too) and the filter, so the thumbnail is redrawn when either changes: the
+            // cache outlives the strip, and an edge bent in the review must show when the strip comes back.
+            val cacheKey = "$key#$quad#$filter"
+            val bitmap by produceState<Bitmap?>(initialValue = cache.get(cacheKey), cacheKey) {
                 if (value == null) {
                     value = withContext(Dispatchers.IO) {
                         val file = File(uri.path.orEmpty())
@@ -2699,7 +2756,7 @@ internal fun CapturedStrip(
                             ImageProcessor.decodeOrientedScaled(uri.path.orEmpty(), 160)
                         }.getOrNull()
                     }
-                    value?.let { cache[cacheKey] = it }
+                    value?.let { cache.put(cacheKey, it) }
                 }
             }
             Box(

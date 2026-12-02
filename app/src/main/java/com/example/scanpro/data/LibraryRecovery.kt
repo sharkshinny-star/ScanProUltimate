@@ -46,10 +46,12 @@ internal class LibraryRecovery(private val store: DocumentStore) {
         for (folder in store.rootDir.listFiles { file -> file.isDirectory }.orEmpty().sortedBy { it.name }) {
             coroutineContext.ensureActive()
             // Documents in the recycle bin have a record too, so they are not touched.
-            if (store.db.loadDocument(folder.name) != null) continue
+            if (store.db.hasDocument(folder.name)) continue
             val document = rebuild(folder) ?: continue
             try {
-                store.saveWithStalePdf(document)
+                // Both times stay alike: restoring a moved-aside library recognises an unedited recovered copy by
+                // that and replaces it with the full record (texts, titles, tags); a fresh time hid every one.
+                store.saveWithStalePdf(document, keepUpdatedAt = true)
                 recovered++
             } catch (cancelled: CancellationException) {
                 throw cancelled

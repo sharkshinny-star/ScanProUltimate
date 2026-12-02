@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.data.PdfPageSize
 import com.example.scanpro.data.PdfQuality
@@ -79,6 +80,7 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -109,30 +111,37 @@ internal fun rememberOpenedPdf(uri: Uri, allPageSizes: Boolean): State<OpenedPdf
     val context = LocalContext.current
     return produceState<OpenedPdf?>(null, uri) {
         var session: PdfPreviewSession? = null
-        val opened = withContext(Dispatchers.IO) {
-            val bytes = sizeOf(context, uri)
-            session = try {
-                PdfPreviewSession.open(context, uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-            val open = session ?: return@withContext OpenedPdf(null, PdfFacts(null, bytes, null, 0, 0), emptyList())
-            val count = if (allPageSizes) open.pageCount else minOf(1, open.pageCount)
-            val sizes = ArrayList<Pair<Int, Int>>(count)
-            for (index in 0 until count) {
-                ensureActive()
-                sizes += open.pageSizePoints(index) ?: (595 to 842)
-            }
-            val first = sizes.firstOrNull() ?: (595 to 842)
-            OpenedPdf(open, PdfFacts(open.pageCount, bytes, open.render(0, 900), first.first, first.second), sizes)
-        }
-        value = opened
-        awaitDispose {
-            // Closing waits for a sample being drawn; that wait belongs on a background thread, not the main one.
+        // Closing waits for a sample being drawn; that wait belongs on a background thread, not the main one.
+        fun closeSession() {
             session?.let { open -> Thread { open.close() }.start() }
         }
+        try {
+            value = withContext(Dispatchers.IO) {
+                val bytes = sizeOf(context, uri)
+                session = try {
+                    PdfPreviewSession.open(context, uri)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
+                val open = session ?: return@withContext OpenedPdf(null, PdfFacts(null, bytes, null, 0, 0), emptyList())
+                val count = if (allPageSizes) open.pageCount else minOf(1, open.pageCount)
+                val sizes = ArrayList<Pair<Int, Int>>(count)
+                for (index in 0 until count) {
+                    ensureActive()
+                    sizes += open.pageSizePoints(index) ?: (595 to 842)
+                }
+                val first = sizes.firstOrNull() ?: (595 to 842)
+                OpenedPdf(open, PdfFacts(open.pageCount, bytes, open.render(0, 900), first.first, first.second), sizes)
+            }
+        } catch (error: Throwable) {
+            // Leaving the page while the pages were measured or the first was drawn never reached awaitDispose, so the
+            // session (its renderer, file descriptor and copy of the PDF) was left open.
+            closeSession()
+            throw error
+        }
+        awaitDispose { closeSession() }
     }
 }
 
@@ -249,15 +258,21 @@ private fun formatName(format: ImageExportFormat): String = when (format) {
 // PDF to images
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Samples are drawn at most this wide; the size of the full picture is scaled up from them. */
-private const val SAMPLE_MAX_WIDTH = 2000
+/**
+ * Samples are drawn at most this wide; the size of the full picture is scaled up from them by pixel count. A smaller
+ * sample packs more detail into each pixel and tends to overstate the size, so this keeps the default 150 dpi on A4
+ * and Letter (1240 and 1275 px) at full size; at about 9 MB for an A4 page a sample fits the session's page cache,
+ * where 2000 px (22.6 MB at 300 dpi) emptied it.
+ */
+private const val SAMPLE_MAX_WIDTH = 1280
 
 /**
  * Bytes the export will take: up to three of the chosen pages (first, middle, last) are drawn at the chosen size
  * (or [SAMPLE_MAX_WIDTH] wide when larger) and encoded as the engine encodes them, and the bytes per pixel are
- * scaled to every chosen page's pixels. Null when no sample could be drawn.
+ * scaled to every chosen page's pixels. Null when no sample could be drawn. Cancelling stops it before the next
+ * drawing or encoding; one already running goes to its end.
  */
-private fun estimatePdfImages(session: PdfPreviewSession, chosen: List<Int>, sizes: List<Pair<Int, Int>>, scale: Float, format: ImageExportFormat): Long? {
+private suspend fun estimatePdfImages(session: PdfPreviewSession, chosen: List<Int>, sizes: List<Pair<Int, Int>>, scale: Float, format: ImageExportFormat): Long? {
     if (chosen.isEmpty()) return null
     fun pixelsOf(page: Int): Pair<Int, Int> {
         val (w, h) = sizes.getOrNull(page - 1) ?: (595 to 842)
@@ -266,9 +281,11 @@ private fun estimatePdfImages(session: PdfPreviewSession, chosen: List<Int>, siz
     var sampleBytes = 0L
     var samplePixels = 0L
     for (page in listOf(chosen.first(), chosen[chosen.size / 2], chosen.last()).distinct()) {
+        currentCoroutineContext().ensureActive()
         val (width, _) = pixelsOf(page)
         // A cached page belongs to the session: it is read here, never recycled.
         val bitmap = session.render(page - 1, minOf(width, SAMPLE_MAX_WIDTH)) ?: continue
+        currentCoroutineContext().ensureActive()
         val out = ByteArrayOutputStream()
         encodeLike(bitmap, format, out)
         sampleBytes += out.size()
@@ -318,7 +335,17 @@ internal fun PdfToImagesDialog(
         val session = pdf?.session
         if (session == null || chosen.isNullOrEmpty()) return@produceState
         delay(300)
-        value = Estimate(withContext(Dispatchers.Default) { runCatching { estimatePdfImages(session, chosen, sizes, scale, format) }.getOrNull() })
+        // At low priority, so the samples step aside for the screen; on Dispatchers.Default a changed choice left the
+        // old estimate drawing and encoding all its samples next to the new one.
+        value = Estimate(withContext(BackgroundWork.tools) {
+            try {
+                estimatePdfImages(session, chosen, sizes, scale, format)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+        })
     }
 
     val count = chosen?.size ?: 0

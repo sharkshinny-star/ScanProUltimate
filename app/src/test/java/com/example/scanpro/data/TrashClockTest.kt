@@ -22,11 +22,13 @@ class TrashClockTest {
         assertFalse(TrashClock.jumpedAhead(context, wall = 1_000_000L + 2 * day, sinceStart = 10_000L + 2 * day, boot = 3))
     }
 
-    @Test fun aClockSetMonthsAheadIsCaughtOnceThenAccepted() {
+    @Test fun aClockSetMonthsAheadHoldsEveryPurgeUntilPutRight() {
         TrashClock.jumpedAhead(context, wall = 5_000_000L, sinceStart = 50_000L, boot = 7)
         assertTrue(TrashClock.jumpedAhead(context, wall = 5_000_000L + 90 * day, sinceStart = 50_000L + 60_000L, boot = 7))
-        // The new time is the baseline from now on.
-        assertFalse(TrashClock.jumpedAhead(context, wall = 5_000_000L + 90 * day + 60_000L, sinceStart = 50_000L + 120_000L, boot = 7))
+        // The second purge a minute later (the library refreshes twice at start) is held back too.
+        assertTrue(TrashClock.jumpedAhead(context, wall = 5_000_000L + 90 * day + 60_000L, sinceStart = 50_000L + 120_000L, boot = 7))
+        // Clock put right: purges go ahead again.
+        assertFalse(TrashClock.jumpedAhead(context, wall = 5_000_000L + 180_000L, sinceStart = 50_000L + 180_000L, boot = 7))
     }
 
     @Test fun afterARestartNothingIsCompared() {

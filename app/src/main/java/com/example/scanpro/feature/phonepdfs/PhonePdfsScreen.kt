@@ -130,6 +130,7 @@ import com.example.scanpro.core.designsystem.GradientButton
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What the screens around "Files on this phone" do with a file; all of them start from a user's tap. */
@@ -221,8 +222,9 @@ fun PhoneFilesPane(
     var previewing by remember { mutableStateOf<PhoneFile?>(null) }
     val processed by viewModel.processed.collectAsStateWithLifecycle()
     // A file from Google Drive, Dropbox, OneDrive or any other storage app, through the phone's own picker.
+    val pickScope = androidx.compose.runtime.rememberCoroutineScope()
     val cloudPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) openPicked(context, uri, actions, openWithTitle)
+        if (uri != null) pickScope.launch { openPicked(context, uri, actions, openWithTitle) }
     }
     val openProcessed = {
         com.example.scanpro.feature.tools.ToolsFocusRequest.pending.value = com.example.scanpro.feature.tools.ToolsFocus.RESULTS
@@ -316,16 +318,20 @@ fun PhoneFilesPane(
  * A file picked from a cloud drive or another app: a PDF opens in the viewer, a picture goes to Images to PDF and an
  * Office file to Office to PDF (as from the list), anything else opens in an app the user chooses.
  */
-private fun openPicked(context: android.content.Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
+private suspend fun openPicked(context: android.content.Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
     val resolver = context.contentResolver
-    // Kept, so the file still opens from Recent after the app restarts (the picker's grant would end with it).
-    runCatching { resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-    val name = runCatching {
-        resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-    }.getOrNull() ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
-    val mime = runCatching { resolver.getType(uri) }.getOrNull().orEmpty()
+    // Off the main thread: for a cloud file these are calls into another app's provider, which can be slow or still
+    // starting, and they ran while the screen came back from the picker.
+    val (name, mime) = withContext(Dispatchers.IO) {
+        // Kept, so the file still opens from Recent after the app restarts (the picker's grant would end with it).
+        runCatching { resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        val name = runCatching {
+            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
+        name to runCatching { resolver.getType(uri) }.getOrNull().orEmpty()
+    }
     fun toTools(tool: String) {
         PhoneFilesToTools.pending.value = PhoneFilesToTools.Request(tool, listOf(uri))
         actions.onOpenTools()
@@ -994,15 +1000,19 @@ private fun PhoneFileRow(
 @Composable
 private fun ImagePreviewDialog(file: PhoneFile, onDismiss: () -> Unit, onConvert: () -> Unit, onShare: () -> Unit) {
     val context = LocalContext.current
-    val bitmap by produceState<Bitmap?>(null, file.uri) {
+    // Null while loading. A picture that cannot be read (deleted in another app a moment ago, or broken) says so instead
+    // of showing the loading animation for ever; the picture is turned upright as its EXIF orientation says.
+    val picture by produceState<Result<Bitmap>?>(null, file.uri) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
                 var sample = 1
                 while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
-                context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-            }.getOrNull()
+                val decoded = context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+                    ?: error("The picture could not be read")
+                PhoneThumbnails.upright(context, file.uri, decoded)
+            }
         }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -1016,9 +1026,17 @@ private fun ImagePreviewDialog(file: PhoneFile, onDismiss: () -> Unit, onConvert
                     Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLowest),
                     contentAlignment = Alignment.Center
                 ) {
-                    val current = bitmap
-                    if (current == null) FileLoadingAnimation(size = 72.dp)
-                    else Image(current.asImageBitmap(), contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                    val current = picture
+                    val shown = current?.getOrNull()
+                    when {
+                        current == null -> FileLoadingAnimation(size = 72.dp)
+                        shown == null -> Text(
+                            stringResource(R.string.viewer_could_not_open_file),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        else -> Image(remember(shown) { shown.asImageBitmap() }, contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                    }
                 }
                 Text(details(file), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(14.dp))

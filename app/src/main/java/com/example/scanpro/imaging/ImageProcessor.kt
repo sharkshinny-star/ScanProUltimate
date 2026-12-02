@@ -1,5 +1,6 @@
 package com.example.scanpro.imaging
 
+import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -7,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.net.Uri
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import androidx.core.graphics.withRotation
@@ -421,6 +423,40 @@ object ImageProcessor {
             scaled
         } catch (_: OutOfMemoryError) {
             decoded
+        }
+    }
+
+    /**
+     * The picture at [uri] upright, its EXIF turn and mirror applied as ML Kit's InputImage.fromFilePath applies them:
+     * at full size, the same picture fromFilePath made, unless it has more than [maxPixels] pixels (24 MP by default);
+     * a larger one (a 50-200 MP photo) is decoded at the smallest power-of-two subsample that fits, instead of at full
+     * size plus a full-size upright copy. Null when it cannot be read or does not fit in memory.
+     */
+    fun decodeOrientedSampled(resolver: ContentResolver, uri: Uri, maxPixels: Long = MAX_DECODE_PIXELS): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            // Decoding only the bounds returns null by design: the answer is in [bounds].
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while ((bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > maxPixels) sample *= 2
+            val decoded = resolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return null
+            val exif = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it) } }.getOrNull()
+            val flipped = exif?.isFlipped == true
+            val degrees = exif?.rotationDegrees ?: 0
+            if (!flipped && degrees == 0) return decoded
+            // Mirror first, then turn (as uprightMatrix): the same matrix as ML Kit's table for all eight orientations.
+            val matrix = Matrix().apply {
+                if (flipped) setScale(-1f, 1f)
+                postRotate(degrees.toFloat())
+            }
+            val upright = transform(decoded, matrix)
+            if (upright !== decoded) decoded.recycle()
+            upright
+        } catch (_: Throwable) {
+            null
         }
     }
 

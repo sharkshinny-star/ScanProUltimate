@@ -131,7 +131,7 @@ internal interface ScanDao {
     @Query(
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
-            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%') " +
+            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
             "ORDER BY (CASE WHEN :ascending = 1 THEN d.updated_at END) ASC, (CASE WHEN :ascending = 0 THEN d.updated_at END) DESC, d.id"
     )
     fun pagedByUpdated(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
@@ -139,7 +139,7 @@ internal interface ScanDao {
     @Query(
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
-            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%') " +
+            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
             "ORDER BY (CASE WHEN :ascending = 1 THEN d.created_at END) ASC, (CASE WHEN :ascending = 0 THEN d.created_at END) DESC, d.id"
     )
     fun pagedByCreated(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
@@ -147,7 +147,7 @@ internal interface ScanDao {
     @Query(
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
-            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%') " +
+            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
             "ORDER BY (CASE WHEN :ascending = 1 THEN d.title_sort END) ASC, (CASE WHEN :ascending = 0 THEN d.title_sort END) DESC, d.id"
     )
     fun pagedByName(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
@@ -155,7 +155,7 @@ internal interface ScanDao {
     @Query(
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
-            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%') " +
+            "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
             "ORDER BY (CASE WHEN :ascending = 1 THEN d.size_bytes END) ASC, (CASE WHEN :ascending = 0 THEN d.size_bytes END) DESC, d.id"
     )
     fun pagedBySize(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
@@ -366,8 +366,60 @@ internal fun renameDatabaseFiles(context: Context, fileName: String, newFileName
     }
 }
 
-/** SQLite's user_version, which Room sets to the schema version: 4 bytes, big-endian, at offset 60 of the file. */
-internal fun databaseVersion(file: java.io.File): Int? = runCatching {
+/**
+ * SQLite's user_version, which Room sets to the schema version: 4 bytes, big-endian, at offset 60 of the file. Right
+ * after a migration the new header can still be only in the -wal file (Room keeps the database open, and a process
+ * killed before a checkpoint leaves it there), so a committed copy of the first page in the log wins; a downgrade then
+ * still sees the newer schema and moves the library aside instead of failing to open. Files are only read.
+ */
+internal fun databaseVersion(file: java.io.File): Int? {
+    if (!file.isFile) return null
+    return walUserVersion(java.io.File(file.path + "-wal")) ?: databaseHeaderVersion(file)
+}
+
+/**
+ * The user_version in the newest committed copy of page 1 in a SQLite write-ahead log, or null when the log holds
+ * none. A frame belongs to the log while its salts match the log header's; a page-1 copy counts only once a commit
+ * frame follows it, so a migration cut short (rolled back on the next open) is not taken for the new schema.
+ */
+internal fun walUserVersion(wal: java.io.File): Int? = runCatching {
+    if (!wal.isFile || wal.length() < WAL_HEADER_BYTES) return@runCatching null
+    java.io.RandomAccessFile(wal, "r").use { raf ->
+        val magic = raf.readInt()
+        if (magic != 0x377f0682 && magic != 0x377f0683) return@use null
+        raf.readInt() // format version
+        val pageSize = raf.readInt().let { if (it == 1) 65536 else it }
+        if (pageSize < 512 || pageSize > 65536 || pageSize and (pageSize - 1) != 0) return@use null
+        raf.readInt() // checkpoint sequence
+        val salt1 = raf.readInt()
+        val salt2 = raf.readInt()
+        var position = WAL_HEADER_BYTES.toLong()
+        var pending: Int? = null
+        var committed: Int? = null
+        val frameBytes = WAL_FRAME_HEADER_BYTES + pageSize
+        while (position + frameBytes <= raf.length()) {
+            raf.seek(position)
+            val pageNumber = raf.readInt()
+            val sizeAfterCommit = raf.readInt()
+            if (raf.readInt() != salt1 || raf.readInt() != salt2) break
+            if (pageNumber == 1) {
+                raf.seek(position + WAL_FRAME_HEADER_BYTES + 60)
+                pending = raf.readInt()
+            }
+            if (sizeAfterCommit != 0 && pending != null) {
+                committed = pending
+                pending = null
+            }
+            position += frameBytes
+        }
+        committed
+    }
+}.getOrNull()
+
+private const val WAL_HEADER_BYTES = 32
+private const val WAL_FRAME_HEADER_BYTES = 24
+
+private fun databaseHeaderVersion(file: java.io.File): Int? = runCatching {
     java.io.RandomAccessFile(file, "r").use { raf ->
         if (raf.length() < 64) return@use null
         raf.seek(60)
@@ -447,6 +499,7 @@ class DocumentDatabase internal constructor(
                 val existing = dao.loadDocument(entity.id)
                 if (java.io.File(entity.pdfPath).parentFile?.isDirectory != true) continue
                 val pages = from.loadPages(entity.id)
+                var replacedRecoveryCopies = emptyList<String>()
                 if (existing != null) {
                     // Library Recovery rebuilt this document from its files (flattened pages, no text, a date for a
                     // title): the moved-aside record is the better copy, and skipping it lost the text, titles,
@@ -456,9 +509,13 @@ class DocumentDatabase internal constructor(
                     val untouchedRecovery = existing.createdAt == existing.updatedAt && existingPages.isNotEmpty() &&
                         existingPages.all { java.io.File(it.sourcePath).name.startsWith("recovered_") }
                     if (!untouchedRecovery || pages.isEmpty() || pages.any { !java.io.File(it.imagePath).isFile }) continue
+                    val kept = pages.flatMap { listOf(it.sourcePath, it.imagePath) }.toSet()
+                    replacedRecoveryCopies = existingPages.map { it.sourcePath }.filter { it !in kept }
                 }
                 val ftsRows = pages.map { PageFtsEntity(documentId = it.documentId, pageId = it.id, content = it.ocrText) }
                 dao.replaceDocument(entity, pages, ftsRows)
+                // The recovery's copies of the rendered pictures are no longer referenced by any record.
+                replacedRecoveryCopies.forEach { java.io.File(it).delete() }
                 added++
             }
         } finally {
@@ -481,6 +538,19 @@ class DocumentDatabase internal constructor(
         hydrateAll(docs)
     }
 
+    /**
+     * Documents with their record only and an empty page list: for checks and metadata-only saves (names, folders,
+     * PDF state), which used to decode every page's text, crop and annotations of the whole library each time.
+     * Never save these through a path that writes pages.
+     */
+    fun loadHeaders(includeTrashed: Boolean = false): List<ScanDocument> {
+        val entities = if (includeTrashed) dao.loadActiveDocuments() + dao.loadTrashDocuments() else dao.loadActiveDocuments()
+        return entities.map { it.toModel(pages = emptyList()) }
+    }
+
+    /** True when a record (active or in the recycle bin) exists for [id]; no pages are read. */
+    fun hasDocument(id: String): Boolean = dao.loadDocument(id) != null
+
     fun loadTrash(): List<ScanDocument> = room.runInTransaction<List<ScanDocument>> {
         hydrateAll(dao.loadTrashDocuments())
     }
@@ -494,7 +564,10 @@ class DocumentDatabase internal constructor(
     fun pagedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean = sort.defaultAscending, tag: String = ""): Flow<PagingData<DocumentSummary>> =
         Pager(PagingConfig(pageSize = 30, prefetchDistance = 30, enablePlaceholders = false)) {
             // The tag is matched as a whole JSON string, quotes included, so "tax" does not match "taxi".
-            val wantedTag = JsonCodec.encodeStringList(listOf(tag.trim())).removePrefix("[").removeSuffix("]").removeSurrounding("\"").takeIf { tag.isNotBlank() }.orEmpty()
+            // LIKE wildcards in the tag are escaped, so a tag "a_b" no longer also lists documents tagged "axb".
+            val wantedTag = JsonCodec.encodeStringList(listOf(tag.trim())).removePrefix("[").removeSuffix("]").removeSurrounding("\"")
+                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                .takeIf { tag.isNotBlank() }.orEmpty()
             when (sort) {
                 LibrarySort.UPDATED -> dao.pagedByUpdated(folder.trim(), favoritesOnly, wantedTag, ascending)
                 LibrarySort.CREATED -> dao.pagedByCreated(folder.trim(), favoritesOnly, wantedTag, ascending)
@@ -591,7 +664,8 @@ class DocumentDatabase internal constructor(
                 // Escape LIKE wildcards so typing % or _ searches for those characters instead of matching everything.
                 // SQLite's LOWER and LIKE fold ASCII only, so a word with other letters ("österreich", "договор")
                 // never found a title written with a capital: such words are matched here, in Kotlin (F293).
-                val candidates = if (word.any { it.code > 127 }) dao.loadActiveDocuments()
+                // Tags are stored as JSON, which writes / " and \ escaped, so a word with one of those is matched here too.
+                val candidates = if (word.any { it.code > 127 || it == '/' || it == '"' || it == '\\' }) dao.loadActiveDocuments()
                 else dao.searchMetadata(word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))
                 candidates
                     .filter { entity -> entity.title.contains(word, true) || entity.folderName.contains(word, true) ||

@@ -127,6 +127,10 @@ fun ScanProApp(
             viewModel.clearExportArtifact()
         }
     }
+    // Holds the app's saved screen state while the lock screen below replaces it: locking after the timeout used to
+    // drop every screen's unsaved work (an open dialog, pen strokes, a crop outline, text being typed), because the
+    // whole app left composition. The back stack itself was already kept (the nav controller is above the gate).
+    val unlockedState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     when {
         // Draw nothing until the lock setting is known, so a locked library never flashes on screen.
         appLock == null -> {
@@ -139,295 +143,297 @@ fun ScanProApp(
         }
     }
 
-    // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
-    // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
-    // up (a "Scan" shortcut or notification opened before a language was chosen crashed the app).
-    var languageChosen by rememberSaveable { mutableStateOf(com.example.scanpro.core.text.AppLocale.isChosen(context)) }
-    Crossfade(
-        targetState = languageChosen,
-        animationSpec = tween(durationMillis = 260),
-        label = "languagePickerCrossfade"
-    ) { chosen ->
-        if (!chosen) {
-            LanguagePickerScreen(
-                initial = com.example.scanpro.core.text.AppLocale.current(context)
-                    ?: com.example.scanpro.core.text.AppLocale.suggested()
-            ) { tag ->
-                languageChosen = true
-                context.findActivity()?.let { com.example.scanpro.core.text.AppLocale.apply(it, tag) }
-            }
-        } else {
-            // Launcher "Scan" shortcut: open the camera once the library is unlocked.
-            LaunchedEffect(scanRequested) {
-                if (scanRequested) {
-                    val mode = viewModel.scanRequestMode.value
-                    navController.navigate(if (mode.isBlank()) ScanProDestinations.CAMERA else ScanProDestinations.camera(mode)) { launchSingleTop = true }
-                    viewModel.clearScanRequest()
+    unlockedState.SaveableStateProvider("unlocked-app") {
+        // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
+        // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
+        // up (a "Scan" shortcut or notification opened before a language was chosen crashed the app).
+        var languageChosen by rememberSaveable { mutableStateOf(com.example.scanpro.core.text.AppLocale.isChosen(context)) }
+        Crossfade(
+            targetState = languageChosen,
+            animationSpec = tween(durationMillis = 260),
+            label = "languagePickerCrossfade"
+        ) { chosen ->
+            if (!chosen) {
+                LanguagePickerScreen(
+                    initial = com.example.scanpro.core.text.AppLocale.current(context)
+                        ?: com.example.scanpro.core.text.AppLocale.suggested()
+                ) { tag ->
+                    languageChosen = true
+                    context.findActivity()?.let { com.example.scanpro.core.text.AppLocale.apply(it, tag) }
                 }
-            }
-
-            // A reminder notification's screen (recycle bin, settings), also only once the library is unlocked.
-            LaunchedEffect(destinationRequest) {
-                val route = destinationRequest ?: return@LaunchedEffect
-                // A tab (the widget's Tools and Files) is switched to like a tap on the bottom bar, not stacked on top.
-                if (route == ScanProDestinations.TOOLS || route == ScanProDestinations.FILES || route == ScanProDestinations.HOME) {
-                    navController.navigateToTopLevel(route)
-                } else {
-                    navController.navigate(route) { launchSingleTop = true }
+            } else {
+                // Launcher "Scan" shortcut: open the camera once the library is unlocked.
+                LaunchedEffect(scanRequested) {
+                    if (scanRequested) {
+                        val mode = viewModel.scanRequestMode.value
+                        navController.navigate(if (mode.isBlank()) ScanProDestinations.CAMERA else ScanProDestinations.camera(mode)) { launchSingleTop = true }
+                        viewModel.clearScanRequest()
+                    }
                 }
-                viewModel.clearDestinationRequest()
-            }
 
-            // A finished camera scan opens its new document once the library has picked it up. This sits
-            // below the lock gate: navigating before the NavHost has set its graph would crash.
-            LaunchedEffect(openDocumentRequest, libraryRevision) {
-                val id = openDocumentRequest ?: return@LaunchedEffect
-                if (viewModel.documentExists(id)) {
-                    navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
-                    viewModel.clearOpenDocumentRequest()
-                }
-            }
-
-            // A scan that finished in the background opens by itself only if the user is on a top-level screen. Anywhere else
-            // (editing a document, scanning again) it would pull them away from what they are doing, so it is announced with
-            // an Open button instead.
-            LaunchedEffect(openWhenIdleRequest, libraryRevision) {
-                val id = openWhenIdleRequest ?: return@LaunchedEffect
-                if (viewModel.documentExists(id)) {
-                    viewModel.clearOpenWhenIdleRequest()
-                    val route = navController.currentBackStackEntry?.destination?.route
-                    if (route == null || route in ScanProDestinations.topLevel) {
-                        navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
+                // A reminder notification's screen (recycle bin, settings), also only once the library is unlocked.
+                LaunchedEffect(destinationRequest) {
+                    val route = destinationRequest ?: return@LaunchedEffect
+                    // A tab (the widget's Tools and Files) is switched to like a tap on the bottom bar, not stacked on top.
+                    if (route == ScanProDestinations.TOOLS || route == ScanProDestinations.FILES || route == ScanProDestinations.HOME) {
+                        navController.navigateToTopLevel(route)
                     } else {
-                        viewModel.announceScanSaved(id)
+                        navController.navigate(route) { launchSingleTop = true }
+                    }
+                    viewModel.clearDestinationRequest()
+                }
+
+                // A finished camera scan opens its new document once the library has picked it up. This sits
+                // below the lock gate: navigating before the NavHost has set its graph would crash.
+                LaunchedEffect(openDocumentRequest, libraryRevision) {
+                    val id = openDocumentRequest ?: return@LaunchedEffect
+                    if (viewModel.documentExists(id)) {
+                        navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
+                        viewModel.clearOpenDocumentRequest()
                     }
                 }
-            }
 
-            pdfPasswordRequest?.let { request ->
-                var password by remember(request) { mutableStateOf("") }
-                AlertDialog(
-                    onDismissRequest = viewModel::cancelPdfPassword,
-                    title = { Text(stringResource(R.string.ui_pdf_password_title)) },
-                    text = {
-                        Column {
-                            Text(stringResource(R.string.ui_pdf_password_body))
-                            OutlinedTextField(
-                                value = password,
-                                onValueChange = { password = it },
-                                singleLine = true,
-                                isError = request.wrongPassword,
-                                label = { Text(stringResource(R.string.ui_password_label)) },
-                                visualTransformation = PasswordVisualTransformation(),
-                                // A password type keeps the keyboard from learning the password or suggesting it later.
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                modifier = Modifier.padding(top = 12.dp)
+                // A scan that finished in the background opens by itself only if the user is on a top-level screen. Anywhere else
+                // (editing a document, scanning again) it would pull them away from what they are doing, so it is announced with
+                // an Open button instead.
+                LaunchedEffect(openWhenIdleRequest, libraryRevision) {
+                    val id = openWhenIdleRequest ?: return@LaunchedEffect
+                    if (viewModel.documentExists(id)) {
+                        viewModel.clearOpenWhenIdleRequest()
+                        val route = navController.currentBackStackEntry?.destination?.route
+                        if (route == null || route in ScanProDestinations.topLevel) {
+                            navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
+                        } else {
+                            viewModel.announceScanSaved(id)
+                        }
+                    }
+                }
+
+                pdfPasswordRequest?.let { request ->
+                    var password by remember(request) { mutableStateOf("") }
+                    AlertDialog(
+                        onDismissRequest = viewModel::cancelPdfPassword,
+                        title = { Text(stringResource(R.string.ui_pdf_password_title)) },
+                        text = {
+                            Column {
+                                Text(stringResource(R.string.ui_pdf_password_body))
+                                OutlinedTextField(
+                                    value = password,
+                                    onValueChange = { password = it },
+                                    singleLine = true,
+                                    isError = request.wrongPassword,
+                                    label = { Text(stringResource(R.string.ui_password_label)) },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    // A password type keeps the keyboard from learning the password or suggesting it later.
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    modifier = Modifier.padding(top = 12.dp)
+                                )
+                                if (request.wrongPassword) {
+                                    Text(stringResource(R.string.ui_pdf_password_wrong), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(enabled = password.isNotEmpty(), onClick = { viewModel.importPdf(request.uri, password) }) { Text(stringResource(R.string.ui_pdf_password_import)) } },
+                        dismissButton = { TextButton(onClick = viewModel::cancelPdfPassword) { Text(stringResource(R.string.common_cancel)) } }
+                    )
+                }
+
+                // Wide windows keep navigation at the side of the content instead of along the bottom.
+                val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+                val showRail = com.example.scanpro.navigation.isWideWindow() && currentRoute in ScanProDestinations.topLevel
+                val welcomeShowing = welcomeSeen == false
+                Box(Modifier.fillMaxSize()) {
+                    // While the welcome covers the app, screen readers must not reach the controls underneath.
+                    androidx.compose.foundation.layout.Row(
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (welcomeShowing) Modifier.clearAndSetSemantics { } else Modifier)
+                    ) {
+                        if (showRail) {
+                            ScanProNavigationRail(
+                                selectedRoute = currentRoute.orEmpty(),
+                                onTab = { route -> navController.navigateToTopLevel(route) },
+                                // The rail's scan button did nothing before: it relied on the default no-op.
+                                onScan = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
                             )
-                            if (request.wrongPassword) {
-                                Text(stringResource(R.string.ui_pdf_password_wrong), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                            }
                         }
-                    },
-                    confirmButton = { TextButton(enabled = password.isNotEmpty(), onClick = { viewModel.importPdf(request.uri, password) }) { Text(stringResource(R.string.ui_pdf_password_import)) } },
-                    dismissButton = { TextButton(onClick = viewModel::cancelPdfPassword) { Text(stringResource(R.string.common_cancel)) } }
-                )
-            }
+                        Box(Modifier.weight(1f).fillMaxSize()) {
+                            ScanProNavHost(
+                                navController = navController,
+                                snackbarHostState = snackbarHostState,
+                                onImportImages = onImportImages,
+                                onImportPdf = startPdfImport,
+                                onImportPdfUri = { uri -> viewModel.importPdf(uri) },
+                                onCameraScanComplete = viewModel::importCameraSession,
+                                onCameraRetakeComplete = viewModel::replacePageFromCamera,
+                                onFallbackScanner = onFallbackScanner,
+                                onAppLockChange = onAppLockChange,
+                                defaultScanMode = viewModel.defaultScanMode.collectAsStateWithLifecycle().value,
+                                saveFolders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
+                                onCameraAppendComplete = viewModel::appendPagesFromCamera,
+                                defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
+                                reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value
+                            )
+                        }
+                    }
 
-            // Wide windows keep navigation at the side of the content instead of along the bottom.
-            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-            val showRail = com.example.scanpro.navigation.isWideWindow() && currentRoute in ScanProDestinations.topLevel
-            val welcomeShowing = welcomeSeen == false
-            Box(Modifier.fillMaxSize()) {
-                // While the welcome covers the app, screen readers must not reach the controls underneath.
-                androidx.compose.foundation.layout.Row(
-                    Modifier
-                        .fillMaxSize()
-                        .then(if (welcomeShowing) Modifier.clearAndSetSemantics { } else Modifier)
-                ) {
-                    if (showRail) {
-                        ScanProNavigationRail(
-                            selectedRoute = currentRoute.orEmpty(),
-                            onTab = { route -> navController.navigateToTopLevel(route) },
-                            // The rail's scan button did nothing before: it relied on the default no-op.
-                            onScan = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
+                    // "Rate your experience" (FeedbackSchedule): after a "Scan saved" sheet closed, once the user is back on
+                    // the document or a main tab with nothing else open, never over the welcome or lock screens.
+                    val feedbackCalm = feedbackPrompt && sessionUnlocked && welcomeSeen == true && launchSettled &&
+                        scanSavedPending == null && !whatsNewDue &&
+                        (currentRoute == ScanProDestinations.DOCUMENT || currentRoute in ScanProDestinations.topLevel)
+                    LaunchedEffect(feedbackCalm) {
+                        if (feedbackCalm) {
+                            // A beat after the "Scan saved" sheet has slid away, so the two never overlap.
+                            kotlinx.coroutines.delay(400)
+                            feedbackOpen = true
+                            viewModel.onFeedbackPromptShown()
+                        }
+                    }
+                    if (feedbackOpen) {
+                        RateExperienceSheet(onClose = { feedbackOpen = false })
+                    }
+
+                    // Once, after an update that has something to tell (never together with the welcome or the rating sheet).
+                    // "All files access", asked once at start (F196, owner's request) for anyone who went through the welcome
+                    // before it asked; a new install answers it on the welcome's permission page, which marks it asked.
+                    // Comes before What's new, the tour and the default-viewer sheet, never together with them.
+                    var filesAskDue by remember {
+                        mutableStateOf(
+                            com.example.scanpro.BuildConfig.ALL_FILES_ACCESS &&
+                                !FilesAccessPrompts.startFilesAsked(context) &&
+                                !com.example.scanpro.feature.phonepdfs.PhonePdfSource.hasAccess(context)
                         )
                     }
-                    Box(Modifier.weight(1f).fillMaxSize()) {
-                        ScanProNavHost(
-                            navController = navController,
-                            snackbarHostState = snackbarHostState,
-                            onImportImages = onImportImages,
-                            onImportPdf = startPdfImport,
-                            onImportPdfUri = { uri -> viewModel.importPdf(uri) },
-                            onCameraScanComplete = viewModel::importCameraSession,
-                            onCameraRetakeComplete = viewModel::replacePageFromCamera,
-                            onFallbackScanner = onFallbackScanner,
-                            onAppLockChange = onAppLockChange,
-                            defaultScanMode = viewModel.defaultScanMode.collectAsStateWithLifecycle().value,
-                            saveFolders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
-                            onCameraAppendComplete = viewModel::appendPagesFromCamera,
-                            defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
-                            reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value
+                    val filesAskShowing = filesAskDue && welcomeSeen == true && !feedbackOpen && launchSettled
+                    if (filesAskShowing) {
+                        val requestFilesAccess = com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest()
+                        FilesAccessStartDialog(
+                            onAllow = {
+                                FilesAccessPrompts.markStartFilesAsked(context)
+                                filesAskDue = false
+                                requestFilesAccess()
+                            },
+                            onNotNow = {
+                                FilesAccessPrompts.markStartFilesAsked(context)
+                                filesAskDue = false
+                            }
                         )
                     }
-                }
 
-                // "Rate your experience" (FeedbackSchedule): after a "Scan saved" sheet closed, once the user is back on
-                // the document or a main tab with nothing else open, never over the welcome or lock screens.
-                val feedbackCalm = feedbackPrompt && sessionUnlocked && welcomeSeen == true && launchSettled &&
-                    scanSavedPending == null && !whatsNewDue &&
-                    (currentRoute == ScanProDestinations.DOCUMENT || currentRoute in ScanProDestinations.topLevel)
-                LaunchedEffect(feedbackCalm) {
-                    if (feedbackCalm) {
-                        // A beat after the "Scan saved" sheet has slid away, so the two never overlap.
-                        kotlinx.coroutines.delay(400)
-                        feedbackOpen = true
-                        viewModel.onFeedbackPromptShown()
+                    if (whatsNewDue && !welcomeShowing && !feedbackOpen && launchSettled && !filesAskDue) {
+                        WhatsNewSheet(
+                            onPickColours = {
+                                viewModel.markWhatsNewSeen()
+                                navController.navigateToTopLevel(ScanProDestinations.SETTINGS)
+                            },
+                            onDismiss = viewModel::markWhatsNewSeen
+                        )
                     }
-                }
-                if (feedbackOpen) {
-                    RateExperienceSheet(onClose = { feedbackOpen = false })
-                }
 
-                // Once, after an update that has something to tell (never together with the welcome or the rating sheet).
-                // "All files access", asked once at start (F196, owner's request) for anyone who went through the welcome
-                // before it asked; a new install answers it on the welcome's permission page, which marks it asked.
-                // Comes before What's new, the tour and the default-viewer sheet, never together with them.
-                var filesAskDue by remember {
-                    mutableStateOf(
-                        com.example.scanpro.BuildConfig.ALL_FILES_ACCESS &&
-                            !FilesAccessPrompts.startFilesAsked(context) &&
-                            !com.example.scanpro.feature.phonepdfs.PhonePdfSource.hasAccess(context)
-                    )
-                }
-                val filesAskShowing = filesAskDue && welcomeSeen == true && !feedbackOpen && launchSettled
-                if (filesAskShowing) {
-                    val requestFilesAccess = com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest()
-                    FilesAccessStartDialog(
-                        onAllow = {
-                            FilesAccessPrompts.markStartFilesAsked(context)
-                            filesAskDue = false
-                            requestFilesAccess()
-                        },
-                        onNotNow = {
-                            FilesAccessPrompts.markStartFilesAsked(context)
-                            filesAskDue = false
+                    // The short tour of scanning, Files and Tools (F146): once, on Home, for someone who has just been
+                    // through the welcome, and never together with another sheet. Looked up again whenever the screen
+                    // changes, so Settings > Show introductions again brings it back on the next visit to Home.
+                    var tourDue by remember(welcomeSeen, currentRoute) {
+                        mutableStateOf(welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
+                    }
+                    val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled && !filesAskDue &&
+                        currentRoute == ScanProDestinations.HOME
+                    // A beat after the welcome has faded away, so the two never overlap.
+                    var tourReady by remember { mutableStateOf(false) }
+                    LaunchedEffect(tourAllowed) {
+                        tourReady = false
+                        if (tourAllowed) {
+                            kotlinx.coroutines.delay(450)
+                            tourReady = true
                         }
-                    )
-                }
-
-                if (whatsNewDue && !welcomeShowing && !feedbackOpen && launchSettled && !filesAskDue) {
-                    WhatsNewSheet(
-                        onPickColours = {
-                            viewModel.markWhatsNewSeen()
-                            navController.navigateToTopLevel(ScanProDestinations.SETTINGS)
-                        },
-                        onDismiss = viewModel::markWhatsNewSeen
-                    )
-                }
-
-                // The short tour of scanning, Files and Tools (F146): once, on Home, for someone who has just been
-                // through the welcome, and never together with another sheet. Looked up again whenever the screen
-                // changes, so Settings > Show introductions again brings it back on the next visit to Home.
-                var tourDue by remember(welcomeSeen, currentRoute) {
-                    mutableStateOf(welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
-                }
-                val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled && !filesAskDue &&
-                    currentRoute == ScanProDestinations.HOME
-                // A beat after the welcome has faded away, so the two never overlap.
-                var tourReady by remember { mutableStateOf(false) }
-                LaunchedEffect(tourAllowed) {
-                    tourReady = false
-                    if (tourAllowed) {
-                        kotlinx.coroutines.delay(450)
-                        tourReady = true
                     }
-                }
-                if (tourAllowed && tourReady) {
-                    HomeTourDialog(onDone = {
-                        FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
-                        tourDue = false
-                    })
-                }
-
-                if (importTipOpen) {
-                    ImportTipSheet(
-                        onImport = {
-                            FilesAccessPrompts.markImportTipShown(context)
-                            importTipOpen = false
-                            pdfImportLauncher.launch(arrayOf("application/pdf"))
-                        },
-                        onCancel = {
-                            FilesAccessPrompts.markImportTipShown(context)
-                            importTipOpen = false
-                        }
-                    )
-                }
-
-                // "Set ScanPro as your default PDF viewer": once, on Home, after the first scan or the first PDF opened
-                // in the viewer, and never in the same visit as the welcome, the tour, What's new or the rating sheet.
-                var promptShownThisSession by rememberSaveable { mutableStateOf(false) }
-                LaunchedEffect(feedbackPrompt, whatsNewDue, tourAllowed) {
-                    if (feedbackPrompt || whatsNewDue || tourAllowed) promptShownThisSession = true
-                }
-                var defaultViewerShown by remember { mutableStateOf(FilesAccessPrompts.defaultViewerShown(context)) }
-                // The feedback schedule counts saved scans (data/FeedbackSchedule.kt); read again when the screen changes.
-                val completedScans = remember(currentRoute) { com.example.scanpro.data.FeedbackPrompts.load(context).completedScans }
-                // Looked up again whenever the screen changes: a PDF may just have been opened, or ScanPro made the default.
-                val pdfOpened = remember(currentRoute) { FilesAccessPrompts.pdfOpened(context) }
-                // Off the main thread: a package manager lookup in composition on every screen change (F293). Until it
-                // answers, counted as default, so the sheet never appears before the answer.
-                val alreadyDefault by androidx.compose.runtime.produceState(true, currentRoute, defaultViewerShown) {
-                    value = !defaultViewerShown && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { isDefaultPdfViewer(context) }
-                }
-                val defaultViewerAllowed = DefaultViewerPrompt.isDue(
-                    DefaultViewerPromptState(
-                        alreadyShown = defaultViewerShown,
-                        pdfOpened = pdfOpened,
-                        completedScans = completedScans,
-                        alreadyDefault = alreadyDefault,
-                        onHome = currentRoute == ScanProDestinations.HOME,
-                        otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || tourDue || importTipOpen || !launchSettled || filesAskDue,
-                        promptShownThisSession = promptShownThisSession
-                    )
-                )
-                var defaultViewerReady by remember { mutableStateOf(false) }
-                LaunchedEffect(defaultViewerAllowed) {
-                    defaultViewerReady = false
-                    if (defaultViewerAllowed) {
-                        kotlinx.coroutines.delay(600)
-                        defaultViewerReady = true
+                    if (tourAllowed && tourReady) {
+                        HomeTourDialog(onDone = {
+                            FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
+                            tourDue = false
+                        })
                     }
-                }
-                if (defaultViewerAllowed && defaultViewerReady) {
-                    val failed = stringResource(R.string.default_viewer_settings_failed)
-                    DefaultViewerSheet(
-                        onSetDefault = {
-                            FilesAccessPrompts.markDefaultViewerShown(context)
-                            defaultViewerShown = true
-                            promptShownThisSession = true
-                            if (!com.example.scanpro.feature.settings.HomeScreenPins.openDefaultAppSettings(context)) {
-                                android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show()
+
+                    if (importTipOpen) {
+                        ImportTipSheet(
+                            onImport = {
+                                FilesAccessPrompts.markImportTipShown(context)
+                                importTipOpen = false
+                                pdfImportLauncher.launch(arrayOf("application/pdf"))
+                            },
+                            onCancel = {
+                                FilesAccessPrompts.markImportTipShown(context)
+                                importTipOpen = false
                             }
-                        },
-                        onNotNow = {
-                            FilesAccessPrompts.markDefaultViewerShown(context)
-                            defaultViewerShown = true
-                            promptShownThisSession = true
-                        }
-                    )
-                }
+                        )
+                    }
 
-                // First launch only, drawn over the app so the library is already there underneath when it
-                // closes; it fades and grows away rather than cutting to the home screen.
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = welcomeShowing,
-                    enter = androidx.compose.animation.EnterTransition.None,
-                    exit = androidx.compose.animation.fadeOut(tween(320)) +
-                        androidx.compose.animation.scaleOut(tween(320), targetScale = 1.06f)
-                ) {
-                    androidx.activity.compose.BackHandler { viewModel.markWelcomeSeen() }
-                    WelcomeScreen(onGetStarted = viewModel::markWelcomeSeen)
+                    // "Set ScanPro as your default PDF viewer": once, on Home, after the first scan or the first PDF opened
+                    // in the viewer, and never in the same visit as the welcome, the tour, What's new or the rating sheet.
+                    var promptShownThisSession by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(feedbackPrompt, whatsNewDue, tourAllowed) {
+                        if (feedbackPrompt || whatsNewDue || tourAllowed) promptShownThisSession = true
+                    }
+                    var defaultViewerShown by remember { mutableStateOf(FilesAccessPrompts.defaultViewerShown(context)) }
+                    // The feedback schedule counts saved scans (data/FeedbackSchedule.kt); read again when the screen changes.
+                    val completedScans = remember(currentRoute) { com.example.scanpro.data.FeedbackPrompts.load(context).completedScans }
+                    // Looked up again whenever the screen changes: a PDF may just have been opened, or ScanPro made the default.
+                    val pdfOpened = remember(currentRoute) { FilesAccessPrompts.pdfOpened(context) }
+                    // Off the main thread: a package manager lookup in composition on every screen change (F293). Until it
+                    // answers, counted as default, so the sheet never appears before the answer.
+                    val alreadyDefault by androidx.compose.runtime.produceState(true, currentRoute, defaultViewerShown) {
+                        value = !defaultViewerShown && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { isDefaultPdfViewer(context) }
+                    }
+                    val defaultViewerAllowed = DefaultViewerPrompt.isDue(
+                        DefaultViewerPromptState(
+                            alreadyShown = defaultViewerShown,
+                            pdfOpened = pdfOpened,
+                            completedScans = completedScans,
+                            alreadyDefault = alreadyDefault,
+                            onHome = currentRoute == ScanProDestinations.HOME,
+                            otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || tourDue || importTipOpen || !launchSettled || filesAskDue,
+                            promptShownThisSession = promptShownThisSession
+                        )
+                    )
+                    var defaultViewerReady by remember { mutableStateOf(false) }
+                    LaunchedEffect(defaultViewerAllowed) {
+                        defaultViewerReady = false
+                        if (defaultViewerAllowed) {
+                            kotlinx.coroutines.delay(600)
+                            defaultViewerReady = true
+                        }
+                    }
+                    if (defaultViewerAllowed && defaultViewerReady) {
+                        val failed = stringResource(R.string.default_viewer_settings_failed)
+                        DefaultViewerSheet(
+                            onSetDefault = {
+                                FilesAccessPrompts.markDefaultViewerShown(context)
+                                defaultViewerShown = true
+                                promptShownThisSession = true
+                                if (!com.example.scanpro.feature.settings.HomeScreenPins.openDefaultAppSettings(context)) {
+                                    android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            },
+                            onNotNow = {
+                                FilesAccessPrompts.markDefaultViewerShown(context)
+                                defaultViewerShown = true
+                                promptShownThisSession = true
+                            }
+                        )
+                    }
+
+                    // First launch only, drawn over the app so the library is already there underneath when it
+                    // closes; it fades and grows away rather than cutting to the home screen.
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = welcomeShowing,
+                        enter = androidx.compose.animation.EnterTransition.None,
+                        exit = androidx.compose.animation.fadeOut(tween(320)) +
+                            androidx.compose.animation.scaleOut(tween(320), targetScale = 1.06f)
+                    ) {
+                        androidx.activity.compose.BackHandler { viewModel.markWelcomeSeen() }
+                        WelcomeScreen(onGetStarted = viewModel::markWelcomeSeen)
+                    }
                 }
             }
         }

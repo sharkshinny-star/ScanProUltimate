@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.FileLoadingAnimation
 import com.example.scanpro.imaging.ImageCropSpec
 import com.example.scanpro.imaging.ImageProcessor
@@ -114,18 +115,32 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
     var bottom by rememberSaveable { mutableFloatStateOf(1f) }
 
     val source = loaded
-    // The preview turned and mirrored as the result will be; the frame is in this picture's fractions.
-    val shown = remember(source, rotation, flip) {
-        source?.first?.let { ImageToolsEngine.applyCrop(it, ImageCropSpec(rotation = rotation, flipHorizontal = flip)) }
+    // The preview turned and mirrored as the result will be; the frame is in this picture's fractions. Turning the
+    // 1600 px copy held up the screen on every Rotate or Flip tap, so it is made off the main thread and the last
+    // picture stays up until the next is ready (the unturned preview needs no copy and shows at once).
+    val turn = rotation
+    val mirror = flip
+    val shown by produceState<Bitmap?>(null, source, turn, mirror) {
+        val preview = source?.first
+        value = when {
+            preview == null -> null
+            turn == 0 && !mirror -> preview
+            else -> withContext(BackgroundWork.previews) {
+                ImageToolsEngine.applyCrop(preview, ImageCropSpec(rotation = turn, flipHorizontal = mirror))
+            }
+        }
     }
     val fullSize = source?.second?.let { if (rotation % 180 == 0) it else IntSize(it.height, it.width) }
 
-    /** Width over height of the frame, in fractions of the shown picture; null when free. */
+    /** Width over height of the frame, in fractions of the turned picture; null when free. */
     fun lockedRatio(): Float? {
-        val pic = shown ?: return null
+        val preview = source?.first ?: return null
         val ratio = CROP_RATIOS[ratioIndex].first ?: return null
-        val pixels = if (ratio == 0f) pic.width.toFloat() / pic.height else ratio
-        return pixels * pic.height / pic.width
+        // The sides of the turned picture from the preview and the current turn: [shown] is made a moment after a
+        // Rotate tap, so a frame worked out from it on that tap fitted the picture before the turn.
+        val (w, h) = if (rotation % 180 == 0) preview.width to preview.height else preview.height to preview.width
+        val pixels = if (ratio == 0f) w.toFloat() / h else ratio
+        return pixels * h / w
     }
 
     /** The largest frame of the chosen ratio, centred: what picking a ratio or turning the picture starts from. */
@@ -281,15 +296,13 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
 
             Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (fullSize != null) {
-                    Text(
-                        stringResource(
-                            R.string.img_tool_dims,
+                    // The frame is read inside this line's own composable, so a drag composes the line, not the editor.
+                    CropPixelSize {
+                        IntSize(
                             ((right - left) * fullSize.width).roundToInt().coerceAtLeast(1),
                             ((bottom - top) * fullSize.height).roundToInt().coerceAtLeast(1)
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = EditorText.copy(alpha = 0.8f)
-                    )
+                        )
+                    }
                     Spacer(Modifier.size(8.dp))
                 }
                 LazyRow(
@@ -324,6 +337,17 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
             }
         }
     }
+}
+
+/** The size in pixels the crop will come out at; [pixels] is called here, so only this line follows the frame. */
+@Composable
+private fun CropPixelSize(pixels: () -> IntSize) {
+    val size = pixels()
+    Text(
+        stringResource(R.string.img_tool_dims, size.width, size.height),
+        style = MaterialTheme.typography.labelLarge,
+        color = EditorText.copy(alpha = 0.8f)
+    )
 }
 
 @Composable

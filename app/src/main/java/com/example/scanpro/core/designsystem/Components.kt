@@ -309,7 +309,7 @@ fun PasswordInputDialog(
  * task never shifts the screen's content up or down.
  */
 @Composable
-fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: String? = null, topBar: @Composable () -> Unit) {
+fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: String? = null, canStop: Boolean = true, topBar: @Composable () -> Unit) {
     androidx.compose.foundation.layout.Column {
         topBar()
         Box(Modifier.fillMaxWidth().height(4.dp)) {
@@ -338,7 +338,7 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) else androidx.compose.animation.ExitTransition.None
         ) {
             // onStop can turn null while the banner is closing: keep the button but do nothing then.
-            TaskBanner(status = status, onStop = { onStop?.invoke() })
+            TaskBanner(status = status, onStop = { onStop?.invoke() }, showStop = canStop)
         }
     }
 }
@@ -349,7 +349,7 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
  * right edge under the bar (2026-11-19): on Home, whose title is the greeting, nothing said what was being stopped.
  */
 @Composable
-internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier, showStop: Boolean = true) {
     androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
@@ -372,12 +372,15 @@ internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier 
                     .weight(1f)
                     .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
             )
-            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-            androidx.compose.material3.FilledTonalButton(
-                onClick = onStop,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Text(stringResource(R.string.common_stop))
+            // Saving a scan cannot be stopped: Stop is left out rather than shown doing nothing.
+            if (showStop) {
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = onStop,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Text(stringResource(R.string.common_stop))
+                }
             }
         }
     }

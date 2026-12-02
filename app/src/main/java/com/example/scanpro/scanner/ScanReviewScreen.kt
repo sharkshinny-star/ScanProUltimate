@@ -141,6 +141,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.data.CropQuad
 import com.example.scanpro.data.NormalizedPoint
@@ -168,6 +169,22 @@ private val RotateRightIcon: ImageVector = Icons.Filled.Rotate90DegreesCw
 
 /** What a page's crop, filter and sliders were when the review opened for it; Undo returns to this. */
 private data class ReviewSnapshot(val quad: CropQuad, val filter: PageFilter?, val adjustments: PageAdjustments?)
+
+/**
+ * What one of the review's previews was rendered from. The previews render only while their panel is up: a panel that
+ * comes back with nothing changed keeps its render, and [note] tells inputs that changed while it was away (rendered
+ * at once) from a drag or tap on it (rendered after a pause).
+ */
+private class PreviewInputs {
+    /** The inputs of the render on screen. */
+    var rendered: List<Any>? = null
+
+    /** The inputs at the last change, whether the panel was up or not. */
+    private var seen: List<Any>? = null
+
+    /** Notes [inputs]: true when they changed since the last call (a drag, a tap), false when only the panel did. */
+    fun note(inputs: List<Any>): Boolean = (inputs != seen).also { seen = inputs }
+}
 
 /**
  * "Adjust page": the post-capture review. The page lies on a desk with draggable corner handles; under it a
@@ -204,7 +221,12 @@ fun ScanReviewScreen(
     /** Existing folders to offer, locked ones left out. */
     folders: List<String> = emptyList(),
     /** Shows the Folder choice when set; null for a retake, like [onNameChange]. */
-    onFolderChange: ((String) -> Unit)? = null
+    onFolderChange: ((String) -> Unit)? = null,
+    /**
+     * The pages whose photos were just turned (their EXIF orientation rewritten): anything worked out from a photo
+     * the old way up no longer fits it.
+     */
+    onRotated: (List<Uri>) -> Unit = {}
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -245,39 +267,60 @@ fun ScanReviewScreen(
         if (next == PageAdjustments.DEFAULT) adjustments.remove(key) else adjustments[key] = next
     }
 
+    // Each of the three previews below renders only while its panel shows it (the filter strip on Filters, the
+    // filtered photo under the outline on Crop, the finished page on the others), one render at a time on the preview
+    // thread. Every corner drag and slider step changes their inputs, and renders nobody saw (for the finished page, of
+    // the full photo) used to start after each short pause.
+    val showsFilters = panel == PANEL_FILTERS
+    val showsCrop = panel == PANEL_CROP
+
     // Filter previews follow the outline and sliders, a moment after the last change so dragging stays smooth.
     // The previous previews stay up meanwhile.
     var previews by remember(key, rotationTick) { mutableStateOf<Map<PageFilter, Bitmap>>(emptyMap()) }
+    val previewsFrom = remember(key, rotationTick) { PreviewInputs() }
     val previewQuad = quads[key]
-    LaunchedEffect(bitmap, previewQuad, pageAdjustments) {
+    LaunchedEffect(bitmap, previewQuad, pageAdjustments, showsFilters) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        delay(350.milliseconds)
-        withContext(Dispatchers.Default) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
-            ?.let { previews = it }
+        val inputs = listOf(image, quad, pageAdjustments)
+        val changed = previewsFrom.note(inputs)
+        if (!showsFilters || inputs == previewsFrom.rendered) return@LaunchedEffect
+        // After a drag or a slider step, a pause so dragging stays smooth. On coming back to Filters with nothing
+        // changed, a short one: the finished page, queued at once on the same thread, still goes first.
+        delay(if (changed) 350.milliseconds else 50.milliseconds)
+        withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
+            ?.let { previews = it; previewsFrom.rendered = inputs }
     }
     // The large view shows the chosen filter and sliders too (on the whole photo, so the outline still lines up).
     // Until the first render is ready, and if it fails, the plain photo stays up; later renders replace the last one.
     var filteredView by remember(bitmap) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(bitmap, pageFilter, pageAdjustments) {
+    val filteredFrom = remember(bitmap) { PreviewInputs() }
+    LaunchedEffect(bitmap, pageFilter, pageAdjustments, showsCrop) {
         val image = bitmap ?: return@LaunchedEffect
-        if (pageAdjustments != PageAdjustments.DEFAULT) delay(150.milliseconds)
-        withContext(Dispatchers.Default) { runCatching { ImageProcessor.filterUncropped(image, pageFilter, pageAdjustments) }.getOrNull() }
-            ?.let { filteredView = it }
+        val inputs = listOf(image, pageFilter, pageAdjustments)
+        val changed = filteredFrom.note(inputs)
+        if (!showsCrop || inputs == filteredFrom.rendered) return@LaunchedEffect
+        if (changed && pageAdjustments != PageAdjustments.DEFAULT) delay(150.milliseconds)
+        withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterUncropped(image, pageFilter, pageAdjustments) }.getOrNull() }
+            ?.let { filteredView = it; filteredFrom.rendered = inputs }
     }
     // The Result view: the page cut out along its outline, straightened and filtered, the way it will be saved
     // (Adobe Scan, Lens and Genius Scan show the result, not the raw photo). Rendered a moment after the last
     // change so corner drags and slider moves stay smooth; the previous render stays up meanwhile.
     var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick) {
+    val resultFrom = remember(key, rotationTick) { PreviewInputs() }
+    LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick, showsCrop) {
         if (bitmap == null) return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        delay(150.milliseconds)
-        withContext(Dispatchers.IO) {
+        val inputs = listOf(quad, pageFilter, pageAdjustments)
+        val changed = resultFrom.note(inputs)
+        if (showsCrop || inputs == resultFrom.rendered) return@LaunchedEffect
+        if (changed) delay(150.milliseconds)
+        withContext(BackgroundWork.previews) {
             runCatching {
                 ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = 1400)
             }.getOrNull()
-        }?.let { resultPreview = it }
+        }?.let { resultPreview = it; resultFrom.rendered = inputs }
     }
 
     // Pages that have not been outlined yet (imports, or captures not seen before) are detected on first view.
@@ -324,6 +367,7 @@ fun ScanReviewScreen(
                 // The starting outline turns too, so Undo after a rotation still fits the page.
                 snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
                 rotationTick++
+                onRotated(listOf(uri))
             }.onFailure { message = resources.getString(R.string.scan_review_rotate_failed) }
             working = false
         }
@@ -341,6 +385,9 @@ fun ScanReviewScreen(
                 }
             }
             turned.forEach { page -> page.toString().let { k -> quads[k]?.let { quads[k] = rotateQuad(it, true) } } }
+            // Pages with no outline yet (gallery picks not shown here) have none to turn: theirs is found later, and
+            // must then be found on the turned photo.
+            if (turned.isNotEmpty()) onRotated(turned)
             if (uri in turned) snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, true)) }
             if (turned.size < all.size) message = resources.getString(R.string.scan_review_rotate_failed)
             rotationTick++

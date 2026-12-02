@@ -102,6 +102,45 @@ object PhoneFiles {
     fun defaultAscending(sort: PhoneFileSort) = sort == PhoneFileSort.NAME
 
     /** Keeps the files of [filter]'s kind whose name or folder contains every word of [query], ignoring case. */
+    /**
+     * The files the list shows, as [PhoneFilesState.shown] works them out, remembered for the last few sets of inputs.
+     * The list state is a data class, and every copy (a tick, the loading flag, the grid switch) used to filter and sort
+     * up to 7,000 files again on the main thread; Home and Files keep different filters, so a few results are kept.
+     * [all] is compared by identity: a new search gives a new list.
+     */
+    fun shownMemo(all: List<PhoneFile>, inFolder: String?, filter: PhoneFileFilter, query: String, sort: PhoneFileSort, ascending: Boolean): List<PhoneFile> {
+        val key = MemoKey(all, 'f', inFolder, filter, query, sort, ascending)
+        @Suppress("UNCHECKED_CAST")
+        synchronized(memo) { (memo[key] as? List<PhoneFile>)?.let { return it } }
+        val inPlace = if (inFolder != null) filesIn(all, inFolder) else all
+        val result = this.sort(this.filter(inPlace, filter, query), sort, ascending)
+        synchronized(memo) { memo[key] = result }
+        return result
+    }
+
+    /** The folders inside [path] for [filter], as [shownMemo] remembers the files. */
+    fun foldersMemo(all: List<PhoneFile>, path: String, filter: PhoneFileFilter, sort: PhoneFileSort, ascending: Boolean): List<PhoneFolder> {
+        val key = MemoKey(all, 'd', path, filter, "", sort, ascending)
+        @Suppress("UNCHECKED_CAST")
+        synchronized(memo) { (memo[key] as? List<PhoneFolder>)?.let { return it } }
+        val result = sortFolders(subfolders(this.filter(all, filter, ""), path), sort, ascending)
+        synchronized(memo) { memo[key] = result }
+        return result
+    }
+
+    private class MemoKey(
+        val all: List<PhoneFile>, val kind: Char, val path: String?, val filter: PhoneFileFilter, val query: String,
+        val sort: PhoneFileSort, val ascending: Boolean
+    ) {
+        override fun equals(other: Any?) = other is MemoKey && other.all === all && other.kind == kind && other.path == path &&
+            other.filter == filter && other.query == query && other.sort == sort && other.ascending == ascending
+        override fun hashCode() = java.util.Objects.hash(System.identityHashCode(all), kind, path, filter, query, sort, ascending)
+    }
+
+    private val memo = object : LinkedHashMap<MemoKey, Any>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<MemoKey, Any>?) = size > 8
+    }
+
     fun filter(files: List<PhoneFile>, filter: PhoneFileFilter, query: String): List<PhoneFile> {
         val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
         return files.filter { file ->

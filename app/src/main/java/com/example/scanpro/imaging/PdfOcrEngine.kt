@@ -37,9 +37,13 @@ data class PdfOcrOutcome(
  * the on-device OCR, and given an invisible text layer on top of its original content, so it looks the same.
  */
 object PdfOcrEngine {
-    /** About 300 dpi, the usual scanning resolution, but never more than this many pixels on the long side. */
+    /**
+     * About 300 dpi, the usual scanning resolution, but never more than this many pixels on the long side: the size
+     * [OcrEngine] reads a page at (its OCR_MAX_DIMENSION). Drawn at up to 3000 pixels, every page was saved, decoded in
+     * full and scaled down again before it was read.
+     */
     private const val RENDER_DPI = 300f
-    private const val MAX_RENDER_SIDE = 3000f
+    private const val MAX_RENDER_SIDE = 2400f
 
     suspend fun makeSearchable(
         context: Context,

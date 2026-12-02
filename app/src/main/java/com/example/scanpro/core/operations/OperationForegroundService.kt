@@ -68,7 +68,7 @@ class OperationForegroundService : Service() {
 
     companion object {
         /** The ongoing notice, shared by this service and long WorkManager jobs ([workerForeground]). */
-        internal fun notification(context: Context, label: String?): Notification =
+        internal fun notification(context: Context, label: String?, cancellable: Boolean = true): Notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(context.getString(R.string.app_name))
@@ -78,13 +78,15 @@ class OperationForegroundService : Service() {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .addAction(
-                    0,
-                    context.getString(R.string.common_cancel),
-                    PendingIntent.getService(
-                        context, 1, intent(context).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                .apply {
+                    if (cancellable) addAction(
+                        0,
+                        context.getString(R.string.common_cancel),
+                        PendingIntent.getService(
+                            context, 1, intent(context).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                        )
                     )
-                )
+                }
                 .build()
 
         internal fun ensureChannel(context: Context) {
@@ -105,7 +107,8 @@ class OperationForegroundService : Service() {
          */
         internal fun workerForeground(context: Context, label: String?): androidx.work.ForegroundInfo {
             ensureChannel(context)
-            val notice = notification(context, label)
+            // No Cancel: saving a scan can't be stopped, and the button only started a second "Working…" notice.
+            val notice = notification(context, label, cancellable = false)
             return if (Build.VERSION.SDK_INT >= 29) {
                 androidx.work.ForegroundInfo(WORKER_NOTIFICATION_ID, notice, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else androidx.work.ForegroundInfo(WORKER_NOTIFICATION_ID, notice)

@@ -5,10 +5,12 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfToolsEngine
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -16,11 +18,14 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The tools of the Annotate PDF editor (F297). */
@@ -68,13 +73,33 @@ class AnnotatePdfViewModel @Inject constructor(
     val state: StateFlow<AnnotateUiState> = _state.asStateFlow()
 
     private class Opened(
-        val file: File,
+        val reader: WordReader,
         val sizes: List<Pair<Float, Float>>,
         val existing: List<PdfAnnotateTools.ExistingAnnotation>,
         val words: Pair<Int, List<PdfAnnotateTools.WordBox>>
     )
 
-    private var working: File? = null
+    /**
+     * The working copy and the document open on it, kept for the session: each page turned used to load the whole copy
+     * again for its words, so a swipe through ten pages of a large PDF parsed it ten times at once. PDFBox documents are
+     * not thread-safe, so once the editor holds it, it is read and closed only on [wordThread].
+     */
+    private class WordReader(private val file: File, private val doc: PDDocument) {
+        /** The words on [page]; empty for a page of pictures or one that cannot be read. */
+        fun words(page: Int): List<PdfAnnotateTools.WordBox> =
+            runCatching { PdfAnnotateTools.pageWords(doc, page) }.getOrDefault(emptyList())
+
+        fun close() {
+            runCatching { doc.close() }
+            file.delete()
+        }
+    }
+
+    /** One low-priority thread for the words: pages are read one at a time and give way to the UI thread. */
+    private val wordThread = BackgroundWork.tools.limitedParallelism(1)
+    /** Page reads wait their turn here, so whether the page is still shown is checked just before its read. */
+    private val wordQueue = Mutex()
+    private var reader: WordReader? = null
     private var openJob: Job? = null
     private val wordJobs = HashMap<Int, Job>()
 
@@ -122,45 +147,30 @@ class AnnotatePdfViewModel @Inject constructor(
         openJob?.cancel()
         wordJobs.values.forEach { it.cancel() }
         wordJobs.clear()
-        working?.delete()
-        working = null
+        releaseReader()
         openJob = viewModelScope.launch {
-            val opened = withContext(Dispatchers.IO) {
-                runCatching {
-                    val copy = PdfToolsEngine.copyUriToTemp(context, uri, "annot_work_${UUID.randomUUID()}.pdf")
-                    try {
-                        // The page shown first has its words read here too, from the document already open.
-                        val first = _state.value.page
-                        PdfToolsEngine.openPdf(copy).use { doc ->
-                            Opened(
-                                copy,
-                                (0 until doc.numberOfPages).map { i ->
-                                    val shape = PdfAnnotateTools.Shape.of(doc.getPage(i))
-                                    shape.displayWidth to shape.displayHeight
-                                },
-                                PdfAnnotateTools.readAnnotations(doc),
-                                first to PdfAnnotateTools.pageWords(doc, first)
-                            )
-                        }
-                    } catch (error: Throwable) {
-                        copy.delete()
-                        throw error
-                    }
-                }.getOrNull()
+            // Held outside withContext, as in PdfPreviewSession.open: when the editor was closed or another file opened
+            // while the copy was made, withContext threw as it returned and the copy was left in the cache.
+            var opened: Opened? = null
+            try {
+                withContext(Dispatchers.IO) { opened = openCopy(uri, _state.value.page) }
+            } catch (error: Throwable) {
+                opened?.let { closeLater(it.reader) }
+                throw error
             }
-            if (opened == null || opened.sizes.isEmpty()) {
-                opened?.file?.delete()
+            val ready = opened
+            if (ready == null) {
                 _state.update { if (it.uri == uri) it.copy(failed = true) else it }
                 return@launch
             }
-            working = opened.file
+            reader = ready.reader
             _state.update {
                 if (it.uri != uri) it else it.copy(
-                    pageCount = opened.sizes.size,
-                    pageSizes = opened.sizes,
-                    page = it.page.coerceIn(0, opened.sizes.size - 1),
-                    existing = opened.existing,
-                    words = it.words + opened.words,
+                    pageCount = ready.sizes.size,
+                    pageSizes = ready.sizes,
+                    page = it.page.coerceIn(0, ready.sizes.size - 1),
+                    existing = ready.existing,
+                    words = it.words + ready.words,
                     failed = false
                 )
             }
@@ -168,21 +178,61 @@ class AnnotatePdfViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Copies [uri] to the cache and reads its page sizes, its own annotations and the words of page [first], the page
+     * shown first; the document stays open for the other pages' words. Null when it cannot be read or has no pages.
+     */
+    private fun openCopy(uri: Uri, first: Int): Opened? {
+        val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "annot_work_${UUID.randomUUID()}.pdf") }
+            .getOrElse { return null }
+        val doc = runCatching { PdfToolsEngine.openPdf(copy) }.getOrElse { copy.delete(); return null }
+        val opened = runCatching {
+            val sizes = (0 until doc.numberOfPages).map { i ->
+                val shape = PdfAnnotateTools.Shape.of(doc.getPage(i))
+                shape.displayWidth to shape.displayHeight
+            }
+            if (sizes.isEmpty()) null
+            else Opened(WordReader(copy, doc), sizes, PdfAnnotateTools.readAnnotations(doc), first to PdfAnnotateTools.pageWords(doc, first))
+        }.getOrNull()
+        if (opened == null) WordReader(copy, doc).close()
+        return opened
+    }
+
     private fun loadWords(page: Int) {
-        val file = working ?: return
+        val source = reader ?: return
         if (_state.value.words.containsKey(page) || wordJobs[page]?.isActive == true) return
         wordJobs[page] = viewModelScope.launch {
-            val words = PdfAnnotateTools.pageWords(file, page)
-            _state.update { it.copy(words = it.words + (page to words)) }
+            wordQueue.withLock {
+                // Skipped when the page was turned again while it waited: a swipe through ten pages reads only the page
+                // it stops on, not every page it passed. Checked here on the main thread, where pages are turned, so a
+                // page turned back to meanwhile still finds its job waiting or gets a new one.
+                if (_state.value.page == page) {
+                    val words = withContext(wordThread) { source.words(page) }
+                    _state.update { it.copy(words = it.words + (page to words)) }
+                }
+            }
         }
+    }
+
+    /** Lets the session's document go; it is closed and its copy deleted by [closeLater]. */
+    private fun releaseReader() {
+        reader?.let { closeLater(it) }
+        reader = null
+    }
+
+    /**
+     * Closes [reader] on [wordThread], after any read still running there: a page's words cannot be stopped half way,
+     * and the document must not be closed under them. Not tied to viewModelScope, so it still runs in onCleared.
+     */
+    private fun closeLater(reader: WordReader) {
+        wordThread.asExecutor().execute { reader.close() }
     }
 
     fun close() {
         openJob?.cancel()
         wordJobs.values.forEach { it.cancel() }
         wordJobs.clear()
-        working?.delete()
-        working = null
+        releaseReader()
         _state.value = AnnotateUiState()
     }
 
@@ -265,7 +315,7 @@ class AnnotatePdfViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        working?.delete()
+        releaseReader()
     }
 
     internal companion object {

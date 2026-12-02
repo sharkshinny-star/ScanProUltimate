@@ -88,6 +88,8 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         userRequire(primaryId != secondaryId, R.string.err_choose_different_document)
         val first = requireDocument(primaryId)
         val second = requireDocument(secondaryId)
+        // The same limit as adding pages: two 300-page documents made a 600-page one that later edits could not save.
+        if (first.pages.size + second.pages.size > MAX_PAGES) throw UserFacingPluralException(R.plurals.err_document_page_limit, MAX_PAGES, MAX_PAGES)
         createFromPages(
             sourcePages = first.pages.sortedBy { it.position } + second.pages.sortedBy { it.position },
             title = "${first.title} + ${second.title}".takeWhole(120),
@@ -211,8 +213,9 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         val position = old.position
         val source = File(sourceDir, "source_${position.toString().padStart(3, '0')}_$newId.jpg")
         val rendered = File(renderedDir, "page_${position.toString().padStart(3, '0')}_$newId.jpg")
-        copyUri(imageUri, source)
         val page = try {
+            // Inside the try: a copy cut short (full phone, revoked access) left a partial file with no record.
+            copyUri(imageUri, source)
             renderAndOcr(
                 ScanPage(
                     id = newId,
@@ -231,7 +234,14 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
             throw error
         }
         val pages = doc.pages.map { if (it.id == pageId) page else it }
-        saveWithStalePdf(doc.copy(pages = normalize(pages.sortedBy { it.position }), updatedAt = now()))
+        try {
+            saveWithStalePdf(doc.copy(pages = normalize(pages.sortedBy { it.position }), updatedAt = now()))
+        } catch (error: Throwable) {
+            // Not saved: the old page stays, and the new page's files would have had no record.
+            source.delete()
+            rendered.delete()
+            throw error
+        }
         history.clear(doc.id)
         purgeRemovedPage(documentId)
         deletePageFiles(old)
