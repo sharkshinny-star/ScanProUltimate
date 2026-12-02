@@ -3,6 +3,26 @@ package com.example.scanpro.feature.tools
 import android.graphics.RectF
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PersonSearch
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.scanpro.imaging.SensitiveDataFinder
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -281,6 +301,27 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         // comes and goes with every key and moves the page below it).
         if (load == null) ToolHint(stringResource(R.string.edit_redact_reading))
 
+        // E10: personal details found in the text, for the user to tick and add to the words above.
+        if (index != null && index.hasText) {
+            var findOpen by rememberSaveable { mutableStateOf(false) }
+            val unticked = rememberSaveable(saver = StringListSaver) { mutableStateListOf<String>() }
+            val findings by produceState<List<SensitiveDataFinder.Finding>?>(null, index, findOpen) {
+                value = if (findOpen) withContext(BackgroundWork.tools) { SensitiveDataFinder.find(index) } else null
+            }
+            PersonalDetailsPanel(
+                open = findOpen,
+                findings = findings?.filter { found -> terms.none { it.equals(found.text, ignoreCase = true) } },
+                unticked = unticked,
+                onOpen = { unticked.clear(); findOpen = true },
+                onToggle = { value -> if (!unticked.remove(value)) unticked.add(value) },
+                onAdd = { chosen ->
+                    text = appendRedactTerms(text, chosen)
+                    findOpen = false
+                },
+                onClose = { findOpen = false }
+            )
+        }
+
         val firstPage = shown?.boxesOn(0).orEmpty()
         val marks: (DrawScope.(Rect) -> Unit)? = if (f == null || firstPage.isEmpty()) null
         else fun DrawScope.(page: Rect) { drawOnPage(page, f, firstPage, Color.Black) }
@@ -291,6 +332,102 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         ToolSection(stringResource(R.string.edit_section_what_happens)) {
             ToolHint(stringResource(R.string.tools_redact_body))
             ToolHint(stringResource(R.string.edit_redact_search_rules))
+        }
+    }
+}
+
+/** [text] with [values] added one per line, leaving out any already there (the case ignored). */
+internal fun appendRedactTerms(text: String, values: List<String>): String {
+    val present = splitRedactTerms(text).map { it.lowercase() }.toMutableSet()
+    val fresh = values.map { it.trim() }.filter { it.isNotEmpty() && present.add(it.lowercase()) }
+    if (fresh.isEmpty()) return text
+    val base = text.trimEnd()
+    return (if (base.isEmpty()) "" else base + "\n") + fresh.joinToString("\n")
+}
+
+private val StringListSaver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<String>, String>(
+    save = { it.toList() },
+    restore = { mutableStateListOf(*it.toTypedArray()) }
+)
+
+/**
+ * Redact suggestions (E10): a button that looks through the PDF's text for email addresses, phone numbers, card and
+ * ID numbers, then lists them by kind with a tick each (all ticked at first). "Add" puts the ticked ones into the words
+ * to black out, where each gets its own count like a typed word. Nothing is redacted from here.
+ */
+@Composable
+private fun PersonalDetailsPanel(
+    open: Boolean,
+    findings: List<SensitiveDataFinder.Finding>?,
+    unticked: List<String>,
+    onOpen: () -> Unit,
+    onToggle: (String) -> Unit,
+    onAdd: (List<String>) -> Unit,
+    onClose: () -> Unit
+) {
+    if (!open) {
+        OutlinedButton(onClick = onOpen, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Icon(Icons.Default.PersonSearch, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.tools_redact_find_title), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.tools_redact_find_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        return
+    }
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+            when {
+                findings == null -> ToolHint(stringResource(R.string.tools_redact_find_busy))
+                findings.isEmpty() -> {
+                    Text(stringResource(R.string.tools_redact_find_none), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.common_close)) }
+                }
+                else -> {
+                    Text(stringResource(R.string.tools_redact_find_review), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    findings.groupBy { it.kind }.forEach { (kind, items) ->
+                        Text(
+                            stringResource(
+                                when (kind) {
+                                    SensitiveDataFinder.Kind.EMAIL -> R.string.tools_redact_find_kind_email
+                                    SensitiveDataFinder.Kind.PHONE -> R.string.tools_redact_find_kind_phone
+                                    SensitiveDataFinder.Kind.CARD -> R.string.tools_redact_find_kind_card
+                                    SensitiveDataFinder.Kind.ID -> R.string.tools_redact_find_kind_id
+                                }
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).semantics { heading() }
+                        )
+                        items.forEach { found ->
+                            val ticked = found.text !in unticked
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                                    .toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onToggle(found.text) })
+                            ) {
+                                Checkbox(checked = ticked, onCheckedChange = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    pluralStringResource(R.plurals.tools_redact_find_times, found.count, found.text, found.count),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                    val chosen = findings.map { it.text }.filter { it !in unticked }
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onClose) { Text(stringResource(R.string.common_close)) }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = { onAdd(chosen) }, enabled = chosen.isNotEmpty()) {
+                            Text(pluralStringResource(R.plurals.tools_redact_find_add, chosen.size, chosen.size))
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -66,6 +66,8 @@ internal class BookmarksEditorActions(
     val select: (Int) -> Unit = {},
     val add: (title: String, page: Int) -> Unit = { _, _ -> },
     val update: (index: Int, title: String, page: Int) -> Unit = { _, _, _ -> },
+    /** A new title for a bookmark that leads outside the file; where it leads is kept. */
+    val rename: (index: Int, title: String) -> Unit = { _, _ -> },
     val moveUp: () -> Unit = {},
     val moveDown: () -> Unit = {},
     val indent: () -> Unit = {},
@@ -77,7 +79,7 @@ internal class BookmarksEditorActions(
 )
 
 internal fun BookmarksEditorViewModel.actions() = BookmarksEditorActions(
-    select = ::select, add = ::add, update = ::update, moveUp = ::moveUp, moveDown = ::moveDown, indent = ::indent,
+    select = ::select, add = ::add, update = ::update, rename = ::rename, moveUp = ::moveUp, moveDown = ::moveDown, indent = ::indent,
     outdent = ::outdent, delete = ::delete, suggest = ::suggestHeadings, dismissSuggestions = ::dismissSuggestions,
     applySuggestions = ::applySuggestions
 )
@@ -100,9 +102,21 @@ internal fun BookmarksEditorPage(
     // The bookmark being edited (or NEW_BOOKMARK), null while the dialog is closed.
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     val ready = !state.loading && !state.failed
+    // Close and Back ask first once something was changed, as Annotate and Fill scanned form do.
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    val close: () -> Unit = { if (state.edited) askDiscard = true else onDismiss() }
+    if (askDiscard) {
+        AlertDialog(
+            onDismissRequest = { askDiscard = false },
+            title = { Text(stringResource(R.string.bookmarks_discard_title)) },
+            text = { Text(stringResource(R.string.bookmarks_discard_body)) },
+            confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
+            dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
+        )
+    }
     ToolPage(
         title = stringResource(R.string.tools_card_bookmarks),
-        onClose = onDismiss,
+        onClose = close,
         actionLabel = stringResource(R.string.bookmarks_save),
         actionIcon = Icons.Default.Bookmarks,
         onAction = onSave,
@@ -156,15 +170,22 @@ internal fun BookmarksEditorPage(
         val existing = state.bookmarks.getOrNull(index)
         // A new bookmark opens the selected one's page, so "add" lands next to where the reader is working.
         val startPage = existing?.page ?: state.bookmarks.getOrNull(state.selected)?.page ?: 0
+        // A bookmark that opens a web page or another file has no page here: its page stays empty, and saving without
+        // one keeps that link (review of F303: it used to become "go to page 1").
+        val leadsOutside = existing != null && existing.page < 0
         BookmarkEditDialog(
             isNew = existing == null,
             initialTitle = existing?.title.orEmpty(),
-            initialPage = startPage.coerceAtLeast(0) + 1,
+            initialPage = if (leadsOutside) null else startPage.coerceAtLeast(0) + 1,
             pageCount = state.pageCount,
             onDismiss = { editing = null },
             onConfirm = { title, page ->
                 editing = null
-                if (existing == null) actions.add(title, page - 1) else actions.update(index, title, page - 1)
+                when {
+                    existing == null -> actions.add(title, (page ?: 1) - 1)
+                    page == null -> actions.rename(index, title)
+                    else -> actions.update(index, title, page - 1)
+                }
             }
         )
     }
@@ -244,24 +265,35 @@ private fun ToolIcon(icon: ImageVector, label: String, enabled: Boolean, onClick
 private fun BookmarkEditDialog(
     isNew: Boolean,
     initialTitle: String,
-    initialPage: Int,
+    /** Null for a bookmark that leads outside the file: an empty page then keeps where it leads. */
+    initialPage: Int?,
     pageCount: Int,
     onDismiss: () -> Unit,
-    onConfirm: (title: String, page: Int) -> Unit
+    onConfirm: (title: String, page: Int?) -> Unit
 ) {
     var title by rememberSaveable { mutableStateOf(initialTitle) }
-    var pageText by rememberSaveable { mutableStateOf(initialPage.toString()) }
+    var pageText by rememberSaveable { mutableStateOf(initialPage?.toString().orEmpty()) }
     val page = pageText.trim().toIntOrNull()
-    val pageOk = page != null && page in 1..maxOf(1, pageCount)
+    val keepsLink = initialPage == null && !isNew && pageText.isBlank()
+    val pageOk = keepsLink || (page != null && page in 1..maxOf(1, pageCount))
     val ok = title.isNotBlank() && pageOk
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (isNew) R.string.bookmarks_new_title else R.string.bookmarks_edit_title)) },
-        text = { BookmarkEditFields(title, { title = it.take(300) }, pageText, { pageText = it.filter(Char::isDigit).take(6) }, pageOk, pageCount) },
-        confirmButton = { TextButton(onClick = { if (ok) onConfirm(title, page!!) }, enabled = ok) { Text(stringResource(R.string.common_save)) } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BookmarkEditFields(title, { title = it.take(300) }, pageText, { pageText = it.filter(Char::isDigit).take(6) }, pageOk, pageCount)
+                if (initialPage == null && !isNew) {
+                    Text(stringResource(R.string.bookmarks_keeps_link), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (ok) onConfirm(title, if (keepsLink) null else page) }, enabled = ok) { Text(stringResource(R.string.common_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
+
+private val KeptHeadingsSaver = androidx.compose.runtime.saveable.listSaver<Set<Int>, Int>(save = { it.toList() }, restore = { it.toSet() })
 
 /** The headings found, each with a tick box; the kept ones replace the list or go after it. */
 @Composable
@@ -271,7 +303,8 @@ private fun HeadingsReviewDialog(
     onDismiss: () -> Unit,
     onApply: (List<Bookmark>, Boolean) -> Unit
 ) {
-    var kept by remember(found) { mutableStateOf(found.indices.toSet()) }
+    // Kept through a screen turn (review of F303: turning the phone ticked every heading again).
+    var kept by rememberSaveable(found, stateSaver = KeptHeadingsSaver) { mutableStateOf(found.indices.toSet()) }
     var replace by rememberSaveable { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,

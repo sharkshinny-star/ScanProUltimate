@@ -83,6 +83,9 @@ class FillScanViewModel @Inject constructor(
 
     /** Opens the editor on [uri] with nothing written yet. */
     fun open(uri: Uri) {
+        // "Try again" after a save that failed reopens the same file: the work is still here, so keep it.
+        val current = _state.value
+        if (current.uri == uri && !current.failed) return
         _state.value = FillScanUiState(uri = uri)
         load(uri)
     }

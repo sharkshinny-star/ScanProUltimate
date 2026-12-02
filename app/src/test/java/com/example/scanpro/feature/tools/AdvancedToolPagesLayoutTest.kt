@@ -1,0 +1,157 @@
+package com.example.scanpro.feature.tools
+
+import android.app.Application
+import android.net.Uri
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.imaging.BatesConfig
+import com.example.scanpro.imaging.PageNumbersConfig
+import com.example.scanpro.imaging.SplitMode
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * E9, E10, N11 on a small phone: the new controls on the Split, Redact and Page numbers pages are rendered with real
+ * PDFs, their fields focused, and their sizes checked (one line of field, rows of at least a tap target, the page's
+ * button still on screen), then the choice is followed through to what the tool is asked to do.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
+class AdvancedToolPagesLayoutTest {
+    @get:Rule val rule = createComposeRule()
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+
+    @Before fun setUp() = PDFBoxResourceLoader.init(context)
+
+    private fun pdf(lines: List<String>, pages: Int = 3): Uri {
+        val file = File(context.cacheDir, "advanced_${System.nanoTime()}.pdf")
+        PDDocument().use { doc ->
+            repeat(pages) {
+                val page = PDPage(PDRectangle.A4); doc.addPage(page)
+                PDPageContentStream(doc, page).use { cs ->
+                    cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 700f)
+                    lines.forEach { line -> cs.showText(line); cs.newLineAtOffset(0f, -16f) }
+                    cs.endText()
+                }
+            }
+            doc.save(file)
+        }
+        return Uri.fromFile(file)
+    }
+
+    private fun waitForText(text: String) {
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun waitUntilEnabled(node: SemanticsNodeInteraction) {
+        rule.waitUntil(15_000) { runCatching { node.assertIsEnabled() }.isSuccess }
+    }
+
+    /** The page's button (the title above can carry the same words). */
+    private fun button(label: String) = rule.onNode(hasText(label) and hasClickAction())
+
+    private fun heightDp(node: SemanticsNodeInteraction): Float = node.fetchSemanticsNode().boundsInRoot.height / rule.density.density
+
+    private fun assertOnScreen(node: SemanticsNodeInteraction) {
+        node.assertIsDisplayed()
+        val bottom = node.fetchSemanticsNode().boundsInRoot.bottom / rule.density.density
+        assertTrue("bottom at $bottom dp", bottom <= 640.5f)
+    }
+
+    /** Robolectric's PDF renderer gives no page count; Split needs to know there are three. */
+    @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun splitBySizeTakesAMegabyteLimit() {
+        val uri = pdf(listOf("Body text"))
+        var asked: Pair<SplitMode, Long>? = null
+        rule.setContent { MaterialTheme { SplitDialog(uri, onDismiss = {}, onConfirm = { mode, _, _, bytes -> asked = mode to bytes }) } }
+        waitForText("By file size")
+        rule.onNodeWithText("By file size").performScrollTo().performClick()
+        waitForText("Largest file size (MB)")
+        val field = rule.onNode(hasSetTextAction())
+        field.performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue("size field ${heightDp(field)} dp", heightDp(field) in 48f..96f)
+        assertOnScreen(button("Split PDF"))
+        // A limit far under the file's size: the page then promises several parts and the button runs it.
+        field.performTextReplacement("0.0005")
+        rule.waitForIdle()
+        waitUntilEnabled(button("Split PDF"))
+        button("Split PDF").performClick()
+        assertEquals(SplitMode.BY_SIZE to 500L, asked)
+    }
+
+    @Test fun redactFindsPersonalDetailsAndAddsTheTickedOnes() {
+        val uri = pdf(listOf("Call 9876543210 today", "Mail jane@example.com"), pages = 1)
+        var terms: List<String>? = null
+        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, _ -> terms = words }) } }
+        waitForText("Find personal details")
+        rule.onNodeWithText("Find personal details").performScrollTo().performClick()
+        waitForText("Phone numbers")
+        val row = rule.onNodeWithText("9876543210")
+        assertTrue("row ${heightDp(row)} dp", heightDp(row) <= 120f)
+        rule.onNodeWithText("jane@example.com").assertExists()
+        rule.onNodeWithText("Add 2 to the list").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction() and hasText("9876543210", substring = true)).assertExists()
+        // The words are counted like typed ones; once found, Redact runs with both.
+        rule.waitUntil(15_000) { runCatching { button("Redact").assertIsEnabled() }.isSuccess }
+        assertOnScreen(button("Redact"))
+        button("Redact").performClick()
+        assertEquals(listOf("jane@example.com", "9876543210").sorted(), terms?.sorted())
+    }
+
+    @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun batesFieldsStayOneLineAndReachTheConfig() {
+        val uri = pdf(listOf("Body text"))
+        var asked: PageNumbersConfig? = null
+        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }) } }
+        waitForText("Bates number")
+        rule.onNodeWithText("Bates number").performScrollTo().performClick()
+        rule.waitForIdle()
+        val prefix = rule.onNodeWithTag("bates_prefix")
+        prefix.performScrollTo().performClick()
+        prefix.performTextReplacement("ACME é名")
+        rule.waitForIdle()
+        assertTrue("prefix field ${heightDp(prefix)} dp", heightDp(prefix) in 48f..80f)
+        assertTrue("start field", heightDp(rule.onNodeWithTag("bates_start")) in 48f..80f)
+        // What the PDF fonts cannot write is dropped as it is typed; the close-up shows the stamp.
+        waitForText("ACME 000001")
+        waitUntilEnabled(button("Add page numbers"))
+        assertOnScreen(button("Add page numbers"))
+        button("Add page numbers").performClick()
+        assertEquals(BatesConfig("ACME ", 1, 6), asked?.bates)
+    }
+}
+
+/** Robolectric's PdfRenderer reports no pages for any file; the test PDFs have three. */
+@org.robolectric.annotation.Implements(android.graphics.pdf.PdfRenderer::class)
+class ThreePagePdfRenderer {
+    @org.robolectric.annotation.Implementation
+    fun getPageCount(): Int = 3
+}

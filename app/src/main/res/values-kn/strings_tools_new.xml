@@ -553,7 +553,7 @@
     <string name="pdfa_change_removed">JavaScript, ಲಗತ್ತಿಸಿದ ಫೈಲ್‌ಗಳು, ಬೇರೆ ಪ್ರೋಗ್ರಾಂಗಳನ್ನು ತೆರೆಯುವ ಕ್ರಿಯೆಗಳು ಮತ್ತು ಮರೆಮಾಡಿದ ಅಥವಾ ಬೆಂಬಲವಿಲ್ಲದ ಟಿಪ್ಪಣಿಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ.</string>
     <string name="pdfa_change_colour">sRGB ಬಣ್ಣದ ಪ್ರೊಫೈಲ್, ಸಂಗ್ರಹ ಮೆಟಾಡೇಟಾ ಮತ್ತು ದಾಖಲೆ ID ಸೇರಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="pdfa_not_validated">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ, ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ಈ ಆ್ಯಪ್ ಫಲಿತಾಂಶವನ್ನು veraPDF ನಂತಹ ವ್ಯಾಲಿಡೇಟರ್‌ನಿಂದ ಪರಿಶೀಲಿಸಲಾಗದು; ಸಂಗ್ರಹಕ್ಕೆ ಪುರಾವೆ ಬೇಕಾದರೆ ಅಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</string>
-    <string name="pdfa_body">ಸುರಕ್ಷಿತ PDF ಗಳನ್ನು ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಬೇಕು. ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="pdfa_body">ಸುರಕ್ಷಿತ PDF ಮೊದಲು ಅದರ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುತ್ತದೆ. ನಂತರ PDF/A ಪ್ರತಿ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ, PDF/A ಗೆ ಅದು ಅಗತ್ಯ. ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="pdfa_progress">PDF/A ಪ್ರತಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="pdfa_done">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ (ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ).</string>
     <plurals name="pdfa_done_fonts">

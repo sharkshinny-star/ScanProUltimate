@@ -369,8 +369,10 @@ object PdfBookmarkTools {
             return
         }
         val pages = doc.pages.toList()
+        val pageIndex = pageIndex(doc)
         val outline = PDDocumentOutline()
         val stack = ArrayList<PDOutlineItem>()
+        val built = ArrayList<Pair<PDOutlineItem, PDOutlineItem?>>()
         list.forEachIndexed { i, b ->
             val item = PDOutlineItem()
             item.title = b.title.take(500)
@@ -378,7 +380,14 @@ object PdfBookmarkTools {
             item.isItalic = b.italic
             val page = pages.getOrNull(b.page)
             val source = sources.getOrNull(b.sourceIndex)
+            // A bookmark from the file that still leads to the same page and height keeps its own target, whatever
+            // form it takes (a named destination, a GoTo action, a zoom): rebuilding it as "the whole page" lost
+            // where LaTeX and other makers' bookmarks scroll to, even for bookmarks nobody touched (review of F303).
+            val sameTarget = source != null && page != null &&
+                runCatching { source.findDestinationPage(doc) }.getOrNull()?.let { pageIndex[it.cosObject] } == b.page &&
+                b.top == runCatching { (source.destination as? PDPageXYZDestination)?.top }.getOrNull()?.takeIf { it >= 0 }?.toFloat()
             when {
+                sameTarget -> copyAction(source!!, item)
                 page != null -> item.destination = destination(page, b.top)
                 source != null -> copyAction(source, item)
                 else -> {
@@ -387,10 +396,15 @@ object PdfBookmarkTools {
                     item.destination = destination(pages[childPage ?: 0], null)
                 }
             }
+            // Its colour comes along too.
+            source?.cosObject?.getDictionaryObject(COSName.C)?.let { item.cosObject.setItem(COSName.C, it) }
             while (stack.size > b.level) stack.removeAt(stack.size - 1)
             if (stack.isEmpty()) outline.addLast(item) else stack.last().addLast(item)
             stack += item
+            built += item to source
         }
+        // Headings that were open in the reader's bookmark panel stay open (new items start closed).
+        built.forEach { (item, source) -> if (source != null && runCatching { source.isNodeOpen }.getOrDefault(false) && item.hasChildren()) item.openNode() }
         catalog.documentOutline = outline
         if (catalog.pageMode == PageMode.USE_NONE && !catalog.cosObject.containsKey(COSName.PAGE_MODE)) {
             catalog.pageMode = PageMode.USE_OUTLINES

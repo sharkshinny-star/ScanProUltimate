@@ -57,6 +57,9 @@ class BookmarksEditorViewModel @Inject constructor(
     }
 
     fun open(uri: Uri) {
+        // "Try again" after a save that failed reopens the same file: the edits are still here, so keep them.
+        val current = _state.value
+        if (current.uri == uri && !current.failed && current.edited) return
         _state.value = BookmarksUiState(uri = uri, loading = true)
         saved[KEY_URI] = uri
         persist()
@@ -108,6 +111,12 @@ class BookmarksEditorViewModel @Inject constructor(
     /** Adds a bookmark after the selected one (as its sibling), or at the end. */
     fun add(title: String, page: Int) = edit { list, sel ->
         PdfBookmarkTools.insertAfter(list, sel, Bookmark(title.trim(), page.coerceIn(0, maxOf(0, _state.value.pageCount - 1))))
+    }
+
+    /** A new title only: where the bookmark leads (a page, a web page, another file) is left as it was. */
+    fun rename(index: Int, title: String) = edit { list, sel ->
+        if (index !in list.indices) list to sel
+        else list.toMutableList().also { it[index] = it[index].copy(title = title.trim()) } to sel
     }
 
     fun update(index: Int, title: String, page: Int) = edit { list, sel ->
