@@ -5,10 +5,12 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfToolsEngine
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -16,11 +18,14 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The tools of the Annotate PDF editor (F297). */
@@ -68,20 +73,42 @@ class AnnotatePdfViewModel @Inject constructor(
     val state: StateFlow<AnnotateUiState> = _state.asStateFlow()
 
     private class Opened(
-        val file: File,
+        val reader: WordReader,
         val sizes: List<Pair<Float, Float>>,
         val existing: List<PdfAnnotateTools.ExistingAnnotation>,
         val words: Pair<Int, List<PdfAnnotateTools.WordBox>>
     )
 
-    private var working: File? = null
+    /**
+     * The working copy and the document open on it, kept for the session: each page turned used to load the whole copy
+     * again for its words, so a swipe through ten pages of a large PDF parsed it ten times at once. PDFBox documents are
+     * not thread-safe, so once the editor holds it, it is read and closed only on [wordThread].
+     */
+    private class WordReader(private val file: File, private val doc: PDDocument) {
+        /** The words on [page]; empty for a page of pictures or one that cannot be read. */
+        fun words(page: Int): List<PdfAnnotateTools.WordBox> =
+            runCatching { PdfAnnotateTools.pageWords(doc, page) }.getOrDefault(emptyList())
+
+        fun close() {
+            runCatching { doc.close() }
+            file.delete()
+        }
+    }
+
+    /** One low-priority thread for the words: pages are read one at a time and give way to the UI thread. */
+    private val wordThread = BackgroundWork.tools.limitedParallelism(1)
+    /** Page reads wait their turn here, so whether the page is still shown is checked just before its read. */
+    private val wordQueue = Mutex()
+    private var reader: WordReader? = null
     private var openJob: Job? = null
     private val wordJobs = HashMap<Int, Job>()
 
     init {
         saved.get<Uri>(KEY_URI)?.let { uri ->
-            val items = saved.get<ArrayList<String>>(KEY_ITEMS).orEmpty()
-            val texts = saved.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
+            // A large session was kept in a file rather than in the saved state (see persistAnnotations).
+            val fromFile = if (saved.get<Boolean>(KEY_IN_FILE) == true) readSessionFile() else null
+            val items = fromFile?.first ?: saved.get<ArrayList<String>>(KEY_ITEMS).orEmpty()
+            val texts = fromFile?.second ?: saved.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
             val annotations = items.mapIndexedNotNull { i, s -> decode(s, texts.getOrElse(i) { "" }) }
             _state.value = AnnotateUiState(
                 uri = uri,
@@ -97,7 +124,10 @@ class AnnotatePdfViewModel @Inject constructor(
             _state.collect { st ->
                 val uri = st.uri
                 if (uri == null) {
-                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_ITEMS, KEY_TEXTS).forEach { saved.remove<Any>(it) }
+                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_ITEMS, KEY_TEXTS, KEY_IN_FILE).forEach { saved.remove<Any>(it) }
+                    persistJob?.cancel()
+                    persisted = null
+                    viewModelScope.launch(Dispatchers.IO) { sessionFile().delete() }
                     return@collect
                 }
                 saved[KEY_URI] = uri
@@ -105,14 +135,64 @@ class AnnotatePdfViewModel @Inject constructor(
                 saved[KEY_TOOL] = st.tool.name
                 saved[KEY_COLOUR] = st.colour
                 saved[KEY_WIDTH] = st.width
-                saved[KEY_ITEMS] = ArrayList(st.annotations.map(::encode))
-                saved[KEY_TEXTS] = ArrayList(st.annotations.map { it.text })
+                persistAnnotations(st.annotations)
             }
         }
     }
 
+    private var persisted: List<PageAnnotation>? = null
+    private var persistJob: Job? = null
+
+    /**
+     * The annotations as they would come back after the system closed the app. Small sessions go in the saved state;
+     * a large one (hundreds of pen strokes, each a long list of points) would make that bundle too large to hand over,
+     * which crashes the app when the user switches away (review of F297), so it is written to a private cache file
+     * instead, a moment after the last change, and only a flag stays in the saved state.
+     */
+    private fun persistAnnotations(annotations: List<PageAnnotation>) {
+        if (annotations === persisted) return
+        persisted = annotations
+        persistJob?.cancel()
+        val items = annotations.map(::encode)
+        val texts = annotations.map { it.text }
+        if (items.sumOf { it.length } + texts.sumOf { it.length } <= SAVED_BUDGET_CHARS) {
+            saved[KEY_ITEMS] = ArrayList(items)
+            saved[KEY_TEXTS] = ArrayList(texts)
+            saved.remove<Boolean>(KEY_IN_FILE)
+            return
+        }
+        persistJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(SESSION_WRITE_DELAY_MS)
+            val written = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = org.json.JSONObject().put("items", org.json.JSONArray(items)).put("texts", org.json.JSONArray(texts))
+                    val target = sessionFile()
+                    val temp = File(target.path + ".tmp")
+                    temp.writeText(json.toString())
+                    if (!temp.renameTo(target)) { temp.copyTo(target, overwrite = true); temp.delete() }
+                }.isSuccess
+            }
+            saved.remove<ArrayList<String>>(KEY_ITEMS)
+            saved.remove<ArrayList<String>>(KEY_TEXTS)
+            if (written) saved[KEY_IN_FILE] = true else saved.remove<Boolean>(KEY_IN_FILE)
+        }
+    }
+
+    /** The private file a large session is kept in; under a prefix the cache sweep removes after an hour unused. */
+    private fun sessionFile() = File(context.cacheDir, "annot_work_session.json")
+
+    private fun readSessionFile(): Pair<List<String>, List<String>>? = runCatching {
+        val json = org.json.JSONObject(sessionFile().readText())
+        val items = json.getJSONArray("items").let { a -> List(a.length()) { a.getString(it) } }
+        val texts = json.getJSONArray("texts").let { a -> List(a.length()) { a.getString(it) } }
+        items to texts
+    }.getOrNull()
+
     /** Opens the editor on [uri] with nothing drawn yet. */
     fun open(uri: Uri) {
+        // "Try again" after a save that failed reopens the same file: the work is still here, so keep it.
+        val current = _state.value
+        if (current.uri == uri && !current.failed) return
         _state.value = AnnotateUiState(uri = uri)
         load(uri)
     }
@@ -122,45 +202,30 @@ class AnnotatePdfViewModel @Inject constructor(
         openJob?.cancel()
         wordJobs.values.forEach { it.cancel() }
         wordJobs.clear()
-        working?.delete()
-        working = null
+        releaseReader()
         openJob = viewModelScope.launch {
-            val opened = withContext(Dispatchers.IO) {
-                runCatching {
-                    val copy = PdfToolsEngine.copyUriToTemp(context, uri, "annot_work_${UUID.randomUUID()}.pdf")
-                    try {
-                        // The page shown first has its words read here too, from the document already open.
-                        val first = _state.value.page
-                        PdfToolsEngine.openPdf(copy).use { doc ->
-                            Opened(
-                                copy,
-                                (0 until doc.numberOfPages).map { i ->
-                                    val shape = PdfAnnotateTools.Shape.of(doc.getPage(i))
-                                    shape.displayWidth to shape.displayHeight
-                                },
-                                PdfAnnotateTools.readAnnotations(doc),
-                                first to PdfAnnotateTools.pageWords(doc, first)
-                            )
-                        }
-                    } catch (error: Throwable) {
-                        copy.delete()
-                        throw error
-                    }
-                }.getOrNull()
+            // Held outside withContext, as in PdfPreviewSession.open: when the editor was closed or another file opened
+            // while the copy was made, withContext threw as it returned and the copy was left in the cache.
+            var opened: Opened? = null
+            try {
+                withContext(Dispatchers.IO) { opened = openCopy(uri, _state.value.page) }
+            } catch (error: Throwable) {
+                opened?.let { closeLater(it.reader) }
+                throw error
             }
-            if (opened == null || opened.sizes.isEmpty()) {
-                opened?.file?.delete()
+            val ready = opened
+            if (ready == null) {
                 _state.update { if (it.uri == uri) it.copy(failed = true) else it }
                 return@launch
             }
-            working = opened.file
+            reader = ready.reader
             _state.update {
                 if (it.uri != uri) it else it.copy(
-                    pageCount = opened.sizes.size,
-                    pageSizes = opened.sizes,
-                    page = it.page.coerceIn(0, opened.sizes.size - 1),
-                    existing = opened.existing,
-                    words = it.words + opened.words,
+                    pageCount = ready.sizes.size,
+                    pageSizes = ready.sizes,
+                    page = it.page.coerceIn(0, ready.sizes.size - 1),
+                    existing = ready.existing,
+                    words = it.words + ready.words,
                     failed = false
                 )
             }
@@ -168,21 +233,61 @@ class AnnotatePdfViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Copies [uri] to the cache and reads its page sizes, its own annotations and the words of page [first], the page
+     * shown first; the document stays open for the other pages' words. Null when it cannot be read or has no pages.
+     */
+    private fun openCopy(uri: Uri, first: Int): Opened? {
+        val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "annot_work_${UUID.randomUUID()}.pdf") }
+            .getOrElse { return null }
+        val doc = runCatching { PdfToolsEngine.openPdf(copy) }.getOrElse { copy.delete(); return null }
+        val opened = runCatching {
+            val sizes = (0 until doc.numberOfPages).map { i ->
+                val shape = PdfAnnotateTools.Shape.of(doc.getPage(i))
+                shape.displayWidth to shape.displayHeight
+            }
+            if (sizes.isEmpty()) null
+            else Opened(WordReader(copy, doc), sizes, PdfAnnotateTools.readAnnotations(doc), first to PdfAnnotateTools.pageWords(doc, first))
+        }.getOrNull()
+        if (opened == null) WordReader(copy, doc).close()
+        return opened
+    }
+
     private fun loadWords(page: Int) {
-        val file = working ?: return
+        val source = reader ?: return
         if (_state.value.words.containsKey(page) || wordJobs[page]?.isActive == true) return
         wordJobs[page] = viewModelScope.launch {
-            val words = PdfAnnotateTools.pageWords(file, page)
-            _state.update { it.copy(words = it.words + (page to words)) }
+            wordQueue.withLock {
+                // Skipped when the page was turned again while it waited: a swipe through ten pages reads only the page
+                // it stops on, not every page it passed. Checked here on the main thread, where pages are turned, so a
+                // page turned back to meanwhile still finds its job waiting or gets a new one.
+                if (_state.value.page == page) {
+                    val words = withContext(wordThread) { source.words(page) }
+                    _state.update { it.copy(words = it.words + (page to words)) }
+                }
+            }
         }
+    }
+
+    /** Lets the session's document go; it is closed and its copy deleted by [closeLater]. */
+    private fun releaseReader() {
+        reader?.let { closeLater(it) }
+        reader = null
+    }
+
+    /**
+     * Closes [reader] on [wordThread], after any read still running there: a page's words cannot be stopped half way,
+     * and the document must not be closed under them. Not tied to viewModelScope, so it still runs in onCleared.
+     */
+    private fun closeLater(reader: WordReader) {
+        wordThread.asExecutor().execute { reader.close() }
     }
 
     fun close() {
         openJob?.cancel()
         wordJobs.values.forEach { it.cancel() }
         wordJobs.clear()
-        working?.delete()
-        working = null
+        releaseReader()
         _state.value = AnnotateUiState()
     }
 
@@ -265,7 +370,7 @@ class AnnotatePdfViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        working?.delete()
+        releaseReader()
     }
 
     internal companion object {
@@ -276,11 +381,21 @@ class AnnotatePdfViewModel @Inject constructor(
         const val KEY_WIDTH = "annotate_width"
         const val KEY_ITEMS = "annotate_items"
         const val KEY_TEXTS = "annotate_texts"
+        const val KEY_IN_FILE = "annotate_in_file"
         const val MAX_UNDO = 100
+        /** About 200 KB in the saved state at most (UTF-16); larger sessions are kept in a file. */
+        const val SAVED_BUDGET_CHARS = 100_000
+        const val SESSION_WRITE_DELAY_MS = 400L
 
         /** One annotation as "KIND;page;colour;width;x,y,..." (its text is kept beside it). */
         fun encode(a: PageAnnotation): String =
-            "${a.kind.name};${a.page};${a.colour};${a.width};${a.points.joinToString(",")}"
+            "${a.kind.name};${a.page};${a.colour};${a.width};${a.points.joinToString(",") { point(it) }}"
+
+        /** A point's share of the page to five places (a hundredth of a point on A4): shorter than a full float. */
+        private fun point(value: Float): String {
+            val rounded = kotlin.math.round(value * 100_000f) / 100_000f
+            return if (rounded == rounded.toInt().toFloat()) rounded.toInt().toString() else rounded.toString()
+        }
 
         fun decode(s: String, text: String): PageAnnotation? = runCatching {
             val parts = s.split(';')

@@ -60,16 +60,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfStraightenTools
 import com.example.scanpro.imaging.PdfStraightenTools.PageSkew
 import kotlin.math.abs
-import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** One measured page as the list shows it: its tilt and a small picture. */
-internal class StraightenRow(val skew: PageSkew, val thumbnail: Bitmap?)
+/** One measured page as the list shows it: its tilt. Its small picture is drawn by the row while it is on screen. */
+internal class StraightenRow(val skew: PageSkew)
+
+/** The rows' small page pictures are drawn this wide. */
+private const val THUMBNAIL_WIDTH = 132
 
 /** The user's choice for each page as "page:1" / "page:0" pairs, kept in saved state; pages not listed follow the rule. */
 private fun parseChoices(saved: String): Map<Int, Boolean> = saved.split(';').mapNotNull { part ->
@@ -97,11 +101,21 @@ internal fun StraightenPagesEditor(
     val context = LocalContext.current
     val pageImages: AnnotatePageImages? = images ?: run {
         val session by produceState<PdfPreviewSession?>(null, uri) {
-            val ready = withContext(Dispatchers.IO) { runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() }
+            // open() copies on the IO threads and closes what it built when cancelled; wrapped in a second withContext,
+            // a cancel landing as it returned lost the open session.
+            val ready = try {
+                PdfPreviewSession.open(context, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
             value = ready
             awaitDispose { ready?.close() }
         }
-        session?.let { open -> remember(open) { AnnotatePageImages { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } } } }
+        // On the low-priority thumbnail threads: rows draw their pictures as they scroll into view, and a request whose
+        // row has already scrolled away is dropped before it starts.
+        session?.let { open -> remember(open) { AnnotatePageImages { page, width -> withContext(BackgroundWork.thumbnails) { open.render(page, width) } } } }
     }
     val rows = remember(uri) { mutableStateListOf<StraightenRow>() }
     var pageCount by remember(uri) { mutableStateOf(-1) }
@@ -112,18 +126,27 @@ internal fun StraightenPagesEditor(
     LaunchedEffect(uri, pageImages) {
         val renderer = pageImages ?: return@LaunchedEffect
         rows.clear()
-        val text = runCatching { textPages?.invoke() ?: PdfStraightenTools.pagesWithText(context, uri) }.getOrNull()
+        val text = try {
+            textPages?.invoke() ?: PdfStraightenTools.pagesWithText(context, uri)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
         if (text == null || text.isEmpty()) { failed = true; return@LaunchedEffect }
         pageCount = text.size
         for (page in text.indices) {
-            if (text[page]) { rows += StraightenRow(PageSkew(page, null, hasText = true), null); continue }
-            val bitmap = runCatching { renderer.render(page, PdfStraightenTools.MEASURE_WIDTH) }.getOrNull()
-            val (angle, thumb) = withContext(Dispatchers.Default) {
-                val angle = bitmap?.let { runCatching { PdfStraightenTools.estimateSkew(it) }.getOrNull() }
-                val thumb = bitmap?.let { b -> runCatching { Bitmap.createScaledBitmap(b, 132, (132f * b.height / b.width).roundToInt().coerceAtLeast(1), true) }.getOrNull() }
-                angle to thumb
+            if (text[page]) { rows += StraightenRow(PageSkew(page, null, hasText = true)); continue }
+            val bitmap = try {
+                renderer.render(page, PdfStraightenTools.MEASURE_WIDTH)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
             }
-            rows += StraightenRow(PageSkew(page, angle, hasText = false), thumb)
+            // Only the angle is kept: a small picture held for every row came to about 50 MB on a 500-page scan.
+            val angle = bitmap?.let { b -> withContext(Dispatchers.Default) { runCatching { PdfStraightenTools.estimateSkew(b) }.getOrNull() } }
+            rows += StraightenRow(PageSkew(page, angle, hasText = false))
         }
     }
 
@@ -208,7 +231,7 @@ internal fun StraightenPagesEditor(
                     } else {
                         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("straighten_list")) {
                             items(rows, key = { it.skew.page }) { row ->
-                                StraightenPageRow(row, isOn(row.skew)) { on ->
+                                StraightenPageRow(row, isOn(row.skew), pageImages) { on ->
                                     choices = encodeChoices(chosenMap + (row.skew.page to on))
                                 }
                             }
@@ -222,10 +245,22 @@ internal fun StraightenPagesEditor(
 
 /** One page: a small picture (shown turned straight when chosen), its number and tilt, and its switch. */
 @Composable
-private fun StraightenPageRow(row: StraightenRow, on: Boolean, onChange: (Boolean) -> Unit) {
+private fun StraightenPageRow(row: StraightenRow, on: Boolean, images: AnnotatePageImages?, onChange: (Boolean) -> Unit) {
     val skew = row.skew
     val angle = skew.angle
     val canChoose = !skew.hasText && angle != null && abs(angle) >= 0.01f
+    // Drawn while the row is on screen; the session keeps the latest ones in its own bounded cache. A page with vector
+    // text has no picture, as before.
+    val thumbnail by produceState<Bitmap?>(null, images, skew.page, skew.hasText) {
+        if (images == null || skew.hasText) return@produceState
+        value = try {
+            images.render(skew.page, THUMBNAIL_WIDTH)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -239,7 +274,7 @@ private fun StraightenPageRow(row: StraightenRow, on: Boolean, onChange: (Boolea
             Modifier.requiredSize(48.dp, 64.dp).clipToBounds().background(Color.White),
             contentAlignment = Alignment.Center
         ) {
-            row.thumbnail?.let { thumb ->
+            thumbnail?.let { thumb ->
                 Image(
                     thumb.asImageBitmap(),
                     contentDescription = null,

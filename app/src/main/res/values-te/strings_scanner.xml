@@ -109,6 +109,7 @@
     <string name="scan_detect_manual">మాన్యువల్</string>
     <string name="scan_detect_no_detect">గుర్తించవద్దు</string>
     <string name="scan_guidance_point_at_document">కెమెరాను డాక్యుమెంట్ వైపు చూపండి</string>
+    <string name="scan_guidance_no_live_outline">ఫోటో తీయండి · పేజీ తర్వాత క్రాప్ అవుతుంది</string>
     <string name="scan_guidance_more_light">చాలా చీకటిగా ఉంది · ఫ్లాష్ కోసం ట్యాప్ చేయండి</string>
     <string name="scan_guidance_hold_steady">కదలకుండా పట్టుకోండి · చిత్రం మసకగా ఉంది</string>
     <string name="scan_guidance_move_closer">దగ్గరగా వెళ్లి పేజీని మధ్యలో ఉంచండి</string>

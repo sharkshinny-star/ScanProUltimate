@@ -134,6 +134,7 @@ object PdfAExportTools {
         var pfd: ParcelFileDescriptor? = null
         var renderer: PdfRenderer? = null
         var open: PdfRenderer.Page? = null
+        var flatCopy: File? = null
         try {
             val originalSize = temp.length()
             val (pages, report) = PdfToolsEngine.loadPdf(temp).use { doc ->
@@ -141,9 +142,13 @@ object PdfAExportTools {
                 userRequire(doc.numberOfPages > 0, R.string.tools_err_no_pages)
                 // The page as the system's renderer shows it: opened only when a page has to become a picture.
                 val draw: (Int, Bitmap) -> Unit = { index, target ->
-                    val r = renderer ?: PdfToolsEngine.openRenderer(
-                        ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).also { pfd = it }, temp
-                    ).also { renderer = it }
+                    val r = renderer ?: run {
+                        // Android's renderer draws no annotations: form values, stamps, comments and signatures on a
+                        // page turned into a picture would be in neither the picture nor the file. The picture is drawn
+                        // from a copy with them flattened into the pages (review of F305).
+                        val source = flattenedCopy(temp)?.also { flatCopy = it } ?: temp
+                        PdfToolsEngine.openRenderer(ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).also { pfd = it }, source)
+                    }.also { renderer = it }
                     userRequire(index < r.pageCount, R.string.pdfa_err_failed)
                     val page = open?.takeIf { it.index == index } ?: r.openPage(index).also { open?.close(); open = it }
                     page.render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
@@ -165,6 +170,25 @@ object PdfAExportTools {
             runCatching { renderer?.close() }
             runCatching { pfd?.close() }
             temp.delete()
+            flatCopy?.delete()
+        }
+    }
+
+    /**
+     * A copy of [source] with every visible annotation and form field drawn into its pages (the Flatten tool's own
+     * rules), for drawing pages as pictures; null when it cannot be made, and the original is drawn as before.
+     */
+    private fun flattenedCopy(source: File): File? {
+        val out = File(source.parentFile, source.nameWithoutExtension + "_flat.pdf")
+        return try {
+            PdfToolsEngine.loadPdf(source).use { doc ->
+                PdfCleanupTools.flattenDocument(doc)
+                doc.save(out)
+            }
+            out
+        } catch (error: Exception) {
+            out.delete()
+            null
         }
     }
 
@@ -313,6 +337,8 @@ object PdfAExportTools {
         for (k in 0 until fields.size()) {
             val field = fields.getObject(k) as? COSDictionary ?: continue
             if (field.containsKey(COSName.AA)) { field.removeItem(COSName.AA); removed++ }
+            // ISO 19005-2, 6.4.1: no A key on a field dictionary either.
+            if (field.containsKey(COSName.A)) { field.removeItem(COSName.A); removed++ }
             (field.getDictionaryObject(COSName.KIDS) as? COSArray)?.let { removed += cleanFields(it, depth + 1) }
         }
         return removed
@@ -355,6 +381,8 @@ object PdfAExportTools {
             val annot = deref(base) as? COSDictionary ?: continue
             val subtype = annot.getNameAsString(COSName.SUBTYPE) ?: ""
             if (annot.containsKey(COSName.AA)) { annot.removeItem(COSName.AA); removed++ }
+            // ISO 19005-2, 6.4.1: a widget (form field) has no A key at all, even an allowed action (review of F305).
+            if (subtype == "Widget" && annot.containsKey(COSName.A)) { annot.removeItem(COSName.A); removed++ }
             (annot.getDictionaryObject(COSName.A) as? COSDictionary)?.let { if (!actionAllowed(it)) { annot.removeItem(COSName.A); removed++ } }
             if (subtype == "Popup") { kept.add(base); continue }
             val flags = annot.getInt(COSName.F, 0)
@@ -679,6 +707,10 @@ object PdfAExportTools {
 
     private fun writeIdentity(doc: PDDocument, producer: String, now: Calendar) {
         val catalog = doc.documentCatalog
+        // ISO 19005-2, 6.1.2: the header says 1.0 to 1.7. A PDF 2.0 source kept "%PDF-2.0" (review of F305);
+        // setVersion refuses to go down, so the header and the catalogue's own entry are set directly.
+        if (doc.document.version > 1.7f) doc.document.version = 1.7f
+        catalog.cosObject.getNameAsString(COSName.VERSION)?.toFloatOrNull()?.let { if (it > 1.7f) catalog.cosObject.removeItem(COSName.VERSION) }
         // One output intent, sRGB: other intents (a CMYK press profile from PDF/X) would conflict with it.
         val intent = PDOutputIntent(doc, ByteArrayInputStream(srgbIccProfile()))
         intent.info = "sRGB IEC61966-2.1"

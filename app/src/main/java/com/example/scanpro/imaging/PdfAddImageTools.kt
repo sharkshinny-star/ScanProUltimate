@@ -141,10 +141,15 @@ object PdfAddImageTools {
         val decoded = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
-        val turn = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } }.getOrNull() ?: 0
+        val exif = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it) } }.getOrNull()
+        val turn = exif?.rotationDegrees ?: 0
+        // Mirrored orientations (2, 4, 5, 7, often front-camera photos) are flipped first, then turned, as the scanner
+        // does (F275); only the turn was applied, so a selfie of a signature was stamped mirrored (review of F301).
+        val flipped = exif?.isFlipped == true
         val scale = minOf(1f, maxEdge.toFloat() / max(decoded.width, decoded.height))
-        if (turn == 0 && scale >= 1f) return decoded
+        if (turn == 0 && !flipped && scale >= 1f) return decoded
         val matrix = AndroidMatrix().apply {
+            if (flipped) postScale(-1f, 1f)
             postScale(scale, scale)
             postRotate(turn.toFloat())
         }

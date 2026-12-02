@@ -100,6 +100,8 @@ internal fun BatchDialog(
     var adding by remember { mutableStateOf(false) }
     var chainName by rememberSaveable { mutableStateOf("") }
     var saveNote by remember { mutableStateOf<String?>(null) }
+    // The saved chain the user asked to delete, waiting for their yes.
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun update(next: List<BatchStep>) { steps = BatchStep.normalise(next) }
 
@@ -137,6 +139,15 @@ internal fun BatchDialog(
             if (trimmed) ImageToolNotice(stringResource(R.string.tools_batch_too_many, BatchTools.MAX_FILES))
         }
 
+        deleting?.let { name ->
+            AlertDialog(
+                onDismissRequest = { deleting = null },
+                title = { Text(stringResource(R.string.tools_batch_chain_delete_title, name)) },
+                text = { Text(stringResource(R.string.tools_batch_chain_delete_body)) },
+                confirmButton = { TextButton(onClick = { store.delete(name); saved = store.load(); deleting = null }) { Text(stringResource(R.string.common_delete)) } },
+                dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } }
+            )
+        }
         ToolSection(stringResource(R.string.tools_batch_chains_title)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ReadyMadeChain.entries.forEach { chain ->
@@ -153,7 +164,8 @@ internal fun BatchDialog(
                         label = { Text(chain.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         trailingIcon = {
                             IconButton(
-                                onClick = { store.delete(chain.name); saved = store.load() },
+                                // Asked first: the cross sits right beside the chip that loads the chain (review of F298).
+                                onClick = { deleting = chain.name },
                                 modifier = Modifier.requiredSize(32.dp)
                             ) {
                                 Icon(Icons.Default.Close, stringResource(R.string.tools_batch_chain_delete, chain.name), Modifier.size(18.dp))

@@ -125,6 +125,8 @@
     <string name="scan_detect_manual">Manual</string>
     <string name="scan_detect_no_detect">No detect</string>
     <string name="scan_guidance_point_at_document">Point the camera at a document</string>
+    <!-- F308: this camera runs without live detection frames (CameraSetup.TWO_STREAMS), so no outline shows. -->
+    <string name="scan_guidance_no_live_outline">Take the photo · the page is cropped afterwards</string>
     <!-- DocumentEdgeDetector.Guidance -->
     <string name="scan_guidance_more_light">Too dark · tap for flash</string>
     <string name="scan_guidance_hold_steady">Hold steady · the image is blurry</string>

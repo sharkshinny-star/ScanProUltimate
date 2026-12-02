@@ -53,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -659,6 +660,10 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
     val pageKey = state.pageIndex
     var zoom by remember(pageKey) { mutableFloatStateOf(1f) }
     var pan by remember(pageKey) { mutableStateOf(Offset.Zero) }
+    // Zoom, pan and drag change on every touch event, so they are read only while drawing or placing; the page is
+    // composed again only when the zoom crosses the mark that shows the reset button.
+    val zoomed by remember(pageKey) { derivedStateOf { zoom > 1.01f } }
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
     val selectedBox = state.selectedBox
     // How far the selection has been dragged; it is let go of once the page is drawn again with it moved.
     var drag by remember(state.selected) { mutableStateOf(Offset.Zero) }
@@ -698,7 +703,7 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                     .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
                     .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
             ) {
-                Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+                Image(image, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                 Canvas(
                     Modifier
                         .fillMaxSize()
@@ -762,17 +767,26 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
             }
         }
         if (selectedBox != null && !state.adding) {
-            // The actions float just above the selection (below it when there is no room above), whatever the zoom.
-            val centre = maxW / 2f + pan.x + ((selectedBox.left + selectedBox.right) / 2f * perPoint + drag.x - shownW / 2f) * zoom
-            val top = maxH / 2f + pan.y + (selectedBox.top * perPoint + drag.y - shownH / 2f) * zoom
-            val bottom = maxH / 2f + pan.y + (selectedBox.bottom * perPoint + drag.y - shownH / 2f) * zoom
+            // The actions float just above the selection (below it when there is no room above), whatever the zoom. The
+            // place is worked out as the bar is laid out, so a pinch, pan or drag moves it without composing the page.
             val gap = with(density) { 10.dp.toPx() }
-            val x = (centre - barSize.width / 2f).coerceIn(4f, maxOf(4f, maxW - barSize.width - 4f))
-            val y = if (top - barSize.height - gap >= 0f) top - barSize.height - gap
-            else (bottom + gap).coerceIn(0f, maxOf(0f, maxH - barSize.height))
-            FloatingActions(calls, Modifier.align(Alignment.TopStart).offset { IntOffset(x.roundToInt(), y.roundToInt()) }.onSizeChanged { barSize = it })
+            FloatingActions(
+                calls,
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset {
+                        val centre = maxW / 2f + pan.x + ((selectedBox.left + selectedBox.right) / 2f * perPoint + drag.x - shownW / 2f) * zoom
+                        val top = maxH / 2f + pan.y + (selectedBox.top * perPoint + drag.y - shownH / 2f) * zoom
+                        val bottom = maxH / 2f + pan.y + (selectedBox.bottom * perPoint + drag.y - shownH / 2f) * zoom
+                        val x = (centre - barSize.width / 2f).coerceIn(4f, maxOf(4f, maxW - barSize.width - 4f))
+                        val y = if (top - barSize.height - gap >= 0f) top - barSize.height - gap
+                        else (bottom + gap).coerceIn(0f, maxOf(0f, maxH - barSize.height))
+                        IntOffset(x.roundToInt(), y.roundToInt())
+                    }
+                    .onSizeChanged { barSize = it }
+            )
         }
-        if (zoom > 1.01f) {
+        if (zoomed) {
             FilledTonalButton(onClick = { zoom = 1f; pan = Offset.Zero }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 Text(stringResource(R.string.tools_edit_zoom_reset))
             }

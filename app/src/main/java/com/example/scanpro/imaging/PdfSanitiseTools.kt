@@ -123,7 +123,8 @@ object PdfSanitiseTools {
         val info = doc.documentInformation.cosObject
         counts[Category.METADATA] = info.keySet().count { key -> info.getDictionaryObject(key).let { it != null && !(it is COSString && it.string.isBlank()) } } +
             (if (catalog.containsKey(COSName.METADATA)) 1 else 0) +
-            doc.pages.count { it.cosObject.containsKey(COSName.METADATA) }
+            doc.pages.count { it.cosObject.containsKey(COSName.METADATA) } +
+            xObjectsWithMetadata(doc).size
         val names = catalog.getCOSDictionary(COSName.NAMES)
         counts[Category.ATTACHMENTS] = nameTreeSize(names?.getCOSDictionary(EMBEDDED_FILES)) +
             doc.pages.sumOf { page -> annotations(page).count { it.getCOSName(COSName.SUBTYPE)?.name == "FileAttachment" } }
@@ -149,18 +150,73 @@ object PdfSanitiseTools {
      * view") file has a second marker of its own, which is not a version.
      */
     internal fun earlierVersions(file: File): Int {
-        val bytes = file.readBytes()
         val marker = "%%EOF".toByteArray(Charsets.ISO_8859_1)
         var found = 0
-        var i = 0
-        outer@ while (i <= bytes.size - marker.size) {
-            for (k in marker.indices) if (bytes[i + k] != marker[k]) { i++; continue@outer }
-            found++
-            i += marker.size
+        // Read in chunks (a 200 MB scan read whole ran out of memory, review of F302); the last few bytes of each
+        // chunk are kept in front of the next, so a marker split across two chunks is still found, and found once.
+        file.inputStream().use { input ->
+            val window = ByteArray(EOF_CHUNK + marker.size - 1)
+            var kept = 0
+            while (true) {
+                val read = input.read(window, kept, EOF_CHUNK)
+                if (read <= 0) break
+                val end = kept + read
+                var i = 0
+                outer@ while (i <= end - marker.size) {
+                    for (k in marker.indices) if (window[i + k] != marker[k]) { i++; continue@outer }
+                    found++
+                    i += marker.size
+                }
+                val carryFrom = maxOf(i, end - (marker.size - 1))
+                kept = end - carryFrom
+                System.arraycopy(window, carryFrom, window, 0, kept)
+            }
         }
-        val head = String(bytes, 0, minOf(bytes.size, 1024), Charsets.ISO_8859_1)
+        val head = java.io.RandomAccessFile(file, "r").use { raf ->
+            val bytes = ByteArray(minOf(raf.length(), 1024L).toInt())
+            raf.readFully(bytes)
+            String(bytes, Charsets.ISO_8859_1)
+        }
         val linearised = head.contains("/Linearized")
         return (found - 1 - (if (linearised) 1 else 0)).coerceAtLeast(0)
+    }
+
+    private const val EOF_CHUNK = 64 * 1024
+
+    /**
+     * Pictures and drawn forms that carry an XMP packet of their own (the creator tool, dates and edit history a
+     * layout program writes into each placed image; review of F302): found through the pages' resources, inside forms,
+     * and in the looks of annotations. Each one once; a damaged file that loops is cut off by the seen-set.
+     */
+    private fun xObjectsWithMetadata(doc: PDDocument): List<COSStream> {
+        val found = ArrayList<COSStream>()
+        val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+        fun resources(res: COSDictionary?, depth: Int) {
+            if (res == null || depth > 12 || !seen.add(res)) return
+            val xobjects = res.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: return
+            for (key in xobjects.keySet()) {
+                val stream = xobjects.getDictionaryObject(key) as? COSStream ?: continue
+                if (!seen.add(stream)) continue
+                if (stream.containsKey(COSName.METADATA)) found += stream
+                resources(stream.getDictionaryObject(COSName.RESOURCES) as? COSDictionary, depth + 1)
+            }
+        }
+        fun appearance(base: COSBase?, depth: Int) {
+            when (base) {
+                is COSStream -> if (seen.add(base)) {
+                    if (base.containsKey(COSName.METADATA)) found += base
+                    resources(base.getDictionaryObject(COSName.RESOURCES) as? COSDictionary, depth + 1)
+                }
+                is COSDictionary -> if (depth < 3) base.keySet().forEach { appearance(base.getDictionaryObject(it), depth + 1) }
+                else -> Unit
+            }
+        }
+        for (page in doc.pages) {
+            // Through PDPage, so resources inherited from the page tree are looked at too.
+            resources(runCatching { page.resources?.cosObject }.getOrNull(), 0)
+            annotations(page).forEach { annotation -> appearance(annotation.getDictionaryObject(COSName.AP), 0) }
+        }
+        return found
     }
 
     private fun hasValue(field: PDField): Boolean {
@@ -199,6 +255,9 @@ object PdfSanitiseTools {
     /** Every action the document runs by itself or on a click, with a way to remove it from where it sits. */
     private fun forEachAction(doc: PDDocument, visit: (COSDictionary) -> Unit) = actionSlots(doc).forEach { visit(it.action) }
 
+    /** Bookmarks looked at for actions, at most: guards against an outline that loops or is absurdly long. */
+    private const val MAX_OUTLINE_ITEMS = 20_000
+
     private class ActionSlot(val owner: COSDictionary, val key: COSName, val action: COSDictionary, val annotation: COSDictionary?, val page: PDPage?)
 
     private fun actionSlots(doc: PDDocument): List<ActionSlot> {
@@ -216,6 +275,18 @@ object PdfSanitiseTools {
                 (annotation.getDictionaryObject(COSName.A) as? COSDictionary)?.let { slots += ActionSlot(annotation, COSName.A, it, annotation, page) }
                 additional(annotation, annotation, page)
             }
+        }
+        // Bookmarks run actions too: a script or a launch hidden behind a heading (review of F302). Walked with a
+        // seen-set and a cap, as a damaged outline can loop.
+        val outlineSeen = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
+        val pending = ArrayDeque<COSDictionary>()
+        (catalog.getDictionaryObject(COSName.OUTLINES) as? COSDictionary)?.let { pending += it }
+        while (pending.isNotEmpty() && outlineSeen.size < MAX_OUTLINE_ITEMS) {
+            val item = pending.removeFirst()
+            if (!outlineSeen.add(item)) continue
+            (item.getDictionaryObject(COSName.A) as? COSDictionary)?.let { slots += ActionSlot(item, COSName.A, it, null, null) }
+            (item.getDictionaryObject(COSName.FIRST) as? COSDictionary)?.let { pending += it }
+            (item.getDictionaryObject(COSName.NEXT) as? COSDictionary)?.let { pending += it }
         }
         // Fields that are not merged with their widget keep their own triggers (keystroke, format, calculate).
         val seen = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
@@ -274,6 +345,7 @@ object PdfSanitiseTools {
             doc.documentInformation = PDDocumentInformation()
             catalog.removeItem(COSName.METADATA)
             doc.pages.forEach { it.cosObject.removeItem(COSName.METADATA) }
+            xObjectsWithMetadata(doc).forEach { it.removeItem(COSName.METADATA) }
         }
         if (Category.ATTACHMENTS in chosen) {
             names?.removeItem(EMBEDDED_FILES)

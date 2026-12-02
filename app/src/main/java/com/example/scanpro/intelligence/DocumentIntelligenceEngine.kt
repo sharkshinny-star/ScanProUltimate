@@ -63,7 +63,9 @@ object DocumentIntelligenceEngine {
         val amounts = amountRegex.findAll(text).map { it.value.trim() }.distinct().take(8).toList()
         val dates = dateRegex.findAll(text).map { it.value.trim() }.distinct().take(8).toList()
         val emails = emailRegex.findAll(text).map { it.value.trim() }.distinct().take(8).toList()
-        val phones = phoneRegex.findAll(text).map { it.value.trim() }.filter { (it.count(Char::isDigit) in 8..15) }.distinct().take(8).toList()
+        // "2026-10-08" and "12-03-2024" fit the phone pattern; a date is not a phone number (nor a reason for a "contact" tag).
+        val phones = phoneRegex.findAll(text).map { it.value.trim() }
+            .filter { (it.count(Char::isDigit) in 8..15) && dateRegex.find(it)?.value?.length != it.length }.distinct().take(8).toList()
         val refs = referenceRegex.findAll(text).mapNotNull { it.groups[1]?.value?.trim() }.distinct().take(8).toList()
         val actionItems = extractActionItems(text)
         val summary = structuredSummary(text, kind, dates) ?: extractiveSummary(text, kind, amounts, dates)

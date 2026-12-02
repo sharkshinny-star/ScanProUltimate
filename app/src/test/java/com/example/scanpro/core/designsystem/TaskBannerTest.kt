@@ -36,13 +36,13 @@ class TaskBannerTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(dark: Boolean = false, busy: Boolean = true, status: String?, onStop: (() -> Unit)? = {}) {
+    private fun show(dark: Boolean = false, busy: Boolean = true, status: String?, onStop: (() -> Unit)? = {}, canStop: Boolean = true) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column {
-                        TopBarWithProgress(busy = busy, onStop = onStop, status = status) {
+                        TopBarWithProgress(busy = busy, onStop = onStop, status = status, canStop = canStop) {
                             BrandLockup(subtitle = "GOOD MORNING")
                         }
                         Text("The rest of the screen")
@@ -62,6 +62,14 @@ class TaskBannerTest {
         compose.onNodeWithText("Reading text on 12 pages…").assertExists()
         compose.onNodeWithText("Stop").performClick()
         assertEquals(1, stopped)
+    }
+
+    @Test
+    fun `saving a scan shows what is running but no Stop, which could not stop it`() {
+        show(status = "Finishing document scan…", canStop = false)
+        compose.mainClock.advanceTimeBy(1_400)
+        compose.onNodeWithText("Finishing document scan…").assertExists()
+        compose.onNodeWithText("Stop").assertDoesNotExist()
     }
 
     @Test

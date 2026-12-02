@@ -109,6 +109,7 @@
     <string name="scan_detect_manual">मैनुअल</string>
     <string name="scan_detect_no_detect">पहचान बंद</string>
     <string name="scan_guidance_point_at_document">कैमरे को डॉक्यूमेंट की ओर करें</string>
+    <string name="scan_guidance_no_live_outline">फ़ोटो लें · पेज बाद में क्रॉप हो जाएगा</string>
     <string name="scan_guidance_more_light">बहुत अंधेरा है · फ़्लैश के लिए टैप करें</string>
     <string name="scan_guidance_hold_steady">फ़ोन स्थिर रखें · इमेज धुंधली है</string>
     <string name="scan_guidance_move_closer">पास लाएं और पेज को बीच में रखें</string>

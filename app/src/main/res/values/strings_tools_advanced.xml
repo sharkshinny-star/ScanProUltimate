@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_merge_interleave_title">Alternate pages</string>
+    <string name="tools_merge_interleave_sub">For front and back scans: page 1 of each file, then page 2, and so on</string>
+    <string name="tools_merge_reverse_title">Backs in reverse order</string>
+    <string name="tools_merge_reverse_sub">The second file starts with the last back, as when the stack was turned over</string>
+    <string name="tools_merge_interleave_uneven">The files have %1$d and %2$d pages: the extra pages go at the end.</string>
+    <string name="tools_split_mode_bookmarks">By chapter</string>
+    <string name="tools_split_mode_bookmarks_desc">A PDF for each chapter in the bookmarks</string>
+    <string name="tools_split_mode_size">By file size</string>
+    <string name="tools_split_mode_size_desc">Parts small enough to attach to an email</string>
+    <string name="tools_split_no_bookmarks">This PDF has no bookmarks to split by. Choose another way.</string>
+    <string name="tools_split_reading_bookmarks">Reading the bookmarks…</string>
+    <string name="tools_split_enter_size">Enter the largest size a file may be, in MB</string>
+    <string name="tools_split_size_already_under">The PDF is already under %1$s: there is nothing to split.</string>
+    <string name="tools_split_size_chip">%1$d MB</string>
+    <string name="tools_split_size_label">Largest file size (MB)</string>
+    <string name="tools_split_size_hint">A page larger than this on its own stays whole</string>
+    <string name="tools_split_before_first_chapter">Before the first chapter</string>
+    <plurals name="tools_split_chapter_pages">
+        <item quantity="one">Page %1$s</item>
+        <item quantity="other">Pages %1$s · %2$d pages</item>
+    </plurals>
+    <plurals name="tools_split_size_estimate">
+        <item quantity="one">About %1$d file of up to %2$s</item>
+        <item quantity="other">About %1$d files of up to %2$s each, saved together as a ZIP</item>
+    </plurals>
+    <plurals name="tools_split_size_oversize">
+        <item quantity="one">%1$d file is still larger than %2$s: a single page that big cannot be split.</item>
+        <item quantity="other">%1$d files are still larger than %2$s: single pages that big cannot be split.</item>
+    </plurals>
+    <string name="tools_redact_find_title">Find personal details</string>
+    <string name="tools_redact_find_sub">Email addresses, phone numbers, card and ID numbers in this PDF</string>
+    <string name="tools_redact_find_busy">Looking for personal details…</string>
+    <string name="tools_redact_find_none">No email addresses, phone numbers, card or ID numbers were found.</string>
+    <string name="tools_redact_find_review">Tick what to black out. Each one is then found everywhere in the PDF.</string>
+    <string name="tools_redact_find_kind_email">Email addresses</string>
+    <string name="tools_redact_find_kind_phone">Phone numbers</string>
+    <string name="tools_redact_find_kind_card">Card numbers</string>
+    <string name="tools_redact_find_kind_id">ID and account numbers</string>
+    <plurals name="tools_redact_find_add">
+        <item quantity="one">Add %1$d to the list</item>
+        <item quantity="other">Add %1$d to the list</item>
+    </plurals>
+    <plurals name="tools_redact_find_times">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s · %2$d times</item>
+    </plurals>
+    <string name="pn_bates_title">Bates number</string>
+    <string name="pn_bates_sub">For legal papers: a prefix and a running number on every page</string>
+    <string name="pn_bates_prefix">Prefix</string>
+    <string name="pn_bates_start">Start at</string>
+    <string name="pn_bates_digits">Digits</string>
+    <string name="pn_bates_run">Pages get %1$s to %2$s</string>
+    <string name="pn_bates_need_start">Enter the number to start at</string>
+    <string name="pn_bates_success">Bates numbers %1$s to %2$s added</string>
+    <string name="pdfa_unprotected_note">PDF/A does not allow passwords: this copy opens without one.</string>
+    <string name="bookmarks_discard_title">Discard your bookmark changes?</string>
+    <string name="bookmarks_discard_body">The bookmarks you added, renamed or moved have not been saved yet.</string>
+    <string name="tools_batch_chain_delete_title">Delete the chain “%1$s”?</string>
+    <string name="tools_batch_chain_delete_body">Its steps are removed from your saved chains. Files made with it are kept.</string>
+    <string name="bookmarks_keeps_link">This bookmark opens a web page or another file. Leave the page empty to keep that, or type a page to send it there instead.</string>
+    <string name="tools_result_repeat">Same settings on another PDF</string>
+</resources>

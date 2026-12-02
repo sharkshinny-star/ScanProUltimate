@@ -159,11 +159,13 @@ fun ScanProNavHost(
             route = ScanProDestinations.PDF_VIEWER,
             arguments = listOf(
                 navArgument(ScanProDestinations.PDF_URI_ARG) { type = NavType.StringType },
-                navArgument(ScanProDestinations.PDF_TITLE_ARG) { type = NavType.StringType; defaultValue = pdfDocumentTitle }
+                navArgument(ScanProDestinations.PDF_TITLE_ARG) { type = NavType.StringType; defaultValue = "" }
             )
         ) { entry ->
             val pdfUri = entry.arguments?.getString(ScanProDestinations.PDF_URI_ARG).orEmpty().toUri()
-            val title = entry.arguments?.getString(ScanProDestinations.PDF_TITLE_ARG) ?: pdfDocumentTitle
+            // The default is resolved here, not in the argument: a translated default made the graph differ after a
+            // language change, and NavHost then reset it, sending the user back to Home with every tab's state lost.
+            val title = entry.arguments?.getString(ScanProDestinations.PDF_TITLE_ARG).orEmpty().ifEmpty { pdfDocumentTitle }
             // One of the moments after which the "default PDF viewer" sheet may be offered on Home.
             LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
             PdfViewerScreen(

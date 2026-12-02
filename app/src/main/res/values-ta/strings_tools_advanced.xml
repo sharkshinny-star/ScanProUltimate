@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_merge_interleave_title">பக்கங்களை மாறி மாறி</string>
+    <string name="tools_merge_interleave_sub">முன் மற்றும் பின் பக்க ஸ்கேன்களுக்கு: ஒவ்வொரு கோப்பின் பக்கம் 1, பிறகு பக்கம் 2, இப்படியே தொடரும்</string>
+    <string name="tools_merge_reverse_title">பின் பக்கங்கள் தலைகீழ் வரிசையில்</string>
+    <string name="tools_merge_reverse_sub">அடுக்கைத் திருப்பி ஸ்கேன் செய்தது போல, இரண்டாவது கோப்பு கடைசி பின் பக்கத்திலிருந்து தொடங்கும்</string>
+    <string name="tools_merge_interleave_uneven">கோப்புகளில் %1$d மற்றும் %2$d பக்கங்கள் உள்ளன: கூடுதல் பக்கங்கள் இறுதியில் வரும்.</string>
+    <string name="tools_split_mode_bookmarks">அத்தியாயப்படி</string>
+    <string name="tools_split_mode_bookmarks_desc">புக்மார்க்குகளில் உள்ள ஒவ்வொரு அத்தியாயத்துக்கும் ஒரு PDF</string>
+    <string name="tools_split_mode_size">கோப்பு அளவுப்படி</string>
+    <string name="tools_split_mode_size_desc">மின்னஞ்சலில் இணைக்கும் அளவுக்குச் சிறிய பகுதிகள்</string>
+    <string name="tools_split_no_bookmarks">இந்த PDF-இல் பிரிக்கப் புக்மார்க்குகள் இல்லை. வேறு வழியைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="tools_split_reading_bookmarks">புக்மார்க்குகள் படிக்கப்படுகின்றன…</string>
+    <string name="tools_split_enter_size">ஒரு கோப்பின் அதிகபட்ச அளவை MB-இல் உள்ளிடவும்</string>
+    <string name="tools_split_size_already_under">PDF ஏற்கனவே %1$s-க்குக் கீழ் உள்ளது: பிரிக்க எதுவும் இல்லை.</string>
+    <string name="tools_split_size_chip">%1$d MB</string>
+    <string name="tools_split_size_label">அதிகபட்ச கோப்பு அளவு (MB)</string>
+    <string name="tools_split_size_hint">இதைவிடப் பெரிய ஒரு தனிப் பக்கம் முழுமையாகவே இருக்கும்</string>
+    <string name="tools_split_before_first_chapter">முதல் அத்தியாயத்துக்கு முன்</string>
+    <plurals name="tools_split_chapter_pages">
+        <item quantity="one">பக்கம் %1$s</item>
+        <item quantity="other">பக்கங்கள் %1$s · %2$d பக்கங்கள்</item>
+    </plurals>
+    <plurals name="tools_split_size_estimate">
+        <item quantity="one">சுமார் %1$d கோப்பு, அதிகபட்சம் %2$s</item>
+        <item quantity="other">சுமார் %1$d கோப்புகள், ஒவ்வொன்றும் அதிகபட்சம் %2$s, ஒன்றாக ZIP ஆகச் சேமிக்கப்படும்</item>
+    </plurals>
+    <plurals name="tools_split_size_oversize">
+        <item quantity="one">%1$d கோப்பு இன்னும் %2$s-ஐ விடப் பெரியது: அவ்வளவு பெரிய ஒரு பக்கத்தைப் பிரிக்க முடியாது.</item>
+        <item quantity="other">%1$d கோப்புகள் இன்னும் %2$s-ஐ விடப் பெரியவை: அவ்வளவு பெரிய தனிப் பக்கங்களைப் பிரிக்க முடியாது.</item>
+    </plurals>
+    <string name="tools_redact_find_title">தனிப்பட்ட விவரங்களைக் கண்டறி</string>
+    <string name="tools_redact_find_sub">இந்த PDF-இல் உள்ள மின்னஞ்சல் முகவரிகள், தொலைபேசி எண்கள், அட்டை மற்றும் ID எண்கள்</string>
+    <string name="tools_redact_find_busy">தனிப்பட்ட விவரங்கள் தேடப்படுகின்றன…</string>
+    <string name="tools_redact_find_none">மின்னஞ்சல் முகவரி, தொலைபேசி எண், அட்டை அல்லது ID எண் எதுவும் கிடைக்கவில்லை.</string>
+    <string name="tools_redact_find_review">கருப்பாக்க வேண்டியவற்றைத் தேர்வுசெய்யவும். ஒவ்வொன்றும் PDF முழுவதும் தேடப்படும்.</string>
+    <string name="tools_redact_find_kind_email">மின்னஞ்சல் முகவரிகள்</string>
+    <string name="tools_redact_find_kind_phone">தொலைபேசி எண்கள்</string>
+    <string name="tools_redact_find_kind_card">அட்டை எண்கள்</string>
+    <string name="tools_redact_find_kind_id">ID மற்றும் கணக்கு எண்கள்</string>
+    <plurals name="tools_redact_find_add">
+        <item quantity="one">%1$d-ஐப் பட்டியலில் சேர்</item>
+        <item quantity="other">%1$d-ஐப் பட்டியலில் சேர்</item>
+    </plurals>
+    <plurals name="tools_redact_find_times">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s · %2$d முறை</item>
+    </plurals>
+    <string name="pn_bates_title">பேட்ஸ் எண்</string>
+    <string name="pn_bates_sub">சட்ட ஆவணங்களுக்கு: ஒவ்வொரு பக்கத்திலும் ஒரு முன்னொட்டும் தொடர் எண்ணும்</string>
+    <string name="pn_bates_prefix">முன்னொட்டு</string>
+    <string name="pn_bates_start">தொடக்க எண்</string>
+    <string name="pn_bates_digits">இலக்கங்கள்</string>
+    <string name="pn_bates_run">பக்கங்களுக்கு %1$s முதல் %2$s வரை</string>
+    <string name="pn_bates_need_start">தொடக்க எண்ணை உள்ளிடவும்</string>
+    <string name="pn_bates_success">பேட்ஸ் எண்கள் %1$s முதல் %2$s வரை சேர்க்கப்பட்டன</string>
+    <string name="pdfa_unprotected_note">PDF/A கடவுச்சொற்களை அனுமதிக்காது: இந்த நகல் கடவுச்சொல் இல்லாமல் திறக்கும்.</string>
+    <string name="bookmarks_discard_title">புக்மார்க் மாற்றங்களைக் கைவிடவா?</string>
+    <string name="bookmarks_discard_body">நீங்கள் சேர்த்த, பெயர் மாற்றிய அல்லது நகர்த்திய புக்மார்க்குகள் இன்னும் சேமிக்கப்படவில்லை.</string>
+    <string name="tools_batch_chain_delete_title">“%1$s” சங்கிலியை நீக்கவா?</string>
+    <string name="tools_batch_chain_delete_body">இதன் படிகள் நீங்கள் சேமித்த சங்கிலிகளிலிருந்து நீக்கப்படும். இதனால் உருவான கோப்புகள் இருக்கும்.</string>
+    <string name="bookmarks_keeps_link">இந்தப் புக்மார்க் ஒரு வலைப்பக்கத்தை அல்லது வேறு கோப்பைத் திறக்கிறது. அதை வைத்திருக்கப் பக்கத்தை வெறுமையாக விடவும், அல்லது அங்கே செல்லப் பக்க எண்ணை உள்ளிடவும்.</string>
+    <string name="tools_result_repeat">வேறு PDF-இல் இதே அமைப்புகள்</string>
+</resources>

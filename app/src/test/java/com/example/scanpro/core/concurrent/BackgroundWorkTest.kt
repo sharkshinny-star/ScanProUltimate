@@ -14,11 +14,11 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class BackgroundWorkTest {
     @Test
-    fun workRunsOnLowPriorityDaemonThreads() = runBlocking {
-        val (priority, daemon, name) = withContext(BackgroundWork.tools) {
-            Triple(Thread.currentThread().priority, Thread.currentThread().isDaemon, Thread.currentThread().name)
+    fun workRunsOnNamedDaemonThreads() = runBlocking {
+        // The Android priority is checked under Robolectric (BackgroundWorkPriorityTest); a plain JVM refuses the call.
+        val (daemon, name) = withContext(BackgroundWork.tools) {
+            Thread.currentThread().isDaemon to Thread.currentThread().name
         }
-        assertTrue("below the UI thread's normal priority", priority < Thread.NORM_PRIORITY)
         assertTrue(daemon)
         assertTrue(name, name.startsWith("scanpro-tools"))
     }

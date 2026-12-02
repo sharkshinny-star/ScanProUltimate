@@ -4,6 +4,7 @@ import com.example.scanpro.core.di.ApplicationScope
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,7 +64,20 @@ class DocumentLibrary @Inject constructor(
         val next = repository.loadOverview(RECENT_LIMIT)
         _overview.value = next.copy(revision = _overview.value.revision + 1)
         _trash.value = repository.loadTrashSummaries()
-        _storageBytes.value = repository.storageBytes()
+        refreshStorageLater()
+    }
+
+    private val storageLock = Any()
+    private var storageJob: Job? = null
+
+    /**
+     * Totals the size of every file in the library off the caller's path. [refresh] runs after each edit while the
+     * edit queue is held, and walking tens of thousands of page files there held up the next edit; a newer request
+     * replaces one still walking, so only the latest total is published.
+     */
+    private fun refreshStorageLater() = synchronized(storageLock) {
+        storageJob?.cancel()
+        storageJob = scope.launch { _storageBytes.value = repository.storageBytes() }
     }
 
     suspend fun search(query: String): List<DocumentSummary> = repository.search(query)

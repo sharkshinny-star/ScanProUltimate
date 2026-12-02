@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,8 +57,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -194,7 +195,7 @@ internal fun ResultDialog(
     onSaveAs: () -> Unit,
     /** Tools the finished file can go straight into; empty when there is nothing sensible to offer. */
     nextTools: List<PdfToolCard> = emptyList(),
-    onContinue: (PdfToolCard) -> Unit = {},
+    onContinue: (PdfToolCard) -> Unit = {}
 ) {
     val context = LocalContext.current
     val file = result.outputFile
@@ -239,7 +240,9 @@ internal fun ResultDialog(
         // One short tick with the tick mark: a long job is often finished while the phone is looked away from.
         haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
     }
-    val tickScale by animateFloatAsState(
+    // Kept as the State and read only in the tick's layer, so a spring frame redraws the tick instead of composing the
+    // whole result again.
+    val tickScale = animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "tick"
@@ -262,7 +265,7 @@ internal fun ResultDialog(
                     ) {
                         when (val p = preview) {
                             is ResultPreview.Thumb -> Image(
-                                bitmap = p.bitmap.asImageBitmap(),
+                                bitmap = remember(p.bitmap) { p.bitmap.asImageBitmap() },
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 // The placeholder's size (2026-11-18): sized by the picture, the dialog widened when it
@@ -278,7 +281,8 @@ internal fun ResultDialog(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).size(30.dp).scale(tickScale)
+                        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).size(30.dp)
+                            .graphicsLayer { scaleX = tickScale.value; scaleY = tickScale.value }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
@@ -424,6 +428,14 @@ internal fun ResultDialog(
                     // Share sends the files themselves; the zip stays one tap away for email or a computer.
                     TextButton(onClick = { shareFile(context, file.absolutePath, mime, file.name) }) {
                         Text(stringResource(R.string.tools_result_share_zip))
+                    }
+                }
+                if (onRepeat != null) {
+                    // Batch work, one file at a time: the next PDF with the same choices, without setting them again.
+                    TextButton(onClick = onRepeat, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.tools_result_repeat), textAlign = TextAlign.Center)
                     }
                 }
                 if (nextTools.isNotEmpty()) {

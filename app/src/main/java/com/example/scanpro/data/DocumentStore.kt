@@ -204,11 +204,11 @@ internal class DocumentStore(
      * kept as a fallback) and rebuilt once by [ensurePdf] when it's next needed: share, open, print, save,
      * or leaving the document.
      */
-    internal fun saveWithStalePdf(document: ScanDocument): ScanDocument {
+    internal fun saveWithStalePdf(document: ScanDocument, keepUpdatedAt: Boolean = false): ScanDocument {
         onBeforeSave?.invoke(document)
         val sorted = document.pages.sortedBy { it.position }
         userRequire(sorted.isNotEmpty(), R.string.err_document_has_no_pages)
-        val final = document.copy(pages = sorted, updatedAt = now())
+        val final = document.copy(pages = sorted, updatedAt = if (keepUpdatedAt) document.updatedAt else now())
         // Under the document's lock so a concurrent rebuild can't finish after this and look current.
         synchronized(pdfLock(final.id)) {
             // Marker first: if the process dies between the two steps, the PDF is rebuilt needlessly

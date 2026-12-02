@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.scanpro.R
+import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfToolsEngine
@@ -52,9 +54,7 @@ data class SignUiState(
     val page: Int = 0,
     val placements: List<SignPlacement> = emptyList(),
     /** Index into [placements] of the stamp being edited, or -1. */
-    val selected: Int = -1,
-    /** Set when creating or copying a stamp fails (e.g. phone out of space); shown once over the editor. */
-    val stampErrorRes: Int? = null
+    val selected: Int = -1
 )
 
 /**
@@ -205,16 +205,9 @@ class SignPdfViewModel @Inject constructor(
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            try {
-                ImageProcessor.saveSignature(signature, stamp)
-                if (keep) library.save(signature)
-                addPlacement(stamp, SIGNATURE_WIDTH, target)
-            } catch (cancelled: CancellationException) {
-                stamp.delete()
-                throw cancelled
-            } catch (error: Exception) {
-                reportStampError(error, stamp)
-            }
+            ImageProcessor.saveSignature(signature, stamp)
+            if (keep) library.save(signature)
+            addPlacement(stamp, SIGNATURE_WIDTH, target)
         }
     }
 
@@ -223,15 +216,8 @@ class SignPdfViewModel @Inject constructor(
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            try {
-                saved.copyTo(stamp, overwrite = true)
-                addPlacement(stamp, SIGNATURE_WIDTH, target)
-            } catch (cancelled: CancellationException) {
-                stamp.delete()
-                throw cancelled
-            } catch (error: Exception) {
-                reportStampError(error, stamp)
-            }
+            saved.copyTo(stamp, overwrite = true)
+            addPlacement(stamp, SIGNATURE_WIDTH, target)
         }
     }
 
@@ -242,7 +228,7 @@ class SignPdfViewModel @Inject constructor(
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            val bitmap = textBitmap(clean, color.toArgb(), typeface)
+            val made = makeStamp(stamp, target) {val bitmap = textBitmap(clean, color.toArgb(), typeface)
             try {
                 ImageProcessor.saveSignature(bitmap, stamp)
                 addPlacement(stamp, TEXT_WIDTH, target)
@@ -252,8 +238,9 @@ class SignPdfViewModel @Inject constructor(
             } catch (error: Exception) {
                 reportStampError(error, stamp)
             } finally {
-                bitmap.recycle()
+                bitmap.recycle()}
             }
+            addPlacement(stamp, TEXT_WIDTH, target)
         }
     }
 
@@ -261,6 +248,34 @@ class SignPdfViewModel @Inject constructor(
     private data class StampTarget(val file: File?, val page: Int)
 
     private fun SignUiState.target() = StampTarget(file, page)
+
+    /**
+     * Writes [stamp]'s picture with [write]; false when that failed. A full phone or a saved signature that has gone
+     * used to reach the app's crash handler from these background jobs: now the part-written picture is deleted and
+     * the screen says why.
+     */
+    private fun makeStamp(stamp: File, target: StampTarget, write: () -> Unit): Boolean = try {
+        write()
+        true
+    } catch (cancelled: CancellationException) {
+        stamp.delete()
+        throw cancelled
+    } catch (error: Exception) {
+        stamp.delete()
+        reportStampError(error, target)
+        false
+    }
+
+    /** Says why a stamp could not be added, unless the session it was for has been closed or reopened meanwhile. */
+    private fun reportStampError(error: Exception, target: StampTarget) {
+        val message = outOfSpaceMessageRes(error) ?: R.string.err_could_not_save_signature
+        _state.update { s -> if (s.visible && target.file != null && s.file == target.file) s.copy(stampError = message) else s }
+    }
+
+    /** The message about a signature or text that could not be added has been closed. */
+    fun dismissStampError() {
+        _state.update { it.copy(stampError = null) }
+    }
 
     /** Adds the stamp to the page it was requested for; if the tool was closed or reopened meanwhile, deletes it. */
     private fun addPlacement(file: File, widthFraction: Float, target: StampTarget) {

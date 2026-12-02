@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.document
 
 import kotlinx.coroutines.flow.combine
+import com.example.scanpro.feature.library.withoutHidden
 import android.content.Context
 import com.example.scanpro.core.ui.findActivity
 import java.lang.ref.WeakReference
@@ -120,6 +121,8 @@ class DocumentViewModel @Inject constructor(
 
     val busy: StateFlow<Boolean> = operations.busy
     val busyLabel: StateFlow<String?> = operations.busyLabel
+    /** False while a scan is being saved, which cannot be stopped; Stop is hidden then. */
+    val stoppable: StateFlow<Boolean> = operations.stoppable
 
     private fun run(@StringRes label: Int?, @StringRes successMessage: Int?, action: suspend () -> Unit) =
         operations.run(label?.let { context.getString(it) }, successMessage?.let { context.getString(it) }, action)
@@ -129,7 +132,10 @@ class DocumentViewModel @Inject constructor(
     fun stopCurrent() = operations.cancelCurrent()
     fun setTags(tags: String) = editor.submit(id, DocumentEdit.SetTags(tags))
     /** Every tag in use in the library, for the Tags sheet's chips (R35). */
-    val libraryTags: StateFlow<List<String>> = library.overview.map { it.tags }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.overview.value.tags)
+    /** Tags of closed locked folders are left out, as on Files: a tag such as "divorce" would give the folder away. */
+    val libraryTags: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { o, hidden ->
+        o.withoutHidden(hidden).tags
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.overview.value.withoutHidden(folderLock.hidden.value).tags)
     fun setFolder(folder: String) = editor.submit(id, DocumentEdit.SetFolder(folder))
     fun toggleFavorite() = editor.submit(id, DocumentEdit.ToggleFavorite)
 

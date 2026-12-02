@@ -150,6 +150,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.data.CropQuad
 import com.example.scanpro.data.NormalizedPoint
@@ -177,6 +178,22 @@ private val RotateRightIcon: ImageVector = Icons.Filled.Rotate90DegreesCw
 
 /** What a page's crop, filter and sliders were when the review opened for it; Undo returns to this. */
 private data class ReviewSnapshot(val quad: CropQuad, val filter: PageFilter?, val adjustments: PageAdjustments?)
+
+/**
+ * What one of the review's previews was rendered from. The previews render only while their panel is up: a panel that
+ * comes back with nothing changed keeps its render, and [note] tells inputs that changed while it was away (rendered
+ * at once) from a drag or tap on it (rendered after a pause).
+ */
+private class PreviewInputs {
+    /** The inputs of the render on screen. */
+    var rendered: List<Any>? = null
+
+    /** The inputs at the last change, whether the panel was up or not. */
+    private var seen: List<Any>? = null
+
+    /** Notes [inputs]: true when they changed since the last call (a drag, a tap), false when only the panel did. */
+    fun note(inputs: List<Any>): Boolean = (inputs != seen).also { seen = inputs }
+}
 
 /**
  * "Adjust page": the post-capture review. The page lies on a desk with draggable corner handles; under it a
@@ -213,7 +230,12 @@ fun ScanReviewScreen(
     /** Existing folders to offer, locked ones left out. */
     folders: List<String> = emptyList(),
     /** Shows the Folder choice when set; null for a retake, like [onNameChange]. */
-    onFolderChange: ((String) -> Unit)? = null
+    onFolderChange: ((String) -> Unit)? = null,
+    /**
+     * The pages whose photos were just turned (their EXIF orientation rewritten): anything worked out from a photo
+     * the old way up no longer fits it.
+     */
+    onRotated: (List<Uri>) -> Unit = {}
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -260,43 +282,50 @@ fun ScanReviewScreen(
         if (next == PageAdjustments.DEFAULT) adjustments.remove(key) else adjustments[key] = next
     }
 
+    // Each of the three previews below renders only while its panel shows it (the filter strip on Filters, the
+    // filtered photo under the outline on Crop, the finished page on the others), one render at a time on the preview
+    // thread. Every corner drag and slider step changes their inputs, and renders nobody saw (for the finished page, of
+    // the full photo) used to start after each short pause.
+    val showsFilters = panel == PANEL_FILTERS
+    val showsCrop = panel == PANEL_CROP
+
     // Filter previews follow the outline and sliders, a moment after the last slider/crop drag so dragging stays responsive.
     // On first open when no previews are cached yet, start immediately instead of holding a cold shimmer.
     var previews by remember(key, rotationTick) { mutableStateOf<Map<PageFilter, Bitmap>>(emptyMap()) }
+    val previewsFrom = remember(key, rotationTick) { PreviewInputs() }
     val previewQuad = quads[key]
-    LaunchedEffect(bitmap, previewQuad, pageAdjustments) {
+    LaunchedEffect(bitmap, previewQuad, pageAdjustments, showsFilters) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        if (previews.isNotEmpty()) delay(200.milliseconds)
+        delay(350.milliseconds)
         withContext(Dispatchers.Default) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
             ?.let { previews = it }
     }
     // The large view shows the chosen filter and sliders too (on the whole photo, so the outline still lines up).
     // Until the first render is ready, and if it fails, the plain photo stays up; later renders replace the last one.
     var filteredView by remember(bitmap) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(bitmap, pageFilter, pageAdjustments) {
+    val filteredFrom = remember(bitmap) { PreviewInputs() }
+    LaunchedEffect(bitmap, pageFilter, pageAdjustments, showsCrop) {
         val image = bitmap ?: return@LaunchedEffect
-        if (pageAdjustments != PageAdjustments.DEFAULT && filteredView != null) delay(120.milliseconds)
-        withContext(Dispatchers.Default) { runCatching { ImageProcessor.filterUncropped(image, pageFilter, pageAdjustments) }.getOrNull() }
-            ?.let { filteredView = it }
+        val inputs = listOf(image, pageFilter, pageAdjustments)
+        val changed = filteredFrom.note(inputs)
+        if (!showsCrop || inputs == filteredFrom.rendered) return@LaunchedEffect
+        if (changed && pageAdjustments != PageAdjustments.DEFAULT && filteredView != null) delay(120.milliseconds)
+        withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterUncropped(image, pageFilter, pageAdjustments) }.getOrNull() }
+            ?.let { filteredView = it; filteredFrom.rendered = inputs }
     }
     // Cached upright + perspective-warped base for Result mode: filter taps and slider ticks re-style it in memory
     // without re-decoding the JPEG from disk or re-running the perspective/curve warp every time.
     var warpedPreviewBase by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(bitmap, previewQuad, rotationTick) {
+    val resultFrom = remember(key, rotationTick) { PreviewInputs() }
+    LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        if (warpedPreviewBase != null) delay(100.milliseconds)
-        withContext(Dispatchers.Default) {
-            runCatching { ImageProcessor.prepareWarpedPreviewBase(image, quad, maxDimension = 1400) }.getOrNull()
-        }?.let { warpedPreviewBase = it }
-    }
-    var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(warpedPreviewBase, pageFilter, pageAdjustments) {
-        val base = warpedPreviewBase ?: return@LaunchedEffect
-        if (resultPreview != null && pageAdjustments != PageAdjustments.DEFAULT) delay(40.milliseconds)
-        withContext(Dispatchers.Default) {
-            runCatching { ImageProcessor.renderLookPreview(base, pageFilter, pageAdjustments) }.getOrNull()
+        delay(150.milliseconds)
+        withContext(Dispatchers.IO) {
+            runCatching {
+                ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = 1400)
+            }.getOrNull()
         }?.let { resultPreview = it }
     }
 
@@ -344,6 +373,7 @@ fun ScanReviewScreen(
                 // The starting outline turns too, so Undo after a rotation still fits the page.
                 snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
                 rotationTick++
+                onRotated(listOf(uri))
             }.onFailure { message = resources.getString(R.string.scan_review_rotate_failed) }
             working = false
         }
@@ -361,6 +391,9 @@ fun ScanReviewScreen(
                 }
             }
             turned.forEach { page -> page.toString().let { k -> quads[k]?.let { quads[k] = rotateQuad(it, true) } } }
+            // Pages with no outline yet (gallery picks not shown here) have none to turn: theirs is found later, and
+            // must then be found on the turned photo.
+            if (turned.isNotEmpty()) onRotated(turned)
             if (uri in turned) snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, true)) }
             if (turned.size < all.size) message = resources.getString(R.string.scan_review_rotate_failed)
             rotationTick++
@@ -1054,9 +1087,9 @@ private fun ReviewFilmstrip(
     // Bounded (8 MB, about a hundred thumbnails): the strip lives as long as the review, and a plain map kept every
     // thumbnail of every earlier rotation and of every page since deleted.
     val cache = remember {
-        object : android.util.LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
             override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
-        }
+        })
     }
     // Entries of an older rotation, or of a page that is gone, can never be asked for again: let go of them now.
     LaunchedEffect(refresh, pages.size) {

@@ -346,6 +346,9 @@ private fun OpenCvDocumentAnalyzer.grayMatOf(image: ImageProxy): Mat = with(imag
     if (pixelStride == 1 && rowStride == width) {
         buffer.rewind()
         buffer.get(bytes, 0, minOf(bytes.size, buffer.remaining()))
+    } else if (pixelStride == 1) {
+        // Padded rows: one bulk copy per row rather than a byte at a time (about 1.2 M steps per 1280 x 960 frame).
+        copyPaddedLuma(buffer, width, height, rowStride, bytes)
     } else {
         val row = rowBuffer(rowStride)
         var offset = 0
@@ -383,5 +386,20 @@ private fun OpenCvDocumentAnalyzer.grayMatOf(image: ImageProxy): Mat = with(imag
         source.release()
         rotated.release()
         throw error
+    }
+}
+
+/**
+ * Copies [height] rows of [width] bytes, [rowStride] apart from the start of [buffer] (wherever its position was left),
+ * into [into] without the padding. The last row may end at its last pixel rather than a whole stride, so each copy
+ * takes only what the buffer holds and never reads past its limit.
+ */
+internal fun copyPaddedLuma(buffer: java.nio.ByteBuffer, width: Int, height: Int, rowStride: Int, into: ByteArray) {
+    val limit = buffer.limit()
+    for (y in 0 until height) {
+        val start = y * rowStride
+        if (start >= limit) break
+        buffer.position(start)
+        buffer.get(into, y * width, minOf(width, limit - start))
     }
 }

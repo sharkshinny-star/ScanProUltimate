@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 data class PhoneFilesState(
     /** Null until checked. */
@@ -36,15 +37,15 @@ data class PhoneFilesState(
     val browsingFolders: Boolean get() = folderPath != null && query.isBlank()
 
     /** What the list shows: filtered by kind and [query] (and to the open folder when browsing), then sorted. */
-    // Worked out once per state (lazily): the list reads them several times in one recomposition.
+    // Worked out once per set of inputs (see PhoneFiles.shownMemo), not once per state: every copy of this class (a
+    // tick, the loading flag) used to filter and sort every file again.
     val shown: List<PhoneFile>? by lazy { all?.let { files ->
-        val inPlace = if (browsingFolders) PhoneFiles.filesIn(files, folderPath.orEmpty()) else files
-        PhoneFiles.sort(PhoneFiles.filter(inPlace, filter, query), sort, ascending)
+        PhoneFiles.shownMemo(files, if (browsingFolders) folderPath.orEmpty() else null, filter, query, sort, ascending)
     } }
 
     /** The folders inside the open one, for the kind chosen; empty outside the Folders view. */
     val folders: List<PhoneFolder> by lazy { if (!browsingFolders) emptyList() else all?.let { files ->
-        PhoneFiles.sortFolders(PhoneFiles.subfolders(PhoneFiles.filter(files, filter, ""), folderPath.orEmpty()), sort, ascending)
+        PhoneFiles.foldersMemo(files, folderPath.orEmpty(), filter, sort, ascending)
     }.orEmpty() }
     val selection: List<PhoneFile> get() = all.orEmpty().associateBy { it.uri.toString() }.let { byUri -> selected.mapNotNull(byUri::get) }
 
@@ -80,11 +81,12 @@ class PhonePdfsViewModel @Inject constructor(
 
     // MediaStore reports every new photo or download; wait for a quiet second, then look again.
     private val stopObserving = PhonePdfSource.observe(context) {
+        lastChangeAt = android.os.SystemClock.elapsedRealtime()
         if (_state.value.hasAccess != true) return@observe
         changeJob?.cancel()
         changeJob = viewModelScope.launch {
             delay(1_000)
-            refresh()
+            refresh(force = false)
         }
     }
 
@@ -93,21 +95,21 @@ class PhonePdfsViewModel @Inject constructor(
         val granted = PhonePdfSource.hasAccess(context)
         val before = _state.value.hasAccess
         _state.update { it.copy(hasAccess = granted, all = if (granted) it.all else null, selected = if (granted) it.selected else emptyList()) }
-        if (granted && (before != true || _state.value.all == null)) refresh()
+        if (granted && (before != true || _state.value.all == null)) refresh(force = false)
         if (!granted) {
             loadJob?.cancel()
             lastFound = null
         }
     }
 
-    fun refresh() {
+    /** Searches again; with [force] false, a search another screen finished after the latest change is used instead. */
+    fun refresh(force: Boolean = true) {
         if (!PhonePdfSource.hasAccess(context)) return
         loadJob?.cancel()
         _state.update { it.copy(loading = true) }
         loadJob = viewModelScope.launch {
             try {
-                val found = PhonePdfSource.load(context)
-                lastFound = found
+                val found = sharedLoad(force)
                 _state.update { state ->
                     val present = found.mapTo(HashSet()) { it.uri.toString() }
                     state.copy(all = found, loading = false, selected = state.selected.filter { it in present })
@@ -149,6 +151,21 @@ class PhonePdfsViewModel @Inject constructor(
         _state.update { it.copy(grid = grid) }
     }
 
+    /**
+     * Home's section, the Files tab and the full screen each have a view model, and each ran its own search of up to
+     * 7,000 files when it first showed and again on every MediaStore change (two or three at once). The searches now
+     * take turns, and one that started after the latest change and is less than [SHARE_FOR_MS] old is shared.
+     */
+    private suspend fun sharedLoad(force: Boolean): List<PhoneFile> = loadLock.withLock {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val found = lastFound
+        if (!force && found != null && lastFoundAt >= lastChangeAt && now - lastFoundAt < SHARE_FOR_MS) return@withLock found
+        PhonePdfSource.load(context).also {
+            lastFound = it
+            lastFoundAt = now
+        }
+    }
+
     override fun onCleared() {
         stopObserving()
     }
@@ -160,5 +177,17 @@ class PhonePdfsViewModel @Inject constructor(
         /** The last list found, shared by Home and Files so switching between them shows it at once while it refreshes. */
         @Volatile
         var lastFound: List<PhoneFile>? = null
+
+        /** When the search that found [lastFound] started, and when MediaStore last reported a change (elapsed time). */
+        @Volatile
+        var lastFoundAt = 0L
+        @Volatile
+        var lastChangeAt = 0L
+
+        /** One search at a time for all the view models; see sharedLoad. */
+        val loadLock = kotlinx.coroutines.sync.Mutex()
+
+        /** How long a search is shared with another screen's view model when nothing changed meanwhile. */
+        const val SHARE_FOR_MS = 15_000L
     }
 }

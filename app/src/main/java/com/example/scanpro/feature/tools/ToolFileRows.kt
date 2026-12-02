@@ -77,9 +77,9 @@ private fun iconFor(extension: String): ImageVector = when (extension.lowercase(
 
 /** Small first-page and picture thumbnails, kept while the app runs so scrolling a list does not render them again. */
 private object ThumbCache {
-    private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+    private val cache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
-    }
+    })
 
     fun get(key: String): Bitmap? = cache.get(key)
     fun put(key: String, bitmap: Bitmap) { cache.put(key, bitmap) }

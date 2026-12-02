@@ -65,6 +65,8 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -123,7 +125,10 @@ fun PdfToolsScreen(
     val formSession by viewModel.form.collectAsStateWithLifecycle()
     val formWithoutFields by viewModel.formWithoutFields.collectAsStateWithLifecycle()
     val signViewModel: SignPdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-    val signState by signViewModel.state.collectAsStateWithLifecycle()
+    // Only whether Sign PDF is open: its state changes on every frame of a stamp drag, and reading all of it here
+    // recomposed this whole screen each time.
+    val signOpen by remember(signViewModel) { signViewModel.state.map { it.visible }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(signViewModel.state.value.visible)
     // Annotate PDF (F297) keeps its session in a view model with saved state, as Sign PDF does.
     val annotateViewModel: AnnotatePdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val annotateState by annotateViewModel.state.collectAsStateWithLifecycle()
@@ -135,6 +140,32 @@ fun PdfToolsScreen(
     // Bookmarks editor (N5) keeps its list in a view model with saved state, as Annotate PDF does.
     val bookmarksViewModel: BookmarksEditorViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val bookmarksState by bookmarksViewModel.state.collectAsStateWithLifecycle()
+    // An editor whose Save is running (Annotate, Fill scanned form, Bookmarks): hidden meanwhile, its work kept in its
+    // view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
+    // everything still drawn or typed; only a finished result closes it (review of F297-F306: the editors used to be
+    // cleared before the save started).
+    var savingEditor by rememberSaveable { mutableStateOf<String?>(null) }
+    // E11: "Same settings on another PDF" was chosen for this tool: the next file picked for it runs straight away
+    // with the remembered choices instead of opening the options page.
+    val repeatTool by viewModel.repeatTool.collectAsStateWithLifecycle()
+    var repeatPending by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(toolRunning, lastResult, savingEditor, failure) {
+        val editor = savingEditor ?: return@LaunchedEffect
+        // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
+        if (viewModel.progress.value != null) return@LaunchedEffect
+        if (viewModel.result.value != null) {
+            when (editor) {
+                EDITOR_ANNOTATE -> annotateViewModel.close()
+                EDITOR_FILL_SCAN -> fillScanViewModel.close()
+                EDITOR_BOOKMARKS -> bookmarksViewModel.close()
+            }
+        } else if (viewModel.failure.value != null) {
+            // The reason is shown first: the editor (a window of its own) would otherwise open on top of it. It comes
+            // back when the failure is answered (Try again, another file, or closed).
+            return@LaunchedEffect
+        }
+        savingEditor = null
+    }
     var showOcrDialog by rememberSaveable { mutableStateOf(false) }
 
     var selectedTool by rememberSaveable { mutableStateOf<String?>(null) }
@@ -358,7 +389,8 @@ fun PdfToolsScreen(
             "repair" -> showRepairPage = true
             "split" -> showSplitDialog = true
             "organize", "extract", "rotate" -> { organizerMode = tool; showOrganizerSheet = true }
-            "viewer" -> onOpenPdfViewer(uri, viewModel.displayName(uri))
+            // The name is a query to the file's provider, slow for a cloud file: asked off the main thread.
+            "viewer" -> recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) }
             "fill" -> viewModel.openForm(uri)
             "ocr" -> showOcrDialog = true
             "page_numbers" -> showPageNumbersDialog = true
@@ -398,6 +430,15 @@ fun PdfToolsScreen(
             "pdf_info" -> viewModel.openFileInfo(uri)
         }
     }
+    /** Runs [tool] on [uri] with the last choices when the user asked for that (E11); false to open its options. */
+    fun repeatIfPending(tool: String, uri: Uri): Boolean {
+        val pending = repeatPending ?: return false
+        repeatPending = null
+        if (pending != tool) return false
+        selectedTool = tool
+        pendingUri = uri
+        return viewModel.repeatOn(uri)
+    }
     fun startTool(tool: String, uri: Uri) {
         // Tools that open the PDF's pages check for an open password first and ask for it, rather than failing later.
         if (tool in OPENS_PAGES) {
@@ -406,14 +447,14 @@ fun PdfToolsScreen(
         } else {
             // A tool that does not read an unlocked copy must not inherit its password.
             viewModel.forgetUnlockedSource()
-            openTool(tool, uri)
+            if (!repeatIfPending(tool, uri)) openTool(tool, uri)
         }
     }
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
     LaunchedEffect(toolReady) {
         val target = toolReady ?: return@LaunchedEffect
         viewModel.clearToolReady()
-        openTool(target.tool, target.uri)
+        if (!repeatIfPending(target.tool, target.uri)) openTool(target.tool, target.uri)
     }
     val officePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) officeUri = uri
@@ -432,6 +473,7 @@ fun PdfToolsScreen(
     }
     val singlePdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val tool = selectedTool
+        if (uri == null) repeatPending = null
         if (uri == null || tool == null) return@rememberLauncherForActivityResult
         viewModel.rememberPdfs(listOf(uri))
         startTool(tool, uri)
@@ -440,11 +482,15 @@ fun PdfToolsScreen(
     // The files in the order they were merged, until the merge finishes: a cancelled password prompt or a failure
     // brings the arranged list back instead of starting again from the picker (F290).
     var lastMergeOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
+    // The page order chosen with it (N10), so the editor that comes back keeps "Alternate pages".
+    var lastMergeInterleave by rememberSaveable { mutableStateOf(false) }
+    var lastMergeReverse by rememberSaveable { mutableStateOf(true) }
     var imagesToOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var imagesToConvert by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && selectedTool == "merge") {
             viewModel.rememberPdfs(uris)
+            lastMergeInterleave = false // a new set of files starts file after file
             ordering = uris
         } else if (uris.isNotEmpty() && selectedTool == "compare") {
             // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
@@ -478,6 +524,7 @@ fun PdfToolsScreen(
         when (request.tool) {
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.MERGE -> {
                 viewModel.rememberPdfs(request.uris)
+                lastMergeInterleave = false
                 ordering = request.uris
             }
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.IMAGES_TO_PDF -> imagesToOrder = request.uris
@@ -489,25 +536,29 @@ fun PdfToolsScreen(
             initialUris = picked,
             displayName = viewModel::displayName,
             onDismiss = { ordering = null },
-            onConfirm = { inOrder ->
+            onConfirm = { inOrder, options ->
                 ordering = null
                 lastMergeOrder = inOrder
-                viewModel.merge(inOrder)
+                lastMergeInterleave = options.interleave
+                if (options.interleave) lastMergeReverse = options.reverseSecond
+                viewModel.merge(inOrder, options)
             },
-            onPicked = viewModel::rememberPdfs
+            onPicked = viewModel::rememberPdfs,
+            initialOptions = com.example.scanpro.imaging.MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
         )
     }
     batchFiles?.let { picked ->
-        val names = remember(picked) { picked.map(viewModel::displayName) }
-        BatchDialog(
-            fileNames = names,
-            trimmed = batchTrimmed,
-            onDismiss = { batchFiles = null },
-            onConfirm = { steps, password ->
-                batchFiles = null
-                viewModel.batch(picked, steps, password)
-            }
-        )
+        PickedFileNames(picked, viewModel::displayName) { names ->
+            BatchDialog(
+                fileNames = names,
+                trimmed = batchTrimmed,
+                onDismiss = { batchFiles = null },
+                onConfirm = { steps, password ->
+                    batchFiles = null
+                    viewModel.batch(picked, steps, password)
+                }
+            )
+        }
     }
     imagesToOrder?.let { picked ->
         ImagesToPdfEditor(
@@ -567,6 +618,7 @@ fun PdfToolsScreen(
     var introToolId by rememberSaveable { mutableStateOf<String?>(null) }
     var imageToolsOpen by rememberSaveable { mutableStateOf(false) }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
+        repeatPending = null
         if (tool.id == IMAGE_TOOLS_TILE.id) imageToolsOpen = true
         else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) introToolId = tool.id
         else openTool(tool)
@@ -631,7 +683,7 @@ fun PdfToolsScreen(
         snackbarHostState = snackbarHostState,
         // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open
         // the landing's title and the bottom bar make way for it (they showed above and below the editor).
-        editorOpen = (showOrganizerSheet && pendingUri != null && selectedTool != null) || signState.visible,
+        editorOpen = (showOrganizerSheet && pendingUri != null && selectedTool != null) || signOpen,
         overlayContent = {
             // Sign PDF fills the screen; the progress and result dialogs below are drawn over it.
             SignPdfScreen(
@@ -641,19 +693,19 @@ fun PdfToolsScreen(
                 onClosed = viewModel::forgetUnlockedSource
             )
 
-            if (annotateState.uri != null) {
+            if (annotateState.uri != null && savingEditor != EDITOR_ANNOTATE) {
                 AnnotatePdfEditor(
                     viewModel = annotateViewModel,
                     onDismiss = annotateViewModel::close,
-                    onConfirm = { source, annotations -> annotateViewModel.close(); viewModel.annotate(source, annotations) }
+                    onConfirm = { source, annotations -> savingEditor = EDITOR_ANNOTATE; viewModel.annotate(source, annotations) }
                 )
             }
 
-            if (fillScanState.uri != null) {
+            if (fillScanState.uri != null && savingEditor != EDITOR_FILL_SCAN) {
                 FillScanEditor(
                     viewModel = fillScanViewModel,
                     onDismiss = fillScanViewModel::close,
-                    onConfirm = { source, entries -> fillScanViewModel.close(); viewModel.fillScannedForm(source, entries) }
+                    onConfirm = { source, entries -> savingEditor = EDITOR_FILL_SCAN; viewModel.fillScannedForm(source, entries) }
                 )
             }
 
@@ -664,16 +716,17 @@ fun PdfToolsScreen(
                     onConfirm = { angles -> straightenUri = null; viewModel.straightenPages(source, angles) }
                 )
             }
-            if (bookmarksState.uri != null) {
+            if (bookmarksState.uri != null && savingEditor != EDITOR_BOOKMARKS) {
                 BookmarksEditorPage(
                     state = bookmarksState,
                     actions = bookmarksViewModel.actions(),
                     onDismiss = bookmarksViewModel::close,
                     onSave = {
                         val source = bookmarksState.uri
-                        val list = bookmarksState.bookmarks
-                        bookmarksViewModel.close()
-                        if (source != null) viewModel.saveBookmarks(source, list)
+                        if (source != null) {
+                            savingEditor = EDITOR_BOOKMARKS
+                            viewModel.saveBookmarks(source, bookmarksState.bookmarks)
+                        }
                     }
                 )
             }
@@ -743,6 +796,7 @@ fun PdfToolsScreen(
             LaunchedEffect(lastResult) {
                 if (lastResult != null) {
                     lastMergeOrder = null
+                    lastMergeInterleave = false
                     lastCompare = null
                     OPTION_PAGES.forEach(optionsMemory::removeState)
                 }
@@ -764,7 +818,10 @@ fun PdfToolsScreen(
                         viewModel.clearResult()
                         startTool(next.id, Uri.fromFile(file))
                     },
-                    onSaveAs = { saveCopy(result.outputFile) }
+                    onSaveAs = { saveCopy(result.outputFile) },
+                    onRepeat = ALL_TOOLS.firstOrNull { it.id == selectedTool }
+                        ?.takeIf { card -> repeatTool != null && sameRepeatTool(repeatTool, card.id) }
+                        ?.let { card -> { viewModel.clearResult(); repeatPending = card.id; openTool(card) } }
                 )
             }
 
@@ -988,7 +1045,7 @@ fun PdfToolsScreen(
                 key(request.attempt) {
                     SourcePasswordDialog(
                         request = request,
-                        onDismiss = viewModel::cancelSourcePassword,
+                        onDismiss = { repeatPending = null; viewModel.cancelSourcePassword() },
                         onConfirm = viewModel::submitSourcePassword
                     )
                 }
@@ -1225,9 +1282,9 @@ fun PdfToolsScreen(
                     SplitDialog(
                         uri = uri,
                         onDismiss = { showSplitDialog = false; viewModel.forgetUnlockedSource() },
-                        onConfirm = { mode, rangesText, everyN ->
+                        onConfirm = { mode, rangesText, everyN, maxBytes ->
                             showSplitDialog = false
-                            viewModel.split(uri, mode, rangesText, everyN)
+                            viewModel.split(uri, mode, rangesText, everyN, maxBytes)
                         }
                     )
                 }
@@ -1437,6 +1494,32 @@ internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
     else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
 }
 
+/**
+ * Hands [content] the names of [files]. Each name is a query to the file's provider, slow for a cloud file and made for
+ * up to BatchTools.MAX_FILES files, so they are read off the main thread one at a time (read in composition, they froze
+ * the screen), with [provisionalName] until each arrives. Read here rather than in the Tools screen's body, so each
+ * name that arrives recomposes only [content].
+ */
+@Composable
+private fun PickedFileNames(files: List<Uri>, displayName: (Uri) -> String, content: @Composable (List<String>) -> Unit) {
+    val fallback = stringResource(R.string.tools_file_fallback_name)
+    var names by remember(files) { mutableStateOf(files.map { provisionalName(it, fallback) }) }
+    LaunchedEffect(files) {
+        files.forEachIndexed { index, uri ->
+            val name = withContext(Dispatchers.IO) { displayName(uri) }
+            names = names.toMutableList().also { it[index] = name }
+        }
+    }
+    content(names)
+}
+
+/**
+ * A picked file's name to show until its provider answers: the end of its address when that looks like a file name (a
+ * file on the phone), else [fallback], since an id such as "msf:24" means nothing to a person.
+ */
+private fun provisionalName(uri: Uri, fallback: String): String =
+    uri.lastPathSegment.orEmpty().substringAfterLast('/').substringBeforeLast('.', "").trim().ifBlank { fallback }
+
 /** Keeps the two Compare PDFs slots through a rotation; an empty slot is saved as an empty string. */
 private val SlotUriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri?>?, java.util.ArrayList<String>>(
     save = { list -> list?.let { java.util.ArrayList(it.map { uri -> uri?.toString().orEmpty() }) } },
@@ -1506,3 +1589,12 @@ private val OPTION_PAGES = listOf(
     "showFlattenDialog",
     "showSplitDialog",
 )
+
+/** The editors that stay open, hidden, while their Save runs (see savingEditor in PdfToolsScreen). */
+private const val EDITOR_ANNOTATE = "annotate"
+private const val EDITOR_FILL_SCAN = "fill_scan"
+private const val EDITOR_BOOKMARKS = "bookmarks"
+
+/** True when a run of [repeated] can be offered again from [tool]'s result (PDF to Word/text and to Excel are one run). */
+private fun sameRepeatTool(repeated: String?, tool: String): Boolean =
+    repeated == tool || (repeated == "pdf2text" && tool == "pdf2excel")

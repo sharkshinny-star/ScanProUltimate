@@ -39,7 +39,6 @@ import com.example.scanpro.R
 import com.example.scanpro.data.PageAdjustments
 import com.example.scanpro.data.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withContext
@@ -93,7 +92,7 @@ fun AdjustmentsDialog(
         val prepared = base ?: return@produceState
         // Avoid spawning look work for every tiny slider movement while keeping discrete switch taps responsive.
         if (value != null) delay(40.milliseconds)
-        value = withContext(Dispatchers.Default) {
+        value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
             runCatching {
                 ImageProcessor.renderLookPreview(
                     warpedBase = prepared,

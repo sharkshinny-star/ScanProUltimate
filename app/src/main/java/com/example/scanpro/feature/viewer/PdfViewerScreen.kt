@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.compose.ui.layout.onSizeChanged
 import android.graphics.Bitmap
@@ -152,9 +154,23 @@ fun PdfViewerScreen(
     var offsetY by rememberSaveable { mutableStateOf(0f) }
     // The zoom once the fingers have stopped: pages are redrawn sharp at this level (not on every frame of a pinch).
     var settledScale by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(scale) {
-        kotlinx.coroutines.delay(250.milliseconds)
-        settledScale = scale
+    // Read in a snapshot flow, not as an effect key: keyed on scale, every frame of a pinch recomposed the whole
+    // screen and cancelled and restarted a coroutine.
+    LaunchedEffect(Unit) {
+        snapshotFlow { scale }.collectLatest { value ->
+            kotlinx.coroutines.delay(250.milliseconds)
+            settledScale = value
+        }
+    }
+    val zoomedOut by remember { derivedStateOf { scale <= 1.01f } }
+    // Only the page under the middle of the zoomed view is redrawn sharp: each sharp page can be up to 40 MB, and every
+    // page laid out on screen used to get one (two or three A4 pages at once, on top of the page cache).
+    val sharpPageIndex by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f - offsetY / scale
+            info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2f - middle) }?.index
+        }
     }
 
     val currentPage by remember {
@@ -175,11 +191,13 @@ fun PdfViewerScreen(
     // a fixed 24 MB held only one of them; the budget is a share of the app's memory limit instead (24 to 96 MB, a few
     // pages). Evicted pages are not recycled: a page on screen can be evicted while it is still drawn, and the garbage
     // collector frees it once nothing shows it.
+    // Trimmed when memory runs short or the app goes to the background (F308): pages on screen stay, being held by
+    // their own items, and the rest are drawn again when scrolled back to.
     val pageCache = remember {
         val budget = (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L * 1024 * 1024, 96L * 1024 * 1024).toInt()
-        object : android.util.LruCache<Int, Bitmap>(budget) {
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(budget) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        }
+        })
     }
     DisposableEffect(Unit) { onDispose { pageCache.evictAll() } }
     // The text of every page, read once per file; each search then scans these strings.
@@ -690,7 +708,7 @@ fun PdfViewerScreen(
                             items(count = pageCount, key = { it }, contentType = { "pdf_page" }) { index ->
                                 val renderer = activeRenderer ?: return@items
                                 PdfPageItem(
-                                    zoom = settledScale,
+                                    zoom = if (index == sharpPageIndex) settledScale else 1f,
                                     renderer = renderer,
                                     renderLock = renderLock,
                                     pageCache = pageCache,
@@ -723,7 +741,7 @@ fun PdfViewerScreen(
                                     color = MaterialTheme.colorScheme.inverseOnSurface
                                 )
                             }
-                            if (scale <= 1.01f) {
+                            if (zoomedOut) {
                                 val renderer = pdfRenderer
                                 if (renderer != null) {
                                     Spacer(Modifier.height(8.dp))
@@ -795,9 +813,9 @@ private fun PageThumbStrip(
     onJump: (Int) -> Unit
 ) {
     val thumbs = remember(renderer) {
-        object : android.util.LruCache<Int, Bitmap>(6 * 1024 * 1024) {
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(6 * 1024 * 1024) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        }
+        })
     }
     val stripState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(currentPage) {
@@ -874,7 +892,10 @@ private fun PdfPageItem(
     LaunchedEffect(renderer, pageIndex, widthPx) {
         if (widthPx == 0) return@LaunchedEffect
         val targetW = (widthPx * 1.5f).toInt().coerceIn(720, 2400)
-        pageCache[pageIndex]?.takeIf { it.width >= targetW }?.let { cached ->
+        // A cached page counts as sharp enough when it is as wide as renderPage would make it now: that width is capped
+        // by the pixel budget, so on a tablet or in landscape (and for receipts) comparing with targetW alone never
+        // matched, and every page scrolled back into view was rendered again.
+        pageCache[pageIndex]?.takeIf { it.width >= minOf(targetW, cappedPageWidth(it.width.toFloat() / it.height.toFloat())) - 1 }?.let { cached ->
             bitmap = cached
             aspectRatio = cached.width.toFloat() / cached.height.toFloat()
             isPageLoading = false
@@ -907,14 +928,16 @@ private fun PdfPageItem(
             return@LaunchedEffect
         }
         val wanted = (widthPx * zoom * 1.25f).toInt()
-        val maxW = kotlin.math.sqrt(ZOOM_PIXEL_BUDGET * aspectRatio).toInt()
+        val maxW = cappedPageWidth(aspectRatio, ZOOM_PIXEL_BUDGET)
         val targetW = minOf(wanted, maxW)
         if (targetW <= (bitmap?.width ?: 0)) {
             sharp = null
             return@LaunchedEffect
         }
+        // Rendered within the zoom budget: renderPage used to cap it at the normal page budget, so a page already
+        // drawn at that cap was rendered again at the same size, gaining nothing.
         sharp = withContext(BackgroundWork.thumbnails) {
-            runCatching { renderPage(renderer, renderLock, pageIndex, targetW) {} }.getOrNull()
+            runCatching { renderPage(renderer, renderLock, pageIndex, targetW, ZOOM_PIXEL_BUDGET) {} }.getOrNull()
         }
     }
 
@@ -981,15 +1004,18 @@ private const val PAGE_PIXEL_BUDGET = 6_000_000f
 /** Largest zoomed page bitmap, in pixels (about 40 MB as ARGB). */
 private const val ZOOM_PIXEL_BUDGET = 10_000_000f
 
-/** Renders one page [targetW] px wide on white; reports the page's aspect ratio. */
-private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, onAspect: (Float) -> Unit): Bitmap =
+/** The widest a page of [aspect] (width / height) is rendered within [budget] pixels. */
+private fun cappedPageWidth(aspect: Float, budget: Float = PAGE_PIXEL_BUDGET): Int = kotlin.math.sqrt(budget * aspect).toInt()
+
+/** Renders one page [targetW] px wide on white, within [pixelBudget]; reports the page's aspect ratio. */
+private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, pixelBudget: Float = PAGE_PIXEL_BUDGET, onAspect: (Float) -> Unit): Bitmap =
     renderLock.withLock {
         renderer.openPage(pageIndex).use { page ->
             val aspect = page.width.toFloat() / page.height.toFloat()
             onAspect(aspect)
             // Capped by pixels as well as width: a receipt or long strip (1:10) asked for 2400 x 24000, about 230 MB,
             // and the viewer crashed out of memory (F293).
-            val width = minOf(targetW, kotlin.math.sqrt(PAGE_PIXEL_BUDGET * aspect).toInt()).coerceAtLeast(1)
+            val width = minOf(targetW, cappedPageWidth(aspect, pixelBudget)).coerceAtLeast(1)
             val targetH = (width / aspect).toInt().coerceAtLeast(1)
             val bmp = createBitmap(width, targetH, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(android.graphics.Color.WHITE)

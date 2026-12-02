@@ -49,10 +49,40 @@ data class PdfToolResult(
     val comparesSize: Boolean = false,
 )
 
+/**
+ * How Merge orders the pages. By default each file follows the one before it. With [interleave] the files take turns,
+ * one page each (front and back scans from a one-sided feeder: front 1, back 1, front 2, back 2, ...); a file that runs
+ * out of pages first leaves the others' extra pages at the end. [reverseSecond] reads the second file last page first,
+ * for backs scanned with the stack turned over.
+ */
+data class MergeOptions(val interleave: Boolean = false, val reverseSecond: Boolean = false) {
+    companion object {
+        /**
+         * The merged order as (file index, page index) pairs for files of [pageCounts] pages. Pure, so it is unit-tested
+         * without PDFs. [MergeOptions.reverseSecond] only applies with [MergeOptions.interleave].
+         */
+        fun pageOrder(pageCounts: List<Int>, options: MergeOptions): List<Pair<Int, Int>> {
+            val sequences = pageCounts.mapIndexed { file, count ->
+                val pages = (0 until count.coerceAtLeast(0)).map { file to it }
+                if (options.interleave && options.reverseSecond && file == 1) pages.asReversed() else pages
+            }
+            if (!options.interleave) return sequences.flatten()
+            val longest = sequences.maxOfOrNull { it.size } ?: 0
+            return buildList {
+                for (step in 0 until longest) sequences.forEach { pages -> if (step < pages.size) add(pages[step]) }
+            }
+        }
+    }
+}
+
 enum class SplitMode(@StringRes val labelRes: Int, @StringRes val descriptionRes: Int) {
     SINGLE_PAGES(R.string.tools_split_mode_single, R.string.tools_split_mode_single_desc),
     PAGE_RANGES(R.string.tools_split_mode_ranges, R.string.tools_split_mode_ranges_desc),
-    EVERY_N_PAGES(R.string.tools_split_mode_chunks, R.string.tools_split_mode_chunks_desc)
+    EVERY_N_PAGES(R.string.tools_split_mode_chunks, R.string.tools_split_mode_chunks_desc),
+    /** One PDF per chapter, from the bookmarks (E9). */
+    BY_BOOKMARKS(R.string.tools_split_mode_bookmarks, R.string.tools_split_mode_bookmarks_desc),
+    /** Parts that each stay under a size, for attachment limits (E9). */
+    BY_SIZE(R.string.tools_split_mode_size, R.string.tools_split_mode_size_desc)
 }
 
 data class PageSpec(
@@ -248,7 +278,30 @@ data class PageNumbersConfig(
     val underline: Boolean = false,
     /** Take out the page numbers the PDF already has before adding these (F295). */
     val replaceExisting: Boolean = false,
+    /** Bates numbers (N11) in place of [format]: every numbered page gets the next number of the run. */
+    val bates: BatesConfig? = null,
 )
+
+/**
+ * Bates numbering (N11), the running stamp of legal papers: [prefix], the number from [start] with leading zeros to
+ * [digits] places, then [suffix] ("ACME000001", "ACME000002", ...). The PDF standard fonts write Latin letters only,
+ * so the prefix and suffix keep only the characters [clean] allows.
+ */
+data class BatesConfig(val prefix: String = "", val start: Int = 1, val digits: Int = 6, val suffix: String = "") {
+    /** The stamp of the [index]th numbered page, from 0. */
+    fun label(index: Int): String =
+        clean(prefix) + (start.coerceAtLeast(0).toLong() + index).toString().padStart(digits.coerceIn(MIN_DIGITS, MAX_DIGITS), '0') + clean(suffix)
+
+    companion object {
+        const val MIN_DIGITS = 1
+        const val MAX_DIGITS = 10
+        const val MAX_AFFIX = 20
+
+        /** Latin letters, digits, spaces and - _ . / # ( ): what every PDF reader's standard fonts can show. */
+        fun clean(text: String): String =
+            text.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in " -_./#()" }.take(MAX_AFFIX)
+    }
+}
 
 const val DEFAULT_PAGE_NUMBER_COLOUR: Int = 0xFF333333.toInt()
 
@@ -342,14 +395,15 @@ object PdfToolsEngine {
     /**
      * Merges [inputUris] in order. A file that needs a password to open is opened with its entry in [passwords]; when
      * it has none, or that one is wrong, the merge stops with [MergePasswordNeededException] so the user can be asked.
-     * The merged PDF itself has no password.
+     * The merged PDF itself has no password. [options] can interleave the files' pages instead (front and back scans).
      */
     suspend fun mergePdfs(
         context: Context,
         inputUris: List<Uri>,
         outputFile: File,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
-        passwords: Map<Uri, String> = emptyMap()
+        passwords: Map<Uri, String> = emptyMap(),
+        options: MergeOptions = MergeOptions()
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         userRequire(inputUris.size >= 2, R.string.tools_err_merge_two)
         outputFile.parentFile?.mkdirs()
@@ -382,11 +436,15 @@ object PdfToolsEngine {
                     throw UserFacingException(R.string.tools_err_file_unreadable, index + 1, cause = error)
                 }
                 sources += doc
-                for (i in 0 until doc.numberOfPages) {
-                    mergedDoc.addImportedPage(doc.getPage(i))
-                    totalPagesMerged++
-                }
-                // Each file's bookmarks and form come along (R94); best effort, a damaged outline never stops a merge.
+            }
+            // Every file is open before a page is added, so the files can also take turns (MergeOptions.interleave).
+            for ((file, page) in MergeOptions.pageOrder(sources.map { it.numberOfPages }, options)) {
+                mergedDoc.addImportedPage(sources[file].getPage(page))
+                totalPagesMerged++
+            }
+            // Each file's bookmarks and form come along (R94); best effort, a damaged outline never stops a merge. Pages
+            // are matched by identity, so a bookmark still finds its page when the files' pages are interleaved.
+            sources.forEach { doc ->
                 runCatching { PdfStructureCarry.appendOutline(mergedDoc, doc) }
                 runCatching { PdfStructureCarry.appendForm(mergedDoc, doc) }
             }
@@ -415,7 +473,9 @@ object PdfToolsEngine {
         customRangesText: String = "",
         everyNPages: Int = 1,
         outputDir: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /** The largest a part may be, for [SplitMode.BY_SIZE]. */
+        maxPartBytes: Long = 0L
     ): List<File> = withContext(BackgroundWork.tools) {
         outputDir.mkdirs()
         val tempFile = copyUriToTemp(context, inputUri, "split_in_${UUID.randomUUID()}.pdf")
@@ -465,6 +525,45 @@ object PdfToolsEngine {
                             pageIndex = end
                         }
                     }
+                    SplitMode.BY_BOOKMARKS -> {
+                        val parts = PdfSplitPlans.bookmarkParts(PdfBookmarkTools.read(doc).bookmarks, totalPages)
+                        userRequire(parts.isNotEmpty(), R.string.tools_split_no_bookmarks)
+                        val digits = parts.size.toString().length.coerceAtLeast(2)
+                        parts.forEachIndexed { idx, part ->
+                            if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
+                            onProgress(idx + 1, parts.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, parts.size))
+                            val title = part.title?.let { com.example.scanpro.data.fileSafeName(it).take(60).trim() }
+                            val number = (idx + 1).toString().padStart(digits, '0')
+                            val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else "$base $number pages ${part.pages.first} to ${part.pages.last}.pdf")
+                            outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
+                            writePart(doc, part.pages, outFile)
+                        }
+                    }
+                    SplitMode.BY_SIZE -> {
+                        userRequire(maxPartBytes > 0L, R.string.tools_split_enter_size)
+                        val planned = PdfSplitPlans.planBySize(doc, maxPartBytes) { coroutineContext.isActive }
+                        // The plan is an estimate: a part that still comes out too large is cut in two until it fits
+                        // or holds a single page.
+                        val pending = ArrayDeque(planned)
+                        var written = 0
+                        while (pending.isNotEmpty()) {
+                            if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
+                            val range = pending.removeFirst()
+                            written++
+                            onProgress(written, written + pending.size, AppStrings.get(R.string.tools_progress_splitting_chunk, written))
+                            val outFile = File(outputDir, "$base part $written pages ${range.first} to ${range.last}.pdf")
+                            outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
+                            writePart(doc, range, outFile)
+                            if (outFile.length() > maxPartBytes && range.first < range.last) {
+                                outFile.delete()
+                                outputFiles.remove(outFile)
+                                written--
+                                val middle = (range.first + range.last) / 2
+                                pending.addFirst((middle + 1)..range.last)
+                                pending.addFirst(range.first..middle)
+                            }
+                        }
+                    }
                     SplitMode.PAGE_RANGES -> {
                         val ranges = parsePageRanges(customRangesText, totalPages)
                         userRequire(ranges.isNotEmpty(), R.string.tools_err_no_ranges)
@@ -492,6 +591,16 @@ object PdfToolsEngine {
             throw error
         } finally {
             tempFile.delete()
+        }
+    }
+
+    /** Saves pages [pages] (from 1) of [doc] as [outFile], with the bookmarks that point into them. */
+    private fun writePart(doc: PDDocument, pages: IntRange, outFile: File) {
+        PDDocument().use { partDoc ->
+            for (pageNum in pages) partDoc.addImportedPage(doc.getPage(pageNum - 1))
+            runCatching { PdfStructureCarry.appendOutline(partDoc, doc) }
+            partDoc.dropLinksToMissingPages()
+            partDoc.save(outFile)
         }
     }
 
@@ -1134,7 +1243,7 @@ object PdfToolsEngine {
                     val box = page.cropBox
 
                     val pageNum = i + 1
-                    val text = PageNumberGeometry.text(config.format, pageNum, totalPages)
+                    val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, totalPages)
 
                     // Sized to the page as seen (F210), and never wider than the page between its margins.
                     val (seenW, seenH) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
@@ -1180,7 +1289,9 @@ object PdfToolsEngine {
             }
 
             val outputSize = outputFile.length()
-            val msg = AppStrings.get(R.string.tools_page_numbers_success, numberedCount)
+            val bates = config.bates
+            val msg = if (bates != null && numberedCount > 0) AppStrings.get(R.string.pn_bates_success, bates.label(0), bates.label(numberedCount - 1))
+            else AppStrings.get(R.string.tools_page_numbers_success, numberedCount)
             return@withContext PdfToolResult(
                 outputFile = outputFile,
                 pageCount = totalPages,

@@ -34,7 +34,8 @@ object AppDiagnostics {
         var out = text
         appPaths.filter { it.isNotBlank() }.distinct().sortedByDescending { it.length }.forEach { out = out.replace(it, "<app>") }
         out = out.replace(Regex("/data/(?:user/\\d+|data)/" + Regex.escape(packageName)), "<app>")
-        out = out.replace(Regex("(exports/)[^\\s\"')\\]]+"), "$1<file>")
+        // A title can hold spaces ("Passport scan.pdf"): up to a known extension on the same line, or else to the next space.
+        out = out.replace(Regex("(exports/)(?:[^\\n\"')\\]]*?\\.(?:pdf|docx|xlsx|pptx|txt|jpe?g|png|webp|zip|scanpro|csv|html?)\\b|[^\\s\"')\\]]+)", RegexOption.IGNORE_CASE), "$1<file>")
         out = out.replace(Regex("content://[^\\s\"')\\]]+"), "<content-uri>")
         return out
     }

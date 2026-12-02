@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -119,10 +122,15 @@ internal fun MergeEditor(
     initialUris: List<Uri>,
     displayName: (Uri) -> String,
     onDismiss: () -> Unit,
-    onConfirm: (List<Uri>) -> Unit,
-    onPicked: (List<Uri>) -> Unit = {}
+    onConfirm: (List<Uri>, com.example.scanpro.imaging.MergeOptions) -> Unit,
+    onPicked: (List<Uri>) -> Unit = {},
+    /** The page order chosen last time, when the editor comes back after a failure or a cancelled password. */
+    initialOptions: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions(reverseSecond = true)
 ) {
     val context = LocalContext.current
+    // Front and back scans (N10): offered for two files, kept through a screen turn.
+    var interleave by rememberSaveable { androidx.compose.runtime.mutableStateOf(initialOptions.interleave) }
+    var reverseSecond by rememberSaveable { androidx.compose.runtime.mutableStateOf(initialOptions.reverseSecond) }
     val order = rememberSaveable(
         saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Uri>, String>(
             save = { list -> list.map(Uri::toString) },
@@ -171,9 +179,21 @@ internal fun MergeEditor(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            if (orderNow.size == 2) {
+                                MergeOrderOptions(
+                                    interleave = interleave,
+                                    reverseSecond = reverseSecond,
+                                    pageCounts = orderNow.map { infos[it]?.pages },
+                                    onInterleave = { interleave = it },
+                                    onReverseSecond = { reverseSecond = it }
+                                )
+                            }
                             MergeSummary(orderNow, infos)
                             Button(
-                                onClick = { onConfirm(order.toList()) },
+                                onClick = {
+                                    val alternate = interleave && order.size == 2
+                                    onConfirm(order.toList(), com.example.scanpro.imaging.MergeOptions(interleave = alternate, reverseSecond = alternate && reverseSecond))
+                                },
                                 enabled = order.size >= 2,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth().height(52.dp)
@@ -300,6 +320,70 @@ private fun MergeFileCard(
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.tools_merge_remove, info?.name ?: ""))
             }
         }
+    }
+}
+
+/**
+ * Page order for a merge of two files (N10): file after file, or alternating pages for front and back scans from a
+ * one-sided feeder, with the backs optionally last page first. Each row is one tap target of at least 48 dp and wraps
+ * its text, so the bottom bar grows only by the rows' own height.
+ */
+@Composable
+private fun MergeOrderOptions(
+    interleave: Boolean,
+    reverseSecond: Boolean,
+    pageCounts: List<Int?>,
+    onInterleave: (Boolean) -> Unit,
+    onReverseSecond: (Boolean) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+        MergeSwitchRow(
+            title = stringResource(R.string.tools_merge_interleave_title),
+            subtitle = stringResource(R.string.tools_merge_interleave_sub),
+            checked = interleave,
+            onChange = onInterleave,
+            tag = "merge_interleave"
+        )
+        if (interleave) {
+            MergeSwitchRow(
+                title = stringResource(R.string.tools_merge_reverse_title),
+                subtitle = stringResource(R.string.tools_merge_reverse_sub),
+                checked = reverseSecond,
+                onChange = onReverseSecond,
+                tag = "merge_reverse_second"
+            )
+            val first = pageCounts.getOrNull(0)
+            val second = pageCounts.getOrNull(1)
+            if (first != null && second != null && first != second) {
+                Text(
+                    stringResource(R.string.tools_merge_interleave_uneven, first, second),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
+                        .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MergeSwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit, tag: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .testTag(tag)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = null)
     }
 }
 

@@ -105,7 +105,8 @@ object PdfExporter {
                 }
                 doc.save(staged)
             }
-            staged.copyTo(pdf, overwrite = true)
+            // A rename in the same folder replaces the file without writing it a second time; copy only if it fails.
+            if (!staged.renameTo(pdf)) staged.copyTo(pdf, overwrite = true)
         } finally {
             staged.delete()
         }

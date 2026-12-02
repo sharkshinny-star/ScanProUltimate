@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -288,6 +289,9 @@ fun DocumentRoute(
     val preview by viewModel.preview.collectAsStateWithLifecycle()
 
     val hiddenFolders by viewModel.hiddenFolders.collectAsStateWithLifecycle()
+    // Holds the detail screen's saved state while the gate below replaces it: a folder re-locking while the user was
+    // away used to throw away an open dialog and its unsaved work (pen strokes, crop outline, text being edited).
+    val detailState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val lockedDoc = document?.takeIf { d -> com.example.scanpro.core.security.FolderLock.hides(hiddenFolders, d.folderName) }
     if (lockedDoc != null) {
         // Opened from a notification, a share, search or a link while its folder is locked.
@@ -310,6 +314,7 @@ fun DocumentRoute(
         return
     }
 
+    detailState.SaveableStateProvider(current.id) {
     DocumentDetailScreen(
         document = current,
         otherDocuments = otherDocuments,
@@ -356,6 +361,7 @@ fun DocumentRoute(
         onMergeWith = viewModel::mergeWith,
         onReOcr = { viewModel.reOcr() },
         onStop = viewModel::stopCurrent,
+        canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         onUpdateOcrText = viewModel::updatePageOcrText,
         onOcrScript = { script -> viewModel.reOcr(script) },
         onExportIdCopy = viewModel::exportIdCopy,
@@ -385,6 +391,7 @@ fun DocumentRoute(
             viewModel.moveToTrash(); onBack()
         }
     )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -443,6 +450,8 @@ internal fun DocumentDetailScreen(
     onMergeWith: (String) -> Unit,
     onReOcr: () -> Unit,
     onStop: () -> Unit = {},
+    /** False while the running work cannot be stopped (a scan being saved): the banner shows without Stop. */
+    canStop: Boolean = true,
     onUpdateOcrText: (String, String) -> Unit,
     onOcrScript: (OcrScript) -> Unit,
     onExportIdCopy: () -> Unit,
@@ -590,13 +599,20 @@ internal fun DocumentDetailScreen(
             onShareJpg = { shareImages(context, document) },
             onShareWord = { title ->
                 wordScope.launch {
-                    val file = withContext(Dispatchers.IO) {
+                    // Caught here: an error escaping this screen's own scope (a full phone, say) closed the app.
+                    val file = try { withContext(Dispatchers.IO) {
                         val pagesText = document.pages.sortedBy { it.position }.map {
                             com.example.scanpro.imaging.PdfTextPage(it.ocrText, if (it.ocrText.isBlank()) com.example.scanpro.imaging.PageTextSource.NONE else com.example.scanpro.imaging.PageTextSource.OCR)
                         }
                         java.io.File(java.io.File(context.cacheDir, "exports").apply { mkdirs() }, "${com.example.scanpro.data.fileSafeName(title)}.docx").also {
                             com.example.scanpro.imaging.PdfToTextEngine.write(title, pagesText, com.example.scanpro.imaging.TextExportFormat.WORD, it)
                         }
+                    } } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        val message = com.example.scanpro.core.text.outOfSpaceMessageRes(error) ?: R.string.common_something_went_wrong
+                        android.widget.Toast.makeText(context, context.getString(message), android.widget.Toast.LENGTH_LONG).show()
+                        return@launch
                     }
                     shareFile(context, file.absolutePath, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", title)
                 }
@@ -638,7 +654,7 @@ internal fun DocumentDetailScreen(
             .union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         topBar = {
-            TopBarWithProgress(busy, onStop = onStop) {
+            TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
                 Column {
                     DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack) {
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
@@ -781,13 +797,15 @@ internal fun DocumentDetailScreen(
                     }
                 }
 
-                DocumentTab.TEXT -> Column(
+                // A lazy list: a Column laid out every page's text at once, which made a long document's Text tab
+                // (where text-mode scans open) slow to show and to scroll.
+                DocumentTab.TEXT -> LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        .imePadding()
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
+                        .imePadding(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
                 ) {
+                  item(key = "text-tools", contentType = "text-tools") { Column(Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -953,10 +971,13 @@ internal fun DocumentDetailScreen(
                         }
                     }
                     Spacer(Modifier.height(10.dp))
+                  } }
                     // The whole document, page by page. Tapping a page's text (or its pencil) opens the editor
                     // for that page; the saved text is what search indexes.
-                    val editLabel = stringResource(R.string.doc_edit_recognized_text)
-                    pages.forEachIndexed { index, page ->
+                    items(pages.size, key = { pages[it].id }, contentType = { "page-text" }) { index ->
+                      val page = pages[index]
+                      val editLabel = stringResource(R.string.doc_edit_recognized_text)
+                      Column(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             MonoHeader(stringResource(R.string.doc_page_n, index + 1), modifier = Modifier.weight(1f))
                             IconButton(onClick = { selectedPageId = page.id; ocrEditOpen = true }, enabled = !busy) {
@@ -983,12 +1004,15 @@ internal fun DocumentDetailScreen(
                             )
                         }
                         Spacer(Modifier.height(10.dp))
+                      }
                     }
+                    item(key = "text-hint", contentType = "text-hint") {
                     Text(
                         stringResource(R.string.doc_text_editable_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    }
                 }
 
                 DocumentTab.INSIGHTS -> Column(
@@ -1215,7 +1239,11 @@ internal fun DocumentDetailScreen(
                 val previews by produceState<Map<PageFilter, Bitmap>>(
                     emptyMap(), currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments
                 ) {
-                    value = withContext(Dispatchers.Default) {
+                    // The last page's previews are kept, so opening the sheet again on the same unchanged page shows
+                    // them at once instead of decoding the photo and running every filter again.
+                    val key = listOf(currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments)
+                    FilterPreviewCache.get(key)?.let { value = it; return@produceState }
+                    value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
                         runCatching {
                             val photo = ImageProcessor.decodeOrientedScaled(currentPage.sourcePath, 900) ?: return@runCatching emptyMap()
                             try {
@@ -1224,7 +1252,7 @@ internal fun DocumentDetailScreen(
                                 photo.recycle()
                             }
                         }.getOrDefault(emptyMap())
-                    }
+                    }.also { if (it.isNotEmpty()) FilterPreviewCache.put(key, it) }
                 }
                 FilterStrip(
                     previews = previews,
@@ -2033,9 +2061,22 @@ private fun LockedFolderGate(folder: String, onBack: () -> Unit, onUnlocked: () 
  * The scan's smart action for the "scan saved" sheet: a business card with contact details, or a receipt or invoice
  * whose total was found; null for anything else.
  */
-internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text: String): ScanHighlight? = when {
-    card != null -> ScanHighlight.Contact(card.name, card.company ?: card.phones.firstOrNull() ?: card.emails.firstOrNull())
-    insights.kind == com.example.scanpro.intelligence.DocumentKind.RECEIPT || insights.kind == com.example.scanpro.intelligence.DocumentKind.INVOICE ->
-        DocumentIntelligenceEngine.total(text)?.let { ScanHighlight.Bill(insights.kind, it, insights.dates.firstOrNull()) }
-    else -> null
+internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text: String): ScanHighlight? {
+    // A receipt or invoice with a total shows the total, even when its text also has a phone number or an email.
+    val isBill = insights.kind == com.example.scanpro.intelligence.DocumentKind.RECEIPT || insights.kind == com.example.scanpro.intelligence.DocumentKind.INVOICE
+    val bill = if (isBill) DocumentIntelligenceEngine.total(text)?.let { ScanHighlight.Bill(insights.kind, it, insights.dates.firstOrNull()) } else null
+    return bill ?: card?.let { ScanHighlight.Contact(it.name, it.company ?: it.phones.firstOrNull() ?: it.emails.firstOrNull()) }
+}
+
+/** The filter previews of the page last shown in the page sheet (about 4 MB); see the sheet. Never recycled here: a sheet may still draw them. */
+private object FilterPreviewCache {
+    private var key: Any? = null
+    private var previews: Map<PageFilter, Bitmap>? = null
+
+    @Synchronized fun get(wanted: Any): Map<PageFilter, Bitmap>? = previews?.takeIf { key == wanted && it.values.none(Bitmap::isRecycled) }
+
+    @Synchronized fun put(newKey: Any, value: Map<PageFilter, Bitmap>) {
+        key = newKey
+        previews = value
+    }
 }

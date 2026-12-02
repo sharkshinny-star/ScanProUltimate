@@ -17,6 +17,7 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,6 +83,9 @@ class FillScanViewModel @Inject constructor(
 
     /** Opens the editor on [uri] with nothing written yet. */
     fun open(uri: Uri) {
+        // "Try again" after a save that failed reopens the same file: the work is still here, so keep it.
+        val current = _state.value
+        if (current.uri == uri && !current.failed) return
         _state.value = FillScanUiState(uri = uri)
         load(uri)
     }
@@ -117,11 +121,15 @@ class FillScanViewModel @Inject constructor(
 
     /** Finds the places to write on [page] from its picture [bitmap], once per page. */
     fun detect(page: Int, bitmap: Bitmap) {
+        val uri = _state.value.uri ?: return
         if (_state.value.fields.containsKey(page) || detectJobs[page]?.isActive == true) return
         // Found and stored on a worker thread: the state flow is safe to update from there.
         detectJobs[page] = viewModelScope.launch(Dispatchers.Default) {
             val found = runCatching { PdfFillScanTools.detectFields(bitmap) }.getOrDefault(emptyList())
-            _state.update { if (it.uri == null) it else it.copy(fields = it.fields + (page to found)) }
+            // The search cannot stop half way: when the editor was closed or another file opened meanwhile, the old
+            // page's fields went into the new session, and that page was never looked at again.
+            ensureActive()
+            _state.update { if (it.uri == uri) it.copy(fields = it.fields + (page to found)) else it }
         }
     }
 

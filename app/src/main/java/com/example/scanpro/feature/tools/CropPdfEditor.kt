@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.FileLoadingAnimation
 import com.example.scanpro.imaging.CropFraction
 import com.example.scanpro.imaging.CropPlan
@@ -77,8 +78,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /** Width the page being cropped is drawn at, and the strip's thumbnails. */
@@ -194,7 +193,9 @@ internal fun ManualCropSection(
     )
     if (!previewing) ToolHint(stringResource(R.string.edit_crop_drag_hint))
 
-    if (pageCount > 1) PageStrip(session, pageCount, index, plan, onPageChange)
+    // Handed to the strip as something to read while it draws (see PageStrip).
+    val latestPlan by rememberUpdatedState(plan)
+    if (pageCount > 1) PageStrip(session, pageCount, index, { latestPlan }, onPageChange)
 
     if (pageSize != null) {
         Text(
@@ -405,9 +406,13 @@ private fun DrawScope.drawKeptPart(image: ImageBitmap, crop: CropFraction, inset
     drawRect(outline, target.topLeft, target.size, style = Stroke(1f))
 }
 
-/** Every page small, with its crop outlined; the page being cropped is ringed, and a tap goes to a page. */
+/**
+ * Every page small, with its crop outlined; the page being cropped is ringed, and a tap goes to a page. [plan] is read
+ * while the thumbnails draw: a frame drag changes it on every move, which used to compose every thumbnail again each
+ * time; now they are only drawn again.
+ */
 @Composable
-private fun PageStrip(session: PdfPreviewSession?, pageCount: Int, current: Int, plan: CropPlan, onPick: (Int) -> Unit) {
+private fun PageStrip(session: PdfPreviewSession?, pageCount: Int, current: Int, plan: () -> CropPlan, onPick: (Int) -> Unit) {
     val listState = rememberLazyListState()
     LaunchedEffect(current) { listState.animateScrollToItem((current - 2).coerceAtLeast(0)) }
     val primary = MaterialTheme.colorScheme.primary
@@ -420,12 +425,18 @@ private fun PageStrip(session: PdfPreviewSession?, pageCount: Int, current: Int,
         modifier = Modifier.fillMaxWidth()
     ) {
         items(pageCount, key = { it }) { i ->
+            // On the two low-priority thumbnail threads, as in Organise pages. On Dispatchers.IO a fling through a long
+            // PDF started a render for every page passed, each waiting for the session's lock where it could not be
+            // cancelled, and the page being cropped waited behind them; a thumbnail scrolled away before its turn is
+            // now dropped unrendered.
             val thumb by produceState<Bitmap?>(null, session, i) {
                 val open = session ?: return@produceState
-                value = withContext(Dispatchers.IO) { open.render(i, STRIP_THUMB_WIDTH) }
+                value = withContext(BackgroundWork.thumbnails) {
+                    ensureActive()
+                    open.render(i, STRIP_THUMB_WIDTH)
+                }
             }
             val image = remember(thumb) { thumb?.asImageBitmap() }
-            val crop = plan.forPage(i)
             val label = stringResource(R.string.viewer_page_of, i + 1, pageCount)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
@@ -446,6 +457,7 @@ private fun PageStrip(session: PdfPreviewSession?, pageCount: Int, current: Int,
                                 dstOffset = IntOffset(page.left.roundToInt(), page.top.roundToInt()),
                                 dstSize = IntSize(page.width.roundToInt(), page.height.roundToInt())
                             )
+                            val crop = plan().forPage(i)
                             if (!crop.isWhole) {
                                 val kept = cropRect(page, crop)
                                 drawRect(Color.Black.copy(alpha = 0.35f), page.topLeft, Size(page.width, kept.top - page.top))

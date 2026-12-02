@@ -294,7 +294,9 @@ object PdfAnnotateTools {
         var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
         for (position in run) {
             val m = position.textMatrix
-            val size = position.fontSizeInPt.takeIf { it > 0f } ?: (position.heightDir * 1.4f).coerceAtLeast(1f)
+            // The letter's height in page units, from the "up" side of its rendering matrix: fontSizeInPt leaves out
+            // the page's scaling and adds the text's horizontal stretch (review of F297).
+            val size = sqrt(m.shearX * m.shearX + m.scaleY * m.scaleY).takeIf { it > 0.01f } ?: (position.heightDir * 1.4f).coerceAtLeast(1f)
             val (ux, uy) = unit(m.scaleX, m.shearY) ?: (1f to 0f)
             val (vx, vy) = unit(m.shearX, m.scaleY) ?: (0f to 1f)
             val advance = position.widthDirAdj

@@ -61,11 +61,12 @@ import androidx.compose.ui.res.pluralStringResource
 
 // Decoded thumbnails keyed by path, file version and decode size, so scrolling back
 // through the library reuses bitmaps instead of hitting the disk again.
-private val thumbnailCache = object : LruCache<String, Bitmap>(
+// Trimmed when Android runs short of memory or the app goes to the background (F308, MemoryTrim).
+private val thumbnailCache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<String, Bitmap>(
     (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 ) {
     override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
-}
+})
 
 /** The full cache key last used for each thumbnail request, so a revisit can draw from the cache at once. */
 private val latestCacheKey = LruCache<String, String>(512)
@@ -309,7 +310,7 @@ fun PasswordInputDialog(
  * task never shifts the screen's content up or down.
  */
 @Composable
-fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: String? = null, topBar: @Composable () -> Unit) {
+fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: String? = null, canStop: Boolean = true, topBar: @Composable () -> Unit) {
     androidx.compose.foundation.layout.Column {
         topBar()
         Box(Modifier.fillMaxWidth().height(4.dp)) {
@@ -338,7 +339,7 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) else androidx.compose.animation.ExitTransition.None
         ) {
             // onStop can turn null while the banner is closing: keep the button but do nothing then.
-            TaskBanner(status = status, onStop = { onStop?.invoke() })
+            TaskBanner(status = status, onStop = { onStop?.invoke() }, showStop = canStop)
         }
     }
 }
@@ -349,7 +350,7 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
  * right edge under the bar (2026-11-19): on Home, whose title is the greeting, nothing said what was being stopped.
  */
 @Composable
-internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier, showStop: Boolean = true) {
     androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
@@ -372,12 +373,15 @@ internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier 
                     .weight(1f)
                     .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
             )
-            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-            androidx.compose.material3.FilledTonalButton(
-                onClick = onStop,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Text(stringResource(R.string.common_stop))
+            // Saving a scan cannot be stopped: Stop is left out rather than shown doing nothing.
+            if (showStop) {
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = onStop,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Text(stringResource(R.string.common_stop))
+                }
             }
         }
     }

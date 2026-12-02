@@ -57,6 +57,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -111,6 +112,8 @@ data class MergePasswordRequest(
     val fileName: String,
     val wrongPassword: Boolean,
     val attempt: Int,
+    /** The page order chosen for the merge, so the run after the password keeps it. */
+    val options: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions(),
 )
 
 /** A single-file tool ready to open [uri]: the screen shows that tool's options. */
@@ -254,15 +257,37 @@ class PdfToolsViewModel @Inject constructor(
         _progress.update { it?.copy(subtitle = subtitle, current = current, total = total) }
     }
 
-    /** One job at a time; a second request while one runs is refused with a message rather than queued silently. */
-    private fun launchTool(@StringRes label: Int, @StringRes failure: Int, work: suspend () -> PdfToolResult?) =
-        launchTool(context.getString(label), context.getString(failure), work)
+    /**
+     * A run that "Same settings on another PDF" can repeat (E11): the tool's id and the same call with another file.
+     * Held in memory only, like the merge passwords: never saved, gone with this view model.
+     */
+    private class Repeat(val tool: String, val run: (Uri) -> Unit)
 
-    private fun launchTool(label: String, failure: String, work: suspend () -> PdfToolResult?) {
+    private var repeat: Repeat? = null
+    private val _repeatTool = MutableStateFlow<String?>(null)
+
+    /** The tool whose last run [repeatOn] can repeat with the same choices, or null. */
+    val repeatTool: StateFlow<String?> = _repeatTool.asStateFlow()
+
+    /** Runs the last repeatable tool again on [uri], with the same choices; false when there is nothing to repeat. */
+    fun repeatOn(uri: Uri): Boolean {
+        val last = repeat ?: return false
+        last.run(uri)
+        return true
+    }
+
+    /** One job at a time; a second request while one runs is refused with a message rather than queued silently. */
+    private fun launchTool(@StringRes label: Int, @StringRes failure: Int, repeatWith: Repeat? = null, work: suspend () -> PdfToolResult?) =
+        launchTool(context.getString(label), context.getString(failure), repeatWith, work)
+
+    private fun launchTool(label: String, failure: String, repeatWith: Repeat? = null, work: suspend () -> PdfToolResult?) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
             return
         }
+        // The run that started last is the one offered again (a tool that cannot be repeated clears it).
+        repeat = repeatWith
+        _repeatTool.value = repeatWith?.tool
         _result.value = null
         _failure.value = null
         _progress.value = ToolProgress(title = label)
@@ -348,7 +373,7 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun compress(uri: Uri, preset: CompressionPreset, customTargetBytes: Long? = null) = launchTool(R.string.msg_tools_compressing, R.string.msg_tools_compression_failed) {
+    fun compress(uri: Uri, preset: CompressionPreset, customTargetBytes: Long? = null): Unit = launchTool(R.string.msg_tools_compressing, R.string.msg_tools_compression_failed, Repeat("compress") { compress(it, preset, customTargetBytes) }) {
         val res = CompressPdfEngine.compressPdf(context, uri, preset, named(uri, "compressed"), ::report, customTargetBytes)
         PdfToolResult(
             outputFile = res.outputFile,
@@ -363,8 +388,8 @@ class PdfToolsViewModel @Inject constructor(
         )
     }
 
-    fun pdfToImages(uri: Uri, format: ImageExportFormat, pages: List<Int>? = null, scale: Float = 2.5f) =
-        launchTool(R.string.msg_tools_exporting_pages, R.string.msg_tools_export_failed) {
+    fun pdfToImages(uri: Uri, format: ImageExportFormat, pages: List<Int>? = null, scale: Float = 2.5f): Unit =
+        launchTool(R.string.msg_tools_exporting_pages, R.string.msg_tools_export_failed, Repeat("pdf2img") { pdfToImages(it, format, null, scale) }.takeIf { pages == null }) {
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             inScratchDir("$base pages") { dir ->
                 val files = PdfToolsEngine.pdfToImages(context, uri, format, dir, ::report, pages, scale)
@@ -372,11 +397,18 @@ class PdfToolsViewModel @Inject constructor(
             }
     }
 
-    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int) = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed) {
+    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes) }) {
         val base = PdfToolsEngine.sourceBaseName(context, uri)
         inScratchDir("$base split") { dir ->
-            val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report)
-            bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()
+            val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
+            // A single page larger than the limit cannot be cut further; say so rather than let it pass unnoticed.
+            val oversize = if (mode == SplitMode.BY_SIZE) files.count { it.length() > maxPartBytes } else 0
+            bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()?.let { result ->
+                if (oversize == 0) result
+                else result.copy(message = result.message + " " + context.resources.getQuantityString(
+                    R.plurals.tools_split_size_oversize, oversize, oversize, android.text.format.Formatter.formatShortFileSize(context, maxPartBytes)
+                ))
+            }
         }
     }
 
@@ -447,17 +479,18 @@ class PdfToolsViewModel @Inject constructor(
     private var mergePasswords: Map<Uri, String> = emptyMap()
     private var mergeQuestions = 0
 
-    fun merge(uris: List<Uri>) {
+    fun merge(uris: List<Uri>, options: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions()) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
             return
         }
         mergePasswords = emptyMap()
         _mergePassword.value = null
-        runMerge(uris)
+        releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
+        runMerge(uris, options)
     }
 
-    private fun runMerge(uris: List<Uri>) {
+    private fun runMerge(uris: List<Uri>, options: com.example.scanpro.imaging.MergeOptions) {
         if (job?.isActive == true) {
             mergePasswords = emptyMap()
             _message.value = context.getString(R.string.msg_tools_still_working)
@@ -467,10 +500,10 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_merging, uris.size, uris.size), context.getString(R.string.msg_tools_merge_failed)) {
             var asking = false
             try {
-                PdfToolsEngine.mergePdfs(context, uris, named(uris.first(), "merged"), ::report, passwords)
+                PdfToolsEngine.mergePdfs(context, uris, named(uris.first(), if (options.interleave) "interleaved" else "merged"), ::report, passwords, options)
             } catch (locked: MergePasswordNeededException) {
                 val name = withContext(Dispatchers.IO) { displayName(locked.uri) }
-                _mergePassword.value = MergePasswordRequest(uris, locked.index, name, locked.wrongPassword, ++mergeQuestions)
+                _mergePassword.value = MergePasswordRequest(uris, locked.index, name, locked.wrongPassword, ++mergeQuestions, options)
                 asking = true
                 endedWithQuestion = true
                 // Instead of "Done", for a user who switched to another app while the files were read.
@@ -491,7 +524,7 @@ class PdfToolsViewModel @Inject constructor(
         val previous = job
         viewModelScope.launch {
             previous?.join()
-            runMerge(request.uris)
+            runMerge(request.uris, request.options)
         }
     }
 
@@ -559,7 +592,7 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun makeSearchable(uri: Uri, script: OcrScript) = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed) {
+    fun makeSearchable(uri: Uri, script: OcrScript): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script) }) {
         val outcome = PdfOcrEngine.makeSearchable(
             context, uri, script, ocr,
             named(uri, "searchable"), ::report
@@ -668,7 +701,9 @@ class PdfToolsViewModel @Inject constructor(
         val staged = File(file.parentFile, file.name + ".protecting")
         return try {
             PdfSecurity.protect(file, staged, password, enforceMinimum = false)
-            staged.copyTo(file, overwrite = true)
+            // A rename in the same folder replaces the output without writing the whole file a second time; a copy
+            // only where the rename is refused. The finally below removes the staged file either way.
+            if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
             result.copy(
                 outputSizeBytes = file.length(),
                 message = listOf(result.message, context.getString(R.string.msg_tools_reprotected)).filter { it.isNotBlank() }.joinToString(" ")
@@ -765,7 +800,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null) {
-        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed) {
+        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed, Repeat("pdf2text") { pdfToText(it, format, script) }) {
             try {
                 val base = PdfToolsEngine.sourceBaseName(context, uri)
                 val outcome = PdfToTextEngine.convert(
@@ -815,6 +850,7 @@ class PdfToolsViewModel @Inject constructor(
         margin: com.example.scanpro.imaging.ImageMargin = com.example.scanpro.imaging.ImageMargin.SMALL
     ) =
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_converting_images, uris.size, uris.size), context.getString(R.string.msg_tools_convert_images_failed)) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH-mm", java.util.Locale.getDefault()).format(java.util.Date())
             try {
                 PdfToolsEngine.imagesToPdf(
@@ -823,7 +859,8 @@ class PdfToolsViewModel @Inject constructor(
                     margin.points
                 ).also { deleteOwnedPrecrop(*uris.toTypedArray()) }
             } finally {
-                withContext(Dispatchers.IO) {
+                // NonCancellable: after Cancel, withContext would throw on entry and leave the ordered copies behind.
+                withContext(NonCancellable + Dispatchers.IO) {
                     uris.asSequence()
                         .mapNotNull { it.path?.let(::File)?.parentFile }
                         .filter { it.name.startsWith("img2pdf_order_") }
@@ -843,6 +880,7 @@ class PdfToolsViewModel @Inject constructor(
      * ([OfficeToHtml], then the print engine via [HtmlToPdf]).
      */
     fun officeToPdf(uri: Uri) = launchTool(R.string.msg_tools_converting_office, R.string.msg_tools_office_failed) {
+        releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
         val resolver = context.contentResolver
         val fileName = runCatching {
             resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
@@ -893,7 +931,10 @@ class PdfToolsViewModel @Inject constructor(
         PdfToolResult(output, pages, sourceSize, output.length(), context.resources.getQuantityString(R.plurals.msg_tools_office_done, pages, pages))
     }
 
-    /** A picked file's name, for the ordering step before Merge and Images to PDF. */
+    /**
+     * A picked file's name, for the ordering step before Merge and Images to PDF. It asks the file's provider, which is
+     * slow for a cloud file, so call it off the main thread.
+     */
     fun displayName(uri: Uri): String = PdfToolsEngine.sourceBaseName(context, uri, context.getString(R.string.tools_file_fallback_name))
 
     private fun deleteOwnedPrecrop(vararg uris: Uri) {
@@ -1007,28 +1048,28 @@ class PdfToolsViewModel @Inject constructor(
             ImageToolsEngine.cropImageRect(context, uri, spec, java.io.File(context.cacheDir, "exports"), null, ::report)
         }
 
-    fun watermarkPdf(uri: Uri, config: WatermarkConfig) =
-        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark) {
+    fun watermarkPdf(uri: Uri, config: WatermarkConfig): Unit =
+        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat("watermark") { watermarkPdf(it, config) }) {
             val out = named(uri, "watermarked", "pdf")
             PdfToolsEngine.watermarkPdf(context, uri, config, out, ::report)
         }
 
     /** Takes the watermark out of the PDF (F295). */
-    fun removeWatermark(uri: Uri) =
-        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_watermark) {
+    fun removeWatermark(uri: Uri): Unit =
+        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_watermark, Repeat("watermark") { removeWatermark(it) }) {
             val out = named(uri, "no_watermark", "pdf")
             com.example.scanpro.imaging.PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
         }
 
     /** Takes the page numbers out of the PDF and adds none (F295). */
-    fun removePageNumbers(uri: Uri) =
-        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers) {
+    fun removePageNumbers(uri: Uri): Unit =
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { removePageNumbers(it) }) {
             val out = named(uri, "no_page_numbers", "pdf")
             com.example.scanpro.imaging.PdfStampTools.removePageNumbersFile(context, uri, out, ::report)
         }
 
-    fun addPageNumbers(uri: Uri, config: PageNumbersConfig) =
-        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers) {
+    fun addPageNumbers(uri: Uri, config: PageNumbersConfig): Unit =
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { addPageNumbers(it, config) }) {
             val out = named(uri, "numbered", "pdf")
             PdfToolsEngine.addPageNumbers(context, uri, config, out, ::report)
         }
@@ -1070,7 +1111,7 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun greyscale(uri: Uri) = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed) {
+    fun greyscale(uri: Uri): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it) }) {
         com.example.scanpro.imaging.PdfCleanupTools.greyscale(context, uri, named(uri, "greyscale"), ::report)
     }
 
@@ -1080,6 +1121,7 @@ class PdfToolsViewModel @Inject constructor(
      */
     fun batch(uris: List<Uri>, steps: List<com.example.scanpro.imaging.BatchStep>, password: String?) =
         launchTool(R.string.tools_batch_progress, R.string.tools_batch_err_failed) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val chain = com.example.scanpro.imaging.BatchStep.normalise(steps)
             val stamp = nameStamp()
             inScratchDir("Batch $stamp") { dir ->
@@ -1123,21 +1165,22 @@ class PdfToolsViewModel @Inject constructor(
             .joinToString("\n")
     }
 
-    fun nup(uri: Uri, perSheet: Int) = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed) {
+    fun nup(uri: Uri, perSheet: Int): Unit = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed, Repeat("nup") { nup(it, perSheet) }) {
         com.example.scanpro.imaging.PdfNupTools.nup(context, uri, perSheet, named(uri, "$perSheet-up"), ::report)
     }
 
     /** Compare PDFs (F296): the changed PDF comes back marked, with a summary of the changes in front. */
     fun compare(original: Uri, changed: Uri, ignoreCase: Boolean) =
         launchTool(R.string.tools_compare_progress, R.string.tools_compare_err_failed) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             com.example.scanpro.imaging.PdfCompareTools.compare(
                 context, original, changed, ignoreCase, named(changed, "compared"),
                 originalName = displayName(original), changedName = displayName(changed), onProgress = ::report
             )
         }
 
-    fun headerFooter(uri: Uri, config:com.example.scanpro.imaging.PdfHeaderFooterTools.HeaderFooterConfig) =
-        launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed) {
+    fun headerFooter(uri: Uri, config:com.example.scanpro.imaging.PdfHeaderFooterTools.HeaderFooterConfig): Unit =
+        launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed, Repeat("header_footer") { headerFooter(it, config) }) {
             com.example.scanpro.imaging.PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, "header footer"), ::report)
         }
 
@@ -1153,9 +1196,16 @@ class PdfToolsViewModel @Inject constructor(
         }
 
     /** PDF/A export (N6): a copy made for PDF/A-2b, with a note of what had to change. */
-    fun exportPdfA(uri: Uri) =
-        launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed) {
-            com.example.scanpro.imaging.PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+    fun exportPdfA(uri: Uri): Unit =
+        launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed, Repeat("pdfa") { exportPdfA(it) }) {
+            val result = com.example.scanpro.imaging.PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+            // PDF/A forbids encryption (ISO 19005-2, 6.1.3): a copy made from an unlocked protected PDF is not locked
+            // again, and the result says so, instead of being re-encrypted into a file that is no longer PDF/A.
+            if (reprotectPassword == null) result
+            else {
+                releaseWorkingCopy()
+                result.copy(message = listOf(result.message, context.getString(R.string.pdfa_unprotected_note)).filter { it.isNotBlank() }.joinToString(" "))
+            }
         }
 
     /** Annotate PDF (F297): adds the annotations drawn in the editor as real PDF annotations. */
@@ -1179,8 +1229,8 @@ class PdfToolsViewModel @Inject constructor(
         }
 
     /** Remove hidden data (N7): removes the ticked kinds and saves the whole file afresh (earlier versions dropped). */
-    fun sanitise(uri: Uri, chosen: Set<com.example.scanpro.imaging.PdfSanitiseTools.Category>) =
-        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed) {
+    fun sanitise(uri: Uri, chosen: Set<com.example.scanpro.imaging.PdfSanitiseTools.Category>): Unit =
+        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed, Repeat("sanitise") { sanitise(it, chosen) }) {
             com.example.scanpro.imaging.PdfSanitiseTools.sanitise(context, uri, chosen, named(uri, "cleaned"), ::report)
         }
 
@@ -1190,8 +1240,8 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfFillScanTools.fillPdf(context, uri, entries, named(uri, "filled"), onProgress = ::report)
         }
 
-    fun cropPdf(uri: Uri, options: com.example.scanpro.imaging.PdfCropTools.CropOptions) =
-        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed) {
+    fun cropPdf(uri: Uri, options: com.example.scanpro.imaging.PdfCropTools.CropOptions): Unit =
+        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed, Repeat("crop_pdf") { cropPdf(it, options) }) {
             com.example.scanpro.imaging.PdfCropTools.cropPdf(context, uri, options, named(uri, "cropped"), ::report)
         }
 
@@ -1201,8 +1251,8 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfCropTools.cropPdfPlan(context, uri, plan, named(uri, "cropped"), ::report)
         }
 
-    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean) =
-        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed) {
+    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean): Unit =
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase) }) {
             // A file name holding a redacted word would give it away: such a copy is named by the time instead.
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             val out = if (terms.any { it.isNotBlank() && base.contains(it.trim(), ignoreCase = true) }) {
@@ -1223,11 +1273,11 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfTextEditTool.save(context, uri, edits, output)
         }
 
-    fun invertColors(uri: Uri) = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed) {
+    fun invertColors(uri: Uri): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it) }) {
         com.example.scanpro.imaging.PdfCleanupTools.invertColors(context, uri, named(uri, "inverted"), ::report)
     }
 
-    fun flatten(uri: Uri) = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed) {
+    fun flatten(uri: Uri): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it) }) {
         com.example.scanpro.imaging.PdfCleanupTools.flatten(context, uri, named(uri, "flattened"), ::report)
     }
 

@@ -61,6 +61,7 @@ import com.scanpro.ui.header.sceneTravelX
 import com.scanpro.ui.header.HeaderScene as BoatChariotHeaderScene
 import com.scanpro.ui.header.ScenePalette as BoatChariotScenePalette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -134,6 +135,8 @@ enum class HeaderScene(val millis: Int) {
 
 /** The empty pause between two scenes: five seconds of plain sky (owner's request, 2026-11-19). */
 private const val REST_MILLIS = 5000
+/** While resting, the wait before the sky's next frame: with the wait for the display, about 30 frames a second. */
+private const val SKY_REST_FRAME_GAP_MILLIS = 24L
 
 private const val SCENE_PREFS = "header_scenes"
 private const val KEY_BAG = "bag"
@@ -209,24 +212,30 @@ fun HeaderSceneStrip(
             scene.value = next()
             var first = -1L
             var start = -1L
-            while (true) withInfiniteAnimationFrameMillis { now ->
-                if (first < 0) first = now
-                if (start < 0) start = now
-                clock.longValue = now - first
-                val elapsed = now - start
-                val length = scene.value.millis
-                when {
-                    skip.value || elapsed > length + REST_MILLIS -> {
-                        skip.value = false
-                        scene.value = next()
-                        mirrored.value = Random.nextBoolean()
-                        seed.intValue = Random.nextInt()
-                        start = now
-                        progress.floatValue = 0f
+            while (true) {
+                withInfiniteAnimationFrameMillis { now ->
+                    if (first < 0) first = now
+                    if (start < 0) start = now
+                    clock.longValue = now - first
+                    val elapsed = now - start
+                    val length = scene.value.millis
+                    when {
+                        skip.value || elapsed > length + REST_MILLIS -> {
+                            skip.value = false
+                            scene.value = next()
+                            mirrored.value = Random.nextBoolean()
+                            seed.intValue = Random.nextInt()
+                            start = now
+                            progress.floatValue = 0f
+                        }
+                        elapsed <= length -> progress.floatValue = elapsed / length.toFloat()
+                        else -> progress.floatValue = -1f
                     }
-                    elapsed <= length -> progress.floatValue = elapsed / length.toFloat()
-                    else -> progress.floatValue = -1f
                 }
+                // Between scenes only the sky moves, a few pixels a second, so about 30 frames a second are plenty for it
+                // (F308): the screen is no longer redrawn 90 or 120 times a second while Home just sits there. Positions
+                // come from the frame time, so the sky moves at the same speed whatever the frame rate.
+                if (progress.floatValue < 0f && !skip.value) delay(SKY_REST_FRAME_GAP_MILLIS)
             }
         }
     }
@@ -244,6 +253,7 @@ fun HeaderSceneStrip(
         measurer.measure(name, TextStyle(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
     val interaction = remember { MutableInteractionSource() }
+    val skyCache = remember { SkyCache() }
     Canvas(
         modifier
             .clipToBounds()
@@ -270,7 +280,7 @@ fun HeaderSceneStrip(
             HeaderScene.TRACTOR_TROLLEY,
         )
         if (scene.value !in customScenes) {
-            sky(hour, clock.longValue, palette)
+            sky(hour, clock.longValue, palette, skyCache)
         }
         val p = progress.floatValue
         if (p >= 0f) scene(scene.value, p, mirrored.value, seed.intValue, palette, banner)
@@ -423,7 +433,7 @@ private fun DrawScope.scene(current: HeaderScene, p: Float, mirrored: Boolean, s
 }
 
 /** The theme's colours, and whether it is night: headlamps throw their beams only after dark. */
-private class ScenePalette(val ink: Color, val soft: Color, val brand: Color, val paper: Color, val night: Boolean)
+private data class ScenePalette(val ink: Color, val soft: Color, val brand: Color, val paper: Color, val night: Boolean)
 
 /** Where the road is, as a part of the strip's height. */
 private const val GROUND = 0.95f
@@ -1558,13 +1568,49 @@ private fun DrawScope.zombie(x: Float, p: Float, c: ScenePalette) {
  * The sky behind the scenes: by day (6 to 17) a sun with slowly turning rays and two clouds drifting; otherwise a
  * crescent moon and a few stars that twinkle. Kept pale, so the scenes in front stay the subject.
  */
-private fun DrawScope.sky(hour: Int, millis: Long, c: ScenePalette) {
+/**
+ * The sky's gradients and the moon's outline for one size and palette. The sky is drawn on every frame while Home
+ * shows, and building new gradient shaders (and, at night, combining two ovals into a crescent) each frame was
+ * garbage for nothing; they change only with the size or the colours.
+ */
+private class SkyCache {
+    private var key: Any? = null
+    lateinit var sunGlow: Brush
+    lateinit var sunDisc: Brush
+    lateinit var moonGlow: Brush
+    lateinit var crescent: Path
+    lateinit var moonFace: Brush
+
+    fun update(size: Size, c: ScenePalette): SkyCache {
+        val wanted = size to c
+        if (wanted == key) return this
+        key = wanted
+        val u = size.height
+        val orb = Offset(size.width - 0.42f * u, 0.27f * u)
+        val gold = Color(0xFFFFC53D)
+        sunGlow = Brush.radialGradient(listOf(gold.copy(alpha = 0.35f), gold.copy(alpha = 0f)), center = orb, radius = 0.34f * u)
+        sunDisc = Brush.radialGradient(listOf(Color(0xFFFFE58A), gold), center = orb - Offset(0.03f * u, 0.03f * u), radius = 0.16f * u)
+        val moon = Color(0xFFF4E6B0)
+        moonGlow = Brush.radialGradient(listOf(moon.copy(alpha = 0.3f), moon.copy(alpha = 0f)), center = orb, radius = 0.3f * u)
+        // A crescent: the disc with a bite taken out of it.
+        crescent = Path.combine(
+            PathOperation.Difference,
+            Path().apply { addOval(Rect(orb, 0.125f * u)) },
+            Path().apply { addOval(Rect(orb + Offset(0.07f * u, -0.04f * u), 0.11f * u)) }
+        )
+        moonFace = Brush.linearGradient(listOf(Color(0xFFFFF6CF), moon.darker(0.12f)), start = orb - Offset(0.12f * u, 0.12f * u), end = orb + Offset(0.1f * u, 0.12f * u))
+        return this
+    }
+}
+
+private fun DrawScope.sky(hour: Int, millis: Long, c: ScenePalette, cache: SkyCache = SkyCache()) {
     val u = size.height
     val seconds = millis / 1000f
     val orb = Offset(size.width - 0.42f * u, 0.27f * u)
+    val cached = cache.update(size, c)
     if (hour in 6..17) {
         val gold = Color(0xFFFFC53D)
-        drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = 0.35f), gold.copy(alpha = 0f)), center = orb, radius = 0.34f * u), 0.34f * u, orb)
+        drawCircle(cached.sunGlow, 0.34f * u, orb)
         rotate(seconds * 8f, pivot = orb) {
             for (i in 0 until 8) {
                 val angle = i * PI.toFloat() / 4f
@@ -1572,7 +1618,7 @@ private fun DrawScope.sky(hour: Int, millis: Long, c: ScenePalette) {
                 drawLine(gold.copy(alpha = 0.8f), orb + direction * (0.17f * u), orb + direction * (0.23f * u), strokeWidth = 0.022f * u, cap = StrokeCap.Round)
             }
         }
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE58A), gold), center = orb - Offset(0.03f * u, 0.03f * u), radius = 0.16f * u), 0.125f * u, orb)
+        drawCircle(cached.sunDisc, 0.125f * u, orb)
     } else {
         val stars = listOf(0.08f to 0.2f, 0.22f to 0.42f, 0.37f to 0.14f, 0.52f to 0.34f, 0.66f to 0.18f, 0.93f to 0.5f)
         stars.forEachIndexed { i, (along, down) ->
@@ -1582,15 +1628,8 @@ private fun DrawScope.sky(hour: Int, millis: Long, c: ScenePalette) {
             drawLine(c.soft.copy(alpha = twinkle), centre - Offset(arm, 0f), centre + Offset(arm, 0f), strokeWidth = 0.012f * u, cap = StrokeCap.Round)
             drawLine(c.soft.copy(alpha = twinkle), centre - Offset(0f, arm), centre + Offset(0f, arm), strokeWidth = 0.012f * u, cap = StrokeCap.Round)
         }
-        val moon = Color(0xFFF4E6B0)
-        drawCircle(Brush.radialGradient(listOf(moon.copy(alpha = 0.3f), moon.copy(alpha = 0f)), center = orb, radius = 0.3f * u), 0.3f * u, orb)
-        // A crescent: the disc with a bite taken out of it.
-        val crescent = Path.combine(
-            PathOperation.Difference,
-            Path().apply { addOval(Rect(orb, 0.125f * u)) },
-            Path().apply { addOval(Rect(orb + Offset(0.07f * u, -0.04f * u), 0.11f * u)) }
-        )
-        drawPath(crescent, Brush.linearGradient(listOf(Color(0xFFFFF6CF), moon.darker(0.12f)), start = orb - Offset(0.12f * u, 0.12f * u), end = orb + Offset(0.1f * u, 0.12f * u)))
+        drawCircle(cached.moonGlow, 0.3f * u, orb)
+        drawPath(cached.crescent, cached.moonFace)
     }
     // Clouds drift across and come round again; fainter at night.
     val tint = (if (hour in 6..17) c.soft.copy(alpha = 0.2f) else c.soft.copy(alpha = 0.12f))

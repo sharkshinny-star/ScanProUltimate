@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
@@ -265,7 +268,7 @@ object CompressPdfEngine {
                         // Decoded at a fraction of its size when it is going to be shrunk anyway: a 48-megapixel photo
                         // used to be decoded in full (about 190 MB) before being scaled down.
                         val subsampling = subsamplingFor(targetScale)
-                        val bitmap = runCatching { xObject.getImage(null, subsampling) }.getOrNull() ?: continue
+                        val bitmap = decodeSubsampled(xObject, subsampling) ?: continue
                         val scaledW = (xObject.width * targetScale).toInt().coerceIn(1, bitmap.width.coerceAtLeast(1) * 2)
                         val scaledH = (xObject.height * targetScale).toInt().coerceIn(1, bitmap.height.coerceAtLeast(1) * 2)
                         val scaledBitmap = if (bitmap.width == scaledW && bitmap.height == scaledH) bitmap else bitmap.scale(scaledW, scaledH, true)
@@ -467,7 +470,7 @@ object CompressPdfEngine {
                     currentCoroutineContext().ensureActive()
                     var sub = 1
                     while (maxOf(image.width, image.height) / sub > SAMPLE_SIDE && sub < 16) sub *= 2
-                    val bitmap = runCatching { image.getImage(null, sub) }.getOrNull() ?: continue
+                    val bitmap = decodeSubsampled(image, sub) ?: continue
                     try {
                         val before = image.cosObject.length
                         for ((preset, setting) in settings) {
@@ -549,5 +552,34 @@ object CompressPdfEngine {
         var sub = 1
         while (targetScale * sub * 2 <= 1f && sub < 8) sub *= 2
         return sub
+    }
+
+    /**
+     * [image] decoded [subsampling] times smaller on each side, or null when it cannot be read (it is then kept as it is).
+     * PDFBox hands a JPEG to the system decoder only at full size: asked for a smaller one, it read the compressed bytes
+     * as raw pixels and failed, so Maximum (and the estimate for any large photo) left every photo as it was. A plain
+     * JPEG is decoded here instead; one with a mask, a decode array or CMYK colours still goes through PDFBox.
+     */
+    private fun decodeSubsampled(image: PDImageXObject, subsampling: Int): android.graphics.Bitmap? =
+        if (subsampling > 1 && isPlainJpeg(image)) {
+            val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = subsampling }
+            runCatching { image.createInputStream().use { android.graphics.BitmapFactory.decodeStream(it, null, options) } }.getOrNull()
+        } else {
+            runCatching { image.getImage(null, subsampling) }.getOrNull()
+        }
+
+    /** A JPEG the system decoder alone reads as the page shows it: no mask or decode array, and grey or RGB colours. */
+    private fun isPlainJpeg(image: PDImageXObject): Boolean {
+        val dict = image.cosObject
+        if (image.suffix != "jpg" || dict.containsKey(COSName.SMASK) || dict.containsKey(COSName.MASK) || dict.containsKey(COSName.DECODE)) {
+            return false
+        }
+        // Read from the dictionary: PDFBox-Android reports CMYK and ICC colour spaces as RGB.
+        return when (val space = dict.getDictionaryObject(COSName.COLORSPACE, COSName.CS)) {
+            COSName.DEVICERGB, COSName.DEVICEGRAY -> true
+            is COSArray -> space.size() == 2 && space.getObject(0) == COSName.ICCBASED &&
+                (space.getObject(1) as? COSStream)?.getInt(COSName.N).let { it == 1 || it == 3 }
+            else -> false
+        }
     }
 }
