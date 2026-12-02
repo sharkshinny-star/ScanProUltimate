@@ -41,8 +41,9 @@ android {
         // Links shown in Settings. Empty (the default) hides the rows: -Pscanpro.privacyPolicyUrl=... -Pscanpro.termsUrl=...
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"${providers.gradleProperty("scanpro.privacyPolicyUrl").orNull.orEmpty()}\"")
         buildConfigField("String", "TERMS_URL", "\"${providers.gradleProperty("scanpro.termsUrl").orNull.orEmpty()}\"")
-        // "All files access" (MANAGE_EXTERNAL_STORAGE) on by default; -Pscanpro.allFilesAccess=false makes a build without it
-        // (the permission is removed from the manifest below and no screen asks for it), in case Play declines it (F210).
+        // "All files access" (MANAGE_EXTERNAL_STORAGE): gradle.properties sets scanpro.allFilesAccess=false (F225, F294), so
+        // Play builds ship without it (the permission is removed from the release manifest below and no screen asks for it,
+        // F210). Only a build with the property unset or =true keeps it; use =true only once Google has approved the declaration.
         buildConfigField("boolean", "ALL_FILES_ACCESS", (providers.gradleProperty("scanpro.allFilesAccess").orNull != "false").toString())
         // 32-bit x86 is only used by old emulators; leaving it out removes ~70 MB of native code from universal APKs.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }

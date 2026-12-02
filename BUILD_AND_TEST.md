@@ -53,7 +53,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
-## Latest results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
+## Latest results (2026-12-03, F322 compliance audit, Mac)
+
+`./gradlew -q :app:help --offline` exit 0 after the comment-only edit in `app/build.gradle.kts`. Not run: compile, unit tests, lint, release bundle (no code changed). The `app-store-compliance` guard ran (see F322); its `release-audit.py` was stopped before it finished.
+
+## Earlier results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
 
 - `:app:testDebugUnitTest`: 1,364 tests, 0 failed, 163 skipped (opt-in), on `19b9573`. `:app:lintDebug`: 0 errors, 196 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS, 46 tool tiles checked (the check now reads `ToolCatalogue.kt`). Note: a Robolectric test that opens a Compose `AlertDialog` first in a fresh JVM can time out with `AppNotIdleException` on a busy machine; dialog-with-text-field screens are tested through their content (see F300, F304, F306). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53 MB, unsigned: no upload key in this container; not for upload). Not run: a phone.
 

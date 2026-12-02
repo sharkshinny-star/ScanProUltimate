@@ -42,7 +42,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-42 open items: 15 P1, 21 P2, 6 P3.
+43 open items: 1 P0, 15 P1, 21 P2, 6 P3.
+
+### P0
+
+- **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; Play needs a working privacy policy link (the app uses the camera).
+  - Next: Owner: create the public `scanpro-privacy` repo with GitHub Pages serving `docs/privacy-policy/index.html` and open it from Settings on a phone; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
 
 ### P1
 
