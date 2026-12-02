@@ -14,6 +14,8 @@ cd scripts/scan-bench && gradle -q run --args="extra"
 
 `gradle -q run --args="extra jitter"` measures frame-to-frame steadiness instead (F213): 24 noisy frames of each scene, counting missing outlines, jumps and trembling for the detector's own outlines and for what `OutlineTracker` draws from them.
 
+`gradle -q run --args="images=/some/folder out=classical.jsonl"` runs the detector on every photo of a folder the way the app treats a captured photo (grey plus colour maps, the post-capture outline gate) and writes the outlines in the format of `scripts/ml-detector` (photos listed from the folder's `labels.jsonl` when there is one), so `scripts/ml-detector/score.py` can compare it with the trained model (F307).
+
 Other arguments: `live` (with `colour`: the colour map at a quarter size, as the live camera makes it), `only=shadow`, `dump=/some/dir` (images with true and found outlines), `time` (median detection time).
 
 `gradle -q run --args="enhance"` scores the page filters (`MatFilters.kt`, compiled unchanged) instead: a known page

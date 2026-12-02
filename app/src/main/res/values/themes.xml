@@ -8,6 +8,11 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <!-- The phone's automatic darkening must leave this light theme alone: Xiaomi, Redmi and POCO (dark mode for apps),
+             OPPO, realme and OnePlus (ColorOS), vivo and iQOO, and Android's own force-dark and expanded dark theme apply
+             it to light apps. ScanPro has its own dark theme; the automatic one also inverts the lightness of light
+             pictures, so white scanned pages and thumbnails showed dark while the app was set to Light. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
         <item name="android:windowBackground">@color/scanpro_window_light</item>
         <!-- Android 12+ launch screen: the first frame of the launch animation (ui/LaunchIntro.kt) on the app background. -->
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/scanpro_window_light</item>

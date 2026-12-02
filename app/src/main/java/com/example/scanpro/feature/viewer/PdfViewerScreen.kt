@@ -191,11 +191,13 @@ fun PdfViewerScreen(
     // a fixed 24 MB held only one of them; the budget is a share of the app's memory limit instead (24 to 96 MB, a few
     // pages). Evicted pages are not recycled: a page on screen can be evicted while it is still drawn, and the garbage
     // collector frees it once nothing shows it.
+    // Trimmed when memory runs short or the app goes to the background (F308): pages on screen stay, being held by
+    // their own items, and the rest are drawn again when scrolled back to.
     val pageCache = remember {
         val budget = (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L * 1024 * 1024, 96L * 1024 * 1024).toInt()
-        object : android.util.LruCache<Int, Bitmap>(budget) {
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(budget) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        }
+        })
     }
     DisposableEffect(Unit) { onDispose { pageCache.evictAll() } }
     // The text of every page, read once per file; each search then scans these strings.
@@ -815,9 +817,9 @@ private fun PageThumbStrip(
     onJump: (Int) -> Unit
 ) {
     val thumbs = remember(renderer) {
-        object : android.util.LruCache<Int, Bitmap>(6 * 1024 * 1024) {
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(6 * 1024 * 1024) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        }
+        })
     }
     val stripState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(currentPage) {

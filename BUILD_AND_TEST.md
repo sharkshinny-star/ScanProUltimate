@@ -53,9 +53,20 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
-## Latest results (2026-12-02, F307-F311 review fixes, Linux cloud container with the Android SDK)
+## Latest results (2026-12-02, F312-F316 review fixes, Linux cloud container with the Android SDK)
 
-- `:app:testDebugUnitTest` on the working tree before the last scanner group (F311 items 4, 8, 9): 1,377 tests, 0 failed, 163 skipped. A full run with every change was started but not finished when the session was paused. Not run: `:app:lintDebug`, `bundleRelease`, a phone.
+- `:app:testDebugUnitTest` on the working tree before the last scanner group (F316 items 4, 8, 9): 1,377 tests, 0 failed, 163 skipped. A full run with every change was cut short (out of memory while a compile ran beside it: 1,136 tests had run, 0 failed); the merged tree with the other session's F307-F308 compiles. This session's IDs were renumbered F312-F316, R99-R100 at the merge. Not run: `:app:lintDebug`, `bundleRelease`, a phone.
+## Latest results (2026-12-02, F308 phone-maker compatibility and smoothness, Linux cloud container with the Android SDK)
+
+- `:app:testDebugUnitTest`: 1,375 tests, 0 failed, 163 skipped (opt-in), on `d52445f` plus the F308 changes (the F307 ML kit merged afterwards changes no app code) (11 new test runs: `OemCompatibilityTest` on Android 10, 15 and 17, `BackgroundWorkPriorityTest`, `MemoryTrimTest`, `CameraSetupTest`). `OemCompatibilityTest` was seen failing with the theme change removed. `:app:lintDebug`: 0 errors, 196 warnings (unchanged), 12 hints. `scripts/ci/scanpro-quality-audit.py`: PASS (3,014 translatable strings, 46 tool tiles). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53,362,192 bytes, unsigned: no upload key in this container; not for upload). Not run: a phone, so nothing of F308 was seen or measured (R98). Setup in this fresh container: SDK installed with `sdkmanager` (licences accepted at the owner's request on 2026-12-02) and the Maven Central mirror init script recreated after a 429.
+
+## Earlier results (2026-12-02, F307 ML detector training kit, Linux cloud container, Python 3.13, TensorFlow 2.22 CPU, no GPU)
+
+- `scripts/ml-detector`: `python3 -m unittest test_kit` 10 tests, 0 failed (the spine test was seen failing with the bug it guards). Pretrained MobileNetV3 weights download and load at 256 x 256.
+- Generator: 3,000 training and 300 test scenes (`--seed 3`, `--seed 99`), about 70 scenes a second on 4 CPUs; `--backgrounds` checked with spawned workers; `--start` append checked.
+- Classical baseline (`scripts/scan-bench` `gradle -q run --args="images=... out=..."`, 300 test scenes, about 35 ms a scene on this computer): found 78.2 %, false outlines 44.3 %, corner error median 1.01 % / 95th percentile 60.6 %, IoU median 0.969 (`--min-area 0.12`: found 87.7 %).
+- CPU check run (`train.py --data synth3k --epochs 10 --batch 32 --lr 3e-3 --no-pretrained`, about 2 to 3 minutes an epoch, random start, so far weaker than the Colab run will be): validation class accuracy 0.53 -> 0.81, corner loss 5.67 -> 1.43. Exported: int8 780 KB (input scale 1, zero point 0), fp16 1,205 KB; int8 versus fp16: class agrees on 99 % of images, corner drift median 0.57 % of the side. Scored on the 300 test scenes (int8; fp16 within 0.1 point): found 96.2 %, false outlines 4.9 %, corner error median 2.61 % / 95th percentile 28.9 %, IoU median 0.924, class correct 80.4 %; books found 95.6 % (classical 68.9 %). `combine.py` (model for presence, classical corners where the outlines agree): corner error median 1.38 %, IoU median 0.951, pages 0.93 % and 0.970. No row meets the plan's targets yet; this only shows the pipeline learns, and where each detector is strong.
+- Not run: the Colab notebook on Colab, a full-size training run (needs a GPU), anything with real photos, anything on a phone. No app code changed, so the Android build, unit tests and lint were not run.
 
 ## Earlier results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
 

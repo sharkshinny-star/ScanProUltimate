@@ -961,9 +961,9 @@ private fun ReviewFilmstrip(
     // Bounded (8 MB, about a hundred thumbnails): the strip lives as long as the review, and a plain map kept every
     // thumbnail of every earlier rotation and of every page since deleted.
     val cache = remember {
-        object : android.util.LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
             override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
-        }
+        })
     }
     // Entries of an older rotation, or of a page that is gone, can never be asked for again: let go of them now.
     LaunchedEffect(refresh, pages.size) {

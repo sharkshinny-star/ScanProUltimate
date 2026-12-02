@@ -109,6 +109,7 @@
     <string name="scan_detect_manual">ಮ್ಯಾನುವಲ್</string>
     <string name="scan_detect_no_detect">ಪತ್ತೆ ಬೇಡ</string>
     <string name="scan_guidance_point_at_document">ಕ್ಯಾಮೆರಾವನ್ನು ಡಾಕ್ಯುಮೆಂಟ್ ಕಡೆ ಹಿಡಿಯಿರಿ</string>
+    <string name="scan_guidance_no_live_outline">ಫೋಟೋ ತೆಗೆಯಿರಿ · ಪುಟವನ್ನು ನಂತರ ಕ್ರಾಪ್ ಮಾಡಲಾಗುತ್ತದೆ</string>
     <string name="scan_guidance_more_light">ತುಂಬಾ ಕತ್ತಲು · ಫ್ಲ್ಯಾಶ್‌ಗೆ ಟ್ಯಾಪ್ ಮಾಡಿ</string>
     <string name="scan_guidance_hold_steady">ಸ್ಥಿರವಾಗಿ ಹಿಡಿಯಿರಿ · ಚಿತ್ರ ಮಸುಕಾಗಿದೆ</string>
     <string name="scan_guidance_move_closer">ಹತ್ತಿರ ತನ್ನಿ, ಪುಟವನ್ನು ಮಧ್ಯದಲ್ಲಿಡಿ</string>

@@ -61,11 +61,12 @@ import androidx.compose.ui.res.pluralStringResource
 
 // Decoded thumbnails keyed by path, file version and decode size, so scrolling back
 // through the library reuses bitmaps instead of hitting the disk again.
-private val thumbnailCache = object : LruCache<String, Bitmap>(
+// Trimmed when Android runs short of memory or the app goes to the background (F308, MemoryTrim).
+private val thumbnailCache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<String, Bitmap>(
     (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 ) {
     override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
-}
+})
 
 /** The full cache key last used for each thumbnail request, so a revisit can draw from the cache at once. */
 private val latestCacheKey = LruCache<String, String>(512)

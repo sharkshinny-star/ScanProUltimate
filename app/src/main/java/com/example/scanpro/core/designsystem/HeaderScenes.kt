@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import android.content.Context
 import com.example.scanpro.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -92,6 +93,8 @@ enum class HeaderScene(val millis: Int) {
 
 /** The empty pause between two scenes: five seconds of plain sky (owner's request, 2026-11-19). */
 private const val REST_MILLIS = 5000
+/** While resting, the wait before the sky's next frame: with the wait for the display, about 30 frames a second. */
+private const val SKY_REST_FRAME_GAP_MILLIS = 24L
 
 private const val SCENE_PREFS = "header_scenes"
 private const val KEY_BAG = "bag"
@@ -167,24 +170,30 @@ fun HeaderSceneStrip(
             scene.value = next()
             var first = -1L
             var start = -1L
-            while (true) withInfiniteAnimationFrameMillis { now ->
-                if (first < 0) first = now
-                if (start < 0) start = now
-                clock.longValue = now - first
-                val elapsed = now - start
-                val length = scene.value.millis
-                when {
-                    skip.value || elapsed > length + REST_MILLIS -> {
-                        skip.value = false
-                        scene.value = next()
-                        mirrored.value = Random.nextBoolean()
-                        seed.intValue = Random.nextInt()
-                        start = now
-                        progress.floatValue = 0f
+            while (true) {
+                withInfiniteAnimationFrameMillis { now ->
+                    if (first < 0) first = now
+                    if (start < 0) start = now
+                    clock.longValue = now - first
+                    val elapsed = now - start
+                    val length = scene.value.millis
+                    when {
+                        skip.value || elapsed > length + REST_MILLIS -> {
+                            skip.value = false
+                            scene.value = next()
+                            mirrored.value = Random.nextBoolean()
+                            seed.intValue = Random.nextInt()
+                            start = now
+                            progress.floatValue = 0f
+                        }
+                        elapsed <= length -> progress.floatValue = elapsed / length.toFloat()
+                        else -> progress.floatValue = -1f
                     }
-                    elapsed <= length -> progress.floatValue = elapsed / length.toFloat()
-                    else -> progress.floatValue = -1f
                 }
+                // Between scenes only the sky moves, a few pixels a second, so about 30 frames a second are plenty for it
+                // (F308): the screen is no longer redrawn 90 or 120 times a second while Home just sits there. Positions
+                // come from the frame time, so the sky moves at the same speed whatever the frame rate.
+                if (progress.floatValue < 0f && !skip.value) delay(SKY_REST_FRAME_GAP_MILLIS)
             }
         }
     }

@@ -7,6 +7,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
+import com.example.scanpro.core.memory.MemoryTrim
 import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,12 +33,13 @@ class PdfPreviewSession private constructor(
 
     // Two caches: a full-size page (about 11 MB at 1400 px) used to push out about thirty thumbnails, so closing the
     // preview meant rendering the whole grid again.
-    private val thumbnails = object : LruCache<Int, Bitmap>(THUMBNAIL_CACHE_BYTES) {
+    // Both trimmed under memory pressure or in the background (F308); a trimmed page is rendered again when asked for.
+    private val thumbnails = MemoryTrim.track(object : LruCache<Int, Bitmap>(THUMBNAIL_CACHE_BYTES) {
         override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-    }
-    private val large = object : LruCache<Int, Bitmap>(LARGE_CACHE_BYTES) {
+    })
+    private val large = MemoryTrim.track(object : LruCache<Int, Bitmap>(LARGE_CACHE_BYTES) {
         override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-    }
+    })
 
     /** The page at [width] pixels wide, from the cache when possible; null if it cannot be rendered. */
     fun render(index: Int, width: Int): Bitmap? {
