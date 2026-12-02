@@ -205,7 +205,7 @@ internal fun PdfResultPreview(
     val context = LocalContext.current
     // Opened only for a PDF that can be swiped, and closed with the preview.
     val session by produceState<PdfPreviewSession?>(null, uri, swipeable) {
-        if (!swipeable || uri == null) return@produceState
+        if (!swipeable) return@produceState
         val opened = withContext(NonCancellable + Dispatchers.IO) {
             try {
                 PdfPreviewSession.open(context, uri)
@@ -231,7 +231,7 @@ internal fun PdfResultPreview(
         if (swipeable) {
             val pager = androidx.compose.foundation.pager.rememberPagerState { pageCount }
             androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = frame) { index ->
-                val bitmap = if (index == 0) facts?.firstPage else {
+                val bitmap = if (index == 0) facts.firstPage else {
                     val rendered by produceState<Bitmap?>(null, session, index) {
                         val open = session ?: return@produceState
                         value = withContext(Dispatchers.IO) { open.render(index, PREVIEW_PAGE_WIDTH) }

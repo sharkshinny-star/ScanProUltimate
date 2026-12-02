@@ -387,7 +387,7 @@ object PdfBookmarkTools {
                 runCatching { source.findDestinationPage(doc) }.getOrNull()?.let { pageIndex[it.cosObject] } == b.page &&
                 b.top == runCatching { (source.destination as? PDPageXYZDestination)?.top }.getOrNull()?.takeIf { it >= 0 }?.toFloat()
             when {
-                sameTarget -> copyAction(source!!, item)
+                sameTarget -> copyAction(source, item)
                 page != null -> item.destination = destination(page, b.top)
                 source != null -> copyAction(source, item)
                 else -> {

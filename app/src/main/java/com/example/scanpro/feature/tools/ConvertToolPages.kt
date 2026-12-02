@@ -361,7 +361,7 @@ internal fun PdfToImagesDialog(
         pdf == null -> stringResource(R.string.cvt_reading_pdf)
         pdf.session == null || pageCount == null -> stringResource(R.string.cvt_pdf_unreadable)
         !allPages && rangesText.isBlank() -> stringResource(R.string.cvt_pages_type)
-        parsed?.isFailure == true -> parsed?.exceptionOrNull()?.localizedMessage ?: stringResource(R.string.cvt_pages_type)
+        parsed?.isFailure == true -> parsed.exceptionOrNull()?.localizedMessage ?: stringResource(R.string.cvt_pages_type)
         count > 1 -> pluralStringResource(R.plurals.cvt_pdf2img_zip, count, count, name)
         else -> stringResource(R.string.cvt_pdf2img_single, name)
     }

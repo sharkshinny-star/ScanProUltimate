@@ -118,7 +118,7 @@ internal fun CompressPdfDialog(
         customBytes < (est.bytes[CompressionPreset.MAXIMUM] ?: est.originalBytes)
 
     val problem = when {
-        locked -> failure?.message
+        locked -> failure.message
         isTargetTooLarge -> stringResource(R.string.tools_compress_err_target_larger, formatBytes(context, originalSize))
         isCustomTarget && targetInput.isNotBlank() && isTargetMissing -> stringResource(R.string.tools_compress_err_target_positive)
         isTargetMissing -> stringResource(R.string.tools_compress_custom_target_hint)
@@ -182,7 +182,7 @@ internal fun CompressPdfDialog(
                             EstimateTag(
                                 text = when {
                                     bytes == null -> "…"
-                                    est != null && bytes >= est.originalBytes * 0.98 -> stringResource(R.string.pages_compress_no_change)
+                                    bytes >= est.originalBytes * 0.98 -> stringResource(R.string.pages_compress_no_change)
                                     else -> stringResource(R.string.tools_compress_estimated_tag, formatBytes(context, bytes))
                                 },
                                 selected = !isCustomTarget && preset == item
@@ -254,7 +254,7 @@ internal fun CompressPdfDialog(
                         }
                     }
                 }
-                if (unreachable && est != null) ImageToolNotice(stringResource(R.string.pages_compress_target_unreachable, formatBytes(context, est.smallestBytes)))
+                if (unreachable) ImageToolNotice(stringResource(R.string.pages_compress_target_unreachable, formatBytes(context, est.smallestBytes)))
                 if (textMayGo) ImageToolNotice(stringResource(R.string.pages_compress_target_text_warning))
             }
         }

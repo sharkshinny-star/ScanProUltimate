@@ -53,6 +53,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
+## Latest results (2026-12-03, Kotlin compiler warning cleanup, Mac)
+
+- JDK: `/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home` (the `Android Studio Preview.app` JDK was rejected by Gradle as invalid).
+- `:app:compileDebugKotlin`: passed, 0 errors; warnings 64 → 49 (15 fixed: redundant null checks and always-true conditions, `quadraticBezierTo` → `quadraticTo`, AutoMirrored `InsertDriveFile`); the 49 left are deprecations.
+- `:app:testDebugUnitTest`: 1,466 tests, 1,259 passed, 207 skipped, 0 failed (2 min 46 s), run on the whole working tree, including other uncommitted changes.
+- Not run: release build, lint, device check. The `CameraScannerScreen` fix sits inside uncommitted code and is not in the commit.
+
 ## Latest results (2026-12-03, F322 compliance audit, Mac)
 
 `./gradlew -q :app:help --offline` exit 0 after the comment-only edit in `app/build.gradle.kts`. Not run: compile, unit tests, lint, release bundle (no code changed). The `app-store-compliance` guard ran (see F322); its `release-audit.py` was stopped before it finished.

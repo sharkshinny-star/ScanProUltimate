@@ -551,7 +551,7 @@ internal fun PhoneFilesList(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val wide: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
-                    if (overview && processedCount != null) {
+                    if (overview) {
                         item(key = "storage", span = wide, contentType = "storage") {
                             StorageOverview(
                                 all = state.all.orEmpty(),
