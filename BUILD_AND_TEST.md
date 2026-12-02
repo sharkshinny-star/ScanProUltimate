@@ -53,7 +53,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
-## Latest results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
+## Latest results (2026-12-02, F307-F309 tool features and review fixes, Linux cloud container with the Android SDK)
+
+- `:app:testDebugUnitTest`: 1,404 tests, 0 failed, 163 skipped (opt-in), on `b116787` (40 new: `MergeInterleaveTest` 5, `SplitPlansTest` 10, `SensitiveDataFinderTest` 6, `BatesNumbersTest` 3, `MergeEditorLayoutTest` 3, `AdvancedToolPagesLayoutTest` 3, `SanitiseReviewFixesTest` 4, `BookmarkReviewFixesTest` 2, `AnnotateSessionTest` 2, `ResultRepeatButtonTest` 2). `:app:lintDebug`: 0 errors, 196 warnings (as before). `scripts/ci/scanpro-quality-audit.py`: PASS, 46 tool tiles. After that run one more change (a failed editor save shows its reason before the editor comes back, `PdfToolsScreen.kt`) was compiled only. Layout tests of tool pages need `ThreePagePdfRenderer` (Robolectric's `PdfRenderer` reports no pages; see `AGENT_DEBUGGING_LESSONS.md` case 3). `:app:bundleRelease`: started, not confirmed before the session was paused at the owner's request. Not run: a phone.
+
+## Earlier results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
 
 - `:app:testDebugUnitTest`: 1,364 tests, 0 failed, 163 skipped (opt-in), on `19b9573`. `:app:lintDebug`: 0 errors, 196 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS, 46 tool tiles checked (the check now reads `ToolCatalogue.kt`). Note: a Robolectric test that opens a Compose `AlertDialog` first in a fresh JVM can time out with `AppNotIdleException` on a busy machine; dialog-with-text-field screens are tested through their content (see F300, F304, F306). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53 MB, unsigned: no upload key in this container; not for upload). Not run: a phone.
 

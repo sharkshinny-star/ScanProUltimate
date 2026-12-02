@@ -144,7 +144,7 @@ fun PdfToolsScreen(
     // with the remembered choices instead of opening the options page.
     val repeatTool by viewModel.repeatTool.collectAsStateWithLifecycle()
     var repeatPending by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(toolRunning, lastResult, savingEditor) {
+    LaunchedEffect(toolRunning, lastResult, savingEditor, failure) {
         val editor = savingEditor ?: return@LaunchedEffect
         // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
         if (viewModel.progress.value != null) return@LaunchedEffect
@@ -154,6 +154,10 @@ fun PdfToolsScreen(
                 EDITOR_FILL_SCAN -> fillScanViewModel.close()
                 EDITOR_BOOKMARKS -> bookmarksViewModel.close()
             }
+        } else if (viewModel.failure.value != null) {
+            // The reason is shown first: the editor (a window of its own) would otherwise open on top of it. It comes
+            // back when the failure is answered (Try again, another file, or closed).
+            return@LaunchedEffect
         }
         savingEditor = null
     }

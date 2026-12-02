@@ -45,3 +45,18 @@ Read this when a bug "has no error" or a fix attempt keeps going in circles. Add
 - Compare what the app produces with what a leading app produces (Adobe Scan: a few hundred kB per page).
 - Robolectric cannot run `PdfDocument` ("document is closed!"). Put the risky part in a separate function you can test (`embedJpegs`) and verify the whole thing on the device.
 - A classifier that fires on one weak word ("manager", "email", any two capitalised words) will fire on a laptop. Require a second, independent signal such as a phone number or email address.
+
+## Case 3: a tool page test waited for ever on a disabled button (2026-12-02)
+
+**Symptom.** Robolectric layout tests of the Split and Page numbers pages (real PDFs, three pages) timed out: Split showed
+"This PDF contains only 1 page", Page numbers "Page 1 of 0" and a disabled button. No exception.
+
+**Cause.** The pages read their page count through Android's `PdfRenderer` (`loadPdfFacts`). Under Robolectric it reports
+0 pages for any file (there is no shadow for it), so the page's own checks ("needs two pages", "nothing would be numbered")
+disabled the button.
+
+**What worked.** Dump the tree when a wait fails instead of guessing:
+`rule.onAllNodes(isRoot())[i].printToString(99)` printed the page's real text in seconds. The tests now use a one-method
+shadow, `@Config(shadows = [ThreePagePdfRenderer::class])` (`AdvancedToolPagesLayoutTest.kt`), that overrides only
+`getPageCount()`. Also: wait for the button to be enabled (`assertIsEnabled` in `waitUntil`) before clicking, and pick the
+button with `hasText(label) and hasClickAction()`, because a tool page's title often has the same words.

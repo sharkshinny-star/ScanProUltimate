@@ -1,10 +1,10 @@
 # PDF & Image Tools: improvements left to do
 
-Last updated: 2026-11-30 (N4–N9 built, F301–F306; rewritten after F290–F295; the 2026-11-10 list was out of date: Sign PDF, PDF to Word and
+Last updated: 2026-12-02 (N10, N11, E10 built and E9, E11 in part, F307–F309; N4–N9 built 2026-11-30, F301–F306; rewritten after F290–F295; the 2026-11-10 list was out of date: Sign PDF, PDF to Word and
 Insert pages are built). When an item is done, record it in `AUDIT_FINDINGS.md` (F id, commit) and delete it here.
 The wider plan is `ROADMAP.md` (section 4.3 lists the same PDF items with benchmark targets).
 
-## What exists (47 tools; nine added in F296-F306: Compare PDFs, Annotate PDF, Batch processing, Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms)
+## What exists (47 tools, plus interleave merge, split by chapter or size, redaction suggestions and Bates numbers in existing ones (F307); nine added in F296-F306: Compare PDFs, Annotate PDF, Batch processing, Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms)
 
 Merge, Split, Organise (reorder, rotate, delete, insert), Extract pages, Remove blank pages, Compress PDF, Repair,
 Protect, Unlock, Sign PDF, Annotate PDF, Compare PDFs, Batch processing, Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms, Fill form, Flatten, Edit PDF text, Redact text, Redact areas, Crop PDF, Watermark (add and
@@ -16,8 +16,7 @@ Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: 
 
 | # | Tool | Priority | Notes |
 |---|---|---|---|
-| N10 | Alternate (interleave) merge | P3 | front and back scans from a one-sided feeder into one document |
-| N11 | Bates numbering and page labels | P3 | legal use; prefix, start number, position |
+| N11b | Page labels | P3 | Bates numbers done (F307, Page numbers tool); PDF page labels (i, ii, 1, 2 in the reader's page box) and Bates across several files (continue the run) still to do |
 | N12 | Certificate signatures (PAdES) and signature check | P3 | offline, with a user certificate; needs a security review first |
 | N13 | PDF to PowerPoint | P3 | one slide per page |
 
@@ -32,9 +31,9 @@ Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: 
 | E6 | Crop PDF | P3 | option to remove the cut-away content for good (today hidden, with a note pointing to Redact) |
 | E7 | Compress PDF | P3 | before/after page preview at the chosen quality; keep under a target size for every tool output |
 | E8 | OCR | P2 | review of low-confidence words; layout-aware text layer (reading order, columns); more scripts (see `ROADMAP.md` T1–T3, T11) |
-| E9 | Merge / Split / Extract | P3 | Split keeps the form (it keeps bookmarks since F291); split by bookmarks or by file size |
-| E10 | Redact | P3 | suggestions: card numbers, IDs, phone numbers, addresses found for review (`ROADMAP.md` T9) |
-| E11 | All tools | P2 | open results and history per tool; "run again with the same settings" |
+| E9 | Merge / Split / Extract | P3 | Split keeps the form (it keeps bookmarks since F291); split by chapter and by file size done (F307) |
+| E10b | Redact | P3 | suggestions done for emails, phones, cards, Aadhaar, PAN, SSN and IBAN (F307); postal addresses and names still to do (`ROADMAP.md` T9) |
+| E11 | All tools | P2 | open results and history per tool ("Same settings on another PDF" done in F309, memory only) |
 
 ## Open checks and findings that touch the tools
 
