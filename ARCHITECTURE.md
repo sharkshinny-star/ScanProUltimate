@@ -1,6 +1,6 @@
 # ScanPro Ultimate architecture
 
-Last updated: 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
+Last updated: 2026-12-02 (F308: phone-maker compatibility and smoothness: force-dark opt-out, worker pools at nice 9, `core/memory/MemoryTrim`, `scanner/CameraSetup`). Before that 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
 
 ## 1. Product architecture
 
@@ -47,7 +47,11 @@ The primary scanner is `scanner/CameraScannerScreen.kt`.
 
 ### Live path
 
-1. CameraX binds `Preview`, `ImageCapture`, and `ImageAnalysis` to the lifecycle.
+1. CameraX binds `Preview`, `ImageCapture`, and `ImageAnalysis` to the lifecycle. If the phone's camera refuses that
+   (CameraX finds no stream combination, or the camera reports `ERROR_STREAM_CONFIG`), `scanner/CameraSetup` steps down:
+   first the standard 12 MP photo instead of HD's high-resolution mode, then two streams only (preview plus the photo, or
+   plus the analysis frames in QR mode; no live outline, photos still cropped afterwards). The step that worked is kept
+   for the process (F308).
 2. Analyser receives YUV frames and extracts the Y plane into a greyscale OpenCV `Mat`.
 3. Frames are rotated into display orientation.
 4. `DocumentEdgeDetector` bounds analysis to a long side of roughly 900 px (bilinear down to half size, area averaging below; F161).
@@ -389,6 +393,13 @@ JSON and CSV (CSV cells guarded against formulas). Pure parts (`FileFormat`, `Me
   resource; `message` resolves through `AppStrings` (application context, set in `ScanProApplication.onCreate`) each time it is
   read, so engines without a Context can throw translated errors and existing `error.message` call sites need no change.
 - **Shared IDE settings** (`.idea/scopes`, `.idea/inspectionProfiles`, `.idea/dictionaries`) are committed; the rest of `.idea/` stays ignored.
+- **Phone makers' Android (F308).** The light theme sets `android:forceDarkAllowed=false`, so MIUI/HyperOS, ColorOS and
+  Android's force-dark never darken it (or invert scanned pages); the app has its own dark theme. Worker pools
+  (`BackgroundWork`) run at nice 9, set inside each thread with `Process.setThreadPriority`: nice 10 or more (Java
+  priorities 1 to 4) moves a thread into Android's background scheduling group, which makers tune for battery. Bitmap
+  caches are wrapped in `core/memory/MemoryTrim.track` (weakly held); `ScanProApplication.onTrimMemory` trims them to half
+  when the app goes out of sight or memory runs low and empties them in the background, because makers' task killers close
+  the largest background apps first. New bitmap caches should be tracked the same way.
 
 ## 15. External-service extension points
 
@@ -483,4 +494,4 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Introductions: `core/designsystem/IntroArt.kt` (Canvas art: phone scan, receipts, private tools, sample document, ID card front/back, open book, `renderSampleScanBitmap`), `scanner/BookSplitOverlay.kt`, `BookSpread.leftFirst/swapped` (layout 1 = A|B, 2 = B|A).
 - F165 (camera): `scanner/GuidanceHold.kt` steadies the live hint; `CameraScannerScreen` waits `CAMERA_BIND_DELAY_MS` before its first bind and fades the preview in on `PreviewView.StreamState.STREAMING`; `MainActivity` starts `ProcessCameraProvider` at launch; the nav host sets `predictivePop*Transition` equal to the pop transitions.
 - F165 (tools progress): `PdfToolsViewModel.toolRunning` (start/stop only) feeds the screen; `ToolProgressHost` in `ProcessingOverlay.kt` collects the progress ticks; `report` is throttled to one update per 66 ms (the last always passes). F219: when a run ends in a result, `launchTool` keeps the card for `ToolFinish.holdMillis` (2 s in all, at least 0.7 s; none with animations off) by setting `ToolProgress.finishMillis`, and only then publishes the result; `ProcessingOverlay` plays the finish in that time and picks its arrangement with `progressCardLayout(width, height)`.
-- F166 (background work): `core/concurrent/BackgroundWork` has two small low-priority pools. `thumbnails` (2 threads) serves every thumbnail, preview and viewer page render; `tools` (cores-1, 2 to 4) serves the PDF and image engines and `PdfToolsViewModel.launchTool`. Use these instead of `Dispatchers.IO` for heavy, non-urgent work; `Dispatchers.IO` stays for short file and provider calls. `PdfPreviewSession` keeps thumbnails (16 MB) and large pages (14 MB) in separate caches.
+- F166 (background work): `core/concurrent/BackgroundWork` has two small low-priority pools (nice 9 since F308, see section 14). `thumbnails` (2 threads) serves every thumbnail, preview and viewer page render; `tools` (cores-1, 2 to 4) serves the PDF and image engines and `PdfToolsViewModel.launchTool`. Use these instead of `Dispatchers.IO` for heavy, non-urgent work; `Dispatchers.IO` stays for short file and provider calls. `PdfPreviewSession` keeps thumbnails (16 MB) and large pages (14 MB) in separate caches.

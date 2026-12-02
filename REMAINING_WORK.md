@@ -47,10 +47,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-42 open items: 15 P1, 21 P2, 6 P3.
+43 open items: 16 P1, 21 P2, 6 P3.
 
 ### P1
 
+- **R98** (Device check; F308). F308 (phone-maker compatibility and smoothness) was built and unit-tested in the cloud only; nothing was tried on a phone or measured.
+  - Next: Run the checks on at least one Xiaomi-family and one Samsung or OnePlus phone; record the times and results here. Landscape follow-up: the full-screen editors (crop, mark-up, page preview, image crop, Edit PDF text, Extract images picker, camera) pad only for the status and navigation bars, so in landscape a side punch-hole camera can sit over their edge controls; check on a phone before changing them.
 - **R96** (Device check; F296–F306). The nine tools added on 2026-11-29/30 (Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks, PDF/A, Fill scanned forms) were built and unit-tested in the cloud only.
   - Next: On a phone: open each from Tools, run it on a real file (scans for Straighten and Fill scanned forms, a long report for Bookmarks headings), check the layout with the keyboard up, the demo animation and how the translations read; open the outputs in another PDF reader (annotations, stamps, bookmarks); run a PDF/A output through veraPDF on a computer.
 - **R92** (Owner + device check (F243); `imaging/metadata/`, `feature/tools/FileInfoScreen.kt`, `THIRD_PARTY_NOTICES.md`). File info and metadata was not compiled in the cloud (no Android SDK): only its pure parts ran (7 JUnit tests). jaudiotagger is LGPL 2.1.

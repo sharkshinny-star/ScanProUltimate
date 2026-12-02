@@ -464,6 +464,8 @@ fun CameraScannerScreen(
     var sessionFilter by rememberSaveable { mutableStateOf<PageFilter?>(null) }
     // Bumped when the user asks to retry camera opening after an error.
     var retryTrigger by remember { mutableIntStateOf(0) }
+    // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
+    var cameraSetup by remember { mutableStateOf(CameraSetup.working) }
     val pageLimit = when {
         retakeOfPage != null -> 1
         scanMode == ScanMode.ID_CARD -> if (scanBothSides && idComposite == null) 2 else 1
@@ -1042,8 +1044,12 @@ fun CameraScannerScreen(
     val bindGeneration = remember { java.util.concurrent.atomic.AtomicInteger() }
     // The one observer of the camera's state, so a rebind replaces it instead of piling up another.
     val cameraStateWatch = remember { CameraStateWatch() }
-    LaunchedEffect(permissionGranted, lifecycleOwner, reviewing, retryTrigger, hdCapture) {
+    // With two streams only, QR mode and page mode bind different streams, so a mode change binds again then.
+    LaunchedEffect(permissionGranted, lifecycleOwner, reviewing, retryTrigger, hdCapture, cameraSetup, if (cameraSetup.allStreams) null else barcodeMode) {
         val generation = bindGeneration.incrementAndGet()
+        val setup = cameraSetup
+        val hdNow = hdCapture && setup.highResolution
+        val qrOnly = barcodeMode
         if (!permissionGranted) return@LaunchedEffect
         if (reviewing) {
             cameraStateWatch.stop()
@@ -1086,12 +1092,12 @@ fun CameraScannerScreen(
                         ResolutionStrategy(
                             // 4096x3072, not 4000x3000: the closest-lower rule skipped a 4096x3072 camera's full size and
                             // took 3456x2592, a third fewer pixels (measured on the owner's phone, see CaptureSizes).
-                            if (hdCapture) android.util.Size(CaptureSizes.HD_WIDTH, CaptureSizes.HD_HEIGHT)
+                            if (hdNow) android.util.Size(CaptureSizes.HD_WIDTH, CaptureSizes.HD_HEIGHT)
                             else android.util.Size(CaptureSizes.STANDARD_WIDTH, CaptureSizes.STANDARD_HEIGHT),
                             ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
                         )
                     )
-                    .apply { if (hdCapture) setAllowedResolutionMode(ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE) }
+                    .apply { if (hdNow) setAllowedResolutionMode(ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE) }
                     .build()
                 val capture = ImageCapture.Builder()
                     .setResolutionSelector(captureSelector)
@@ -1101,7 +1107,7 @@ fun CameraScannerScreen(
                     // Auto-capture already waits for a steady, sharp page, so the extra few hundred milliseconds cost
                     // little. Quality 97: at 95 the strokes of small print showed JPEG ringing after the filters.
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-                    .setJpegQuality(if (hdCapture) 98 else 97)
+                    .setJpegQuality(if (hdNow) 98 else 97)
                     .build()
                 // Live detection stays bounded at 4:3 1280x960 (or the nearest lower size the camera offers): the detector
                 // scales every frame down to 900 px anyway, so a larger stream only costs conversion time and memory.
@@ -1128,18 +1134,36 @@ fun CameraScannerScreen(
                     provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
                     else -> CameraSelector.Builder().build()
                 }
-                val camera = provider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, capture, analysis)
+                // Two streams only (CameraSetup): the photo when scanning pages, the detection frames in QR mode.
+                val useCases = when {
+                    setup.allStreams -> listOf(preview, capture, analysis)
+                    qrOnly -> listOf(preview, analysis)
+                    else -> listOf(preview, capture)
+                }
+                val camera = provider.bindToLifecycle(lifecycleOwner, cameraSelector, *useCases.toTypedArray())
+                CameraSetup.working = setup
                 // On a 12 MP camera HD asks for nothing more than standard: the switch would do nothing, so it goes.
-                // An empty list means the camera could not be asked: keep the switch then.
+                // An empty list means the camera could not be asked: keep the switch then. Gone too once this camera
+                // has refused high-resolution photos (CameraSetup).
                 val sizes = CaptureSizes.jpegSizes(provider, cameraSelector)
-                hdOffered = sizes.isEmpty() || CaptureSizes.offersHd(sizes)
-                imageCapture = capture
+                hdOffered = setup.highResolution && (sizes.isEmpty() || CaptureSizes.offersHd(sizes))
+                imageCapture = capture.takeIf { it in useCases }
                 boundCamera = camera
-                boundUseCases = listOf(preview, capture, analysis)
+                boundUseCases = useCases
                 cameraError = null
+                // No detection frames, so nothing updates the guidance: say what to do instead of "point at a document".
+                if (!setup.allStreams && !qrOnly) liveGuidance = resources.getString(R.string.scan_guidance_no_live_outline)
                 // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
                 cameraStateWatch.watch(camera.cameraInfo.cameraState, lifecycleOwner) { state ->
                     val error = state.error
+                    // The camera's driver refused these streams although CameraX accepted them: bind a smaller setup.
+                    val smaller = if (error != null && CameraSetup.canStepDownFrom(error.code)) setup.next(hdNow) else null
+                    if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
+                        android.util.Log.w("ScanProCamera", "Camera refused setup $setup (error ${error?.code}), trying $smaller")
+                        cameraStateWatch.stop()
+                        cameraSetup = smaller
+                        return@watch
+                    }
                     cameraError = if (error == null) null else when (error.code) {
                         androidx.camera.core.CameraState.ERROR_CAMERA_IN_USE,
                         androidx.camera.core.CameraState.ERROR_MAX_CAMERAS_IN_USE -> resources.getString(R.string.scan_error_camera_in_use)
@@ -1160,8 +1184,15 @@ fun CameraScannerScreen(
                     exposureMax = 0
                     exposureIndex = 0
                 }
-            }.onFailure {
-                cameraError = resources.getString(R.string.scan_error_camera_open)
+            }.onFailure { failure ->
+                // No stream combination this camera supports (CameraSetup): try a smaller setup before giving up.
+                val smaller = if (CameraSetup.canStepDownFrom(failure)) setup.next(hdNow) else null
+                if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
+                    android.util.Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
+                    cameraSetup = smaller
+                } else {
+                    cameraError = resources.getString(R.string.scan_error_camera_open)
+                }
             }
         }, mainExecutor)
     }

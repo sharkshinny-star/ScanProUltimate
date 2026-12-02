@@ -53,7 +53,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
-## Latest results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
+## Latest results (2026-12-02, F308 phone-maker compatibility and smoothness, Linux cloud container with the Android SDK)
+
+- `:app:testDebugUnitTest`: 1,375 tests, 0 failed, 163 skipped (opt-in), on `d52445f` plus the F308 changes (11 new test runs: `OemCompatibilityTest` on Android 10, 15 and 17, `BackgroundWorkPriorityTest`, `MemoryTrimTest`, `CameraSetupTest`). `OemCompatibilityTest` was seen failing with the theme change removed. `:app:lintDebug`: 0 errors, 196 warnings (unchanged), 12 hints. `scripts/ci/scanpro-quality-audit.py`: PASS (3,014 translatable strings, 46 tool tiles). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53,362,192 bytes, unsigned: no upload key in this container; not for upload). Not run: a phone, so nothing of F308 was seen or measured (R98). Setup in this fresh container: SDK installed with `sdkmanager` (licences accepted at the owner's request on 2026-12-02) and the Maven Central mirror init script recreated after a 429.
+
+## Earlier results (2026-11-30, F300-F306 section 3 fixes and six new tools, Linux cloud container with the Android SDK)
 
 - `:app:testDebugUnitTest`: 1,364 tests, 0 failed, 163 skipped (opt-in), on `19b9573`. `:app:lintDebug`: 0 errors, 196 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS, 46 tool tiles checked (the check now reads `ToolCatalogue.kt`). Note: a Robolectric test that opens a Compose `AlertDialog` first in a fresh JVM can time out with `AppNotIdleException` on a busy machine; dialog-with-text-field screens are tested through their content (see F300, F304, F306). `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built (53 MB, unsigned: no upload key in this container; not for upload). Not run: a phone.
 

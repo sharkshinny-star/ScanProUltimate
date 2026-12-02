@@ -1,16 +1,24 @@
 package com.example.scanpro.core.concurrent
 
+import android.os.Process
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Where the app's heavy, non-urgent work runs. `Dispatchers.IO` hands out up to 64 threads at the same priority as the
  * thread that draws the screen, so a burst of thumbnails or a long merge competes with the frames for the processor.
- * These pools are small and run at a lower priority (Linux nice 13): when a core is free they run at full speed, and
- * when the UI thread needs the core they step aside. Idle threads end after half a minute.
+ * These pools are small and run below the UI thread's priority (Linux nice 9): when the UI thread or the render thread
+ * needs a core they step aside. Idle threads end after half a minute.
+ *
+ * Nice 9, not lower (F308): Android moves a thread with nice 10 or more (Java priorities 1 to 4) into its background
+ * scheduling group, which phone makers tune for battery (little cores, capped clock speed, low disk priority). PDF tools
+ * and thumbnails ran there and were slow while the person watched a progress card or a grid filling in. Nice 9 keeps
+ * them in the app's foreground group at the lowest priority there; image loaders such as Glide use the same value.
  */
 object BackgroundWork {
     /** Page and file thumbnails: two threads. A queued request whose screen has gone is dropped before it starts. */
@@ -21,16 +29,18 @@ object BackgroundWork {
         pool("scanpro-tools", threads = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 4))
     }
 
-    /** Java priority 3 is nice 13 on Android; the normal priority of the UI thread is 5 (nice 0). */
-    private const val LOW_PRIORITY = 3
+    /** Nice 9: below the UI thread (nice 0 or less), one step above Android's background group (nice 10). */
+    internal const val WORKER_PRIORITY = Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE
 
-    private fun pool(name: String, threads: Int): CoroutineDispatcher {
-        var count = 0
+    internal fun pool(name: String, threads: Int): ExecutorCoroutineDispatcher {
+        val count = AtomicInteger()
         val executor = ThreadPoolExecutor(threads, threads, 30, TimeUnit.SECONDS, LinkedBlockingQueue()) { task ->
-            Thread(task, "$name-${++count}").apply {
-                isDaemon = true
-                priority = LOW_PRIORITY
-            }
+            Thread({
+                // Set from inside the thread: Process.setThreadPriority applies to the calling thread. A plain JVM (unit
+                // tests) has no Android scheduler and refuses the call; the work runs all the same.
+                runCatching { Process.setThreadPriority(WORKER_PRIORITY) }
+                task.run()
+            }, "$name-${count.incrementAndGet()}").apply { isDaemon = true }
         }
         executor.allowCoreThreadTimeOut(true)
         return executor.asCoroutineDispatcher()
