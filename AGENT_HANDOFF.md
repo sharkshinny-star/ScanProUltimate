@@ -429,7 +429,7 @@ Ranked; IDs match `AUDIT_FINDINGS.md`.
 
 ## 4. Next steps
 
-- **ML detector (R97), owner:** photograph and label the real test set (Label Studio on your own computer, setup in `scripts/ml-detector/import_labelstudio.py`), then run `scripts/ml-detector/train_colab.ipynb` on Colab and bring back `page_detector_int8.tflite`, `page_detector.json` and the score table. A later session then does Phase 2 (LiteRT in the app behind a setting).
+- **ML detector (R97):** paused 2026-12-02; full pending list in `ML_PENDING.md`. Owner: photograph and label the real test set (Label Studio on your own computer, setup in `scripts/ml-detector/import_labelstudio.py`), then run `scripts/ml-detector/train_colab.ipynb` on Colab and bring back `page_detector_int8.tflite`, `page_detector.json` and the score table. A later session then does Phase 2 (LiteRT in the app behind a setting).
 
 - **Owner / device agent:** run `SMOOTHNESS_CHECK.md` on a release build and fill its table; file the Play "All files access" declaration using the draft in `PLAY_ALL_FILES_ACCESS.md` (not filed; blocks release).
 
