@@ -76,7 +76,7 @@ private val PdfRed = Color(0xFFD9472B)
 fun bookHalfLetters(leftFirst: Boolean): Pair<String, String> = if (leftFirst) "A" to "B" else "B" to "A"
 
 @Composable
-private fun loop(label: String, millis: Int = 2_400): Float {
+private fun loop(label: String, millis: Int = 2_400): () -> Float {
     val motion = rememberMotionEnabled()
     val transition = rememberInfiniteTransition(label = label)
     val value = transition.animateFloat(
@@ -85,7 +85,9 @@ private fun loop(label: String, millis: Int = 2_400): Float {
         animationSpec = infiniteRepeatable(tween(millis, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = label
     )
-    return if (motion) value.value else 0.55f
+    // Handed back unread: each scene reads it while drawing, so a frame redraws its canvas without recomposing the scene
+    // (which rebuilt its painters and text measurer sixty times a second).
+    return { if (motion) value.value else 0.55f }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -95,8 +97,9 @@ private fun loop(label: String, millis: Int = 2_400): Float {
 /** Welcome page 1: a phone held over a bill on a desk, the bill on its screen with blue brackets and a scan line. */
 @Composable
 fun PhoneScanArt(modifier: Modifier = Modifier) {
-    val beam = loop("phoneScan")
+    val beamLoop = loop("phoneScan")
     Canvas(modifier.fillMaxSize()) {
+        val beam = beamLoop()
         drawDesk()
         // The real bill on the desk, larger than the phone and partly under it.
         val billW = min(size.width * 0.62f, size.height * 0.62f)
@@ -161,8 +164,9 @@ fun PrivateToolsArt(modifier: Modifier = Modifier) {
         rememberVectorPainter(Icons.Rounded.Lock) to Color(0xFFDB7B12)
     )
     val offline = rememberVectorPainter(Icons.Rounded.WifiOff)
-    val pulse = loop("tools", 2_000)
+    val pulseLoop = loop("tools", 2_000)
     Canvas(modifier.fillMaxSize()) {
+        val pulse = pulseLoop()
         drawDesk()
         val docH = min(size.height * 0.7f, size.width * 0.46f / 0.76f)
         val doc = Rect(Offset(size.width / 2f - docH * 0.38f, size.height * 0.13f), Size(docH * 0.76f, docH))
@@ -209,8 +213,9 @@ fun PrivateToolsArt(modifier: Modifier = Modifier) {
 /** The camera's "How to scan" picture: the built-in sample page on a desk, with the brackets locking on to it. */
 @Composable
 fun SampleDocumentArt(modifier: Modifier = Modifier) {
-    val beam = loop("sampleDoc")
+    val beamLoop = loop("sampleDoc")
     Canvas(modifier.fillMaxSize()) {
+        val beam = beamLoop()
         val page = drawSampleScene()
         drawScanBeam(page, beam)
         drawBrackets(page.inflate(size.minDimension * 0.035f), size.minDimension * 0.09f, 4.dp.toPx(), ScanBlue)
@@ -221,8 +226,9 @@ fun SampleDocumentArt(modifier: Modifier = Modifier) {
 @Composable
 fun IdCardArt(frontLabel: String, backLabel: String, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
-    val beam = loop("idCard", 2_600)
+    val beamLoop = loop("idCard", 2_600)
     Canvas(modifier.fillMaxSize()) {
+        val beam = beamLoop()
         drawDesk(dark = true)
         val gap = size.width * 0.05f
         val cardW = min((size.width - gap * 3f) / 2f, size.height * 0.62f / 0.63f)
@@ -254,8 +260,9 @@ fun IdCardArt(frontLabel: String, backLabel: String, modifier: Modifier = Modifi
 @Composable
 fun OpenBookArt(modifier: Modifier = Modifier, leftFirst: Boolean = true) {
     val measurer = rememberTextMeasurer()
-    val beam = loop("book", 2_800)
+    val beamLoop = loop("book", 2_800)
     Canvas(modifier.fillMaxSize()) {
+        val beam = beamLoop()
         drawDesk()
         val bookW = min(size.width * 0.74f, size.height * 1.2f)
         val bookH = bookW * 0.62f

@@ -1,119 +1,85 @@
-# ScanPro Ultimate — Pending Tasks, Errors & Codebase Status
+# ScanPro: what is left before the Play upload
 
-> **Target Audience:** AI Agents & Developers picking up this codebase.  
-> **Last Verified:** 2 November 2026  
-> **Branch:** `claude/awesome-clarke-ussjo3`  
-> **Build Status:** ✅ Debug & Release Compile (`:app:assembleDebug` PASS) | ✅ Unit Tests (233 passed, 24 skipped, 0 failed) | ✅ Android Lint (0 errors, 1 minor warning)
+Last verified: 2026-12-02, branch `claude/awesome-clarke-ussjo3`. This file is the short list. The full open table
+is in `AUDIT_FINDINGS.md` (source of truth) and `REMAINING_WORK.md` (the same items by priority, written by
+`python3 -I scripts/remaining-work.py`); another session's pause notes are in `PENDING_NEXT.md`. The 2026-11-02 version of this file described a working tree and a
+233-test suite that no longer exist; it was rewritten on 2026-12-02.
 
----
+Build state: **the branch does not compile (R105)**: the pushed tip `1f86e91` has 130 errors from merge damage; see
+`AUDIT_FINDINGS.md` R105 for the three ways to repair it. Last good build: `d52445f` (1,364 tests, 0 failed). Nothing run on a phone.
 
-## 1. Executive Summary & Critical Context
+## 0. First: make the branch compile (R105)
 
-ScanPro Ultimate is a private, offline-first document scanner and PDF toolchain app for Android (`com.scanpro.app`, version `4.2.0`, `versionCode 7`, `minSdk 24`, `targetSdk 37`, `compileSdk 37`).
+No bundle can be built until this is done.
 
-### Core Architecture & Privacy Principles
-- **Strictly Offline & Zero Tracking:** No third-party analytics, no Firebase tracking/cloud databases, no external network calls, no user accounts. All processing (OpenCV image filtering, ML Kit OCR, PDF tools, on-device translation) executes locally on device.
-- **Dynamic Feature Delivery:** Translation and Language ID reside in the on-demand `:translate` dynamic feature module (or bundled inline when `-Pscanpro.sideload=true`).
-- **Data Safety:** Scan sessions live in `filesDir/pro_scanner_session/` with automatic retry logic and recovery for interrupted imports. Document edits use an append-only fsynced journal (`filesDir/edit_journal/`).
+## 1. Needed for the upload (owner, on the Mac)
 
----
+1. **Upload key and signing.** Never created or validated. Run `bash scripts/setup-upload-key.sh` (it makes the key
+   outside the repo and sets the `SCANPRO_*` values in `~/.gradle/gradle.properties`), then build the bundle and check
+   it is signed. Never commit the key or the values.
+2. **Privacy policy link (R103: the address `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; Play needs a working page, and also a filed foreground service declaration for data sync).** Add the developer name in the two highlighted places of `docs/privacy-policy/index.html`,
+   delete the yellow box, host the page, and pass its address to the build. The release build stops without it.
+3. **Build the bundle that is uploaded:**
 
-## 2. Active Working Tree / Uncommitted Changes
+   ```bash
+   ./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.privacyPolicyUrl=https://<hosted policy>
+   ```
 
-The working tree contains several improvements ready to be reviewed and committed:
+   The Play version ships without All files access (owner's decision, F225); the build enforces and checks it.
+4. **A pass on a phone with the release build** (section 2). Nothing since F234 (2026-11-19) has run on a device.
+5. **Play Console:** store listing, Data safety form, content rating and screenshots (`PLAY_STORE_CHECKLIST.md`,
+   assets in `docs/playstore-release/`).
 
-1. **System Bar Immersion (`MainActivity.kt`):**
-   - Implemented `hideSystemNavigationBars()` with `WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` to prevent unwanted navigation bar flashes.
-   - Enhanced splash exit animation with `FastOutSlowInInterpolator`, smooth zoom & fade, and dynamic theme-aware background color on `decorView` to eliminate white flashes on cold start.
-2. **Dynamic Time Greetings (`Brand.kt`, `LibraryScreen.kt`):**
-   - Added `greetingRes(hour)` supporting Morning, Afternoon, and Evening uppercase subtitles under the `BrandLockup`.
-   - Localized across Hindi, Kannada, Malayalam, Tamil, Telugu, and English.
-3. **Dynamic Feature Split Fix (`translate/src/main/AndroidManifest.xml`):**
-   - **Critical Fix:** Added explicit `<service>` declarations for `MlKitComponentDiscoveryService` carrying base ML Kit component registrars (`CommonComponentRegistrar`, `VisionCommonRegistrar`, `TextRegistrar`, `BarcodeRegistrar`). Prevents `MissingDependencyException` crash when the split APK is installed at runtime.
-4. **Agent Skills Integration (`.agents/skills/`):**
-   - Configured starter and custom engineering skills: `adaptive`, `android-cli`, `edge-to-edge`, `jetpack-compose-performance`, `navigation-3`, `testing-setup`, `ux-quality-audit`, `ui-design-system`, and `e2e-journey-qa`.
-5. **Code Quality & Syntax Modernization:**
-   - Switched to Kotlin collection idioms (`associateBy`), `Duration` extensions (`250.milliseconds`), and OpenCV indexed operator access (`hsv[0, 0, bytes]`).
+## 2. Phone checks owed, shortest useful pass first
 
----
+Use a release build; a debug build of a Compose app is several times slower (`AGENTS.md`).
 
-## 3. Errors, Warnings & Known Code Issues
+1. Scan a page from Home, crop, pick a filter, save, export as PDF, share (R60, R64, R81, R88).
+2. Tools tab: run one tool of each group on a real PDF: Merge, Compress, Protect then Unlock, Watermark, OCR, PDF to
+   Word, Office to PDF, Images to PDF (R80, R82, R86).
+3. Edit PDF text on a bill or a letter: change a word, Apply, undo, Save (R71, R73).
+4. The nine newest tools: Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks,
+   PDF/A, Fill scanned forms (R96); and Greyscale, Invert, Crop, Redact and PDF/A on a PDF of three or more pages (R104).
+5. Files › On this phone: the search pill keeps its size (F294, R91); image tools with a camera photo (R69).
+6. Android 17 device or emulator, and one tablet or foldable (R2).
+7. QR scanner and generator; backup and restore with a password; app lock (R44, R7).
 
-### Current Build & Lint Diagnostics
+Name the tool and the place when something fails or stutters; a cloud session cannot see frames.
 
-| Severity | File / Location | Description | Current Impact | Recommended Fix |
-|:---|:---|:---|:---|:---|
-| 🟡 **Warning** | `app/src/main/res/values/scanpro_icon_colors.xml:5` | Lint `UnusedResources`: `R.color.scanpro_brand` appears unused. | Harmless resource bloat (single color value). | Remove resource if unreferenced, or replace raw hex values in vectors/themes with `@color/scanpro_brand`. |
-| 🟡 **Notice** | `app/build.gradle.kts` | 49 `UseTomlInstead` warnings suppressed in `app/lint.xml`. | Dependencies are declared inline instead of via version catalog. | Incrementally migrate remaining inline dependencies to `gradle/libs.versions.toml`. |
-| 🟡 **Notice** | `translate/build.gradle.kts` | `:translate` references `libs.mlkit.common`, `libs.translate`, `libs.language.id`. | Verified working, but requires testing on physical device with Play Feature Delivery. | Validate dynamic delivery via `bundletool` or internal test track. |
+## 3. Owner decisions still open
 
----
+- R92: the audio tag library in File info is LGPL 2.1; accept its terms for the Play build or drop audio tag writing.
+- R95: should "Open with ScanPro" view a PDF instead of importing a copy each time?
+- R59: should a document shown on a screen auto-capture?
+- R50: drop the held-back permissions stash on the Mac.
+- R93: the CodeAnt bot's 893 open issues; change its settings or remove it.
+- A native speaker's read of the Hindi, Kannada, Malayalam, Tamil and Telugu strings (R19, `TRANSLATION_REVIEW.md`).
 
-## 4. Pending Tasks & Unresolved Backlog
+## 4. Work not started or stopped part-way
 
-### P1: High Priority (Pre-Release & Device Verification)
+- `docs/wip-patches/`: three unfinished, untested patches (watermark review E1, Office charts and fonts E4, OCR
+  reading order E8). Not on the branch; see the README there before applying one.
+- `TOOLS_IMPROVEMENTS.md`: tools still missing (N10–N13) and improvements E1–E11.
+- Undo history across sessions: design only (`UNDO_PERSISTENCE_DESIGN.md`).
+- More languages (Marathi, Gujarati, Bengali, Punjabi): not started.
+- Compose UI tests on an emulator in CI, and golden comparison for the screenshot renders (R7).
 
-- [ ] **Physical Device Validation Run (Highest Priority):**
-  - **Camera Hardware:** Verify CameraX live preview, autofocus tap, torch toggle, and multi-page capture memory footprint across low-end (2GB–3GB RAM) and high-end devices.
-  - **Android 17 / targetSdk 37 Compatibility:** Validate foreground service execution during heavy PDF merges/OCR, edge-to-edge system insets, and orientation changes on tablets/foldables.
-  - **Office to PDF (`OfficeToHtml.kt`):** Test conversion of actual `.docx`, `.xlsx`, and `.mhtml` files on a real Android WebView print engine.
-  - **Biometrics & Folder Lock:** Verify `FolderLock` 30-second background re-lock timeout and `FLAG_SECURE` window protection against screen recording.
-  - **QR Code Actions:** Test real Wi-Fi network joining (`ACTION_WIFI_ADD_NETWORKS`) and UPI payment deep-linking with installed banking/UPI apps.
-
-- [ ] **Automated E2E / UI Tests:**
-  - Build Compose UI test suites for core user journeys (Scan -> Edge Crop -> Filter -> Export PDF) utilizing the newly added `e2e-journey-qa` guidelines.
-
-- [ ] **Release Signing Configuration:**
-  - Configure secure release signing credentials via environment variables (`RELEASE_KEYSTORE_PATH`, `RELEASE_KEY_ALIAS`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`) in CI/CD without hardcoding credentials in `app/build.gradle.kts`.
-
-### P2: Medium Priority (UX, i18n & Feature Hardening)
-
-- [ ] **Additional Indian Regional Languages:**
-  - The Play Store analysis recommended adding 4 more regional languages:
-    - Marathi (`values-mr`)
-    - Gujarati (`values-gu`)
-    - Bengali (`values-bn`)
-    - Punjabi (`values-pa`)
-  - Ensure string parity with `check_translation.py`, update `xml/locales_config.xml`, and add to `AppLocale.SUPPORTED`.
-
-- [x] **Native Speaker Translation Review (Completed 2026-11-21):**
-  - Hindi (`hi`), Tamil (`ta`), Telugu (`te`), Kannada (`kn`), and Malayalam (`ml`) string resources verified and approved by native speaker review. Closed linguistic audit items for R19, R36, R44, R52, R53, and R85.
-
-- [ ] **Crypto & Backup Security Review:**
-  - Perform an independent verification of AES-GCM chunking (`ChunkedAead.kt`) and PBKDF2 derivation (210,000 iterations) in `EncryptedDocumentPackage.kt`.
-
-### P3: Low Priority (Code Quality & Refactoring)
-
-- [ ] **Modularize `DocumentRepository.kt`:**
-  - `DocumentRepository.kt` currently exceeds ~1,500 lines. Refactor into domain-specific Use Cases (`ImportPagesUseCase`, `ExportDocumentUseCase`, `EditPageUseCase`, `TrashManagementUseCase`).
-- [ ] **Clean up Version Catalog:**
-  - Move the remaining dependencies in `app/build.gradle.kts` into `gradle/libs.versions.toml`.
-
----
-
-## 5. Verification Commands for AI Agents
-
-When making changes, always execute these commands sequentially to guarantee stability:
+## 5. Commands
 
 ```bash
-# 1. Compile Kotlin sources for debug
-./gradlew :app:compileDebugKotlin
+./gradlew -q :app:compileDebugKotlin
+```
 
-# 2. Assemble Debug APK (checks manifest merging & resource packaging)
-./gradlew :app:assembleDebug
-
-# 3. Run all JVM unit tests (233+ tests)
+```bash
 ./gradlew :app:testDebugUnitTest
+```
 
-# 4. Run Android Lint check
+```bash
 ./gradlew :app:lintDebug
 ```
 
----
+```bash
+python3 -I scripts/ci/scanpro-quality-audit.py
+```
 
-## 6. Key References
-
-- [`AGENT_HANDOFF.md`](file:///Users/zoko/AndroidStudioProjects/ScanProUltimate/AGENT_HANDOFF.md) — Comprehensive session changelog, architecture decisions, and historical fix details (F1 through F37).
-- [`AUDIT_FINDINGS.md`](file:///Users/zoko/AndroidStudioProjects/ScanProUltimate/AUDIT_FINDINGS.md) — Ranked security, stability, and UX audit findings.
-- [`BUILD_AND_TEST.md`](file:///Users/zoko/AndroidStudioProjects/ScanProUltimate/BUILD_AND_TEST.md) — Build toolchain specifications and execution guides.
-- [`.agents/skills/`](file:///Users/zoko/AndroidStudioProjects/ScanProUltimate/.agents/skills) — Ready-to-use agent skills for UX audits, testing, navigation, and design system governance.
+Details, known build problems and the results of every run: `BUILD_AND_TEST.md`.

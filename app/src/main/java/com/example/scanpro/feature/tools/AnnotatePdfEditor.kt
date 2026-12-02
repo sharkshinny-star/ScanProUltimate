@@ -66,6 +66,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -518,6 +519,9 @@ private fun AnnotatePage(
         val draft = remember(page) { mutableStateListOf<Float>() }
         val tool = state.tool
         val words = state.words[page].orEmpty()
+        // Read when a drag ends rather than restarting the gesture: the words of a page arrive a moment after it is
+        // shown, and a stroke already under the finger must not be dropped when they do.
+        val latestWords by rememberUpdatedState(words)
         val swipeDistance = with(density) { 72.dp.toPx() }
 
         fun origin() = Offset((areaW - fitW * zoom) / 2f + pan.x, (areaH - fitH * zoom) / 2f + pan.y)
@@ -532,7 +536,7 @@ private fun AnnotatePage(
             Modifier
                 .fillMaxSize()
                 .testTag("annotate_page")
-                .pointerInput(page, tool, state.colour, state.width, words, fitW, fitH) {
+                .pointerInput(page, tool, state.colour, state.width, areaW, areaH, fitW, fitH) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val start = down.position
@@ -581,7 +585,7 @@ private fun AnnotatePage(
                             val dx = last.x - start.x
                             if (zoom <= 1f && abs(dx) > swipeDistance && abs(dx) > abs(last.y - start.y)) onSwipe(if (dx < 0) 1 else -1)
                         } else {
-                            dragToAnnotation(tool, page, state.colour, state.width, path, words)?.let(onAdd)
+                            dragToAnnotation(tool, page, state.colour, state.width, path, latestWords)?.let(onAdd)
                         }
                     }
                 }

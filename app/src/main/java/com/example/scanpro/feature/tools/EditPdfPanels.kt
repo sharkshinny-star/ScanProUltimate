@@ -457,7 +457,8 @@ private fun TextSheet(edit: PdfTextEditor.Edit, onClose: () -> Unit, onSetText: 
     SheetFrame(
         stringResource(if (edit.isNew && edit.text.isEmpty()) R.string.tools_edit_new_title else R.string.tools_edit_dialog_title), null, onClose,
         action = stringResource(R.string.common_apply), onAction = { onSetText(text) },
-        actionEnabled = if (edit.isNew) text.isNotBlank() else text != edit.text || text.isNotEmpty()
+        // Apply has something to do: words that differ from those there now (new text also needs some words).
+        actionEnabled = text != edit.text && (!edit.isNew || text.isNotBlank())
     ) {
         OutlinedTextField(
             value = text,

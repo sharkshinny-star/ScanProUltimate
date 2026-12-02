@@ -53,7 +53,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 <!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
-## Latest results (2026-12-03, Kotlin compiler warning cleanup, Mac)
+## Latest results (2026-12-02/03, F323 and the state of the pushed tip, Linux cloud container, Android SDK installed in the session)
+
+- **The pushed tip `1f86e91` does not compile here: `:app:compileDebugKotlin` 130 errors (R105), identical with all F323 changes stashed.** Merge damage, e.g. `EncryptedDocumentPackage.prepareKey` containing the body of an undefined `writePackage`.
+- Before the merge, on the old base (`d52445f` + F323): `:app:testDebugUnitTest` 1,379 tests, 0 failed, 163 skipped (opt-in); `:app:lintDebug` 0 errors, 197 warnings; quality audit PASS; `:app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true` built (53 MB, unsigned test bundle).
+- Not run: anything after the merge (nothing compiles), a phone, a signed bundle.
+
+## Earlier results (2026-12-03, Kotlin compiler warning cleanup, Mac)
 
 - JDK: `/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home` (the `Android Studio Preview.app` JDK was rejected by Gradle as invalid).
 - `:app:compileDebugKotlin`: passed, 0 errors; warnings 64 → 49 (15 fixed: redundant null checks and always-true conditions, `quadraticBezierTo` → `quadraticTo`, AutoMirrored `InsertDriveFile`); the 49 left are deprecations.

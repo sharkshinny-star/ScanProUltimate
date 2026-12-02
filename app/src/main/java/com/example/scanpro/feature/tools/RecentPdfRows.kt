@@ -79,7 +79,8 @@ internal fun RecentPdfRow(pdf: RecentPdf, onOpen: () -> Unit, onUseWith: (String
         // The same file straight into a tool, without picking it again.
         Box(Modifier.align(Alignment.TopEnd)) {
             DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
-                PDF_TOOLS.filter { it.id !in setOf("merge", "img2pdf") }.forEach { tool ->
+                // Office to PDF takes a Word, Excel or text file, never a PDF: its entry did nothing here.
+                PDF_TOOLS.filter { it.id !in setOf("merge", "img2pdf", "office") }.forEach { tool ->
                     DropdownMenuItem(
                         text = { Text(stringResource(tool.title)) },
                         leadingIcon = { Icon(tool.icon, contentDescription = null) },

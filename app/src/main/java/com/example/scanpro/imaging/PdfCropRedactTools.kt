@@ -319,7 +319,7 @@ object PdfCropTools {
                     ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                         PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
                             var open: PdfRenderer.Page? = null
-                            fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: renderer.openPage(i).also { open?.close(); open = it }
+                            fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                             try {
                                 cropBoxes(
                                     pageCount = min(total, renderer.pageCount),
@@ -963,7 +963,7 @@ object PdfRedactTools {
                 val (matches, pages) = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                     PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
                         var open: PdfRenderer.Page? = null
-                        fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: renderer.openPage(i).also { open?.close(); open = it }
+                        fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                         try {
                             val matches = boxesToMatches(boxes, min(total, renderer.pageCount)) { i ->
                                 page(i).let { it.width.toFloat() to it.height.toFloat() }
@@ -1015,7 +1015,7 @@ object PdfRedactTools {
                 val pages = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                     PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
                         var open: PdfRenderer.Page? = null
-                        fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: renderer.openPage(i).also { open?.close(); open = it }
+                        fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                         try {
                             writeRedacted(
                                 source = doc,

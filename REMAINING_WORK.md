@@ -42,15 +42,19 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-43 open items: 1 P0, 15 P1, 21 P2, 6 P3.
+45 open items: 2 P0, 16 P1, 21 P2, 6 P3.
 
 ### P0
 
 - **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; Play needs a working privacy policy link (the app uses the camera).
   - Next: Owner: create the public `scanpro-privacy` repo with GitHub Pages serving `docs/privacy-policy/index.html` and open it from Settings on a phone; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
+- **R105** (Build broken; `backup/EncryptedDocumentPackage.kt` (`prepareKey` holds the body of a `writePackage` that no longer, …). On 2026-12-02 the pushed tip `1f86e91` does not compile in a clean cloud container: `:app:compileDebugKotlin` stops with 130 errors in KSP, all in files the merge commits (`2933b26`, `d611726`, `0dad671`, `77517f7`, `8f74527`) spliced together, not in code written since.
+  - Next: Compare the Mac working tree with `origin`; or redo the merge `0dad671` from its two parents (`git merge-base`, then resolve properly); or find the last commit that compiles (`d52445f` did, 1,364 tests) and re-apply later work on it. Until then no bundle can be built from this branch.
 
 ### P1
 
+- **R104** (Device check / review leftovers; F323). The F323 fixes were unit-tested on the old base only (1,379 tests, 0 failed, at the pre-merge commit); after merging onto the broken tip (R105) nothing could be compiled.
+  - Next: On a phone, release build, once R105 is fixed: Greyscale, Invert, Crop (auto), Redact text, Redact areas and PDF/A export on a PDF of three or more pages (each failed on page 2 before F323 if the platform refuses a second open page); Edit PDF text: Apply with nothing changed then Undo, Replace all, a long receipt; Batch with 20 files.
 - **R96** (Device check; F296–F306). The nine tools added on 2026-11-29/30 (Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks, PDF/A, Fill scanned forms) were built and unit-tested in the cloud only.
   - Next: On a phone: open each from Tools, run it on a real file (scans for Straighten and Fill scanned forms, a long report for Bookmarks headings), check the layout with the keyboard up, the demo animation and how the translations read; open the outputs in another PDF reader (annotations, stamps, bookmarks); run a PDF/A output through veraPDF on a computer.
 - **R92** (Owner + device check (F243); `imaging/metadata/`, `feature/tools/FileInfoScreen.kt`, `THIRD_PARTY_NOTICES.md`). File info and metadata was not compiled in the cloud (no Android SDK): only its pure parts ran (7 JUnit tests). jaudiotagger is LGPL 2.1.
@@ -78,18 +82,14 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R7** (Testing; whole app). Nothing verified on a device. `ScreenScreenshotTest` (Robolectric, opt-in) renders 12 screens in light and dark for review but asserts nothing; camera, PDF viewer and PDF tools are not rendered.
   - Next: Device pass; Compose UI tests in CI on an emulator; golden comparison for the screenshots.
 - **R44** (Testing / Release; QR scanner (`scanner/ScannedCode.kt`, `QrOverlay.kt`, `feature/qr/*`, `data/ScanHistoryStore.kt`), …). F134 to F136 compiled and passed their unit tests and lint in CI run 120 (`35bbe79`), but nothing has been tried on a device, and the new screens have no UI test.
-  - Next: Try on a phone: several codes in one frame, history, generator round trip with another scanner, signing a rotated PDF, text and OCR conversion of a scanned PDF, insert pages with a protected second PDF. Have a speaker read the new strings.
+  - Next: Try on a phone: several codes in one frame, history, generator round trip with another scanner, signing a rotated PDF, text and OCR conversion of a scanned PDF, insert pages with a protected second PDF.
 - **R50** (Privacy / Owner decision; `AndroidManifest.xml`, `AppViewModel.kt`, …). An uncommitted change added `READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED` and `READ_EXTERNAL_STORAGE`, and ran document recovery at every launch over external storage.
   - Next: Held back on 2026-11-15: the permissions are never requested, contradict the no-storage-permission design and the Data safety form, and launch-time recovery can race an unfinished import. Owner decides: drop it, or say what it was meant to recover.
 
 ### P2
 
-- **R102** (Performance leftovers; F321 review). Eight confirmed findings were left unfixed (detector colour maps at full size, preview re-decode, PDF copy before preview, lossless ID copy, and others).
-  - Next: See `PENDING_2026-12-02.md`; benchmark the detector change with `scripts/scan-bench` first.
-- **R97** (ML page detector (owner request 2026-12-02); `ML_DETECTION_PLAN.md`, `scripts/ml-detector/`). The training kit is built (F307) but no usable model exists yet: there is no real-photo test set, no GPU training run, and nothing in the app uses a model.
-  - Next: Owner: photograph 1,500 to 3,000 scenes on at least two phones (pages, books, receipts, ID cards, and empty desks with laptops, phones and notebooks), label them in Label Studio on your own computer (`import_labelstudio.py` header), run `train_colab.ipynb`, and share the score table. Then Phase 2: a LiteRT dependency and `NeuralPageFinder` behind a setting, measured on a release build on two phones.
-- **R95** (F290–F293 review leftovers; `feature/library`, `data/DocumentDatabase.kt`, `MainActivity.kt`, `data/DocumentTrash.kt`, …). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (2) Name sort and folder filter in SQL are ASCII-only (É, Ö, Cyrillic sort after Z; 'Scan 10' before 'Scan 2')… (more in the row)
-  - Next: (1) owner decides; (2) a normalised sort/folder key column; (3) skip purging when the clock looks wrong or cap a purge; (4) setForeground in doWork; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
+- **R95** (F290–F293 review leftovers; `MainActivity.kt`, `feature/document/DocumentScreen.kt`, new strings). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (6) New strings are machine-written in hi, kn, ml, ta, te (R19).
+  - Next: (1) owner decides; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
 - **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.
   - Next: In CodeAnt's dashboard (not in this repo): exclude `opencv/` (generated, project rule says not to edit it), switch off the docstring rule or exclude `app/src/test/`, and stop it creating issues per finding; then close the remaining issues as "not planned". A new scan may open more.
 - **R90** (Device check / Play; F232 (drink-water reminders)). The reworked reminders ran only as unit tests of the schedule; the notice, its two buttons and the Settings rows were never seen on a phone.
@@ -137,7 +137,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On a phone, Files > On this phone: the pill sits beside "My files" and is not cramped at large font sizes or in the longer translations of the title; typing filters the list and the cursor behaves; the clear button works; the pill hides while files are selected; My documents and Search still look right with the 56 dp bar.
 - **R89** (Device check (F227, F233); `core/designsystem/HeaderScenes.kt`). The header scenes were looked at as still frames only. Their motion, speed, size in the real top bar (about 52 dp high) and cost in frames and battery were not measured: the strip redraws every frame while Home is open and a scene plays.
   - Next: Watch Home on a release build on a phone; if it stutters or distracts, lengthen `REST_MILLIS`, or stop after a few scenes per visit. Ask the owner which scenes to keep.
-- **R85** (Device check (F216, F217); `feature/settings/SettingsAboutPage.kt`, `SettingsMainPage.kt`, …). The About page, the Settings main page (library figures, named groups) and the Files controls and storage tiles were compiled, unit-tested and rendered by Robolectric (light and dark), not seen on a phone. Native speaker review of strings completed (2026-11-21).
+- **R85** (Device check (F216, F217); `feature/settings/SettingsAboutPage.kt`, `SettingsMainPage.kt`, …). The About page, the Settings main page (library figures, named groups) and the Files controls and storage tiles were compiled, unit-tested and rendered by Robolectric (light and dark), not seen on a phone.
   - Next: Look at Settings and Files on a phone in light, dark and one Indian language.
 - **R84** (Known limit; F213, `scripts/scan-bench` scene `k_card_in_guide_wood`). A card filling ID card mode's guide on a grained desk: in about a third of noisy frames the whole-card outline is not found (its contour joins the wood grain and reaches the frame edge), so the detector returns the card's face.
   - Next: Needs real camera frames before more tuning; a straight-edge search for the enclosing outline when the winner touches a strong inner edge is the likely fix.

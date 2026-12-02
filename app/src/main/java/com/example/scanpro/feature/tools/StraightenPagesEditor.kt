@@ -99,6 +99,7 @@ internal fun StraightenPagesEditor(
     textPages: (suspend () -> List<Boolean>)? = null
 ) {
     val context = LocalContext.current
+    var failed by remember(uri) { mutableStateOf(false) }
     val pageImages: AnnotatePageImages? = images ?: run {
         val session by produceState<PdfPreviewSession?>(null, uri) {
             // open() copies on the IO threads and closes what it built when cancelled; wrapped in a second withContext,
@@ -110,6 +111,8 @@ internal fun StraightenPagesEditor(
             } catch (_: Throwable) {
                 null
             }
+            // A file the renderer cannot open says so, instead of measuring for ever.
+            if (ready == null) failed = true
             value = ready
             awaitDispose { ready?.close() }
         }
@@ -119,7 +122,6 @@ internal fun StraightenPagesEditor(
     }
     val rows = remember(uri) { mutableStateListOf<StraightenRow>() }
     var pageCount by remember(uri) { mutableStateOf(-1) }
-    var failed by remember(uri) { mutableStateOf(false) }
     var auto by rememberSaveable(uri) { mutableStateOf(true) }
     var choices by rememberSaveable(uri) { mutableStateOf("") }
 

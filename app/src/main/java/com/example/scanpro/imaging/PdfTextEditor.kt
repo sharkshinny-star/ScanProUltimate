@@ -906,6 +906,58 @@ internal object PdfTextEditor {
         return pattern.replace(text, Regex.escapeReplacement(replacement))
     }
 
+    /** A line of the PDF as an edit that changes nothing: what an editor's controls start from. */
+    fun unchanged(span: Span): Edit = Edit(span.page, span.index, span.text, bold = span.bold, italic = span.italic, size = span.fontSize)
+
+    /**
+     * [edits] with [next] standing for its line or its piece of added text, in the place the earlier change to it had
+     * (at the end when there was none). The change is taken out instead when it leaves nothing to do: added text with
+     * no words, or a line that reads exactly as the PDF has it ([original]; null for added text). Asking for what is
+     * already there gives a list equal to [edits], so an editor can tell that nothing changed.
+     */
+    fun withEdit(edits: List<Edit>, next: Edit, original: Edit?): List<Edit> {
+        fun same(edit: Edit) = edit.page == next.page && edit.index == next.index && edit.id == next.id
+        if ((next.isNew && next.text.isBlank()) || (original != null && next == original)) return edits.filterNot { same(it) }
+        val out = ArrayList<Edit>(edits.size + 1)
+        var put = false
+        for (edit in edits) {
+            if (!same(edit)) out += edit
+            else if (!put) { out += next; put = true }
+        }
+        if (!put) out += next
+        return out
+    }
+
+    /**
+     * Find and replace over a whole PDF: [edits] with every [query] replaced in the lines [found] (those whose text in
+     * the PDF holds it, on any page, and any line already changed, which is searched as it now reads) and in the other
+     * words typed in this session (added text, or a changed line not among [found]). Also how many lines changed. A
+     * line of [found] that ends up reading as the PDF has it is no longer a change, and added text left with no words
+     * is taken out.
+     */
+    fun replaceAll(edits: List<Edit>, found: List<Span>, query: String, replacement: String, matchCase: Boolean): Pair<List<Edit>, Int> {
+        var next = edits
+        var count = 0
+        val handled = HashSet<Pair<Int, Int>>()
+        for (span in found) {
+            handled += span.page to span.index
+            val existing = next.lastOrNull { !it.isNew && it.page == span.page && it.index == span.index }
+            val replaced = replaceIn(existing?.text ?: span.text, query, replacement, matchCase) ?: continue
+            val original = unchanged(span)
+            next = withEdit(next, (existing ?: original).copy(text = replaced), original)
+            count++
+        }
+        val out = ArrayList<Edit>(next.size)
+        for (edit in next) {
+            val replaced = if (!edit.isNew && (edit.page to edit.index) in handled) null else replaceIn(edit.text, query, replacement, matchCase)
+            if (replaced == null) { out += edit; continue }
+            count++
+            if (edit.isNew && replaced.isBlank()) continue
+            out += edit.copy(text = replaced)
+        }
+        return out to count
+    }
+
     /** Lines are never broken narrower than this (points): a sliver beside the page edge would give a word a line. */
     private const val MIN_WRAP_WIDTH = 60f
 
@@ -938,6 +990,10 @@ internal object PdfTextEditor {
                 while (width(line) > wrapWidth && line.length > 1) {
                     var cut = line.length - 1
                     while (cut > 1 && width(line.substring(0, cut)) > wrapWidth) cut--
+                    // Never between the two halves of one character (an emoji, a rare Chinese letter): half of one
+                    // cannot be drawn, and writing it failed the whole save.
+                    if (line[cut].isLowSurrogate() && line[cut - 1].isHighSurrogate()) { if (cut > 1) cut-- else cut++ }
+                    if (cut >= line.length) break
                     lines += line.substring(0, cut)
                     line = line.substring(cut)
                 }

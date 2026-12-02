@@ -150,7 +150,7 @@ object PdfAExportTools {
                         PdfToolsEngine.openRenderer(ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).also { pfd = it }, source)
                     }.also { renderer = it }
                     userRequire(index < r.pageCount, R.string.pdfa_err_failed)
-                    val page = open?.takeIf { it.index == index } ?: r.openPage(index).also { open?.close(); open = it }
+                    val page = open?.takeIf { it.index == index } ?: run { open?.close(); open = null; r.openPage(index).also { open = it } }
                     page.render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
                 }
                 val label = AppStrings.get(R.string.pdfa_progress)

@@ -462,7 +462,7 @@ fun PdfToolsScreen(
     // File info and metadata (F243) takes any file, not only PDFs, and opens it straight away.
     val anyFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         // Retry and Repair after a failure act on pendingUri: without this they ran on the previous tool's file (F290).
-        if (uri != null) { pendingUri = uri; viewModel.openFileInfo(uri) }
+        if (uri != null) { pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
     }
     val printFallback by viewModel.printFallback.collectAsStateWithLifecycle()
     val activityContext = LocalContext.current
@@ -539,6 +539,8 @@ fun PdfToolsScreen(
             onConfirm = { inOrder, options ->
                 ordering = null
                 lastMergeOrder = inOrder
+                // A tool that does not read an unlocked copy must not inherit its password (as in startTool).
+                viewModel.forgetUnlockedSource()
                 lastMergeInterleave = options.interleave
                 if (options.interleave) lastMergeReverse = options.reverseSecond
                 viewModel.merge(inOrder, options)
@@ -555,6 +557,7 @@ fun PdfToolsScreen(
                 onDismiss = { batchFiles = null },
                 onConfirm = { steps, password ->
                     batchFiles = null
+                    viewModel.forgetUnlockedSource()
                     viewModel.batch(picked, steps, password)
                 }
             )
@@ -586,6 +589,7 @@ fun PdfToolsScreen(
             },
             onConfirm = { size, quality, margin ->
                 imagesToConvert = null
+                viewModel.forgetUnlockedSource()
                 viewModel.imagesToPdf(images, size, quality, margin)
             }
         )
@@ -596,6 +600,7 @@ fun PdfToolsScreen(
             onDismiss = { officeUri = null },
             onConfirm = {
                 officeUri = null
+                viewModel.forgetUnlockedSource()
                 viewModel.officeToPdf(picked)
             }
         )
@@ -919,6 +924,7 @@ fun PdfToolsScreen(
                             showConvertImageDialog = false
                             val currentUris = pendingImageUris ?: uris
                             pendingImageUris = null
+                            viewModel.forgetUnlockedSource()
                             viewModel.imagesToPdf(currentUris, PdfPageSize.AUTO, PdfQuality.HIGH)
                         }
                     )

@@ -216,7 +216,8 @@ object BatchTools {
                         input = out
                     }
                     val finished = PdfToolsEngine.uniqueFile(outputDir, "$name processed.pdf")
-                    if (!input.renameTo(finished)) input.copyTo(finished, overwrite = true)
+                    // A copy that fails half way leaves no part of a file among the finished ones.
+                    if (!input.renameTo(finished)) finished.deleteIfFails { input.copyTo(finished, overwrite = true) }
                     outputs += finished
                 } catch (cancelled: CancellationException) {
                     throw cancelled

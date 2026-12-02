@@ -234,8 +234,15 @@ private val ChangedGreen = Color(0xFF14804F)
 private val SelectionIndigo = Color(0xFF3344D6)
 
 /** A line of the PDF as an edit that changes nothing: what its controls start from. */
-private fun baseEdit(span: PdfTextEditor.Span) =
-    PdfTextEditor.Edit(span.page, span.index, span.text, bold = span.bold, italic = span.italic, size = span.fontSize)
+private fun baseEdit(span: PdfTextEditor.Span) = PdfTextEditor.unchanged(span)
+
+/**
+ * Closes [session] away from the main thread: closing waits for a page that is still being read, then closes the PDF
+ * and deletes its copy, which held up the screen as the editor went away.
+ */
+private fun closeLater(session: PdfTextEditSession?) {
+    if (session != null) kotlin.concurrent.thread(name = "pdfedit-close") { session.close() }
+}
 
 /**
  * Edit PDF text (F193; a Word-like workspace since F206, after the owner's ten-screen design): the page with every line
@@ -291,16 +298,25 @@ internal fun EditPdfTextEditor(
         }
     }
     val opened by produceState<PdfTextEditSession?>(null, uri) {
-        // Not cancellable: an editor closed while the PDF opens still gets the session back, to close it.
-        val opened = withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
-            runCatching { PdfTextEditSession.open(context, uri) }
-                .onFailure { openNoSpace = com.example.scanpro.core.text.isOutOfSpace(it) }
-                .getOrNull()
+        // Not cancellable: an editor closed while the PDF opens still gets the session back, to close it. It is kept
+        // out here because withContext throws as it returns to a caller that was cancelled meanwhile: the session
+        // made inside was lost, still open, with its copy of the PDF left in the cache.
+        var built: PdfTextEditSession? = null
+        try {
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                built = runCatching { PdfTextEditSession.open(context, uri) }
+                    .onFailure { openNoSpace = com.example.scanpro.core.text.isOutOfSpace(it) }
+                    .getOrNull()
+            }
+        } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+            closeLater(built)
+            throw cancelled
         }
-        if (!isActive) { if (opened != null) Thread { opened.close() }.start(); return@produceState }
-        value = opened
-        session = value
-        openFailed = value == null
+        val made = built
+        if (!isActive) { closeLater(made); return@produceState }
+        value = made
+        session = made
+        openFailed = made == null
     }
     val current = opened
     val pageCount = current?.pageCount ?: 0
@@ -309,20 +325,24 @@ internal fun EditPdfTextEditor(
         value = current?.let { s -> withContext(Dispatchers.IO) { s.spans(pageIndex) } }
     }
     val pageEdits = edits.filter { it.page == pageIndex }
+    // The page that could not be drawn, or -1: its place says so, rather than showing a spinner that never ends.
+    var failedPage by remember { mutableIntStateOf(-1) }
     val rendered by produceState<PagePreview?>(null, current, pageIndex, pageEdits) {
         // A short wait first: a new edit restarts this block, so a burst of taps makes one preview, not one per tap.
         if (pageEdits.isNotEmpty()) kotlinx.coroutines.delay(PREVIEW_DEBOUNCE_MS.milliseconds)
-        value = current?.let { s ->
-            withContext(Dispatchers.IO) {
-                s.renderLock.withLock {
-                    // Replaced by a newer edit while waiting for the previous preview: skip the work.
-                    if (isActive) s.render(context, pageIndex, PAGE_WIDTH_PX, pageEdits) else null
-                }
+        val open = current ?: return@produceState
+        val made = withContext(Dispatchers.IO) {
+            open.renderLock.withLock {
+                // Replaced by a newer edit while waiting for the previous preview: skip the work.
+                if (isActive) open.render(context, pageIndex, PAGE_WIDTH_PX, pageEdits) else null
             }
-        } ?: value
+        }
+        // A request that was replaced never gets here (withContext throws for it), so nothing made means it failed.
+        if (made != null) { value = made; failedPage = -1 } else failedPage = pageIndex
     }
     val preview = rendered?.takeIf { it.page == pageIndex }
-    val pageSpans = spans
+    // For one frame after the page changes these are still the last page's lines: not this page's, so not used.
+    val pageSpans = spans?.takeIf { lines -> lines.all { it.page == pageIndex } }
 
     fun spanOf(target: EditTarget): PdfTextEditor.Span? =
         if (target.index >= 0 && target.page == pageIndex) pageSpans?.getOrNull(target.index) else null
@@ -331,12 +351,16 @@ internal fun EditPdfTextEditor(
         val target = selected ?: return@change
         val now = standing(target) ?: return@change
         val next = transform(now)
-        val others = edits.filterNot { it.target == target }
-        val span = spanOf(target)
-        val gone = next.isNew && next.text.isBlank()
-        // A line put back exactly as the PDF has it is no change at all.
-        commit(if (gone || (span != null && next == baseEdit(span))) others else others + next)
-        if (gone) selected = null
+        // Asking for what is already there (Apply on a sheet nothing was changed in) is no step: it used to move the
+        // change to the end of the list, which counted as one, and Undo then did nothing the first time.
+        if (next == now) return@change
+        // A line put back exactly as the PDF has it is no change at all, nor is added text with no words left.
+        commit(PdfTextEditor.withEdit(edits, next, spanOf(target)?.let(::baseEdit)))
+        if (next.isNew && next.text.isBlank()) selected = null
+    }
+    // Added text that Undo, Redo or Replace all took away can no longer be the selection.
+    val dropLostSelection: () -> Unit = {
+        selected = selected?.takeIf { target -> target.index != PdfTextEditor.NEW || edits.any { it.target == target } }
     }
 
     // The boxes to tap: each line where it now is (its new words' box, or lower when a line above pushed it down),
@@ -380,6 +404,7 @@ internal fun EditPdfTextEditor(
         adding = adding,
         notice = when {
             openFailed -> if (openNoSpace) R.string.err_no_space else R.string.tools_edit_err_open
+            preview == null && failedPage == pageIndex -> R.string.tools_edit_err_open
             pageSpans != null && pageSpans.isEmpty() && pageEdits.isEmpty() -> R.string.tools_edit_no_text
             else -> 0
         },
@@ -456,27 +481,19 @@ internal fun EditPdfTextEditor(
             val open = current
             if (open != null) scope.launch {
                 searching = true
-                val found = withContext(Dispatchers.IO) { runCatching { open.find(query, matchCase) }.getOrDefault(emptyList()) }
+                val changedLines = edits.filterNot { it.isNew }
+                // Lines of the PDF holding the words, and the lines changed already (searched as they now read; with
+                // the line as the PDF has it at hand, one replaced back to that is seen to be no change any more).
+                val lines = withContext(Dispatchers.IO) {
+                    runCatching {
+                        (open.find(query, matchCase) + changedLines.mapNotNull { open.spans(it.page).getOrNull(it.index) })
+                            .distinctBy { it.page to it.index }
+                    }.getOrDefault(emptyList())
+                }
                 searching = false
-                var next = edits
-                var count = 0
-                // Lines of the PDF holding the words: as they now read, if they were changed already.
-                for (span in found) {
-                    val target = EditTarget(span.page, span.index, 0)
-                    val existing = next.lastOrNull { it.target == target }
-                    val replaced = PdfTextEditor.replaceIn(existing?.text ?: span.text, query, replacement, matchCase) ?: continue
-                    next = next.filterNot { it.target == target } + (existing?.copy(text = replaced) ?: baseEdit(span).copy(text = replaced))
-                    count++
-                }
-                // And words typed in this session (added text, or a changed line that only now holds them).
-                val handled = found.map { EditTarget(it.page, it.index, 0) }.toSet()
-                next = next.map { edit ->
-                    if (edit.target in handled) return@map edit
-                    val replaced = PdfTextEditor.replaceIn(edit.text, query, replacement, matchCase) ?: return@map edit
-                    count++
-                    edit.copy(text = replaced)
-                }
+                val (next, count) = PdfTextEditor.replaceAll(edits, lines, query, replacement, matchCase)
                 commit(next)
+                dropLostSelection()
                 val message = if (count == 0) resources.getString(R.string.tools_edit_no_matches, query)
                 else resources.getQuantityString(R.plurals.tools_edit_replaced, count, count)
                 android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
@@ -667,7 +684,9 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
     val selectedBox = state.selectedBox
     // How far the selection has been dragged; it is let go of once the page is drawn again with it moved.
     var drag by remember(state.selected) { mutableStateOf(Offset.Zero) }
-    LaunchedEffect(selectedBox) { drag = Offset.Zero }
+    // Also on a new picture of the page: a move that left the box where it was (the preview fell back to the plain
+    // page) kept the selection drawn away from its line.
+    LaunchedEffect(selectedBox, bitmap) { drag = Offset.Zero }
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     // The page is white whatever the theme, so the selection keeps one strong colour on it.
     val accent = SelectionIndigo

@@ -117,8 +117,8 @@ internal class PdfTextEditSession private constructor(private val source: File, 
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 PdfRenderer(descriptor).use { renderer ->
                     renderer.openPage(index).use { page ->
-                        val height = ((width * page.height.toFloat()) / page.width.toFloat()).toInt().coerceAtLeast(1)
-                        val bitmap = createBitmap(width, height)
+                        val (pixelsWide, pixelsHigh) = previewSize(page.width, page.height, width)
+                        val bitmap = createBitmap(pixelsWide, pixelsHigh)
                         bitmap.eraseColor(Color.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         bitmap to (page.width.toFloat() to page.height.toFloat())
@@ -127,6 +127,22 @@ internal class PdfTextEditSession private constructor(private val source: File, 
             }
         }.getOrNull()
     }
+}
+
+/** The most pixels a page preview may have (about 40 MB as a picture), and its longest side. */
+private const val MAX_PREVIEW_PIXELS = 10_000_000.0
+private const val MAX_PREVIEW_SIDE = 8192.0
+
+/**
+ * The picture size for a page of [pageWidth] x [pageHeight] points drawn [width] pixels wide. A very long page (a
+ * till receipt, a web page saved as one sheet) is drawn smaller: at full width its picture ran to hundreds of
+ * megabytes, could not be made, and the editor showed its spinner for ever.
+ */
+internal fun previewSize(pageWidth: Int, pageHeight: Int, width: Int): Pair<Int, Int> {
+    val wide = width.coerceAtLeast(1).toDouble()
+    val high = (wide * pageHeight.coerceAtLeast(1) / pageWidth.coerceAtLeast(1)).coerceAtLeast(1.0)
+    val shrink = minOf(1.0, kotlin.math.sqrt(MAX_PREVIEW_PIXELS / (wide * high)), MAX_PREVIEW_SIDE / maxOf(wide, high))
+    return (wide * shrink).toInt().coerceAtLeast(1) to (high * shrink).toInt().coerceAtLeast(1)
 }
 
 /**

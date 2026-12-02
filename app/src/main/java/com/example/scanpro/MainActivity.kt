@@ -152,7 +152,9 @@ class MainActivity : FragmentActivity() {
             // No translucent scrim behind the gesture bar; the status bar never had one on these versions.
             window.isNavigationBarContrastEnforced = false
         }
-        publishShortcuts()
+        // Off the main thread at start-up: publishing reads this install's shortcut token from disk on first use and
+        // makes a call to the system's shortcut service, neither of which the first frame should wait for.
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { publishShortcuts() }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // With app lock on, keep documents out of screenshots and the recent-apps preview.

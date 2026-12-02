@@ -88,8 +88,8 @@ import com.example.scanpro.imaging.PdfPreviewSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The colour typed text and ticks are shown and saved in: a dark ink blue, like a pen. */
-private val FILL_INK = Color(0xFF1A237E)
+/** The colour typed text and ticks are shown in: black, as the saved PDF draws them (many forms ask for black ink). */
+private val FILL_INK = Color.Black
 
 /** How far in a page can be zoomed. */
 private const val FILL_MAX_ZOOM = 4f
@@ -170,7 +170,8 @@ internal fun FillScanEditor(
                         navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = {
                             ToolDemoHelpButton("fill_scan")
-                            IconButton(onClick = viewModel::undo, enabled = state.undo.isNotEmpty()) {
+                            // Undo changes the list, so the number of the entry being edited no longer names it.
+                            IconButton(onClick = { editing = -1; viewModel.undo() }, enabled = state.undo.isNotEmpty()) {
                                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
                             }
                         }
@@ -185,11 +186,14 @@ internal fun FillScanEditor(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    IconButton(onClick = { viewModel.setPage(page - 1) }, enabled = page > 0) {
+                                    // No page turning while text is being typed: it would be written on the page
+                                    // turned to, not the one it was started on.
+                                    val idle = draftArea == null && editing < 0
+                                    IconButton(onClick = { viewModel.setPage(page - 1) }, enabled = idle && page > 0) {
                                         Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.tools_redact_box_previous))
                                     }
                                     Text(stringResource(R.string.viewer_page_of, page + 1, state.pageCount), style = MaterialTheme.typography.labelLarge)
-                                    IconButton(onClick = { viewModel.setPage(page + 1) }, enabled = page < state.pageCount - 1) {
+                                    IconButton(onClick = { viewModel.setPage(page + 1) }, enabled = idle && page < state.pageCount - 1) {
                                         Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.tools_redact_box_next))
                                     }
                                 }
@@ -307,7 +311,7 @@ private fun FillScanPage(
         var pan by remember(page) { mutableStateOf(Offset.Zero) }
         // The tap handler sees the latest state, though the gesture detector is not restarted for it.
         val currentTap by rememberUpdatedState(onTap)
-        val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; color = android.graphics.Color.rgb(0x1A, 0x23, 0x7E) } }
+        val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; color = android.graphics.Color.BLACK } }
 
         fun origin() = Offset((areaW - fitW * zoom) / 2f + pan.x, (areaH - fitH * zoom) / 2f + pan.y)
 

@@ -277,7 +277,7 @@ object PdfCleanupTools {
                     userRequire(total > 0, R.string.tools_err_no_pages)
                     // The renderer opens one page at a time: the open page is drawn and closed before the next.
                     var open: PdfRenderer.Page? = null
-                    fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: renderer.openPage(i).also { open?.close(); open = it }
+                    fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                     try {
                         writeGreyscale(
                             pageCount = total,
@@ -378,7 +378,7 @@ object PdfCleanupTools {
                     val total = renderer.pageCount
                     userRequire(total > 0, R.string.tools_err_no_pages)
                     var open: PdfRenderer.Page? = null
-                    fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: renderer.openPage(i).also { open?.close(); open = it }
+                    fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                     try {
                         writeInvertedColors(
                             pageCount = total,
