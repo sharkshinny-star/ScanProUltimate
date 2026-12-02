@@ -8,7 +8,7 @@ This project's rules and context live in files every agent should read before wo
 4. `AGENT_DEBUGGING_LESSONS.md`: how hard bugs were actually found and fixed (read it when a bug shows no error, or before spending more than one attempt on a guess).
 
 Gradle needs `JAVA_HOME` set to Android Studio's bundled JDK:
-`/Applications/Android Studio.app/Contents/jbr/Contents/Home`, or `/Applications/Android Studio Preview.app/...` when only the Preview is installed (the case since 2026-11-12).
+`/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home` on the owner's Mac (the only install with `bin/java` as of 2026-12-03); elsewhere use `Android Studio.app` or `Android Studio Preview.app`, whichever has `Contents/jbr/Contents/Home/bin/java`.
 
 ## Performance and smoothness: what an agent in the cloud cannot know
 

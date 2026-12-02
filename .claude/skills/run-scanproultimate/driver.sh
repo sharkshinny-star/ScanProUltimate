@@ -5,11 +5,15 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
-# Android Studio's bundled JDK; the stable app may be absent (only Preview installed), so take whichever exists.
-if [ -z "${JAVA_HOME:-}" ]; then
-  for app in "/Applications/Android Studio.app" "/Applications/Android Studio Preview.app"; do
+# Android Studio's bundled JDK: keep JAVA_HOME if it holds bin/java, else take the first install that has one
+# (the stable app may be absent; on the owner's Mac only "Android Studio Preview 2" is installed).
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/java" ]; then
+  JAVA_HOME=""
+  for app in "/Applications/Android Studio.app" "/Applications/Android Studio Preview.app" \
+             "/Applications/Android Studio Preview 2.app"; do
     if [ -x "$app/Contents/jbr/Contents/Home/bin/java" ]; then JAVA_HOME="$app/Contents/jbr/Contents/Home"; break; fi
   done
+  [ -n "$JAVA_HOME" ] || echo "warning: no JDK found; set JAVA_HOME to a JDK (e.g. Android Studio's Contents/jbr/Contents/Home)" >&2
 fi
 export JAVA_HOME
 PKG=com.scanpro.app.debug
@@ -50,7 +54,7 @@ case "$cmd" in
   doctor)
     adb devices | tail -n +2 | grep -w device >/dev/null || die "no phone over adb (adb devices is empty)"
     adb devices -l | tail -n +2 | head -1
-    [ -x "$JAVA_HOME/bin/java" ] || die "JAVA_HOME not found: $JAVA_HOME"
+    [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ] || die "no JDK: set JAVA_HOME or install Android Studio (checked Android Studio, Preview and Preview 2 in /Applications)"
     echo "JAVA_HOME ok"
     adb shell pm list packages | grep -q "^package:$PKG$" && echo "$PKG installed" || echo "$PKG NOT installed (run build-start)"
     ;;

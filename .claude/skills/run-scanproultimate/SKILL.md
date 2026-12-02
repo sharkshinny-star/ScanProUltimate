@@ -13,7 +13,7 @@ root. Screenshots and logs land in `/tmp/scanpro-run/`.
 
 ## Prerequisites (verified on this Mac)
 
-- Android Studio installed (its JDK is used: `/Applications/Android Studio.app/Contents/jbr/Contents/Home`) and the SDK
+- Android Studio installed (its JDK is used: `$JAVA_HOME` if it has `bin/java`, else the first of `Android Studio.app`, `Android Studio Preview.app`, `Android Studio Preview 2.app` in `/Applications` with `Contents/jbr/Contents/Home/bin/java`) and the SDK
   at `~/Library/Android/sdk` (the driver adds `platform-tools` to `PATH`).
 - A phone with USB debugging on, plugged in. Check:
 
