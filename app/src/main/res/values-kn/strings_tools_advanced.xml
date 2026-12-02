@@ -54,4 +54,10 @@
     <string name="pn_bates_run">ಪುಟಗಳಿಗೆ %1$s ರಿಂದ %2$s ವರೆಗೆ</string>
     <string name="pn_bates_need_start">ಆರಂಭದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ</string>
     <string name="pn_bates_success">ಬೇಟ್ಸ್ ಸಂಖ್ಯೆಗಳು %1$s ರಿಂದ %2$s ವರೆಗೆ ಸೇರಿಸಲಾಗಿದೆ</string>
+    <string name="pdfa_unprotected_note">PDF/A ಪಾಸ್‌ವರ್ಡ್‌ಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ: ಈ ಪ್ರತಿ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ.</string>
+    <string name="bookmarks_discard_title">ಬುಕ್‌ಮಾರ್ಕ್ ಬದಲಾವಣೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
+    <string name="bookmarks_discard_body">ನೀವು ಸೇರಿಸಿದ, ಹೆಸರು ಬದಲಿಸಿದ ಅಥವಾ ಸ್ಥಳಾಂತರಿಸಿದ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
+    <string name="tools_batch_chain_delete_title">“%1$s” ಸರಣಿಯನ್ನು ಅಳಿಸುವುದೇ?</string>
+    <string name="tools_batch_chain_delete_body">ಇದರ ಹಂತಗಳನ್ನು ನಿಮ್ಮ ಉಳಿಸಿದ ಸರಣಿಗಳಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ಇದರಿಂದ ಮಾಡಿದ ಫೈಲ್‌ಗಳು ಉಳಿಯುತ್ತವೆ.</string>
+    <string name="bookmarks_keeps_link">ಈ ಬುಕ್‌ಮಾರ್ಕ್ ವೆಬ್ ಪುಟ ಅಥವಾ ಇನ್ನೊಂದು ಫೈಲ್ ತೆರೆಯುತ್ತದೆ. ಅದನ್ನು ಉಳಿಸಲು ಪುಟವನ್ನು ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಅಲ್ಲಿಗೆ ಕಳುಹಿಸಲು ಪುಟ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.</string>
 </resources>

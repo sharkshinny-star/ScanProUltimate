@@ -135,6 +135,24 @@ fun PdfToolsScreen(
     // Bookmarks editor (N5) keeps its list in a view model with saved state, as Annotate PDF does.
     val bookmarksViewModel: BookmarksEditorViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val bookmarksState by bookmarksViewModel.state.collectAsStateWithLifecycle()
+    // An editor whose Save is running (Annotate, Fill scanned form, Bookmarks): hidden meanwhile, its work kept in its
+    // view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
+    // everything still drawn or typed; only a finished result closes it (review of F297-F306: the editors used to be
+    // cleared before the save started).
+    var savingEditor by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(toolRunning, lastResult, savingEditor) {
+        val editor = savingEditor ?: return@LaunchedEffect
+        // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
+        if (viewModel.progress.value != null) return@LaunchedEffect
+        if (viewModel.result.value != null) {
+            when (editor) {
+                EDITOR_ANNOTATE -> annotateViewModel.close()
+                EDITOR_FILL_SCAN -> fillScanViewModel.close()
+                EDITOR_BOOKMARKS -> bookmarksViewModel.close()
+            }
+        }
+        savingEditor = null
+    }
     var showOcrDialog by rememberSaveable { mutableStateOf(false) }
 
     var selectedTool by rememberSaveable { mutableStateOf<String?>(null) }
@@ -496,9 +514,11 @@ fun PdfToolsScreen(
         )
     }
     batchFiles?.let { picked ->
-        val names = remember(picked) { picked.map(viewModel::displayName) }
+        // Up to 50 names from the files' providers (a cloud app can be slow): read off the main thread, the page
+        // showing "…" for a moment instead of freezing (review of F298).
+        val names by produceState<List<String>?>(null, picked) { value = withContext(Dispatchers.IO) { picked.map(viewModel::displayName) } }
         BatchDialog(
-            fileNames = names,
+            fileNames = names ?: List(picked.size) { "…" },
             trimmed = batchTrimmed,
             onDismiss = { batchFiles = null },
             onConfirm = { steps, password ->
@@ -627,19 +647,19 @@ fun PdfToolsScreen(
                 onSign = { source, placements, name -> viewModel.signPdf(source, placements, name) }
             )
 
-            if (annotateState.uri != null) {
+            if (annotateState.uri != null && savingEditor != EDITOR_ANNOTATE) {
                 AnnotatePdfEditor(
                     viewModel = annotateViewModel,
                     onDismiss = annotateViewModel::close,
-                    onConfirm = { source, annotations -> annotateViewModel.close(); viewModel.annotate(source, annotations) }
+                    onConfirm = { source, annotations -> savingEditor = EDITOR_ANNOTATE; viewModel.annotate(source, annotations) }
                 )
             }
 
-            if (fillScanState.uri != null) {
+            if (fillScanState.uri != null && savingEditor != EDITOR_FILL_SCAN) {
                 FillScanEditor(
                     viewModel = fillScanViewModel,
                     onDismiss = fillScanViewModel::close,
-                    onConfirm = { source, entries -> fillScanViewModel.close(); viewModel.fillScannedForm(source, entries) }
+                    onConfirm = { source, entries -> savingEditor = EDITOR_FILL_SCAN; viewModel.fillScannedForm(source, entries) }
                 )
             }
 
@@ -650,16 +670,17 @@ fun PdfToolsScreen(
                     onConfirm = { angles -> straightenUri = null; viewModel.straightenPages(source, angles) }
                 )
             }
-            if (bookmarksState.uri != null) {
+            if (bookmarksState.uri != null && savingEditor != EDITOR_BOOKMARKS) {
                 BookmarksEditorPage(
                     state = bookmarksState,
                     actions = bookmarksViewModel.actions(),
                     onDismiss = bookmarksViewModel::close,
                     onSave = {
                         val source = bookmarksState.uri
-                        val list = bookmarksState.bookmarks
-                        bookmarksViewModel.close()
-                        if (source != null) viewModel.saveBookmarks(source, list)
+                        if (source != null) {
+                            savingEditor = EDITOR_BOOKMARKS
+                            viewModel.saveBookmarks(source, bookmarksState.bookmarks)
+                        }
                     }
                 )
             }
@@ -1496,3 +1517,8 @@ private val OPTION_PAGES = listOf(
     "showFlattenDialog",
     "showSplitDialog",
 )
+
+/** The editors that stay open, hidden, while their Save runs (see savingEditor in PdfToolsScreen). */
+private const val EDITOR_ANNOTATE = "annotate"
+private const val EDITOR_FILL_SCAN = "fill_scan"
+private const val EDITOR_BOOKMARKS = "bookmarks"

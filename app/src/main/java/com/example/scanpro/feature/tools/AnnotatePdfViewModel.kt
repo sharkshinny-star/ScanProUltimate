@@ -80,8 +80,10 @@ class AnnotatePdfViewModel @Inject constructor(
 
     init {
         saved.get<Uri>(KEY_URI)?.let { uri ->
-            val items = saved.get<ArrayList<String>>(KEY_ITEMS).orEmpty()
-            val texts = saved.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
+            // A large session was kept in a file rather than in the saved state (see persistAnnotations).
+            val fromFile = if (saved.get<Boolean>(KEY_IN_FILE) == true) readSessionFile() else null
+            val items = fromFile?.first ?: saved.get<ArrayList<String>>(KEY_ITEMS).orEmpty()
+            val texts = fromFile?.second ?: saved.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
             val annotations = items.mapIndexedNotNull { i, s -> decode(s, texts.getOrElse(i) { "" }) }
             _state.value = AnnotateUiState(
                 uri = uri,
@@ -97,7 +99,10 @@ class AnnotatePdfViewModel @Inject constructor(
             _state.collect { st ->
                 val uri = st.uri
                 if (uri == null) {
-                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_ITEMS, KEY_TEXTS).forEach { saved.remove<Any>(it) }
+                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_ITEMS, KEY_TEXTS, KEY_IN_FILE).forEach { saved.remove<Any>(it) }
+                    persistJob?.cancel()
+                    persisted = null
+                    viewModelScope.launch(Dispatchers.IO) { sessionFile().delete() }
                     return@collect
                 }
                 saved[KEY_URI] = uri
@@ -105,14 +110,64 @@ class AnnotatePdfViewModel @Inject constructor(
                 saved[KEY_TOOL] = st.tool.name
                 saved[KEY_COLOUR] = st.colour
                 saved[KEY_WIDTH] = st.width
-                saved[KEY_ITEMS] = ArrayList(st.annotations.map(::encode))
-                saved[KEY_TEXTS] = ArrayList(st.annotations.map { it.text })
+                persistAnnotations(st.annotations)
             }
         }
     }
 
+    private var persisted: List<PageAnnotation>? = null
+    private var persistJob: Job? = null
+
+    /**
+     * The annotations as they would come back after the system closed the app. Small sessions go in the saved state;
+     * a large one (hundreds of pen strokes, each a long list of points) would make that bundle too large to hand over,
+     * which crashes the app when the user switches away (review of F297), so it is written to a private cache file
+     * instead, a moment after the last change, and only a flag stays in the saved state.
+     */
+    private fun persistAnnotations(annotations: List<PageAnnotation>) {
+        if (annotations === persisted) return
+        persisted = annotations
+        persistJob?.cancel()
+        val items = annotations.map(::encode)
+        val texts = annotations.map { it.text }
+        if (items.sumOf { it.length } + texts.sumOf { it.length } <= SAVED_BUDGET_CHARS) {
+            saved[KEY_ITEMS] = ArrayList(items)
+            saved[KEY_TEXTS] = ArrayList(texts)
+            saved.remove<Boolean>(KEY_IN_FILE)
+            return
+        }
+        persistJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(SESSION_WRITE_DELAY_MS)
+            val written = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = org.json.JSONObject().put("items", org.json.JSONArray(items)).put("texts", org.json.JSONArray(texts))
+                    val target = sessionFile()
+                    val temp = File(target.path + ".tmp")
+                    temp.writeText(json.toString())
+                    if (!temp.renameTo(target)) { temp.copyTo(target, overwrite = true); temp.delete() }
+                }.isSuccess
+            }
+            saved.remove<ArrayList<String>>(KEY_ITEMS)
+            saved.remove<ArrayList<String>>(KEY_TEXTS)
+            if (written) saved[KEY_IN_FILE] = true else saved.remove<Boolean>(KEY_IN_FILE)
+        }
+    }
+
+    /** The private file a large session is kept in; under a prefix the cache sweep removes after an hour unused. */
+    private fun sessionFile() = File(context.cacheDir, "annot_work_session.json")
+
+    private fun readSessionFile(): Pair<List<String>, List<String>>? = runCatching {
+        val json = org.json.JSONObject(sessionFile().readText())
+        val items = json.getJSONArray("items").let { a -> List(a.length()) { a.getString(it) } }
+        val texts = json.getJSONArray("texts").let { a -> List(a.length()) { a.getString(it) } }
+        items to texts
+    }.getOrNull()
+
     /** Opens the editor on [uri] with nothing drawn yet. */
     fun open(uri: Uri) {
+        // "Try again" after a save that failed reopens the same file: the work is still here, so keep it.
+        val current = _state.value
+        if (current.uri == uri && !current.failed) return
         _state.value = AnnotateUiState(uri = uri)
         load(uri)
     }
@@ -125,9 +180,12 @@ class AnnotatePdfViewModel @Inject constructor(
         working?.delete()
         working = null
         openJob = viewModelScope.launch {
-            val opened = withContext(Dispatchers.IO) {
+            // The copy is known here too: a close while loading throws away withContext's result, and with it the
+            // only other way to delete the copy (review of F297).
+            var made: java.io.File? = null
+            val opened = try { withContext(Dispatchers.IO) {
                 runCatching {
-                    val copy = PdfToolsEngine.copyUriToTemp(context, uri, "annot_work_${UUID.randomUUID()}.pdf")
+                    val copy = PdfToolsEngine.copyUriToTemp(context, uri, "annot_work_${UUID.randomUUID()}.pdf").also { made = it }
                     try {
                         // The page shown first has its words read here too, from the document already open.
                         val first = _state.value.page
@@ -147,6 +205,9 @@ class AnnotatePdfViewModel @Inject constructor(
                         throw error
                     }
                 }.getOrNull()
+            } } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                made?.delete()
+                throw cancelled
             }
             if (opened == null || opened.sizes.isEmpty()) {
                 opened?.file?.delete()
@@ -276,11 +337,21 @@ class AnnotatePdfViewModel @Inject constructor(
         const val KEY_WIDTH = "annotate_width"
         const val KEY_ITEMS = "annotate_items"
         const val KEY_TEXTS = "annotate_texts"
+        const val KEY_IN_FILE = "annotate_in_file"
         const val MAX_UNDO = 100
+        /** About 200 KB in the saved state at most (UTF-16); larger sessions are kept in a file. */
+        const val SAVED_BUDGET_CHARS = 100_000
+        const val SESSION_WRITE_DELAY_MS = 400L
 
         /** One annotation as "KIND;page;colour;width;x,y,..." (its text is kept beside it). */
         fun encode(a: PageAnnotation): String =
-            "${a.kind.name};${a.page};${a.colour};${a.width};${a.points.joinToString(",")}"
+            "${a.kind.name};${a.page};${a.colour};${a.width};${a.points.joinToString(",") { point(it) }}"
+
+        /** A point's share of the page to five places (a hundredth of a point on A4): shorter than a full float. */
+        private fun point(value: Float): String {
+            val rounded = kotlin.math.round(value * 100_000f) / 100_000f
+            return if (rounded == rounded.toInt().toFloat()) rounded.toInt().toString() else rounded.toString()
+        }
 
         fun decode(s: String, text: String): PageAnnotation? = runCatching {
             val parts = s.split(';')

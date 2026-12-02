@@ -563,7 +563,7 @@
     <string name="pdfa_change_removed">JavaScript, attached files, actions that open other programs, and hidden or unsupported comments are removed.</string>
     <string name="pdfa_change_colour">An sRGB colour profile, archive metadata and a document ID are added.</string>
     <string name="pdfa_not_validated">Made for PDF/A-2b, not validated. This app cannot check the result with a validator such as veraPDF; check it there if an archive requires proof.</string>
-    <string name="pdfa_body">Protected PDFs must be unlocked first. The original file is kept.</string>
+    <string name="pdfa_body">A protected PDF asks for its password. The PDF/A copy then opens without one, as PDF/A requires. The original file is kept.</string>
     <string name="pdfa_progress">Making PDF/A copy…</string>
     <string name="pdfa_done">Made for PDF/A-2b (not validated).</string>
     <plurals name="pdfa_done_fonts">

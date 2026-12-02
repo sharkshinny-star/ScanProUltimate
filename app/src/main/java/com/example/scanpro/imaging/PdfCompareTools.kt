@@ -252,7 +252,11 @@ object PdfCompareTools {
             val lastM = last.textMatrix
             val along = (lastM.translateX + llx - ox) * ux + (lastM.translateY + lly - oy) * uy
             val length = max(along + last.widthDirAdj, glyphs.sumOf { it.widthDirAdj.toDouble() }.toFloat() * 0.5f).coerceAtLeast(1f)
-            val size = glyphs.maxOf { max(it.fontSizeInPt, it.heightDir) }.coerceIn(2f, 400f)
+            // The letters' height on the page: the "up" side of each glyph's rendering matrix. fontSizeInPt leaves
+            // out the page's own scaling and adds the text's horizontal stretch (review of F296: boxes several lines tall).
+            val size = glyphs.maxOf { g ->
+                hypot(g.textMatrix.shearX, g.textMatrix.scaleY).takeIf { it > 0.01f } ?: (g.heightDir * 1.4f)
+            }.coerceIn(2f, 400f)
             val ascent = size * 0.85f
             val descent = size * 0.25f
             fun px(a: Float, b: Float) = ox + ux * a + vx * b

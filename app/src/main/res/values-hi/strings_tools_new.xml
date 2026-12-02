@@ -553,7 +553,7 @@
     <string name="pdfa_change_removed">JavaScript, अटैच की गई फ़ाइलें, दूसरे प्रोग्राम खोलने वाली क्रियाएँ, और छिपी या असमर्थित टिप्पणियाँ हटा दी जाती हैं।</string>
     <string name="pdfa_change_colour">sRGB रंग प्रोफ़ाइल, संग्रह मेटाडेटा और दस्तावेज़ ID जोड़े जाते हैं।</string>
     <string name="pdfa_not_validated">PDF/A-2b के लिए बनाई गई, जाँची नहीं गई। यह ऐप परिणाम को veraPDF जैसे वैलिडेटर से नहीं जाँच सकता; अगर संग्रह को प्रमाण चाहिए तो वहाँ जाँचें।</string>
-    <string name="pdfa_body">सुरक्षित PDF को पहले अनलॉक करना होगा। मूल फ़ाइल रखी जाती है।</string>
+    <string name="pdfa_body">सुरक्षित PDF पहले अपना पासवर्ड माँगती है। फिर PDF/A कॉपी बिना पासवर्ड के खुलती है, जैसा PDF/A में ज़रूरी है। मूल फ़ाइल रखी जाती है।</string>
     <string name="pdfa_progress">PDF/A कॉपी बन रही है…</string>
     <string name="pdfa_done">PDF/A-2b के लिए बनाई गई (जाँची नहीं गई)।</string>
     <plurals name="pdfa_done_fonts">

@@ -54,4 +54,10 @@
     <string name="pn_bates_run">పేజీలకు %1$s నుండి %2$s వరకు</string>
     <string name="pn_bates_need_start">మొదటి సంఖ్యను నమోదు చేయండి</string>
     <string name="pn_bates_success">బేట్స్ నంబర్లు %1$s నుండి %2$s వరకు జోడించబడ్డాయి</string>
+    <string name="pdfa_unprotected_note">PDF/A పాస్‌వర్డ్‌లను అనుమతించదు: ఈ కాపీ పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది.</string>
+    <string name="bookmarks_discard_title">బుక్‌మార్క్ మార్పులను వదిలేయాలా?</string>
+    <string name="bookmarks_discard_body">మీరు జోడించిన, పేరు మార్చిన లేదా జరిపిన బుక్‌మార్క్‌లు ఇంకా సేవ్ కాలేదు.</string>
+    <string name="tools_batch_chain_delete_title">“%1$s” చైన్‌ను తొలగించాలా?</string>
+    <string name="tools_batch_chain_delete_body">దీని దశలు మీరు సేవ్ చేసిన చైన్‌ల నుండి తీసివేయబడతాయి. దీనితో చేసిన ఫైళ్లు అలాగే ఉంటాయి.</string>
+    <string name="bookmarks_keeps_link">ఈ బుక్‌మార్క్ ఒక వెబ్ పేజీని లేదా వేరే ఫైల్‌ను తెరుస్తుంది. దాన్ని ఉంచడానికి పేజీని ఖాళీగా వదలండి, లేదా అక్కడికి వెళ్లేలా పేజీ సంఖ్య ఇవ్వండి.</string>
 </resources>

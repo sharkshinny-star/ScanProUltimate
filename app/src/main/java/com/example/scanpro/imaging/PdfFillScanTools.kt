@@ -254,7 +254,7 @@ object PdfFillScanTools {
     private fun canWrite(font: PDFont, text: String) = runCatching { font.encode(text); true }.getOrDefault(false)
 
     /** Writes [entries] into [doc]'s pages as text and ticks; returns how many were written. */
-    internal fun writeEntries(doc: PDDocument, entries: List<FillEntry>, source: FontSource): Int {
+    internal fun writeEntries(doc: PDDocument, entries: List<FillEntry>, source: FontSource, shaper: PdfTextEditor.Shaper? = null): Int {
         val fonts by lazy { source.fonts(doc) }
         var written = 0
         for ((pageIndex, items) in entries.groupBy { it.page }) {
@@ -275,12 +275,20 @@ object PdfFillScanTools {
                     }
                     val text = item.text.replace(Regex("\\s+"), " ").trim()
                     if (text.isEmpty()) continue
+                    // Hindi, Tamil and the other scripts joined by shaping are drawn as outlines from the phone's own
+                    // fonts: PDFBox writes letters without shaping, so vowel signs and conjuncts landed in the wrong
+                    // places although the preview looked right (review of F306).
+                    if (shaper != null && PdfTextEditor.needsShaping(text) && drawShaped(cs, shape, item, text, pageW, pageH, c, s, shaper)) {
+                        written++
+                        continue
+                    }
                     val font = fonts.firstOrNull { canWrite(it, text) } ?: fonts.firstOrNull() ?: continue
                     // Characters no font can write are left out rather than failing the whole save.
                     val writable = if (canWrite(font, text)) text else text.filter { ch -> canWrite(font, ch.toString()) }
                     if (writable.isBlank()) continue
                     val at = placement(item, pageW, pageH) { runCatching { font.getStringWidth(it) / 1000f }.getOrDefault(0f) }
                     val (ux, uy) = shape.toUser(at.x, at.baseline)
+                    cs.setNonStrokingColor(INK_RED, INK_GREEN, INK_BLUE)
                     cs.beginText()
                     cs.setFont(font, at.size)
                     // Upright as the page is shown: turned by the page's own /Rotate.
@@ -294,13 +302,47 @@ object PdfFillScanTools {
         return written
     }
 
-    /** A tick drawn inside [item]'s box, in black. */
+    /**
+     * [text] as filled outlines at [item]'s place, upright as the page is shown; false when the shaper gave no outline
+     * (the font path is then used, as before).
+     */
+    private fun drawShaped(
+        cs: PDPageContentStream, shape: PdfAnnotateTools.Shape, item: FillEntry, text: String,
+        pageW: Float, pageH: Float, c: Float, s: Float, shaper: PdfTextEditor.Shaper
+    ): Boolean {
+        val outline = runCatching { shaper.outline(text, PdfTextEditor.Family.SANS, false, false) }.getOrDefault(emptyList())
+        if (outline.isEmpty()) return false
+        val at = placement(item, pageW, pageH) { runCatching { shaper.width(it, PdfTextEditor.Family.SANS, false, false) }.getOrDefault(0f) }
+        val (ux, uy) = shape.toUser(at.x, at.baseline)
+        cs.saveGraphicsState()
+        cs.setNonStrokingColor(INK_RED, INK_GREEN, INK_BLUE)
+        cs.transform(Matrix(c * at.size, s * at.size, -s * at.size, c * at.size, ux, uy))
+        for (contour in outline) {
+            cs.moveTo(contour[0], contour[1])
+            var i = 2
+            while (i + 1 < contour.size) {
+                cs.lineTo(contour[i], contour[i + 1])
+                i += 2
+            }
+            cs.closePath()
+        }
+        cs.fill()
+        cs.restoreGraphicsState()
+        return true
+    }
+
+    /** The editor's ink (0xFF1A237E, a dark pen blue): what is typed and ticked is saved in the colour it was shown in. */
+    private const val INK_RED = 0x1A / 255f
+    private const val INK_GREEN = 0x23 / 255f
+    private const val INK_BLUE = 0x7E / 255f
+
+    /** A tick drawn inside [item]'s box, in the editor's ink. */
     private fun drawTick(cs: PDPageContentStream, shape: PdfAnnotateTools.Shape, item: FillEntry) {
         val w = item.right - item.left
         val h = item.bottom - item.top
         val pts = listOf(0.2f to 0.55f, 0.42f to 0.78f, 0.82f to 0.22f).map { (fx, fy) -> shape.toUser(item.left + w * fx, item.top + h * fy) }
         val sidePt = min(w * shape.displayWidth, h * shape.displayHeight)
-        cs.setStrokingColor(0f, 0f, 0f)
+        cs.setStrokingColor(INK_RED, INK_GREEN, INK_BLUE)
         cs.setLineWidth((sidePt * 0.12f).coerceIn(0.8f, 3f))
         cs.setLineCapStyle(1)
         cs.setLineJoinStyle(1)
@@ -328,7 +370,7 @@ object PdfFillScanTools {
             val (pages, written) = PdfToolsEngine.loadPdf(temp).use { doc ->
                 userRequire(doc.numberOfPages > 0, R.string.tools_err_no_pages)
                 onProgress(1, 2, AppStrings.get(R.string.fill_scan_progress))
-                val written = writeEntries(doc, wanted, source)
+                val written = writeEntries(doc, wanted, source, PhoneTextShaper)
                 onProgress(2, 2, AppStrings.get(R.string.fill_scan_progress))
                 outputFile.deleteIfFails { doc.save(outputFile) }
                 doc.numberOfPages to written

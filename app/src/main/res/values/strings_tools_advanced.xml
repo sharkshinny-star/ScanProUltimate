@@ -54,4 +54,10 @@
     <string name="pn_bates_run">Pages get %1$s to %2$s</string>
     <string name="pn_bates_need_start">Enter the number to start at</string>
     <string name="pn_bates_success">Bates numbers %1$s to %2$s added</string>
+    <string name="pdfa_unprotected_note">PDF/A does not allow passwords: this copy opens without one.</string>
+    <string name="bookmarks_discard_title">Discard your bookmark changes?</string>
+    <string name="bookmarks_discard_body">The bookmarks you added, renamed or moved have not been saved yet.</string>
+    <string name="tools_batch_chain_delete_title">Delete the chain “%1$s”?</string>
+    <string name="tools_batch_chain_delete_body">Its steps are removed from your saved chains. Files made with it are kept.</string>
+    <string name="bookmarks_keeps_link">This bookmark opens a web page or another file. Leave the page empty to keep that, or type a page to send it there instead.</string>
 </resources>

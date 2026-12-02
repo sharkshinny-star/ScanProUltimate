@@ -467,6 +467,7 @@ class PdfToolsViewModel @Inject constructor(
         }
         mergePasswords = emptyMap()
         _mergePassword.value = null
+        releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
         runMerge(uris, options)
     }
 
@@ -810,6 +811,7 @@ class PdfToolsViewModel @Inject constructor(
         margin: com.example.scanpro.imaging.ImageMargin = com.example.scanpro.imaging.ImageMargin.SMALL
     ) =
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_converting_images, uris.size, uris.size), context.getString(R.string.msg_tools_convert_images_failed)) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH-mm", java.util.Locale.getDefault()).format(java.util.Date())
             try {
                 PdfToolsEngine.imagesToPdf(
@@ -838,6 +840,7 @@ class PdfToolsViewModel @Inject constructor(
      * ([OfficeToHtml], then the print engine via [HtmlToPdf]).
      */
     fun officeToPdf(uri: Uri) = launchTool(R.string.msg_tools_converting_office, R.string.msg_tools_office_failed) {
+        releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
         val resolver = context.contentResolver
         val fileName = runCatching {
             resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
@@ -1020,6 +1023,7 @@ class PdfToolsViewModel @Inject constructor(
      */
     fun batch(uris: List<Uri>, steps: List<com.example.scanpro.imaging.BatchStep>, password: String?) =
         launchTool(R.string.tools_batch_progress, R.string.tools_batch_err_failed) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val chain = com.example.scanpro.imaging.BatchStep.normalise(steps)
             val stamp = nameStamp()
             inScratchDir("Batch $stamp") { dir ->
@@ -1070,6 +1074,7 @@ class PdfToolsViewModel @Inject constructor(
     /** Compare PDFs (F296): the changed PDF comes back marked, with a summary of the changes in front. */
     fun compare(original: Uri, changed: Uri, ignoreCase: Boolean) =
         launchTool(R.string.tools_compare_progress, R.string.tools_compare_err_failed) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             com.example.scanpro.imaging.PdfCompareTools.compare(
                 context, original, changed, ignoreCase, named(changed, "compared"),
                 originalName = displayName(original), changedName = displayName(changed), onProgress = ::report
@@ -1095,7 +1100,14 @@ class PdfToolsViewModel @Inject constructor(
     /** PDF/A export (N6): a copy made for PDF/A-2b, with a note of what had to change. */
     fun exportPdfA(uri: Uri) =
         launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed) {
-            com.example.scanpro.imaging.PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+            val result = com.example.scanpro.imaging.PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+            // PDF/A forbids encryption (ISO 19005-2, 6.1.3): a copy made from an unlocked protected PDF is not locked
+            // again, and the result says so, instead of being re-encrypted into a file that is no longer PDF/A.
+            if (reprotectPassword == null) result
+            else {
+                releaseWorkingCopy()
+                result.copy(message = listOf(result.message, context.getString(R.string.pdfa_unprotected_note)).filter { it.isNotBlank() }.joinToString(" "))
+            }
         }
 
     /** Annotate PDF (F297): adds the annotations drawn in the editor as real PDF annotations. */
