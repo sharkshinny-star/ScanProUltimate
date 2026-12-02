@@ -140,6 +140,10 @@ fun PdfToolsScreen(
     // everything still drawn or typed; only a finished result closes it (review of F297-F306: the editors used to be
     // cleared before the save started).
     var savingEditor by rememberSaveable { mutableStateOf<String?>(null) }
+    // E11: "Same settings on another PDF" was chosen for this tool: the next file picked for it runs straight away
+    // with the remembered choices instead of opening the options page.
+    val repeatTool by viewModel.repeatTool.collectAsStateWithLifecycle()
+    var repeatPending by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(toolRunning, lastResult, savingEditor) {
         val editor = savingEditor ?: return@LaunchedEffect
         // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
@@ -406,6 +410,15 @@ fun PdfToolsScreen(
             "pdf_info" -> viewModel.openFileInfo(uri)
         }
     }
+    /** Runs [tool] on [uri] with the last choices when the user asked for that (E11); false to open its options. */
+    fun repeatIfPending(tool: String, uri: Uri): Boolean {
+        val pending = repeatPending ?: return false
+        repeatPending = null
+        if (pending != tool) return false
+        selectedTool = tool
+        pendingUri = uri
+        return viewModel.repeatOn(uri)
+    }
     fun startTool(tool: String, uri: Uri) {
         // Tools that open the PDF's pages check for an open password first and ask for it, rather than failing later.
         if (tool in OPENS_PAGES) {
@@ -414,14 +427,14 @@ fun PdfToolsScreen(
         } else {
             // A tool that does not read an unlocked copy must not inherit its password.
             viewModel.forgetUnlockedSource()
-            openTool(tool, uri)
+            if (!repeatIfPending(tool, uri)) openTool(tool, uri)
         }
     }
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
     LaunchedEffect(toolReady) {
         val target = toolReady ?: return@LaunchedEffect
         viewModel.clearToolReady()
-        openTool(target.tool, target.uri)
+        if (!repeatIfPending(target.tool, target.uri)) openTool(target.tool, target.uri)
     }
     val officePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) officeUri = uri
@@ -440,6 +453,7 @@ fun PdfToolsScreen(
     }
     val singlePdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val tool = selectedTool
+        if (uri == null) repeatPending = null
         if (uri == null || tool == null) return@rememberLauncherForActivityResult
         viewModel.rememberPdfs(listOf(uri))
         startTool(tool, uri)
@@ -585,6 +599,7 @@ fun PdfToolsScreen(
     var introToolId by rememberSaveable { mutableStateOf<String?>(null) }
     var imageToolsOpen by rememberSaveable { mutableStateOf(false) }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
+        repeatPending = null
         if (tool.id == IMAGE_TOOLS_TILE.id) imageToolsOpen = true
         else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) introToolId = tool.id
         else openTool(tool)
@@ -772,7 +787,10 @@ fun PdfToolsScreen(
                         viewModel.clearResult()
                         startTool(next.id, Uri.fromFile(file))
                     },
-                    onSaveAs = { saveCopy(result.outputFile) }
+                    onSaveAs = { saveCopy(result.outputFile) },
+                    onRepeat = ALL_TOOLS.firstOrNull { it.id == selectedTool }
+                        ?.takeIf { card -> repeatTool != null && sameRepeatTool(repeatTool, card.id) }
+                        ?.let { card -> { viewModel.clearResult(); repeatPending = card.id; openTool(card) } }
                 )
             }
 
@@ -989,7 +1007,7 @@ fun PdfToolsScreen(
                 key(request.attempt) {
                     SourcePasswordDialog(
                         request = request,
-                        onDismiss = viewModel::cancelSourcePassword,
+                        onDismiss = { repeatPending = null; viewModel.cancelSourcePassword() },
                         onConfirm = viewModel::submitSourcePassword
                     )
                 }
@@ -1522,3 +1540,7 @@ private val OPTION_PAGES = listOf(
 private const val EDITOR_ANNOTATE = "annotate"
 private const val EDITOR_FILL_SCAN = "fill_scan"
 private const val EDITOR_BOOKMARKS = "bookmarks"
+
+/** True when a run of [repeated] can be offered again from [tool]'s result (PDF to Word/text and to Excel are one run). */
+private fun sameRepeatTool(repeated: String?, tool: String): Boolean =
+    repeated == tool || (repeated == "pdf2text" && tool == "pdf2excel")

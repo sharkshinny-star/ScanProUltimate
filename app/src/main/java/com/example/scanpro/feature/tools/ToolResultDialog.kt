@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -191,7 +193,9 @@ internal fun ResultDialog(
     onSaveAs: () -> Unit,
     /** Tools the finished file can go straight into; empty when there is nothing sensible to offer. */
     nextTools: List<PdfToolCard> = emptyList(),
-    onContinue: (PdfToolCard) -> Unit = {}
+    onContinue: (PdfToolCard) -> Unit = {},
+    /** E11: the same tool with the same choices on another PDF; null when this run cannot be repeated. */
+    onRepeat: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val file = result.outputFile
@@ -408,6 +412,14 @@ internal fun ResultDialog(
                     // Share sends the files themselves; the zip stays one tap away for email or a computer.
                     TextButton(onClick = { shareFile(context, file.absolutePath, mime, file.name) }) {
                         Text(stringResource(R.string.tools_result_share_zip))
+                    }
+                }
+                if (onRepeat != null) {
+                    // Batch work, one file at a time: the next PDF with the same choices, without setting them again.
+                    TextButton(onClick = onRepeat, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.tools_result_repeat), textAlign = TextAlign.Center)
                     }
                 }
                 if (nextTools.isNotEmpty()) {

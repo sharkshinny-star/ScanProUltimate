@@ -60,4 +60,5 @@
     <string name="tools_batch_chain_delete_title">“%1$s” சங்கிலியை நீக்கவா?</string>
     <string name="tools_batch_chain_delete_body">இதன் படிகள் நீங்கள் சேமித்த சங்கிலிகளிலிருந்து நீக்கப்படும். இதனால் உருவான கோப்புகள் இருக்கும்.</string>
     <string name="bookmarks_keeps_link">இந்தப் புக்மார்க் ஒரு வலைப்பக்கத்தை அல்லது வேறு கோப்பைத் திறக்கிறது. அதை வைத்திருக்கப் பக்கத்தை வெறுமையாக விடவும், அல்லது அங்கே செல்லப் பக்க எண்ணை உள்ளிடவும்.</string>
+    <string name="tools_result_repeat">வேறு PDF-இல் இதே அமைப்புகள்</string>
 </resources>
