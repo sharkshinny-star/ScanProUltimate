@@ -31,9 +31,9 @@ import kotlinx.coroutines.withContext
  */
 object PhoneThumbnails {
     /** About 8 MB of thumbnails; a 96 px square is about 36 KB. */
-    private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+    private val cache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
-    }
+    })
     private val failed = HashSet<String>()
     private val permits = Semaphore(3)
 

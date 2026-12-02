@@ -47,12 +47,14 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-44 open items: 16 P1, 21 P2, 7 P3.
+46 open items: 17 P1, 22 P2, 7 P3.
 
 ### P1
 
-- **R97** (Device check; F307–F309). Interleave merge, Split by chapter and by size, Redact suggestions, Bates numbers, Same settings on another PDF and the 22 review fixes of F308 were built and unit-tested in the cloud only (Robolectric renders, no phone).
+- **R99** (Device check; F310–F312). Interleave merge, Split by chapter and by size, Redact suggestions, Bates numbers, Same settings on another PDF and the 22 review fixes of F311 were built and unit-tested in the cloud only (Robolectric renders, no phone).
   - Next: On a phone (release build): merge a front and a back scan with Alternate pages on and off; split a long report by chapter and by 5 MB; Find personal details on a real invoice or ID scan with OCR text; Bates numbers on a 3-page PDF; Same settings on another PDF after Compress and after Redact; Annotate, Bookmarks and Fill scanned form: cancel a Save and see the work come back; PDF/A of a protected PDF and of a filled form with a CMYK page; Fill scanned form in Hindi. The new strings in five languages need a native speaker (R19).
+- **R98** (Device check; F308). F308 (phone-maker compatibility and smoothness) was built and unit-tested in the cloud only; nothing was tried on a phone or measured.
+  - Next: Run the checks on at least one Xiaomi-family and one Samsung or OnePlus phone; record the times and results here. Landscape follow-up: the full-screen editors (crop, mark-up, page preview, image crop, Edit PDF text, Extract images picker, camera) pad only for the status and navigation bars, so in landscape a side punch-hole camera can sit over their edge controls; check on a phone before changing them.
 - **R96** (Device check; F296–F306). The nine tools added on 2026-11-29/30 (Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks, PDF/A, Fill scanned forms) were built and unit-tested in the cloud only.
   - Next: On a phone: open each from Tools, run it on a real file (scans for Straighten and Fill scanned forms, a long report for Bookmarks headings), check the layout with the keyboard up, the demo animation and how the translations read; open the outputs in another PDF reader (annotations, stamps, bookmarks); run a PDF/A output through veraPDF on a computer.
 - **R92** (Owner + device check (F243); `imaging/metadata/`, `feature/tools/FileInfoScreen.kt`, `THIRD_PARTY_NOTICES.md`). File info and metadata was not compiled in the cloud (no Android SDK): only its pure parts ran (7 JUnit tests). jaudiotagger is LGPL 2.1.
@@ -86,6 +88,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R97** (ML page detector (owner request 2026-12-02); `ML_DETECTION_PLAN.md`, `scripts/ml-detector/`). The training kit is built (F307) but no usable model exists yet: there is no real-photo test set, no GPU training run, and nothing in the app uses a model.
+  - Next: Owner: photograph 1,500 to 3,000 scenes on at least two phones (pages, books, receipts, ID cards, and empty desks with laptops, phones and notebooks), label them in Label Studio on your own computer (`import_labelstudio.py` header), run `train_colab.ipynb`, and share the score table. Then Phase 2: a LiteRT dependency and `NeuralPageFinder` behind a setting, measured on a release build on two phones.
 - **R95** (F290–F293 review leftovers; `MainActivity.kt`, `feature/document/DocumentScreen.kt`, new strings). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (6) New strings are machine-written in hi, kn, ml, ta, te (R19).
   - Next: (1) owner decides; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
 - **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.
@@ -131,7 +135,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R98** (Tools: review leftover (F308); `imaging/PdfCompareTools.kt`, `PdfToolsViewModel.compare`). Compare PDFs does not ask for the password of a protected file: the run ends with "unlock it first", while Merge and the single-file tools ask and lock the result again.
+- **R100** (Tools: review leftover (F311); `imaging/PdfCompareTools.kt`, `PdfToolsViewModel.compare`). Compare PDFs does not ask for the password of a protected file: the run ends with "unlock it first", while Merge and the single-file tools ask and lock the result again.
   - Next: Throw `PdfPasswordNeededException` from the compare engine's open and ask as Merge does (passwords in memory only), then re-protect the output.
 - **R91** (Device check (F234); `feature/library/LibraryScreen.kt`, `feature/phonepdfs/PhonePdfsScreen.kt`). The search pill in Files' top bar and the lower bar were not rendered or seen on a phone.
   - Next: On a phone, Files > On this phone: the pill sits beside "My files" and is not cramped at large font sizes or in the longer translations of the title; typing filters the list and the cursor behaves; the clear button works; the pill hides while files are selected; My documents and Search still look right with the 56 dp bar.

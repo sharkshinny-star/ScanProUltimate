@@ -1,6 +1,7 @@
 # ScanPro Ultimate architecture
 
-Last updated: 2026-12-02 (F307–F309 tool features and editor saving, section "Tools and Settings UI structure"). Earlier: 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
+Last updated: 2026-12-02 (F310–F312 tool features and editor saving, section "Tools and Settings UI structure"). Earlier: 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
+Last updated: 2026-12-02 (F308: phone-maker compatibility and smoothness: force-dark opt-out, worker pools at nice 9, `core/memory/MemoryTrim`, `scanner/CameraSetup`). Before that 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
 
 ## 1. Product architecture
 
@@ -47,7 +48,11 @@ The primary scanner is `scanner/CameraScannerScreen.kt`.
 
 ### Live path
 
-1. CameraX binds `Preview`, `ImageCapture`, and `ImageAnalysis` to the lifecycle.
+1. CameraX binds `Preview`, `ImageCapture`, and `ImageAnalysis` to the lifecycle. If the phone's camera refuses that
+   (CameraX finds no stream combination, or the camera reports `ERROR_STREAM_CONFIG`), `scanner/CameraSetup` steps down:
+   first the standard 12 MP photo instead of HD's high-resolution mode, then two streams only (preview plus the photo, or
+   plus the analysis frames in QR mode; no live outline, photos still cropped afterwards). The step that worked is kept
+   for the process (F308).
 2. Analyser receives YUV frames and extracts the Y plane into a greyscale OpenCV `Mat`.
 3. Frames are rotated into display orientation.
 4. `DocumentEdgeDetector` bounds analysis to a long side of roughly 900 px (bilinear down to half size, area averaging below; F161).
@@ -389,6 +394,13 @@ JSON and CSV (CSV cells guarded against formulas). Pure parts (`FileFormat`, `Me
   resource; `message` resolves through `AppStrings` (application context, set in `ScanProApplication.onCreate`) each time it is
   read, so engines without a Context can throw translated errors and existing `error.message` call sites need no change.
 - **Shared IDE settings** (`.idea/scopes`, `.idea/inspectionProfiles`, `.idea/dictionaries`) are committed; the rest of `.idea/` stays ignored.
+- **Phone makers' Android (F308).** The light theme sets `android:forceDarkAllowed=false`, so MIUI/HyperOS, ColorOS and
+  Android's force-dark never darken it (or invert scanned pages); the app has its own dark theme. Worker pools
+  (`BackgroundWork`) run at nice 9, set inside each thread with `Process.setThreadPriority`: nice 10 or more (Java
+  priorities 1 to 4) moves a thread into Android's background scheduling group, which makers tune for battery. Bitmap
+  caches are wrapped in `core/memory/MemoryTrim.track` (weakly held); `ScanProApplication.onTrimMemory` trims them to half
+  when the app goes out of sight or memory runs low and empties them in the background, because makers' task killers close
+  the largest background apps first. New bitmap caches should be tracked the same way.
 
 ## 15. External-service extension points
 
@@ -449,6 +461,7 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - `imaging/PdfCropRedactTools.kt` (F172): `PdfCropTools` (crop box per page, measured as displayed and mapped back through /Rotate) and `PdfRedactTools` (PDFBox text positions → black boxes → matched pages rasterised, others imported). Both follow `PdfCleanupTools`' seam pattern: the decisions take `pageSize`/`draw` lambdas, so the unit tests run without PdfRenderer.
 - `imaging/MatFilters.kt` (F171): COLOR/GRAY illumination is estimated content-free (ink closed away at low resolution, dark blocks filled from surrounding paper) instead of a plain blur of the page, and the COLOR path neutralises the lighting's colour cast from the paper's Lab a/b (clamped). Measured by `scripts/scan-bench` `enhance`, which scores every filter on degraded known pages.
 - `scanner/LineQuadFinder.kt` (F168, F169): when no closed outline is confident (score below 0.5), `DocumentEdgeDetector` rebuilds the page from straight runs of the Canny map's curves (and, when those give nothing, the faint map's), kept only if the union of both edge maps runs along most of the perimeter and the sides stop at the corners. F169 also moved the detector's Otsu masks and faint-edge stage to a half-size copy: same regions, about a third less time per frame. F170 put the fallback sources (adaptive+Canny, dark mask) behind the same gate and snaps a coarse winner's sides onto the full-resolution brightness step (at most 5 px), halving detection time against F168 and roughly halving most scenes' corner error again. Measured with `scripts/scan-bench/`, a desktop Gradle project (not part of the app build) that compiles the detector sources unchanged against stubs and desktop OpenCV (`org.openpnp:opencv` 4.9, bench only).
+- `scripts/ml-detector/` (F307, tooling only, not in the app build and no new app dependency): Python kit for ScanPro's own page detector (ML_DETECTION_PLAN.md). Synthetic labelled scenes (`generate.py`, OpenCV/NumPy), Label Studio import, a MobileNetV3-Small (minimalistic) network with a stride-4 decoder giving class (none/page/book/ID card), page mask and six corner/spine heatmaps, training in TensorFlow/Keras (Colab GPU, owner's choice), export to a full-int8 TFLite file (uint8 input, about 0.8 MB) and a scorer for the plan's targets. Decisions: corner losses ignore which corner is called first (the app sorts corners clockwise from the one nearest the frame's top-left); the soft-argmax decode stays outside the int8 model because an 8-bit softmax over 4,096 cells collapses to zero; letterbox input (aspect kept, zero padding right/bottom). `scripts/scan-bench` `images=` writes the classical detector's predictions in the same format as the baseline. `combine.py` prototypes the Phase 2 rule (model for presence and rough place, classical corners where both outlines agree). Phase 2 (a LiteRT dependency and `NeuralPageFinder` in the app) is not started.
 - `imaging/MatFilters.kt` (F182): Colour, Grey and Whiteboard are built on the same shadow-divided page as Auto Clean (`cleanPage`: `removeShadows`, levels, saturation, unsharp); Black and white is the adaptive threshold plus everything solidly dark after the divide (`blackWhiteDocument`); `paperStats` judges paper after taking the light's tint off. The Lab/CLAHE path of F171 is gone.
 - `scanner/LiveChroma.kt` (F184): the detector's colour-strength map made from a camera frame's Y, U and V planes at a quarter size; `OpenCvDocumentAnalyzer` passes it to `DocumentEdgeDetector.detect`, so the live outline and the saved crop use the same sources.
 - `imaging/ImageProcessor.processPage` (F183): a page with an outline is read from its own area of a large photo (`decodePageArea`, `PageArea`), so the render limit applies to the page, not to the photo it was cut from.
@@ -486,4 +499,4 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Introductions: `core/designsystem/IntroArt.kt` (Canvas art: phone scan, receipts, private tools, sample document, ID card front/back, open book, `renderSampleScanBitmap`), `scanner/BookSplitOverlay.kt`, `BookSpread.leftFirst/swapped` (layout 1 = A|B, 2 = B|A).
 - F165 (camera): `scanner/GuidanceHold.kt` steadies the live hint; `CameraScannerScreen` waits `CAMERA_BIND_DELAY_MS` before its first bind and fades the preview in on `PreviewView.StreamState.STREAMING`; `MainActivity` starts `ProcessCameraProvider` at launch; the nav host sets `predictivePop*Transition` equal to the pop transitions.
 - F165 (tools progress): `PdfToolsViewModel.toolRunning` (start/stop only) feeds the screen; `ToolProgressHost` in `ProcessingOverlay.kt` collects the progress ticks; `report` is throttled to one update per 66 ms (the last always passes). F219: when a run ends in a result, `launchTool` keeps the card for `ToolFinish.holdMillis` (2 s in all, at least 0.7 s; none with animations off) by setting `ToolProgress.finishMillis`, and only then publishes the result; `ProcessingOverlay` plays the finish in that time and picks its arrangement with `progressCardLayout(width, height)`.
-- F166 (background work): `core/concurrent/BackgroundWork` has two small low-priority pools. `thumbnails` (2 threads) serves every thumbnail, preview and viewer page render; `tools` (cores-1, 2 to 4) serves the PDF and image engines and `PdfToolsViewModel.launchTool`. Use these instead of `Dispatchers.IO` for heavy, non-urgent work; `Dispatchers.IO` stays for short file and provider calls. `PdfPreviewSession` keeps thumbnails (16 MB) and large pages (14 MB) in separate caches.
+- F166 (background work): `core/concurrent/BackgroundWork` has two small low-priority pools (nice 9 since F308, see section 14). `thumbnails` (2 threads) serves every thumbnail, preview and viewer page render; `tools` (cores-1, 2 to 4) serves the PDF and image engines and `PdfToolsViewModel.launchTool`. Use these instead of `Dispatchers.IO` for heavy, non-urgent work; `Dispatchers.IO` stays for short file and provider calls. `PdfPreviewSession` keeps thumbnails (16 MB) and large pages (14 MB) in separate caches.

@@ -63,6 +63,15 @@ class ScanProApplication : Application(), Configuration.Provider {
     }
 
     /**
+     * Pictures kept for quick redrawing are let go when Android asks for memory or ScanPro goes to the background (F308),
+     * so phone makers' task killers, which close the largest background apps first, leave ScanPro where it was.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        com.example.scanpro.core.memory.MemoryTrim.trimAll(level)
+    }
+
+    /**
      * Debug builds log disk and network work on the main thread, and leaked files, cursors and activities,
      * to logcat under the "StrictMode" tag. Nothing is thrown, so a violation never stops a debug session.
      */
