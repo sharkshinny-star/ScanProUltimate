@@ -38,6 +38,10 @@ Classical detector on the 300-scene synthetic test set (`generate.py --seed 99`,
 the empty desks, corner error median 1.0 % and 95th percentile 61 % (when it is wrong it outlines something else),
 IoU median 0.969. By class: pages IoU 0.979 when found; open books corner error median 20 % (one page of the spread
 is outlined); ID cards IoU 0.941. Synthetic scenes are harder than the bench and are not the real test set.
+A small CPU-trained check model (3,000 scenes, no ImageNet start, int8) on the same scenes: found 96 %, false outlines
+4.9 %, corner error median 2.6 %; combined as in Phase 2 below (model for presence, classical corners where the two
+outlines agree, `combine.py`): corner error median 1.4 % (pages 0.9 %). The trained model is expected to do better;
+the point is the split: the model fixes presence and false outlines, the classical step sharpens the corners.
 
 ## 3. Work in order
 

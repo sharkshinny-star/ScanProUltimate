@@ -43,6 +43,21 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual((s["found"], s["false"], s["corner_median"]), (0.5, 1.0, 0.0))
 
 
+class CombineTest(unittest.TestCase):
+    def test_classical_corners_only_where_the_outlines_agree(self):
+        from combine import combine
+        square = [[0, 0], [100, 0], [100, 100], [0, 100]]
+        near = [[2, 1], [101, 0], [100, 99], [1, 100]]
+        far = [[300, 300], [400, 300], [400, 400], [300, 400]]
+        model = [{"file": "a", "cls": "page", "corners": square}, {"file": "b", "cls": "page", "corners": square},
+                 {"file": "c", "cls": "none", "corners": None}]
+        classical = [{"file": "a", "cls": "page", "corners": near}, {"file": "b", "cls": "page", "corners": far},
+                     {"file": "c", "cls": "page", "corners": near}]
+        rows, used = combine(model, classical, 0.7)
+        self.assertEqual(used, 1)
+        self.assertEqual([r["corners"] for r in rows], [near, square, None])
+
+
 class GeneratorTest(unittest.TestCase):
     @staticmethod
     def _edge_distances(point, quad):

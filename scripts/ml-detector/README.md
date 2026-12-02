@@ -14,6 +14,7 @@ on any computer. Not part of the app build; the app does not use the model yet (
 | `export.py` | TFLite: `page_detector_int8.tflite` (uint8 input, about 0.8 MB) and an fp16 reference, plus `page_detector.json` describing input and outputs; prints the int8 drift. |
 | `predict.py` | Runs a `.keras` or `.tflite` model over a folder, writes predictions; `--draw` saves pictures. |
 | `score.py` | The plan's targets: found, false outlines, corner error (median, 95th percentile), IoU, class, spine, time. `--by-class` adds a line per class, `--min-area 0.12` leaves out documents smaller than the app's classical minimum, `--worst 20` lists the photos to look at first. Exit code 1 when a target is missed. |
+| `combine.py` | Prototype of the Phase 2 rule: the model decides presence and rough place, the classical detector's corners are used where the two outlines agree (IoU 0.7 or more). |
 | `train_colab.ipynb` | Steps 1 to 4 on Colab, reading and writing only `MyDrive/scanpro-ml`. |
 
 The current classical detector's predictions in the same format come from the desktop benchmark:
