@@ -1,0 +1,136 @@
+"""Checks for the training kit: python3 -m unittest test_kit (from this folder, with requirements.txt installed)."""
+import math
+import unittest
+
+import numpy as np
+
+from labels import canonical_order, spine_order
+from score import corner_error, iou, score
+
+
+class LabelsTest(unittest.TestCase):
+    def test_canonical_order_is_clockwise_from_top_left_whatever_the_input_order(self):
+        square = [[0, 0], [10, 0], [10, 10], [0, 10]]
+        for start in range(4):
+            for ring in (square[start:] + square[:start], (square[start:] + square[:start])[::-1]):
+                self.assertEqual(canonical_order(ring), [[0, 0], [10, 0], [10, 10], [0, 10]])
+
+    def test_spine_top_end_first(self):
+        self.assertEqual(spine_order([[5, 9], [5, 1]]), [[5, 1], [5, 9]])
+
+
+class ScoreTest(unittest.TestCase):
+    def test_iou(self):
+        a = [[0, 0], [10, 0], [10, 10], [0, 10]]
+        self.assertAlmostEqual(iou(a, [[5, 0], [15, 0], [15, 10], [5, 10]]), 1 / 3, places=6)
+        self.assertAlmostEqual(iou(a, a[::-1]), 1.0, places=6)
+        self.assertEqual(iou(a, [[20, 20], [30, 20], [30, 30], [20, 30]]), 0.0)
+
+    def test_corner_error_ignores_start_corner_and_winding(self):
+        a = [[0, 0], [10, 0], [10, 10], [0, 10]]
+        self.assertEqual(corner_error(a, a[2:] + a[:2], 100), 0.0)
+        self.assertEqual(corner_error(a, a[::-1], 100), 0.0)
+        self.assertAlmostEqual(corner_error(a, [[1, 0]] + a[1:], 100), 1.0)
+
+    def test_found_and_false_outline_rates(self):
+        quad = [[0, 0], [10, 0], [10, 10], [0, 10]]
+        labels = [{"file": "a", "cls": "page", "corners": quad, "w": 100, "h": 100},
+                  {"file": "b", "cls": "page", "corners": quad, "w": 100, "h": 100},
+                  {"file": "c", "cls": "none", "corners": None, "w": 100, "h": 100}]
+        preds = [{"file": "a", "cls": "page", "corners": quad}, {"file": "b", "cls": "none", "corners": None},
+                 {"file": "c", "cls": "page", "corners": quad}]
+        s = score(labels, preds)
+        self.assertEqual((s["found"], s["false"], s["corner_median"]), (0.5, 1.0, 0.0))
+
+
+class CombineTest(unittest.TestCase):
+    def test_classical_corners_only_where_the_outlines_agree(self):
+        from combine import combine
+        square = [[0, 0], [100, 0], [100, 100], [0, 100]]
+        near = [[2, 1], [101, 0], [100, 99], [1, 100]]
+        far = [[300, 300], [400, 300], [400, 400], [300, 400]]
+        model = [{"file": "a", "cls": "page", "corners": square}, {"file": "b", "cls": "page", "corners": square},
+                 {"file": "c", "cls": "none", "corners": None}]
+        classical = [{"file": "a", "cls": "page", "corners": near}, {"file": "b", "cls": "page", "corners": far},
+                     {"file": "c", "cls": "page", "corners": near}]
+        rows, used = combine(model, classical, 0.7)
+        self.assertEqual(used, 1)
+        self.assertEqual([r["corners"] for r in rows], [near, square, None])
+
+
+class GeneratorTest(unittest.TestCase):
+    @staticmethod
+    def _edge_distances(point, quad):
+        p = np.asarray(point, float)
+        out = []
+        for i in range(4):
+            a, b = np.asarray(quad[i], float), np.asarray(quad[(i + 1) % 4], float)
+            t = np.clip(np.dot(p - a, b - a) / np.dot(b - a, b - a), 0, 1)
+            out.append(np.linalg.norm(a + t * (b - a) - p))
+        return out
+
+    def test_book_spine_ends_lie_on_opposite_edges_of_the_outline(self):
+        from generate import make_scene
+        books = 0
+        for index in range(200):
+            img, row = make_scene(index, seed=11, size=512)
+            if row["cls"] != "book":
+                continue
+            books += 1
+            near = [int(np.argmin(self._edge_distances(p, row["corners"]))) for p in row["spine"]]
+            for p in row["spine"]:
+                self.assertLess(min(self._edge_distances(p, row["corners"])), 1.0, row)
+            self.assertEqual((near[0] - near[1]) % 4, 2, row)
+            if books == 6:
+                break
+        self.assertEqual(books, 6)
+
+    def test_corners_inside_the_frame_and_labels_consistent(self):
+        from generate import make_scene
+        for index in range(60):
+            img, row = make_scene(index, seed=12, size=512)
+            self.assertEqual(img.shape[:2], (row["h"], row["w"]))
+            if row["cls"] == "none":
+                self.assertIsNone(row["corners"])
+                continue
+            for x, y in row["corners"]:
+                self.assertTrue(0 <= x < row["w"] and 0 <= y < row["h"], row)
+            self.assertEqual(row["spine"] is not None, row["cls"] == "book")
+
+
+class ModelHelpersTest(unittest.TestCase):
+    def test_decode_heat_finds_a_sub_cell_peak(self):
+        import model as M
+        g = M.GRID
+        heat = np.zeros((g, g, M.POINTS), np.float32)
+        ys, xs = np.mgrid[0:g, 0:g] + 0.5
+        for p in range(M.POINTS):
+            tx, ty = 10.3 + p * 7, 40.7 - p * 3
+            heat[..., p] = -((xs - tx) ** 2 + (ys - ty) ** 2) / 2.0
+        pts = M.decode_heat(heat)
+        for p in range(M.POINTS):
+            self.assertAlmostEqual(pts[p, 0] * g, 10.3 + p * 7, delta=0.15)
+            self.assertAlmostEqual(pts[p, 1] * g, 40.7 - p * 3, delta=0.15)
+
+    def test_augment_keeps_corners_on_the_page(self):
+        import cv2
+        import train as T
+        rng = np.random.default_rng(3)
+        for _ in range(40):
+            img = np.zeros((300, 400, 3), np.uint8)
+            quad = np.float32([[120, 60], [300, 80], [280, 240], [100, 220]])
+            cv2.fillPoly(img, [np.int32(quad)], (255, 255, 255))
+            w = np.zeros(6, np.float32)
+            w[:4] = 1
+            pts = np.zeros((6, 2), np.float32)
+            pts[:4] = quad
+            out, moved = T.augment(img, pts, w, rng)
+            grey = out.mean(axis=2)
+            for x, y in moved[:4]:
+                # each corner sits on the white page's edge: some white within 3 px
+                y0, x0 = max(0, int(round(y)) - 3), max(0, int(round(x)) - 3)
+                self.assertGreater(grey[y0:int(round(y)) + 4, x0:int(round(x)) + 4].max(), 100, (x, y))
+
+
+if __name__ == "__main__":
+    unittest.main()

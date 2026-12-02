@@ -1,6 +1,10 @@
 # Plan: reaching Google / Adobe scan quality (page and book detection, image quality)
 
-Status: plan only (2026-11-24). Nothing here is built. Owner request: train our own model, like Google's, so the
+Status (2026-12-02, F307): the Phase 0/1 tools are built in `scripts/ml-detector/` (synthetic scenes, Label Studio
+import, model, training, int8 TFLite export, scorer, Colab notebook) and the classical baseline can be written by
+`scripts/scan-bench` (`images=`). Owner's answer to section 4 item 2: train on Google Colab. Not done: the real photo
+test set (section 4 item 1), a full training run on a GPU, and Phase 2 (nothing in the app uses a model yet).
+Plan only before that (2026-11-24). Owner request: train our own model, like Google's, so the
 scanner starts detection only when a page or book is really in view, and the picture quality matches Adobe Scan,
 iLovePDF and Google PDF Scanner.
 
@@ -28,6 +32,16 @@ iLovePDF and Google PDF Scanner.
 | Books (two-page spread) | partly | found and split line within 1 % |
 | Time per live frame | classical, a few ms | model at most 15 ms on a mid-range phone, 8 fps or better |
 | App size | n/a | model under 3 MB (int8) |
+
+Classical detector on the 300-scene synthetic test set (`generate.py --seed 99`, F307, scored by `score.py`): found
+78 % of documents (88 % of those covering at least 12 % of the frame, the app's own minimum), false outlines on 44 % of
+the empty desks, corner error median 1.0 % and 95th percentile 61 % (when it is wrong it outlines something else),
+IoU median 0.969. By class: pages IoU 0.979 when found; open books corner error median 20 % (one page of the spread
+is outlined); ID cards IoU 0.941. Synthetic scenes are harder than the bench and are not the real test set.
+A small CPU-trained check model (3,000 scenes, no ImageNet start, int8) on the same scenes: found 96 %, false outlines
+4.9 %, corner error median 2.6 %; combined as in Phase 2 below (model for presence, classical corners where the two
+outlines agree, `combine.py`): corner error median 1.4 % (pages 0.9 %). The trained model is expected to do better;
+the point is the split: the model fixes presence and false outlines, the classical step sharpens the corners.
 
 ## 3. Work in order
 

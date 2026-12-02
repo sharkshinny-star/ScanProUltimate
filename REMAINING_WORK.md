@@ -47,7 +47,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-43 open items: 16 P1, 21 P2, 6 P3.
+44 open items: 16 P1, 22 P2, 6 P3.
 
 ### P1
 
@@ -86,6 +86,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R97** (ML page detector (owner request 2026-12-02); `ML_DETECTION_PLAN.md`, `scripts/ml-detector/`). The training kit is built (F307) but no usable model exists yet: there is no real-photo test set, no GPU training run, and nothing in the app uses a model.
+  - Next: Owner: photograph 1,500 to 3,000 scenes on at least two phones (pages, books, receipts, ID cards, and empty desks with laptops, phones and notebooks), label them in Label Studio on your own computer (`import_labelstudio.py` header), run `train_colab.ipynb`, and share the score table. Then Phase 2: a LiteRT dependency and `NeuralPageFinder` behind a setting, measured on a release build on two phones.
 - **R95** (F290–F293 review leftovers; `MainActivity.kt`, `feature/document/DocumentScreen.kt`, new strings). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (6) New strings are machine-written in hi, kn, ml, ta, te (R19).
   - Next: (1) owner decides; (5) deliver the PDF through a one-off event; (6) native speaker review; (7) device pass on a release build, turn CI back on.
 - **R93** (Owner decision (F250); CodeAnt AI bot (GitHub App)). The bot opened 931 issues (#19 to #950) on 2026-11-19 and 2026-11-20, then seemed to stop (the newest is still #950); 893 are open after the 38 fixed ones were closed in F250.

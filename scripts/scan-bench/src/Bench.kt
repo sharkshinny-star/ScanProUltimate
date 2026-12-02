@@ -320,6 +320,10 @@ fun main(args: Array<String>) {
     }
     if ("jitter" in args) { jitterBench("extra" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
     if ("enhance" in args) { enhanceBench(args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")); return }
+    args.firstOrNull { it.startsWith("images=") }?.let { dir ->
+        predictImages(dir.removePrefix("images="), args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=") ?: "classical.jsonl")
+        return
+    }
     val extra = "extra" in args
     val colour = "colour" in args
     // "live": the colour map at a quarter of the frame's size, as the live camera makes it (LiveChroma), not full size.
@@ -453,4 +457,41 @@ fun jitterBench(extra: Boolean, only: String?) {
     }
     println("jitter raw: missing $rawMissing, jumps $rawJumps, tremble ${"%.2f".format(rawTremble.average())} (worst ${"%.2f".format(rawTremble.maxOrNull() ?: 0.0)})")
     println("jitter shown: missing $shownMissing, jumps $shownJumps, tremble ${"%.2f".format(shownTremble.average())} (worst ${"%.2f".format(shownTremble.maxOrNull() ?: 0.0)})")
+}
+
+/**
+ * Baseline for the ML detector (ML_DETECTION_PLAN.md, Phase 0 step 5): runs [DocumentEdgeDetector] on every photo of a
+ * folder, the way the app treats a captured photo (grey plus colour maps, the post-capture outline gate), and writes one
+ * JSON line per photo in the format of scripts/ml-detector/labels.py, for scripts/ml-detector/score.py. Photos are
+ * scaled so the longer side is 1280 px (the benchmark's frame size); corners are written in the photo's own pixels.
+ * The classical detector has no classes, so every outline is reported as "page".
+ */
+fun predictImages(dir: String, outPath: String) {
+    val folder = java.io.File(dir)
+    val labels = folder.resolve("labels.jsonl")
+    val names = if (labels.exists()) labels.readLines().mapNotNull { Regex("\"file\"\\s*:\\s*\"([^\"]+)\"").find(it)?.groupValues?.get(1) }
+    else folder.list()!!.filter { it.lowercase().let { n -> n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") } }.sorted()
+    val out = StringBuilder()
+    val times = mutableListOf<Double>()
+    for (name in names) {
+        val bgr = Imgcodecs.imread(folder.resolve(name).path, Imgcodecs.IMREAD_COLOR)
+        if (bgr.empty()) { println("skipped (unreadable): $name"); continue }
+        val w = bgr.cols(); val h = bgr.rows()
+        val scale = 1280.0 / max(w, h)
+        val small = Mat(); Imgproc.resize(bgr, small, Size(w * scale, h * scale), 0.0, 0.0, Imgproc.INTER_AREA)
+        val gray = Mat(); Imgproc.cvtColor(small, gray, Imgproc.COLOR_BGR2GRAY)
+        val rgba = Mat(); Imgproc.cvtColor(small, rgba, Imgproc.COLOR_BGR2RGBA)
+        val t = System.nanoTime()
+        val det = DocumentEdgeDetector.detect(gray, DocumentEdgeDetector.chromaMap(rgba), DocumentEdgeDetector.colourPlanes(rgba))
+        times += (System.nanoTime() - t) / 1e6
+        val q = det.quad
+        val usable = q != null && det.isUsableOutline(DocumentDetection.MIN_PAGE_AREA)
+        val corners = if (usable) listOf(q!!.topLeft, q.topRight, q.bottomRight, q.bottomLeft)
+            .joinToString(",", "[", "]") { "[%.2f,%.2f]".format(java.util.Locale.ROOT, it.x * w, it.y * h) } else "null"
+        out.append("{\"file\":\"$name\",\"cls\":\"${if (usable) "page" else "none"}\",\"corners\":$corners,\"spine\":null,")
+            .append("\"score\":%.4f,\"ms\":%.2f,\"w\":$w,\"h\":$h}\n".format(java.util.Locale.ROOT, det.confidence, times.last()))
+        listOf(bgr, small, gray, rgba).forEach { it.release() }
+    }
+    java.io.File(outPath).writeText(out.toString())
+    println("${times.size} photos, median ${"%.1f".format(times.sorted().getOrElse(times.size / 2) { 0.0 })} ms per photo (this computer) -> $outPath")
 }
