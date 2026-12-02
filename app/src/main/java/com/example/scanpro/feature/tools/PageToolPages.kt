@@ -3,6 +3,8 @@ package com.example.scanpro.feature.tools
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.Slider
 import androidx.compose.material.icons.filled.FormatBold
@@ -123,6 +125,22 @@ internal fun splitParts(mode: SplitMode, pages: Int?, everyN: Int?, ranges: List
     SplitMode.EVERY_N_PAGES ->
         if (pages != null && everyN != null && everyN >= 1) (1..pages step everyN).map { it..minOf(it + everyN - 1, pages) } else emptyList()
     SplitMode.PAGE_RANGES -> ranges.orEmpty()
+    // Known only once the bookmarks are read (passed in as ranges), or after the run (size).
+    SplitMode.BY_BOOKMARKS -> ranges.orEmpty()
+    SplitMode.BY_SIZE -> emptyList()
+}
+
+/** Attachment limits people meet most (in MB), offered as one-tap choices for Split by size. */
+private val SPLIT_SIZE_CHOICES = listOf(1, 2, 5, 10, 20, 25)
+
+/** The size typed for Split by size, in bytes; null when it is not a positive number of megabytes. */
+internal fun splitSizeLimit(typed: String): Long? =
+    typed.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 && it <= 100_000.0 }?.let(com.example.scanpro.imaging.PdfSplitPlans::megabytesToBytes)
+
+/** A first guess for the size field: the largest common limit below the file's size, so the file is cut at least once. */
+internal fun defaultSplitSize(fileBytes: Long): String {
+    val megabytes = fileBytes / 1_000_000.0
+    return (SPLIT_SIZE_CHOICES.lastOrNull { it < megabytes } ?: SPLIT_SIZE_CHOICES.first()).toString()
 }
 
 /** "4" or "1–3": a range of pages as people write it. */
@@ -137,13 +155,14 @@ private fun rangeLabel(range: IntRange): String = if (range.first == range.last)
 internal fun SplitDialog(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (SplitMode, String, Int) -> Unit
+    onConfirm: (SplitMode, String, Int, Long) -> Unit
 ) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
     var mode by rememberSaveable { mutableStateOf(SplitMode.SINGLE_PAGES) }
     var rangesText by rememberSaveable { mutableStateOf("") }
     var chunkText by rememberSaveable { mutableStateOf("") }
+    var sizeText by rememberSaveable { mutableStateOf("") }
     val loaded = facts
     val pages = loaded?.pageCount
     // Sensible starting values once the page count is known: two halves, and files of about a quarter each.
@@ -153,14 +172,31 @@ internal fun SplitDialog(
             if (chunkText.isEmpty()) chunkText = (pages / 4).coerceIn(1, pages - 1).toString()
         }
     }
+    LaunchedEffect(loaded?.sizeBytes) {
+        val bytes = loaded?.sizeBytes ?: return@LaunchedEffect
+        if (sizeText.isEmpty() && bytes > 0L) sizeText = defaultSplitSize(bytes)
+    }
+    // The chapters, read once the user chooses By bookmarks (E9); null while reading.
+    var chapters by remember(uri) { mutableStateOf<List<com.example.scanpro.imaging.PdfSplitPlans.Part>?>(null) }
+    LaunchedEffect(uri, mode == SplitMode.BY_BOOKMARKS) {
+        if (mode == SplitMode.BY_BOOKMARKS && chapters == null) {
+            chapters = runCatching { com.example.scanpro.imaging.PdfSplitPlans.readBookmarkParts(context, uri) }.getOrElse { emptyList() }
+        }
+    }
     val everyN = chunkText.toIntOrNull()
+    val sizeLimit = splitSizeLimit(sizeText)
     val parsed = remember(rangesText, pages) { PageRanges.parse(rangesText, pages ?: Int.MAX_VALUE) }
-    val parts = splitParts(mode, pages, everyN, parsed.getOrNull())
+    val parts = splitParts(mode, pages, everyN, if (mode == SplitMode.BY_BOOKMARKS) chapters?.map { it.pages } else parsed.getOrNull())
     val outPages = parts.sumOf { it.last - it.first + 1 }
 
     val problem: String? = when {
         loaded == null -> stringResource(R.string.pages_reading_pdf)
         pages != null && pages <= 1 -> stringResource(R.string.tools_split_single_page_desc)
+        mode == SplitMode.BY_BOOKMARKS && chapters == null -> stringResource(R.string.tools_split_reading_bookmarks)
+        mode == SplitMode.BY_BOOKMARKS && chapters.isNullOrEmpty() -> stringResource(R.string.tools_split_no_bookmarks)
+        mode == SplitMode.BY_SIZE && sizeLimit == null -> stringResource(R.string.tools_split_enter_size)
+        mode == SplitMode.BY_SIZE && sizeLimit != null && loaded.sizeBytes in 1..sizeLimit ->
+            stringResource(R.string.tools_split_size_already_under, android.text.format.Formatter.formatShortFileSize(context, sizeLimit))
         mode == SplitMode.EVERY_N_PAGES && (everyN == null || everyN < 1) -> stringResource(R.string.tools_split_enter_count)
         mode == SplitMode.EVERY_N_PAGES && pages != null && everyN != null && everyN >= pages ->
             pluralStringResource(R.plurals.tools_split_whole_document, pages, pages)
@@ -174,9 +210,16 @@ internal fun SplitDialog(
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_split_pdf),
         actionIcon = Icons.AutoMirrored.Filled.CallSplit,
-        onAction = { onConfirm(mode, rangesText, if (mode == SplitMode.EVERY_N_PAGES) everyN ?: 1 else 1) },
+        onAction = { onConfirm(mode, rangesText, if (mode == SplitMode.EVERY_N_PAGES) everyN ?: 1 else 1, if (mode == SplitMode.BY_SIZE) sizeLimit ?: 0L else 0L) },
         actionEnabled = problem == null,
-        actionSupport = problem ?: if (parts.size > 1) pluralStringResource(R.plurals.pages_split_zip_hint, parts.size, parts.size) else null,
+        actionSupport = problem ?: when {
+            mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {
+                val about = ((loaded.sizeBytes + sizeLimit - 1) / sizeLimit).toInt().coerceAtLeast(2)
+                pluralStringResource(R.plurals.tools_split_size_estimate, about, about, android.text.format.Formatter.formatShortFileSize(context, sizeLimit))
+            }
+            parts.size > 1 -> pluralStringResource(R.plurals.pages_split_zip_hint, parts.size, parts.size)
+            else -> null
+        },
         demoToolId = "split"
     ) {
         PickedFileRow(uri)
@@ -232,7 +275,32 @@ internal fun SplitDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                SplitMode.SINGLE_PAGES -> Unit
+                SplitMode.BY_SIZE -> {
+                    val fileMegabytes = (loaded?.sizeBytes ?: 0L) / 1_000_000.0
+                    val suggestions = SPLIT_SIZE_CHOICES.filter { it < fileMegabytes }
+                    if (suggestions.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            suggestions.forEach { megabytes ->
+                                FilterChip(
+                                    selected = sizeText.trim() == megabytes.toString(),
+                                    onClick = { sizeText = megabytes.toString() },
+                                    label = { Text(stringResource(R.string.tools_split_size_chip, megabytes)) }
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = sizeText,
+                        onValueChange = { typed -> if (typed.length <= 7) sizeText = typed.filter { it.isDigit() || it == '.' || it == ',' } },
+                        label = { Text(stringResource(R.string.tools_split_size_label)) },
+                        singleLine = true,
+                        isError = sizeLimit == null && sizeText.isNotEmpty(),
+                        supportingText = { Text(stringResource(R.string.tools_split_size_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                SplitMode.BY_BOOKMARKS, SplitMode.SINGLE_PAGES -> Unit
             }
         }
 
@@ -244,12 +312,60 @@ internal fun SplitDialog(
                 else PdfOutcome(pages = outPages, bytes = shareOf(loaded.sizeBytes, outPages, pages ?: 0), files = parts.size)
             )
         }
-        if (problem == null && parts.isNotEmpty()) {
+        if (problem == null && mode == SplitMode.BY_BOOKMARKS && !chapters.isNullOrEmpty()) {
+            ToolSection(pluralStringResource(R.plurals.pdf_outcome_files, chapters!!.size, chapters!!.size)) {
+                ChapterList(chapters!!)
+            }
+        } else if (problem == null && parts.isNotEmpty()) {
             ToolSection(pluralStringResource(R.plurals.pdf_outcome_files, parts.size, parts.size)) {
                 SplitFileList(parts)
                 // A file that repeats pages of another: fine, but say so, since it is easy to type by mistake.
                 val overlapping = parts.sortedBy { it.first }.zipWithNext().any { (a, b) -> b.first <= a.last }
                 if (overlapping) ToolHint(stringResource(R.string.pages_split_overlap))
+            }
+        }
+    }
+}
+
+/** The chapters Split by bookmarks will make: the bookmark's title (or "Before the first chapter") and its pages. */
+@Composable
+private fun ChapterList(chapters: List<com.example.scanpro.imaging.PdfSplitPlans.Part>) {
+    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val shown = if (chapters.size <= 8) chapters else chapters.take(7)
+            shown.forEachIndexed { index, chapter ->
+                val count = chapter.pages.last - chapter.pages.first + 1
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(width = 18.dp, height = 24.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (index % 2 == 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f) else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.75f))
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            chapter.title ?: stringResource(R.string.tools_split_before_first_chapter),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            pluralStringResource(R.plurals.tools_split_chapter_pages, count, rangeLabel(chapter.pages), count),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (shown.size < chapters.size) {
+                val more = chapters.size - shown.size
+                Text(
+                    pluralStringResource(R.plurals.pages_split_more_files, more, more),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -330,6 +446,11 @@ internal fun PageNumbersPdfDialog(
     var underline by rememberSaveable { mutableStateOf(false) }
     var sizePt by rememberSaveable { mutableFloatStateOf(11f) }
     var colourArgb by rememberSaveable { mutableIntStateOf(DEFAULT_PAGE_NUMBER_COLOUR) }
+    // Bates numbering (N11): in place of a page-number format, a prefix and a running number on every numbered page.
+    var batesOn by rememberSaveable { mutableStateOf(false) }
+    var batesPrefix by rememberSaveable { mutableStateOf("") }
+    var batesStart by rememberSaveable { mutableStateOf("1") }
+    var batesDigits by rememberSaveable { mutableIntStateOf(6) }
     // Page numbers the PDF already has (F295): found when the page opens; the user then replaces them (the default),
     // adds new ones as well, or only takes them out. Replacing starts from where and how the old ones were.
     var existing by remember(uri) { mutableStateOf<com.example.scanpro.imaging.PdfStampTools.PageNumberFinding?>(null) }
@@ -353,10 +474,13 @@ internal fun PageNumbersPdfDialog(
     val removeOnly = existingFound != null && existingChoice == EXISTING_REMOVE
     val loaded = facts
     val pages = loaded?.pageCount
+    val batesFirst = batesStart.toIntOrNull()?.takeIf { it >= 0 }
+    val bates = if (batesOn) com.example.scanpro.imaging.BatesConfig(batesPrefix, batesFirst ?: 1, batesDigits) else null
     val config = PageNumbersConfig(
         position = position, format = format, skipFirstPage = skipCover, fontSizePt = sizePt,
         colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline,
-        replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE
+        replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE,
+        bates = bates
     )
 
     // With the cover skipped, the preview shows page 2: the first page that gets a number.
@@ -387,9 +511,13 @@ internal fun PageNumbersPdfDialog(
         textDecoration = if (underline) TextDecoration.Underline else null
     )
 
+    // What the first numbered page gets: the Bates stamp, or the chosen format.
+    val shownLabel = bates?.label(0) ?: PageNumberGeometry.text(format, shownPage, total)
+
     val problem = when {
         loaded == null -> stringResource(R.string.pages_reading_pdf)
         pages != null && numbered <= 0 -> stringResource(R.string.pages_numbers_only_cover)
+        batesOn && batesFirst == null -> stringResource(R.string.pn_bates_need_start)
         else -> null
     }
 
@@ -447,7 +575,7 @@ internal fun PageNumbersPdfDialog(
                 val pxPerPt = page.width / widthPt
                 val grow = PageNumberGeometry.sizeScale(widthPt, heightPt)
                 val margin = config.marginPt * grow
-                val text = PageNumberGeometry.text(format, shownPage, total)
+                val text = shownLabel
                 val style = numberStyle.copy(fontSize = 11.sp)
                 val unit = measurer.measure(text, style)
                 // Width of the text per point of font size, from the measured layout at 11 sp.
@@ -468,7 +596,7 @@ internal fun PageNumbersPdfDialog(
         )
         if (skipCover && pages != null && pages > 1) ToolHint(stringResource(R.string.pages_numbers_preview_page_two))
         // On a whole page the number is a few pixels high: here it is large enough to judge font, style and colour.
-        NumberCloseUp(PageNumberGeometry.text(format, shownPage, total), numberStyle)
+        NumberCloseUp(shownLabel, numberStyle)
 
         ToolSection(stringResource(R.string.pages_numbers_where)) {
             SegmentedChoice(
@@ -501,11 +629,27 @@ internal fun PageNumbersPdfDialog(
             ChoiceGroup {
                 PageNumberFormat.entries.forEach { item ->
                     ChoiceCard(
-                        selected = format == item,
+                        selected = !batesOn && format == item,
                         title = PageNumberGeometry.text(item, shownPage, total),
-                        onClick = { format = item }
+                        onClick = { format = item; batesOn = false }
                     )
                 }
+                ChoiceCard(
+                    selected = batesOn,
+                    title = stringResource(R.string.pn_bates_title),
+                    subtitle = stringResource(R.string.pn_bates_sub),
+                    onClick = { batesOn = true }
+                )
+            }
+            if (batesOn) {
+                BatesFields(
+                    prefix = batesPrefix, onPrefix = { batesPrefix = it },
+                    start = batesStart, onStart = { batesStart = it },
+                    digits = batesDigits, onDigits = { batesDigits = it },
+                    firstLabel = bates?.label(0),
+                    lastLabel = bates?.label((numbered - 1).coerceAtLeast(0)),
+                    startValid = batesFirst != null
+                )
             }
             ToolHint(stringResource(R.string.pages_numbers_latin_note))
         }
@@ -531,6 +675,51 @@ internal fun PageNumbersPdfDialog(
 
         if (loaded != null) {
             PdfOutcomeRow(loaded, PdfOutcome(pages = pages, bytes = loaded.sizeBytes.takeIf { it > 0 }?.let { it + numbered * 220L }))
+        }
+    }
+}
+
+/**
+ * The Bates stamp's parts (N11): prefix (only what the PDF fonts can write is kept, as typed), the first number and
+ * how many digits, with the run the pages will get. Each field is one line high and the page scrolls, so nothing here
+ * can grow past its row.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BatesFields(
+    prefix: String, onPrefix: (String) -> Unit,
+    start: String, onStart: (String) -> Unit,
+    digits: Int, onDigits: (Int) -> Unit,
+    firstLabel: String?, lastLabel: String?,
+    startValid: Boolean
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = prefix,
+                onValueChange = { onPrefix(com.example.scanpro.imaging.BatesConfig.clean(it)) },
+                label = { Text(stringResource(R.string.pn_bates_prefix)) },
+                singleLine = true,
+                modifier = Modifier.weight(1.4f).testTag("bates_prefix")
+            )
+            OutlinedTextField(
+                value = start,
+                onValueChange = { typed -> if (typed.length <= 9) onStart(typed.filter(Char::isDigit)) },
+                label = { Text(stringResource(R.string.pn_bates_start)) },
+                singleLine = true,
+                isError = !startValid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f).testTag("bates_start")
+            )
+        }
+        Text(stringResource(R.string.pn_bates_digits), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(3, 4, 5, 6, 7, 8).forEach { n ->
+                FilterChip(selected = digits == n, onClick = { onDigits(n) }, label = { Text(n.toString()) })
+            }
+        }
+        if (firstLabel != null && lastLabel != null) {
+            ToolHint(stringResource(R.string.pn_bates_run, firstLabel, lastLabel))
         }
     }
 }

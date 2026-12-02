@@ -430,11 +430,15 @@ fun PdfToolsScreen(
     // The files in the order they were merged, until the merge finishes: a cancelled password prompt or a failure
     // brings the arranged list back instead of starting again from the picker (F290).
     var lastMergeOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
+    // The page order chosen with it (N10), so the editor that comes back keeps "Alternate pages".
+    var lastMergeInterleave by rememberSaveable { mutableStateOf(false) }
+    var lastMergeReverse by rememberSaveable { mutableStateOf(true) }
     var imagesToOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var imagesToConvert by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && selectedTool == "merge") {
             viewModel.rememberPdfs(uris)
+            lastMergeInterleave = false // a new set of files starts file after file
             ordering = uris
         } else if (uris.isNotEmpty() && selectedTool == "compare") {
             // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
@@ -468,6 +472,7 @@ fun PdfToolsScreen(
         when (request.tool) {
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.MERGE -> {
                 viewModel.rememberPdfs(request.uris)
+                lastMergeInterleave = false
                 ordering = request.uris
             }
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.IMAGES_TO_PDF -> imagesToOrder = request.uris
@@ -479,12 +484,15 @@ fun PdfToolsScreen(
             initialUris = picked,
             displayName = viewModel::displayName,
             onDismiss = { ordering = null },
-            onConfirm = { inOrder ->
+            onConfirm = { inOrder, options ->
                 ordering = null
                 lastMergeOrder = inOrder
-                viewModel.merge(inOrder)
+                lastMergeInterleave = options.interleave
+                if (options.interleave) lastMergeReverse = options.reverseSecond
+                viewModel.merge(inOrder, options)
             },
-            onPicked = viewModel::rememberPdfs
+            onPicked = viewModel::rememberPdfs,
+            initialOptions = com.example.scanpro.imaging.MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
         )
     }
     batchFiles?.let { picked ->
@@ -721,6 +729,7 @@ fun PdfToolsScreen(
             LaunchedEffect(lastResult) {
                 if (lastResult != null) {
                     lastMergeOrder = null
+                    lastMergeInterleave = false
                     lastCompare = null
                     OPTION_PAGES.forEach(optionsMemory::removeState)
                 }
@@ -1206,9 +1215,9 @@ fun PdfToolsScreen(
                     SplitDialog(
                         uri = uri,
                         onDismiss = { showSplitDialog = false },
-                        onConfirm = { mode, rangesText, everyN ->
+                        onConfirm = { mode, rangesText, everyN, maxBytes ->
                             showSplitDialog = false
-                            viewModel.split(uri, mode, rangesText, everyN)
+                            viewModel.split(uri, mode, rangesText, everyN, maxBytes)
                         }
                     )
                 }

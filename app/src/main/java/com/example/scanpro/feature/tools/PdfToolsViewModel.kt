@@ -111,6 +111,8 @@ data class MergePasswordRequest(
     val fileName: String,
     val wrongPassword: Boolean,
     val attempt: Int,
+    /** The page order chosen for the merge, so the run after the password keeps it. */
+    val options: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions(),
 )
 
 /** A single-file tool ready to open [uri]: the screen shows that tool's options. */
@@ -376,11 +378,18 @@ class PdfToolsViewModel @Inject constructor(
             }
     }
 
-    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int) = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed) {
+    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L) = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed) {
         val base = PdfToolsEngine.sourceBaseName(context, uri)
         inScratchDir("$base split") { dir ->
-            val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report)
-            bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()
+            val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
+            // A single page larger than the limit cannot be cut further; say so rather than let it pass unnoticed.
+            val oversize = if (mode == SplitMode.BY_SIZE) files.count { it.length() > maxPartBytes } else 0
+            bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()?.let { result ->
+                if (oversize == 0) result
+                else result.copy(message = result.message + " " + context.resources.getQuantityString(
+                    R.plurals.tools_split_size_oversize, oversize, oversize, android.text.format.Formatter.formatShortFileSize(context, maxPartBytes)
+                ))
+            }
         }
     }
 
@@ -451,17 +460,17 @@ class PdfToolsViewModel @Inject constructor(
     private var mergePasswords: Map<Uri, String> = emptyMap()
     private var mergeQuestions = 0
 
-    fun merge(uris: List<Uri>) {
+    fun merge(uris: List<Uri>, options: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions()) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
             return
         }
         mergePasswords = emptyMap()
         _mergePassword.value = null
-        runMerge(uris)
+        runMerge(uris, options)
     }
 
-    private fun runMerge(uris: List<Uri>) {
+    private fun runMerge(uris: List<Uri>, options: com.example.scanpro.imaging.MergeOptions) {
         if (job?.isActive == true) {
             mergePasswords = emptyMap()
             _message.value = context.getString(R.string.msg_tools_still_working)
@@ -471,10 +480,10 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_merging, uris.size, uris.size), context.getString(R.string.msg_tools_merge_failed)) {
             var asking = false
             try {
-                PdfToolsEngine.mergePdfs(context, uris, named(uris.first(), "merged"), ::report, passwords)
+                PdfToolsEngine.mergePdfs(context, uris, named(uris.first(), if (options.interleave) "interleaved" else "merged"), ::report, passwords, options)
             } catch (locked: MergePasswordNeededException) {
                 val name = withContext(Dispatchers.IO) { displayName(locked.uri) }
-                _mergePassword.value = MergePasswordRequest(uris, locked.index, name, locked.wrongPassword, ++mergeQuestions)
+                _mergePassword.value = MergePasswordRequest(uris, locked.index, name, locked.wrongPassword, ++mergeQuestions, options)
                 asking = true
                 endedWithQuestion = true
                 // Instead of "Done", for a user who switched to another app while the files were read.
@@ -495,7 +504,7 @@ class PdfToolsViewModel @Inject constructor(
         val previous = job
         viewModelScope.launch {
             previous?.join()
-            runMerge(request.uris)
+            runMerge(request.uris, request.options)
         }
     }
 

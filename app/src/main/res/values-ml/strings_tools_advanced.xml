@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_merge_interleave_title">പേജുകൾ മാറിമാറി</string>
+    <string name="tools_merge_interleave_sub">മുൻ‌വശവും പിൻ‌വശവും സ്കാൻ ചെയ്തവയ്ക്ക്: ഓരോ ഫയലിന്റെയും പേജ് 1, പിന്നെ പേജ് 2, അങ്ങനെ തുടരും</string>
+    <string name="tools_merge_reverse_title">പിൻ‌വശങ്ങൾ വിപരീത ക്രമത്തിൽ</string>
+    <string name="tools_merge_reverse_sub">കെട്ട് മറിച്ചിട്ട് സ്കാൻ ചെയ്യുമ്പോലെ, രണ്ടാമത്തെ ഫയൽ അവസാനത്തെ പിൻ‌വശത്തിൽ നിന്ന് തുടങ്ങുന്നു</string>
+    <string name="tools_merge_interleave_uneven">ഫയലുകളിൽ %1$d, %2$d പേജുകൾ ഉണ്ട്: അധികമുള്ള പേജുകൾ അവസാനം വരും.</string>
+    <string name="tools_split_mode_bookmarks">അധ്യായം അനുസരിച്ച്</string>
+    <string name="tools_split_mode_bookmarks_desc">ബുക്ക്‌മാർക്കുകളിലെ ഓരോ അധ്യായത്തിനും ഒരു PDF</string>
+    <string name="tools_split_mode_size">ഫയൽ വലുപ്പം അനുസരിച്ച്</string>
+    <string name="tools_split_mode_size_desc">ഇമെയിലിൽ ചേർക്കാവുന്നത്ര ചെറിയ ഭാഗങ്ങൾ</string>
+    <string name="tools_split_no_bookmarks">ഈ PDF-ൽ വിഭജിക്കാൻ ബുക്ക്‌മാർക്കുകളില്ല. മറ്റൊരു വഴി തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tools_split_reading_bookmarks">ബുക്ക്‌മാർക്കുകൾ വായിക്കുന്നു…</string>
+    <string name="tools_split_enter_size">ഒരു ഫയലിന്റെ പരമാവധി വലുപ്പം MB-യിൽ നൽകുക</string>
+    <string name="tools_split_size_already_under">PDF ഇതിനകം %1$s-ൽ താഴെയാണ്: വിഭജിക്കാൻ ഒന്നുമില്ല.</string>
+    <string name="tools_split_size_chip">%1$d MB</string>
+    <string name="tools_split_size_label">പരമാവധി ഫയൽ വലുപ്പം (MB)</string>
+    <string name="tools_split_size_hint">ഇതിലും വലിയ ഒരു പേജ് മുഴുവനായി തന്നെ നിലനിൽക്കും</string>
+    <string name="tools_split_before_first_chapter">ആദ്യ അധ്യായത്തിന് മുമ്പ്</string>
+    <plurals name="tools_split_chapter_pages">
+        <item quantity="one">പേജ് %1$s</item>
+        <item quantity="other">പേജുകൾ %1$s · %2$d പേജുകൾ</item>
+    </plurals>
+    <plurals name="tools_split_size_estimate">
+        <item quantity="one">ഏകദേശം %1$d ഫയൽ, പരമാവധി %2$s</item>
+        <item quantity="other">ഏകദേശം %1$d ഫയലുകൾ, ഓരോന്നും പരമാവധി %2$s, ഒരുമിച്ച് ZIP ആയി സേവ് ചെയ്യും</item>
+    </plurals>
+    <plurals name="tools_split_size_oversize">
+        <item quantity="one">%1$d ഫയൽ ഇപ്പോഴും %2$s-നേക്കാൾ വലുതാണ്: അത്ര വലിയ ഒരു പേജ് വിഭജിക്കാനാവില്ല.</item>
+        <item quantity="other">%1$d ഫയലുകൾ ഇപ്പോഴും %2$s-നേക്കാൾ വലുതാണ്: അത്ര വലിയ ഒറ്റ പേജുകൾ വിഭജിക്കാനാവില്ല.</item>
+    </plurals>
+    <string name="tools_redact_find_title">വ്യക്തിഗത വിവരങ്ങൾ കണ്ടെത്തുക</string>
+    <string name="tools_redact_find_sub">ഈ PDF-ലെ ഇമെയിൽ വിലാസങ്ങൾ, ഫോൺ നമ്പറുകൾ, കാർഡ്, ID നമ്പറുകൾ</string>
+    <string name="tools_redact_find_busy">വ്യക്തിഗത വിവരങ്ങൾ തിരയുന്നു…</string>
+    <string name="tools_redact_find_none">ഇമെയിൽ വിലാസങ്ങളോ ഫോൺ നമ്പറുകളോ കാർഡ്, ID നമ്പറുകളോ കണ്ടെത്തിയില്ല.</string>
+    <string name="tools_redact_find_review">കറുപ്പിക്കേണ്ടവ ടിക്ക് ചെയ്യുക. ഓരോന്നും PDF-ൽ എല്ലായിടത്തും കണ്ടെത്തും.</string>
+    <string name="tools_redact_find_kind_email">ഇമെയിൽ വിലാസങ്ങൾ</string>
+    <string name="tools_redact_find_kind_phone">ഫോൺ നമ്പറുകൾ</string>
+    <string name="tools_redact_find_kind_card">കാർഡ് നമ്പറുകൾ</string>
+    <string name="tools_redact_find_kind_id">ID, അക്കൗണ്ട് നമ്പറുകൾ</string>
+    <plurals name="tools_redact_find_add">
+        <item quantity="one">%1$d പട്ടികയിൽ ചേർക്കുക</item>
+        <item quantity="other">%1$d പട്ടികയിൽ ചേർക്കുക</item>
+    </plurals>
+    <plurals name="tools_redact_find_times">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s · %2$d തവണ</item>
+    </plurals>
+    <string name="pn_bates_title">ബേറ്റ്സ് നമ്പർ</string>
+    <string name="pn_bates_sub">നിയമ രേഖകൾക്ക്: ഓരോ പേജിലും ഒരു പ്രിഫിക്സും തുടർ നമ്പറും</string>
+    <string name="pn_bates_prefix">പ്രിഫിക്സ്</string>
+    <string name="pn_bates_start">തുടക്ക നമ്പർ</string>
+    <string name="pn_bates_digits">അക്കങ്ങൾ</string>
+    <string name="pn_bates_run">പേജുകൾക്ക് %1$s മുതൽ %2$s വരെ</string>
+    <string name="pn_bates_need_start">തുടക്ക നമ്പർ നൽകുക</string>
+    <string name="pn_bates_success">ബേറ്റ്സ് നമ്പറുകൾ %1$s മുതൽ %2$s വരെ ചേർത്തു</string>
+</resources>
