@@ -32,3 +32,23 @@ class OutOfSpaceTest {
         assertNull(outOfSpaceMessageRes(IOException("Backup is damaged")))
     }
 }
+
+/** Running out of memory shows the plain message instead of the runtime's "Failed to allocate" line (T3). */
+class OutOfMemoryMessageTest {
+    @Test
+    fun outOfMemoryAnywhereInTheChainGetsThePlainMessage() {
+        val oom = OutOfMemoryError("Failed to allocate a 268435468 byte allocation with 25165824 free bytes")
+        assertTrue(isOutOfMemory(oom))
+        assertTrue(isOutOfMemory(java.io.IOException("could not read page 3", oom)))
+        assertEquals(R.string.msg_tools_out_of_memory, outOfSpaceMessageRes(oom))
+        assertEquals(R.string.msg_tools_out_of_memory, outOfSpaceMessageRes(RuntimeException("render failed", oom)))
+    }
+
+    @Test
+    fun aFullPhoneStillWinsAndOtherErrorsKeepTheirOwnText() {
+        val full = java.io.IOException("write failed: ENOSPC (No space left on device)")
+        assertEquals(R.string.err_no_space, outOfSpaceMessageRes(RuntimeException(full)))
+        assertFalse(isOutOfMemory(IllegalStateException("Index 3 out of bounds for length 3")))
+        assertNull(outOfSpaceMessageRes(IllegalStateException("Index 3 out of bounds for length 3")))
+    }
+}

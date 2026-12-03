@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.feedback
 
+import com.example.scanpro.core.ui.launchOrExplain
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -176,7 +177,7 @@ internal fun FeedbackFormHost(
         title = title,
         onToggleCategory = { c -> categories = if (c in categories) categories - c else categories + c },
         onTextChange = { text = it },
-        onAttach = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onAttach = { picker.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onRemoveAttachment = { index -> attachments = attachments.filterIndexed { i, _ -> i != index } },
         onClose = onClose,
         onSubmit = {
