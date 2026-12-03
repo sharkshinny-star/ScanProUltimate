@@ -852,7 +852,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showWatermarkDialog") {
                     WatermarkEditor(
                         uri = uri,
-                        onDismiss = { showWatermarkDialog = false },
+                        onDismiss = { showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { config ->
                             showWatermarkDialog = false
                             viewModel.watermarkPdf(uri, config)
@@ -869,7 +869,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showPageNumbersDialog") {
                     PageNumbersPdfDialog(
                         uri = uri,
-                        onDismiss = { showPageNumbersDialog = false },
+                        onDismiss = { showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { config ->
                             showPageNumbersDialog = false
                             viewModel.addPageNumbers(uri, config)
@@ -936,7 +936,10 @@ fun PdfToolsScreen(
                     ResizeImageDialog(
                         context = context,
                         uri = uri,
-                        onDismiss = { showResizeImageDialog = false },
+                        onDismiss = {
+                            showResizeImageDialog = false
+                            deleteTempPrecrop(uri)
+                        },
                         onCrop = {
                             showResizeImageDialog = false
                             launchCropForUri(uri, CROP_RETURN_RESIZE)
