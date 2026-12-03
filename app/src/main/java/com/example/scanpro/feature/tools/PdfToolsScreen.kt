@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.R
 import com.example.scanpro.imaging.TextExportFormat
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -363,14 +364,14 @@ fun PdfToolsScreen(
         saveSourcePath = file.absolutePath
         val name = file.name
         when (mimeFor(file)) {
-            MimeTypes.ZIP -> saveZipLauncher.launch(name)
-            MimeTypes.PDF -> saveFileLauncher.launch(name)
-            MimeTypes.PNG -> savePngLauncher.launch(name)
-            MimeTypes.WEBP -> saveWebpLauncher.launch(name)
-            MimeTypes.PLAIN_TEXT -> saveTextLauncher.launch(name)
-            MimeTypes.DOCX -> saveWordLauncher.launch(name)
-            MimeTypes.XLSX -> saveExcelLauncher.launch(name)
-            else -> saveJpegLauncher.launch(name)
+            MimeTypes.ZIP -> saveZipLauncher.launchOrExplain(context, name)
+            MimeTypes.PDF -> saveFileLauncher.launchOrExplain(context, name)
+            MimeTypes.PNG -> savePngLauncher.launchOrExplain(context, name)
+            MimeTypes.WEBP -> saveWebpLauncher.launchOrExplain(context, name)
+            MimeTypes.PLAIN_TEXT -> saveTextLauncher.launchOrExplain(context, name)
+            MimeTypes.DOCX -> saveWordLauncher.launchOrExplain(context, name)
+            MimeTypes.XLSX -> saveExcelLauncher.launchOrExplain(context, name)
+            else -> saveJpegLauncher.launchOrExplain(context, name)
         }
     }
 
@@ -612,13 +613,13 @@ fun PdfToolsScreen(
     val openTool: (PdfToolCard) -> Unit = { tool ->
         selectedTool = tool.id
         when (tool.id) {
-            "merge", "compare", "batch" -> multiPdfPicker.launch(arrayOf("application/pdf"))
-            "img2pdf" -> imagesPicker.launch("image/*")
-            "office" -> officePicker.launch(OFFICE_MIME_TYPES)
-            "pdf_info" -> anyFilePicker.launch(arrayOf("*/*"))
-            "crop_img", "compress_img", "resize_img" -> singleImagePicker.launch("image/*")
-            "convert_img" -> multiImagePicker.launch("image/*")
-            else -> singlePdfPicker.launch(arrayOf(MimeTypes.PDF))
+            "merge", "compare", "batch" -> multiPdfPicker.launchOrExplain(context, arrayOf("application/pdf"))
+            "img2pdf" -> imagesPicker.launchOrExplain(context, "image/*")
+            "office" -> officePicker.launchOrExplain(context, OFFICE_MIME_TYPES)
+            "pdf_info" -> anyFilePicker.launchOrExplain(context, arrayOf("*/*"))
+            "crop_img", "compress_img", "resize_img" -> singleImagePicker.launchOrExplain(context, "image/*")
+            "convert_img" -> multiImagePicker.launchOrExplain(context, "image/*")
+            else -> singlePdfPicker.launchOrExplain(context, arrayOf(MimeTypes.PDF))
         }
     }
     // The first time a tile is tapped (F146), its introduction comes before the picker. Marked as seen on every way
@@ -1172,7 +1173,7 @@ fun PdfToolsScreen(
                     ComparePdfsPage(
                         files = files,
                         displayName = viewModel::displayName,
-                        onPick = { slot -> compareSlot = slot; compareSlotPicker.launch(arrayOf("application/pdf")) },
+                        onPick = { slot -> compareSlot = slot; compareSlotPicker.launchOrExplain(context, arrayOf("application/pdf")) },
                         onSwap = { compareFiles = listOf(files.getOrNull(1), files.getOrNull(0)) },
                         onDismiss = { compareFiles = null },
                         onConfirm = { original, changed, ignoreCase ->
