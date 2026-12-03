@@ -322,24 +322,12 @@ fun ScanReviewScreen(
     // The Result view: the page cut out along its outline, straightened and filtered, the way it will be saved
     // (Adobe Scan, Lens and Genius Scan show the result, not the raw photo). Rendered a moment after the last
     // change so corner drags and slider moves stay smooth; the previous render stays up meanwhile.
-    var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
-    val resultFrom = remember(key, rotationTick) { PreviewInputs() }
-    LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick, showsCrop) {
-        if (bitmap == null) return@LaunchedEffect
-        val quad = previewQuad ?: return@LaunchedEffect
-        val inputs = listOf(quad, pageFilter, pageAdjustments)
-        val changed = resultFrom.note(inputs)
-        if (showsCrop || inputs == resultFrom.rendered) return@LaunchedEffect
-        if (changed) delay(150.milliseconds)
-        withContext(BackgroundWork.previews) {
-            runCatching {
-                ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = 1400)
-            }.getOrNull()
-        }?.let { resultPreview = it; resultFrom.rendered = inputs }
-    }
     // The page cut out and straightened but not filtered: what pressing "compare with Original" shows. Made once per
-    // outline, only while the finished page is on screen.
+    // outline, only while the finished page is on screen. R102: also what the finished-page preview below filters, so a
+    // slider step or filter change no longer decodes and cuts out the photo again.
     var warpedPreviewBase by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
+    // The outline [warpedPreviewBase] was cut with: the finished-page preview reuses it only while that is still the outline.
+    var warpedBaseQuad by remember(key, rotationTick) { mutableStateOf<CropQuad?>(null) }
     LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
@@ -347,9 +335,27 @@ fun ScanReviewScreen(
         if (warpedPreviewBase != null) delay(100.milliseconds)
         withContext(BackgroundWork.previews) {
             runCatching { ImageProcessor.prepareWarpedPreviewBase(image, quad, maxDimension = 1400) }.getOrNull()
-        }?.let { warpedPreviewBase = it }
+        }?.let { warpedPreviewBase = it; warpedBaseQuad = quad }
     }
 
+    var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
+    val resultFrom = remember(key, rotationTick) { PreviewInputs() }
+    LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick, showsCrop, warpedPreviewBase) {
+        if (bitmap == null) return@LaunchedEffect
+        val quad = previewQuad ?: return@LaunchedEffect
+        val inputs = listOf(quad, pageFilter, pageAdjustments)
+        val changed = resultFrom.note(inputs)
+        if (showsCrop || inputs == resultFrom.rendered) return@LaunchedEffect
+        if (changed) delay(150.milliseconds)
+        val base = warpedPreviewBase?.takeIf { warpedBaseQuad == quad }
+        withContext(BackgroundWork.previews) {
+            runCatching {
+                // With the cut-out page at hand only the look is applied; the full decode and cut-out is the fallback.
+                if (base != null) ImageProcessor.renderLookPreview(base, pageFilter, pageAdjustments)
+                else ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = 1400)
+            }.getOrNull()
+        }?.let { resultPreview = it; resultFrom.rendered = inputs }
+    }
     // Pages that have not been outlined yet (imports, or captures not seen before) are detected on first view.
     LaunchedEffect(bitmap) {
         val image = bitmap ?: return@LaunchedEffect
@@ -1142,10 +1148,10 @@ private fun ReviewFilmstrip(
             // A turned page is decoded again: the refresh counter is part of the cache key.
             val cacheKey = "$uri#$refresh"
             val thumbnail by produceState<Bitmap?>(initialValue = cache.get(cacheKey), cacheKey) {
-                if (value == null) {
-                    value = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeOrientedScaled(uri.path.orEmpty(), 160) }.getOrNull() }
-                    value?.let { cache.put(cacheKey, it) }
-                }
+                // Looked up on every new key (a turned page), not only while empty: the old picture stays until the new is ready (R102).
+                cachedThumbnail(cache, cacheKey) {
+                    withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeOrientedScaled(uri.path.orEmpty(), 160) }.getOrNull() }
+                }?.let { value = it }
             }
             val isCurrent = index == current
             val key = uri.toString()

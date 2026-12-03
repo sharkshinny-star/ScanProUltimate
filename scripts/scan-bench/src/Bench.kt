@@ -362,8 +362,14 @@ fun main(args: Array<String>) {
         full.release()
         return small
     }
-    fun chromaOf(rgba: Mat): Mat = quarter(DocumentEdgeDetector.chromaMap(rgba))
-    fun planesOf(rgba: Mat): Mat = quarter(DocumentEdgeDetector.colourPlanes(rgba))
+    // R102: as the app does for a captured photo, the maps come from a copy at the detector's analysis size ("fullmaps" = the old full-size maps).
+    val fullMaps = "fullmaps" in args
+    fun mapsFrom(rgba: Mat, make: (Mat) -> Mat): Mat {
+        val small = if (fullMaps) null else DocumentEdgeDetector.downscaledForMaps(rgba)
+        try { return make(small ?: rgba) } finally { small?.release() }
+    }
+    fun chromaOf(rgba: Mat): Mat = quarter(mapsFrom(rgba) { DocumentEdgeDetector.chromaMap(it) })
+    fun planesOf(rgba: Mat): Mat = quarter(mapsFrom(rgba) { DocumentEdgeDetector.colourPlanes(it) })
     val dump = args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")
     val only = args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")
     log("scene | found | err% | IoU | ms | conf | mlPage")

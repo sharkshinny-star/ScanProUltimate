@@ -676,6 +676,16 @@ object DocumentEdgeDetector {
         }
     }
 
+    /** [rgba] shrunk (area averaging) to the analysis size for the colour maps, or null when it is already that small. */
+    fun downscaledForMaps(rgba: Mat): Mat? {
+        val longSide = max(rgba.cols(), rgba.rows())
+        if (longSide <= ANALYSIS_LONG_SIDE) return null
+        val scale = ANALYSIS_LONG_SIDE / longSide
+        val out = Mat()
+        Imgproc.resize(rgba, out, Size(rgba.cols() * scale, rgba.rows() * scale), 0.0, 0.0, Imgproc.INTER_AREA)
+        return out
+    }
+
     fun detect(bitmap: Bitmap, segmentation: MlSegmentation? = null): DocumentDetection {
         val rgba = Mat()
         val gray = Mat()
@@ -686,8 +696,16 @@ object DocumentEdgeDetector {
             Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
             // A captured photo has colour, which finds a page edge a shadow has hidden from the brightness (F175),
             // and colour edges where the brightness edge is missing altogether (2026-11-19).
-            chroma = runCatching { chromaMap(rgba) }.getOrNull()
-            planes = runCatching { colourPlanes(rgba) }.getOrNull()
+            // R102: the maps are made from a copy at the detector's own working size ([ANALYSIS_LONG_SIDE]), not
+            // from the full photo: about 90 MB less transient memory per capture, and the detector brings every map
+            // to that size anyway.
+            val mapSource = downscaledForMaps(rgba)
+            try {
+                chroma = runCatching { chromaMap(mapSource ?: rgba) }.getOrNull()
+                planes = runCatching { colourPlanes(mapSource ?: rgba) }.getOrNull()
+            } finally {
+                mapSource?.release()
+            }
             return detect(gray, chroma, planes, segmentation)
         } finally {
             rgba.release()
