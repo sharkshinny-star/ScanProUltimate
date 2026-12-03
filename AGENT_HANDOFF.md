@@ -14,19 +14,7 @@ Read this first when you pick up the project in a new session or with a differen
 **Keep these four files current.** After any significant change (a fix, a feature, a dependency bump, a build or test run),
 update the affected files in the same commit as the change. `CLAUDE.md` repeats this rule so every agent session sees it.
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:d0e89f885b92fe6314ab041519225527f1a5cb83ce8956626c4413be60a11450 -->
-
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:093fd3c15d217e67f138472fb2443e3b03985140cda8424b98fd73d31cbdb770 -->
-
 Last updated: 2026-12-03 (F323: pre-release review of all tools, Edit PDF and start-up/animation code, about 20 fixes incl. the PdfRenderer one-open-page bug in six tools; **the pushed tip `1f86e91` does not compile (R105, 130 errors from merge damage), so F323 was not compiled after merging onto it**; `PENDING_TASKS.md` rewritten. Earlier same day: 15 Kotlin compiler warnings fixed, 49 deprecation warnings left; `:app:compileDebugKotlin` 0 errors, 1,466 unit tests 0 failed; no release build, not on a phone). Earlier: 2026-12-03 (F322: Play compliance audit with the `mjmirza/app-store-compliance` guard; every scanner critical was a false positive; stale All-files build comment fixed; release blockers left to the owner in R103: privacy policy URL returns 404, foreground service declaration not filed; Gradle configuration only, nothing else built). Earlier 2026-11-30 (F300-F306: section 3 leftovers (print/share after a turn, TalkBack on the colour grid, audit tile check) and six more tools (Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms); 1,364 tests 0 failed, lint 0 errors, audit PASS (46 tiles); none tried on a phone (R96). Earlier 2026-11-29: F296-F298: Compare PDFs, Annotate PDF and Batch processing tools merged; 1,307 tests 0 failed, lint 0 errors, quality audit PASS; none tried on a phone. Earlier same day: F299: page numbers in footers and Roman numerals, name sort by a stored key (database version 5), recycle bin ignores a clock jump, scan imports as foreground jobs; 1,276 tests 0 failed; Earlier same day: F295: Watermark can remove an existing watermark (demo updated); Page numbers detects existing numbers and offers Replace, Add as well or Only remove; 1,268 tests 0 failed, lint 0 errors, not on a phone. Earlier same day: F294: Files › On this phone search pill stretched to the whole screen on the owner's phone; size pinned, layout test added, prevention rule in CLAUDE.md; owner to confirm on the phone. Earlier same day: F293: review of camera, document/viewer, data/backup/security and library/files/QR, about 35 fixes, database version 4 (unicode61 search), 1,258 unit tests 0 failed, lint 0 errors, not on a phone; open items listed in F293. Earlier same day: F291: all R94 tools leftovers fixed or checked: right-to-left text, bookmarks and forms kept by Merge/Extract/Organise (Split bookmarks), Office text boxes, slide tables, pictures stored once, Excel dates, OCR text no longer cut short, Try again keeps options, Sign PDF survives the system closing the app; 1,254 unit tests 0 failed, lint 0 errors, not on a phone. Earlier same day: F290: four-way tools review, about 30 fixes across N-up, Split/Remove pages, Compress, Edit PDF text, PDF to text, Office to PDF, image tools and tool screens, 7 new tests, 1,243 unit tests 0 failed, lint 0 errors, not on a phone; review leftovers in R94. Earlier 2026-11-27: F289: F251–F288 built for the first time in a cloud container with the Android SDK; one compile error (F258, `PdfTextEditTool.kt`) fixed; 1,235 unit tests 0 failed, 163 opt-in skipped; lint 0 errors; bundle not built, nothing on a phone. Earlier 2026-11-24: ML detector plan added as `ML_DETECTION_PLAN.md`, open audit items listed in section 3; F288: the plain out-of-space message now also shows when Sign PDF, Edit PDF text or the crop steps cannot copy a file in, uncompiled; F287: annotation remap falls back to the straight-crop estimate instead of leaving a box in place, redactions padded 2%, 4 tests not run, uncompiled; F285: warped page aspect investigated with the scan benchmark, the textbook estimator did not beat the current rule on the benchmark scenes, so nothing was changed; needs real photos to decide; F284: post-capture crop needs 12% of the frame (cards exempt), measured in the scan benchmark, app code not compiled; F282: detector corner clamping along the sides, page box cut to the frame, Book guide from the homography; scan benchmark identical to before on every scene; app code not compiled; F279: imports leave an `.importing` marker until saved, recovery labels a cut-short import as incomplete, 1 new test not run, uncompiled; F278: split-spread halves carry their position in the file name and recovery reads it, 1 new test not run, uncompiled; F276: recovered pages use their rendered picture as source so redactions survive later edits, 2 tests updated not run, uncompiled; F275: mirrored EXIF photos baked upright where they enter the scan flow, 3 new tests not run, uncompiled; F273: review filmstrip thumbnail cache bounded and pruned, uncompiled and unmeasured; F272: gallery picks copied while the camera screen went are kept for the new screen or deleted, late photos past the page limit deleted, uncompiled; F271: camera outline cleared when the review, QR mode or detection changes, uncompiled; F270: camera binding generation counter and single state observer, uncompiled; F269: ten scanning fixes from a four-way review, uncompiled, many findings left open in AUDIT_FINDINGS F269; F267: Edit PDF text spans trimmed of edge space glyphs, new test not run, uncompiled; F266: Edit PDF text previews debounced and serialised, uncompiled and unmeasured; F264: Resize image capped at 24 megapixels with a message, in-place JPEG flatten, uncompiled; F263: crop-and-return for Compress/Resize/Convert survives a screen turn by running in the view model, uncompiled; F261: Crop and Redact editors no longer draw a page's frame or boxes on the previous page's image, uncompiled; F260: results made from an unlocked copy of a protected PDF are locked again with the typed password, memory only, uncompiled; F259: partial-output cleanup across the tool engines via `File.deleteIfFails`, uncompiled; F258: four Edit PDF text fixes, uncompiled, three review findings unfixed in AUDIT_FINDINGS F258; F257: five tool fixes from a full tools review, uncompiled; unfixed review findings listed in AUDIT_FINDINGS F257; F256: Organise pages asks before discarding edits after a screen turn, uncompiled; F255: Sign PDF stamp lands on the page it was requested for and is dropped if the tool closed; Edit text box clamped on the page at both edges; NOT compiled or tested, cloud Gradle offline). Earlier: 2026-11-20 (PR 18 repair: explicit canonical containment for shared ZIP entries; six standalone ResultShareTest tests pass; Gradle sharing tests (6/6) and app lint passed).
-
-<!-- /coderabbit-ai-generated:v1 -->
-
-Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history and generator (F102), Sign PDF (F103), PDF to text or Word and Insert pages (F104): CI run 120 green, not tried on a device (R44); item 5 moved-aside library restore (CI run 119 green); unit tests for `reOcrDocument`, `appendImages`, `splitBookSpread`, `importEncryptedBackup` and `setAsideNewerDatabase`, CI run 117 green on the single-job workflow, one shared `now()`; F101: cleanup, trash and database fixes, Recover missing documents, undo memory cap, wrong-password message, two-job CI; F100: Post-scan review and crop/filter experience overhaul inspired by Adobe Scan; F99: Adaptive layout polish for small screens; F98: Jetpack Compose rendering and list performance optimizations; F97: Convert tools overhaul; F96: print crash with an in-app language on Android 12 and older; F95: Camera exit blank screen and launch intro animation race fixes).
 
 ## 1. Current state
 
@@ -36,20 +24,10 @@ Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history 
 - **Figma review board:** "ScanPro UI review (real app screens)", https://www.figma.com/design/iHjKny6T0cokWhVhglDkTB, the owner's Starter-plan file.
 - **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.app`, minSdk 24, targetSdk 37, compileSdk 37.
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:2066be1bec7bddd207641f47cb92997793d233ec7cb9942aa1326ae206119c7e -->
-
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:67825218d3ec340cfea0738cc797a69e301534fa1df367fcaa175b986a868117 -->
-
 ## 2. Completed work (newest first)
 
+- **Docs consolidation, T7** (2026-12-03): the three `PENDING_*` files folded into R19, R98, R101, R102 and F310 of `AUDIT_FINDINGS.md` and deleted; coderabbit marker blocks and the stale second "Last updated" paragraph removed; next steps point at the Task queue and `RELEASE_PLAN.md`. Docs only, nothing built.
 - **Kotlin warning cleanup** (2026-12-03): 15 compiler warnings fixed in `PhonePdfsScreen`, `CompressPdfDialog`, `ConvertToolPages`, `ImageToolDialogs`, `PageToolPages`, `PdfToolParts`, `PdfBookmarkTools`, `CameraScannerScreen`, `FileInfoScreen` and `ScanProBoatChariotAnimations` (redundant null checks and conditions, `quadraticTo`, AutoMirrored icon); `:app:compileDebugKotlin` 0 errors, warnings 64 → 49; `:app:testDebugUnitTest` 1,466 tests, 0 failed, 207 skipped; no release build, not on a phone. The `CameraScannerScreen` fix is left uncommitted because the code around it is itself uncommitted.
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:82b475149fcb0f97bb594bc8515f8cfc354e7620ddf00579ea17499760915d7a -->
 
 - F312 (2026-12-02): "Same settings on another PDF" on the result of 18 single-file tools (memory only). `ResultRepeatButtonTest`.
 - F311 (2026-12-02): two read-only reviews of F296-F306, 23 findings, 22 fixed (editors no longer lose work when a save fails, stale unlocked-copy password, PDF/A encryption and lost annotations, Remove hidden data gaps, Fill scanned forms shaping and ink, Bookmarks targets and discard prompt, word boxes, Annotate saved-state crash, cache sweep, mirrored EXIF, Batch), one left as R100. See `AUDIT_FINDINGS.md` F311.
@@ -87,19 +65,7 @@ Earlier update (remote branch): 2026-11-10 (QR scanner multi-code, scan history 
 - F251 (2026-11-22): PDF viewer: page shapes read up front so mixed-size PDFs stop jumping, and the password dialog separates a wrong password from other failures. Uncompiled and unrun (no SDK in the cloud container); scroll feel needs a phone.
 - PR 18 round 2 on `619d0ac4`: CodeQL now flags backup restore. Its existing canonical containment invariant is preserved; rejection uses an explicit conditional throw instead of `require` so analysis can follow the guard. Added a sibling-prefix directory traversal/cleanup test. 30 focused package/import/backup tests and app lint passed; provider CodeQL confirmation remains outstanding. No new unresolved product issue.
 
-<!-- /coderabbit-ai-generated:v1 -->
-
-<!-- /coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:e5ee7f60f252157bc0a346c297b6374ce8555c85d4bab3e45fea721e1c4ec8a6 -->
-
 - PR 18 repair on `b240676d`: final canonical destination checked before each shared ZIP entry is opened; flattening, collision handling and limits preserved. Six standalone JVM tests pass; Gradle sharing tests (6/6) and app lint passed. No new unresolved product issue.
-
-<!-- /coderabbit-ai-generated:v1 -->
-
-<!-- /coderabbit-ai-generated:v1 -->
 
 - **F250** (2026-11-20): triage of the CodeAnt AI GitHub issues (535 and rising): what was fixed and why the rest was left is in `AUDIT_FINDINGS.md` F250; the bot setting to change is R93.
 - **F249** (2026-11-20): CI lint error (an invisible BOM in `FileFormat.kt`) fixed. Check the next CI run: if lint is clean it is the first with every step before the bundle green.
@@ -348,7 +314,7 @@ Details per finding: `AUDIT_FINDINGS.md`.
 
 - **Deprecation warnings (2026-12-03):** 49 remain: Slider → `SliderState` 17, `rememberModalBottomSheetState` 14, `PasswordVisualTransformation`/`BasicTextField` 13, `ListItem` 4, PDFBox `appendRawCommands` and `Camera2CameraInfo` 3. Each migration needs layout tests and a device check.
 - **R99 (F310-F312):** none of this session's work was tried on a phone; the checklist is in `AUDIT_FINDINGS.md` R99. **R100:** Compare PDFs still says "unlock it first" for a protected file instead of asking for its password.
-- **R98 (F308):** review paused, see `PENDING_F308_REVIEW.md`. nothing of F308 tried on a phone or measured: the light theme on a Xiaomi-family phone with dark mode for apps on, Compress/Merge times before and after on a release build, returning to the PDF viewer after other apps, the camera fallback (only on a phone whose camera refuses the full setup; logcat `ScanProCamera`), the header sky between scenes. Follow-up not done: full-screen editors pad only for the status and navigation bars, so a side punch-hole camera can cover their edge controls in landscape.
+- **R98 (F308):** review paused, its checklist is in the R98 row of `AUDIT_FINDINGS.md` (queued as T3). nothing of F308 tried on a phone or measured: the light theme on a Xiaomi-family phone with dark mode for apps on, Compress/Merge times before and after on a release build, returning to the PDF viewer after other apps, the camera fallback (only on a phone whose camera refuses the full setup; logcat `ScanProCamera`), the header sky between scenes. Follow-up not done: full-screen editors pad only for the status and navigation bars, so a side punch-hole camera can cover their edge controls in landscape.
 - **Tools (F290, F291):** none of the review fixes has been tried on a phone with real files: N-up, Split of a form, Merge with bookmarks, Edit PDF text on a Hebrew or Arabic PDF, Office to PDF with text boxes and a picture-heavy deck, Excel dates, Sign PDF after the system closes the app.
 - **ML detector (R97):** the training kit is built (F307, `scripts/ml-detector/`); the owner chose Google Colab for training. No usable model yet: it needs the owner's real photos (labelled in Label Studio), a Colab run, then Phase 2 in the app (LiteRT dependency, `NeuralPageFinder` behind a setting). Plan in `ML_DETECTION_PLAN.md`.
 - **Open from the F255 to F288 audits (built and unit-tested since F289; new unit tests written but not run: MirroredOrientationTest, CornerClampTest, AnnotationRemapTest +4, LibraryRecoveryTest changes, PdfTextEditorTest +1, reprotect test):**
@@ -360,7 +326,7 @@ Details per finding: `AUDIT_FINDINGS.md`.
   - Detector: no benchmark scene exercises the corner clamp; Book guide and several Android changes are uncompiled (F282).
   - Out-of-space handling does not cover the Images to PDF editor's staging copies (F288).
   - F269 leftovers: `ScanTitle` device-locale digits, OCR bitmap leak when `process` throws, rare Mat leaks, some review-screen items, partial Library Recovery items.
-  - Reviewed on 2026-12-02 (F317-F321); leftovers in R102 and `PENDING_2026-12-02.md`.
+  - Reviewed on 2026-12-02 (F317-F321); leftovers in R101 and R102 (queued as T2).
 - **R91:** F234 search pill in Files' top bar not seen on a phone (large fonts, long title translations); see `AUDIT_FINDINGS.md`.
 - **R90:** F232 drink-water reminders not seen on a phone (arrival at the set times, the two buttons, the Settings rows), and the Play Console Health apps declaration is to be answered by the owner; see `AUDIT_FINDINGS.md`.
 - **Owner decision (F228 - RESOLVED):** Owner confirmed to skip in-app OAuth. ScanPro remains 100% offline-first; cloud drives continue to open via Android's native Storage Access Framework (SAF) system picker without requiring network access, user accounts, or OAuth client verification.
@@ -433,6 +399,8 @@ Ranked; IDs match `AUDIT_FINDINGS.md`.
 11. **R47–R49 verified and moved to Fixed (2026-11-17):** R47 (page numbers now follow /Rotate: `PageNumberGeometry`), R49 (watermark and page numbers close the PDF on failure via `.use { }`), R48 (Images to PDF crop target kept as saved state, not a lambda), `PromptQueue` and `savePdfCopy`. Full suite `:app:testDebugUnitTest` (800 passed, 117 skipped, 0 failed) and `:app:lintDebug` (0 errors) verified 100% clean; moved R47–R49 to Fixed in `AUDIT_FINDINGS.md`.
 
 ## 4. Next steps
+
+The ordered work list is the **Task queue** in `AGENT_COORDINATION.md`; phases and gates are in `RELEASE_PLAN.md`. The items below are background.
 
 - **ML detector (R97):** paused 2026-12-02; full pending list in `ML_PENDING.md`. Owner: photograph and label the real test set (Label Studio on your own computer, setup in `scripts/ml-detector/import_labelstudio.py`), then run `scripts/ml-detector/train_colab.ipynb` on Colab and bring back `page_detector_int8.tflite`, `page_detector.json` and the score table. A later session then does Phase 2 (LiteRT in the app behind a setting).
 
