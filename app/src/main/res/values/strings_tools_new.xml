@@ -252,6 +252,7 @@
     <string name="tools_compare_err_no_text">“%1$s” has no text to compare: it looks like a scan. Run Make searchable on it first, then compare again.</string>
     <string name="tools_compare_err_locked">“%1$s” is protected with a password. Unlock it first, then compare again.</string>
     <string name="tools_compare_same">The two PDFs have the same text.</string>
+    <string name="tools_compare_locked_with_changed">This comparison contains text from both files and is locked with the changed file’s password.</string>
     <string name="tools_compare_done">%1$s on %2$s</string>
     <plurals name="tools_compare_done_changes">
         <item quantity="one">%d change</item>

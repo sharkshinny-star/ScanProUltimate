@@ -242,6 +242,7 @@
     <string name="tools_compare_err_no_text">“%1$s” ನಲ್ಲಿ ಹೋಲಿಸಲು ಪಠ್ಯವಿಲ್ಲ: ಇದು ಸ್ಕ್ಯಾನ್‌ನಂತೆ ಕಾಣುತ್ತದೆ. ಮೊದಲು ಇದರ ಮೇಲೆ ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ ಬಳಸಿ, ನಂತರ ಮತ್ತೆ ಹೋಲಿಸಿ.</string>
     <string name="tools_compare_err_locked">“%1$s” ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಹೋಲಿಸಿ.</string>
     <string name="tools_compare_same">ಎರಡೂ PDF ಗಳಲ್ಲಿ ಒಂದೇ ಪಠ್ಯವಿದೆ.</string>
+    <string name="tools_compare_locked_with_changed">ಈ ಹೋಲಿಕೆಯಲ್ಲಿ ಎರಡೂ ಫೈಲ್‌ಗಳ ಪಠ್ಯ ಇದೆ ಮತ್ತು ಇದನ್ನು ಬದಲಾದ ಫೈಲ್‌ನ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ.</string>
     <string name="tools_compare_done">%2$s ನಲ್ಲಿ %1$s</string>
     <plurals name="tools_compare_done_changes">
         <item quantity="one">%d ಬದಲಾವಣೆ</item>

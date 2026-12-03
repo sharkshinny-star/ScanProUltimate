@@ -39,4 +39,16 @@ class ComparePasswordRoutingTest {
         assertEquals("s", forOriginal)
         assertEquals("s", forChanged)
     }
+
+    @Test
+    fun theLockNoticeShowsOnlyWhenTheTwoPasswordsDiffer() {
+        assertEquals(
+            com.example.scanpro.R.string.tools_compare_locked_with_changed,
+            compareLockNoticeRes("secret", "other")
+        )
+        assertNull("Same password for both: nothing to say", compareLockNoticeRes("secret", "secret"))
+        assertNull("Only the original protected", compareLockNoticeRes("secret", null))
+        assertNull("Only the changed file protected", compareLockNoticeRes(null, "secret"))
+        assertNull("Neither protected", compareLockNoticeRes(null, null))
+    }
 }

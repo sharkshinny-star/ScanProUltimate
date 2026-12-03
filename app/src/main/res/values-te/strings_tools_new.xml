@@ -242,6 +242,7 @@
     <string name="tools_compare_err_no_text">“%1$s”లో పోల్చడానికి టెక్స్ట్ లేదు: ఇది స్కాన్‌లా ఉంది. ముందుగా దీనిపై సెర్చ్ చేయగలిగేలా చేయండి ఉపయోగించి, తర్వాత మళ్లీ పోల్చండి.</string>
     <string name="tools_compare_err_locked">“%1$s” పాస్‌వర్డ్‌తో రక్షించబడింది. ముందుగా అన్‌లాక్ చేసి, తర్వాత మళ్లీ పోల్చండి.</string>
     <string name="tools_compare_same">రెండు PDFలలో ఒకే టెక్స్ట్ ఉంది.</string>
+    <string name="tools_compare_locked_with_changed">ఈ పోలికలో రెండు ఫైళ్ల టెక్స్ట్ ఉంది, ఇది మార్చిన ఫైల్ పాస్‌వర్డ్‌తో లాక్ చేయబడింది.</string>
     <string name="tools_compare_done">%2$sలో %1$s</string>
     <plurals name="tools_compare_done_changes">
         <item quantity="one">%d మార్పు</item>

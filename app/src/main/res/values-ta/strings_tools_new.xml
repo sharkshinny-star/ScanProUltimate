@@ -242,6 +242,7 @@
     <string name="tools_compare_err_no_text">“%1$s”-இல் ஒப்பிட உரை இல்லை: இது ஸ்கேன் போலத் தெரிகிறது. முதலில் இதில் தேடக்கூடியதாக்கு இயக்கி, பிறகு மீண்டும் ஒப்பிடவும்.</string>
     <string name="tools_compare_err_locked">“%1$s” கடவுச்சொல்லால் பாதுகாக்கப்பட்டுள்ளது. முதலில் அன்லாக் செய்து, பிறகு மீண்டும் ஒப்பிடவும்.</string>
     <string name="tools_compare_same">இரண்டு PDF-களிலும் ஒரே உரை உள்ளது.</string>
+    <string name="tools_compare_locked_with_changed">இந்த ஒப்பீட்டில் இரண்டு கோப்புகளின் உரையும் உள்ளது, இது மாற்றப்பட்ட கோப்பின் கடவுச்சொல்லால் பூட்டப்பட்டுள்ளது.</string>
     <string name="tools_compare_done">%2$s-இல் %1$s</string>
     <plurals name="tools_compare_done_changes">
         <item quantity="one">%d மாற்றம்</item>
