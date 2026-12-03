@@ -180,7 +180,11 @@ class OperationForegroundService : Service() {
          */
         fun show(context: Context, label: String?) {
             if (inForeground) {
-                runCatching {
+                // Without the notification permission (Android 13+) the notice isn't shown anyway: nothing to update.
+                val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
+                    context, android.Manifest.permission.POST_NOTIFICATIONS
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (allowed) runCatching {
                     androidx.core.app.NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, label))
                 }
                 return
