@@ -34,6 +34,10 @@ class OperationForegroundService : Service() {
         ensureChannel()
         // Refused when Android 15+'s daily data-sync budget is used up (or the app is not allowed to start one now):
         // the work carries on in its own scope without the notification, rather than the app crashing (F210).
+        // [show] no longer starts the service where Android 12+ refuses background starts (R109), so this is left for
+        // the daily budget: Android documents that refusal as this exception from startForeground, after which
+        // stopping is the expected handling (whether a phone maker's build still reports "did not call startForeground"
+        // then needs a device: R109).
         val started = runCatching {
             ServiceCompat.startForeground(
                 this,
@@ -144,14 +148,48 @@ class OperationForegroundService : Service() {
         internal fun resetForTest() {
             pendingStarts.set(0)
             inForeground = false
+            appVisible = { _ ->
+                val info = android.app.ActivityManager.RunningAppProcessInfo()
+                android.app.ActivityManager.getMyMemoryState(info)
+                info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+            }
         }
 
         /** Whether the service is running in the foreground now. */
         @Volatile
         internal var inForeground = false
 
-        /** Shows (or updates) the "working" notification. A refusal, e.g. from the background on Android 12+, is harmless. */
+        /**
+         * Whether ScanPro has a screen the user can see. Android 12+ refuses a foreground-service start from an app without
+         * one; a test replaces it.
+         */
+        @androidx.annotation.VisibleForTesting
+        internal var appVisible: (Context) -> Boolean = { _ ->
+            val info = android.app.ActivityManager.RunningAppProcessInfo()
+            android.app.ActivityManager.getMyMemoryState(info)
+            info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+        }
+
+        /**
+         * Shows (or updates) the "working" notification (R109). The service is started only when Android allows it, so it
+         * is never started as a foreground service that then cannot call startForeground:
+         * - already in the foreground: only the notification's text changes, with no new start;
+         * - Android 12+ with no visible screen: not started (Android would refuse); the work carries on in its own scope
+         *   without the notification, as it did when the start was refused;
+         * - otherwise started; onStartCommand then calls startForeground first.
+         */
         fun show(context: Context, label: String?) {
+            if (inForeground) {
+                // Without the notification permission (Android 13+) the notice isn't shown anyway: nothing to update.
+                val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
+                    context, android.Manifest.permission.POST_NOTIFICATIONS
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (allowed) runCatching {
+                    androidx.core.app.NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, label))
+                }
+                return
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !appVisible(context)) return
             pendingStarts.incrementAndGet()
             val started = runCatching {
                 ContextCompat.startForegroundService(context, intent(context).putExtra(EXTRA_LABEL, label))

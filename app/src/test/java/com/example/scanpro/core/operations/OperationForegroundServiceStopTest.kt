@@ -22,7 +22,9 @@ class OperationForegroundServiceStopTest {
     /** Android 12+ in the background: every foreground start is refused. */
     private class Background(var refuse: Boolean) : ContextWrapper(ApplicationProvider.getApplicationContext()) {
         var stopped = 0
+        var starts = 0
         override fun startForegroundService(service: Intent): ComponentName? {
+            starts++
             if (refuse) throw ForegroundServiceStartNotAllowedException("app is in background")
             return service.component
         }
@@ -62,11 +64,39 @@ class OperationForegroundServiceStopTest {
     @Test
     fun aStartStillOnItsWayIsNeverStoppedDirectly() {
         // stopService before a pending start reaches onStartCommand is the "did not then call startForeground" crash.
-        OperationForegroundService.inForeground = true
+        OperationForegroundService.appVisible = { true }
         val context = Background(refuse = false)
         OperationForegroundService.show(context, "Merging")
+        OperationForegroundService.inForeground = true
         context.refuse = true
         OperationForegroundService.stop(context)
         assertEquals(0, context.stopped)
+    }
+
+    @Test
+    fun withNoVisibleScreenTheServiceIsNotStartedAtAll() {
+        // Android 12+ would refuse it; nothing is started that could then fail to enter the foreground.
+        OperationForegroundService.appVisible = { false }
+        val context = Background(refuse = true)
+        OperationForegroundService.show(context, "Merging")
+        assertEquals(0, context.starts)
+    }
+
+    @Test
+    fun withAVisibleScreenTheServiceStartsAsBefore() {
+        OperationForegroundService.appVisible = { true }
+        val context = Background(refuse = false)
+        OperationForegroundService.show(context, "Merging")
+        assertEquals(1, context.starts)
+    }
+
+    @Test
+    fun aRunningServiceOnlyHasItsTextChanged() {
+        // No new start from the background for a new label: the notice is updated in place.
+        OperationForegroundService.inForeground = true
+        OperationForegroundService.appVisible = { false }
+        val context = Background(refuse = true)
+        OperationForegroundService.show(context, "Compressing")
+        assertEquals(0, context.starts)
     }
 }
