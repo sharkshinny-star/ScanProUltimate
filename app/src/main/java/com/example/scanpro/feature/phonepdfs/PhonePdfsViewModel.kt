@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,11 @@ data class PhoneFilesState(
     val all: List<PhoneFile>? = null,
     val filter: PhoneFileFilter = PhoneFileFilter.ALL,
     val query: String = "",
+    /**
+     * R102: the query [shown] and [folders] are worked out for, while the filtering for a newly typed [query] runs off
+     * the main thread; the text box shows [query] at once. Null means the same as [query].
+     */
+    val appliedQuery: String? = null,
     val sort: PhoneFileSort = PhoneFileSort.DATE,
     val ascending: Boolean = PhoneFiles.defaultAscending(PhoneFileSort.DATE),
     /** Uris of the files ticked by a long-press, in the order they were ticked. */
@@ -34,13 +40,16 @@ data class PhoneFilesState(
     val grid: Boolean = false
 ) {
     /** The Folders view is showing: a search always looks through every folder. */
-    val browsingFolders: Boolean get() = folderPath != null && query.isBlank()
+    val browsingFolders: Boolean get() = folderPath != null && shownQuery.isBlank()
+
+    /** The query the list is currently filtered by. */
+    val shownQuery: String get() = appliedQuery ?: query
 
     /** What the list shows: filtered by kind and [query] (and to the open folder when browsing), then sorted. */
     // Worked out once per set of inputs (see PhoneFiles.shownMemo), not once per state: every copy of this class (a
     // tick, the loading flag) used to filter and sort every file again.
     val shown: List<PhoneFile>? by lazy { all?.let { files ->
-        PhoneFiles.shownMemo(files, if (browsingFolders) folderPath.orEmpty() else null, filter, query, sort, ascending)
+        PhoneFiles.shownMemo(files, if (browsingFolders) folderPath.orEmpty() else null, filter, shownQuery, sort, ascending)
     } }
 
     /** The folders inside the open one, for the kind chosen; empty outside the Folders view. */
@@ -58,6 +67,16 @@ data class PhoneFilesState(
         if (selected.isEmpty()) return this
         val keys = visible.mapTo(HashSet()) { it.uri.toString() }
         return copy(selected = selected.filter { it in keys })
+    }
+
+    companion object {
+        /** Works out (and so remembers, see [PhoneFiles.shownMemo]) what [state] shows for [query]; safe on any thread. */
+        fun warm(state: PhoneFilesState, query: String) {
+            val files = state.all ?: return
+            val browsing = state.folderPath != null && query.isBlank()
+            PhoneFiles.shownMemo(files, if (browsing) state.folderPath.orEmpty() else null, state.filter, query, state.sort, state.ascending)
+            if (browsing) PhoneFiles.foldersMemo(files, state.folderPath.orEmpty(), state.filter, state.sort, state.ascending)
+        }
     }
 }
 
@@ -122,7 +141,20 @@ class PhonePdfsViewModel @Inject constructor(
         }
     }
 
-    fun setQuery(query: String) = _state.update { it.copy(query = query).keepingShownSelection() }
+    private var queryJob: Job? = null
+
+    /**
+     * The text box follows the keystroke at once; the list is filtered and sorted on a background thread (7,000 files
+     * were filtered on the main thread per keystroke) and switches to the new query when that is done.
+     */
+    fun setQuery(query: String) {
+        _state.update { it.copy(query = query, appliedQuery = it.appliedQuery ?: it.query) }
+        queryJob?.cancel()
+        queryJob = viewModelScope.launch(Dispatchers.Default) {
+            _state.value.let { PhoneFilesState.warm(it, query) }
+            _state.update { if (it.query == query) it.copy(appliedQuery = null).keepingShownSelection() else it }
+        }
+    }
     fun setFilter(filter: PhoneFileFilter) = _state.update { it.copy(filter = filter).keepingShownSelection() }
 
     /** Choosing the current sort again flips its direction; a new sort starts in its natural direction. */
@@ -138,7 +170,7 @@ class PhonePdfsViewModel @Inject constructor(
     fun clearSelection() = _state.update { it.copy(selected = emptyList()) }
 
     /** Opens [path] in the Folders view ("" is the top of the storage); null goes back to the single list. */
-    fun openFolder(path: String?) = _state.update { it.copy(folderPath = path?.trim('/'), query = if (path != null) "" else it.query).keepingShownSelection() }
+    fun openFolder(path: String?) = _state.update { it.copy(folderPath = path?.trim('/'), query = if (path != null) "" else it.query, appliedQuery = null).keepingShownSelection() }
 
     /** One folder up; at the top, leaves the Folders view. */
     fun folderUp() = _state.update { state ->
