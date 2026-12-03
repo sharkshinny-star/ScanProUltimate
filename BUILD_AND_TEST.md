@@ -50,6 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, F328 round 3 (R109 b), merge `4891cdd` and `12020c2`, Linux cloud container, Android SDK installed in the session)
+
+- At merge `4891cdd` (tip `e8904d3` + `6692e10`): `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,501 tests, 0 failed, 163 skipped; `:app:lintDebug` 1 error (`MissingPermission`, the new `notify` in `OperationForegroundService`).
+- After `12020c2` (permission check): `:app:lintDebug` 0 errors, 199 warnings, 12 hints; `OperationForegroundServiceStopTest` 7 tests, 0 failed. The full suite was not repeated for that one-line change.
+- After merging `fa4633c` (other workers' code): `:app:compileDebugKotlin` 0 errors; tests and lint not repeated.
+- Not run: a phone, `bundleRelease`, the opt-in tests.
+
 ## Latest results (2026-12-03, T5 Compare PDFs and protected files, Linux cloud container)
 
 - At `d11ebae` (T5 + T0b + T1 + T3 merged): compile 0 errors; `:app:testDebugUnitTest` **1,508 run, 0 failed**, 163 skipped (opt-in); `:app:lintDebug` **0 errors, 200 warnings**. New: `PdfCompareProtectedTest` 6, `ComparePasswordRoutingTest` 4; the 9 earlier compare tests unchanged.
