@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -79,11 +80,20 @@ fun SignaturePlacementDialog(
     val signature by produceState<Bitmap?>(null) { value = withContext(Dispatchers.IO) { runCatching { loadSignature() }.getOrNull() } }
 
     // Centre and width as fractions of the page; the height follows from the signature's proportions.
-    var centerX by rememberSaveable { mutableFloatStateOf(0.73f) }
-    var centerY by rememberSaveable { mutableFloatStateOf(0.84f) }
-    var width by rememberSaveable { mutableFloatStateOf(0.34f) }
+    var centerX by rememberSaveable { mutableFloatStateOf(SIGNATURE_START_X) }
+    var centerY by rememberSaveable { mutableFloatStateOf(SIGNATURE_START_Y) }
+    var width by rememberSaveable { mutableFloatStateOf(SIGNATURE_START_WIDTH) }
+    // Back and Close ask before throwing away a signature that was moved or resized, like the Pen and the other
+    // editors (R61); an untouched placement closes at once.
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val close = {
+        if (placementChanged(centerX, centerY, width)) confirmDiscard = true else onDismiss()
+    }
+    if (confirmDiscard) {
+        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
+    }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -91,7 +101,7 @@ fun SignaturePlacementDialog(
                 .safeDrawingPadding()
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(R.string.common_cancel), tint = Color.White) }
+                IconButton(onClick = close) { Icon(Icons.Default.Close, stringResource(R.string.common_cancel), tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.doc_place_signature), color = Color.White, style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.doc_place_signature_hint), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
@@ -188,3 +198,14 @@ fun SignaturePlacementDialog(
         }
     }
 }
+
+/** Where a new signature starts: centre and width as fractions of the page. */
+internal const val SIGNATURE_START_X = 0.73f
+internal const val SIGNATURE_START_Y = 0.84f
+internal const val SIGNATURE_START_WIDTH = 0.34f
+
+/** Whether the signature was moved or resized from where it started (beyond rounding), so closing would lose work. */
+internal fun placementChanged(centerX: Float, centerY: Float, width: Float): Boolean =
+    kotlin.math.abs(centerX - SIGNATURE_START_X) > 0.002f ||
+        kotlin.math.abs(centerY - SIGNATURE_START_Y) > 0.002f ||
+        kotlin.math.abs(width - SIGNATURE_START_WIDTH) > 0.002f

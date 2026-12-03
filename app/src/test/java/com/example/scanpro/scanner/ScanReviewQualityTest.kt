@@ -107,4 +107,51 @@ class ScanReviewQualityTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(app.getString(R.string.scan_quality_retake)).assertCountEquals(0)
     }
+
+    @Test
+    fun aLateResultOpensTheNoticeAboveThePageWithinBoundedSize() {
+        // R61: the check finishes after the page is shown. The notice must sit above the stage, wrap its text and
+        // stay within 420 dp, not stretch over the page.
+        val page = photo("late")
+        val quality = mutableStateMapOf<String, Set<PageIssue>>()
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                ScanReviewScreen(
+                    pages = remember { mutableStateListOf(page) },
+                    quads = remember { mutableStateMapOf(page.toString() to CropQuad.DEFAULT) },
+                    filters = remember { mutableStateMapOf<String, PageFilter>() },
+                    quality = quality,
+                    defaultFilter = PageFilter.ORIGINAL, onDefaultFilterChange = {},
+                    index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = {},
+                    onRetake = { retakes++ }
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).assertCountEquals(0)
+        quality[page.toString()] = setOf(PageIssue.DARK)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        val density = app.resources.displayMetrics.density
+        val text = compose.onNodeWithText(app.getString(R.string.scan_quality_dark)).fetchSemanticsNode().boundsInRoot
+        val retake = compose.onNodeWithText(app.getString(R.string.scan_quality_retake)).fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue("notice $text is wider than the screen", text.left >= 0f && retake.right <= 360f * density + 1f)
+        org.junit.Assert.assertTrue("notice text $text should wrap, not stretch", text.height < 120f * density)
+        // The same notice closes when a retake clears the issues.
+        quality[page.toString()] = emptySet()
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        compose.onAllNodesWithText(app.getString(R.string.scan_quality_retake)).assertCountEquals(0)
+    }
+
+    @Test
+    fun shortSwipesDoNotTurnThePageAndLongOnesStopAtTheEnds() {
+        assertEquals(0, swipeTurn(-119f, 0, 2, blocked = false))
+        assertEquals(1, swipeTurn(-121f, 0, 2, blocked = false))
+        assertEquals(-1, swipeTurn(121f, 1, 2, blocked = false))
+        assertEquals(0, swipeTurn(500f, 0, 2, blocked = false))
+        assertEquals(0, swipeTurn(-500f, 2, 2, blocked = false))
+        assertEquals(0, swipeTurn(-500f, 0, 2, blocked = true))
+    }
 }

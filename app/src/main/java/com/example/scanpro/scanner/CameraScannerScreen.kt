@@ -25,6 +25,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.example.scanpro.core.ui.launchOrExplain
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -71,6 +72,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -471,6 +473,8 @@ fun CameraScannerScreen(
     var retryTrigger by remember { mutableIntStateOf(0) }
     // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
     var cameraSetup by remember { mutableStateOf(CameraSetup.working) }
+    // Which setups have had their one retry after a stream error (R109).
+    val errorRecovery = remember { CameraErrorRecovery() }
     val pageLimit = when {
         retakeOfPage != null -> 1
         scanMode == ScanMode.ID_CARD -> if (scanBothSides && idComposite == null) 2 else 1
@@ -560,6 +564,9 @@ fun CameraScannerScreen(
     // "too dark", "hold steady" and "ready" from frame to frame, and a pill that changes text four times a second
     // reads as flicker (seen in an owner's screen recording).
     val guidanceHold = remember { GuidanceHold(GUIDANCE_HOLD_MS) }
+    // The analyser's stability flag can drop for one frame while the page is still held still; the green pill and the
+    // corner dots follow a held copy of it, so they do not blink (R61).
+    val stableHold = remember { StableHold(STABLE_RELEASE_MS) }
     val analyzer = remember {
         OpenCvDocumentAnalyzer(
             onDetection = detect@{ result, isStable, progress ->
@@ -575,8 +582,9 @@ fun CameraScannerScreen(
                     previousResult.frameWidth != result.frameWidth || previousResult.frameHeight != result.frameHeight
                 ) detection = result
                 // A soft tick the moment the page locks on, so the eye can stay on the paper.
-                if (isStable && !stable) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                stable = isStable
+                val heldStable = stableHold.update(isStable, android.os.SystemClock.uptimeMillis())
+                if (heldStable && !stable) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                stable = heldStable
                 steadiness = if (result.quad == null) 0f else progress
                 shownQuad = outlineTracker.update(result.quad, android.os.SystemClock.uptimeMillis())
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
@@ -595,6 +603,7 @@ fun CameraScannerScreen(
         outlineTracker.reset()
         shownQuad = null
         detection = null
+        stableHold.reset()
         stable = false
         steadiness = 0f
     }
@@ -1193,12 +1202,17 @@ fun CameraScannerScreen(
                 // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
                 cameraStateWatch.watch(camera.cameraInfo.cameraState, lifecycleOwner) { state ->
                     val error = state.error
-                    // The camera's driver refused these streams although CameraX accepted them: bind a smaller setup.
-                    val smaller = if (error != null && CameraSetup.canStepDownFrom(error.code)) setup.next(hdNow) else null
-                    if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
-                        android.util.Log.w("ScanProCamera", "Camera refused setup $setup (error ${error?.code}), trying $smaller")
+                    // The camera's driver refused these streams although CameraX accepted them: try the same setup once
+                    // more (a passing stream error), then bind a smaller one (R109, CameraErrorRecovery).
+                    val step = error?.let { errorRecovery.onStateError(setup, hdNow, it.code) }
+                    if (step != null && step != CameraErrorRecovery.Step.ShowError && generation == bindGeneration.get() && !disposed.get()) {
+                        android.util.Log.w("ScanProCamera", "Camera error ${error?.code} on setup $setup: $step")
                         cameraStateWatch.stop()
-                        cameraSetup = smaller
+                        when (step) {
+                            CameraErrorRecovery.Step.RetrySame -> retryTrigger++
+                            is CameraErrorRecovery.Step.StepDown -> cameraSetup = step.setup
+                            else -> Unit
+                        }
                         return@watch
                     }
                     cameraError = if (error == null) null else when (error.code) {
@@ -1684,7 +1698,14 @@ fun CameraScannerScreen(
             )
         }
 
-        if (!barcodeMode && status == null && detectMode != DetectMode.NO_DETECT && scanMode != ScanMode.ID_CARD) {
+        // Hint pill with the retake label under it, clear of the level bubble (R61; see CameraHintStack).
+        CameraHintStack(
+            showPill = !barcodeMode && status == null && detectMode != DetectMode.NO_DETECT && scanMode != ScanMode.ID_CARD,
+            levelShowing = levelShowing,
+            panelClearance = panelClearance,
+            retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
+        ) {
             // In low light the hint is the button: one tap turns the torch on.
             val dark = detection?.isDark == true && !torchEnabled
             // A tilted page remains capturable: the geometric hint is advice, not an auto-capture veto.
@@ -1692,7 +1713,6 @@ fun CameraScannerScreen(
             Surface(
                 onClick = { setFlash(FlashMode.TORCH) },
                 enabled = dark,
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 62.dp, end = panelClearance),
                 shape = RoundedCornerShape(16.dp),
                 color = if (found) HintFound else Color.Black.copy(alpha = 0.6f)
             ) {
@@ -1755,16 +1775,6 @@ fun CameraScannerScreen(
                 }
             }
         }
-        if (retakeOfPage != null && status == null) {
-            Surface(
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 108.dp, end = panelClearance),
-                shape = RoundedCornerShape(50),
-                color = CameraGlass
-            ) {
-                Text(stringResource(R.string.scan_retaking_page, retakeOfPage + 1), color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
-            }
-        }
-
         if (confirmQuit) {
             AlertDialog(
                 onDismissRequest = { confirmQuit = false },
@@ -2189,7 +2199,8 @@ fun CameraScannerScreen(
                     BottomPill(
                         onClick = {
                             val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            if (barcodeMode) codePicker.launch(request) else photoPicker.launch(request)
+                            // A phone without a photo picker says so instead of closing the scanner (R108).
+                            if (barcodeMode) codePicker.launchOrExplain(context, request) else photoPicker.launchOrExplain(context, request)
                         },
                         modifier = Modifier.semantics { contentDescription = importLabel }
                     ) { Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color.White) }
@@ -2601,10 +2612,13 @@ internal suspend fun awaitCropJobs(jobs: MutableMap<String, kotlinx.coroutines.J
 
 /** The ID card guide's rectangle in a camera area of [width] x [height] px: card-shaped, a little above centre. */
 internal fun idCardFrame(width: Float, height: Float, density: Float, heightRatio: Float = IdCardKind.ID1_RATIO): FrameRect {
-    val w = width * 0.88f
+    // 88% of the width, but never taller than ID_GUIDE_MAX_HEIGHT of the area: in landscape a width-led guide was
+    // taller than the camera area itself, so its top and bottom (and the Front/Back label) fell off screen (R61).
+    val w = minOf(width * 0.88f, height * ID_GUIDE_MAX_HEIGHT / heightRatio)
     val h = w * heightRatio
     val left = (width - w) / 2f
-    val top = (height - h) / 2f - 40f * density
+    // The 40 dp lift above centre, as far as the area allows: the guide never starts above its top edge.
+    val top = ((height - h) / 2f - 40f * density).coerceAtLeast(0f)
     return FrameRect(left, top, left + w, top + h)
 }
 
@@ -2751,6 +2765,43 @@ enum class FlashMode(@StringRes val labelRes: Int) {
 }
 
 /**
+ * The live hint pill ([pill]) with the "Retaking page N" label under it, top centre over the camera. One column, so the
+ * label always sits below the pill however tall the pill grows (quality dots, two-line hints, large fonts); it used to
+ * sit at a fixed 108 dp and overlapped a taller pill. With the spirit level on, the column keeps clear of the 44 dp level
+ * bubble at the top end. The pill fades in and out when a short status message takes its place, rather than swapping in
+ * a single frame (R61). Wraps its content: it is laid over the camera Box, never stretched.
+ */
+@Composable
+internal fun CameraHintStack(
+    showPill: Boolean,
+    levelShowing: Boolean,
+    panelClearance: androidx.compose.ui.unit.Dp,
+    retakeLabel: String?,
+    modifier: Modifier = Modifier,
+    pill: @Composable () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .padding(top = 62.dp, end = panelClearance)
+            .padding(horizontal = if (levelShowing) LEVEL_BUBBLE_CLEARANCE else 16.dp)
+            .wrapContentSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showPill,
+            enter = androidx.compose.animation.fadeIn(tween(160)),
+            exit = androidx.compose.animation.fadeOut(tween(120))
+        ) { pill() }
+        if (retakeLabel != null) {
+            Surface(shape = RoundedCornerShape(50), color = CameraGlass) {
+                Text(retakeLabel, color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+            }
+        }
+    }
+}
+
+/**
  * Spirit level: the bubble drifts with the phone's lean and the ring turns mint when the phone is flat
  * over the page (within a few degrees), so a skewed shot is noticed before it is taken.
  */
@@ -2789,9 +2840,10 @@ private const val STRIP_THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
  * filter adds an entry. A thumbnail let go is not recycled, as the strip may still be drawing it.
  */
 private fun capturedStripCache(): android.util.LruCache<String, Bitmap> =
-    object : android.util.LruCache<String, Bitmap>(STRIP_THUMBNAIL_CACHE_BYTES) {
+    // Tracked, so it is emptied when the system runs short of memory, like the review screen's cache (R109).
+    com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<String, Bitmap>(STRIP_THUMBNAIL_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
-    }
+    })
 
 /**
  * The pages so far (R30, after Adobe Scan and Genius Scan): each drawn cut out and filtered the way it will be saved,
@@ -3094,6 +3146,11 @@ internal fun skippedPicksMessage(resources: android.content.res.Resources, heic:
 /** Sub-folder holding one folder per scanner session; cleaned after import or when abandoned. */
 /** How long a changed live hint must hold before it replaces the one on screen. */
 private const val GUIDANCE_HOLD_MS = 400L
+private const val STABLE_RELEASE_MS = 300L
+/** Room the hint pill leaves at each side for the 44 dp spirit-level bubble and its 16 dp margin. */
+private val LEVEL_BUBBLE_CLEARANCE = 68.dp
+/** The ID card guide takes at most this share of the camera area's height, leaving room for its label. */
+private const val ID_GUIDE_MAX_HEIGHT = 0.72f
 
 /** About the length of the camera's slide-up (see the navigation host): the first bind starts after it. */
 private const val CAMERA_BIND_DELAY_MS = 240L
