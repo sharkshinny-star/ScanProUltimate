@@ -19,12 +19,13 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
 
 /**
- * Page previews for one PDF: the file is copied once and opened once, pages are rendered only when asked for,
+ * Page previews for one PDF: opened once (straight from the provider's seekable descriptor when it gives one, else from
+ * a single cache copy), pages are rendered only when asked for,
  * and finished thumbnails are kept in a cache bounded by memory rather than by page count. Rendering is
  * serialised because PdfRenderer allows only one open page at a time.
  */
 class PdfPreviewSession private constructor(
-    private val file: File,
+    private val file: File?,
     private val descriptor: ParcelFileDescriptor,
     private val renderer: PdfRenderer
 ) : Closeable {
@@ -79,7 +80,7 @@ class PdfPreviewSession private constructor(
         large.evictAll()
         runCatching { renderer.close() }
         runCatching { descriptor.close() }
-        file.delete()
+        file?.delete()
     }
 
     companion object {
@@ -105,7 +106,25 @@ class PdfPreviewSession private constructor(
             }
         }
 
-        private fun build(context: Context, uri: Uri): PdfPreviewSession {
+        private fun build(context: Context, uri: Uri): PdfPreviewSession =
+            directOrCopy(direct = { openDirect(context, uri) }, copy = { openCopy(context, uri) })
+
+        /**
+         * R102: shows the picked PDF from the provider's own seekable descriptor, with no copy into the cache first (a
+         * big scan used to be written out in full before its first page appeared). Null when the provider hands out no
+         * seekable descriptor; the caller then copies as before.
+         */
+        private fun openDirect(context: Context, uri: Uri): PdfPreviewSession? {
+            val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
+            return try {
+                PdfPreviewSession(null, descriptor, PdfRenderer(descriptor))
+            } catch (error: Throwable) {
+                descriptor.close()
+                throw error
+            }
+        }
+
+        private fun openCopy(context: Context, uri: Uri): PdfPreviewSession {
             val copy = File(context.cacheDir, "thumb_${UUID.randomUUID()}.pdf")
             try {
                 context.contentResolver.openInputStream(uri)?.use { input ->
@@ -122,6 +141,21 @@ class PdfPreviewSession private constructor(
                 copy.delete()
                 throw error
             }
+        }
+
+        /**
+         * [direct] first; when it gives nothing or fails (a pipe, a non-seekable provider, a revoked grant) [copy] runs.
+         * A password-protected file (SecurityException) is not retried: the copy would fail the same way.
+         */
+        internal fun <T : Any> directOrCopy(direct: () -> T?, copy: () -> T): T {
+            val opened = try {
+                direct()
+            } catch (error: SecurityException) {
+                throw error
+            } catch (error: Exception) {
+                null
+            }
+            return opened ?: copy()
         }
     }
 }
