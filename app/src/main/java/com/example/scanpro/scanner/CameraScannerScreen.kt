@@ -3,12 +3,15 @@ package com.example.scanpro.scanner
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.semantics.stateDescription
@@ -73,6 +76,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.Close
@@ -275,8 +279,6 @@ fun CameraScannerScreen(
     var steadiness by remember { mutableFloatStateOf(0f) }
     // The outline as drawn: it follows the detector with a little lag so it glides instead of jittering.
     var shownQuad by remember { mutableStateOf<CropQuad?>(null) }
-    // The learned page finder loads its model off the main thread while the camera starts.
-    LaunchedEffect(Unit) { DocumentMlRuntime.warmUp(context) }
     // Holds the outline over a missed frame, ignores a single stray one and damps trembling (2026-11-19).
     val outlineTracker = remember { OutlineTracker() }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
@@ -334,6 +336,7 @@ fun CameraScannerScreen(
     // their files orphaned) when the activity is recreated.
     var scanMode by rememberSaveable { mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode } ?: ScanMode.DOCUMENT) }
     androidx.compose.runtime.SideEffect { inspectingCards.set(scanMode == ScanMode.ID_CARD) }
+    LaunchedEffect(Unit) { DocumentMlRuntime.warmUp(context) }
     // Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
     // last choice (one side, both sides or passport) is remembered, and picking the ID card mode no longer resets it.
     var idKind by rememberSaveable {
@@ -480,6 +483,7 @@ fun CameraScannerScreen(
     // Leaving: the detector stops at once, so its OpenCV work does not compete with the slide-out animation (the preview
     // keeps showing until the screen is gone; the camera itself is released when the screen leaves the composition).
     val closeScreen = {
+        overflowOpen = false
         (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
         onClose()
     }
@@ -861,6 +865,7 @@ fun CameraScannerScreen(
         val retakeTarget: Uri? = if (retaking) pages[retakeIndex] else null
         capturing = true
         status = resources.getString(R.string.scan_status_capturing)
+        val previewQuadAtCapture = shownQuad?.copy()
         scope.launch {
             flash.snapTo(0.8f)
             flash.animateTo(0f, tween(280))
@@ -872,8 +877,6 @@ fun CameraScannerScreen(
         // Made here, before the shutter: queued behind analysis frames it could come too late for CameraX to write the
         // photo, or be refused outright once the screen's executor was shut down. An existing folder costs nothing.
         sessionDir.mkdirs()
-        // The outline the user was looking at when pressing the shutter, kept as a fallback for the capture's own detection.
-        val previewQuadAtCapture = shownQuad?.copy()
         capture.takePicture(
             options,
             mainExecutor,
@@ -1264,6 +1267,7 @@ fun CameraScannerScreen(
 
     DisposableEffect(Unit) {
         onDispose {
+            overflowOpen = false
             disposed.set(true)
             bindGeneration.incrementAndGet()
             cameraStateWatch.stop()
@@ -1511,9 +1515,12 @@ fun CameraScannerScreen(
                             // Report the tap as a click for accessibility services.
                             view.performClick()
                             focusPoint = Offset(event.x, event.y)
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             boundCamera?.let { camera ->
                                 val point = view.meteringPointFactory.createPoint(event.x, event.y)
-                                val action = FocusMeteringAction.Builder(point).build()
+                                val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+                                    .setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS)
+                                    .build()
                                 camera.cameraControl.startFocusAndMetering(action)
                             }
                         }
@@ -1779,15 +1786,42 @@ fun CameraScannerScreen(
                     Surface(
                         shape = CircleShape,
                         color = if (hdCapture) scanLine else CameraGlass,
-                        contentColor = if (hdCapture) Color(0xFF062B1F) else Color.White,
-                        modifier = Modifier.semantics { contentDescription = hdLabel; stateDescription = if (hdCapture) onLabel else offLabel }
+                        contentColor = if (hdCapture) Color(0xFF062B1F) else Color.White
                     ) {
-                        IconButton(onClick = {
-                            hdCapture = !hdCapture
-                            prefs.edit { putBoolean("hd", hdCapture) }
-                            status = if (hdCapture) hdOnMessage else hdOffMessage
-                        }) {
-                            Text("HD", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+                        IconButton(
+                            onClick = {
+                                hdCapture = !hdCapture
+                                prefs.edit { putBoolean("hd", hdCapture) }
+                                status = if (hdCapture) hdOnMessage else hdOffMessage
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = hdLabel
+                                stateDescription = if (hdCapture) onLabel else offLabel
+                            }
+                        ) {
+                            Text(
+                                "HD",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.clearAndSetSemantics {}
+                            )
+                        }
+                    }
+                }
+                // Google AI ML Kit Scanner quick-access switch
+                if (!barcodeMode) {
+                    val aiScannerLabel = stringResource(R.string.scan_google_ai_button)
+                    Surface(
+                        shape = CircleShape,
+                        color = CameraGlass,
+                        contentColor = Color.White
+                    ) {
+                        IconButton(onClick = onFallbackScanner) {
+                            Icon(
+                                Icons.Rounded.AutoAwesome,
+                                contentDescription = aiScannerLabel,
+                                tint = Color.White
+                            )
                         }
                     }
                 }
@@ -1879,6 +1913,7 @@ fun CameraScannerScreen(
                         SwitchItem(R.string.scan_show_level, showLevel) { showLevel = !showLevel; prefs.edit { putBoolean("level", showLevel) } }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.scan_compat_scanner)) },
+                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
                             onClick = { overflowOpen = false; onFallbackScanner() }
                         )
                     }
@@ -2015,7 +2050,7 @@ fun CameraScannerScreen(
             // Book mode adds One page / Two pages (left first) / Two pages, right first (R29).
             if (scanMode == ScanMode.BOOK) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     val canChange = pages.isEmpty() && retakeOfPage == null
@@ -2067,7 +2102,7 @@ fun CameraScannerScreen(
             // ID cards add a Front only / Both sides / Passport row; the mode tabs stay, so a wrong tap is undone with another tap.
             if (scanMode == ScanMode.ID_CARD) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     IdCardKind.entries.forEach { kind ->
@@ -2111,7 +2146,7 @@ fun CameraScannerScreen(
             if (landscape) {
                 // Down the side panel, filling what the controls below leave free.
                 Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).selectableGroup().padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) { modeTabs() }
@@ -2120,6 +2155,7 @@ fun CameraScannerScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
+                        .selectableGroup()
                         .padding(horizontal = 20.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(18.dp)
                 ) { modeTabs() }
@@ -2413,7 +2449,7 @@ private fun ZoomPill(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange: 
         shape = CircleShape,
         color = Color.Black.copy(alpha = 0.45f),
         contentColor = Color.White,
-        modifier = modifier.size(44.dp).semantics { contentDescription = description }
+        modifier = modifier.size(48.dp).semantics { contentDescription = description }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(label, style = MaterialTheme.typography.labelMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
@@ -2495,11 +2531,13 @@ private fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick: 
             // As wide as the label: a fillMaxWidth underline in a plain Row otherwise made the first tab take the whole
             // row, and "Both sides" was pushed off screen (only "Front only" showed in ID card mode).
             .width(IntrinsicSize.Max)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(6.dp))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 2.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Text(
             text,
