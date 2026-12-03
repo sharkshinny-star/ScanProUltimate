@@ -76,10 +76,10 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 
 | # | Who | Task | Closes (if it passes) | Status |
 |---|---|---|---|---|
-| T10 | Mac | `PENDING_TASKS.md` section 2, items 1–7, in order, with logcat running | R7, R43, R44, R52, R53, R55, R60, R64–R69, R71–R73, R80, R82, R83, R85–R91, R96, R99, R101, R104 | open |
-| T11 | Mac | **Real-photo scan set.** About 40 pages: letter, receipt, book, ID card, glossy, whiteboard, handwriting, dark room, hard shadow, white table, patterned table. Record for each: edge found untouched, crop correct, best filter, quality warnings. Run `$D bench` before and after any detector change. Store the set outside the repo | R81, R56, R25, R84, R59 | open |
-| T12 | Mac | **Filters and after scan.** Every filter on 5 set pages; crop, rotate, reorder, delete, undo, save, PDF, share; OCR on printed and handwritten pages | R64, R36 | open |
-| T13 | Mac | **Speed and stress.** `cold-start 5` (target < 1.5 s, release); camera opened 10 times; 50-page document through scrolling, export and Merge; `gfxinfo` on Home, Files and Organise; rotate during scan and during save; kill mid-export; storage nearly full; "Don't keep activities" | R55, R88, R89 | open |
+| T10 | Mac | Run `PHONE_PASS.md` in order (setup S01–S06, then sections A–H, S10–S90) with logcat running; it replaces `PENDING_TASKS.md` section 2, items 1–7 | R7, R43, R44, R52, R53, R55, R60, R64–R69, R71–R73, R80, R82, R83, R85–R91, R96, R99, R101, R104 | open |
+| T11 | Mac | **Real-photo scan set** (`PHONE_PASS.md` S20, S22–S24, S92). About 40 pages: letter, receipt, book, ID card, glossy, whiteboard, handwriting, dark room, hard shadow, white table, patterned table. Record for each: edge found untouched, crop correct, best filter, quality warnings. Run `$D bench` before and after any detector change. Store the set outside the repo | R81, R56, R25, R84, R59 | open |
+| T12 | Mac | **Filters and after scan** (`PHONE_PASS.md` S26–S28). Every filter on 5 set pages; crop, rotate, reorder, delete, undo, save, PDF, share; OCR on printed and handwritten pages | R64, R36 | open |
+| T13 | Mac | **Speed and stress** (`PHONE_PASS.md` S05, S24, S60, S62–S65). `cold-start 5` (target < 1.5 s, release); camera opened 10 times; 50-page document through scrolling, export and Merge; `gfxinfo` on Home, Files and Organise; rotate during scan and during save; kill mid-export; storage nearly full; "Don't keep activities" | R55, R88, R89 | open |
 
 ### Phase 3: owner and Play (other phone makers; gate 3: pre-launch report 0 crashes, vitals under 1.09% crash and 0.47% ANR)
 
