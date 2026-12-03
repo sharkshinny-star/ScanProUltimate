@@ -278,6 +278,27 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   - **Not checked:** every command was written from `SKILL.md`, `driver.sh`, `SMOOTHNESS_CHECK.md` and the R rows; none was executed (no phone, no SDK needed). I verified the step numbers, cross-references and the results table against each other, and the code fences are balanced. Labels such as the camera tile name are not looked up: the file says to read them with `$D dump`.
   - No further task until you assign one.
 
+- 2026-12-03, T2 agent: **detector accuracy re-bench (coordinator's priority change): stopped at a trade-off, no detector code changed.** Method: `scripts/scan-bench`, `extra`, scenes synthetic (T11's real photos have the final say, noted in R81). **First finding: the bench feeds the tflite segmentation unless given `noml`, but the app's finder is off, so the figures in the coordinator's order (47/50, 18/21, shadow rows) were for finder-on candidates with the scorer off. Use `extra noml` to match the app.** Then I started from the tip and reverted groups of the Mac's changes to the cloud's `d611726` values, one group at a time and in pairs (about 35 bench runs).
+
+  | `extra noml` | cloud `d611726` | tip (finder off) | tip + cloud gate + cloud candidate score (PEC) | PEAF: + cloud part tolerance/score and solidity³ |
+  |---|---|---|---|---|
+  | pages cropped | 50/50 | **44/50** | 50/50 | 50/50 |
+  | extra scenes under 2 % | 21/21 | 18/21 | 20/21 | 21/21 |
+  | no-page false crops | 6/12 | 2/12 | 6/12 | 6/12 |
+  | ID cards under 2 % | 6/9 | 9/9 | **9/9** | **6/9** |
+  | x_shadow_mat | 0.16 | 0.19 | 0.16 | 0.19 |
+  | x_shadow_white_desk | 0.41 | 0.41 | 0.41 | 0.41 |
+  | x_shadow_sharp_band | 0.09 | **2.40** | **2.40** | 0.07 |
+  | c_yellow_paper_shadow_left | 0.12 | **10.67** | 0.11 | 0.08 |
+
+  What each change does (all others, including the Mac's `QuadGeometry`/`LineQuadFinder` limits, dark-mask source, `pageCorners` relaxation and sub-pixel snap, made no difference to these scenes):
+  - **Candidate score formula** (min-area-rect rectangularity, area plateau): the main regression. Reverting it fixes pages 44 to 47 and the yellow shadow 10.67 to 0.08.
+  - **Gate** (`isUsableOutline`, framed-object clause): without the finder, three dark-bordered printed pages (`c_dark_border_*`) look like laptops and are rejected (47/50). The Mac clause also lowers false crops to 2/12. Cloud gate: 50/50 pages, 6/12 false crops (meets "at most 6/12").
+  - **`PART_TOLERANCE`/`PART_MIN_SCORE` (0.032/0.78) and solidity² (vs ³):** the only things that keep the Mac's ID-card gain (9/9 vs 6/9), and each alone costs `x_shadow_sharp_band` (2.40 vs 0.09). Both cloud values together fix sharp_band (0.07) and extra 21/21, but ID cards fall to 6/9 (cloud level: `k_card_blue_wood`, `k_card_warm_wood` and one more).
+  - **Canny limits (0.38/1.20 vs 0.5/1.4):** only x_shadow_mat 0.19 vs 0.16; cloud values take it to 0.16 and cost nothing else.
+
+  **Cannot meet every target without a choice:** sharp_band at or below 0.09 and ID cards no worse than 9/9 conflict. Options: (1) PEC: ID cards 9/9, sharp_band 2.40 % (one hard-shadow scene, extra 20/21); (2) PEAF + Canny: sharp_band fixed and extra 21/21, ID cards 6/9 as the cloud. I left the tree unchanged (no guess). Say which, and I apply it with the bench re-run, then do the colour-map item, which is already done and measured: `78bf197` changes none of these rows beyond the noise listed in F329. Bench change kept: `GATE-FAIL` lines list scenes the gate rejects.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
