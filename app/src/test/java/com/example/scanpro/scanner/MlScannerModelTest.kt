@@ -70,14 +70,20 @@ class MlScannerModelTest {
         }
     }
 
+    /**
+     * The learned page finder is off for release 1.0 (R106): its trained scorer gave a tablet screen in a dark bezel a
+     * page probability of 0.94 (the limit for rejecting it is 0.42). With the finder off a segmentation is ignored, the
+     * calibrated OpenCV ranking decides, and a tablet-clutter frame must not be accepted as a page.
+     */
     @Test
-    fun hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter() {
+    fun withTheLearnedFinderOffTheOpenCvRankingIsUsedAndTabletClutterIsNotAcceptedAsAPage() {
         NativeOpenCv.require()
+        assertFalse("The learned page finder is off for 1.0 (R106)", DocumentMlScorer.IS_TRAINED)
         val w = 900
         val h = 700
         val quad = listOf(Point(200.0, 120.0), Point(700.0, 120.0), Point(700.0, 580.0), Point(200.0, 580.0))
 
-        // Synthetic MlSegmentation matching the candidate outline.
+        // A segmentation that would back the candidate outline, were the finder on.
         val seg = syntheticMaskForQuad(quad, w, h)
 
         // 1. White sheet with printed dark inner frame on wood desk
@@ -97,48 +103,35 @@ class MlScannerModelTest {
         }
 
         try {
-            val docRes = DocumentEdgeDetector.detect(docGray, segmentation = seg)
-            assertNotNull("Expected page detection", docRes.quad)
-            assertTrue("Expected ML page score >= 0.48, got ${docRes.mlPageScore}", docRes.mlPageScore >= 0.48f)
-            assertTrue("Expected convincing page", docRes.isConvincingPage)
+            val docWithSeg = DocumentEdgeDetector.detect(docGray, segmentation = seg)
+            val docPlain = DocumentEdgeDetector.detect(docGray, segmentation = null)
+            val tabletWithSeg = DocumentEdgeDetector.detect(tabletGray, segmentation = seg)
+            val tabletPlain = DocumentEdgeDetector.detect(tabletGray, segmentation = null)
+            // No learned score is made, and a segmentation changes nothing.
+            assertEquals(-1f, docWithSeg.mlPageScore, 0f)
+            assertEquals(-1f, tabletWithSeg.mlPageScore, 0f)
+            assertEquals(docPlain.quad, docWithSeg.quad)
+            assertEquals(tabletPlain.quad, tabletWithSeg.quad)
+            assertEquals(docPlain.confidence, docWithSeg.confidence, 0f)
 
-            val docFeatures = DocumentMlScorer.extractFeatures(
-                points = quad,
-                grayBytes = DocumentMlScorer.obtainGrayBytes(docGray),
-                width = w,
-                height = h,
-                areaRatio = 0.36,
-                rectangularity = 0.99,
-                angleScore = 1.0,
-                edgeBalance = 0.95,
-                onBorderCount = 0,
-                mlSeg = seg
-            )
-            val tabletFeatures = DocumentMlScorer.extractFeatures(
-                points = quad,
-                grayBytes = DocumentMlScorer.obtainGrayBytes(tabletGray),
-                width = w,
-                height = h,
-                areaRatio = 0.36,
-                rectangularity = 0.99,
-                angleScore = 1.0,
-                edgeBalance = 0.95,
-                onBorderCount = 0,
-                mlSeg = seg
-            )
-            assertTrue("Expected trained scorer weights", DocumentMlScorer.IS_TRAINED)
-            val docPred = DocumentMlScorer.predict(docFeatures, withMl = true)!!
-            val tabletPred = DocumentMlScorer.predict(tabletFeatures, withMl = true)!!
-            assertTrue("Printed page prob=${docPred.isPageProb} should exceed 0.6", docPred.isPageProb > 0.6f)
-            assertTrue("Tablet screen prob=${tabletPred.isPageProb} should be rejected (< 0.42)", tabletPred.isPageProb < 0.42f)
-
-            // Pure-OpenCV fallback (segmentation == null) keeps mlPageScore == -1f.
-            val fallback = DocumentEdgeDetector.detect(docGray, segmentation = null)
-            assertEquals(-1f, fallback.mlPageScore, 0f)
+            // The OpenCV ranking takes the printed sheet with a dark inner frame as a page ...
+            assertTrue("The printed page must be a usable outline", docWithSeg.isUsableOutline())
+            assertTrue("The printed page must be convincing", docWithSeg.isConvincingPage)
+            // ... and does not accept the tablet screen in its dark bezel (the learned scorer gave it 0.94, R106).
+            assertFalse("A tablet screen must not be a usable outline", tabletWithSeg.isUsableOutline())
+            assertFalse("A tablet screen must not be convincing", tabletWithSeg.isConvincingPage)
         } finally {
             docGray.release()
             tabletGray.release()
         }
+    }
+
+    @Test
+    fun withTheLearnedFinderOffTheTrainedScorerMakesNoPrediction() {
+        assertFalse(DocumentMlScorer.IS_TRAINED)
+        val features = FloatArray(DocumentMlScorer.TOTAL_FEATURES)
+        assertNull(DocumentMlScorer.predict(features, withMl = true))
+        assertNull(DocumentMlScorer.predict(features, withMl = false))
     }
 
     @Test

@@ -393,7 +393,13 @@ object DocumentMlScorer {
     }
 
     // <TRAINED_WEIGHTS_START>
-    internal const val IS_TRAINED = true
+    /**
+     * The learned page finder is OFF for release 1.0 (R106): it scored a synthetic tablet screen as a page (0.94 against
+     * a limit of 0.42) and has not been checked on real photos. While this is false the OpenCV ranking is used, the model
+     * is never loaded and no frame is segmented ([DocumentMlRuntime]). The weights below stay in place; turning the finder
+     * back on is part of R97, after a comparison of both on the real-photo set.
+     */
+    internal const val IS_TRAINED = false
     private const val HYB_HIDDEN = 16
     private val HYB_W1 = floatArrayOf(
         0.846877f, -0.680796f, 0.136044f, -0.212600f, 0.747407f, 0.025585f, 0.063680f, 0.146966f, 
