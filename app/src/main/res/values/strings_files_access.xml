@@ -53,6 +53,7 @@
     <string name="phone_files_clear_selection">Clear selection</string>
     <string name="phone_files_close">Close</string>
     <string name="phone_files_no_app">No app on this phone can open this file.</string>
+    <string name="core_no_app_found">This phone has no app for choosing or saving files.</string>
 
     <string name="default_viewer_title">Set ScanPro as your default PDF viewer</string>
     <string name="default_viewer_body">Open PDFs from other apps straight in ScanPro, with its viewer and tools.</string>

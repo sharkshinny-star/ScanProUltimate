@@ -265,7 +265,7 @@ internal fun EditPdfTextEditor(
 ) {
     // A different PDF than the one the held changes belong to starts afresh; the same one (after the system ended the
     // app) keeps them.
-    remember(uri) { changes.begin(uri.toString()) }
+    remember(uri) { changes.begin(uri.toString()); true }
     val onDismiss: () -> Unit = { changes.clear(); onDismiss() }
     val onSave: (List<PdfTextEditor.Edit>, String) -> Unit = { edited, name -> changes.clear(); onSave(edited, name) }
     val context = LocalContext.current

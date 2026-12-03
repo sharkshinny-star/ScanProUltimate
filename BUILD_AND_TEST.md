@@ -49,13 +49,29 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-03, T2 / F326 scan-path speed, tree `31b8d25` plus the board merge, Linux cloud container, Android SDK installed in the session)
+## Latest results (2026-12-03, T2 / F328 scan-path speed, tree `31b8d25` plus the board merge, Linux cloud container, Android SDK installed in the session)
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (run at `31b8d25`): 1,495 run, **1 failed**, 163 skipped (opt-in): the known R106 `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (untouched by this work; T0b owns it). The seven new test classes pass.
-- `:app:lintDebug`: **1 error**, 199 warnings, 12 hints. The error is `RememberReturnType` at `EditPdfTextEditor.kt:268` from R104's `03e1ee9`, not from F326 (logged as R108).
+- `:app:lintDebug`: **1 error**, 199 warnings, 12 hints. The error is `RememberReturnType` at `EditPdfTextEditor.kt:268` from R104's `03e1ee9`, not from F328; the merged tree already has the fix (`; true`), and lint was not rerun on it.
 - Desktop bench before/after the detector change (`cd scripts/scan-bench && gradle -q run --args="extra colour"`): worst error 2.58 % unchanged, "colour extra" mean IoU 0.987 → 0.986, 21/21 under 2 %; 58 of 59 colour rows equal or better. `Bench.kt` takes `fullmaps` to get the old full-size maps back.
 - Cloud setup that worked: Android command-line tools, `platforms;android-37.1`, `build-tools;37.0.0`; Maven Central answered 429 for single jars, so a local `~/.gradle/init.d` script pointed `repo.maven.apache.org` at `maven-central.storage-download.googleapis.com` (not committed).
-- Not run: `bundleRelease`, the quality audit, anything on a phone (R107), lint after the board merge (docs only).
+- Not run: `bundleRelease`, the quality audit, anything on a phone (R110), lint after the board merge (docs only).
+
+## Latest results (2026-12-03, F327 T3 crash hardening, merge `e5e640d` of `0e507c1` onto `81764e6`, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest`: 1,487 tests, **1 failed**, 163 skipped (opt-in). The failure is R106 (`MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter`, tablet screen prob 0.94), pre-existing and in code F327 does not touch; it failed the same way before the merge (1,479 tests, 1 failed).
+- `:app:lintDebug`: **1 error**, 199 warnings: `feature/tools/EditPdfTextEditor.kt:268` `RememberReturnType`, from T1's `03e1ee9` (not F327; reported to T1). Before the merge the 2 errors were `DocumentScreen.kt:615`, fixed upstream in `4fac99f`.
+- `python3 -I scripts/ci/scanpro-quality-audit.py`: PASS.
+- Not run: a phone or emulator, `bundleRelease`, the opt-in skipped tests.
+
+## Latest results (2026-12-03, F326 / R104 data-loss fixes (T1), Linux cloud container, Android SDK installed in the session)
+
+- Tree: `03e1ee9` merged with the remote tip `4c02c3d` plus a one-line lint fix. `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest` (merged tree): 1,481 tests, 163 skipped (opt-in), **1 failed**: `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (tablet screen scored 0.94, limit 0.42; scanner ML code, not touched by this change). Before the merge `MatFiltersGoldenTest` (5 cases) also failed; the merged remote fix made them pass.
+- `:app:lintDebug`: 2 errors, both in files this task did not change (`DocumentScreen.kt:614` LocalContextGetResourceValueCall, `PdfToolsScreen.kt:131` StateFlowValueCalledInComposition); the one in `EditPdfTextEditor.kt` was fixed. The lint run was made after the last edit.
+- New or changed tests, each failing without its fix and passing with it: `SplitLinksTest` (overlap), `SanitiseReviewFixesTest` (3), new `EditPdfTextViewModelTest` (4).
+- Not run: `bundleRelease`, a phone, the quality audit script. The full test run was not repeated after the one-line lint fix (the targeted compile was).
 
 ## Latest results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
 
