@@ -98,6 +98,8 @@ object PdfCompareTools {
         outputFile: File,
         originalName: String,
         changedName: String,
+        originalPassword: String? = null,
+        changedPassword: String? = null,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val job = coroutineContext[Job]
@@ -106,8 +108,8 @@ object PdfCompareTools {
         try {
             val changedTemp = PdfToolsEngine.copyUriToTemp(context, changedUri, "compare_b_${UUID.randomUUID()}.pdf")
             try {
-                open(originalTemp, originalName).use { original ->
-                    open(changedTemp, changedName).use { changed ->
+                open(originalTemp, originalUri, originalPassword).use { original ->
+                    open(changedTemp, changedUri, changedPassword).use { changed ->
                         val total = original.numberOfPages + changed.numberOfPages
                         val progress = { done: Int -> onProgress(done, total, AppStrings.get(R.string.tools_new_progress_page, done, total)) }
                         val comparison = compareDocuments(
@@ -119,6 +121,9 @@ object PdfCompareTools {
                         annotate(changed, comparison, cancelled)
                         writeSummary(changed, comparison, originalName, changedName)
                         outputFile.parentFile?.mkdirs()
+                        // Written without the file's own protection: the screen locks the result again with the password
+                        // typed for it, so it is protected once and the caller decides which password applies.
+                        if (changed.isEncrypted) changed.isAllSecurityToBeRemoved = true
                         outputFile.deleteIfFails { changed.save(outputFile) }
                         val pages = comparison.changedPages.size
                         val message = if (comparison.hunks.isEmpty()) AppStrings.get(R.string.tools_compare_same)
@@ -147,11 +152,15 @@ object PdfCompareTools {
         }
     }
 
-    private fun open(file: File, name: String): PDDocument =
+    /**
+     * Opens [file], the copy of [uri], with [password] ("" when none was given). A protected file with no password, or a
+     * wrong one, stops the run with [PdfPasswordNeededException] so the screen can ask for it and run the tool again.
+     */
+    private fun open(file: File, uri: Uri, password: String?): PDDocument =
         try {
-            PdfToolsEngine.openPdf(file)
+            PdfToolsEngine.openPdf(file, password.orEmpty())
         } catch (locked: InvalidPasswordException) {
-            userError(R.string.tools_compare_err_locked, name, cause = locked)
+            throw PdfPasswordNeededException(uri, wrongPassword = password != null, cause = locked)
         }
 
     // ------------------------------------------------------------------------------------------------------------

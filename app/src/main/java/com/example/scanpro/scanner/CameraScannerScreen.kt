@@ -825,6 +825,19 @@ fun CameraScannerScreen(
             }
             return
         }
+        // R102: a single-side ID card (or passport) shot a moment ago may still be finding its crop; review or saving
+        // before it lands would take the whole photo, desk and all, as the page (the race Both sides already waited out).
+        if (scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }) {
+            processing = true
+            status = resources.getString(R.string.scan_status_checking_pages)
+            val waiting = pages.toList().map { it.toString() }
+            scope.launch {
+                awaitCropJobs(idCropJobs, waiting)
+                processing = false
+                reviewOrSave()
+            }
+            return
+        }
         reviewOrSave()
     }
 
@@ -2581,6 +2594,11 @@ private fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback:
     }
 }
 
+/** Waits for, and forgets, the crop job of every page in [keys] that has one still registered in [jobs]. */
+internal suspend fun awaitCropJobs(jobs: MutableMap<String, kotlinx.coroutines.Job>, keys: List<String>) {
+    keys.forEach { jobs.remove(it)?.join() }
+}
+
 /** The ID card guide's rectangle in a camera area of [width] x [height] px: card-shaped, a little above centre. */
 internal fun idCardFrame(width: Float, height: Float, density: Float, heightRatio: Float = IdCardKind.ID1_RATIO): FrameRect {
     val w = width * 0.88f
@@ -2821,8 +2839,9 @@ internal fun CapturedStrip(
             // cache outlives the strip, and an edge bent in the review must show when the strip comes back.
             val cacheKey = "$key#$quad#$filter"
             val bitmap by produceState<Bitmap?>(initialValue = cache.get(cacheKey), cacheKey) {
-                if (value == null) {
-                    value = withContext(Dispatchers.IO) {
+                // The previous picture stays until the one for the new outline or filter is ready (R102).
+                cachedThumbnail(cache, cacheKey) {
+                    withContext(Dispatchers.IO) {
                         val file = File(uri.path.orEmpty())
                         if (!file.exists()) return@withContext null
                         runCatching {
@@ -2837,8 +2856,7 @@ internal fun CapturedStrip(
                             ImageProcessor.decodeOrientedScaled(uri.path.orEmpty(), 160)
                         }.getOrNull()
                     }
-                    value?.let { cache.put(cacheKey, it) }
-                }
+                }?.let { value = it }
             }
             Box(
                 Modifier

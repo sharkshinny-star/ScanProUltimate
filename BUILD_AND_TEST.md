@@ -23,6 +23,7 @@ had ever been built).
 ./gradlew :app:testDebugUnitTest                  # JVM unit tests
 ./gradlew :app:lintDebug                          # Android lint (config: app/lint.xml)
 ./gradlew :app:bundleRelease                      # Play bundle, R8 on, with :translate as on-demand module
+python3 -I scripts/ci/r8-keep-check.py            # after a release build: classes reached by name kept by R8 (F330)
 #   gradle.properties already defaults scanpro.allFilesAccess=false and scanpro.privacyPolicyUrl=https://... (F225/F294)
 #   a test bundle that will not be uploaded: -Pscanpro.allowMissingPolicy=true (what CI passes)
 bash scripts/setup-upload-key.sh                  # once, on the owner's computer: upload key + SCANPRO_* signing values (outside the repo)
@@ -48,6 +49,28 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+
+## Latest results (2026-12-03, T5 Compare PDFs and protected files, Linux cloud container)
+
+- At `d11ebae` (T5 + T0b + T1 + T3 merged): compile 0 errors; `:app:testDebugUnitTest` **1,508 run, 0 failed**, 163 skipped (opt-in); `:app:lintDebug` **0 errors, 200 warnings**. New: `PdfCompareProtectedTest` 6, `ComparePasswordRoutingTest` 4; the 9 earlier compare tests unchanged.
+- Not run: a phone, `bundleRelease`, `scripts/ci/scanpro-quality-audit.py`, `scripts/scan-bench` (no detector change in T5).
+
+## Latest results (2026-12-03, F330 release readiness (T6), Linux cloud container, Android SDK installed in the session)
+
+- Tree `5f97a95` (tip with T0/T1 merged). `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest`: 1,482 tests, 0 failed, 163 skipped (opt-in).
+- `:app:lintDebug`: 0 errors, 199 warnings, 12 hints (none Play-relevant; see F330).
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: BUILD SUCCESSFUL, R8 with no missing rules or warnings; `app-release.aab` 66.8 MB unsigned (includes the 11 MB R8 mapping in `BUNDLE-METADATA`); baseline profile present; the build's check printed that the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (12,939 classes; 22 named classes, 3 kept packages, 7 ML Kit registrars).
+- After merging the later tips `f71827f` (T3, T5) and `5b89086` (T2): `:app:compileDebugKotlin` 0 errors; tests, lint and the bundle not repeated on it.
+- Not run: a phone (the release build was not installed), a signed bundle (T20), the opt-in tests.
+## Latest results (2026-12-03, T2 / F329 scan-path speed, merged tree `0c7ea46`, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`; a first run with default workers was killed by the container's memory limit): **1,502 run, 0 failed**, 163 skipped (opt-in). `:app:lintDebug`: **0 errors**, 199 warnings.
+- Before the merge (`31b8d25`) the same run had 1 failure (R106 `MlScannerModelTest`) and 1 lint error (`RememberReturnType`, `EditPdfTextEditor.kt:268`); both are fixed in the merged tree.
+- Desktop bench before/after the detector change (`cd scripts/scan-bench && gradle -q run --args="extra colour"`): worst error 2.58 % unchanged, "colour extra" mean IoU 0.987 → 0.986, 21/21 under 2 %; 58 of 59 colour rows equal or better. `Bench.kt` takes `fullmaps` to get the old full-size maps back.
+- Cloud setup that worked: Android command-line tools, `platforms;android-37.1`, `build-tools;37.0.0`; Maven Central answered 429 for single jars, so a local `~/.gradle/init.d` script pointed `repo.maven.apache.org` at `maven-central.storage-download.googleapis.com` (not committed).
+- Not run: `bundleRelease`, the quality audit, anything on a phone (R110).
 
 ## Latest results (2026-12-03, F328 T3 round 2 (R109), `960283a` on `fe50650`, Linux cloud container, Android SDK installed in the session)
 
