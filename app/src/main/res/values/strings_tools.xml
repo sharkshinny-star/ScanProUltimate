@@ -581,6 +581,7 @@
     <string name="tools_edit_hint">Tap any text to change it. Pinch to zoom in.</string>
     <string name="tools_edit_save">Save PDF</string>
     <string name="tools_edit_no_text">No text on this page. A scanned page is a picture: use Make searchable first.</string>
+    <string name="tools_edit_past_edge">Some text runs past the edge of the page and will be cut off. Turn on wrapping to keep it on the page.</string>
     <string name="tools_edit_err_open">Couldn\'t open this PDF for editing.</string>
     <string name="tools_edit_dialog_title">Edit text</string>
     <string name="tools_edit_text_label">Text</string>

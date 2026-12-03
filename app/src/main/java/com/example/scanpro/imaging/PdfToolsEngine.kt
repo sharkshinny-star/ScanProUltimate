@@ -567,18 +567,28 @@ object PdfToolsEngine {
                     SplitMode.PAGE_RANGES -> {
                         val ranges = parsePageRanges(customRangesText, totalPages)
                         userRequire(ranges.isNotEmpty(), R.string.tools_err_no_ranges)
+                        // Pages are shared with the source, and a part's link clean-up edits them in place (R104). A range
+                        // that holds a page an earlier part already used is cut from a fresh load of the file instead.
+                        val used = HashSet<Int>()
                         ranges.forEachIndexed { idx, range ->
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
+                            val overlaps = range.any { it in used }
+                            used.addAll(range)
                             onProgress(idx + 1, ranges.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, ranges.size))
                             val outFile = File(outputDir, "$base range ${idx + 1} pages ${range.first} to ${range.last}.pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
-                            PDDocument().use { rangeDoc ->
-                                for (pageNum in range) {
-                                    if ((pageNum in 1..totalPages)) rangeDoc.addImportedPage(doc.getPage(pageNum - 1))
+                            val source = if (overlaps) loadPdf(tempFile) else doc
+                            try {
+                                PDDocument().use { rangeDoc ->
+                                    for (pageNum in range) {
+                                        if ((pageNum in 1..totalPages)) rangeDoc.addImportedPage(source.getPage(pageNum - 1))
+                                    }
+                                    runCatching { PdfStructureCarry.appendOutline(rangeDoc, source) }
+                                    rangeDoc.dropLinksToMissingPages()
+                                    rangeDoc.save(outFile)
                                 }
-                                runCatching { PdfStructureCarry.appendOutline(rangeDoc, doc) }
-                                rangeDoc.dropLinksToMissingPages()
-                                rangeDoc.save(outFile)
+                            } finally {
+                                if (overlaps) runCatching { source.close() }
                             }
                         }
                     }

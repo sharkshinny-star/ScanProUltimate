@@ -545,6 +545,7 @@
     <string name="tools_edit_hint">മാറ്റാൻ ഏത് ടെക്സ്റ്റിലും ടാപ്പ് ചെയ്യുക. സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുക.</string>
     <string name="tools_edit_save">PDF സേവ് ചെയ്യുക</string>
     <string name="tools_edit_no_text">ഈ പേജിൽ ടെക്സ്റ്റ് ഇല്ല. സ്കാൻ ചെയ്ത പേജ് ഒരു ചിത്രമാണ്: ആദ്യം \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക.</string>
+    <string name="tools_edit_past_edge">ചില ടെക്സ്റ്റ് പേജിന്റെ അറ്റത്തിനപ്പുറം പോകുന്നു, മുറിഞ്ഞുപോകും. പേജിനുള്ളിൽ നിർത്താൻ വ്രാപ്പിംഗ് ഓണാക്കുക.</string>
     <string name="tools_edit_err_open">ഈ PDF മാറ്റാൻ തുറക്കാനായില്ല.</string>
     <string name="tools_edit_dialog_title">ടെക്സ്റ്റ് മാറ്റുക</string>
     <string name="tools_edit_text_label">ടെക്സ്റ്റ്</string>
