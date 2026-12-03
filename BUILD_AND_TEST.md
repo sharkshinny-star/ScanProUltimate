@@ -57,13 +57,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - `python3 -I scripts/ci/scanpro-quality-audit.py`: PASS.
 - Not run: a phone or emulator, `bundleRelease`, the opt-in skipped tests.
 
-## Latest results (2026-12-03, F326 / R104 data-loss fixes (T1), Linux cloud container, Android SDK installed in the session)
+## Latest results (2026-12-03, F326 / R104, R107, R108 (T1), Linux cloud container, Android SDK installed in the session)
 
-- Tree: `03e1ee9` merged with the remote tip `4c02c3d` plus a one-line lint fix. `:app:compileDebugKotlin`: 0 errors.
-- `:app:testDebugUnitTest` (merged tree): 1,481 tests, 163 skipped (opt-in), **1 failed**: `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (tablet screen scored 0.94, limit 0.42; scanner ML code, not touched by this change). Before the merge `MatFiltersGoldenTest` (5 cases) also failed; the merged remote fix made them pass.
-- `:app:lintDebug`: 2 errors, both in files this task did not change (`DocumentScreen.kt:614` LocalContextGetResourceValueCall, `PdfToolsScreen.kt:131` StateFlowValueCalledInComposition); the one in `EditPdfTextEditor.kt` was fixed. The lint run was made after the last edit.
-- New or changed tests, each failing without its fix and passing with it: `SplitLinksTest` (overlap), `SanitiseReviewFixesTest` (3), new `EditPdfTextViewModelTest` (4).
-- Not run: `bundleRelease`, a phone, the quality audit script. The full test run was not repeated after the one-line lint fix (the targeted compile was).
+- Tree `dd7a5d8` (T1 commits `03e1ee9`, `ba8041e`, `dd7a5d8` merged with the remote tip as of 20:40). `:app:compileDebugKotlin` 0 errors.
+- `:app:testDebugUnitTest`: 1,491 tests, 163 skipped (opt-in), 0 failed. `:app:lintDebug`: 0 errors.
+- New tests, each failing without its fix: `SplitLinksTest` (overlap), `SanitiseReviewFixesTest` (3), `EditPdfTextViewModelTest` (4, new code), `SavingEditorTest` (3, tests the extracted save decision; the screen itself has no test).
+- Not run: `bundleRelease`, the quality audit script, a phone. The merge of three later remote commits (20:45) was compiled but the full suite was not repeated on it.
 
 ## Latest results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
 
