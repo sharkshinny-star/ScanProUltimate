@@ -50,6 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, T5b Compare PDFs lock notice, Linux cloud container)
+
+- At `58cb4a9` (T5b + the other workers' merged commits): compile 0 errors; `:app:testDebugUnitTest` **1,526 run, 0 failed**, 163 skipped (opt-in); `:app:lintDebug` **0 errors, 200 warnings**; `scripts/ci/scanpro-quality-audit.py` PASS (string parity across the six locales). New test: `ComparePasswordRoutingTest.theLockNoticeShowsOnlyWhenTheTwoPasswordsDiffer`.
+- Not run: a phone, `bundleRelease`.
+
 ## Latest results (2026-12-03, F328 round 3 (R109 b), merge `4891cdd` and `12020c2`, Linux cloud container, Android SDK installed in the session)
 
 - At merge `4891cdd` (tip `e8904d3` + `6692e10`): `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,501 tests, 0 failed, 163 skipped; `:app:lintDebug` 1 error (`MissingPermission`, the new `notify` in `OperationForegroundService`).
