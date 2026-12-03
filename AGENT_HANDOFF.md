@@ -317,7 +317,7 @@ Details per finding: `AUDIT_FINDINGS.md`.
 ## 3. Unresolved issues
 
 - **R108 (T3 leftovers):** picker/save launches in `PdfToolsScreen.kt` and `CameraScannerScreen.kt` still crash on a phone without a Files app; switch them to `launchOrExplain` when T1/T4 release the files. **R109:** F308 review findings (a passing camera stream error drops live detection for the whole process; a refused foreground start may raise "did not call startForeground"), both need a phone.
-- **R107 (new, 2026-12-03):** Edit PDF text still clears its changes before the save finishes; needs `PdfToolsScreen.kt` after R105. **T1 gates:** one failing unit test (`MlScannerModelTest` tablet scorer) and two lint errors (`DocumentScreen.kt:614`, `PdfToolsScreen.kt:131`) in files T1 did not change; R104's device check stays open.
+- **T1 (2026-12-03):** R107 and the Tools-screen part of R108 fixed (`ba8041e`, `dd7a5d8`); gates 1,491 tests 0 failed, lint 0 errors; R104's device check stays open.
 
 - **Deprecation warnings (2026-12-03):** 49 remain: Slider → `SliderState` 17, `rememberModalBottomSheetState` 14, `PasswordVisualTransformation`/`BasicTextField` 13, `ListItem` 4, PDFBox `appendRawCommands` and `Camera2CameraInfo` 3. Each migration needs layout tests and a device check.
 - **R99 (F310-F312):** none of this session's work was tried on a phone; the checklist is in `AUDIT_FINDINGS.md` R99. **R100:** Compare PDFs still says "unlock it first" for a protected file instead of asking for its password.

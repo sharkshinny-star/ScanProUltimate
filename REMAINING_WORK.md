@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-54 open items: 1 P0, 21 P1, 25 P2, 7 P3.
+53 open items: 1 P0, 21 P1, 24 P2, 7 P3.
 
 ### P0
 
@@ -51,9 +51,9 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
-- **R106** (Failing test / scanning quality (Mac's ML page finder); `scanner/DocumentMlScorer.kt` (`IS_TRAINED = true`), `DocumentEdgeDetector.kt`, …). The Mac's learned page finder is switched on in the live scan path, and its own test fails: a synthetic tablet screen with a dark bezel scores 0.94 as a page (the test wants below 0.42), so the finder may outline a tablet or phone screen instead of paper.
-  - Next: Owner / Mac session: decide whether the learned finder ships (R97 said no usable model existed). Either fix the scorer (needs its training data and a real-photo check), or set `IS_TRAINED = false` so the calibrated OpenCV ranking is used, and change the test to match. Run `scripts/scan-bench` before and after.
-- **R108** (Crash hardening leftovers (T3); `feature/tools/PdfToolsScreen.kt` (`saveCopy`, `openTool`, compare slot picker), …). These picker and save launches still call `launch` directly and close ScanPro with `ActivityNotFoundException` on a phone without a Files app or document picker.
+- **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
+  - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
+- **R108** (Crash hardening leftovers (T3); `scanner/CameraScannerScreen.kt` (photo and code pickers, line ~2179)). These picker and save launches still call `launch` directly and close ScanPro with `ActivityNotFoundException` on a phone without a Files app or document picker.
   - Next: Replace each `x.launch(input)` with `x.launchOrExplain(context, input)` (`core/ui/SafeLaunch.kt`, F327) once the owners release the files; no test beyond `SafeLaunchTest` needed.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
   - Next: On a phone, release build, once R105 is fixed: Greyscale, Invert, Crop (auto), Redact text, Redact areas and PDF/A export on a PDF of three or more pages (each failed on page 2 before F323 if the platform refuses a second open page); Edit PDF text: Apply with nothing changed then Undo, Replace all, a long receipt; Batch with 20 files.
@@ -98,8 +98,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R109** (F308 review findings (T3), device check; `scanner/CameraScannerScreen.kt` bind effect, `scanner/CameraSetup.kt`, …). (1) One `ERROR_STREAM_CONFIG` from the camera state (which can be passing, e.g. during a fold or a camera hand-off) steps the setup down and `CameraSetup.working` keeps it for the whole process; without HD that goes straight from FULL to TWO_STREAMS, so live outline and auto-capture are gone until… (more in the row)
   - Next: (1) Retry the same setup once before stepping down for a camera-state error (bind failures with `IllegalArgumentException` can step down at once); needs a phone where the full setup fails to confirm. (2) On a phone with Android 15, exhaust the data-sync budget (`adb shell cmd activity` FGS timeout) and run a long tool: check logcat for `ForegroundServiceDidNotStartInTimeException`. (3) Track the strip cache.
-- **R107** (Data loss; `feature/tools/PdfToolsScreen.kt` (Edit PDF text `onSave`), `EditPdfTextViewModel.kt`). Edit PDF text closes its editor and clears its changes as soon as Save is pressed (`showEditPdf = false; viewModel.editPdfText(...)`), so a failed save loses every edit: the bug class R104 fixed for Annotate, Fill and Bookmarks.
-  - Next: Hide the editor with `savingEditor` and call `EditPdfTextViewModel.clear()` only on a finished result. Needs `PdfToolsScreen.kt` (R105-claimed).
 - **R102** (Performance leftovers; F321 review). Eight confirmed findings were left unfixed (queued as T2): (1) `DocumentEdgeDetector.detect(bitmap)` builds colour maps at full size (about 90 MB transient per capture); build them from a 900 px copy.
   - Next: Compare `scripts/scan-bench` (`gradle run --args="extra colour"`) before and after the detector change; in a cloud container the bench needs the Gradle plugin portal routed through a Maven Central mirror (429 otherwise).
 - **R97** (ML page detector (owner request 2026-12-02); `ML_DETECTION_PLAN.md`, `scripts/ml-detector/`). The training kit is built (F307) but no usable model exists yet: there is no real-photo test set, no GPU training run, and nothing in the app uses a model.
