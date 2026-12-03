@@ -1,0 +1,448 @@
+# Phone pass: one ordered runbook for T10–T13
+
+For the **Mac agent** with the OnePlus (`dc6b0551`, Android 15). Phone time is scarce, so this is one list in the order
+that needs the fewest app restarts and the fewest rebuilds. Cloud agents cannot see a phone: everything here is
+unverified until it runs on a device (`AGENTS.md`). Written 2026-12-03 for the board's tasks T10, T11, T12 and T13.
+
+How to use it: work the steps in order, write each result in the table at the end (section 6), post the table on the
+board, and paste one line per R row into `AUDIT_FINDINGS.md`. You record results; **only the coordinator closes an R row.**
+A failed step is a new R row with the tool, the screen and the logcat lines, then carry on with the next step.
+
+`D` below is the driver (section 2, step S03 sets it up for the release build): `$D help` lists every command.
+Labels are the English UI text; if `tapt` says "no element", run `$D dump` and copy the exact label.
+
+## 1. Stop rules (read first, they win over everything below)
+
+1. **Claim the phone** in the board's *Active work* table before the first adb command. One agent at a time.
+2. **If the foreground app is not ScanPro, stop.** The owner may be using the phone (`$D` refuses taps then; plain
+   `adb shell input` does not, so never use it on ScanPro's screens). Wait, run `$D focus`, and continue only when
+   ScanPro is in front.
+3. **A crash or an ANR is reported at once**: post on the board and message the coordinator with the step, the time and
+   the lines from `$D crashes` (and `grep -B2 -A14 "Process: com.scanpro.app" /tmp/scanpro-run/logcat.txt | head -60`).
+   Then restart the app and go on with the next step; do not repeat the crashing step more than twice.
+4. **Never run `connectedDebugAndroidTest`** (Gradle uninstalls the app and wipes its data). `$D bench` installs and runs
+   the test APK safely.
+5. **Never print, paste or commit signing values** (`SCANPRO_*`, keystore paths, passwords) or `local.properties`.
+6. **Never use the owner's files.** Test files only, in `/sdcard/Documents/scanpro-test/` (made or pushed by you).
+   The system picker and the share sheet show the owner's recent files and contacts: use `$D pick`, take no screenshot
+   while a picker or share sheet shows their things, and `$D back` out of a share sheet. Do not photograph people.
+7. **Never clear the app's data or uninstall it without the owner's yes on the board.** The release package
+   `com.scanpro.app` may be the owner's daily app holding their real scans. Before S02, run
+   `adb shell pm list packages | grep -x package:com.scanpro.app`: if it is installed, post on the board and ask whether it
+   holds anything to keep. If the install stops with `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (a different signing key), stop:
+   do not uninstall. Steps that need a cleared app (S10, S66) are `BLOCKED (owner data)` until the owner says yes.
+8. **Do not disable system apps, change system settings (other than those named here) or leave the phone changed.**
+   Step S90 (section 3, H) undoes everything; run it even when the pass stops half way.
+9. Port the runbook to what you see, not the other way round: if a label, a screen or a menu differs, record what is
+   there and mark the step `FAIL (text differs)` or `BLOCKED (reason)`; never improvise a fix on the phone.
+
+## 2. Setup (release build, logcat, cold start)
+
+**S01. Claim the phone and check the link.** Board row, then:
+
+```bash
+.claude/skills/run-scanproultimate/driver.sh doctor
+```
+
+Pass: lists the phone (`dc6b0551`). Fail or "no devices": wait 15 s, retry; USB drops now and then.
+
+**S02. Build and install the release build.** Release builds need the upload key from `bash scripts/setup-upload-key.sh`
+(owner, once; it sets `SCANPRO_*` in `~/.gradle/gradle.properties`). Without it the APK is unsigned and Android refuses it:
+then sign the universal APK with a throw-away key (`apksigner sign --ks <throw-away keystore> <apk>`, key kept outside the
+repo), exactly as `SMOOTHNESS_CHECK.md` says. Build the version that goes to Play (no All files access):
+
+```bash
+./gradlew -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease
+```
+
+```bash
+adb install -r app/build/outputs/apk/release/app-universal-release.apk
+```
+
+If Gradle stops at a privacy-policy check, add `-Pscanpro.allowMissingPolicy=true` (a test build is never uploaded).
+Pass: `Success`; `adb shell pm list packages | grep -x package:com.scanpro.app` prints the package. Note the commit
+(`git rev-parse --short HEAD`) and the APK size in the results table. The release package is `com.scanpro.app`; the debug
+package `com.scanpro.app.debug` is a separate app with separate data (used only by S92).
+Closes: nothing; every step below is judged on this build (a debug build is several times slower).
+
+**S03. Make the driver point at the release package.** `driver.sh` is fixed to the debug package. Until it reads `PKG`
+from the environment (a one-line follow-up for the coordinator: `PKG=${PKG:-com.scanpro.app.debug}`), use an **untracked**
+copy next to it (it must sit in that folder: `make-test-pdf` loads a script from there). Never `git add` it; S90 deletes it.
+
+```bash
+sed 's/^PKG=com.scanpro.app.debug$/PKG=com.scanpro.app/' .claude/skills/run-scanproultimate/driver.sh > .claude/skills/run-scanproultimate/driver-release.sh
+D="bash .claude/skills/run-scanproultimate/driver-release.sh"
+```
+
+Pass: `$D doctor` prints `com.scanpro.app installed`. Two limits of a release build to remember: **`run-as` does not work**
+(the app is not debuggable), so a tool's output file cannot be read from private storage: judge results on screen with
+`$D dump`, and for file content use the app's Share / Save a copy into `Documents/scanpro-test`; and `$D bench` / the unit
+test helpers belong to the debug build (S92).
+
+**S04. Start logcat and the crash counter.**
+
+```bash
+$D log-start
+```
+
+Pass: `/tmp/scanpro-run/logcat.txt` grows. Run `$D log-stop && $D crashes` at the end of every section (A–H) and paste the
+two numbers in the table: target `ScanPro crashes: 0, ANRs: 0`. Restart `$D log-start` after each check.
+
+**S05. Cold start, 5 runs (T13).** The first run after an install is slower: note it, then take the next four.
+
+```bash
+$D cold-start 5
+```
+
+Pass: the `TotalTime` of runs 2–5 under **1500 ms** on this phone (target set by the coordinator; debug was 1.9–3.7 s).
+Record all five. Closes: R88 (part), R24 (part); feeds R55, R89.
+
+**S06. Test material.** Everything lives in `/sdcard/Documents/scanpro-test/`. Make it from the app where possible, so no
+other tool is needed:
+
+| File | How to get it | Used by |
+|---|---|---|
+| `scanpro-table.pdf` (1 page, text layer) | `$D make-test-pdf` then `$D push /tmp/scanpro-run/scanpro-table.pdf` | most tool steps |
+| 3-page text PDF | on the Mac: write the text to `/tmp/scanpro-run/three.txt` (`printf 'Page one\n\fPage two\n\fPage three\n' > /tmp/scanpro-run/three.txt`), then `cupsfilter -m application/pdf /tmp/scanpro-run/three.txt > /tmp/scanpro-run/three.pdf 2>/dev/null`, check it has 3 pages, then `$D push` (any 3+ page text PDF works) | tools on 3+ pages (R104) |
+| Long PDFs (50, 100, 150 pages) | in the app: Tools > Merge the 3-page PDF with itself until it is long, Save a copy into `Documents/scanpro-test` | R101, R110, T13 |
+| Protected PDF | in the app: Tools > Protect PDF on the 3-page file, password `test1234`, save a copy | R68, R100/T5 (Compare), R96 |
+| Two different protected PDFs | Protect the same file twice with `test1234` and `other5678` | Compare notice (T5b) |
+| Scanned page and form | **photograph a printed page and a printed form** with the phone camera (the owner supplies the paper if there is none: mark the step `needs paper`) | Straighten, Fill scanned forms, filters |
+| Real-photo scan set (T11) | about 40 pages, see step S20; stored outside the repo | R81, R56, R25, R84, R59 |
+
+Pass: `adb shell ls /sdcard/Documents/scanpro-test` lists them. Never delete anything there that you did not make.
+
+## 3. The checklist (in order)
+
+Order: first-run flows (they need the cleared state), then camera and scanning, then Home / Files / Settings, then every
+Tools group, then background work, then stress, then the debug-only and other-device steps. Start the reminder (S12)
+early, because it needs hours to prove itself.
+
+### A. First run and launch (fresh state)
+
+**S10. Clear the app's data once and open it.** **Only after the owner's yes from stop rule 7.** Then
+`adb shell pm clear com.scanpro.app` (release data only; the debug app is untouched) and `$D launch`. Without the yes: mark
+`BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: language picker, welcome pages, permission page, launch animation; app lock off.
+Pass: every page can be dismissed; the permission page asks for camera and notifications only. For the **Play build there
+must be no "All files access" question** (R70 (1) and R53 apply to a build made with `-Pscanpro.allFilesAccess=true`, which
+is not the Play build: record "not asked, as intended"). Closes: R70 (1) as intended, R53 (part), R24 (cold start, launch
+animation, tap to skip); R7 (part).
+
+**S11. Launch animation with app lock on and a rotation.** Settings > Security: switch app lock on, `$D stop`, `$D launch`,
+authenticate; rotate the phone during the launch animation (first note the originals:
+`adb shell settings get system accelerometer_rotation` and `... user_rotation`; then
+`adb shell settings put system accelerometer_rotation 0` and `adb shell settings put system user_rotation 1`; S90 puts the
+originals back). Pass: no crash, no stuck animation, lock screen shows before content. Closes: R24.
+
+**S12. Start the drink-water reminder test (do this first, before section B if you can).** Settings > Notifications: set a
+reminder two hours ahead. Check at the end of the pass (S80): it arrived at about the set time; *I drank* and *Skip* put the
+notice away without opening the app; changing a timing moves the next one; the three rows hide when the switch is off; the
+hour labels follow the 12/24-hour setting. Closes: R90 (the Play Console health declaration is the owner's).
+
+### B. Camera and scanning (T10 item 1, T11, T12)
+
+**S20. Real-photo scan set (about 40 pages).** Letter, receipt, book spread, ID card, glossy page, whiteboard, handwriting,
+dark room, hard shadow across a page, white page on a white table, patterned table. For each page record: outline found
+untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown. Photos stay on the Mac outside the repo.
+Run `$D bench` before any detector change (S92). Closes: R81, R56, R25, R84 (record the card-in-guide-on-wood case), R59
+(record what happens with a screen showing a document; the owner decides).
+
+**S21. Camera open and close.** From Home open the camera five times (cold, then warm); close by the X, by the Back button
+and by the back gesture, with and without captured pages: `$D tapt "<camera tile>" 2`, `$D frames 6 cam-open` to catch
+the open, `$D back`. Pass: no black gap, no freeze, no shrinking card, no hint-pill flicker. Closes: R55, R60 (camera from
+Home, no blank flash), R61 (record the guidance pill and corner-dot flicker as seen).
+
+**S22. Shadow and clutter.** A page with a hand's shadow across it on a wooden desk; a patterned mat; a laptop and a
+keyboard; a page with a printed dark border. Pass: the blue outline holds the whole shadowed page; auto-capture does not
+fire over the patterned mat or on the laptop ("Point at a document"); the dark-border page still captures. **R106:** the
+learned page finder is off for 1.0; `adb logcat -d | grep -c ScanProMlRuntime` must print `0` (no model initialised).
+Record any outline error on the shadow pages (the cloud's shadow handling is being restored by T2). Closes: R56, R106 (finder
+stays off), R64 (1).
+
+**S23. ID card and book.** An ID card on wood, on a dark desk and in the hand, in Document mode and ID card mode (outline
+on the whole card, not below its header band; the card alone is saved when outlined); an open book (one steady outline, no
+flipping between page and spread; Book A | B order in saved pages); ID card Both sides with a quick Done. Closes: R81 (1)
+(2), R53 (Book A | B, ID card art), R101 (ID card quick Done).
+
+**S24. Steadiness and speed of the live outline.** A page lying still for 20 s: no trembling, no blinking off on a blurred
+frame, follows a moved phone without lag; the camera over one minute: frame rate and heat. Measure:
+`adb shell dumpsys gfxinfo com.scanpro.app reset`, scan for 60 s, then
+`adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Pass (proposed thresholds, the
+coordinator sets the final ones; `SMOOTHNESS_CHECK.md` only says to record them): janky under 10 %, 99th percentile under
+16.6 ms (8.3 ms on 120 Hz); the phone is not hot. Closes: R81 (3)(4), R64 (5), R55.
+
+**S25. Capture modes and QR.** Document, ID card, Book, Whiteboard if present; QR mode in portrait and landscape (outlines
+on the codes; several codes in one frame; history; gallery save; CSV share; batch mode and beep; date picker). Closes:
+R60 (QR in landscape), R52 (QR items), R44 (QR items), R101 (QR from a large photo).
+
+**S26. After capture: save sheet and quality messages.** Scan a receipt, a business card and a letter: check the *Scan saved*
+sheet and the page-quality messages (blur, glare, dark). Pass: the messages fit the page (a clear page is not flagged);
+record any false flag on glossy covers or white-on-white pages. Closes: R36, R25.
+
+**S27. Review panels.** A 3-page scan: switch Crop, Filters, Adjust and Reorder in portrait and landscape (the page glides,
+no jump); pick each filter (no cut border); drag the sliders on a 12 MP photo; delete a captured page then capture (no Undo
+beside "captured"); rotate a page in a document (no Stop row). Measure slider smoothness with `gfxinfo` as in S24.
+Closes: R88 (review), R60, R110 (sliders), R64 (3), R82 (crop and reorder controls 48 dp).
+
+**S28. Filters and after scan (T12).** Every filter on five set pages (text page, a page with a logo or photo, a page under
+a warm lamp): compare saved pages before and after (small print sharper; a page is about 2600–3300 px long). Crop, rotate,
+reorder, delete, undo, save, export a PDF, share (back out of the share sheet). OCR on a printed and a handwritten page;
+re-run OCR. Note: the filters are the cloud's benchmarked ones (the Mac's retune is reverted for 1.0, R105/T0b). Closes:
+R64, R36, R24 (part).
+
+**S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
+anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
+build: record `not run`.) Closes: R43 (part).
+
+### C. Home, Files, Settings
+
+**S30. Home.** After a cold start: the hero does not shrink, the header-scene beam stops; open Home 10 times and watch the
+header scenes. Pass: no stutter or distraction (record which scenes if any). Closes: R60, R89 (ask the owner which scenes to
+keep).
+
+**S31. Tabs and tab highlight.** Switch Home / Files / Tools / Settings quickly (highlight moves), open Tools twice (Quick
+access in place), Settings > a page > back keeps the scroll. Closes: R88 (tabs), R60.
+
+**S32. Files tab.** Files on a big library (rename, move 50 documents, recycle bin); the storage overview, Folders in and out
+(and Back), grid and list; the **search pill** beside "My files" keeps its size (not cramped at large font sizes), typing
+filters and the cursor behaves, clear works, the pill hides while files are selected; Files › On this phone with real
+phone-made files (use the test folder). Open from Google Drive with a PDF, a photo and a Word file (needs the owner's
+account: `BLOCKED` if not signed in). Pass: no layout glitch; Files with 100+ documents scrolls without hitching
+(`gfxinfo`). Closes: R67, R91, R101 (Files), R87 (Files bar), R95 (7) device pass, R110 (Files › On this phone typing).
+
+**S33. Settings and About, themes.** Settings main page, About, each colour theme in light and dark, one Indian language
+(Settings > Language: record the language and set it back). Closes: R85, R19 (device pass; the native-speaker read is the
+owner's), R72 (Tools in light and dark, large text with two wide cards per row, the other four languages).
+
+**S34. Tools tab and the tool pages.** Each Tools panel shows two rows and Show all (n); a tool page reads file, main choice,
+estimate, button, with More options and How it works folded (open the first time, folded the second); large text and dark
+mode; the *review* menu holds whole-scan actions only. Closes: R82, R88 (How it works), R72.
+
+**S35. Widget and shortcuts.** Add the widget, resize through 2 cells, one row, two rows; every button opens the right place;
+colours follow the wallpaper (Android 12+) and read in dark mode; long-press the launcher icon: Scan now, Bugs or issues and
+Don't remove work; pin a widget and a shortcut; Open by default; cards tilt towards the finger on Tools and Files without
+stopping scrolling; tool demos play (animations off shows a still frame). Closes: R70 (3)(4)(5), R83 (2), R52.
+
+### D. Tools (T10 items 2–5)
+
+Run each tool on your own test files. After every tool: `$D dump | head -8` for the result line, and note the estimate
+against the real result. Release builds cannot be read with `run-as`: open the result with the app's *Open* and, for a
+content check, *Save a copy* to `Documents/scanpro-test` and read it on the Mac with `adb pull`.
+
+**S40. One tool of each group, end to end.** Merge, Split, Organise pages, Compress, Protect then Unlock, Watermark, OCR,
+PDF to Word, PDF to Excel (`$D tapt "PDF to Excel" 3`, `$D pick scanpro-table.pdf 3`, `$D tapt Start 6`), Office to PDF,
+Images to PDF. Pass: each produces a result with the right page count and size; the estimate is within about 20 % of the
+result; a protected result is protected again with the same password. Closes: R80 (first part), R52 (each new tool on a real
+and a protected PDF), R44 (OCR / text conversion of a scanned PDF, insert pages with a protected second PDF), R104 (part).
+
+**S41. Redact text on a file with comments and form fields.** Then search the output for the redacted words in a desktop
+PDF reader (pull the saved copy). Pass: the words are gone from the text layer, not just covered. Closes: R80.
+
+**S42. Progress card and cancel.** A quick tool on a small PDF (Rotate, Protect, Compress): the card stays about two seconds,
+the ring closes to 100 % with the figure counting up, the tick, then the result; Merge several large files: real progress,
+then the short finish; Cancel and Back still ask while the tool works; with animations off (Developer options) the card
+neither arrives nor waits; the card is centred upright, shows the dial beside the text in landscape, largest font size
+legible; a tool that never reports a count (Unlock): the card keeps its size when the % appears. Notification:
+start a long Compress or Merge, pull down the notification, tap Cancel (stops with "cancelled", notification goes).
+Closes: R86, R66, R83 (1), R87 (task banner: long task on Home, Files and the document screen, banner after 0.7 s with Stop).
+
+**S43. Edit PDF text (item 3).** On a bill or letter made in Word (use your own 1-page text PDF): tap a line, change a word,
+Apply (page redraws in the same font), change bold, size and colour, Add text on an upright and a turned page, Save, open
+the result and search for the old word (not found). A scanner-app PDF (a picture): the editor says there is no text.
+Replace one line of a paragraph with a long sentence with Text wrapping on Auto (lines below move down, stop at the next
+gap; a table or picture under the paragraph does not move). Type a line in Hindi, Kannada, Malayalam, Tamil or Telugu
+(joined letters, in the preview and the saved PDF in another viewer). Pinch zoom and drag, tap a small line, Find and replace
+on several pages, Changes list, Undo and Redo, Move a line with the arrows, Save with your own file name. **Also:** Apply with
+nothing changed then Undo; Replace all; a long receipt page (R104). **Save fails:** with storage nearly full (S65) the
+editor keeps your edits and shows the reason (R107). Closes: R71, R73, R104 (Edit), R107.
+
+**S44. Image tools.** With a 12 MP camera JPG, a transparent PNG and a screenshot: Compress (size presets, preview updates in
+about half a second, a missed target says so), Convert (default format, "already a PNG" disables the button, transparency
+notice, several pictures with the same name all in the zip), Resize (Fit by default, enlarging warning, PNG stays PNG), Crop
+(corners, edges, move, each ratio, Rotate, Mirror, Reset; PNG keeps transparency). Pass: estimates marked "About" are close
+to the real results. Closes: R69, R101 (Compress at Maximum on a photo PDF now shrinks; Rotate all with gallery picks).
+
+**S45. The nine newest tools and Compare.** Compare (two files; **a protected file asks for its password**, original first
+then changed; with two different passwords the result says it is locked with the changed file's password; the result opens
+only with that password), Annotate, Batch (20 files), Straighten (a scanned page), Add image or stamp, Remove hidden data,
+Bookmarks (a long report), PDF/A (a protected PDF, a filled form, a page with CMYK), Fill scanned forms (also in Hindi). Check
+the layout with the keyboard up, the demo animation, and open each output in another PDF reader (annotations, stamps,
+bookmarks); run a PDF/A output through veraPDF on the Mac. Cancel a Save in Annotate, Bookmarks and Fill scanned form: the
+work comes back. Closes: R96, R99 (first and fourth parts), R100 (T5 on a device), R104 (Batch).
+
+**S46. Multi-page and render-based tools.** On a PDF of **three or more pages**: Greyscale, Invert, Crop (auto), Redact text,
+Redact areas, PDF/A export. Pass: each finishes on page 2 and 3 (before F323 each failed on page 2 where the platform
+refuses a second open page). Closes: R104 (the PdfRenderer fix), R52 (blank pages and greyscale use PdfRenderer).
+
+**S47. Merge, Split and the rest of R99.** Merge a front and a back scan with Alternate pages on and off; split a long report
+by chapter and by 5 MB; Find personal details on a real invoice or ID scan with OCR text; Bates numbers on a 3-page PDF; Same
+settings on another PDF after Compress and after Redact; Merge with bookmarks; Protect PDF on a file that needs a password
+(the notice shows, no password fields; *Remove password first* switches to Unlock; a plain PDF shows the fields; one with only
+editing restrictions shows the fields). Closes: R99, R68, R80.
+
+**S48. File info and metadata.** Open a camera photo with location (see GPS, Remove location, check the copy in a map app
+shows none and is not turned sideways), a DOCX (edit the title, open the copy in Word), an MP3 (edit artist; Android 7 is
+read only), an MP4, a ZIP, a HEIC and a RAW; Export JSON and CSV; confirm the release build (R8) still reads audio tags and
+XMP. Closes: R92 (device part; the LGPL question is the owner's).
+
+**S49. Sign PDF and colours.** Sign PDF > Signature and > Text or date, tap the rainbow "+" swatch, drag over the hexagons, type
+a hex code, *Use colour*; *Save for next time* reads on one line at 1.3x font size; sign with a dot; sign a rotated PDF; a
+digitally signed PDF shows the notice; with TalkBack on, the colour grid says "Chosen colour #RRGGBB" and offers Next colour /
+Previous colour. Closes: R65, R60 (sign with a dot), R83 (3), R44 (signing a rotated PDF).
+
+**S50. Pickers and the share sheet.** The photo picker and file picker flows used by the tools (via `$D pick`); Translate into a
+new language asks once before downloading (R83 (4)); a very large honest PDF (200+ MB) still runs through Compress and Merge
+(R83 (5)). Closes: R83. **R108 (picker with no handler):** do not disable the system picker on the owner's phone. Run this on
+an emulator image without a document-picker app if one exists; otherwise record `BLOCKED (needs an emulator)`.
+
+### E. Background work and Android 15 (R109, R83)
+
+**S60. Long export, then the app to the background.** Start a long Merge or Compress (the 150-page file), then
+`adb shell input keyevent KEYCODE_HOME`, wait 60 s, reopen with `$D launch`. Check the foreground service while it runs:
+`adb shell dumpsys activity services com.scanpro.app | grep -i -E "foreground|OperationForegroundService"`. Pass: the
+operation finishes or reports a clear message; a long tool finished in the background takes the "Working…" notification
+down; **no crash or ANR** (`$D crashes`). R109 asks for the Android 15 data-sync limit (about 6 hours of data-sync
+foreground time per 24 h): the budget cannot be used up on demand, so run three long exports back to back while backgrounded
+and watch `adb logcat -d | grep -i -E "ForegroundService|startForeground|OperationForegroundService|ScanProCamera"`: if
+`startForeground` is refused the service must stop quietly (no crash, no ANR). Closes: R109 (device part), R83 (1).
+
+**S61. Camera that refuses the full setup.** On this phone the camera steps down only if CameraX reports an error; if you
+can force one (another app holding the camera), check logcat `ScanProCamera` shows the step-down and the preview returns.
+Otherwise record `not reproducible`. Closes: R109 (part), R98 (CameraSetup).
+
+### F. Speed and stress (T13)
+
+**S62. Frames on Home, Files, Organise.** For each of Home, Files and Organise (a 100+ page PDF): fling-scroll for 10 s with
+`gfxinfo` reset before and read after (as in S24). Pass (proposed): janky under 10 %, 99th percentile under 16.6 ms. Also scroll the
+PDF viewer on a 100-page PDF (fling, then pinch zoom) and the Crop editor (drag a corner and an edge), and Files with 500+
+files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNESS_CHECK.md` scenarios 1–13).
+
+**S63. A 50-page document.** Capture or merge 50 pages: scroll, export a PDF, Merge it with another. Peak memory:
+`adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Java Heap|Native Heap"` during the export; also capture 10 photos
+in a row and record the peak. Pass: no crash, no out-of-memory message, peak under 600 MB total PSS (a proposed limit,
+not an agreed one: record the number and let the coordinator set it). Closes: R110 (memory), R101.
+
+**S64. Large files.** Open a 100 MB PDF from Downloads and from Drive (the app must not copy the whole file before showing it);
+make an ID copy PDF and check its size and sharpness; outline a page and watch the strip thumbnail redraw; tap Done at once
+after one-side ID shots; Back up all (time it) and restore with a password. Closes: R110, R101.
+
+**S65. Rotate, kill, low storage, Don't keep activities.** Rotate during a scan and during a save (the `user_rotation` setting of S11); `$D stop`
+(a force-stop) mid-export, then reopen (no corrupt document, a partial output is not listed); storage nearly full: read the free space with `adb shell df /sdcard`, then fill all but about 200 MB with a named file
+(`adb shell "dd if=/dev/zero of=/sdcard/scanpro-fill.bin bs=1M count=<free MB minus 200>"`), run a Save and a tool, expect
+the plain "Not enough free space" message and no crash, then **delete it at once** (`adb shell rm /sdcard/scanpro-fill.bin`);
+Developer options > "Don't keep activities" on, go through scan, review, a tool and Settings, then switch it off. Pass: state
+survives or is restored; no crash. Closes: R55, R88, R107 (Save fails with the reason).
+
+### G. Backup, lock and compatibility
+
+**S66. Backup, restore, app lock.** Back up everything with a password, restore it on a cleared app (S10 state; only with the owner's yes, stop rule 7, otherwise `BLOCKED (owner data)`): documents,
+tags, favourites and created dates return; a wrong password says so; app lock and *lock on leaving* behave; a locked folder
+re-locks after 30 s in the background (`FolderLock`) and the screen is not captured in the recents (`FLAG_SECURE`). Closes:
+R44, R7, R101 (Back up all).
+
+**S67. Android 17 and a tablet.** Needs an Android 17 device or emulator and a tablet or foldable: run S21, S27, S32, S40 and
+the camera in landscape on it. Mark `BLOCKED (no device)` if none is available. Closes: R2.
+
+**S68. Other phones (OEM).** One Xiaomi-family and one Samsung or OnePlus phone: S21, S27, S40, S60 and the landscape editors
+(a side punch-hole camera must not cover the edge controls of crop, mark-up, page preview, Edit PDF text, Extract images
+picker, camera). Mark `BLOCKED (no device)` if none is available. Closes: R98.
+
+### H. The end of the pass
+
+**S80. Reminder check (S12).** Closes R90 (see S12). Then `$D log-stop && $D crashes` for the whole pass.
+
+**S90. Clean up and undo every change you made to the phone.**
+
+```bash
+$D cleanup
+adb shell settings put system user_rotation <the value you noted in S11>
+adb shell settings put system accelerometer_rotation <the value you noted in S11>
+adb shell rm -f /sdcard/scanpro-fill.bin
+rm -f .claude/skills/run-scanproultimate/driver-release.sh
+```
+
+Set Developer options > "Don't keep activities" back off; set the app language back; switch app lock and the test reminder
+off; delete only the files you created from the app's storage, by name (`cache/exports` also holds the owner's results).
+Pass: `git status --short` shows nothing new from this pass; the phone is as found.
+
+### Debug build only (needs its own install; run after the release steps)
+
+**S92. Detector benchmark on the phone.** The benchmark needs the debug app and its test APK; the release data is untouched.
+
+```bash
+.claude/skills/run-scanproultimate/driver.sh build-start :app:installDebug :app:installDebugAndroidTest
+.claude/skills/run-scanproultimate/driver.sh build-wait 75
+.claude/skills/run-scanproultimate/driver.sh bench
+```
+
+Pass: the benchmark reports every scene (12 scenes, IoU and corner error); compare with the desktop `scripts/scan-bench`
+numbers on the board (T2 changes the detector: record the numbers before and after). Closes: R56 (device benchmark), R81.
+
+## 4. R rows without a device step here
+
+R50, R93, R97 (parked until after launch, then compare both detectors on the S20 set), R103 (owner only: privacy-policy
+page, Play Console declarations) and R95 (1) (owner decision) are not phone checks. R59 and R84 are recorded in S20 for the
+owner's decision. R61 is recorded as seen in S21; its fixes are separate tasks.
+
+## 5. What a pass or a fail means
+
+- **PASS**: you did the step as written and saw the "Pass" result; evidence is a number, a screenshot path or logcat lines.
+- **FAIL**: you saw something else: add an R row (`R<next>` in `AUDIT_FINDINGS.md`, Open table) with the tool, the screen,
+  the steps, and the logcat lines, and post it on the board. A cosmetic difference is `FAIL (look)`.
+- **BLOCKED**: you could not do it (no device, no account, no paper): say why; the owner or the coordinator decides.
+- **NOT RUN**: you skipped it: say why. Never write PASS for a step you did not run.
+
+## 6. Results table (copy it, fill it, post it on the board, then one line per R row into `AUDIT_FINDINGS.md`)
+
+Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: ____
+
+| Step | R/F IDs | Result (PASS / FAIL / BLOCKED / NOT RUN) | Evidence (numbers, screenshot path, logcat lines) | Notes / new R row |
+|---|---|---|---|---|
+| S01–S04 setup | | | | |
+| S05 cold start (5 runs, ms) | R88, R24 | | | |
+| S06 test material | | | | |
+| S10 first run | R70, R53, R24 | | | |
+| S11 launch + app lock + rotation | R24 | | | |
+| S12 / S80 reminder | R90 | | | |
+| S20 real-photo scan set (40 pages) | R81, R56, R25, R84, R59 | | | |
+| S21 camera open/close | R55, R60, R61 | | | |
+| S22 shadow, clutter, finder off | R56, R106, R64 | | | |
+| S23 ID card and book | R81, R53, R101 | | | |
+| S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
+| S25 capture modes and QR | R60, R52, R44, R101 | | | |
+| S26 save sheet, quality messages | R36, R25 | | | |
+| S27 review panels | R88, R60, R110, R64, R82 | | | |
+| S28 filters and after scan | R64, R36 | | | |
+| S29 recover missing documents | R43 | | | |
+| S30 Home | R60, R89 | | | |
+| S31 tabs | R88, R60 | | | |
+| S32 Files | R67, R91, R101, R87, R95, R110 | | | |
+| S33 Settings, themes, language | R85, R19, R72 | | | |
+| S34 Tools tab, tool pages | R82, R88, R72 | | | |
+| S35 widget and shortcuts | R70, R83, R52 | | | |
+| S40 one tool per group | R80, R52, R44, R104 | | | |
+| S41 redact text | R80 | | | |
+| S42 progress card, cancel | R86, R66, R83, R87 | | | |
+| S43 Edit PDF text | R71, R73, R104, R107 | | | |
+| S44 image tools | R69, R101 | | | |
+| S45 nine newest tools + Compare | R96, R99, R100, R104 | | | |
+| S46 multi-page render tools | R104, R52 | | | |
+| S47 merge, split, R99, Protect | R99, R68, R80 | | | |
+| S48 file info | R92 | | | |
+| S49 sign PDF and colours | R65, R60, R83, R44 | | | |
+| S50 pickers, translate, large PDF | R83, R108 | | | |
+| S60 long export in background | R109, R83 | | | |
+| S61 camera step-down | R109, R98 | | | |
+| S62 frames Home/Files/Organise/viewer | R55, R88, R89 | | | |
+| S63 50-page document, memory | R110, R101 | | | |
+| S64 large files, backup timing | R110, R101 | | | |
+| S65 rotate, kill, low storage, activities | R55, R88, R107 | | | |
+| S66 backup, restore, app lock | R44, R7, R101 | | | |
+| S67 Android 17 + tablet | R2 | | | |
+| S68 other phones | R98 | | | |
+| S92 detector benchmark (debug) | R56, R81 | | | |
+| Crashes / ANRs after each section A–H | all | | | |
+
+How to paste into `AUDIT_FINDINGS.md`: for each R row you touched, add one sentence to its Problem cell, for example
+`Phone pass 2026-12-05 (release, <commit>): S21 PASS (5 cold + 5 warm opens, no gap), S24 FAIL (janky 14 %, see R1xx).`
+Do not move rows to *Fixed*; the coordinator does that after review.

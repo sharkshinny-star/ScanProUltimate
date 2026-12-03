@@ -1186,7 +1186,11 @@ class PdfToolsViewModel @Inject constructor(
                 )
                 // The marked PDF is the changed file with a summary of both: locked again with the password typed for the
                 // changed file, or for the original when only that one was protected. Passwords stay in memory only.
-                (changedPassword ?: originalPassword)?.let { protectResult(result, it) } ?: result
+                val locked = (changedPassword ?: originalPassword)?.let { protectResult(result, it) } ?: result
+                // Two different passwords: a PDF has only one, so say which one this result is locked with.
+                compareLockNoticeRes(originalPassword, changedPassword)?.let { notice ->
+                    locked.copy(message = listOf(locked.message, context.getString(notice)).filter { it.isNotBlank() }.joinToString(" "))
+                } ?: locked
             } catch (locked: PdfPasswordNeededException) {
                 // One question per protected file: the answer goes to the file that asked (both, when it is the same file).
                 askSourcePassword(locked, PasswordPurpose.OPEN) { typed ->
@@ -1383,3 +1387,14 @@ internal fun comparePasswordsAfterAnswer(
     changedPassword: String?
 ): Pair<String?, String?> =
     (if (asked == original) typed else originalPassword) to (if (asked == changed) typed else changedPassword)
+
+/**
+ * Compare PDFs locks its result with the changed file's password. When both files were protected with different
+ * passwords the result holds text from both but only one password can open it: this is the one-line notice that says so
+ * (R100, T5b). Null when there is nothing to say: one file or none protected, or the same password for both.
+ */
+@androidx.annotation.StringRes
+internal fun compareLockNoticeRes(originalPassword: String?, changedPassword: String?): Int? =
+    if (originalPassword != null && changedPassword != null && originalPassword != changedPassword) {
+        R.string.tools_compare_locked_with_changed
+    } else null

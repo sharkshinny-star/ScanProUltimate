@@ -242,6 +242,7 @@
     <string name="tools_compare_err_no_text">“%1$s” में तुलना के लिए कोई टेक्स्ट नहीं है: यह स्कैन लगता है। पहले इस पर खोजने लायक बनाएं चलाएँ, फिर दोबारा तुलना करें।</string>
     <string name="tools_compare_err_locked">“%1$s” पासवर्ड से सुरक्षित है। पहले इसे अनलॉक करें, फिर दोबारा तुलना करें।</string>
     <string name="tools_compare_same">दोनों PDF में एक जैसा टेक्स्ट है।</string>
+    <string name="tools_compare_locked_with_changed">इस तुलना में दोनों फ़ाइलों का टेक्स्ट है और यह बदली हुई फ़ाइल के पासवर्ड से लॉक है।</string>
     <string name="tools_compare_done">%2$s पर %1$s</string>
     <plurals name="tools_compare_done_changes">
         <item quantity="one">%d बदलाव</item>

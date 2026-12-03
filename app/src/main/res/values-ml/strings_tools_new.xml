@@ -242,6 +242,7 @@
     <string name="tools_compare_err_no_text">“%1$s”-ൽ താരതമ്യം ചെയ്യാൻ ടെക്സ്റ്റ് ഇല്ല: ഇതൊരു സ്കാൻ പോലെ തോന്നുന്നു. ആദ്യം ഇതിൽ തിരയാവുന്നതാക്കുക പ്രവർത്തിപ്പിക്കുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
     <string name="tools_compare_err_locked">“%1$s” പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിച്ചിരിക്കുന്നു. ആദ്യം അൺലോക്ക് ചെയ്യുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
     <string name="tools_compare_same">രണ്ട് PDF-കളിലും ഒരേ ടെക്സ്റ്റാണ്.</string>
+    <string name="tools_compare_locked_with_changed">ഈ താരതമ്യത്തിൽ രണ്ട് ഫയലുകളിലെയും ടെക്സ്റ്റ് ഉണ്ട്, ഇത് മാറ്റം വരുത്തിയ ഫയലിന്റെ പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോക്ക് ചെയ്തിരിക്കുന്നു.</string>
     <string name="tools_compare_done">%2$s-ൽ %1$s</string>
     <plurals name="tools_compare_done_changes">
         <item quantity="one">%d മാറ്റം</item>

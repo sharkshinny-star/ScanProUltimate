@@ -34,15 +34,16 @@ No bundle can be built until this is done.
 
 Use a release build; a debug build of a Compose app is several times slower (`AGENTS.md`).
 
-1. Scan a page from Home, crop, pick a filter, save, export as PDF, share (R60, R64, R81, R88).
-2. Tools tab: run one tool of each group on a real PDF: Merge, Compress, Protect then Unlock, Watermark, OCR, PDF to
-   Word, Office to PDF, Images to PDF (R80, R82, R86).
-3. Edit PDF text on a bill or a letter: change a word, Apply, undo, Save (R71, R73).
-4. The nine newest tools: Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks,
-   PDF/A, Fill scanned forms (R96); and Greyscale, Invert, Crop, Redact and PDF/A on a PDF of three or more pages (R104).
-5. Files › On this phone: the search pill keeps its size (F294, R91); image tools with a camera photo (R69).
-6. Android 17 device or emulator, and one tablet or foldable (R2).
-7. QR scanner and generator; backup and restore with a password; app lock (R44, R7).
+The ordered runbook is **`PHONE_PASS.md`**: setup and release install (S01–S06), then sections A–H (S10–S90), stop rules,
+and a results table to fill in and paste into `AUDIT_FINDINGS.md`. The seven items map to it:
+
+1. Scan a page from Home, crop, pick a filter, save, export as PDF, share: S20–S28 (R60, R64, R81, R88).
+2. Tools tab, one tool of each group on a real PDF: S40–S42 (R80, R82, R86).
+3. Edit PDF text on a bill or a letter: S43 (R71, R73).
+4. The nine newest tools and the render-based tools on a PDF of three or more pages: S45–S46 (R96, R104).
+5. Files › On this phone search pill, image tools with a camera photo: S32, S44 (R91, R69).
+6. Android 17 device or emulator, and one tablet or foldable: S67 (R2).
+7. QR scanner and generator, backup and restore with a password, app lock: S25, S66 (R44, R7).
 
 Name the tool and the place when something fails or stutters; a cloud session cannot see frames.
 
