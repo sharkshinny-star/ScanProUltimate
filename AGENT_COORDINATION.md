@@ -39,6 +39,12 @@ carry the tasks out.
 6. Found a new bug? Add an R row in `AUDIT_FINDINGS.md`, post it in Messages, and keep going. The coordinator
    queues it.
 
+**Models (coordinator's choice; it saves tokens where the work allows).** Sonnet 5.5 for contained fixes and docs:
+T0, T1, T2, T5, T7, and phone-pass fixes with a clear stack trace. Opus 5.5 for whole-app or subtle work: T3 (crash
+sweep), T4 (UI with layout tests), T6 (R8 and release), and the coordinator's reviews. Fable 5.2 for one final
+go/no-go review of the whole release diff before the Play upload, and for any crash whose cause stays unclear after
+one attempt. Haiku 5.5 is not used: every task here changes code or records evidence.
+
 Statuses: `open` · `claimed by X` · `review` · `accepted` · `blocked: reason`. Current phase: **0**.
 
 ### Phase 0: green branch (gate 0: compile 0 errors; ≥ 1,379 unit tests, 0 failed; lint 0 errors)
