@@ -49,7 +49,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-02/03, F323 and the state of the pushed tip, Linux cloud container, Android SDK installed in the session)
+## Latest results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
+
+- At `4fac99f`: `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors. `:app:testDebugUnitTest`: 1,473 run, **1 failed**, 163 skipped (opt-in): `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (the Mac's ML page finder scores a synthetic tablet 0.94, test wants below 0.42; identical code and test at `8f74527`, R106). `MatFiltersGoldenTest` 14/14. `:app:lintDebug` 0 errors, 199 warnings.
+- The merged tree with the T1/T2 worker commits (`f7d9893`) compiles (app and tests); tests and lint were not rerun on it.
+- Not run: `bundleRelease`, `scripts/ci/scanpro-quality-audit.py`, anything on a phone. An earlier run that looked complete was discarded: the Gradle daemon died during it and the result files were left over from an older run (clear `app/build/test-results` before reading totals).
+
+## Earlier results (2026-12-02/03, F323 and the state of the pushed tip, Linux cloud container, Android SDK installed in the session)
 
 - **The pushed tip `1f86e91` does not compile here: `:app:compileDebugKotlin` 130 errors (R105), identical with all F323 changes stashed.** Merge damage, e.g. `EncryptedDocumentPackage.prepareKey` containing the body of an undefined `writePackage`.
 - Before the merge, on the old base (`d52445f` + F323): `:app:testDebugUnitTest` 1,379 tests, 0 failed, 163 skipped (opt-in); `:app:lintDebug` 0 errors, 197 warnings; quality audit PASS; `:app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true` built (53 MB, unsigned test bundle).

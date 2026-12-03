@@ -545,6 +545,7 @@
     <string name="tools_edit_hint">बदलने के लिए किसी भी टेक्स्ट पर टैप करें। ज़ूम करने के लिए पिंच करें।</string>
     <string name="tools_edit_save">PDF सेव करें</string>
     <string name="tools_edit_no_text">इस पेज पर कोई टेक्स्ट नहीं है। स्कैन किया पेज एक तस्वीर होता है: पहले \"खोजने योग्य बनाएँ\" इस्तेमाल करें।</string>
+    <string name="tools_edit_past_edge">कुछ टेक्स्ट पेज के किनारे से बाहर जा रहा है और कट जाएगा। उसे पेज पर रखने के लिए रैपिंग चालू करें।</string>
     <string name="tools_edit_err_open">इस PDF को बदलने के लिए खोला नहीं जा सका।</string>
     <string name="tools_edit_dialog_title">टेक्स्ट बदलें</string>
     <string name="tools_edit_text_label">टेक्स्ट</string>
