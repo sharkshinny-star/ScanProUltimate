@@ -75,7 +75,11 @@ class EncryptedDocumentPackage(private val context: Context) {
         val scanMode: ScanMode,
         val ocrScript: OcrScript,
         val pages: List<RestoredPage>,
-        val tempDir: File
+        val tempDir: File,
+        /** From the manifest; 0 for backups made before they were stored. */
+        val createdAt: Long = 0L,
+        val updatedAt: Long = 0L,
+        val favorite: Boolean = false
     )
 
     /** Like [export], with a key prepared once for a whole run of packages (see [prepareKey]). */
@@ -171,8 +175,15 @@ class EncryptedDocumentPackage(private val context: Context) {
          */
         fun prepareKey(password: CharArray): PreparedKey {
             userRequire(password.size >= MIN_NEW_PASSWORD_LENGTH, R.string.err_backup_password_too_short, MIN_NEW_PASSWORD_LENGTH)
-            destination.parentFile?.mkdirs()
             val salt = ByteArray(16).also(SecureRandom()::nextBytes)
+            return PreparedKey(salt, deriveKey(password, salt, ITERATIONS))
+        }
+
+        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File) {
+            val parent = destination.parentFile ?: destination.canonicalFile.parentFile
+            parent?.mkdirs()
+            val tmp = File(parent, "${destination.name}.tmp_${UUID.randomUUID()}")
+            val salt = prepared.salt
             val noncePrefix = ByteArray(ChunkedAead.PREFIX_BYTES).also(SecureRandom()::nextBytes)
             val key = prepared.key
 
@@ -212,8 +223,9 @@ class EncryptedDocumentPackage(private val context: Context) {
                                 put("scanMode", document.scanMode.name)
                                 put("ocrScript", document.ocrScript.name)
                                 put("createdAt", document.createdAt)
-                            put("updatedAt", document.updatedAt)
-                            put("favorite", document.isFavorite)put("pages", JSONArray().apply {
+                                put("updatedAt", document.updatedAt)
+                                put("favorite", document.isFavorite)
+                                put("pages", JSONArray().apply {
                                     sortedPages.forEachIndexed { index, page ->
                                         put(
                                             JSONObject().apply {
@@ -245,9 +257,10 @@ class EncryptedDocumentPackage(private val context: Context) {
                             }
                             sortedPages.forEachIndexed { index, page ->
                                 // A page whose finished picture is missing is backed up from its original photo instead,
-                            // rather than failing the whole document (F293); with neither, the document is skipped.
-                            val rendered = File(page.imagePath)
-                                val source = File(page.sourcePath)addFile(pageEntry(index), if (rendered.isFile || !source.isFile) rendered else source)
+                                // rather than failing the whole document (F293); with neither, the document is skipped.
+                                val rendered = File(page.imagePath)
+                                val source = File(page.sourcePath)
+                                addFile(pageEntry(index), if (rendered.isFile || !source.isFile) rendered else source)
                                 if (source.isFile) addFile(sourceEntry(index), source)
                                 page.annotations.forEachIndexed { k, annotation ->
                                     if ((annotation.type == AnnotationType.SIGNATURE) && File(annotation.assetPath).isFile) {
