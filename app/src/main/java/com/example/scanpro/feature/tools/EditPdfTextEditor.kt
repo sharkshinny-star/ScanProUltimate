@@ -267,7 +267,6 @@ internal fun EditPdfTextEditor(
     // app) keeps them.
     remember(uri) { changes.begin(uri.toString()); true }
     val onDismiss: () -> Unit = { changes.clear(); onDismiss() }
-    val onSave: (List<PdfTextEditor.Edit>, String) -> Unit = { edited, name -> changes.clear(); onSave(edited, name) }
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()

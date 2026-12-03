@@ -696,8 +696,14 @@ class PdfToolsViewModel @Inject constructor(
      */
     private fun restoreProtection(result: PdfToolResult): PdfToolResult {
         val password = reprotectPassword ?: return result
+        if (workingCopy == null) return result
+        return protectResult(result, password)
+    }
+
+    /** [result] locked with [password]; discarded, with a message, if that fails, never saved open. */
+    private fun protectResult(result: PdfToolResult, password: String): PdfToolResult {
         val file = result.outputFile
-        if (workingCopy == null || !file.name.endsWith(".pdf", ignoreCase = true)) return result
+        if (!file.name.endsWith(".pdf", ignoreCase = true)) return result
         val staged = File(file.parentFile, file.name + ".protecting")
         return try {
             PdfSecurity.protect(file, staged, password, enforceMinimum = false)
@@ -1163,13 +1169,32 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     /** Compare PDFs (F296): the changed PDF comes back marked, with a summary of the changes in front. */
-    fun compare(original: Uri, changed: Uri, ignoreCase: Boolean) =
+    fun compare(
+        original: Uri,
+        changed: Uri,
+        ignoreCase: Boolean,
+        originalPassword: String? = null,
+        changedPassword: String? = null
+    ): Unit =
         launchTool(R.string.tools_compare_progress, R.string.tools_compare_err_failed) {
             releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
-            com.example.scanpro.imaging.PdfCompareTools.compare(
-                context, original, changed, ignoreCase, named(changed, "compared"),
-                originalName = displayName(original), changedName = displayName(changed), onProgress = ::report
-            )
+            try {
+                val result = com.example.scanpro.imaging.PdfCompareTools.compare(
+                    context, original, changed, ignoreCase, named(changed, "compared"),
+                    originalName = displayName(original), changedName = displayName(changed),
+                    originalPassword = originalPassword, changedPassword = changedPassword, onProgress = ::report
+                )
+                // The marked PDF is the changed file with a summary of both: locked again with the password typed for the
+                // changed file, or for the original when only that one was protected. Passwords stay in memory only.
+                (changedPassword ?: originalPassword)?.let { protectResult(result, it) } ?: result
+            } catch (locked: PdfPasswordNeededException) {
+                // One question per protected file: the answer goes to the file that asked (both, when it is the same file).
+                askSourcePassword(locked, PasswordPurpose.OPEN) { typed ->
+                    val (forOriginal, forChanged) = comparePasswordsAfterAnswer(locked.uri, original, changed, typed, originalPassword, changedPassword)
+                    compare(original, changed, ignoreCase, originalPassword = forOriginal, changedPassword = forChanged)
+                }
+                null
+            }
         }
 
     fun headerFooter(uri: Uri, config:com.example.scanpro.imaging.PdfHeaderFooterTools.HeaderFooterConfig): Unit =
@@ -1344,3 +1369,17 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 }
+
+/**
+ * Compare PDFs asks for one password per protected file. The one just typed goes to the file that asked, and to both when
+ * the same file was picked twice (it would otherwise be asked about again for ever); the other keeps what it had.
+ */
+internal fun comparePasswordsAfterAnswer(
+    asked: Uri,
+    original: Uri,
+    changed: Uri,
+    typed: String,
+    originalPassword: String?,
+    changedPassword: String?
+): Pair<String?, String?> =
+    (if (asked == original) typed else originalPassword) to (if (asked == changed) typed else changedPassword)
