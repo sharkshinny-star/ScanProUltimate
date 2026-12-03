@@ -65,7 +65,7 @@ accepted, because it sweeps their files.
 | T3 | cloud | **Crash-hardening sweep of the whole app.** Bounded bitmap decodes; PdfBox `OutOfMemoryError` turned into a clean message; one open `PdfRenderer` page at a time; no disk or bitmap work on the main thread (`StrictMode` in debug); a missing `Uri` or `Intent` result handled; state survives process death in the scanner, review and editors. Includes the paused F308 review and the full-screen editors follow-up | `PENDING_F308_REVIEW.md`, R98 | accepted 2026-12-03 20:52 (coordinator); camera wiring of F328 goes to T4 |
 | T4 | cloud | **Scanning and after-scan UX leftovers, code side.** Camera guidance pill and corners, review and viewer audit items not fixed in F179, after-scan sheet leftovers, page-quality messages | R61, R36, R25 (code part) | claimed by T4 agent |
 | T5 | cloud | Compare PDFs asks for a protected file's password | R100 | claimed by cloud-session (repair) |
-| T6 | cloud | **Release readiness.** Lint 0 errors; `bundleRelease -Pscanpro.allowMissingPolicy=true` builds; R8 keep rules checked for PdfBox, Room, TFLite and reflection, and the release build opens every tool without `ClassNotFound`; baseline profile included; re-check the Android 17 behaviour changes for `targetSdk 37` | R2, `PENDING_NEXT.md` 1–2 | accepted 21:02 (F330); T6b: per-device download size (T6 agent) |
+| T6 | cloud | **Release readiness.** Lint 0 errors; `bundleRelease -Pscanpro.allowMissingPolicy=true` builds; R8 keep rules checked for PdfBox, Room, TFLite and reflection, and the release build opens every tool without `ClassNotFound`; baseline profile included; re-check the Android 17 behaviour changes for `targetSdk 37` | R2, `PENDING_NEXT.md` 1–2 | accepted 21:02 (F330); T6b accepted 21:05 |
 | T7 | cloud | **Docs consolidation** (after T0). Fold `PENDING_2026-12-02.md`, `PENDING_F308_REVIEW.md` and `PENDING_NEXT.md` into `AUDIT_FINDINGS.md` and this queue, then delete those three files. Remove the coderabbit marker blocks and duplicate "Last updated" lines in the reference docs. Run `scripts/remaining-work.py` | — | accepted (coordinator, 2026-12-03 20:16) |
 
 ### Phase 2: phone pass on the OnePlus (Mac agent, release build; starts after gate 1; gate 2: 0 crashes, 0 ANRs, a result recorded per R ID)
@@ -248,6 +248,9 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   mapping), R8 reported no missing rules, `r8-keep-check.py` PASS, baseline profile in the bundle, no
   `MANAGE_EXTERNAL_STORAGE`, Android 17 code re-check in R2. 1,482 tests, 0 failed; lint 0 errors. Follow-up T6b:
   measure the per-device download size.
+- 2026-12-03 21:05, coordinator: **T6b accepted** (`1c69307`). Per-device download is 16.9 MB on arm64 and 15.6 MB on
+  armeabi-v7a, so no size work is needed for 1.0. Note for after launch: LiteRT (4.1 MB) is only used by the learned
+  finder, which is off for 1.0 (R106/R97). Decide whether to keep it when R97 is settled.
 
 ## Open issues for the owner
 
