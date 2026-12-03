@@ -611,7 +611,7 @@ internal fun DocumentDetailScreen(
                         throw cancelled
                     } catch (error: Exception) {
                         val message = com.example.scanpro.core.text.outOfSpaceMessageRes(error) ?: R.string.common_something_went_wrong
-                        android.widget.Toast.makeText(context, context.getString(message), android.widget.Toast.LENGTH_LONG).show()
+                        android.widget.Toast.makeText(context, resources.getString(message), android.widget.Toast.LENGTH_LONG).show()
                         return@launch
                     }
                     shareFile(context, file.absolutePath, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", title)

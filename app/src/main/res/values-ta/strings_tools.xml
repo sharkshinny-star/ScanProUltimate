@@ -545,6 +545,7 @@
     <string name="tools_edit_hint">மாற்ற எந்த உரையையும் தட்டவும். பெரிதாக்க விரல்களால் விரிக்கவும்.</string>
     <string name="tools_edit_save">PDF-ஐச் சேமி</string>
     <string name="tools_edit_no_text">இந்தப் பக்கத்தில் உரை இல்லை. ஸ்கேன் செய்த பக்கம் ஒரு படம்: முதலில் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும்.</string>
+    <string name="tools_edit_past_edge">சில உரை பக்கத்தின் விளிம்பைத் தாண்டிச் செல்கிறது, வெட்டப்படும். பக்கத்துக்குள் வைக்க மடிப்பை இயக்கவும்.</string>
     <string name="tools_edit_err_open">இந்த PDF-ஐத் திருத்தத் திறக்க முடியவில்லை.</string>
     <string name="tools_edit_dialog_title">உரையைத் திருத்து</string>
     <string name="tools_edit_text_label">உரை</string>

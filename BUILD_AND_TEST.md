@@ -49,7 +49,21 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-02/03, F323 and the state of the pushed tip, Linux cloud container, Android SDK installed in the session)
+## Latest results (2026-12-03, F326 / R104 data-loss fixes (T1), Linux cloud container, Android SDK installed in the session)
+
+- Tree: `03e1ee9` merged with the remote tip `4c02c3d` plus a one-line lint fix. `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest` (merged tree): 1,481 tests, 163 skipped (opt-in), **1 failed**: `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (tablet screen scored 0.94, limit 0.42; scanner ML code, not touched by this change). Before the merge `MatFiltersGoldenTest` (5 cases) also failed; the merged remote fix made them pass.
+- `:app:lintDebug`: 2 errors, both in files this task did not change (`DocumentScreen.kt:614` LocalContextGetResourceValueCall, `PdfToolsScreen.kt:131` StateFlowValueCalledInComposition); the one in `EditPdfTextEditor.kt` was fixed. The lint run was made after the last edit.
+- New or changed tests, each failing without its fix and passing with it: `SplitLinksTest` (overlap), `SanitiseReviewFixesTest` (3), new `EditPdfTextViewModelTest` (4).
+- Not run: `bundleRelease`, a phone, the quality audit script. The full test run was not repeated after the one-line lint fix (the targeted compile was).
+
+## Latest results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
+
+- At `4fac99f`: `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors. `:app:testDebugUnitTest`: 1,473 run, **1 failed**, 163 skipped (opt-in): `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (the Mac's ML page finder scores a synthetic tablet 0.94, test wants below 0.42; identical code and test at `8f74527`, R106). `MatFiltersGoldenTest` 14/14. `:app:lintDebug` 0 errors, 199 warnings.
+- The merged tree with the T1/T2 worker commits (`f7d9893`) compiles (app and tests); tests and lint were not rerun on it.
+- Not run: `bundleRelease`, `scripts/ci/scanpro-quality-audit.py`, anything on a phone. An earlier run that looked complete was discarded: the Gradle daemon died during it and the result files were left over from an older run (clear `app/build/test-results` before reading totals).
+
+## Earlier results (2026-12-02/03, F323 and the state of the pushed tip, Linux cloud container, Android SDK installed in the session)
 
 - **The pushed tip `1f86e91` does not compile here: `:app:compileDebugKotlin` 130 errors (R105), identical with all F323 changes stashed.** Merge damage, e.g. `EncryptedDocumentPackage.prepareKey` containing the body of an undefined `writePackage`.
 - Before the merge, on the old base (`d52445f` + F323): `:app:testDebugUnitTest` 1,379 tests, 0 failed, 163 skipped (opt-in); `:app:lintDebug` 0 errors, 197 warnings; quality audit PASS; `:app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true` built (53 MB, unsigned test bundle).
@@ -228,14 +242,14 @@ Not run: `./gradlew --offline :app:compileDebugKotlin` failed because the cloud 
 - Run 295 (`0d83572a`, 4 min 26 s): audit, compile, unit-test compile and `:app:testDebugUnitTest` as in run 293; `:app:lintDebug` FAILED with 1 error, ByteOrderMark in `FileFormat.kt` (a stray invisible character), fixed in F249. The five untranslated plurals of run 293 are gone. Play bundle and APK steps still skipped.
 - **Run 297 (`9b61b22e`, 2026-11-20, 18 min): GREEN, every step.** Source audit, Room schema check, `:app:testDebugUnitTest` and `:app:lintDebug` (6 min 24 s), Play bundle (7 min), exported Room schemas committed, sideload APKs (4 min 27 s) and the size report all passed; "Test results" and "Build outputs" are failure-only steps and were skipped. Not read: the number of tests (the log does not print it) and the APK and bundle sizes (the size report goes to the run summary page). First green run of F234 to F250. What it does not show: nothing of this work has been tried on a phone, and the new tests cover logic, not screens.
 
-## Latest results (2026-11-20, F250 static analysis test duplicate string cleanup & OpenCV suppressions)
+## Latest results (2026-11-20, F324 (was a second F250), static analysis test duplicate string cleanup & OpenCV suppressions)
 
 - Cleaned up duplicated string literals in test files (`DocumentRepositoryRedrawTest.kt`, `RepositoryEditsTest.kt`, `ScanHistoryStoreTest.kt`, `EncryptedDocumentPackageTest.kt`, `PdfToolsFeaturesTest.kt`, `QrEncoderTest.kt`, `QrPayloadsTest.kt`, `ScannedCodeTest.kt`) by extracting them into private test constants.
 - Suppressed `java:S1104` ("Class variable fields should not have public accessibility") via `@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})` on OpenCV POD classes (`Moments`, `Point`, `Point3`, `Rect`, `Rect2d`, `Size`, `Scalar`, `Range`, `KeyPoint`, `DMatch`, `RotatedRect`) preserving JNI memory layout and binary compatibility.
 - `:opencv:assembleDebug` and `:app:compileDebugKotlin` passed with 0 errors.
 - Targeted unit tests (123 passed, 0 skipped, 0 failed).
 
-## Latest results (2026-11-20, F249 FIXME comment cleanup)
+## Latest results (2026-11-20, F325 (was a second F249), FIXME comment cleanup)
 
 - Removed 32 legacy upstream `//FIXME: do we need release() here?` comment lines across 16 `MatOf*.java` classes in `:opencv`. Zero `FIXME` tags remain in the entire codebase.
 

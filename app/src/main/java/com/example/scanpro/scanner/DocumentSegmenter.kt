@@ -150,6 +150,8 @@ object DocumentMlRuntime {
 
     /** Stores application [Context] and triggers non-blocking background warm-up off the UI thread. */
     fun warmUp(context: Context) {
+        // Off for 1.0 (R106): no model load, no background thread work, nothing for low-memory phones to pay for.
+        if (!DocumentMlScorer.IS_TRAINED) return
         val ctx = context.applicationContext
         appContext = ctx
         if (warmupQueued.compareAndSet(false, true)) {
@@ -176,6 +178,7 @@ object DocumentMlRuntime {
      * Never executes on the Android main thread; returns null if called on UI thread or if runtime is unavailable.
      */
     fun segment(gray: Mat, colourPlanes: Mat? = null): MlSegmentation? {
+        if (!DocumentMlScorer.IS_TRAINED) return null
         val ctx = appContext ?: return null
         if (isMainThread()) return null
         return runCatching {

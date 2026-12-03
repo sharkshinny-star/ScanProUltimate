@@ -545,6 +545,7 @@
     <string name="tools_edit_hint">మార్చడానికి ఏ టెక్స్ట్‌నైనా ట్యాప్ చేయండి. జూమ్ చేయడానికి పించ్ చేయండి.</string>
     <string name="tools_edit_save">PDF సేవ్ చేయండి</string>
     <string name="tools_edit_no_text">ఈ పేజీలో టెక్స్ట్ లేదు. స్కాన్ చేసిన పేజీ ఒక చిత్రం: ముందు \"వెతకదగినదిగా చేయండి\" వాడండి.</string>
+    <string name="tools_edit_past_edge">కొంత టెక్స్ట్ పేజీ అంచును దాటి వెళ్తోంది, కత్తిరించబడుతుంది. పేజీలో ఉంచడానికి వ్రాపింగ్ ఆన్ చేయండి.</string>
     <string name="tools_edit_err_open">ఈ PDFని మార్చడానికి తెరవలేకపోయాము.</string>
     <string name="tools_edit_dialog_title">టెక్స్ట్ మార్చండి</string>
     <string name="tools_edit_text_label">టెక్స్ట్</string>
