@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.launchOrExplain
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
@@ -1170,7 +1171,7 @@ internal fun InsertPagesDialog(
     ) {
         ToolSection(stringResource(R.string.tools_insert_choose_pdf)) {
             if (source != null) PickedFileRow(source)
-            OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { picker.launchOrExplain(context, arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     if (source == null) stringResource(R.string.tools_insert_choose_pdf) else stringResource(R.string.pages_insert_change_pdf),
                     maxLines = 1

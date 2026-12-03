@@ -56,6 +56,7 @@ import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.feature.document.DocumentEditor
 import com.example.scanpro.core.ui.SupportTopic
 import com.example.scanpro.core.ui.contactSupport
+import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.openPlayStoreListing
 import com.example.scanpro.data.AccentPalette
 import com.example.scanpro.data.ThemeMode
@@ -228,8 +229,8 @@ class MainActivity : FragmentActivity() {
                         sessionUnlocked = sessionUnlocked,
                         onFallbackScanner = ::startCompatibilityScanner,
                         onImportImages = {
-                            imageImportLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            imageImportLauncher.launchOrExplain(
+                                this@MainActivity, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
                         onUnlock = {
@@ -409,7 +410,20 @@ class MainActivity : FragmentActivity() {
         return (volume && HardwareShutter.active) || super.onKeyUp(keyCode, event)
     }
 
+    /**
+     * Acts on a launch or share intent. MainActivity is exported, so any app can start it with extras ScanPro cannot read
+     * (a class it doesn't have, a wrong type): reading them throws, and that used to close ScanPro on launch (T3). Such an
+     * intent is ignored and the app opens normally.
+     */
     private fun handleIntent(intent: Intent?) {
+        try {
+            dispatchIntent(intent)
+        } catch (unreadable: RuntimeException) {
+            android.util.Log.w("ScanPro", "Ignored an intent whose extras could not be read", unreadable)
+        }
+    }
+
+    private fun dispatchIntent(intent: Intent?) {
         if (intent == null) return
         // Queued imports outlive this Activity (they wait in the ViewModel until unlock), so capture
         // the ViewModel itself rather than `this`, which would leak a rotated-away Activity.
@@ -432,7 +446,7 @@ class MainActivity : FragmentActivity() {
                 ShortcutManagerCompat.reportShortcutUsed(this, SHORTCUT_SCAN_NOW)
                 viewModel.requestScan(intent.getStringExtra(EXTRA_SCAN_MODE).orEmpty())
             }
-            ACTION_IMPORT_IMAGES -> imageImportLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            ACTION_IMPORT_IMAGES -> imageImportLauncher.launchOrExplain(this, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             // The two support actions leave the app (an email draft, one with a diagnostics file), so they are
             // honoured only from the app's own shortcuts (F215); from anywhere else the app simply opens.
             ACTION_REPORT_ISSUE -> if (ShortcutToken.matches(this, intent)) {
@@ -446,12 +460,8 @@ class MainActivity : FragmentActivity() {
             // Shortcuts pinned from an earlier build still carry the old single support action.
             ACTION_SUPPORT -> openPlayStoreListing(this)
             Intent.ACTION_SEND -> {
-                val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                } else {
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
-                }
+                // Another app's extras: unreadable ones are ignored rather than closing ScanPro (T3).
+                val uri = com.example.scanpro.core.ui.sharedStream(intent)
                 if (uri != null && isAllowedExternalUri(uri)) {
                     val uriType = typeOf(uri)
                     if (uriType == MimeTypes.PDF) {
@@ -462,12 +472,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                val uris = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
-                } else {
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
-                }.filter(::isAllowedExternalUri)
+                val uris = com.example.scanpro.core.ui.sharedStreams(intent).filter(::isAllowedExternalUri)
                 // Several PDFs arrive as one document each; images become the pages of one document. A sender that says
                 // all are images (or all PDFs) is trusted; otherwise each file's type is asked of its provider once, on
                 // the main thread here, so sharing 100 photos no longer made 200 calls into another app.

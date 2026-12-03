@@ -13,8 +13,16 @@ fun isOutOfSpace(error: Throwable): Boolean = generateSequence(error) { it.cause
     }
 }
 
+/** True when [error], or anything it was caused by, is the app running out of memory (a huge page image, a large PDF). */
+fun isOutOfMemory(error: Throwable): Boolean = generateSequence(error) { it.cause }.any { it is OutOfMemoryError }
+
 /**
- * The plain "not enough free space" message for [error] when the phone is full, else null. Tools and background jobs
- * show an error's own text, which for a full phone is the system's English line, not something a person can act on.
+ * The plain message for [error] when the phone is full or the app ran out of memory, else null. Tools and background
+ * jobs show an error's own text, which for a full phone is the system's English line and for a lack of memory the
+ * runtime's "Failed to allocate a … byte allocation" (T3), neither something a person can act on.
  */
-fun outOfSpaceMessageRes(error: Throwable): Int? = if (isOutOfSpace(error)) R.string.err_no_space else null
+fun outOfSpaceMessageRes(error: Throwable): Int? = when {
+    isOutOfSpace(error) -> R.string.err_no_space
+    isOutOfMemory(error) -> R.string.msg_tools_out_of_memory
+    else -> null
+}

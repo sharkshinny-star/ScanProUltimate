@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import com.example.scanpro.core.ui.launchOrExplain
 import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -92,7 +93,7 @@ fun ScanProApp(
     // The first PDF import explains the system picker once (tap, long-press for several, Select), then goes on to it.
     var importTipOpen by rememberSaveable { mutableStateOf(false) }
     val startPdfImport: () -> Unit = {
-        if (FilesAccessPrompts.importTipShown(context)) pdfImportLauncher.launch(arrayOf("application/pdf"))
+        if (FilesAccessPrompts.importTipShown(context)) pdfImportLauncher.launchOrExplain(context, arrayOf("application/pdf"))
         else importTipOpen = true
     }
 
@@ -369,7 +370,7 @@ fun ScanProApp(
                             onImport = {
                                 FilesAccessPrompts.markImportTipShown(context)
                                 importTipOpen = false
-                                pdfImportLauncher.launch(arrayOf("application/pdf"))
+                                pdfImportLauncher.launchOrExplain(context, arrayOf("application/pdf"))
                             },
                             onCancel = {
                                 FilesAccessPrompts.markImportTipShown(context)

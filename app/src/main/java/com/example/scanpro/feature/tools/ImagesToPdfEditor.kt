@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.launchOrExplain
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -459,7 +460,7 @@ internal fun ImagesToPdfEditor(
                             IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
                         },
                         actions = {
-                            IconButton(onClick = { addImages.launch("image/*") }, enabled = !isLoading && !isProcessing) {
+                            IconButton(onClick = { addImages.launchOrExplain(context, "image/*") }, enabled = !isLoading && !isProcessing) {
                                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_img2pdf_add_images))
                             }
                             Box {
@@ -506,7 +507,7 @@ internal fun ImagesToPdfEditor(
                             Spacer(Modifier.height(12.dp))
                             Text(stringResource(R.string.tools_err_no_images), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(16.dp))
-                            OutlinedButton(onClick = { addImages.launch("image/*") }) {
+                            OutlinedButton(onClick = { addImages.launchOrExplain(context, "image/*") }) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.tools_img2pdf_add_images))

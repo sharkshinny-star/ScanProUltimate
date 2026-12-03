@@ -49,6 +49,24 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, F327 T3 crash hardening, merge `e5e640d` of `0e507c1` onto `81764e6`, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest`: 1,487 tests, **1 failed**, 163 skipped (opt-in). The failure is R106 (`MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter`, tablet screen prob 0.94), pre-existing and in code F327 does not touch; it failed the same way before the merge (1,479 tests, 1 failed).
+- `:app:lintDebug`: **1 error**, 199 warnings: `feature/tools/EditPdfTextEditor.kt:268` `RememberReturnType`, from T1's `03e1ee9` (not F327; reported to T1). Before the merge the 2 errors were `DocumentScreen.kt:615`, fixed upstream in `4fac99f`.
+- `python3 -I scripts/ci/scanpro-quality-audit.py`: PASS.
+- Not run: a phone or emulator, `bundleRelease`, the opt-in skipped tests.
+
+## Latest results (2026-12-03, F326 / R104 data-loss fixes (T1), Linux cloud container, Android SDK installed in the session)
+
+- Tree: `03e1ee9` merged with the remote tip `4c02c3d` plus a one-line lint fix. `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest` (merged tree): 1,481 tests, 163 skipped (opt-in), **1 failed**: `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (tablet screen scored 0.94, limit 0.42; scanner ML code, not touched by this change). Before the merge `MatFiltersGoldenTest` (5 cases) also failed; the merged remote fix made them pass.
+- `:app:lintDebug`: 2 errors, both in files this task did not change (`DocumentScreen.kt:614` LocalContextGetResourceValueCall, `PdfToolsScreen.kt:131` StateFlowValueCalledInComposition); the one in `EditPdfTextEditor.kt` was fixed. The lint run was made after the last edit.
+- New or changed tests, each failing without its fix and passing with it: `SplitLinksTest` (overlap), `SanitiseReviewFixesTest` (3), new `EditPdfTextViewModelTest` (4).
+- Not run: `bundleRelease`, a phone, the quality audit script. The full test run was not repeated after the one-line lint fix (the targeted compile was).
+
+## Latest results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
+
 ## Latest results (2026-12-03, T0b learned finder off, Linux cloud container)
 
 - At `82a71a4` (includes the T1 worker's merged tests): `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors; `:app:testDebugUnitTest` **1,482 run, 0 failed**, 163 skipped (opt-in). `MlScannerModelTest` 6/6. Lint: see the line added below once run (0 errors, 199 warnings at `4fac99f`).

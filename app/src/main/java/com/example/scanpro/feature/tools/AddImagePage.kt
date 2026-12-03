@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.launchOrExplain
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
@@ -247,7 +248,7 @@ internal fun AddImagePageContent(
 
         if (picture) {
             ToolSection(stringResource(R.string.add_image_section_picture)) {
-                FilledTonalButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = { picker.launchOrExplain(context, "image/*") }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(if (pictureUri == null) R.string.add_image_choose_picture else R.string.add_image_change_picture))
