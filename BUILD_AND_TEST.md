@@ -49,7 +49,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
+## Latest results (2026-12-03, T0b learned finder off, Linux cloud container)
+
+- At `82a71a4` (includes the T1 worker's merged tests): `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors; `:app:testDebugUnitTest` **1,482 run, 0 failed**, 163 skipped (opt-in). `MlScannerModelTest` 6/6. Lint: see the line added below once run (0 errors, 199 warnings at `4fac99f`).
+- `scripts/scan-bench extra colour live` (desktop, no phone): finder off at `82a71a4` against the cloud detector at `d611726` and against the finder on: see R106 for the table. It does **not** match the cloud's calibrated numbers (shadow scenes worse, ID cards and no-page clutter better).
+- Not run: a phone, `bundleRelease`, `scripts/ci/scanpro-quality-audit.py`. A run started while other Gradle work was going lost its daemon twice; start the suite alone and detached, and clear `app/build/test-results` first.
+
+## Earlier results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
 
 - At `4fac99f`: `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors. `:app:testDebugUnitTest`: 1,473 run, **1 failed**, 163 skipped (opt-in): `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (the Mac's ML page finder scores a synthetic tablet 0.94, test wants below 0.42; identical code and test at `8f74527`, R106). `MatFiltersGoldenTest` 14/14. `:app:lintDebug` 0 errors, 199 warnings.
 - The merged tree with the T1/T2 worker commits (`f7d9893`) compiles (app and tests); tests and lint were not rerun on it.
