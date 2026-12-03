@@ -117,7 +117,12 @@ Android Studio: select the `app` run configuration and the phone, press Run. Sam
 - The USB link drops for a few seconds now and then ("adb: no devices/emulators found"); wait and run `doctor` again.
 - After a reset of the app's data the first launch shows the language picker, welcome and permission screens, and the
   camera shows a first-use dialog ("Start now") per mode; dismiss them before driving.
-- A release build is not covered: it needs signing settings that must never be printed or committed.
+- **Release build:** `PKG` selects the app to drive (default `com.scanpro.app.debug`). `PKG=com.scanpro.app $D launch` (or
+  `D="env PKG=com.scanpro.app bash .claude/skills/run-scanproultimate/driver.sh"`) drives the release build; installing it
+  needs signing settings that must never be printed or committed (`PHONE_PASS.md` step S02). Differences: `run-as` does not
+  work on a release build (it is not debuggable), so read results on screen with `dump` or save a copy and `adb pull` it;
+  `crashes` counts only the chosen package (the release name is a prefix of the debug one); `bench` refuses to run unless
+  `PKG` is the debug package (it needs the debug app and its test APK).
 
 ## Troubleshooting
 

@@ -16,7 +16,8 @@ if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/java" ]; then
   [ -n "$JAVA_HOME" ] || echo "warning: no JDK found; set JAVA_HOME to a JDK (e.g. Android Studio's Contents/jbr/Contents/Home)" >&2
 fi
 export JAVA_HOME
-PKG=com.scanpro.app.debug
+# The package to drive: the debug app by default; PKG=com.scanpro.app drives the release build (PHONE_PASS.md).
+PKG=${PKG:-com.scanpro.app.debug}
 ACTIVITY=com.example.scanpro.MainActivity
 TEST_PKG=$PKG.test
 OUT=/tmp/scanpro-run
@@ -145,13 +146,15 @@ case "$cmd" in
   log-start) adb logcat -c; (nohup adb logcat -v time > "$OUT/logcat.txt" 2>&1 &); echo "$OUT/logcat.txt" ;;
   log-stop) pkill -f "adb logcat -v time"; echo "$(wc -l < "$OUT/logcat.txt") lines" ;;
   crashes)       # ScanPro's own crashes and ANRs in the capture (uiautomator and other processes are ignored)
-    c=$(grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -c "Process: $PKG")
-    a=$(grep -c "ANR in $PKG" "$OUT/logcat.txt")
+    # Exact package: com.scanpro.app is a prefix of com.scanpro.app.debug, so a release capture must not count debug crashes.
+    c=$(grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -c "Process: $PKG,")
+    a=$(grep -cE "ANR in $PKG( |$)" "$OUT/logcat.txt")
     echo "ScanPro crashes: $c, ANRs: $a (other processes' crashes ignored)"
-    grep -B2 -A14 "Process: $PKG" "$OUT/logcat.txt" | head -40
+    grep -B2 -A14 "Process: $PKG," "$OUT/logcat.txt" | head -40
     ;;
 
   bench)         # edge-detection benchmark on the phone (needs build-start ':app:installDebug :app:installDebugAndroidTest')
+    case "$PKG" in *.debug) ;; *) die "bench needs the debug build and its test APK: run it without PKG (PKG=$PKG)";; esac
     adb logcat -c
     adb shell am instrument -w -e class com.example.scanpro.scanner.ScanDetectionBenchmarkTest \
       $TEST_PKG/androidx.test.runner.AndroidJUnitRunner | grep -E "^OK|FAIL|AssertionError"
