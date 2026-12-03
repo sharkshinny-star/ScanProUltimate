@@ -50,6 +50,20 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, GATE 1 on `f0bb700`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
+
+**PASS on all seven steps.**
+
+1. `:app:compileDebugKotlin`: 0 errors.
+2. `:app:testDebugUnitTest` (full, leftover test JVMs killed first): 1,540 tests, 0 failed, 163 skipped (opt-in).
+3. `:app:lintDebug`: 0 errors, 200 warnings, 12 hints.
+4. `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8, `app-release.aab` 66.9 MB unsigned; the build's check printed that the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+5. Baseline profile: `BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof` (18,106 B) and `.profm` (2,237 B) in the bundle; bundletool's `base-master.apk` carries them as `assets/dexopt/baseline.prof` and `.profm`.
+6. `python3 -I scripts/ci/r8-keep-check.py`: PASS (12,951 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+7. bundletool 1.18.3 `get-size total --dimensions=ABI` (base only): arm64-v8a 16.8–16.9 MB, armeabi-v7a 15.6 MB (x86_64 19.6 MB).
+
+Not run: a phone (release build not installed), a signed bundle (T20), the opt-in tests, `lintRelease` on its own (`lintVitalRelease` ran inside `bundleRelease`). No code changed.
+
 ## Latest results (2026-12-03, T2 detector retune R112, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,540 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. Bench `extra noml`: pages 50/50, extra 21/21, no-page false crops 6/12, ID cards 6/9 (table in R112). Not run: `bundleRelease`, a phone.
