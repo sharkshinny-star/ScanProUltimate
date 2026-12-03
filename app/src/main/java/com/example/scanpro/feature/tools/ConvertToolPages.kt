@@ -539,7 +539,7 @@ internal fun ImagesToPdfDialog(
         value = null
         val items = loaded?.items ?: return@produceState
         delay(250)
-        value = Estimate(withContext(Dispatchers.Default) { runCatching { estimateImagesPdf(items, quality) }.getOrNull() })
+        value = Estimate(withContext(BackgroundWork.tools) { runCatching { estimateImagesPdf(items, quality) }.getOrNull() })
     }
     // Pictures that will be printed at too few dots per inch for the chosen page.
     val soft = remember(loaded, size, margin, quality) {
