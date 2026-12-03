@@ -50,6 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, T5 Compare PDFs and protected files, Linux cloud container)
+
+- At `d11ebae` (T5 + T0b + T1 + T3 merged): compile 0 errors; `:app:testDebugUnitTest` **1,508 run, 0 failed**, 163 skipped (opt-in); `:app:lintDebug` **0 errors, 200 warnings**. New: `PdfCompareProtectedTest` 6, `ComparePasswordRoutingTest` 4; the 9 earlier compare tests unchanged.
+- Not run: a phone, `bundleRelease`, `scripts/ci/scanpro-quality-audit.py`, `scripts/scan-bench` (no detector change in T5).
+
 ## Latest results (2026-12-03, F330 release readiness (T6), Linux cloud container, Android SDK installed in the session)
 
 - Tree `5f97a95` (tip with T0/T1 merged). `:app:compileDebugKotlin`: 0 errors.
