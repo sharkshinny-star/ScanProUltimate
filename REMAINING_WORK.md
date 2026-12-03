@@ -42,17 +42,17 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-52 open items: 2 P0, 19 P1, 24 P2, 7 P3.
+52 open items: 1 P0, 20 P1, 24 P2, 7 P3.
 
 ### P0
 
 - **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; Play needs a working privacy policy link (the app uses the camera).
   - Next: Owner: create the public `scanpro-privacy` repo with GitHub Pages serving `docs/privacy-policy/index.html` and open it from Settings on a phone; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
-- **R105** (Build broken; `backup/EncryptedDocumentPackage.kt` (`prepareKey` holds the body of a `writePackage` that no longer, …). On 2026-12-02 the pushed tip `1f86e91` does not compile in a clean cloud container: `:app:compileDebugKotlin` stops with 130 errors in KSP, all in files the merge commits (`2933b26`, `d611726`, `0dad671`, `77517f7`, `8f74527`) spliced together, not in code written since.
-  - Next: Compare the Mac working tree with `origin`; or redo the merge `0dad671` from its two parents (`git merge-base`, then resolve properly); or find the last commit that compiles (`d52445f` did, 1,364 tests) and re-apply later work on it. Until then no bundle can be built from this branch.
 
 ### P1
 
+- **R106** (Failing test / scanning quality (Mac's ML page finder); `scanner/DocumentMlScorer.kt` (`IS_TRAINED = true`), `DocumentEdgeDetector.kt`, …). The Mac's learned page finder is switched on in the live scan path, and its own test fails: a synthetic tablet screen with a dark bezel scores 0.94 as a page (the test wants below 0.42), so the finder may outline a tablet or phone screen instead of paper.
+  - Next: Owner / Mac session: decide whether the learned finder ships (R97 said no usable model existed). Either fix the scorer (needs its training data and a real-photo check), or set `IS_TRAINED = false` so the calibrated OpenCV ranking is used, and change the test to match. Run `scripts/scan-bench` before and after.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
   - Next: On a phone, release build, once R105 is fixed: Greyscale, Invert, Crop (auto), Redact text, Redact areas and PDF/A export on a PDF of three or more pages (each failed on page 2 before F323 if the platform refuses a second open page); Edit PDF text: Apply with nothing changed then Undo, Replace all, a long receipt; Batch with 20 files.
 - **R101** (Device check / measure; F317–F321). None of the 2026-12-02 review fixes was tried on a phone or measured; the last full unit run did not include the final scanner group, and lint and the bundle were not run.
@@ -94,7 +94,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
-- **R106** (Data loss; `feature/tools/PdfToolsScreen.kt` (Edit PDF text `onSave`), `EditPdfTextViewModel.kt`). Edit PDF text closes its editor and clears its changes as soon as Save is pressed (`showEditPdf = false; viewModel.editPdfText(...)`), so a failed save loses every edit: the bug class R104 fixed for Annotate, Fill and Bookmarks.
+- **R107** (Data loss; `feature/tools/PdfToolsScreen.kt` (Edit PDF text `onSave`), `EditPdfTextViewModel.kt`). Edit PDF text closes its editor and clears its changes as soon as Save is pressed (`showEditPdf = false; viewModel.editPdfText(...)`), so a failed save loses every edit: the bug class R104 fixed for Annotate, Fill and Bookmarks.
   - Next: Hide the editor with `savingEditor` and call `EditPdfTextViewModel.clear()` only on a finished result. Needs `PdfToolsScreen.kt` (R105-claimed).
 - **R102** (Performance leftovers; F321 review). Eight confirmed findings were left unfixed (queued as T2): (1) `DocumentEdgeDetector.detect(bitmap)` builds colour maps at full size (about 90 MB transient per capture); build them from a 900 px copy.
   - Next: Compare `scripts/scan-bench` (`gradle run --args="extra colour"`) before and after the detector change; in a cloud container the bench needs the Gradle plugin portal routed through a Maven Central mirror (429 otherwise).
