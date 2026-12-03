@@ -50,3 +50,29 @@ internal enum class CameraSetup {
         fun canStepDownFrom(errorCode: Int): Boolean = errorCode == CameraState.ERROR_STREAM_CONFIG
     }
 }
+
+/**
+ * What to do when the bound camera reports an error (R109). A stream-configuration error can be passing (a fold opening,
+ * the camera handed back from another app), and stepping down is kept for the whole process: one such error used to
+ * drop live page detection until ScanPro was restarted. Now the same setup is bound once more first, and only a second
+ * stream error for that setup steps down. One instance lives as long as the camera screen.
+ */
+internal class CameraErrorRecovery {
+    sealed interface Step {
+        /** Bind the same setup again. */
+        data object RetrySame : Step
+        /** Bind [setup], a smaller one. */
+        data class StepDown(val setup: CameraSetup) : Step
+        /** Nothing a new binding can fix: show the error. */
+        data object ShowError : Step
+    }
+
+    private val retried = mutableSetOf<CameraSetup>()
+
+    /** The step for camera-state [errorCode] while [setup] is bound; [hdCapture] is whether HD is on. */
+    fun onStateError(setup: CameraSetup, hdCapture: Boolean, errorCode: Int): Step {
+        if (!CameraSetup.canStepDownFrom(errorCode)) return Step.ShowError
+        if (retried.add(setup)) return Step.RetrySame
+        return setup.next(hdCapture)?.let { Step.StepDown(it) } ?: Step.ShowError
+    }
+}
