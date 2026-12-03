@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DataObject
@@ -21,6 +20,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
@@ -224,7 +224,7 @@ private fun familyIcon(family: FileFamily): ImageVector = when (family) {
     FileFamily.VIDEO -> Icons.Default.Movie
     FileFamily.OFFICE, FileFamily.OFFICE_LEGACY, FileFamily.OPEN_DOCUMENT, FileFamily.EBOOK, FileFamily.TEXT -> Icons.Default.Description
     FileFamily.ARCHIVE -> Icons.Default.FolderZip
-    FileFamily.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
+    FileFamily.OTHER -> Icons.Default.InsertDriveFile
 }
 
 private fun groupTitle(group: MetaGroup): Int = when (group) {

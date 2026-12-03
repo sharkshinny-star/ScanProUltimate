@@ -158,7 +158,7 @@ internal fun CompressImageDialog(
         val noGain = img != null && originalBytes > 0 && estimate?.let { it.bytes >= originalBytes } == true
         if (noGain) ImageToolNotice(
             // The original is kept only when the format stays the same; in another format the larger file is written.
-            if (img.format == format) stringResource(R.string.img_compress_no_gain)
+            if (img?.format == format) stringResource(R.string.img_compress_no_gain)
             else stringResource(R.string.img_compress_larger_as, formatLabel(format))
         )
 

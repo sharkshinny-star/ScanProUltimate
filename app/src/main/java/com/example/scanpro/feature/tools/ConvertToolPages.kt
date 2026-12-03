@@ -80,7 +80,9 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
@@ -115,28 +117,24 @@ internal fun rememberOpenedPdf(uri: Uri, allPageSizes: Boolean): State<OpenedPdf
             session?.let { open -> Thread { open.close() }.start() }
         }
         try {
-            value = withContext(NonCancellable + Dispatchers.IO) {
-            val bytes = sizeOf(context, uri)
-            session = try {
-                PdfPreviewSession.open(context, uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-            val open = session ?: return@withContext OpenedPdf(null, PdfFacts(null, bytes, null, 0, 0), emptyList())
-            val count = if (allPageSizes) open.pageCount else minOf(1, open.pageCount)
-            val sizes = ArrayList<Pair<Int, Int>>(count)
-            for (index in 0 until count) {
-                if (!isActive) return@withContext null
-                sizes += open.pageSizePoints(index) ?: (595 to 842)
-            }
-            val first = sizes.firstOrNull() ?: (595 to 842)
-            OpenedPdf(open, PdfFacts(open.pageCount, bytes, open.render(0, 900), first.first, first.second), sizes)
-        }
-        if (!isActive || opened == null) {
-            session?.let { open -> Thread { open.close() }.start() }
-            return@produceState
+            value = withContext(Dispatchers.IO) {
+                val bytes = sizeOf(context, uri)
+                session = try {
+                    PdfPreviewSession.open(context, uri)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
+                val open = session ?: return@withContext OpenedPdf(null, PdfFacts(null, bytes, null, 0, 0), emptyList())
+                val count = if (allPageSizes) open.pageCount else minOf(1, open.pageCount)
+                val sizes = ArrayList<Pair<Int, Int>>(count)
+                for (index in 0 until count) {
+                    ensureActive()
+                    sizes += open.pageSizePoints(index) ?: (595 to 842)
+                }
+                val first = sizes.firstOrNull() ?: (595 to 842)
+                OpenedPdf(open, PdfFacts(open.pageCount, bytes, open.render(0, 900), first.first, first.second), sizes)
             }
         } catch (error: Throwable) {
             // Leaving the page while the pages were measured or the first was drawn never reached awaitDispose, so the
@@ -361,7 +359,7 @@ internal fun PdfToImagesDialog(
         pdf == null -> stringResource(R.string.cvt_reading_pdf)
         pdf.session == null || pageCount == null -> stringResource(R.string.cvt_pdf_unreadable)
         !allPages && rangesText.isBlank() -> stringResource(R.string.cvt_pages_type)
-        parsed?.isFailure == true -> parsed.exceptionOrNull()?.localizedMessage ?: stringResource(R.string.cvt_pages_type)
+        parsed?.isFailure == true -> parsed?.exceptionOrNull()?.localizedMessage ?: stringResource(R.string.cvt_pages_type)
         count > 1 -> pluralStringResource(R.plurals.cvt_pdf2img_zip, count, count, name)
         else -> stringResource(R.string.cvt_pdf2img_single, name)
     }

@@ -105,18 +105,18 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     }
 
     private suspend fun recognizeOrThrow(file: File, script: OcrScript): OcrResult {
-        val recognizer = recognizerFor(script)
-        ensureModel(script, recognizer, waitForDownload = false)
-
         // Rendered pages are already upright. Decoding at a bounded size keeps body text well above
         // ML Kit's minimum glyph height while avoiding a full 3400px decode per page.
         val bitmap = ImageProcessor.decodeScaled(file.absolutePath, OCR_MAX_DIMENSION)
         val image = bitmap?.let { InputImage.fromBitmap(it, 0) }
             ?: InputImage.fromFilePath(context, Uri.fromFile(file))
-        // Snapshot dimensions BEFORE task completion callback can recycle the bitmap.
-        val width = (bitmap?.width ?: image.width).toFloat()
-        val height = (bitmap?.height ?: image.height).toFloat()
-
+        val recognizer = recognizerFor(script)
+        try {
+            ensureModel(script, recognizer, waitForDownload = false)
+        } catch (error: Throwable) {
+            bitmap?.recycle()
+            throw error
+        }
         // Read before recognition starts: the bitmap is recycled when ML Kit is done, possibly before the size is used.
         val decodedWidth = bitmap?.width
         val decodedHeight = bitmap?.height
@@ -133,8 +133,8 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
         val result = task.await()
         // Without a decoded bitmap (ML Kit read the file itself) the boxes are in the image's own pixels: without its
         // size every word was dropped, and Make searchable counted a page with text as "no text found".
-        val width = (bitmap?.width ?: image.width).toFloat()
-        val height = (bitmap?.height ?: image.height).toFloat()
+        val width = (decodedWidth ?: image.width).toFloat()
+        val height = (decodedHeight ?: image.height).toFloat()
         val words = if (width <= 0f || height <= 0f) emptyList() else buildList {
             result.textBlocks.forEach { block ->
                 block.lines.forEach { line ->

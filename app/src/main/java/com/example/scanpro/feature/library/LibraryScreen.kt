@@ -450,6 +450,17 @@ internal fun LibraryScreen(
     LaunchedEffect(homeIds) {
         if (isHome) selected.removeAll { it !in homeIds }
     }
+    // A selected document deleted elsewhere (the recycle bin emptied, a delete from its own screen) must not stay selected:
+    // the title would count it and the bulk actions would hit a document that is gone. Home is pruned above; here the
+    // library is asked, because the loaded pages can leave a far-off document out without it being gone. Only ids that
+    // were selected when asked are removed, so a document selected meanwhile is not.
+    LaunchedEffect(overview.revision) {
+        if (selected.isNotEmpty()) {
+            val asked = selected.toSet()
+            val alive = existingIds(asked)
+            selected.removeAll { it in asked && it !in alive }
+        }
+    }
     // A locked folder closing again (the app was left past the timeout) hides its documents, but a selection made
     // while it was open kept them: the title counted them and Share or Move to folder acted on them with no unlock.
     var lastHidden by remember { mutableStateOf(hiddenFolders) }
@@ -457,9 +468,10 @@ internal fun LibraryScreen(
         if (!lastHidden.containsAll(hiddenFolders)) selected.clear()
         lastHidden = hiddenFolders
     }
-    // A new folder, favourites filter, tag, search, or folder lock transition shows different documents,
-    // so a selection made before it would act on items no longer on screen.
-    val filterKey = "$folder|$favoritesOnly|$query|$tag|${hiddenFolders.sorted().joinToString(",")}"
+    // A new folder, favourites filter or search shows different documents, so a selection made before it would
+    // act on items no longer on screen. The last filters are saved with the selection, so a rotation keeps it.
+    // (A new sort only reorders the same documents, and the saved sort loads asynchronously.)
+    val filterKey = "$folder|$favoritesOnly|$tag|$query"
     var selectionFilterKey by rememberSaveable { mutableStateOf(filterKey) }
     LaunchedEffect(filterKey) {
         if (selectionFilterKey != filterKey) {

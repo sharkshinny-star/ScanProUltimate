@@ -467,7 +467,7 @@ object OfficeToHtml {
                             val bytes = part?.let { zip[it] }
                             val mime = if (part != null && bytes != null) imageMime(part, bytes) else null
                             if (bytes != null && mime != null) sb.append("<p>").append(media.img(part, mime, bytes)).append("</p>\n")
-                            else sb.append(NOTE_OPEN).append(note(currentNotes().imageNotShown)).append("$NOTE_CLOSE\n")
+                            else sb.append("<p class=\"note\">").append(note(currentNotes().imageNotShown)).append("</p>\n")
                         }
                         // Slide tables were dropped without a word (R94).
                         is Item.Table -> {

@@ -383,7 +383,7 @@ private fun ease(t: Float): Float {
 private fun rgba(color: Color, alpha: Float) = color.copy(alpha = color.alpha * alpha.coerceIn(0f, 1f))
 private fun o(x: Float, y: Float) = Offset(x, y)
 private fun path(block: Path.() -> Unit) = Path().apply(block)
-private fun Path.q(cx: Float, cy: Float, x: Float, y: Float) = quadraticTo(cx, cy, x, y)
+private fun Path.q(cx: Float, cy: Float, x: Float, y: Float) = quadraticBezierTo(cx, cy, x, y)
 private fun Path.c(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) = cubicTo(a,b,c,d,e,f)
 private class SceneScratch { val path = Path() }
 
@@ -1221,7 +1221,7 @@ private fun DrawScope.rower(cycle: Float, index: Int, coral: Boolean, far: Boole
     val body = s.path
     body.reset(); body.moveTo(-5f, -22f)
     body.cubicTo(-5f, -30f, a.lean - 8f, -36f, a.lean - 5f, -42f)
-    body.quadraticTo(a.lean + 0.5f, -46f, a.lean + 7f, -41f)
+    body.quadraticBezierTo(a.lean + 0.5f, -46f, a.lean + 7f, -41f)
     body.lineTo(6f, -22f); body.close()
     drawPath(body, shirt)
 

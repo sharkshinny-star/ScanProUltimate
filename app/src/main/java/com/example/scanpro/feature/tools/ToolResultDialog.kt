@@ -195,7 +195,9 @@ internal fun ResultDialog(
     onSaveAs: () -> Unit,
     /** Tools the finished file can go straight into; empty when there is nothing sensible to offer. */
     nextTools: List<PdfToolCard> = emptyList(),
-    onContinue: (PdfToolCard) -> Unit = {}
+    onContinue: (PdfToolCard) -> Unit = {},
+    /** E11: the same tool with the same choices on another PDF; null when this run cannot be repeated. */
+    onRepeat: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val file = result.outputFile

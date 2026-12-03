@@ -250,7 +250,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
     }
 
     /** A page removed from a document whose files are still on disk, so the removal can be undone. */
-    private class RemovedPage(val page: ScanPage, val index: Int)
+    private class RemovedPage(val documentId: String, val page: ScanPage, val index: Int)
 
     // At most one removed page per document is kept; removing another page, or the "Page removed"
     // message going away, purges the earlier one.
@@ -276,19 +276,16 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         history.clear(doc.id)
         // The page's files stay until the undo window closes; see purgeRemovedPage.
         purgeRemovedPage(documentId)
-        removedPages[documentId] = RemovedPage(sorted[index], index)
+        removedPages[documentId] = RemovedPage(documentId, sorted[index], index)
         RemovedPageMarker.write(sorted[index])
         saved
     }
 
     /** Puts the most recently removed page back where it was; false when there is nothing to restore. */
     suspend fun restoreRemovedPage(documentId: String): Boolean = withContext(Dispatchers.IO) {
-        val removed = removedPages[documentId] ?: return@withContext false
+        val removed = removedPages.remove(documentId) ?: return@withContext false
         RemovedPageMarker.clear(removed.page)
-        if (!File(removed.page.imagePath).isFile) {
-            removedPages.remove(documentId, removed)
-            return@withContext false
-        }
+        if (!File(removed.page.imagePath).isFile) return@withContext false
         val doc = requireDocument(documentId)
         val pages = doc.pages.sortedBy { it.position }.toMutableList()
         if (pages.none { it.id == removed.page.id }) {

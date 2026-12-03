@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-47 open items: 2 P0, 16 P1, 23 P2, 6 P3.
+51 open items: 2 P0, 19 P1, 23 P2, 7 P3.
 
 ### P0
 
@@ -55,6 +55,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R104** (Device check / review leftovers; F323). The F323 fixes were unit-tested on the old base only (1,379 tests, 0 failed, at the pre-merge commit); after merging onto the broken tip (R105) nothing could be compiled.
   - Next: On a phone, release build, once R105 is fixed: Greyscale, Invert, Crop (auto), Redact text, Redact areas and PDF/A export on a PDF of three or more pages (each failed on page 2 before F323 if the platform refuses a second open page); Edit PDF text: Apply with nothing changed then Undo, Replace all, a long receipt; Batch with 20 files.
+- **R101** (Device check / measure; F317–F321). None of the 2026-12-02 review fixes was tried on a phone or measured; the last full unit run did not include the final scanner group, and lint and the bundle were not run.
+  - Next: See `PENDING_2026-12-02.md` (device checklist and the commands to re-run).
+- **R99** (Device check; F310–F312). Interleave merge, Split by chapter and by size, Redact suggestions, Bates numbers, Same settings on another PDF and the 22 review fixes of F311 were built and unit-tested in the cloud only (Robolectric renders, no phone).
+  - Next: On a phone (release build): merge a front and a back scan with Alternate pages on and off; split a long report by chapter and by 5 MB; Find personal details on a real invoice or ID scan with OCR text; Bates numbers on a 3-page PDF; Same settings on another PDF after Compress and after Redact; Annotate, Bookmarks and Fill scanned form: cancel a Save and see the work come back; PDF/A of a protected PDF and of a filled form with a CMYK page; Fill scanned form in Hindi. The new strings in five languages need a native speaker (R19).
+- **R98** (Device check; F308). F308 (phone-maker compatibility and smoothness) was built and unit-tested in the cloud only; nothing was tried on a phone or measured.
+  - Next: Run the checks on at least one Xiaomi-family and one Samsung or OnePlus phone; record the times and results here. Landscape follow-up: the full-screen editors (crop, mark-up, page preview, image crop, Edit PDF text, Extract images picker, camera) pad only for the status and navigation bars, so in landscape a side punch-hole camera can sit over their edge controls; check on a phone before changing them.
 - **R96** (Device check; F296–F306). The nine tools added on 2026-11-29/30 (Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks, PDF/A, Fill scanned forms) were built and unit-tested in the cloud only.
   - Next: On a phone: open each from Tools, run it on a real file (scans for Straighten and Fill scanned forms, a long report for Bookmarks headings), check the layout with the keyboard up, the demo animation and how the translations read; open the outputs in another PDF reader (annotations, stamps, bookmarks); run a PDF/A output through veraPDF on a computer.
 - **R92** (Owner + device check (F243); `imaging/metadata/`, `feature/tools/FileInfoScreen.kt`, `THIRD_PARTY_NOTICES.md`). File info and metadata was not compiled in the cloud (no Android SDK): only its pure parts ran (7 JUnit tests). jaudiotagger is LGPL 2.1.
@@ -137,6 +143,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R100** (Tools: review leftover (F311); `imaging/PdfCompareTools.kt`, `PdfToolsViewModel.compare`). Compare PDFs does not ask for the password of a protected file: the run ends with "unlock it first", while Merge and the single-file tools ask and lock the result again.
+  - Next: Throw `PdfPasswordNeededException` from the compare engine's open and ask as Merge does (passwords in memory only), then re-protect the output.
 - **R91** (Device check (F234); `feature/library/LibraryScreen.kt`, `feature/phonepdfs/PhonePdfsScreen.kt`). The search pill in Files' top bar and the lower bar were not rendered or seen on a phone.
   - Next: On a phone, Files > On this phone: the pill sits beside "My files" and is not cramped at large font sizes or in the longer translations of the title; typing filters the list and the cursor behaves; the clear button works; the pill hides while files are selected; My documents and Search still look right with the 56 dp bar.
 - **R89** (Device check (F227, F233); `core/designsystem/HeaderScenes.kt`). The header scenes were looked at as still frames only. Their motion, speed, size in the real top bar (about 52 dp high) and cost in frames and battery were not measured: the strip redraws every frame while Home is open and a scene plays.

@@ -246,42 +246,42 @@ fun ScanProApp(
                 Box(Modifier.fillMaxSize()) {
                     // While the welcome covers the app, screen readers must not reach the controls underneath.
                     val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
-                androidx.compose.foundation.layout.Row(
-                    Modifier
-                        .fillMaxSize()
-                        .then(if (welcomeShowing) Modifier.clearAndSetSemantics { } else Modifier)
-                ) {
-                    if (showRail) {
-                        ScanProNavigationRail(
-                            selectedRoute = currentRoute.orEmpty(),
-                            onTab = { route -> navController.navigateToTopLevel(route) },
-                            // The rail's scan button respects chosen scanner engine
-                            onScan = {
-                                if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
-                                    onFallbackScanner()
-                                } else {
-                                    navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
+                    androidx.compose.foundation.layout.Row(
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (welcomeShowing) Modifier.clearAndSetSemantics { } else Modifier)
+                    ) {
+                        if (showRail) {
+                            ScanProNavigationRail(
+                                selectedRoute = currentRoute.orEmpty(),
+                                onTab = { route -> navController.navigateToTopLevel(route) },
+                                // The rail's scan button respects the chosen scanner engine.
+                                onScan = {
+                                    if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
+                                        onFallbackScanner()
+                                    } else {
+                                        navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
+                                    }
                                 }
-                            }
-                        )
-                    }
-                    Box(Modifier.weight(1f).fillMaxSize()) {
-                        ScanProNavHost(
-                            navController = navController,
-                            snackbarHostState = snackbarHostState,
-                            onImportImages = onImportImages,
-                            onImportPdf = startPdfImport,
-                            onImportPdfUri = { uri -> viewModel.importPdf(uri) },
-                            onCameraScanComplete = viewModel::importCameraSession,
-                            onCameraRetakeComplete = viewModel::replacePageFromCamera,
-                            onFallbackScanner = onFallbackScanner,
-                            onAppLockChange = onAppLockChange,
-                            defaultScanMode = viewModel.defaultScanMode.collectAsStateWithLifecycle().value,
-                            saveFolders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
-                            onCameraAppendComplete = viewModel::appendPagesFromCamera,
-                            defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
-                            reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
-                            scannerEngine = scannerEngine
+                            )
+                        }
+                        Box(Modifier.weight(1f).fillMaxSize()) {
+                            ScanProNavHost(
+                                navController = navController,
+                                snackbarHostState = snackbarHostState,
+                                onImportImages = onImportImages,
+                                onImportPdf = startPdfImport,
+                                onImportPdfUri = { uri -> viewModel.importPdf(uri) },
+                                onCameraScanComplete = viewModel::importCameraSession,
+                                onCameraRetakeComplete = viewModel::replacePageFromCamera,
+                                onFallbackScanner = onFallbackScanner,
+                                onAppLockChange = onAppLockChange,
+                                defaultScanMode = viewModel.defaultScanMode.collectAsStateWithLifecycle().value,
+                                saveFolders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
+                                onCameraAppendComplete = viewModel::appendPagesFromCamera,
+                                defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
+                                reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
+                                scannerEngine = scannerEngine
                             )
                         }
                     }

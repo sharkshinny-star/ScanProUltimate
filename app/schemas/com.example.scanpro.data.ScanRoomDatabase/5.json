@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "566c31beb8838e4e5df928d34f9cd718",
+    "identityHash": "5eaab17f86518feb9e49d55bfc5c8a9c",
     "entities": [
       {
         "tableName": "documents",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `pdf_path` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `is_favorite` INTEGER NOT NULL, `tags_json` TEXT NOT NULL, `folder_name` TEXT NOT NULL, `pdf_quality` TEXT NOT NULL, `pdf_page_size` TEXT NOT NULL, `searchable_pdf` INTEGER NOT NULL, `page_numbers` INTEGER NOT NULL, `scan_mode` TEXT NOT NULL, `ocr_script` TEXT NOT NULL, `trashed_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `pdf_path` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `is_favorite` INTEGER NOT NULL, `tags_json` TEXT NOT NULL, `folder_name` TEXT NOT NULL, `pdf_quality` TEXT NOT NULL, `pdf_page_size` TEXT NOT NULL, `searchable_pdf` INTEGER NOT NULL, `page_numbers` INTEGER NOT NULL, `scan_mode` TEXT NOT NULL, `ocr_script` TEXT NOT NULL, `trashed_at` INTEGER NOT NULL, `title_sort` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -103,6 +103,13 @@
             "columnName": "trashed_at",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "titleSort",
+            "columnName": "title_sort",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           }
         ],
         "primaryKey": {
@@ -281,7 +288,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '566c31beb8838e4e5df928d34f9cd718')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5eaab17f86518feb9e49d55bfc5c8a9c')"
     ]
   }
 }

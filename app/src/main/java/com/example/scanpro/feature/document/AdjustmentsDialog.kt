@@ -70,7 +70,7 @@ fun AdjustmentsDialog(
         page.rotationDegrees,
         page.crop
     ) {
-        value = withContext(Dispatchers.IO) {
+        value = withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 ImageProcessor.preparePreviewBase(
                     source = File(page.sourcePath),

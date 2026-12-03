@@ -108,6 +108,9 @@ import com.example.scanpro.imaging.SplitMode
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /*
@@ -1148,7 +1151,7 @@ internal fun InsertPagesDialog(
         source == null -> stringResource(R.string.pages_insert_pick_first)
         sourceFacts == null -> stringResource(R.string.pages_reading_pdf)
         !allPages && rangeText.isBlank() -> stringResource(R.string.tools_insert_range_label)
-        chosen?.exceptionOrNull() != null -> chosen.exceptionOrNull()?.message ?: stringResource(R.string.tools_insert_range_label)
+        chosen?.exceptionOrNull() != null -> chosen?.exceptionOrNull()?.message ?: stringResource(R.string.tools_insert_range_label)
         position == POSITION_AFTER && (after == null || after !in 1..keptPages) -> stringResource(R.string.tools_insert_after_label, keptPages)
         else -> null
     }

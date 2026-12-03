@@ -124,7 +124,6 @@ class FillScanViewModel @Inject constructor(
         val uri = _state.value.uri ?: return
         if (_state.value.fields.containsKey(page) || detectJobs[page]?.isActive == true) return
         // Found and stored on a worker thread: the state flow is safe to update from there.
-        val uri = _state.value.uri ?: return
         detectJobs[page] = viewModelScope.launch(Dispatchers.Default) {
             val found = runCatching { PdfFillScanTools.detectFields(bitmap) }.getOrDefault(emptyList())
             // The search cannot stop half way: when the editor was closed or another file opened meanwhile, the old

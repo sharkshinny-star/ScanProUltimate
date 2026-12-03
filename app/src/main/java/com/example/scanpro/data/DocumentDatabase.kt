@@ -47,7 +47,9 @@ data class DocumentEntity(
     @ColumnInfo(name = "page_numbers") val pageNumbers: Boolean,
     @ColumnInfo(name = "scan_mode") val scanMode: String,
     @ColumnInfo(name = "ocr_script") val ocrScript: String,
-    @ColumnInfo(name = "trashed_at") val trashedAt: Long
+    @ColumnInfo(name = "trashed_at") val trashedAt: Long,
+    /** [TitleSortKey] of [title]: what sorting by name orders by (version 5, R95). */
+    @ColumnInfo(name = "title_sort", defaultValue = "") val titleSort: String = ""
 )
 
 @Entity(
@@ -133,7 +135,7 @@ internal interface ScanDao {
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
             "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
-            "ORDER BY (CASE WHEN :ascending = 1 THEN d.updated_at END) ASC, (CASE WHEN :ascending = 0 THEN d.updated_at END) DESC, d.id",
+            "ORDER BY (CASE WHEN :ascending = 1 THEN d.updated_at END) ASC, (CASE WHEN :ascending = 0 THEN d.updated_at END) DESC, d.id"
     )
     fun pagedByUpdated(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
 
@@ -141,7 +143,7 @@ internal interface ScanDao {
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
             "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
-            "ORDER BY (CASE WHEN :ascending = 1 THEN d.created_at END) ASC, (CASE WHEN :ascending = 0 THEN d.created_at END) DESC, d.id",
+            "ORDER BY (CASE WHEN :ascending = 1 THEN d.created_at END) ASC, (CASE WHEN :ascending = 0 THEN d.created_at END) DESC, d.id"
     )
     fun pagedByCreated(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
 
@@ -149,7 +151,7 @@ internal interface ScanDao {
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
             "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
-            "ORDER BY (CASE WHEN :ascending = 1 THEN d.title_sort END) ASC, (CASE WHEN :ascending = 0 THEN d.title_sort END) DESC, d.id",
+            "ORDER BY (CASE WHEN :ascending = 1 THEN d.title_sort END) ASC, (CASE WHEN :ascending = 0 THEN d.title_sort END) DESC, d.id"
     )
     fun pagedByName(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
 
@@ -157,7 +159,7 @@ internal interface ScanDao {
         "SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 " +
             "AND (:folder = '' OR TRIM(d.folder_name) = :folder COLLATE NOCASE) AND (:favoritesOnly = 0 OR d.is_favorite = 1) " +
             "AND (:tag = '' OR LOWER(d.tags_json) LIKE '%\"' || LOWER(:tag) || '\"%' ESCAPE '\\') " +
-            "ORDER BY (CASE WHEN :ascending = 1 THEN d.size_bytes END) ASC, (CASE WHEN :ascending = 0 THEN d.size_bytes END) DESC, d.id",
+            "ORDER BY (CASE WHEN :ascending = 1 THEN d.size_bytes END) ASC, (CASE WHEN :ascending = 0 THEN d.size_bytes END) DESC, d.id"
     )
     fun pagedBySize(folder: String, favoritesOnly: Boolean, tag: String, ascending: Boolean): PagingSource<Int, DocumentSummaryRow>
 
@@ -672,12 +674,9 @@ class DocumentDatabase internal constructor(
                 val candidates = if (word.any { it.code > 127 || it == '/' || it == '"' || it == '\\' }) dao.loadActiveDocuments()
                 else dao.searchMetadata(word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))
                 candidates
-                    .filter { entity ->
-                        entity.title.contains(word, ignoreCase = true) ||
-                            entity.folderName.contains(word, ignoreCase = true) ||
-                            JsonCodec.decodeStringList(entity.tagsJson).any { it.contains(word, ignoreCase = true) }
-                    }
-                    .forEach { (id) -> ids += id }
+                    .filter { entity -> entity.title.contains(word, true) || entity.folderName.contains(word, true) ||
+                        JsonCodec.decodeStringList(entity.tagsJson).any { it.contains(word, true) } }
+                    .forEach { ids += it.id }
                 val inMetadata = HashSet(ids)
                 buildFtsQuery(word)?.let { safeQuery ->
                     runCatching { dao.searchOcrDocumentIds(safeQuery) }.getOrDefault(emptyList()).forEach { id ->
@@ -750,7 +749,8 @@ private fun ScanDocument.toEntity() = DocumentEntity(
     pageNumbers = pageNumbers,
     scanMode = scanMode.name,
     ocrScript = ocrScript.name,
-    trashedAt = if (isTrashed && trashedAt == 0L) System.currentTimeMillis() else trashedAt
+    trashedAt = if (isTrashed && trashedAt == 0L) System.currentTimeMillis() else trashedAt,
+    titleSort = TitleSortKey.of(title)
 )
 
 private fun DocumentEntity.toModel(pages: List<ScanPage>) = ScanDocument(

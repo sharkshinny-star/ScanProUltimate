@@ -415,19 +415,26 @@ object ImageToolsEngine {
         var smallest: ByteArray? = null
         var fitted: ByteArray? = null
         for (attempt in 0 until 8) {
-            val bitmap = ImageProcessor.decodeOrientedScaled(sourceFile.absolutePath, currentDim) ?: break
+            currentCoroutineContext().ensureActive()
+            val decoded = ImageProcessor.decodeOrientedScaled(sourceFile.absolutePath, currentDim) ?: break
+            // Flattened once per size: otherwise each of the ~7 encodes of a transparent picture made its own copy.
+            val bitmap = prepareForFormat(decoded, format)
+            if (bitmap !== decoded) decoded.recycle()
+            // The next size steps down from what was really decoded: a 48 MP photo decodes no larger than 24 MP, so
+            // stepping from the asked size tried the same picture four times and ran out of tries far too large.
+            val decodedSide = max(bitmap.width, bitmap.height)
             try {
-                val found = bestQualityWithin(prepared, format, targetBytes, MIN_KEEP_QUALITY)
+                val found = bestQualityWithin(bitmap, format, targetBytes, MIN_KEEP_QUALITY)
                     // At the smallest size tried, any quality is better than missing the target.
-                    ?: if (currentDim <= 320 || attempt == 7) bestQualityWithin(prepared, format, targetBytes, 10) else null
+                    ?: if (currentDim <= 320 || attempt == 7) bestQualityWithin(bitmap, format, targetBytes, 10) else null
                 if (found != null) {
                     fitted = found.second
                     break
                 }
-                val floor = encodeBytes(prepared, format, if (format == ImageExportFormat.PNG) 100 else 10)
+                val floor = encodeBytes(bitmap, format, if (format == ImageExportFormat.PNG) 100 else 10)
                 if (smallest == null || floor.size < smallest.size) smallest = floor
             } finally {
-                prepared.recycle()
+                bitmap.recycle()
             }
             val next = (minOf(currentDim, decodedSide) * 0.8f).toInt().coerceAtLeast(320)
             if (next == currentDim) break
@@ -645,63 +652,7 @@ object ImageToolsEngine {
         }
     }
 
-    /**
-     * Crops an image according to the specified normalized corner quadrilateral.
-     */
-    suspend fun cropImage(
-        context: Context,
-        inputUri: Uri,
-        quad: CropQuad,
-        outputFile: File,
-        format: ImageExportFormat = ImageExportFormat.JPEG,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
-    ): PdfToolResult = withContext(BackgroundWork.tools) {
-        outputFile.parentFile?.mkdirs()
-        val tempFile = PdfToolsEngine.copyUriToTemp(context, inputUri, "crop_in_${UUID.randomUUID()}.tmp")
-        val stagingOut = File(outputFile.parentFile, "staged_${UUID.randomUUID()}.jpg")
-        try {
-            val originalSize = tempFile.length()
-            userRequire(originalSize > 0, R.string.tools_err_image_unreadable, 1)
-            onProgress(1, 2, AppStrings.get(R.string.tools_progress_cropping_img))
-
-            ImageProcessor.cropSourceToNewFile(tempFile, stagingOut, quad)
-            userRequire(stagingOut.exists() && stagingOut.length() > 0, R.string.tools_err_crop_img)
-
-            if (format != ImageExportFormat.JPEG) {
-                val bmp = ImageProcessor.decodeOrientedScaled(stagingOut.absolutePath, 4200)
-                    ?: userError(R.string.tools_err_image_undecodable, 1)
-                val prepared = prepareForFormat(bmp, format)
-                if (prepared !== bmp && !bmp.isRecycled) bmp.recycle()
-                outputFile.deleteIfFails {
-                    FileOutputStream(outputFile).buffered(COPY_BUFFER).use { out ->
-                        encodeToStream(prepared, format, 100, out)
-                    }
-                }
-                prepared.recycle()
-                stagingOut.delete()
-            } else {
-                stagingOut.copyTo(outputFile, overwrite = true)
-                stagingOut.delete()
-            }
-
-            onProgress(2, 2, AppStrings.get(R.string.tools_progress_cropping_img))
-            val outputSize = outputFile.length()
-            val msg = AppStrings.get(R.string.tools_crop_img_success, formatBytes(context, outputSize))
-
-            return@withContext PdfToolResult(
-                outputFile = outputFile,
-                pageCount = 1,
-                originalSizeBytes = originalSize,
-                outputSizeBytes = outputSize,
-                message = msg,
-            )
-        } finally {
-            tempFile.delete()
-            stagingOut.delete() // also when the crop failed part-way
-        }
-    }
-
-    private fun prepareForFormat(source: Bitmap, format: ImageExportFormat): Bitmap {
+    private fun prepareForFormat(source: Bitmap, format: ImageExportFormat, inPlace: Boolean = true): Bitmap {
         if (format == ImageExportFormat.JPEG && source.hasAlpha()) {
             // A bitmap we may draw on is flattened where it is: a second copy beside a very large one is what ran out of memory.
             if (inPlace && source.isMutable) {

@@ -3,15 +3,12 @@ package com.example.scanpro.scanner
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.alpha
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.semantics.stateDescription
@@ -76,7 +73,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.Close
@@ -279,6 +275,8 @@ fun CameraScannerScreen(
     var steadiness by remember { mutableFloatStateOf(0f) }
     // The outline as drawn: it follows the detector with a little lag so it glides instead of jittering.
     var shownQuad by remember { mutableStateOf<CropQuad?>(null) }
+    // The learned page finder loads its model off the main thread while the camera starts.
+    LaunchedEffect(Unit) { DocumentMlRuntime.warmUp(context) }
     // Holds the outline over a missed frame, ignores a single stray one and damps trembling (2026-11-19).
     val outlineTracker = remember { OutlineTracker() }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
@@ -336,7 +334,6 @@ fun CameraScannerScreen(
     // their files orphaned) when the activity is recreated.
     var scanMode by rememberSaveable { mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode } ?: ScanMode.DOCUMENT) }
     androidx.compose.runtime.SideEffect { inspectingCards.set(scanMode == ScanMode.ID_CARD) }
-    LaunchedEffect(Unit) { DocumentMlRuntime.warmUp(context) }
     // Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
     // last choice (one side, both sides or passport) is remembered, and picking the ID card mode no longer resets it.
     var idKind by rememberSaveable {
@@ -483,7 +480,6 @@ fun CameraScannerScreen(
     // Leaving: the detector stops at once, so its OpenCV work does not compete with the slide-out animation (the preview
     // keeps showing until the screen is gone; the camera itself is released when the screen leaves the composition).
     val closeScreen = {
-        overflowOpen = false
         (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
         onClose()
     }
@@ -865,7 +861,6 @@ fun CameraScannerScreen(
         val retakeTarget: Uri? = if (retaking) pages[retakeIndex] else null
         capturing = true
         status = resources.getString(R.string.scan_status_capturing)
-        val previewQuadAtCapture = shownQuad?.copy()
         scope.launch {
             flash.snapTo(0.8f)
             flash.animateTo(0f, tween(280))
@@ -877,6 +872,8 @@ fun CameraScannerScreen(
         // Made here, before the shutter: queued behind analysis frames it could come too late for CameraX to write the
         // photo, or be refused outright once the screen's executor was shut down. An existing folder costs nothing.
         sessionDir.mkdirs()
+        // The outline the user was looking at when pressing the shutter, kept as a fallback for the capture's own detection.
+        val previewQuadAtCapture = shownQuad?.copy()
         capture.takePicture(
             options,
             mainExecutor,
@@ -936,8 +933,7 @@ fun CameraScannerScreen(
                         }
                         // With edge detection off an ID card's crop is the guide, so it does not wait for the detector.
                         val detected = if (guideCrop != null && !detectsEdges) null else inspector.of(raw)?.first
-                        // Prefer raw capture detector if confident, but fall back to the live preview outline
-                        // that the user was seeing when pressing shutter if raw detection yields default or failed.
+                        // Prefer the capture's own detection if confident, else the outline the user saw when pressing the shutter.
                         val effectiveDetected = if (detected != null && !detected.isDefault) {
                             detected
                         } else if (previewQuadAtCapture != null && !previewQuadAtCapture.isDefault) {
@@ -1159,19 +1155,27 @@ fun CameraScannerScreen(
                     provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
                     else -> CameraSelector.Builder().build()
                 }
-                val camera = provider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, capture, analysis)
+                // Two streams only (CameraSetup): the photo when scanning pages, the detection frames in QR mode.
+                val useCases = when {
+                    setup.allStreams -> listOf(preview, capture, analysis)
+                    qrOnly -> listOf(preview, analysis)
+                    else -> listOf(preview, capture)
+                }
+                val camera = provider.bindToLifecycle(lifecycleOwner, cameraSelector, *useCases.toTypedArray())
+                CameraSetup.working = setup
                 // On a 12 MP camera HD asks for nothing more than standard: the switch would do nothing, so it goes.
-                // An empty list means the camera could not be asked: keep the switch then.
+                // An empty list means the camera could not be asked: keep the switch then. Gone too once this camera
+                // has refused high-resolution photos (CameraSetup).
                 val sizes = CaptureSizes.jpegSizes(provider, cameraSelector)
-                hdOffered = sizes.isEmpty() || CaptureSizes.offersHd(sizes)
-                imageCapture = capture
+                hdOffered = setup.highResolution && (sizes.isEmpty() || CaptureSizes.offersHd(sizes))
+                imageCapture = capture.takeIf { it in useCases }
                 boundCamera = camera
                 boundUseCases = useCases
                 cameraError = null
                 // No detection frames, so nothing updates the guidance: say what to do instead of "point at a document".
                 if (!setup.allStreams && !qrOnly) liveGuidance = resources.getString(R.string.scan_guidance_no_live_outline)
                 // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
-                camera.cameraInfo.cameraState.observe(lifecycleOwner) { state ->
+                cameraStateWatch.watch(camera.cameraInfo.cameraState, lifecycleOwner) { state ->
                     val error = state.error
                     // The camera's driver refused these streams although CameraX accepted them: bind a smaller setup.
                     val smaller = if (error != null && CameraSetup.canStepDownFrom(error.code)) setup.next(hdNow) else null
@@ -1212,25 +1216,6 @@ fun CameraScannerScreen(
                 }
             }
         }, mainExecutor)
-    }
-
-    // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
-    // Properly clean up the LiveData observer on unbind or when the screen leaves composition.
-    DisposableEffect(boundCamera, lifecycleOwner) {
-        val camera = boundCamera ?: return@DisposableEffect onDispose {}
-        val observer = androidx.lifecycle.Observer<androidx.camera.core.CameraState> { state ->
-            val error = state.error
-            cameraError = if (error == null) null else when (error.code) {
-                androidx.camera.core.CameraState.ERROR_CAMERA_IN_USE,
-                androidx.camera.core.CameraState.ERROR_MAX_CAMERAS_IN_USE -> resources.getString(R.string.scan_error_camera_in_use)
-                androidx.camera.core.CameraState.ERROR_CAMERA_DISABLED -> resources.getString(R.string.scan_error_camera_disabled)
-                androidx.camera.core.CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> resources.getString(R.string.scan_error_camera_dnd)
-                androidx.camera.core.CameraState.ERROR_STREAM_CONFIG -> resources.getString(R.string.scan_error_camera_stream)
-                else -> if (error.type == androidx.camera.core.CameraState.ErrorType.CRITICAL) resources.getString(R.string.scan_error_camera_stopped) else null
-            }
-        }
-        camera.cameraInfo.cameraState.observe(lifecycleOwner, observer)
-        onDispose { camera.cameraInfo.cameraState.removeObserver(observer) }
     }
 
     // Volume keys take a photo while this screen can; presses arrive from the activity.
@@ -1279,7 +1264,6 @@ fun CameraScannerScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            overflowOpen = false
             disposed.set(true)
             bindGeneration.incrementAndGet()
             cameraStateWatch.stop()
@@ -1527,12 +1511,9 @@ fun CameraScannerScreen(
                             // Report the tap as a click for accessibility services.
                             view.performClick()
                             focusPoint = Offset(event.x, event.y)
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             boundCamera?.let { camera ->
                                 val point = view.meteringPointFactory.createPoint(event.x, event.y)
-                                val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
-                                    .setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS)
-                                    .build()
+                                val action = FocusMeteringAction.Builder(point).build()
                                 camera.cameraControl.startFocusAndMetering(action)
                             }
                         }
@@ -1791,49 +1772,22 @@ fun CameraScannerScreen(
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // HD capture switch: lit mint while on. A scanner has no use for it on a barcode.
-                if (!barcodeMode) {
+                if (!barcodeMode && hdOffered) {
                     val hdLabel = stringResource(R.string.scan_hd_capture)
                     val hdOnMessage = stringResource(R.string.scan_hd_on)
                     val hdOffMessage = stringResource(R.string.scan_hd_off)
                     Surface(
                         shape = CircleShape,
                         color = if (hdCapture) scanLine else CameraGlass,
-                        contentColor = if (hdCapture) Color(0xFF062B1F) else Color.White
+                        contentColor = if (hdCapture) Color(0xFF062B1F) else Color.White,
+                        modifier = Modifier.semantics { contentDescription = hdLabel; stateDescription = if (hdCapture) onLabel else offLabel }
                     ) {
-                        IconButton(
-                            onClick = {
-                                hdCapture = !hdCapture
-                                prefs.edit { putBoolean("hd", hdCapture) }
-                                status = if (hdCapture) hdOnMessage else hdOffMessage
-                            },
-                            modifier = Modifier.semantics {
-                                contentDescription = hdLabel
-                                stateDescription = if (hdCapture) onLabel else offLabel
-                            }
-                        ) {
-                            Text(
-                                "HD",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.clearAndSetSemantics {}
-                            )
-                        }
-                    }
-                }
-                // Google AI ML Kit Scanner quick-access switch
-                if (!barcodeMode) {
-                    val aiScannerLabel = stringResource(R.string.scan_google_ai_button)
-                    Surface(
-                        shape = CircleShape,
-                        color = CameraGlass,
-                        contentColor = Color.White
-                    ) {
-                        IconButton(onClick = onFallbackScanner) {
-                            Icon(
-                                Icons.Rounded.AutoAwesome,
-                                contentDescription = aiScannerLabel,
-                                tint = Color.White
-                            )
+                        IconButton(onClick = {
+                            hdCapture = !hdCapture
+                            prefs.edit { putBoolean("hd", hdCapture) }
+                            status = if (hdCapture) hdOnMessage else hdOffMessage
+                        }) {
+                            Text("HD", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
@@ -1909,7 +1863,7 @@ fun CameraScannerScreen(
                                 prefs.edit { putString("detect", detectMode.name) }
                             }
                         }
-                        if (!barcodeMode) {
+                        if (!barcodeMode && hdOffered) {
                             SwitchItem(R.string.scan_hd_capture, hdCapture) { hdCapture = !hdCapture; prefs.edit { putBoolean("hd", hdCapture) } }
                         }
                         if (barcodeMode) {
@@ -1925,7 +1879,6 @@ fun CameraScannerScreen(
                         SwitchItem(R.string.scan_show_level, showLevel) { showLevel = !showLevel; prefs.edit { putBoolean("level", showLevel) } }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.scan_compat_scanner)) },
-                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
                             onClick = { overflowOpen = false; onFallbackScanner() }
                         )
                     }
@@ -2062,7 +2015,7 @@ fun CameraScannerScreen(
             // Book mode adds One page / Two pages (left first) / Two pages, right first (R29).
             if (scanMode == ScanMode.BOOK) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     val canChange = pages.isEmpty() && retakeOfPage == null
@@ -2114,7 +2067,7 @@ fun CameraScannerScreen(
             // ID cards add a Front only / Both sides / Passport row; the mode tabs stay, so a wrong tap is undone with another tap.
             if (scanMode == ScanMode.ID_CARD) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     IdCardKind.entries.forEach { kind ->
@@ -2158,7 +2111,7 @@ fun CameraScannerScreen(
             if (landscape) {
                 // Down the side panel, filling what the controls below leave free.
                 Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).selectableGroup().padding(vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) { modeTabs() }
@@ -2167,7 +2120,6 @@ fun CameraScannerScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .selectableGroup()
                         .padding(horizontal = 20.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(18.dp)
                 ) { modeTabs() }
@@ -2461,7 +2413,7 @@ private fun ZoomPill(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange: 
         shape = CircleShape,
         color = Color.Black.copy(alpha = 0.45f),
         contentColor = Color.White,
-        modifier = modifier.size(48.dp).semantics { contentDescription = description }
+        modifier = modifier.size(44.dp).semantics { contentDescription = description }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(label, style = MaterialTheme.typography.labelMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
@@ -2543,13 +2495,11 @@ private fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick: 
             // As wide as the label: a fillMaxWidth underline in a plain Row otherwise made the first tab take the whole
             // row, and "Both sides" was pushed off screen (only "Front only" showed in ID card mode).
             .width(IntrinsicSize.Max)
-            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(6.dp))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 4.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text,

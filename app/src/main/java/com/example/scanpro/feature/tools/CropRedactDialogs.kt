@@ -94,11 +94,6 @@ internal fun decodeCropPlan(flat: List<Any>): CropPlan {
     return CropPlan(all, pages)
 }
 
-private val CropPlanSaver = listSaver<CropPlan, Any>(
-    save = { encodeCropPlan(it) },
-    restore = ::decodeCropPlan
-)
-
 /**
  * Crop PDF pages (F172, page F212, by hand F241). Auto trim: the first page with the crop frame drawn where it will
  * fall (auto-trim finds the content exactly as the tool does) and the page size before and after. By hand: a frame to

@@ -289,17 +289,22 @@ fun ScanReviewScreen(
     val showsFilters = panel == PANEL_FILTERS
     val showsCrop = panel == PANEL_CROP
 
-    // Filter previews follow the outline and sliders, a moment after the last slider/crop drag so dragging stays responsive.
-    // On first open when no previews are cached yet, start immediately instead of holding a cold shimmer.
+    // Filter previews follow the outline and sliders, a moment after the last change so dragging stays smooth.
+    // The previous previews stay up meanwhile.
     var previews by remember(key, rotationTick) { mutableStateOf<Map<PageFilter, Bitmap>>(emptyMap()) }
     val previewsFrom = remember(key, rotationTick) { PreviewInputs() }
     val previewQuad = quads[key]
     LaunchedEffect(bitmap, previewQuad, pageAdjustments, showsFilters) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        delay(350.milliseconds)
-        withContext(Dispatchers.Default) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
-            ?.let { previews = it }
+        val inputs = listOf(image, quad, pageAdjustments)
+        val changed = previewsFrom.note(inputs)
+        if (!showsFilters || inputs == previewsFrom.rendered) return@LaunchedEffect
+        // After a drag or a slider step, a pause so dragging stays smooth. On coming back to Filters with nothing
+        // changed, a short one: the finished page, queued at once on the same thread, still goes first.
+        delay(if (changed) 350.milliseconds else 50.milliseconds)
+        withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
+            ?.let { previews = it; previewsFrom.rendered = inputs }
     }
     // The large view shows the chosen filter and sliders too (on the whole photo, so the outline still lines up).
     // Until the first render is ready, and if it fails, the plain photo stays up; later renders replace the last one.
@@ -310,23 +315,39 @@ fun ScanReviewScreen(
         val inputs = listOf(image, pageFilter, pageAdjustments)
         val changed = filteredFrom.note(inputs)
         if (!showsCrop || inputs == filteredFrom.rendered) return@LaunchedEffect
-        if (changed && pageAdjustments != PageAdjustments.DEFAULT && filteredView != null) delay(120.milliseconds)
+        if (changed && pageAdjustments != PageAdjustments.DEFAULT) delay(150.milliseconds)
         withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterUncropped(image, pageFilter, pageAdjustments) }.getOrNull() }
             ?.let { filteredView = it; filteredFrom.rendered = inputs }
     }
-    // Cached upright + perspective-warped base for Result mode: filter taps and slider ticks re-style it in memory
-    // without re-decoding the JPEG from disk or re-running the perspective/curve warp every time.
-    var warpedPreviewBase by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
+    // The Result view: the page cut out along its outline, straightened and filtered, the way it will be saved
+    // (Adobe Scan, Lens and Genius Scan show the result, not the raw photo). Rendered a moment after the last
+    // change so corner drags and slider moves stay smooth; the previous render stays up meanwhile.
+    var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
     val resultFrom = remember(key, rotationTick) { PreviewInputs() }
-    LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop) {
-        val image = bitmap ?: return@LaunchedEffect
+    LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick, showsCrop) {
+        if (bitmap == null) return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        delay(150.milliseconds)
-        withContext(Dispatchers.IO) {
+        val inputs = listOf(quad, pageFilter, pageAdjustments)
+        val changed = resultFrom.note(inputs)
+        if (showsCrop || inputs == resultFrom.rendered) return@LaunchedEffect
+        if (changed) delay(150.milliseconds)
+        withContext(BackgroundWork.previews) {
             runCatching {
                 ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = 1400)
             }.getOrNull()
-        }?.let { resultPreview = it }
+        }?.let { resultPreview = it; resultFrom.rendered = inputs }
+    }
+    // The page cut out and straightened but not filtered: what pressing "compare with Original" shows. Made once per
+    // outline, only while the finished page is on screen.
+    var warpedPreviewBase by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop) {
+        val image = bitmap ?: return@LaunchedEffect
+        val quad = previewQuad ?: return@LaunchedEffect
+        if (showsCrop) return@LaunchedEffect
+        if (warpedPreviewBase != null) delay(100.milliseconds)
+        withContext(BackgroundWork.previews) {
+            runCatching { ImageProcessor.prepareWarpedPreviewBase(image, quad, maxDimension = 1400) }.getOrNull()
+        }?.let { warpedPreviewBase = it }
     }
 
     // Pages that have not been outlined yet (imports, or captures not seen before) are detected on first view.

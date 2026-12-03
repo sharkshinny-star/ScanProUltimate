@@ -609,7 +609,7 @@ fun PdfToolsScreen(
     val openTool: (PdfToolCard) -> Unit = { tool ->
         selectedTool = tool.id
         when (tool.id) {
-            "merge", "compare", "batch" -> multiPdfPicker.launch(arrayOf(MimeTypes.PDF))
+            "merge", "compare", "batch" -> multiPdfPicker.launch(arrayOf("application/pdf"))
             "img2pdf" -> imagesPicker.launch("image/*")
             "office" -> officePicker.launch(OFFICE_MIME_TYPES)
             "pdf_info" -> anyFilePicker.launch(arrayOf("*/*"))
@@ -783,7 +783,10 @@ fun PdfToolsScreen(
                         {
                             viewModel.clearFailure()
                             val arranged = lastMergeOrder
-                            if (failedTool == "merge" && arranged != null) ordering = arranged else launchTool(card)
+                            val compared = lastCompare
+                            if (failedTool == "merge" && arranged != null) ordering = arranged
+                            else if (failedTool == "compare" && compared != null) compareFiles = compared
+                            else launchTool(card)
                         }
                     } else null,
                     // A PDF that can't be read gets one more chance: Repair rewrites it with the forgiving parser and,
@@ -793,7 +796,7 @@ fun PdfToolsScreen(
                     } else null,
                     onDismiss = {
                         viewModel.clearFailure()
-                        if (formSession == null && !signState.visible) viewModel.forgetUnlockedSource()
+                        if (formSession == null && !signOpen) viewModel.forgetUnlockedSource()
                     }
                 )
             }
@@ -849,7 +852,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showWatermarkDialog") {
                     WatermarkEditor(
                         uri = uri,
-                        onDismiss = { showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { showWatermarkDialog = false },
                         onConfirm = { config ->
                             showWatermarkDialog = false
                             viewModel.watermarkPdf(uri, config)
@@ -866,7 +869,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showPageNumbersDialog") {
                     PageNumbersPdfDialog(
                         uri = uri,
-                        onDismiss = { showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { showPageNumbersDialog = false },
                         onConfirm = { config ->
                             showPageNumbersDialog = false
                             viewModel.addPageNumbers(uri, config)
@@ -884,10 +887,7 @@ fun PdfToolsScreen(
                     CompressImageDialog(
                         context = context,
                         uri = uri,
-                        onDismiss = {
-                        showCompressImageDialog = false
-                        deleteTempPrecrop(uri)
-                    },
+                        onDismiss = { showCompressImageDialog = false },
                         onCrop = {
                             showCompressImageDialog = false
                             launchCropForUri(uri, CROP_RETURN_COMPRESS)
@@ -936,10 +936,7 @@ fun PdfToolsScreen(
                     ResizeImageDialog(
                         context = context,
                         uri = uri,
-                        onDismiss = {
-                        showResizeImageDialog = false
-                        deleteTempPrecrop(uri)
-                    },
+                        onDismiss = { showResizeImageDialog = false },
                         onCrop = {
                             showResizeImageDialog = false
                             launchCropForUri(uri, CROP_RETURN_RESIZE)
@@ -1094,7 +1091,7 @@ fun PdfToolsScreen(
                     // and boxes; typing or signing anywhere stays on offer. Tapping outside or Back closes the dialog.
                     confirmButton = {
                         Button(onClick = {
-                            viewModel.dismissFormWithoutFields(keepWorkingCopy = true)
+                            viewModel.dismissFormWithoutFields()
                             selectedTool = "fill_scan"
                             fillScanViewModel.open(uri)
                         }) { Text(stringResource(R.string.tools_fill_no_fields_scan_action)) }
@@ -1105,9 +1102,6 @@ fun PdfToolsScreen(
                             selectedTool = "sign"
                             signViewModel.open(uri)
                         }) { Text(stringResource(R.string.tools_fill_no_fields_action)) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = viewModel::dismissFormWithoutFields) { Text(stringResource(R.string.common_close)) }
                     }
                 )
             }
@@ -1210,7 +1204,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showHeaderFooterDialog") {
                     HeaderFooterDialog(
                         uri = uri,
-                        onDismiss = { showHeaderFooterDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { showHeaderFooterDialog = false },
                         onConfirm = { config -> showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
                     )
                 }
@@ -1220,7 +1214,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showCropPdfDialog") {
                     CropPdfDialog(
                         uri = uri,
-                        onDismiss = { showCropPdfDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { showCropPdfDialog = false },
                         onConfirm = { options -> showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
                         onConfirmPlan = { plan -> showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
                     )
@@ -1231,7 +1225,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showRedactDialog") {
                     RedactDialog(
                         uri = uri,
-                        onDismiss = { showRedactDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { showRedactDialog = false },
                         onConfirm = { terms, matchCase -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase) }
                     )
                 }
@@ -1265,7 +1259,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showFlattenDialog") {
                     FlattenPage(
                         uri = uri,
-                        onDismiss = { showFlattenDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { showFlattenDialog = false },
                         onConfirm = { showFlattenDialog = false; viewModel.flatten(uri) }
                     )
                 }

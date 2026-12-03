@@ -279,6 +279,16 @@ fun SignPdfScreen(
             }
         )
     }
+    // A signature or text that could not be added (a full phone, say): said here, where the app used to close.
+    state.stampError?.let { error ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissStampError,
+            text = { Text(stringResource(error)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissStampError) { Text(stringResource(R.string.common_close)) }
+            }
+        )
+    }
 }
 
 /** The page being signed, with the stamps placed on it; dragging a stamp moves it. */

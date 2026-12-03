@@ -54,7 +54,9 @@ data class SignUiState(
     val page: Int = 0,
     val placements: List<SignPlacement> = emptyList(),
     /** Index into [placements] of the stamp being edited, or -1. */
-    val selected: Int = -1
+    val selected: Int = -1,
+    /** Why the last signature or text could not be added (a string resource), until the message is closed. */
+    val stampError: Int? = null
 )
 
 /**
@@ -189,24 +191,22 @@ class SignPdfViewModel @Inject constructor(
         }
     }
 
-    fun clearStampError() {
-        _state.update { it.copy(stampErrorRes = null) }
-    }
-
-    private fun reportStampError(error: Throwable, stamp: File) {
-        stamp.delete()
-        val msg = if (com.example.scanpro.core.text.isOutOfSpace(error)) com.example.scanpro.R.string.err_no_space
-        else com.example.scanpro.R.string.msg_sign_failed
-        _state.update { it.copy(stampErrorRes = msg) }
-    }
-
     /** A signature drawn just now; kept in the library for next time when [keep] is true. */
     fun addDrawnSignature(signature: Bitmap, keep: Boolean) {
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            ImageProcessor.saveSignature(signature, stamp)
-            if (keep) library.save(signature)
+            if (!makeStamp(stamp, target) { ImageProcessor.saveSignature(signature, stamp) }) return@launch
+            // Keeping it for next time is an extra: if that fails, the signature is still placed and the screen says why.
+            if (keep) {
+                try {
+                    library.save(signature)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    reportStampError(error, target)
+                }
+            }
             addPlacement(stamp, SIGNATURE_WIDTH, target)
         }
     }
@@ -216,8 +216,7 @@ class SignPdfViewModel @Inject constructor(
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            saved.copyTo(stamp, overwrite = true)
-            addPlacement(stamp, SIGNATURE_WIDTH, target)
+            if (makeStamp(stamp, target) { saved.copyTo(stamp, overwrite = true) }) addPlacement(stamp, SIGNATURE_WIDTH, target)
         }
     }
 
@@ -228,19 +227,15 @@ class SignPdfViewModel @Inject constructor(
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
-            val made = makeStamp(stamp, target) {val bitmap = textBitmap(clean, color.toArgb(), typeface)
-            try {
-                ImageProcessor.saveSignature(bitmap, stamp)
-                addPlacement(stamp, TEXT_WIDTH, target)
-            } catch (cancelled: CancellationException) {
-                stamp.delete()
-                throw cancelled
-            } catch (error: Exception) {
-                reportStampError(error, stamp)
-            } finally {
-                bitmap.recycle()}
+            val made = makeStamp(stamp, target) {
+                val bitmap = textBitmap(clean, color.toArgb(), typeface)
+                try {
+                    ImageProcessor.saveSignature(bitmap, stamp)
+                } finally {
+                    bitmap.recycle()
+                }
             }
-            addPlacement(stamp, TEXT_WIDTH, target)
+            if (made) addPlacement(stamp, TEXT_WIDTH, target)
         }
     }
 

@@ -471,11 +471,12 @@ class MainActivity : FragmentActivity() {
                 // Several PDFs arrive as one document each; images become the pages of one document. A sender that says
                 // all are images (or all PDFs) is trusted; otherwise each file's type is asked of its provider once, on
                 // the main thread here, so sharing 100 photos no longer made 200 calls into another app.
+                val type = intent.type.orEmpty()
                 val types: (Uri) -> String = when {
-                    type.startsWith("image/") || type == "application/pdf" -> { _ -> type }
+                    type.startsWith(MimeTypes.IMAGE_PREFIX) || type == MimeTypes.PDF -> { _ -> type }
                     else -> { val known = HashMap<Uri, String>(); { uri -> known.getOrPut(uri) { typeOf(uri) } } }
                 }
-                val pdfs = uris.filter { types(it) == MimeTypes.PDF }
+                val pdfs = uris.filter { types(it) == MimeTypes.PDF || it.toString().endsWith(".pdf", ignoreCase = true) }
                 val images = uris.filter { it !in pdfs && types(it).startsWith(MimeTypes.IMAGE_PREFIX) }
                 pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
                 if (images.isNotEmpty()) {

@@ -280,7 +280,7 @@ fun PhoneFilesPane(
                     when (file.kind) {
                         PhoneFileKind.PDF -> actions.onOpenPdf(file.uri, file.name)
                         PhoneFileKind.IMAGE -> previewing = file
-                        else -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
+                        else -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) else gone() }
                     }
                 },
                 onFileAction = { file, action ->
@@ -289,9 +289,9 @@ fun PhoneFilesPane(
                         viewModel.refresh()
                     }
                     when (action) {
-                        FileAction.OPEN_WITH -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
-                        FileAction.ADD -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) actions.onAddToScanPro(uri) }
-                        FileAction.SHARE -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) shareUris(context, listOf(uri), file.mimeType, shareTitle) }
+                        FileAction.OPEN_WITH -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) else gone() }
+                        FileAction.ADD -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) actions.onAddToScanPro(uri) else gone() }
+                        FileAction.SHARE -> PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) shareUris(context, listOf(uri), file.mimeType, shareTitle) else gone() }
                         FileAction.CONVERT -> handOff(context, listOf(file), if (file.kind == PhoneFileKind.IMAGE) PhoneFilesToTools.IMAGES_TO_PDF else PhoneFilesToTools.OFFICE_TO_PDF, actions)
                         FileAction.OPEN -> if (file.kind == PhoneFileKind.PDF) actions.onOpenPdf(file.uri, file.name) else previewing = file
                     }
@@ -340,7 +340,7 @@ fun PhoneFilesPane(
  * A file picked from a cloud drive or another app: a PDF opens in the viewer, a picture goes to Images to PDF and an
  * Office file to Office to PDF (as from the list), anything else opens in an app the user chooses.
  */
-private suspend fun openPicked(context: Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
+private suspend fun openPicked(context: android.content.Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
     val resolver = context.contentResolver
     // Off the main thread: for a cloud file these are calls into another app's provider, which can be slow or still
     // starting, and they ran while the screen came back from the picker.
@@ -435,7 +435,9 @@ fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsVie
         singleLine = true,
         textStyle = style,
         cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-        modifier = modifier.height(44.dp),
+        // Exactly 44 dp, whatever the top bar asks of it (F294): with height() and a fillMaxSize() decoration the pill
+        // took any larger height it was given, and on a phone it filled the whole screen, title centred halfway down.
+        modifier = modifier.wrapContentHeight(Alignment.CenterVertically).requiredHeight(44.dp),
         decorationBox = { field ->
             Row(
                 Modifier.fillMaxWidth().requiredHeight(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(start = 12.dp, end = 2.dp),
@@ -551,7 +553,7 @@ internal fun PhoneFilesList(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val wide: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
-                    if (overview) {
+                    if (overview && processedCount != null) {
                         item(key = "storage", span = wide, contentType = "storage") {
                             StorageOverview(
                                 all = state.all.orEmpty(),
@@ -1029,8 +1031,10 @@ private fun ImagePreviewDialog(file: PhoneFile, onDismiss: () -> Unit, onConvert
                 context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
                 var sample = 1
                 while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
-                context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-            }.getOrNull()
+                val decoded = context.contentResolver.openInputStream(file.uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+                    ?: error("The picture could not be read")
+                PhoneThumbnails.upright(context, file.uri, decoded)
+            }
         }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -1057,7 +1061,7 @@ private fun ImagePreviewDialog(file: PhoneFile, onDismiss: () -> Unit, onConvert
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        else -> Image(remember(shown) { shown.asImageBitmap() }, contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth())
+                        else -> Image(remember(shown) { shown.asImageBitmap() }, contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                     }
                 }
                 Text(details(file), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))

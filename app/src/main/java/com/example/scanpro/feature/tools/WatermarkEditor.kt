@@ -201,7 +201,8 @@ internal fun WatermarkEditor(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                       Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                        val support = if (!rangeOk) stringResource(R.string.tools_watermark_pages_invalid) else summary
+                        val showRangeError = !removing && !rangeOk && range.isNotBlank()
+                        val support = if (removing) null else if (showRangeError) stringResource(R.string.tools_watermark_pages_invalid) else summary
                         if (support != null) {
                             Text(
                                 support,
