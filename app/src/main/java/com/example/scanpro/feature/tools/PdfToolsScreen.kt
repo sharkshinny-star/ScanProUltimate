@@ -146,7 +146,10 @@ fun PdfToolsScreen(
     // view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
     // everything still drawn or typed; only a finished result closes it (review of F297-F306: the editors used to be
     // cleared before the save started).
+    var showEditPdf by rememberSaveable { mutableStateOf(false) }
     var savingEditor by rememberSaveable { mutableStateOf<String?>(null) }
+    // Edit PDF text (R107) is one of them: its changes, kept in this view model, go only with a finished result.
+    val editPdfChanges: EditPdfTextViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     // E11: "Same settings on another PDF" was chosen for this tool: the next file picked for it runs straight away
     // with the remembered choices instead of opening the options page.
     val repeatTool by viewModel.repeatTool.collectAsStateWithLifecycle()
@@ -154,19 +157,18 @@ fun PdfToolsScreen(
     LaunchedEffect(toolRunning, lastResult, savingEditor, failure) {
         val editor = savingEditor ?: return@LaunchedEffect
         // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
-        if (viewModel.progress.value != null) return@LaunchedEffect
-        if (viewModel.result.value != null) {
+        // A failure's reason is shown first: the editor (a window of its own) would otherwise open on top of it. It
+        // comes back when the failure is answered (Try again, another file, or closed).
+        val outcome = saveOutcome(viewModel.progress.value != null, viewModel.result.value != null, viewModel.failure.value != null)
+        val settled = settleEditorSave(outcome) {
             when (editor) {
                 EDITOR_ANNOTATE -> annotateViewModel.close()
                 EDITOR_FILL_SCAN -> fillScanViewModel.close()
                 EDITOR_BOOKMARKS -> bookmarksViewModel.close()
+                EDITOR_EDIT_PDF -> { editPdfChanges.clear(); showEditPdf = false }
             }
-        } else if (viewModel.failure.value != null) {
-            // The reason is shown first: the editor (a window of its own) would otherwise open on top of it. It comes
-            // back when the failure is answered (Try again, another file, or closed).
-            return@LaunchedEffect
         }
-        savingEditor = null
+        if (settled) savingEditor = null
     }
     var showOcrDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -210,7 +212,6 @@ fun PdfToolsScreen(
     var showPageNumbersDialog by rememberSaveable { mutableStateOf(false) }
     var showGreyscaleDialog by rememberSaveable { mutableStateOf(false) }
     var showInvertDialog by rememberSaveable { mutableStateOf(false) }
-    var showEditPdf by rememberSaveable { mutableStateOf(false) }
     var showFlattenDialog by rememberSaveable { mutableStateOf(false) }
     var showCropPdfDialog by rememberSaveable { mutableStateOf(false) }
     var showRedactDialog by rememberSaveable { mutableStateOf(false) }
@@ -1236,7 +1237,7 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (showEditPdf && uri != null) {
+            if (showEditPdf && uri != null && savingEditor != EDITOR_EDIT_PDF) {
                 // Looked up off the main thread: a slow provider (a cloud drive) froze the screen as the editor opened.
                 val editName by produceState("", uri) {
                     value = withContext(Dispatchers.IO) { viewModel.displayName(uri) } + " edited"
@@ -1245,7 +1246,8 @@ fun PdfToolsScreen(
                     uri = uri,
                     suggestedName = editName,
                     onDismiss = { showEditPdf = false; viewModel.forgetUnlockedSource() },
-                    onSave = { edits, name -> showEditPdf = false; viewModel.editPdfText(uri, edits, name) }
+                    changes = editPdfChanges,
+                    onSave = { edits, name -> savingEditor = EDITOR_EDIT_PDF; viewModel.editPdfText(uri, edits, name) }
                 )
             }
 
@@ -1595,10 +1597,6 @@ private val OPTION_PAGES = listOf(
     "showSplitDialog",
 )
 
-/** The editors that stay open, hidden, while their Save runs (see savingEditor in PdfToolsScreen). */
-private const val EDITOR_ANNOTATE = "annotate"
-private const val EDITOR_FILL_SCAN = "fill_scan"
-private const val EDITOR_BOOKMARKS = "bookmarks"
 
 /** True when a run of [repeated] can be offered again from [tool]'s result (PDF to Word/text and to Excel are one run). */
 private fun sameRepeatTool(repeated: String?, tool: String): Boolean =
