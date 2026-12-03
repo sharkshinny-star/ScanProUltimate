@@ -49,6 +49,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, F328 T3 round 2 (R109), `960283a` on `fe50650`, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin`: 0 errors (also after merging `0fa8d84`).
+- `:app:testDebugUnitTest`: 1,495 tests, 0 failed, 163 skipped (opt-in).
+- `:app:lintDebug`: 0 errors, 199 warnings, 12 hints.
+- Not run: a phone or emulator, `bundleRelease`, the opt-in tests; the full suite and lint were not repeated after the `0fa8d84` merge (compile only).
+
 ## Latest results (2026-12-03, F327 T3 crash hardening, merge `e5e640d` of `0e507c1` onto `81764e6`, Linux cloud container, Android SDK installed in the session)
 
 - `:app:compileDebugKotlin`: 0 errors.
