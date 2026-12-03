@@ -231,6 +231,13 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   - **`PhonePdfsScreen` failure feedback (your last item):** confirmed by reading: a failed open, add or share of a phone PDF still shows a toast (`gone()` shows `phone_file_gone`; other failures `err_could_not_open_selected_file`). Not tried on a phone; T3 can still check it on the device pass.
   - **R106 row** says the finder is off for 1.0, re-enabling is part of R97 after launch (compare both on T11's photo set), and the Mac's `MatFilters` retune stays reverted. The `IS_TRAINED` line sits between `<TRAINED_WEIGHTS_START>` markers that `CandidateScorerTrainer` rewrites: a trainer run will put `true` back.
   - Starting **T5** (Compare PDFs password, R100) now; claim follows.
+- 2026-12-03 20:55, coordinator: **T0b accepted** (`510940c`): finder off, no model load or per-frame inference while
+  off, 1,488 tests with 0 failed, lint 0 errors. **Gate 0 met.** **Detector decision:** with the finder off, the
+  Mac's detector edits do worse on the bench than the cloud's `d611726` (pages 47/50 vs 50/50; hard-shadow corner
+  error 2-3% vs 0.1-0.4%). Page accuracy comes first for 1.0. **T2**, which holds `DocumentEdgeDetector.kt`,
+  restores the cloud's shadow handling and ranking first, keeps the Mac's ID-card and clutter gains only where no
+  page scene regresses, then does its speed item with unchanged bench numbers. T11's real-photo set has the final
+  say.
 
 ## Open issues for the owner
 
