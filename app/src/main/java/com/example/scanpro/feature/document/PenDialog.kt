@@ -8,17 +8,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -57,8 +58,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -70,6 +69,9 @@ import com.example.scanpro.data.PageAnnotation
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** Test tag on the Pen dialog's swatch and width row. */
+internal const val PEN_TOOLS_TAG = "pen_tools"
 
 /** Pen colours: ink black, ballpoint blue and correction red. */
 private enum class PenColour(val labelRes: Int, val color: Color) {
@@ -193,8 +195,19 @@ fun PenDialog(
                         }
                     }
                 }
-                // Colour swatches, then widths.
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Colour swatches, then widths. A FlowRow: three swatches and three width chips are wider than a 360 dp
+                // phone, and in a Row the last chip was cut off; the widths now move to a second line when needed (R61).
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth().testTag(PEN_TOOLS_TAG),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        Modifier.selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                     PenColour.entries.forEach { option ->
                         val label = stringResource(option.labelRes)
                         Box(
@@ -207,11 +220,13 @@ fun PenDialog(
                                 // A thin ring keeps the black swatch visible on a dark surface.
                                 .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                                 .border(3.dp, if (colour == option) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
-                                .semantics { contentDescription = label; selected = colour == option; role = Role.RadioButton }
-                                .pointerInput(option) { detectTapGestures { colour = option } }
+                                // selectable, not a bare tap detector: TalkBack's double tap needs a click action to
+                                // choose a colour, and announces "selected" for the current one (R61).
+                                .selectable(selected = colour == option, role = Role.RadioButton, onClick = { colour = option })
+                                .semantics { contentDescription = label }
                         )
                     }
-                    Spacer(Modifier.width(6.dp))
+                    }
                     PenWidth.entries.forEach { option ->
                         FilterChip(
                             selected = width == option,

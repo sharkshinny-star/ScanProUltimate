@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, T4 patch compiled by T3, `c3ea8b4` on `c58eadf`, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,540 tests, 0 failed, 163 skipped (opt-in); `:app:lintDebug` 0 errors, 200 warnings, 12 hints.
+- Known error: running compile, tests and lint back to back in one container can exhaust its memory (Gradle daemon plus a 4 GB test JVM); if the daemon "disappeared", run `./gradlew --stop`, kill any leftover test `java` process, and rerun.
+- Not run: a phone, `bundleRelease`.
+
 ## Latest results (2026-12-03, T5b Compare PDFs lock notice, Linux cloud container)
 
 - At `58cb4a9` (T5b + the other workers' merged commits): compile 0 errors; `:app:testDebugUnitTest` **1,526 run, 0 failed**, 163 skipped (opt-in); `:app:lintDebug` **0 errors, 200 warnings**; `scripts/ci/scanpro-quality-audit.py` PASS (string parity across the six locales). New test: `ComparePasswordRoutingTest.theLockNoticeShowsOnlyWhenTheTwoPasswordsDiffer`.

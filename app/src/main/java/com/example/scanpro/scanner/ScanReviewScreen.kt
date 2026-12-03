@@ -18,6 +18,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.offset
@@ -553,6 +554,8 @@ fun ScanReviewScreen(
 
         // Stage: the page on its desk. Swiping sideways away from a corner changes page.
         var swipe by remember { mutableFloatStateOf(0f) }
+        val swipeScope = rememberCoroutineScope()
+        var swipeBack by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
         var scale by remember(key, panel) { mutableFloatStateOf(1f) }
         var offset by remember(key, panel) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
         val isZoomed = scale > 1.05f
@@ -562,12 +565,21 @@ fun ScanReviewScreen(
         val stage: @Composable (Modifier) -> Unit = { stageModifier -> Column(stageModifier) {
         // A page that came out blurred, glary or dark says so, with a one-tap retake (Genius Scan, Scanbot). Above the
         // page rather than over it, so it never covers a corner handle.
+        // The check finishes after the page is shown, so the notice slides open rather than pushing the page down in
+        // one frame (R61). The last issues are kept while it closes, so it does not empty before it has gone.
         val issues = quality[key].orEmpty()
-        if (issues.isNotEmpty() && bitmap != null) {
+        var lastIssues by remember { mutableStateOf(issues) }
+        LaunchedEffect(issues) { if (issues.isNotEmpty()) lastIssues = issues }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = issues.isNotEmpty() && bitmap != null,
+            enter = androidx.compose.animation.expandVertically(tween(180)) + androidx.compose.animation.fadeIn(tween(180)),
+            exit = androidx.compose.animation.shrinkVertically(tween(150)) + androidx.compose.animation.fadeOut(tween(120)),
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
             QualityNotice(
-                issues = issues,
+                issues = issues.ifEmpty { lastIssues },
                 onRetake = onRetake?.takeIf { !blocked },
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp)
+                modifier = Modifier.padding(bottom = 6.dp)
             )
         }
         Box(
@@ -581,22 +593,26 @@ fun ScanReviewScreen(
                         Modifier.pointerInput(current, blocked, isRtl) {
                             // Only drags that start away from a corner reach here; corner drags are consumed by the outline.
                             detectHorizontalDragGestures(
-                                onDragStart = { swipe = 0f },
+                                onDragStart = { swipeBack?.cancel(); swipe = 0f },
                                 onHorizontalDrag = { change, amount -> change.consume(); swipe += amount },
                                 onDragEnd = {
-                                    if (!blocked) {
-                                        val travel = if (isRtl) -swipe else swipe
-                                        if (travel < -120f && current < pages.lastIndex) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onIndexChange(current + 1)
-                                        } else if (travel > 120f && current > 0) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onIndexChange(current - 1)
+                                    val turn = swipeTurn(if (isRtl) -swipe else swipe, current, pages.lastIndex, blocked)
+                                    if (turn != 0) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onIndexChange(current + turn)
+                                        swipe = 0f
+                                    } else {
+                                        // Too short to turn the page: it eases back instead of jumping (R61).
+                                        swipeBack = swipeScope.launch {
+                                            androidx.compose.animation.core.animate(swipe, 0f, animationSpec = spring(stiffness = 700f)) { value, _ -> swipe = value }
                                         }
                                     }
-                                    swipe = 0f
                                 },
-                                onDragCancel = { swipe = 0f }
+                                onDragCancel = {
+                                    swipeBack = swipeScope.launch {
+                                        androidx.compose.animation.core.animate(swipe, 0f, animationSpec = spring(stiffness = 700f)) { value, _ -> swipe = value }
+                                    }
+                                }
                             )
                         }
                     } else Modifier
@@ -1384,6 +1400,20 @@ private fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (In
     }
 }
 
+/** How far (px) a sideways swipe on the review stage must travel to turn the page; shorter swipes ease back. */
+private const val SWIPE_TURN_PX = 120f
+
+/**
+ * Which way a sideways swipe of [travel] px (negative towards the end of the row) turns the review stage from page
+ * [current] of 0..[lastIndex]: +1 forward, -1 back, 0 for none (too short, at either end, or while [blocked]); a 0
+ * swipe eases back to rest.
+ */
+internal fun swipeTurn(travel: Float, current: Int, lastIndex: Int, blocked: Boolean): Int = when {
+    blocked -> 0
+    travel < -SWIPE_TURN_PX && current < lastIndex -> 1
+    travel > SWIPE_TURN_PX && current > 0 -> -1
+    else -> 0
+}
 private const val PANEL_FILTERS = 0
 private const val PANEL_ADJUST = 1
 private const val PANEL_CROP = 2
