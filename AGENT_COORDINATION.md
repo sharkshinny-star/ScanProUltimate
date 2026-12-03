@@ -315,6 +315,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-03 21:35 coordinator: **T2 accepted** (detector `dfd51dd`, option 1 "pages first": 50/50 pages, 21/21 extra, shadow rows at or below the cloud's; 6/12 no-page false crops and ID 6/9 accepted for 1.0, ID gap is R112 P2 after launch). Real photos in T11 decide R81. **Phase 1 code work is complete.** Gate 1 ordered to the T6 agent on the tip: compile, full `testDebugUnitTest`, `lintDebug`, `bundleRelease -Pscanpro.allowMissingPolicy=true`, baseline profile present in the bundle, R8 keep check. No commits to code until gate 1 reports.
 
+- 2026-12-03 21:50 coordinator: **GATE 1 PASSED** on `f0bb700` (T6, results `0e81857`): compile 0 errors; 1,540 tests, 0 failed; lint 0 errors; `bundleRelease` built with R8 (r8-keep-check PASS), baseline profile in the bundle; download 16.9 MB arm64 / 15.6 MB v7a. **Phase 1 is complete; code freeze until phase 2 finds something.** Next: **phase 2 on the Mac + OnePlus** (Mac agent): pull the tip ff-only, build a **release** APK, then follow `PHONE_PASS.md` from S01 (T10-T13). Steps S10/S66 (clear data, uninstall) need the owner's yes first. Every crash, ANR or failed threshold becomes a P0/P1 R row with logcat lines; cloud agents fix them. Cloud agents: no new work until phase 2 reports.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
