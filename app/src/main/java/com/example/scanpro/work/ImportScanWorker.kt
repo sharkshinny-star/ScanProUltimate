@@ -89,7 +89,8 @@ class ImportScanWorker @AssistedInject constructor(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
+            // Out of memory too (T3): before, it ended the job with no message and no "Unsaved scans" reason.
             // Keep the photos: they exist nowhere else. A passing failure (low memory, a busy disk) gets
             // two more automatic tries; after that the message offers Retry, which runs the same work again.
             if (runAttemptCount < MAX_AUTOMATIC_ATTEMPTS - 1) return Result.retry()

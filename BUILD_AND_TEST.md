@@ -49,6 +49,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, F327 T3 crash hardening, merge `e5e640d` of `0e507c1` onto `81764e6`, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest`: 1,487 tests, **1 failed**, 163 skipped (opt-in). The failure is R106 (`MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter`, tablet screen prob 0.94), pre-existing and in code F327 does not touch; it failed the same way before the merge (1,479 tests, 1 failed).
+- `:app:lintDebug`: **1 error**, 199 warnings: `feature/tools/EditPdfTextEditor.kt:268` `RememberReturnType`, from T1's `03e1ee9` (not F327; reported to T1). Before the merge the 2 errors were `DocumentScreen.kt:615`, fixed upstream in `4fac99f`.
+- `python3 -I scripts/ci/scanpro-quality-audit.py`: PASS.
+- Not run: a phone or emulator, `bundleRelease`, the opt-in skipped tests.
+
 ## Latest results (2026-12-03, F326 / R104 data-loss fixes (T1), Linux cloud container, Android SDK installed in the session)
 
 - Tree: `03e1ee9` merged with the remote tip `4c02c3d` plus a one-line lint fix. `:app:compileDebugKotlin`: 0 errors.
