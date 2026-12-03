@@ -53,6 +53,7 @@
     <string name="phone_files_clear_selection">தேர்வை அழி</string>
     <string name="phone_files_close">மூடு</string>
     <string name="phone_files_no_app">இந்த ஃபோனில் உள்ள எந்த ஆப்ஸாலும் இந்தக் கோப்பைத் திறக்க முடியாது.</string>
+    <string name="core_no_app_found">கோப்புகளைத் தேர்ந்தெடுக்கவோ சேமிக்கவோ இந்த ஃபோனில் ஆப்ஸ் இல்லை.</string>
     <string name="default_viewer_title">ScanProவை உங்கள் இயல்புநிலை PDF வியூவராக அமைக்கவும்</string>
     <string name="default_viewer_body">பிற ஆப்ஸிலிருந்து வரும் PDFகளை நேரடியாக ScanPro இல், அதன் வியூவர் மற்றும் கருவிகளுடன் திறக்கவும்.</string>
     <string name="default_viewer_hint">PDFஐ எந்த ஆப்ஸ் திறக்க வேண்டும் என்று Android கேட்கும்போது, ScanProவைத் தேர்ந்தெடுத்து எப்போதும் என்பதைத் தட்டவும்.</string>

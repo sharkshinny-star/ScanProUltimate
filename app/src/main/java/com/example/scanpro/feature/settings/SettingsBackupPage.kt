@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.core.ui.launchOrExplain
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -59,7 +60,7 @@ internal fun BackupPage(
     }
     if (backupIntroOpen) {
         BackupIntroDialog(
-            onChoose = { backupIntroOpen = false; pickBackupFolder.launch(documentsFolderUri()) },
+            onChoose = { backupIntroOpen = false; pickBackupFolder.launchOrExplain(context, documentsFolderUri()) },
             onDismiss = { backupIntroOpen = false }
         )
     }
@@ -111,7 +112,7 @@ internal fun BackupPage(
             icon = Icons.Rounded.Restore,
             summary = stringResource(R.string.settings_restore_backup_subtitle),
             enabled = !busy,
-            onClick = { backupPicker.launch(arrayOf("*/*")) }
+            onClick = { backupPicker.launchOrExplain(context, arrayOf("*/*")) }
         )
     }
 

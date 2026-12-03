@@ -2,6 +2,7 @@
 
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.text.takeWhole
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -583,7 +584,7 @@ internal fun DocumentDetailScreen(
             if (!saveToGoogleDrive(host, fresh.pdfPath, "application/pdf", "$title.pdf")) {
                 android.widget.Toast.makeText(host, host.getString(R.string.doc_drive_not_installed), android.widget.Toast.LENGTH_SHORT).show()
                 // The picker belongs to this screen; after a turn of the phone it is gone, so only offer it here.
-                if (host === context) savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(title)}.pdf")
+                if (host === context) savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(title)}.pdf")
             }
         }
     }
@@ -617,7 +618,7 @@ internal fun DocumentDetailScreen(
                     shareFile(context, file.absolutePath, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", title)
                 }
             },
-            onSaveToDevice = { title -> savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(title)}.pdf") },
+            onSaveToDevice = { title -> savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(title)}.pdf") },
             onSaveToDrive = saveToDrive,
             onPrint = { title -> onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh.copy(title = title)) } },
             onDismiss = onDismissScanSaved,
@@ -759,7 +760,7 @@ internal fun DocumentDetailScreen(
                         ) {
                             // Add page offers the camera first, as Genius Scan, ACE and CamScanner do, and photos second.
                             var addChoice by remember { mutableStateOf(false) }
-                            val pickPhotos = { appendLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            val pickPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                             Box {
                                 FilledTonalButton(
                                     onClick = { if (onAddPagesWithCamera != null) addChoice = true else pickPhotos() },
@@ -1208,7 +1209,7 @@ internal fun DocumentDetailScreen(
                 ExportRow(Icons.Default.Badge, stringResource(R.string.doc_id_copy_sheet), stringResource(R.string.doc_id_copy_sheet_hint), !busy, run(onExportIdCopy))
                 ExportRow(Icons.Default.Print, stringResource(R.string.doc_print), stringResource(R.string.doc_print_hint), !busy, run { onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh) } })
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(document.title)}.pdf") })
+                ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(document.title)}.pdf") })
                 ExportRow(Icons.Default.AddToDrive, stringResource(R.string.doc_save_to_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, run { saveToDrive(com.example.scanpro.data.fileSafeName(document.title)) })
                 ExportRow(Icons.Default.Description, stringResource(R.string.doc_word_docx), stringResource(R.string.doc_word_docx_hint), !busy && hasText, run(onExportWord))
                 ExportRow(Icons.Default.TableChart, stringResource(R.string.doc_excel_xlsx), stringResource(R.string.doc_excel_xlsx_hint), !busy && hasText, run(onExportExcel))

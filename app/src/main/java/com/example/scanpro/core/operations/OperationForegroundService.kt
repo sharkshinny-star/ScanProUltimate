@@ -29,6 +29,7 @@ class OperationForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        pendingStarts.updateAndGet { (it - 1).coerceAtLeast(0) }
         val label = intent?.getStringExtra(EXTRA_LABEL)
         ensureChannel()
         // Refused when Android 15+'s daily data-sync budget is used up (or the app is not allowed to start one now):
@@ -42,18 +43,26 @@ class OperationForegroundService : Service() {
             )
         }.isSuccess
         if (!started) {
+            inForeground = false
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        inForeground = true
         // The notification's Cancel button (F215): stops the running work the way the in-app Stop does; the work's
         // own finish then takes the notification down.
         if (intent?.action == ACTION_CANCEL) cancelHandler?.invoke()
         if (intent?.action == ACTION_STOP) {
+            inForeground = false
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             // With the start id, a newer "show" request that is already queued keeps the service alive.
             stopSelf(startId)
         }
         return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        inForeground = false
+        super.onDestroy()
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
@@ -128,15 +137,43 @@ class OperationForegroundService : Service() {
         @Volatile
         var cancelHandler: (() -> Unit)? = null
 
-        /** Shows (or updates) the "working" notification. A refusal, e.g. from the background on Android 12+, is harmless. */
-        fun show(context: Context, label: String?) {
-            runCatching {
-                ContextCompat.startForegroundService(context, intent(context).putExtra(EXTRA_LABEL, label))
-            }
+        /** Starts handed to Android that the service has not yet received; stopService before they arrive would crash. */
+        private val pendingStarts = java.util.concurrent.atomic.AtomicInteger()
+
+        @androidx.annotation.VisibleForTesting
+        internal fun resetForTest() {
+            pendingStarts.set(0)
+            inForeground = false
         }
 
+        /** Whether the service is running in the foreground now. */
+        @Volatile
+        internal var inForeground = false
+
+        /** Shows (or updates) the "working" notification. A refusal, e.g. from the background on Android 12+, is harmless. */
+        fun show(context: Context, label: String?) {
+            pendingStarts.incrementAndGet()
+            val started = runCatching {
+                ContextCompat.startForegroundService(context, intent(context).putExtra(EXTRA_LABEL, label))
+            }.isSuccess
+            if (!started) pendingStarts.decrementAndGet()
+        }
+
+        /**
+         * Takes the notification down. Asked through a start, so it is safe right after [show]. Android 12+ refuses that
+         * start while ScanPro is in the background (work that ends after the user left), which used to leave "Working…"
+         * up until Android's own time limit (R109): the service, already in the foreground with nothing on its way to it,
+         * is then stopped directly, which cannot hit the "did not then call startForeground" crash.
+         */
         fun stop(context: Context) {
-            runCatching { ContextCompat.startForegroundService(context, intent(context).setAction(ACTION_STOP)) }
+            pendingStarts.incrementAndGet()
+            val asked = runCatching { ContextCompat.startForegroundService(context, intent(context).setAction(ACTION_STOP)) }.isSuccess
+            if (asked) return
+            pendingStarts.decrementAndGet()
+            if (inForeground && pendingStarts.get() == 0) {
+                runCatching { context.stopService(intent(context)) }
+                inForeground = false
+            }
         }
 
         private fun intent(context: Context) = Intent(context, OperationForegroundService::class.java)

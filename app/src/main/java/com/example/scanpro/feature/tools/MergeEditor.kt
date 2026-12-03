@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -170,7 +171,7 @@ internal fun MergeEditor(
                         },
                         navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = {
-                            IconButton(onClick = { addFiles.launch(arrayOf("application/pdf")) }) {
+                            IconButton(onClick = { addFiles.launchOrExplain(context, arrayOf("application/pdf")) }) {
                                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_merge_add_files))
                             }
                         }
@@ -224,7 +225,7 @@ internal fun MergeEditor(
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                             Spacer(Modifier.height(16.dp))
-                            OutlinedButton(onClick = { addFiles.launch(arrayOf("application/pdf")) }) {
+                            OutlinedButton(onClick = { addFiles.launchOrExplain(context, arrayOf("application/pdf")) }) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.tools_merge_add_files))
