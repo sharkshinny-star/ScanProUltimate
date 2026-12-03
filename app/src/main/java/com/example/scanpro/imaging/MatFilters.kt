@@ -21,14 +21,14 @@ import org.opencv.imgproc.Imgproc
  */
 internal object MatFilters {
     private const val SHADOW_ESTIMATE_SIZE = 600.0
-    private const val SHADOW_SIGMA = 40.0
-    private const val PAPER_MAX_SATURATION = 68.0
+    private const val SHADOW_SIGMA = 30.0
+    private const val PAPER_MAX_SATURATION = 59.0
     private const val FINGER_ESTIMATE_SIZE = 800.0
     /** Black and white: with the lighting divided out (paper at 255), anything darker than this is solid ink. */
     private const val SOLID_INK_LEVEL = 128.0
     /** A tint on the brightest tones is taken for the light's colour between these saturations (0..255). */
-    private const val CAST_MIN_SATURATION = 10.0
-    private const val CAST_MAX_SATURATION = 95.0
+    private const val CAST_MIN_SATURATION = 12.0
+    private const val CAST_MAX_SATURATION = 80.0
 
     /** True when applying this look would change any pixel. */
     fun changesPixels(filter: PageFilter, adjustments: PageAdjustments): Boolean =
@@ -38,7 +38,7 @@ internal object MatFilters {
     fun cleanUp(rgb: Mat, adjustments: PageAdjustments): Mat {
         var page = rgb
         if (adjustments.removeFingers) page = page.then { removeFingers(it) }
-        if (adjustments.removeShadows && !isDarkPage(page)) page = page.then { removeShadows(it) }
+        if (adjustments.removeShadows) page = page.then { removeShadows(it) }
         return page
     }
 
@@ -75,7 +75,6 @@ internal object MatFilters {
      * underexposed and a light sharpen, like a camera app's auto-enhance.
      */
     internal fun smartAuto(rgb: Mat): Mat {
-        if (isDarkPage(rgb)) return darkDocument(rgb, boostColors = true)
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) autoDocument(rgb, paper.gains) else autoPhoto(rgb)
     }
@@ -140,7 +139,7 @@ internal object MatFilters {
 
     // Ink: pull the darkest few percent to black so faint print reads clearly; paper is already white.
     private fun autoDocument(rgb: Mat, gains: DoubleArray?): Mat =
-        cleanPage(rgb, gains, inkQuantile = 0.02, inkCap = 110.0, white = 250.0, saturation = 1.05f, sharpen = 0.45)
+        cleanPage(rgb, gains, inkQuantile = 0.02, inkCap = 110.0, white = 250.0, saturation = 1f, sharpen = 0.45)
 
     /**
      * A page of paper with its shadows and colour cast divided out (the paper turns white), the darkest
@@ -177,16 +176,18 @@ internal object MatFilters {
     }
 
     /**
-     * Colour: the paper evened out and lifted to white like Auto Clean, but colours and midtones kept
-     * vibrant and rich with enhanced contrast and crisp unsharp masking. Non-paper pictures receive
-     * vibrant photo enhancement.
+     * Colour (2026-11-18): the paper evened out and lifted to white like Auto Clean, but the colours and the tones in
+     * between kept close to the page: a light black point, a little saturation, a gentle sharpen. It used to even the
+     * light out in Lab and then run CLAHE, which on a flat sheet has nothing to work on but the paper itself: it left
+     * the page mid-grey and mottled, amplified sensor noise and put a bright glow round and inside every solid block
+     * (seen in `scripts/scan-bench` `enhance dump=`). A picture that is not a page (see [paperFraction]) gets the
+     * photo treatment, as in Auto Clean.
      */
     internal fun colourDocument(rgb: Mat): Mat {
-        if (isDarkPage(rgb)) return darkDocument(rgb, boostColors = true)
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-            cleanPage(rgb, paper.gains, inkQuantile = 0.015, inkCap = 75.0, white = 248.0, saturation = 1.12f, sharpen = 0.35)
-        } else autoPhoto(rgb, saturation = 1.18f, contrast = 1.10f, sharpen = 0.38)
+            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.08f, sharpen = 0.35)
+        } else autoPhoto(rgb)
     }
 
     /** Greyscale: [colourDocument] with the colour taken out, so the paper is white and even here too. */
@@ -213,7 +214,6 @@ internal object MatFilters {
      * only an outline left.
      */
     internal fun blackWhiteDocument(rgb: Mat): Mat {
-        if (isDarkPage(rgb)) return darkBlackWhiteDocument(rgb)
         val out = adaptiveBlackWhite(rgb)
         val flat = removeShadows(rgb)
         val gray = Mat()
@@ -236,31 +236,13 @@ internal object MatFilters {
 
     /** What [whiteboard] works on: a clean page with stronger colours, or the photo treatment for anything else. */
     private fun boardBase(rgb: Mat): Mat {
-        if (isDarkPage(rgb)) {
-            val inverted = Mat()
-            Core.bitwise_not(rgb, inverted)
-            val result = try {
-                val paper = paperStats(inverted)
-                if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-                    cleanPage(inverted, paper.gains, inkQuantile = 0.02, inkCap = 80.0, white = 244.0, saturation = 1.25f, sharpen = 0.3)
-                } else autoPhoto(inverted, saturation = 1.20f, contrast = 1.08f, sharpen = 0.35)
-            } finally {
-                inverted.release()
-            }
-            return result
-        }
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
             cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 80.0, white = 244.0, saturation = 1.25f, sharpen = 0.3)
-        } else autoPhoto(rgb, saturation = 1.20f, contrast = 1.08f, sharpen = 0.35)
+        } else autoPhoto(rgb)
     }
 
-    private fun autoPhoto(
-        rgb: Mat,
-        saturation: Float = 1.10f,
-        contrast: Float = 1.04f,
-        sharpen: Double = 0.35
-    ): Mat {
+    private fun autoPhoto(rgb: Mat): Mat {
         val small = Mat()
         try {
             val scale = min(1.0, 512.0 / max(rgb.cols(), rgb.rows()))
@@ -296,9 +278,9 @@ internal object MatFilters {
             } finally {
                 lut.release()
             }
-            val vivid = colorMatrix(leveled, saturation = saturation, contrast = contrast, brightness = 0f)
+            val vivid = colorMatrix(leveled, saturation = 1.06f, contrast = 1.0f, brightness = 0f)
             leveled.release()
-            return unsharp(vivid, amount = sharpen)
+            return unsharp(vivid, amount = 0.3)
         } finally {
             small.release()
         }
@@ -359,17 +341,15 @@ internal object MatFilters {
 
     /**
      * Evens out shadows and lighting: every colour channel is divided by an estimate of the bare paper under it.
-     * The estimate is made at low resolution from text-free (dilated), low-saturation, bright paper pixels.
-     * Large coloured or dark areas smoothly retain global paper illumination via a Bayesian prior rather than
-     * dividing by the object's own colour (which would desaturate it to white/grey).
+     * The estimate is made at low resolution from text-free (dilated), low-saturation pixels only, so coloured
+     * blocks such as logos and photos keep their colour instead of being washed out to white.
      */
     internal fun removeShadows(rgb: Mat): Mat {
         val small = Mat(); val dilated = Mat(); val paper = Mat(); val hsv = Mat()
-        val saturation = Mat(); val valueMat = Mat(); val brightMask = Mat()
-        val mask = Mat(); val maskF = Mat(); val paperF = Mat(); val masked = Mat()
-        val den = Mat(); val den3 = Mat(); val bgF = Mat(); val fallbackF = Mat()
-        val background = Mat(); val full = Mat(); val out = Mat()
-        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(11.0, 11.0))
+        val saturation = Mat(); val mask = Mat(); val maskF = Mat(); val paperF = Mat(); val masked = Mat()
+        val den = Mat(); val den3 = Mat(); val bgF = Mat(); val fallback = Mat(); val fallbackF = Mat()
+        val sparse = Mat(); val background = Mat(); val full = Mat(); val out = Mat()
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(7.0, 7.0))
         try {
             val scale = min(1.0, SHADOW_ESTIMATE_SIZE / max(rgb.cols(), rgb.rows()).toDouble())
             Imgproc.resize(rgb, small, Size(), scale, scale, Imgproc.INTER_AREA)
@@ -378,40 +358,24 @@ internal object MatFilters {
             Imgproc.medianBlur(dilated, paper, 9)
             Imgproc.cvtColor(paper, hsv, Imgproc.COLOR_RGB2HSV)
             Core.extractChannel(hsv, saturation, 1)
-            Core.extractChannel(hsv, valueMat, 2)
             Imgproc.threshold(saturation, mask, PAPER_MAX_SATURATION, 1.0, Imgproc.THRESH_BINARY_INV)
-            Imgproc.threshold(valueMat, brightMask, 75.0, 1.0, Imgproc.THRESH_BINARY)
-            Core.bitwise_and(mask, brightMask, mask)
-
-            val paperCount = Core.countNonZero(mask)
-            val globalPaper = if (paperCount > 20) {
-                Core.mean(paper, mask)
-            } else {
-                Scalar(245.0, 245.0, 245.0)
-            }
-
             mask.convertTo(maskF, org.opencv.core.CvType.CV_32F)
             paper.convertTo(paperF, org.opencv.core.CvType.CV_32FC3)
             Core.merge(listOf(maskF, maskF, maskF), den3)
             Core.multiply(paperF, den3, masked)
-
             // Normalised convolution: the average paper colour nearby, ignoring coloured (masked-out) pixels.
             Imgproc.GaussianBlur(masked, masked, Size(0.0, 0.0), SHADOW_SIGMA)
             Imgproc.GaussianBlur(maskF, den, Size(0.0, 0.0), SHADOW_SIGMA)
-
-            // Smooth prior of global paper illumination so sparse/coloured regions smoothly retain
-            // scene paper lighting instead of dividing by the object's own colour (which washes it out).
-            fallbackF.create(masked.size(), CvType.CV_32FC3)
-            fallbackF.setTo(globalPaper)
-            Core.multiply(fallbackF, Scalar(0.04, 0.04, 0.04), fallbackF)
-            Core.add(masked, fallbackF, masked)
-            Core.add(den, Scalar(0.04), den)
-            Core.max(den, Scalar(1e-3), den)
+            Core.max(den, org.opencv.core.Scalar(1e-3), den)
             Core.merge(listOf(den, den, den), den3)
             Core.divide(masked, den3, bgF)
-
+            // Large coloured areas with no paper nearby fall back to a plain local median.
+            Imgproc.medianBlur(paper, fallback, 21)
+            fallback.convertTo(fallbackF, org.opencv.core.CvType.CV_32FC3)
+            Core.compare(den, org.opencv.core.Scalar(0.02), sparse, Core.CMP_LE)
+            fallbackF.copyTo(bgF, sparse)
             bgF.convertTo(background, org.opencv.core.CvType.CV_8UC3)
-            Core.max(background, Scalar(1.0, 1.0, 1.0), background)
+            Core.max(background, org.opencv.core.Scalar(1.0, 1.0, 1.0), background)
             Imgproc.resize(background, full, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
             Core.divide(rgb, full, out, 255.0)
             return out
@@ -419,8 +383,8 @@ internal object MatFilters {
             out.release()
             throw error
         } finally {
-            listOf(small, dilated, paper, hsv, saturation, valueMat, brightMask, mask, maskF, paperF, masked, den, den3, bgF,
-                fallbackF, background, full, kernel).forEach(Mat::release)
+            listOf(small, dilated, paper, hsv, saturation, mask, maskF, paperF, masked, den, den3, bgF,
+                fallback, fallbackF, sparse, background, full, kernel).forEach(Mat::release)
         }
     }
 
@@ -533,7 +497,10 @@ internal object MatFilters {
         val out = Mat()
         try {
             Imgproc.cvtColor(rgb, gray, Imgproc.COLOR_RGB2GRAY)
-            Imgproc.medianBlur(gray, gray, 3)
+            // The old rule painted a pixel black when its grey level was below the neighbourhood mean minus 13, so a
+            // pixel exactly at the threshold stayed white. OpenCV paints it black when the level is not above
+            // mean minus C, which takes C = 14 to match. Against the old code on 30 real photographs this halves the
+            // differing pixels (mean 1.2% to 0.5%); inside the page every remaining one is within one grey level.
             val radius = max(10, min(rgb.cols(), rgb.rows()) / 55)
             Imgproc.adaptiveThreshold(gray, bw, 255.0, Imgproc.ADAPTIVE_THRESH_MEAN_C, Imgproc.THRESH_BINARY, 2 * radius + 1, 14.0)
             Imgproc.cvtColor(bw, out, Imgproc.COLOR_GRAY2RGB)
@@ -546,112 +513,9 @@ internal object MatFilters {
         }
     }
 
-    /**
-     * Determines whether the page has a dark background (black poster, dark slate, blackboard,
-     * dark certificate or night-mode document) where paper division / white paper whitening would
-     * destroy contrast or wash the background into muddy grey.
-     */
-    internal fun isDarkPage(rgb: Mat): Boolean {
-        val small = Mat()
-        val gray = Mat()
-        try {
-            val scale = min(1.0, 256.0 / max(rgb.cols(), rgb.rows()))
-            Imgproc.resize(rgb, small, Size(), scale, scale, Imgproc.INTER_AREA)
-            Imgproc.cvtColor(small, gray, Imgproc.COLOR_RGB2GRAY)
-            val bytes = ByteArray(gray.total().toInt())
-            gray.get(0, 0, bytes)
-            val n = bytes.size
-            if (n == 0) return false
-            val luma = IntArray(n) { bytes[it].toInt() and 0xFF }
-            val median = percentile(luma, 0.5)
-            val mean = luma.average()
-            return median < 110.0 && mean < 115.0
-        } finally {
-            small.release()
-            gray.release()
-        }
-    }
-
-    /**
-     * Dark document enhancement: for posters, chalkboards, dark identity cards, and certificates.
-     * Keeps the background richly black by anchoring the black point, stretches highlight text to crisp white,
-     * boosts text-edge sharpness and enhances chromatic vibrancy of colored headers (gold/yellow/red).
-     */
-    private fun darkDocument(rgb: Mat, boostColors: Boolean = false): Mat {
-        val small = Mat()
-        val gray = Mat()
-        try {
-            val scale = min(1.0, 512.0 / max(rgb.cols(), rgb.rows()))
-            Imgproc.resize(rgb, small, Size(), scale, scale, Imgproc.INTER_AREA)
-            Imgproc.cvtColor(small, gray, Imgproc.COLOR_RGB2GRAY)
-            val bytes = ByteArray(gray.total().toInt())
-            gray.get(0, 0, bytes)
-            val luma = IntArray(bytes.size) { bytes[it].toInt() and 0xFF }
-            // Black point: anchor to the lower 8% so background fog/glare is pulled to true black
-            val black = percentile(luma, 0.08).coerceIn(4.0, 55.0)
-            // White point: upper highlights for text
-            val white = percentile(luma, 0.98).coerceIn(160.0, 252.0)
-            val lut = levelsLut(black = black, white = white, gains = doubleArrayOf(1.0, 1.0, 1.0), gamma = 0.92)
-            val leveled = Mat()
-            try {
-                Core.LUT(rgb, lut, leveled)
-            } finally {
-                lut.release()
-            }
-            val sat = if (boostColors) 1.25f else 1.08f
-            val contrast = 1.15f
-            val vivid = colorMatrix(leveled, saturation = sat, contrast = contrast, brightness = 0f)
-            leveled.release()
-            return unsharp(vivid, amount = 0.48)
-        } finally {
-            small.release()
-            gray.release()
-        }
-    }
-
-    /**
-     * Black and white for dark documents: preserves deep black background and yields crisp white text
-     * without inverse washing or wiping out foreground text strokes.
-     */
-    private fun darkBlackWhiteDocument(rgb: Mat): Mat {
-        val gray = Mat()
-        val bw = Mat()
-        val noiseMask = Mat()
-        val out = Mat()
-        try {
-            Imgproc.cvtColor(rgb, gray, Imgproc.COLOR_RGB2GRAY)
-            Imgproc.medianBlur(gray, gray, 3)
-            val radius = max(10, min(rgb.cols(), rgb.rows()) / 55)
-            // Negative C (-10.0) means src(x,y) > mean + 10.0, isolating bright text on dark background
-            Imgproc.adaptiveThreshold(
-                gray,
-                bw,
-                255.0,
-                Imgproc.ADAPTIVE_THRESH_MEAN_C,
-                Imgproc.THRESH_BINARY,
-                2 * radius + 1,
-                -10.0
-            )
-            // Clean up subtle camera sensor noise in the black background:
-            // Text strokes must also exceed minimum absolute luminance
-            val lumaFloor = percentileOfGray(rgb, 0.15).coerceIn(25.0, 75.0)
-            Imgproc.threshold(gray, noiseMask, lumaFloor, 255.0, Imgproc.THRESH_BINARY)
-            Core.bitwise_and(bw, noiseMask, bw)
-            Imgproc.cvtColor(bw, out, Imgproc.COLOR_GRAY2RGB)
-            return out
-        } catch (error: Throwable) {
-            out.release()
-            throw error
-        } finally {
-            gray.release()
-            bw.release()
-            noiseMask.release()
-        }
-    }
-
     /** Runs one step on an OpenCV image and frees the input when the step produced a new one. */
     /** Above this share of paper-like pixels, Auto Clean treats the picture as a document. */
-    internal const val DOCUMENT_PAPER_FRACTION = 0.30
+    internal const val DOCUMENT_PAPER_FRACTION = 0.45
 
     private inline fun Mat.then(step: (Mat) -> Mat): Mat {
         val result = step(this)

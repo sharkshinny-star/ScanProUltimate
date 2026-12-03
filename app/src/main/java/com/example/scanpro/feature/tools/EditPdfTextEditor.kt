@@ -167,14 +167,14 @@ internal class EditorCalls(
     val onSave: (String) -> Unit = {}
 )
 
-private const val EDIT_FIELDS = 27
+internal const val EDIT_FIELDS = 27
 
-private fun PdfTextEditor.Edit.flat(): List<Any> = listOf(
+internal fun PdfTextEditor.Edit.flat(): List<Any> = listOf(
     page, index, text, family.name, bold, italic, size, colour ?: -1, x, y, align.name, wrap, dx, dy, underline, strike,
     highlight ?: -1, lineSpacing, letterSpacing, pushBelow, list.name, script.name, indentLeft, indentRight, spaceBefore, spaceAfter, id
 )
 
-private fun editOf(f: List<Any>) = PdfTextEditor.Edit(
+internal fun editOf(f: List<Any>) = PdfTextEditor.Edit(
     page = f[0] as Int, index = f[1] as Int, text = f[2] as String, family = PdfTextEditor.Family.valueOf(f[3] as String),
     bold = f[4] as Boolean, italic = f[5] as Boolean, size = f[6] as Float, colour = (f[7] as Int).takeIf { it >= 0 },
     x = f[8] as Float, y = f[9] as Float, align = PdfTextEditor.Align.valueOf(f[10] as String), wrap = f[11] as Boolean,
@@ -213,11 +213,12 @@ private val PendingEditSaver = listSaver<PdfTextEditor.Edit?, Any>(
     restore = ::decodePendingEdit
 )
 
-/** The edits survive a rotation: each as its fields in a flat list. */
-private val EditsSaver = listSaver<List<PdfTextEditor.Edit>, Any>(
-    save = { edits -> edits.flatMap { it.flat() } },
-    restore = { flat -> flat.chunked(EDIT_FIELDS).map(::editOf) }
-)
+/**
+ * True when changed text that is not set to wrap ends past the right edge of the page (R104): it is cut off in the
+ * saved PDF and in print, so the editor says so and points at Wrapping.
+ */
+internal fun runsPastPageEdge(boxes: List<PageBox>, edits: List<PdfTextEditor.Edit>, pageWidth: Float): Boolean =
+    boxes.any { box -> box.changed && box.right > pageWidth + 1f && edits.firstOrNull { it.target == box.target }?.wrap == false }
 
 /** Pages are drawn this wide for the editor, in pixels: enough to stay sharp when zoomed in on a phone. */
 private const val PAGE_WIDTH_PX = 1600
@@ -258,8 +259,15 @@ internal fun EditPdfTextEditor(
     /** The name offered for the saved PDF, without ".pdf". */
     suggestedName: String,
     onDismiss: () -> Unit,
-    onSave: (List<PdfTextEditor.Edit>, String) -> Unit
+    onSave: (List<PdfTextEditor.Edit>, String) -> Unit,
+    /** Holds the changes and the Undo and Redo steps in the saved state (R104); tests pass their own. */
+    changes: EditPdfTextViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
+    // A different PDF than the one the held changes belong to starts afresh; the same one (after the system ended the
+    // app) keeps them.
+    remember(uri) { changes.begin(uri.toString()) }
+    val onDismiss: () -> Unit = { changes.clear(); onDismiss() }
+    val onSave: (List<PdfTextEditor.Edit>, String) -> Unit = { edited, name -> changes.clear(); onSave(edited, name) }
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
@@ -268,18 +276,12 @@ internal fun EditPdfTextEditor(
     // Opening copies the PDF into the app: on a full phone that is the reason, and the notice should say so.
     var openNoSpace by remember { mutableStateOf(false) }
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
-    var edits by rememberSaveable(stateSaver = EditsSaver) { mutableStateOf(emptyList<PdfTextEditor.Edit>()) }
-    // The sets of changes before each step, and those stepped back from, newest last (not kept over a rotation; the
-    // changes themselves are, and Changes can still take any of them back).
-    val history = remember { mutableStateListOf<List<PdfTextEditor.Edit>>() }
-    val undone = remember { mutableStateListOf<List<PdfTextEditor.Edit>>() }
-    val commit: (List<PdfTextEditor.Edit>) -> Unit = { next ->
-        if (next != edits) {
-            history.add(edits)
-            undone.clear()
-            edits = next
-        }
-    }
+    val edits = changes.edits
+    // The sets of changes before each step, and those stepped back from, newest last: kept with the changes, across
+    // a rotation and the system ending the app.
+    val history = changes.history
+    val undone = changes.undone
+    val commit: (List<PdfTextEditor.Edit>) -> Unit = changes::commit
     var selected by rememberSaveable(stateSaver = EditTargetSaver) { mutableStateOf<EditTarget?>(null) }
     // New text whose words are being typed: on the page once it has some.
     var pending by rememberSaveable(stateSaver = PendingEditSaver) { mutableStateOf<PdfTextEditor.Edit?>(null) }
@@ -406,6 +408,7 @@ internal fun EditPdfTextEditor(
             openFailed -> if (openNoSpace) R.string.err_no_space else R.string.tools_edit_err_open
             preview == null && failedPage == pageIndex -> R.string.tools_edit_err_open
             pageSpans != null && pageSpans.isEmpty() && pageEdits.isEmpty() -> R.string.tools_edit_no_text
+            runsPastPageEdge(boxes, pageEdits, preview?.width ?: 595f) -> R.string.tools_edit_past_edge
             else -> 0
         },
         busy = searching,
@@ -418,18 +421,14 @@ internal fun EditPdfTextEditor(
         onBack = close,
         onDone = { if (edits.isEmpty()) onDismiss() else sheet = EditorSheet.SAVE },
         onUndo = {
-            if (history.isNotEmpty()) {
-                undone.add(edits)
-                val next = history.removeAt(history.lastIndex)
-                edits = next
+            if (changes.undo()) {
+                val next = changes.edits
                 if (selected?.index == PdfTextEditor.NEW && next.none { it.target == selected }) selected = null
             }
         },
         onRedo = {
-            if (undone.isNotEmpty()) {
-                history.add(edits)
-                val next = undone.removeAt(undone.lastIndex)
-                edits = next
+            if (changes.redo()) {
+                val next = changes.edits
                 if (selected?.index == PdfTextEditor.NEW && next.none { it.target == selected }) selected = null
             }
         },

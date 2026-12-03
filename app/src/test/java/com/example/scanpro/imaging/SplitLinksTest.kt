@@ -11,7 +11,10 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
+import android.net.Uri
 import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -131,6 +134,30 @@ class SplitLinksTest {
             doc.removePage(2)
             with(PdfToolsEngine) { doc.dropLinksToMissingPages() }
             assertTrue("removed page still in the file: ${bytes(doc)} bytes", bytes(doc) < 20_000)
+        }
+    }
+
+    /** R104: ranges 1-2 and 2-3 share page 2; the first part used to cut page 2's link to page 3 in the source itself. */
+    @Test
+    fun `overlapping ranges keep a link in a later part`() = runBlocking {
+        val dir = File(context.cacheDir, "overlap-links").apply { deleteRecursively(); mkdirs() }
+        val src = File(dir, "src.pdf")
+        PDDocument().use { doc ->
+            val pages = List(3) { PDPage(PDRectangle.A4).also(doc::addPage) }
+            val destination = PDPageFitDestination().apply { page = pages[2] }
+            pages[1].annotations = pages[1].annotations + PDAnnotationLink().apply { this.destination = destination; page = pages[1] }
+            doc.save(src)
+        }
+        val out = File(dir, "out").apply { mkdirs() }
+        val files = PdfToolsEngine.splitPdf(
+            context, Uri.fromFile(src), SplitMode.PAGE_RANGES, customRangesText = "1-2, 2-3", outputDir = out
+        )
+        assertEquals(2, files.size)
+        // Part 1 has no page 3, so its link is cut; part 2 holds pages 2 and 3, so its link must still point at page 3.
+        PDDocument.load(files[1]).use { part ->
+            val link = part.getPage(0).annotations.single() as PDAnnotationLink
+            val target = (link.destination as PDPageDestination).page
+            assertTrue("the link to page 3 was lost", target != null)
         }
     }
 }

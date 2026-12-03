@@ -30,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -127,8 +128,9 @@ fun PdfToolsScreen(
     val signViewModel: SignPdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     // Only whether Sign PDF is open: its state changes on every frame of a stamp drag, and reading all of it here
     // recomposed this whole screen each time.
-    val signOpen by remember(signViewModel) { signViewModel.state.map { it.visible }.distinctUntilChanged() }
-        .collectAsStateWithLifecycle(signViewModel.state.value.visible)
+    // Read through derivedStateOf, so only a change of "visible" recomposes the readers of signOpen.
+    val signStateHolder = signViewModel.state.collectAsStateWithLifecycle()
+    val signOpen by remember(signViewModel) { derivedStateOf { signStateHolder.value.visible } }
     // Annotate PDF (F297) keeps its session in a view model with saved state, as Sign PDF does.
     val annotateViewModel: AnnotatePdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val annotateState by annotateViewModel.state.collectAsStateWithLifecycle()
@@ -852,7 +854,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showWatermarkDialog") {
                     WatermarkEditor(
                         uri = uri,
-                        onDismiss = { showWatermarkDialog = false },
+                        onDismiss = { showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { config ->
                             showWatermarkDialog = false
                             viewModel.watermarkPdf(uri, config)
@@ -869,7 +871,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showPageNumbersDialog") {
                     PageNumbersPdfDialog(
                         uri = uri,
-                        onDismiss = { showPageNumbersDialog = false },
+                        onDismiss = { showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { config ->
                             showPageNumbersDialog = false
                             viewModel.addPageNumbers(uri, config)
@@ -936,7 +938,10 @@ fun PdfToolsScreen(
                     ResizeImageDialog(
                         context = context,
                         uri = uri,
-                        onDismiss = { showResizeImageDialog = false },
+                        onDismiss = {
+                            showResizeImageDialog = false
+                            deleteTempPrecrop(uri)
+                        },
                         onCrop = {
                             showResizeImageDialog = false
                             launchCropForUri(uri, CROP_RETURN_RESIZE)

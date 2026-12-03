@@ -2,7 +2,7 @@
 
 Last verified: 2026-12-02, branch `claude/awesome-clarke-ussjo3`. This file is the short list. The full open table
 is in `AUDIT_FINDINGS.md` (source of truth) and `REMAINING_WORK.md` (the same items by priority, written by
-`python3 -I scripts/remaining-work.py`); another session's pause notes are in `PENDING_NEXT.md`. The 2026-11-02 version of this file described a working tree and a
+`python3 -I scripts/remaining-work.py`); the ordered work list is the Task queue in `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. The 2026-11-02 version of this file described a working tree and a
 233-test suite that no longer exist; it was rewritten on 2026-12-02.
 
 Build state: **the branch does not compile (R105)**: the pushed tip `1f86e91` has 130 errors from merge damage; see

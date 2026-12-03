@@ -45,13 +45,9 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-<!-- coderabbit-ai-generated:v1 -->
 
-<!-- coderabbit-ai-generated-section:v1:aace4a40f4e51dbeb82930502b1f9640430e87df5592dc693c3286089213c40d -->
 
-<!-- coderabbit-ai-generated:v1 -->
 
-<!-- coderabbit-ai-generated-section:v1:c730b0d4ff65a2000e9a8f5cb11e6bbfcac3925859e9ff0a51b3ee3ecf07d927 -->
 
 ## Latest results (2026-12-02/03, F323 and the state of the pushed tip, Linux cloud container, Android SDK installed in the session)
 
@@ -217,7 +213,6 @@ Not run: `./gradlew --offline :app:compileDebugKotlin` failed because the cloud 
 
 ## Latest results (2026-11-20, PR 18 repair on `b240676d` plus working patch)
 
-<!-- /coderabbit-ai-generated:v1 -->
 
 - `./gradlew --no-daemon :app:testDebugUnitTest --tests '*ResultShareTest' :app:lintDebug`: PASS (7m 9s), six tests, zero failures/errors/skips; lint completed successfully. App and test Kotlin compilation passed as dependencies. No full test suite or release/package build run for this scoped repair.
 - Exact extraction function and `ResultShareTest` also compiled standalone: six JUnit tests passed (Kotlin 2.4.21, Java 25.0.2).
@@ -225,7 +220,6 @@ Not run: `./gradlew --offline :app:compileDebugKotlin` failed because the cloud 
 
 ## Latest CI results (2026-11-19, branch `claude/awesome-clarke-ussjo3`, GitHub Actions "Android CI")
 
-<!-- /coderabbit-ai-generated:v1 -->
 
 - Runs 285 and 287 (`e87cd142`, `8b332165`): FAILED in 15 s at "Source audit": 600 missing translations (the 120 strings of F234-F243 in hi, kn, ml, ta, te). Nothing after that step ran. Fixed in F245 (`b222f194`).
 - Run 289 (`b222f194`): source audit and Room schema check passed; `:app:compileDebugKotlin` FAILED with one error (an internal type exposed by the public `PageNumbersConfig`, F242). Fixed in F246. Unit tests and lint were not reached. Not yet known: whether anything else in F234-F244 fails to compile or fails a test.
@@ -234,14 +228,14 @@ Not run: `./gradlew --offline :app:compileDebugKotlin` failed because the cloud 
 - Run 295 (`0d83572a`, 4 min 26 s): audit, compile, unit-test compile and `:app:testDebugUnitTest` as in run 293; `:app:lintDebug` FAILED with 1 error, ByteOrderMark in `FileFormat.kt` (a stray invisible character), fixed in F249. The five untranslated plurals of run 293 are gone. Play bundle and APK steps still skipped.
 - **Run 297 (`9b61b22e`, 2026-11-20, 18 min): GREEN, every step.** Source audit, Room schema check, `:app:testDebugUnitTest` and `:app:lintDebug` (6 min 24 s), Play bundle (7 min), exported Room schemas committed, sideload APKs (4 min 27 s) and the size report all passed; "Test results" and "Build outputs" are failure-only steps and were skipped. Not read: the number of tests (the log does not print it) and the APK and bundle sizes (the size report goes to the run summary page). First green run of F234 to F250. What it does not show: nothing of this work has been tried on a phone, and the new tests cover logic, not screens.
 
-## Latest results (2026-11-20, F250 static analysis test duplicate string cleanup & OpenCV suppressions)
+## Latest results (2026-11-20, F324 (was a second F250), static analysis test duplicate string cleanup & OpenCV suppressions)
 
 - Cleaned up duplicated string literals in test files (`DocumentRepositoryRedrawTest.kt`, `RepositoryEditsTest.kt`, `ScanHistoryStoreTest.kt`, `EncryptedDocumentPackageTest.kt`, `PdfToolsFeaturesTest.kt`, `QrEncoderTest.kt`, `QrPayloadsTest.kt`, `ScannedCodeTest.kt`) by extracting them into private test constants.
 - Suppressed `java:S1104` ("Class variable fields should not have public accessibility") via `@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})` on OpenCV POD classes (`Moments`, `Point`, `Point3`, `Rect`, `Rect2d`, `Size`, `Scalar`, `Range`, `KeyPoint`, `DMatch`, `RotatedRect`) preserving JNI memory layout and binary compatibility.
 - `:opencv:assembleDebug` and `:app:compileDebugKotlin` passed with 0 errors.
 - Targeted unit tests (123 passed, 0 skipped, 0 failed).
 
-## Latest results (2026-11-20, F249 FIXME comment cleanup)
+## Latest results (2026-11-20, F325 (was a second F249), FIXME comment cleanup)
 
 - Removed 32 legacy upstream `//FIXME: do we need release() here?` comment lines across 16 `MatOf*.java` classes in `:opencv`. Zero `FIXME` tags remain in the entire codebase.
 
