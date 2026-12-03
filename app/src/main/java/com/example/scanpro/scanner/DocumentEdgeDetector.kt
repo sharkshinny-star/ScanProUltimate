@@ -126,9 +126,11 @@ object DocumentEdgeDetector {
      * a desk of the same brightness has no brightness edge, but a colour step of 15 to 60 levels (2026-11-19).
      */
     /** [preferEnclosing]: side tolerance as a share of the frame's long side, least area growth, least share of the score. */
-    private const val PART_TOLERANCE = 0.032
+    // R112: the cloud's values here (0.025, 0.85) and solidity cubed. The Mac's 0.032 / 0.78 with solidity squared win on ID
+    // cards (9/9 against 6/9) but cost the sharp-band shadow scene (corner error 2.40 % against 0.09 %); see AUDIT_FINDINGS R112.
+    private const val PART_TOLERANCE = 0.025
     private const val PART_MIN_GROWTH = 1.08
-    private const val PART_MIN_SCORE = 0.78f
+    private const val PART_MIN_SCORE = 0.85f
     private const val COLOUR_CANNY_LOW = 10.0
     private const val COLOUR_CANNY_HIGH = 28.0
     /** Canny limits for the faint-edge source, on a widely blurred copy where a 12-level step peaks near 5. */
@@ -148,7 +150,7 @@ object DocumentEdgeDetector {
      * face under its header band, the lit part of a page under a shadow over most of one side) scores 0.50 to 0.52,
      * just over the old gate, so the whole object was never searched for.
      */
-    private const val LINE_SEARCH_BELOW = 0.72f
+    private const val LINE_SEARCH_BELOW = 0.56f
     /**
      * F175, colour source: the least gap between the mean colour strengths of the two sides of the Otsu split
      * (chroma map units: chromaticity distance from neutral times [CHROMA_SCALE]) for the split to count as page
@@ -274,8 +276,8 @@ object DocumentEdgeDetector {
 
             // Method 1: Dynamic Canny
             val meanLuma = Core.mean(processed).`val`[0].coerceIn(20.0, 230.0)
-            val lower = max(12.0, meanLuma * 0.38)
-            val upper = min(220.0, meanLuma * 1.20)
+            val lower = max(15.0, meanLuma * 0.5)
+            val upper = min(255.0, meanLuma * 1.4)
             Imgproc.Canny(processed, edgesCanny, lower, upper)
             // Colour edges (2026-11-19): Canny on each blurred colour-difference plane, added to the brightness edges.
             // Fixed limits: the planes sit near 128 whatever the light, so a page edge is a step of a known size there.
@@ -336,23 +338,18 @@ object DocumentEdgeDetector {
                 val geometry = ordered.map { QuadGeometry.P(it.x, it.y) }
                 if (!QuadGeometry.isPlausiblePage(geometry)) return null
                 val polygon = MatOfPoint(*ordered.toTypedArray())
-                val polygon2f = MatOfPoint2f(*ordered.toTypedArray())
                 try {
                     val polygonArea = abs(Imgproc.contourArea(polygon))
                     val areaRatio = (polygonArea / frameArea).coerceIn(0.0, 1.0)
-                    val minRect = Imgproc.minAreaRect(polygon2f)
-                    val minRectArea = (minRect.size.width * minRect.size.height).coerceAtLeast(1.0)
-                    val rectangularity = (polygonArea / minRectArea).coerceIn(0.0, 1.0)
+                    // R112: the cloud's page score (bounding-box rectangularity, area weight 0.46). The Mac's min-area-rect
+                    // score with an area plateau dropped hard-shadow pages from 50/50 to 47/50 with the finder off.
+                    val rbox = Imgproc.boundingRect(polygon)
+                    val rectangularity = if (rbox.area() <= 0) 0.0 else (polygonArea / rbox.area()).coerceIn(0.0, 1.0)
 
-                    val areaScore = when {
-                        areaRatio < 0.15 -> areaRatio / 0.15 * 0.7
-                        areaRatio in 0.15..0.85 -> 1.0
-                        else -> (1.0 - (areaRatio - 0.85) / 0.15 * 0.5).coerceIn(0.5, 1.0)
-                    }
                     val angleScore = QuadGeometry.angleScore(geometry)
                     val edgeBalanceScore = edgeBalance(ordered)
 
-                    var score = areaScore * 0.28 + rectangularity * 0.32 + edgeBalanceScore * 0.18 + angleScore * 0.22
+                    var score = areaRatio * 0.46 + rectangularity * 0.22 + edgeBalanceScore * 0.14 + angleScore * 0.18
                     // An outline that is just the camera frame is the background, not a page.
                     val margin = 0.012 * max(frameWidth, frameHeight)
                     val onBorder = ordered.count {
@@ -362,7 +359,6 @@ object DocumentEdgeDetector {
                     return CandidateSpecs(ordered, (score * weight).toFloat(), areaRatio, rectangularity, angleScore, edgeBalanceScore, onBorder)
                 } finally {
                     polygon.release()
-                    polygon2f.release()
                 }
             }
             // Every plausible outline is kept, so a part of the page that narrowly outscores the whole can be told apart below.
@@ -396,7 +392,7 @@ object DocumentEdgeDetector {
                         if (abs(Imgproc.contourArea(contour)) < frameArea * MIN_DOCUMENT_AREA_RATIO) return@forEach
                         val (points, solidity) = pageCorners(contour, frameArea) ?: return@forEach
                         // Several objects fused into one blob have a dented outline; a page is nearly solid.
-                        consider(points, weight * solidity * solidity, precise)
+                        consider(points, weight * solidity * solidity * solidity, precise)
                     }
                 } finally {
                     contours.forEach(MatOfPoint::release)

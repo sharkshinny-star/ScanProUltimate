@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-51 open items: 1 P0, 20 P1, 24 P2, 6 P3.
+52 open items: 1 P0, 20 P1, 25 P2, 6 P3.
 
 ### P0
 
@@ -98,6 +98,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Phone (T10/T13): open the camera 10 times and lock and unlock it while open; logcat `ScanProCamera` should show at most one `RetrySame` per setup and no step-down after a single passing error; the live outline and auto-capture stay on. Run "Don't keep activities" with 50 pages in the strip and send the app to the background: no OOM, and the strip redraws.
 - **R110** (Device check / measure; F329). None of the F329 scan-path speed changes was tried on a phone or timed (no device in the cloud): detector maps from a 900 px copy, review preview from the cut-out page, PDF preview from the provider's descriptor, ID copy as JPEG, Files typing, single-side ID crop wait, strip thumbnails.
   - Next: On the OnePlus (release build): capture 10 photos and watch peak memory in `dumpsys meminfo`; drag the review sliders on a 12 MP photo; open a 100 MB PDF from Downloads and from Drive; make an ID copy PDF and check its size and sharpness; type in Files › On this phone with thousands of files; tap Done at once after one-side ID shots; outline a page and watch the strip thumbnail redraw. Run `$D bench` before any detector change ships.
+- **R112** (Scan accuracy (detector, finder off); F329 follow-up). With the finder off the Mac's detector tuning lost pages: bench `extra noml` tip 44/50 pages, 18/21 extra. Applied (this commit): the cloud's candidate score, Canny limits, part tolerance/score 0.025/0.85 and solidity cubed, so pages 47/50, extra 21/21, shadow corner errors mat 0.16, white desk… (more in the row)
+  - Next: Decide (a); after launch, pass an ID-card flag to the detector and use the Mac's part parameters only there; re-run `gradle run --args="extra noml"`.
 - **R97** (ML page detector (owner request 2026-12-02); `ML_DETECTION_PLAN.md`, `scripts/ml-detector/`). The training kit is built (F307) but no usable model exists yet: there is no real-photo test set, no GPU training run, and nothing in the app uses a model.
   - Next: Owner: photograph 1,500 to 3,000 scenes on at least two phones (pages, books, receipts, ID cards, and empty desks with laptops, phones and notebooks), label them in Label Studio on your own computer (`import_labelstudio.py` header), run `train_colab.ipynb`, and share the score table. Then Phase 2: a LiteRT dependency and `NeuralPageFinder` behind a setting, measured on a release build on two phones.
 - **R95** (F290–F293 review leftovers; `MainActivity.kt`, `feature/document/DocumentScreen.kt`, new strings). (1) Owner decision: 'Open with ScanPro' on a PDF imports a new copy each time, though the app offers to be the default PDF viewer; open the viewer instead, with an Add to library action? (6) New strings are machine-written in hi, kn, ml, ta, te (R19).

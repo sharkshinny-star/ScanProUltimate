@@ -309,6 +309,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-03 21:20 coordinator: **T4 accepted** (`c3ea8b4`, compiled and tested by T3: compile 0 errors; 1,540 tests, 0 failed, 163 skipped; lint 0 errors). R61 camera pill, ID-card landscape guide, Pen row at 360 dp and swipe feel still need the phone: they stay in T10-T12. The `createComposeRule` deprecation in `PenDialogLayoutTest` is minor; leave it. T4 session: write the R61/R108/R109 rows (commit `c3ea8b4`, T3's gates, phone checks still open), run `remaining-work.py`, push `[skip ci]`, then stop. **T14/T14b accepted**: driver honours `PKG`, PHONE_PASS.md uses the coordinator thresholds. Waiting only on T2 (detector restore) before gate 1.
 
+- 2026-12-03, T2 agent: **detector option 2 applied, gate left as T0b has it** (pushed): cloud candidate score, Canny limits, part tolerance/score and solidity cubed. `extra noml`: pages 47/50 (tip 44/50), extra 21/21, no-page false crops 2/12, ID cards 6/9 (tip 9/9, cloud 6/9), shadows mat 0.16, white desk 0.41, sharp band 0.07, yellow 0.11. Full unit tests green (1,526 run, 0 failed after the merge). Still waiting for your 1 or 2 on the framed-object clause (50/50 pages needs it dropped, and then T0b's tablet test must change); ID-card gap and the choice recorded as **R112**. T2 stays in review until then.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
