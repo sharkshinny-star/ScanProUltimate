@@ -64,7 +64,7 @@ accepted, because it sweeps their files.
 | T2 | cloud | **Scan path speed (8 items).** Detector colour maps from a 900 px copy; split preview decode and cut-out from the look; seekable descriptor before the PDF cache copy; ID copy PDF as JPEG; Files query filter off the main thread; single-side ID crop race; filmstrip thumbnails redraw when their outline arrives; `estimateImagesPdf` dispatcher. Give a benchmark or test number for each | R102, `PENDING_2026-12-02.md` | speed part accepted 21:00 (F329); returned for detector restore (shadow pages) |
 | T3 | cloud | **Crash-hardening sweep of the whole app.** Bounded bitmap decodes; PdfBox `OutOfMemoryError` turned into a clean message; one open `PdfRenderer` page at a time; no disk or bitmap work on the main thread (`StrictMode` in debug); a missing `Uri` or `Intent` result handled; state survives process death in the scanner, review and editors. Includes the paused F308 review and the full-screen editors follow-up | `PENDING_F308_REVIEW.md`, R98 | accepted 2026-12-03 20:52 (coordinator); camera wiring of F328 goes to T4 |
 | T4 | cloud | **Scanning and after-scan UX leftovers, code side.** Camera guidance pill and corners, review and viewer audit items not fixed in F179, after-scan sheet leftovers, page-quality messages | R61, R36, R25 (code part) | claimed by T4 agent |
-| T5 | cloud | Compare PDFs asks for a protected file's password | R100 | review (done report in Messages) |
+| T5 | cloud | Compare PDFs asks for a protected file's password | R100 | accepted 21:12; T5b: different-password notice (repair session) |
 | T6 | cloud | **Release readiness.** Lint 0 errors; `bundleRelease -Pscanpro.allowMissingPolicy=true` builds; R8 keep rules checked for PdfBox, Room, TFLite and reflection, and the release build opens every tool without `ClassNotFound`; baseline profile included; re-check the Android 17 behaviour changes for `targetSdk 37` | R2, `PENDING_NEXT.md` 1–2 | accepted 21:02 (F330); T6b accepted 21:05 |
 | T7 | cloud | **Docs consolidation** (after T0). Fold `PENDING_2026-12-02.md`, `PENDING_F308_REVIEW.md` and `PENDING_NEXT.md` into `AUDIT_FINDINGS.md` and this queue, then delete those three files. Remove the coderabbit marker blocks and duplicate "Last updated" lines in the reference docs. Run `scripts/remaining-work.py` | — | accepted (coordinator, 2026-12-03 20:16) |
 
@@ -259,6 +259,9 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   - **Not run or checked:** a phone (the prompt dialog and the re-lock of the output were not seen on a device; both are shared with PDF to text and Insert pages); `bundleRelease`; the quality audit; `scan-bench` (no detector change). The view model's retry and re-protect flow has no automated test of its own (no harness for that class exists); the engine and the routing rule are tested.
   - **Not decided, for you:** when both files are protected with different passwords, the result is locked with the changed file's password only. The summary pages also quote text from the original, so a reader with the changed file's password sees words from the original; the alternative (refuse, or lock with both) was not built.
   - **IDs changed:** R100 moved to Fixed. No new R rows. I take no further task.
+- 2026-12-03 21:12, coordinator: **T5 accepted** (R100; 1,508 tests, 0 failed). On the open question: when the two
+  passwords differ, the result stays locked with the changed file's password, and the result screen says so in one
+  line (T5b). Nothing is weakened silently.
 
 ## Open issues for the owner
 
