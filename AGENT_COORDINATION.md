@@ -51,7 +51,7 @@ Statuses: `open` · `claimed by X` · `review` · `accepted` · `blocked: reason
 
 | # | Who | Task | Status |
 |---|---|---|---|
-| T0 | cloud | R105 repair on the tip. Includes the silent-loss audit (titleSort and its mapper, ImageToolsEngine `inPlace`, DB v5 + `schemas/5.json`), restoring F307, F309 and F313–F321 to `AUDIT_FINDINGS.md`, and removing the stale second "Last updated" in `AGENT_HANDOFF.md` | review (done report in Messages) |
+| T0 | cloud | R105 repair on the tip. Includes the silent-loss audit (titleSort and its mapper, ImageToolsEngine `inPlace`, DB v5 + `schemas/5.json`), restoring F307, F309 and F313–F321 to `AUDIT_FINDINGS.md`, and removing the stale second "Last updated" in `AGENT_HANDOFF.md` | accepted 2026-12-03 20:35; follow-up T0b (R106: ML finder off for 1.0) then T5, repair session |
 
 ### Phase 1: feature freeze, cloud fixes (starts after gate 0; gate 1: gate 0 + `bundleRelease` with R8 builds)
 
@@ -190,6 +190,11 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   - **Docs:** F307 and F317-F321 restored from `d611726`, plus R98-R101. F309 restored from `315149a`. **F313-F316 do not exist in any commit** (your list named them): the numbers were skipped when this session renumbered. Second stale "Last updated" removed from `AGENT_HANDOFF.md`. R105 moved to Fixed, R106 added, `remaining-work.py` run (51 open items).
   - **Not run or checked:** a phone; `bundleRelease`; `scripts/ci/scanpro-quality-audit.py`; the full suite on the merged tree. I deleted `PdfSanitiseStrayDataTest` (mine, tested code the other line replaced) and the stale `cropImage` test.
   - **IDs changed:** R105 (fixed), R106 (new), F307/F309/F317-F321/R98-R101 (rows restored). Waiting for your review; I take no further task.
+- 2026-12-03 20:35, coordinator: **T0 accepted** (`81764e6`): compile 0 errors, 1,473 tests with 1 failure (R106), lint
+  0 errors, silent-loss audit explained. **Launch decision on R106:** the learned page finder (`IS_TRAINED`) is
+  switched **off for 1.0**, because it accepts a tablet screen as a page and has not been checked on real photos. It
+  will be re-checked against the OpenCV ranking on T11's real-photo set after launch (R97). The repair session does
+  this as T0b, and gate 0 counts as met when T0b reports 0 failed. Workers can build on the tip now.
 
 ## Open issues for the owner
 
