@@ -36,6 +36,31 @@ Labels are the English UI text; if `tapt` says "no element", run `$D dump` and c
 9. Port the runbook to what you see, not the other way round: if a label, a screen or a menu differs, record what is
    there and mark the step `FAIL (text differs)` or `BLOCKED (reason)`; never improvise a fix on the phone.
 
+## 1a. Thresholds (set by the coordinator on 2026-12-03)
+
+The OnePlus is a fast phone, so these are tighter than a mid-range target. A step that misses one is a **FAIL**, and a failure
+is a **P1 R row with the numbers** (step, screen, the measured values, logcat or `gfxinfo` lines).
+
+| What | Limit | How to measure |
+|---|---|---|
+| Janky frames, Home, Files and Organise scrolling | under **5 %** | `gfxinfo` (below) around a 10 s fling |
+| Janky frames with the camera preview running | under **10 %** | `gfxinfo` while the camera shows a page |
+| Frozen frames (over 700 ms) | **none**, except the first frame after launch | the `HISTOGRAM` buckets from `700ms=` upwards in `gfxinfo` |
+| p99 frame time | under **32 ms** | the `99th percentile` line of `gfxinfo` |
+| Cold start (release) | under **1.5 s** | `$D cold-start 5`, runs 2–5 |
+| Total PSS, idle on Home | under **250 MB** | `meminfo` (below), 10 s after Home has settled |
+| Total PSS at peak during a 10-page scan | under **400 MB** | `meminfo` polled during and right after the 10th capture |
+| Camera leak check: open and close the camera 10 times | PSS grows by **at most 30 MB** | `meminfo` before and after (S21) |
+
+```bash
+adb shell dumpsys gfxinfo com.scanpro.app reset
+adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th|HISTOGRAM"
+adb shell dumpsys meminfo com.scanpro.app | grep -i -E "TOTAL PSS|^ *TOTAL"
+```
+
+(`reset` before the scenario, the second command right after it.) `SMOOTHNESS_CHECK.md` has the same measuring method and a
+scenario table; its "under 16.6 ms is smooth" remark is the 60 Hz rule of thumb, the limits above are the ones that decide.
+
 ## 2. Setup (release build, logcat, cold start)
 
 **S01. Claim the phone and check the link.** Board row, then:
@@ -62,22 +87,21 @@ adb install -r app/build/outputs/apk/release/app-universal-release.apk
 If Gradle stops at a privacy-policy check, add `-Pscanpro.allowMissingPolicy=true` (a test build is never uploaded).
 Pass: `Success`; `adb shell pm list packages | grep -x package:com.scanpro.app` prints the package. Note the commit
 (`git rev-parse --short HEAD`) and the APK size in the results table. The release package is `com.scanpro.app`; the debug
-package `com.scanpro.app.debug` is a separate app with separate data (used only by S92).
+package `com.scanpro.app.debug` is a separate app with separate data (used only by S92, driven without `PKG`).
 Closes: nothing; every step below is judged on this build (a debug build is several times slower).
 
-**S03. Make the driver point at the release package.** `driver.sh` is fixed to the debug package. Until it reads `PKG`
-from the environment (a one-line follow-up for the coordinator: `PKG=${PKG:-com.scanpro.app.debug}`), use an **untracked**
-copy next to it (it must sit in that folder: `make-test-pdf` loads a script from there). Never `git add` it; S90 deletes it.
+**S03. Point the driver at the release package.** `driver.sh` drives the package in `PKG` (default: the debug app). For this
+pass:
 
 ```bash
-sed 's/^PKG=com.scanpro.app.debug$/PKG=com.scanpro.app/' .claude/skills/run-scanproultimate/driver.sh > .claude/skills/run-scanproultimate/driver-release.sh
-D="bash .claude/skills/run-scanproultimate/driver-release.sh"
+D="env PKG=com.scanpro.app bash .claude/skills/run-scanproultimate/driver.sh"
 ```
 
-Pass: `$D doctor` prints `com.scanpro.app installed`. Two limits of a release build to remember: **`run-as` does not work**
-(the app is not debuggable), so a tool's output file cannot be read from private storage: judge results on screen with
-`$D dump`, and for file content use the app's Share / Save a copy into `Documents/scanpro-test`; and `$D bench` / the unit
-test helpers belong to the debug build (S92).
+Pass: `$D doctor` prints `com.scanpro.app installed`. Two limits of a release build: **`run-as` does not work** (the app is not
+debuggable), so a tool's output file cannot be read from private storage: judge results on screen with `$D dump`, and for file
+content use the app's Share / Save a copy into `Documents/scanpro-test` and `adb pull` it (or run that one step on the debug
+package, `PKG=com.scanpro.app.debug`, after S92's install); and `$D bench` works only on the debug package (it refuses
+otherwise). `$D crashes` counts the chosen package only.
 
 **S04. Start logcat and the crash counter.**
 
@@ -94,7 +118,7 @@ two numbers in the table: target `ScanPro crashes: 0, ANRs: 0`. Restart `$D log-
 $D cold-start 5
 ```
 
-Pass: the `TotalTime` of runs 2–5 under **1500 ms** on this phone (target set by the coordinator; debug was 1.9–3.7 s).
+Pass: the `TotalTime` of runs 2–5 under **1500 ms** (section 1a; debug was 1.9–3.7 s).
 Record all five. Closes: R88 (part), R24 (part); feeds R55, R89.
 
 **S06. Test material.** Everything lives in `/sdcard/Documents/scanpro-test/`. Make it from the app where possible, so no
@@ -149,7 +173,9 @@ Run `$D bench` before any detector change (S92). Closes: R81, R56, R25, R84 (rec
 
 **S21. Camera open and close.** From Home open the camera five times (cold, then warm); close by the X, by the Back button
 and by the back gesture, with and without captured pages: `$D tapt "<camera tile>" 2`, `$D frames 6 cam-open` to catch
-the open, `$D back`. Pass: no black gap, no freeze, no shrinking card, no hint-pill flicker. Closes: R55, R60 (camera from
+the open, `$D back`. Pass: no black gap, no freeze, no shrinking card, no hint-pill flicker. **Leak check (section 1a):** after one warm
+open and close, read `adb shell dumpsys meminfo com.scanpro.app | grep -i -E "TOTAL PSS|^ *TOTAL"`; open and close the camera
+**10 more times**, wait 10 s, read it again: total PSS grows by **at most 30 MB**. Record both numbers. Closes: R55, R60 (camera from
 Home, no blank flash), R61 (record the guidance pill and corner-dot flicker as seen).
 
 **S22. Shadow and clutter.** A page with a hand's shadow across it on a wooden desk; a patterned mat; a laptop and a
@@ -167,9 +193,8 @@ flipping between page and spread; Book A | B order in saved pages); ID card Both
 **S24. Steadiness and speed of the live outline.** A page lying still for 20 s: no trembling, no blinking off on a blurred
 frame, follows a moved phone without lag; the camera over one minute: frame rate and heat. Measure:
 `adb shell dumpsys gfxinfo com.scanpro.app reset`, scan for 60 s, then
-`adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Pass (proposed thresholds, the
-coordinator sets the final ones; `SMOOTHNESS_CHECK.md` only says to record them): janky under 10 %, 99th percentile under
-16.6 ms (8.3 ms on 120 Hz); the phone is not hot. Closes: R81 (3)(4), R64 (5), R55.
+`adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Pass (section 1a, camera preview
+running): janky under **10 %**, p99 under **32 ms**, no frozen frame; the phone is not hot. Closes: R81 (3)(4), R64 (5), R55.
 
 **S25. Capture modes and QR.** Document, ID card, Book, Whiteboard if present; QR mode in portrait and landscape (outlines
 on the codes; several codes in one frame; history; gallery save; CSV share; batch mode and beep; date picker). Closes:
@@ -197,7 +222,8 @@ build: record `not run`.) Closes: R43 (part).
 ### C. Home, Files, Settings
 
 **S30. Home.** After a cold start: the hero does not shrink, the header-scene beam stops; open Home 10 times and watch the
-header scenes. Pass: no stutter or distraction (record which scenes if any). Closes: R60, R89 (ask the owner which scenes to
+header scenes. Pass: no stutter or distraction (record which scenes if any); **idle total PSS on Home under 250 MB** 10 s after
+it settles (`meminfo`, section 1a). Closes: R60, R89 (ask the owner which scenes to
 keep).
 
 **S31. Tabs and tab highlight.** Switch Home / Files / Tools / Settings quickly (highlight moves), open Tools twice (Quick
@@ -207,8 +233,8 @@ access in place), Settings > a page > back keeps the scroll. Closes: R88 (tabs),
 (and Back), grid and list; the **search pill** beside "My files" keeps its size (not cramped at large font sizes), typing
 filters and the cursor behaves, clear works, the pill hides while files are selected; Files › On this phone with real
 phone-made files (use the test folder). Open from Google Drive with a PDF, a photo and a Word file (needs the owner's
-account: `BLOCKED` if not signed in). Pass: no layout glitch; Files with 100+ documents scrolls without hitching
-(`gfxinfo`). Closes: R67, R91, R101 (Files), R87 (Files bar), R95 (7) device pass, R110 (Files › On this phone typing).
+account: `BLOCKED` if not signed in). Pass: no layout glitch; Files with 100+ documents scrolls with janky frames under **5 %** and no frozen frame
+(`gfxinfo`, section 1a). Closes: R67, R91, R101 (Files), R87 (Files bar), R95 (7) device pass, R110 (Files › On this phone typing).
 
 **S33. Settings and About, themes.** Settings main page, About, each colour theme in light and dark, one Indian language
 (Settings > Language: record the language and set it back). Closes: R85, R19 (device pass; the native-speaker read is the
@@ -313,14 +339,14 @@ Otherwise record `not reproducible`. Closes: R109 (part), R98 (CameraSetup).
 ### F. Speed and stress (T13)
 
 **S62. Frames on Home, Files, Organise.** For each of Home, Files and Organise (a 100+ page PDF): fling-scroll for 10 s with
-`gfxinfo` reset before and read after (as in S24). Pass (proposed): janky under 10 %, 99th percentile under 16.6 ms. Also scroll the
+`gfxinfo` reset before and read after (as in S24). Pass (section 1a): janky under **5 %**, p99 under **32 ms**, no frozen frame (over 700 ms). Also scroll the
 PDF viewer on a 100-page PDF (fling, then pinch zoom) and the Crop editor (drag a corner and an edge), and Files with 500+
 files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNESS_CHECK.md` scenarios 1–13).
 
 **S63. A 50-page document.** Capture or merge 50 pages: scroll, export a PDF, Merge it with another. Peak memory:
 `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Java Heap|Native Heap"` during the export; also capture 10 photos
-in a row and record the peak. Pass: no crash, no out-of-memory message, peak under 600 MB total PSS (a proposed limit,
-not an agreed one: record the number and let the coordinator set it). Closes: R110 (memory), R101.
+in a row and record the peak. Pass: no crash, no out-of-memory message; **peak total PSS under 400 MB during a 10-page scan** (section 1a; for the 50-page
+export only record the number). Closes: R110 (memory), R101.
 
 **S64. Large files.** Open a 100 MB PDF from Downloads and from Drive (the app must not copy the whole file before showing it);
 make an ID copy PDF and check its size and sharpness; outline a page and watch the strip thumbnail redraw; tap Done at once
@@ -358,7 +384,6 @@ $D cleanup
 adb shell settings put system user_rotation <the value you noted in S11>
 adb shell settings put system accelerometer_rotation <the value you noted in S11>
 adb shell rm -f /sdcard/scanpro-fill.bin
-rm -f .claude/skills/run-scanproultimate/driver-release.sh
 ```
 
 Set Developer options > "Don't keep activities" back off; set the app language back; switch app lock and the test reminder
@@ -370,7 +395,7 @@ Pass: `git status --short` shows nothing new from this pass; the phone is as fou
 **S92. Detector benchmark on the phone.** The benchmark needs the debug app and its test APK; the release data is untouched.
 
 ```bash
-.claude/skills/run-scanproultimate/driver.sh build-start :app:installDebug :app:installDebugAndroidTest
+.claude/skills/run-scanproultimate/driver.sh build-start :app:installDebug :app:installDebugAndroidTest   # no PKG: the debug app
 .claude/skills/run-scanproultimate/driver.sh build-wait 75
 .claude/skills/run-scanproultimate/driver.sh bench
 ```
@@ -387,7 +412,7 @@ owner's decision. R61 is recorded as seen in S21; its fixes are separate tasks.
 ## 5. What a pass or a fail means
 
 - **PASS**: you did the step as written and saw the "Pass" result; evidence is a number, a screenshot path or logcat lines.
-- **FAIL**: you saw something else: add an R row (`R<next>` in `AUDIT_FINDINGS.md`, Open table) with the tool, the screen,
+- **FAIL**: you saw something else, or a number missed a limit in section 1a (**a P1 row**): add an R row (`R<next>` in `AUDIT_FINDINGS.md`, Open table) with the tool, the screen,
   the steps, and the logcat lines, and post it on the board. A cosmetic difference is `FAIL (look)`.
 - **BLOCKED**: you could not do it (no device, no account, no paper): say why; the owner or the coordinator decides.
 - **NOT RUN**: you skipped it: say why. Never write PASS for a step you did not run.
@@ -405,7 +430,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S11 launch + app lock + rotation | R24 | | | |
 | S12 / S80 reminder | R90 | | | |
 | S20 real-photo scan set (40 pages) | R81, R56, R25, R84, R59 | | | |
-| S21 camera open/close | R55, R60, R61 | | | |
+| S21 camera open/close, leak check (PSS before / after 10 cycles, MB) | R55, R60, R61 | | | |
 | S22 shadow, clutter, finder off | R56, R106, R64 | | | |
 | S23 ID card and book | R81, R53, R101 | | | |
 | S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
@@ -414,7 +439,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
 | S29 recover missing documents | R43 | | | |
-| S30 Home | R60, R89 | | | |
+| S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
 | S32 Files | R67, R91, R101, R87, R95, R110 | | | |
 | S33 Settings, themes, language | R85, R19, R72 | | | |
@@ -434,7 +459,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S60 long export in background | R109, R83 | | | |
 | S61 camera step-down | R109, R98 | | | |
 | S62 frames Home/Files/Organise/viewer | R55, R88, R89 | | | |
-| S63 50-page document, memory | R110, R101 | | | |
+| S63 10-page scan peak PSS (MB), 50-page document | R110, R101 | | | |
 | S64 large files, backup timing | R110, R101 | | | |
 | S65 rotate, kill, low storage, activities | R55, R88, R107 | | | |
 | S66 backup, restore, app lock | R44, R7, R101 | | | |
