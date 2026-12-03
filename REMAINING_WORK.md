@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-51 open items: 2 P0, 19 P1, 23 P2, 7 P3.
+52 open items: 2 P0, 19 P1, 24 P2, 7 P3.
 
 ### P0
 
@@ -53,7 +53,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
-- **R104** (Device check / review leftovers; F323). The F323 fixes were unit-tested on the old base only (1,379 tests, 0 failed, at the pre-merge commit); after merging onto the broken tip (R105) nothing could be compiled.
+- **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
   - Next: On a phone, release build, once R105 is fixed: Greyscale, Invert, Crop (auto), Redact text, Redact areas and PDF/A export on a PDF of three or more pages (each failed on page 2 before F323 if the platform refuses a second open page); Edit PDF text: Apply with nothing changed then Undo, Replace all, a long receipt; Batch with 20 files.
 - **R101** (Device check / measure; F317–F321). None of the 2026-12-02 review fixes was tried on a phone or measured; the last full unit run did not include the final scanner group, and lint and the bundle were not run.
   - Next: Re-run `./gradlew :app:testDebugUnitTest --max-workers=2` first (new tests `OrientedSampledDecodeTest`, `PaddedLumaCopyTest`, `CompressJpegPhotoTest`, `CacheCleanerEditorCopiesTest` never ran inside Gradle; the last complete run, 1,377 tests 0 failed 163 skipped, predates `BarcodeFrameAnalyzer`, `OpenCvDocumentAnalyzer`, `ImageProcessor.decodeOrientedSampled` and the review filter-strip delay); then `:app:lintDebug` and `:app:bundleRelease` (also T6). Device check on a release build: Files with a big library (rename, move 50 documents, recycle bin); Back up all (time it); viewer pinch zoom and scrolling on a tablet or landscape; Text tab on a 150-page document; Annotate page turns on a long PDF; Sign PDF stamp drag; Compress at Maximum on a photo PDF (should now shrink); ID card Both sides with a quick Done; Rotate all with gallery picks; QR from a large photo; Files › On this phone photo previews upright; app lock and folder re-lock keep an open dialog; language change stays on Settings; a receipt shows "Copy total", not "Add to contacts". Compare frames with the previous build using `dumpsys gfxinfo`.
@@ -94,6 +94,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R106** (Data loss; `feature/tools/PdfToolsScreen.kt` (Edit PDF text `onSave`), `EditPdfTextViewModel.kt`). Edit PDF text closes its editor and clears its changes as soon as Save is pressed (`showEditPdf = false; viewModel.editPdfText(...)`), so a failed save loses every edit: the bug class R104 fixed for Annotate, Fill and Bookmarks.
+  - Next: Hide the editor with `savingEditor` and call `EditPdfTextViewModel.clear()` only on a finished result. Needs `PdfToolsScreen.kt` (R105-claimed).
 - **R102** (Performance leftovers; F321 review). Eight confirmed findings were left unfixed (queued as T2): (1) `DocumentEdgeDetector.detect(bitmap)` builds colour maps at full size (about 90 MB transient per capture); build them from a 900 px copy.
   - Next: Compare `scripts/scan-bench` (`gradle run --args="extra colour"`) before and after the detector change; in a cloud container the bench needs the Gradle plugin portal routed through a Maven Central mirror (429 otherwise).
 - **R97** (ML page detector (owner request 2026-12-02); `ML_DETECTION_PLAN.md`, `scripts/ml-detector/`). The training kit is built (F307) but no usable model exists yet: there is no real-photo test set, no GPU training run, and nothing in the app uses a model.

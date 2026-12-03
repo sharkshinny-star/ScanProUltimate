@@ -26,6 +26,8 @@ Last updated: 2026-12-03 (F323: pre-release review of all tools, Edit PDF and st
 
 ## 2. Completed work (newest first)
 
+- **F326 / R104 data-loss fixes, T1** (2026-12-03, `03e1ee9`): overlapping Split ranges keep links; Remove hidden data prunes pictures used only in hidden layers and clears PieceInfo on pictures, forms and fonts and `/RV`; Edit PDF text keeps changes and Undo/Redo across process death (`EditPdfTextViewModel`); past-the-edge warning. Annotate/Fill/Bookmarks keep-open and Annotate's bounded saved state were already on the tip. Tests listed in F326; not tried on a phone.
+
 - **F324, F325** (renumbered 2026-12-03): the second rows that had reused F250 (static-analysis test string cleanup, 2026-11-20) and F249 (32 `//FIXME` comments removed from `MatOf*.java`) in `AUDIT_FINDINGS.md`. The original F249 (BOM lint fix) and F250 (CodeAnt triage, cited by R93) keep their IDs. Docs only.
 - **Docs consolidation, T7** (2026-12-03): the three `PENDING_*` files folded into R19, R98, R101, R102 and F310 of `AUDIT_FINDINGS.md` and deleted; coderabbit marker blocks and the stale second "Last updated" paragraph removed; next steps point at the Task queue and `RELEASE_PLAN.md`. Docs only, nothing built.
 - **Kotlin warning cleanup** (2026-12-03): 15 compiler warnings fixed in `PhonePdfsScreen`, `CompressPdfDialog`, `ConvertToolPages`, `ImageToolDialogs`, `PageToolPages`, `PdfToolParts`, `PdfBookmarkTools`, `CameraScannerScreen`, `FileInfoScreen` and `ScanProBoatChariotAnimations` (redundant null checks and conditions, `quadraticTo`, AutoMirrored icon); `:app:compileDebugKotlin` 0 errors, warnings 64 → 49; `:app:testDebugUnitTest` 1,466 tests, 0 failed, 207 skipped; no release build, not on a phone. The `CameraScannerScreen` fix is left uncommitted because the code around it is itself uncommitted.
@@ -312,6 +314,8 @@ Last updated: 2026-12-03 (F323: pre-release review of all tools, Edit PDF and st
 Details per finding: `AUDIT_FINDINGS.md`.
 
 ## 3. Unresolved issues
+
+- **R106 (new, 2026-12-03):** Edit PDF text still clears its changes before the save finishes; needs `PdfToolsScreen.kt` after R105. **T1 gates:** one failing unit test (`MlScannerModelTest` tablet scorer) and two lint errors (`DocumentScreen.kt:614`, `PdfToolsScreen.kt:131`) in files T1 did not change; R104's device check stays open.
 
 - **Deprecation warnings (2026-12-03):** 49 remain: Slider → `SliderState` 17, `rememberModalBottomSheetState` 14, `PasswordVisualTransformation`/`BasicTextField` 13, `ListItem` 4, PDFBox `appendRawCommands` and `Camera2CameraInfo` 3. Each migration needs layout tests and a device check.
 - **R99 (F310-F312):** none of this session's work was tried on a phone; the checklist is in `AUDIT_FINDINGS.md` R99. **R100:** Compare PDFs still says "unlock it first" for a protected file instead of asking for its password.
