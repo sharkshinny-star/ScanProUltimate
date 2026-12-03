@@ -75,7 +75,7 @@ data class DocumentDetection(
      */
     fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
         quad != null && confidence >= MIN_OUTLINE_CONFIDENCE && areaRatio >= minArea && !fillsFrame &&
-            (if (mlPageScore >= 0f) mlPageScore >= 0.42f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
+            (if (mlPageScore >= 0f) mlPageScore >= 0.42f && (!isFramedObject || mlPageScore >= 0.72f) else true)
 
     companion object {
         const val MIN_READY_AREA = 0.2f

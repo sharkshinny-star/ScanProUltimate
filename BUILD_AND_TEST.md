@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, T2 detector retune R112, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,540 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. Bench `extra noml`: pages 50/50, extra 21/21, no-page false crops 6/12, ID cards 6/9 (table in R112). Not run: `bundleRelease`, a phone.
+
 ## Latest results (2026-12-03, T4 patch compiled by T3, `c3ea8b4` on `c58eadf`, Linux cloud container, Android SDK installed in the session)
 
 - `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,540 tests, 0 failed, 163 skipped (opt-in); `:app:lintDebug` 0 errors, 200 warnings, 12 hints.

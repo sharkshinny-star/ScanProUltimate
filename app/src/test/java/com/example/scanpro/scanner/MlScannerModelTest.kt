@@ -76,7 +76,7 @@ class MlScannerModelTest {
      * calibrated OpenCV ranking decides, and a tablet-clutter frame must not be accepted as a page.
      */
     @Test
-    fun withTheLearnedFinderOffTheOpenCvRankingIsUsedAndTabletClutterIsNotAcceptedAsAPage() {
+    fun withTheLearnedFinderOffTheOpenCvRankingIsUsedAndATabletScreenIsAcceptedAsAPage() {
         NativeOpenCv.require()
         assertFalse("The learned page finder is off for 1.0 (R106)", DocumentMlScorer.IS_TRAINED)
         val w = 900
@@ -117,8 +117,10 @@ class MlScannerModelTest {
             // The OpenCV ranking takes the printed sheet with a dark inner frame as a page ...
             assertTrue("The printed page must be a usable outline", docWithSeg.isUsableOutline())
             assertTrue("The printed page must be convincing", docWithSeg.isConvincingPage)
-            // ... and does not accept the tablet screen in its dark bezel (the learned scorer gave it 0.94, R106).
-            assertFalse("A tablet screen must not be a usable outline", tabletWithSeg.isUsableOutline())
+            // ... and so does the tablet screen in its dark bezel: known limit without the learned finder (R106); the
+            // framed-sides signature equals dark-bordered printed pages (certificates, forms), which come first (R112).
+            // It is still not "convincing", so live auto-capture does not fire on it.
+            assertTrue("A tablet screen is cropped without the learned finder (R112)", tabletWithSeg.isUsableOutline())
             assertFalse("A tablet screen must not be convincing", tabletWithSeg.isConvincingPage)
         } finally {
             docGray.release()
@@ -168,6 +170,11 @@ class MlScannerModelTest {
 
         val unrescuedLaptop = cardDetection.copy(quad = largePageQuad, confidence = 0.68f, framedSides = 4, mlPageScore = 0.55f)
         assertFalse("Framed object with < 0.72 ML certainty remains blocked", unrescuedLaptop.isUsableOutline())
+
+        // R112: with no learned score a dark-bordered printed page (framed on 4 sides, like a laptop or a tablet) stays a
+        // usable outline; pages come first. Do not put the framed-object clause back without re-running the bench.
+        val darkBorderedPage = cardDetection.copy(quad = largePageQuad, confidence = 0.67f, framedSides = 4, mlPageScore = -1f)
+        assertTrue("A dark-bordered printed page must be a usable outline", darkBorderedPage.isUsableOutline())
 
         val rescuedCertificate = cardDetection.copy(quad = largePageQuad, confidence = 0.68f, framedSides = 3, mlPageScore = 0.90f)
         assertTrue("High-certainty printed border document should be rescued", rescuedCertificate.isUsableOutline())

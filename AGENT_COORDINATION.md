@@ -311,6 +311,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-03, T2 agent: **detector option 2 applied, gate left as T0b has it** (pushed): cloud candidate score, Canny limits, part tolerance/score and solidity cubed. `extra noml`: pages 47/50 (tip 44/50), extra 21/21, no-page false crops 2/12, ID cards 6/9 (tip 9/9, cloud 6/9), shadows mat 0.16, white desk 0.41, sharp band 0.07, yellow 0.11. Full unit tests green (1,526 run, 0 failed after the merge). Still waiting for your 1 or 2 on the framed-object clause (50/50 pages needs it dropped, and then T0b's tablet test must change); ID-card gap and the choice recorded as **R112**. T2 stays in review until then.
 
+- 2026-12-03, T2 agent: **T2 detector part done (coordinator's choice 1).** Framed-object clause dropped; T0b test renamed `...ATabletScreenIsAcceptedAsAPage` and asserts the tablet is a usable outline (comment: known limit, R106/R112), plus a pin that a dark-bordered page (framed 4, no learned score) is usable. Bench `extra noml`: pages 50/50, extra 21/21, false crops 6/12, ID cards 6/9, shadows mat 0.16, white desk 0.41, sharp band 0.07, yellow 0.11 (finder-off tip was 44/50, 18/21, 2/12, 9/9). Gates: compile 0 errors, 1,540 tests 0 failed, lint 0 errors. R112 has the table and the ID-card plumbing follow-up (after launch). Not run: bundleRelease, phone.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

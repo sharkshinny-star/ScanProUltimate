@@ -323,6 +323,7 @@ Details per finding: `AUDIT_FINDINGS.md`.
 
 ## 3. Unresolved issues
 
+- **R112 (T2):** detector retuned to the cloud's scoring with the finder off (pages 50/50, extra 21/21); ID cards 6/9 until the scan mode is passed to the detector (after launch). Bench with `extra noml`.
 - **R61, R109 (after F331):** device check owed for the F331 camera, Pen, review and signature changes and for the camera retry (steps in the R61 and R109 rows); R61's items in other screens (viewer, Tools top bar, Home snackbar, `CapturedStrip`) stay open. R25 and R36 need the real-photo set and a phone (T11/T12). R108 is fixed.
 - **T1 (2026-12-03):** R107 and the Tools-screen part of R108 fixed (`ba8041e`, `dd7a5d8`); gates 1,491 tests 0 failed, lint 0 errors; R104's device check stays open.
 - **R110 (F329):** the R102 speed changes were not measured or tried on a phone (checklist in R110).
