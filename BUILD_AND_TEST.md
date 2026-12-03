@@ -49,6 +49,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-03, T2 / F326 scan-path speed, tree `31b8d25` plus the board merge, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (run at `31b8d25`): 1,495 run, **1 failed**, 163 skipped (opt-in): the known R106 `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (untouched by this work; T0b owns it). The seven new test classes pass.
+- `:app:lintDebug`: **1 error**, 199 warnings, 12 hints. The error is `RememberReturnType` at `EditPdfTextEditor.kt:268` from R104's `03e1ee9`, not from F326 (logged as R108).
+- Desktop bench before/after the detector change (`cd scripts/scan-bench && gradle -q run --args="extra colour"`): worst error 2.58 % unchanged, "colour extra" mean IoU 0.987 → 0.986, 21/21 under 2 %; 58 of 59 colour rows equal or better. `Bench.kt` takes `fullmaps` to get the old full-size maps back.
+- Cloud setup that worked: Android command-line tools, `platforms;android-37.1`, `build-tools;37.0.0`; Maven Central answered 429 for single jars, so a local `~/.gradle/init.d` script pointed `repo.maven.apache.org` at `maven-central.storage-download.googleapis.com` (not committed).
+- Not run: `bundleRelease`, the quality audit, anything on a phone (R107), lint after the board merge (docs only).
+
 ## Latest results (2026-12-03, R105 repair, T0, Linux cloud container, Android SDK installed in the session)
 
 - At `4fac99f`: `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors. `:app:testDebugUnitTest`: 1,473 run, **1 failed**, 163 skipped (opt-in): `MlScannerModelTest.hybridScorerAcceptsPrintedDarkBorderPageAndRejectsTabletClutter` (the Mac's ML page finder scores a synthetic tablet 0.94, test wants below 0.42; identical code and test at `8f74527`, R106). `MatFiltersGoldenTest` 14/14. `:app:lintDebug` 0 errors, 199 warnings.
