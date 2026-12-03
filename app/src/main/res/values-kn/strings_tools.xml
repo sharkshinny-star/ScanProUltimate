@@ -545,6 +545,7 @@
     <string name="tools_edit_hint">ಬದಲಿಸಲು ಯಾವುದೇ ಪಠ್ಯದ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ಜೂಮ್ ಮಾಡಲು ಪಿಂಚ್ ಮಾಡಿ.</string>
     <string name="tools_edit_save">PDF ಉಳಿಸಿ</string>
     <string name="tools_edit_no_text">ಈ ಪುಟದಲ್ಲಿ ಪಠ್ಯವಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟ ಒಂದು ಚಿತ್ರ: ಮೊದಲು \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ.</string>
+    <string name="tools_edit_past_edge">ಕೆಲವು ಪಠ್ಯ ಪುಟದ ಅಂಚನ್ನು ಮೀರುತ್ತಿದೆ ಮತ್ತು ಕತ್ತರಿಸಲ್ಪಡುತ್ತದೆ. ಅದನ್ನು ಪುಟದಲ್ಲಿ ಇರಿಸಲು ವ್ರ್ಯಾಪಿಂಗ್ ಆನ್ ಮಾಡಿ.</string>
     <string name="tools_edit_err_open">ಈ PDF ಅನ್ನು ಬದಲಿಸಲು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ.</string>
     <string name="tools_edit_dialog_title">ಪಠ್ಯ ಬದಲಿಸಿ</string>
     <string name="tools_edit_text_label">ಪಠ್ಯ</string>

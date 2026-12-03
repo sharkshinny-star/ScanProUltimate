@@ -26,6 +26,7 @@ Last updated: 2026-12-03 (F323: pre-release review of all tools, Edit PDF and st
 
 ## 2. Completed work (newest first)
 
+- **F324, F325** (renumbered 2026-12-03): the second rows that had reused F250 (static-analysis test string cleanup, 2026-11-20) and F249 (32 `//FIXME` comments removed from `MatOf*.java`) in `AUDIT_FINDINGS.md`. The original F249 (BOM lint fix) and F250 (CodeAnt triage, cited by R93) keep their IDs. Docs only.
 - **Docs consolidation, T7** (2026-12-03): the three `PENDING_*` files folded into R19, R98, R101, R102 and F310 of `AUDIT_FINDINGS.md` and deleted; coderabbit marker blocks and the stale second "Last updated" paragraph removed; next steps point at the Task queue and `RELEASE_PLAN.md`. Docs only, nothing built.
 - **Kotlin warning cleanup** (2026-12-03): 15 compiler warnings fixed in `PhonePdfsScreen`, `CompressPdfDialog`, `ConvertToolPages`, `ImageToolDialogs`, `PageToolPages`, `PdfToolParts`, `PdfBookmarkTools`, `CameraScannerScreen`, `FileInfoScreen` and `ScanProBoatChariotAnimations` (redundant null checks and conditions, `quadraticTo`, AutoMirrored icon); `:app:compileDebugKotlin` 0 errors, warnings 64 → 49; `:app:testDebugUnitTest` 1,466 tests, 0 failed, 207 skipped; no release build, not on a phone. The `CameraScannerScreen` fix is left uncommitted because the code around it is itself uncommitted.
 

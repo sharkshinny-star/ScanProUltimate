@@ -67,6 +67,7 @@ object PdfSanitiseTools {
     private val EMBEDDED_FILES = COSName.getPDFName("EmbeddedFiles")
     private val LAUNCH = COSName.getPDFName("Launch")
     private val PIECE_INFO = COSName.getPDFName("PieceInfo")
+    private val RICH_VALUE = COSName.getPDFName("RV")
     private val THUMB = COSName.getPDFName("Thumb")
     private val AF = COSName.getPDFName("AF")
     private val COLLECTION = COSName.getPDFName("Collection")
@@ -141,7 +142,8 @@ object PdfSanitiseTools {
         counts[Category.FORM_DATA] = (doc.documentCatalog.acroForm?.fieldTree?.count { it !is PDNonTerminalField && it !is PDSignatureField && hasValue(it) } ?: 0) +
             (if (form?.containsKey(XFA) == true) 1 else 0)
         counts[Category.THUMBNAILS] = doc.pages.count { it.cosObject.containsKey(THUMB) }
-        counts[Category.PIECE_INFO] = (if (catalog.containsKey(PIECE_INFO)) 1 else 0) + doc.pages.count { it.cosObject.containsKey(PIECE_INFO) }
+        counts[Category.PIECE_INFO] = (if (catalog.containsKey(PIECE_INFO)) 1 else 0) + doc.pages.count { it.cosObject.containsKey(PIECE_INFO) } +
+            placedObjects(doc).count { it.containsKey(PIECE_INFO) }
         return counts
     }
 
@@ -188,23 +190,36 @@ object PdfSanitiseTools {
      * layout program writes into each placed image; review of F302): found through the pages' resources, inside forms,
      * and in the looks of annotations. Each one once; a damaged file that loops is cut off by the seen-set.
      */
-    private fun xObjectsWithMetadata(doc: PDDocument): List<COSStream> {
-        val found = ArrayList<COSStream>()
+    private fun xObjectsWithMetadata(doc: PDDocument): List<COSStream> =
+        placedObjects(doc).filterIsInstance<COSStream>().filter { it.containsKey(COSName.METADATA) }
+
+    /**
+     * Every picture, drawn form and font a page, form or annotation look reaches (R104: PieceInfo is written onto these
+     * by layout programs too): each once, through the resources inherited from the page tree as well.
+     */
+    private fun placedObjects(doc: PDDocument): List<COSDictionary> {
+        val found = ArrayList<COSDictionary>()
         val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
         fun resources(res: COSDictionary?, depth: Int) {
             if (res == null || depth > 12 || !seen.add(res)) return
+            (res.getDictionaryObject(COSName.FONT) as? COSDictionary)?.let { fonts ->
+                for (key in fonts.keySet()) {
+                    val font = fonts.getDictionaryObject(key) as? COSDictionary ?: continue
+                    if (seen.add(font)) found += font
+                }
+            }
             val xobjects = res.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: return
             for (key in xobjects.keySet()) {
                 val stream = xobjects.getDictionaryObject(key) as? COSStream ?: continue
                 if (!seen.add(stream)) continue
-                if (stream.containsKey(COSName.METADATA)) found += stream
+                found += stream
                 resources(stream.getDictionaryObject(COSName.RESOURCES) as? COSDictionary, depth + 1)
             }
         }
         fun appearance(base: COSBase?, depth: Int) {
             when (base) {
                 is COSStream -> if (seen.add(base)) {
-                    if (base.containsKey(COSName.METADATA)) found += base
+                    found += base
                     resources(base.getDictionaryObject(COSName.RESOURCES) as? COSDictionary, depth + 1)
                 }
                 is COSDictionary -> if (depth < 3) base.keySet().forEach { appearance(base.getDictionaryObject(it), depth + 1) }
@@ -382,6 +397,7 @@ object PdfSanitiseTools {
         if (Category.PIECE_INFO in chosen) {
             catalog.removeItem(PIECE_INFO)
             doc.pages.forEach { it.cosObject.removeItem(PIECE_INFO) }
+            placedObjects(doc).forEach { it.removeItem(PIECE_INFO) }
         }
         if (names != null && names.size() == 0) catalog.removeItem(COSName.NAMES)
         val after = scan(doc)
@@ -430,6 +446,9 @@ object PdfSanitiseTools {
             if (field is PDNonTerminalField || field is PDSignatureField || !hasValue(field)) continue
             when (field) {
                 is PDTextField -> {
+                    // The rich-text copy of the answer (/RV) holds the typed words too: cleared with the plain value.
+                    field.cosObject.removeItem(RICH_VALUE)
+                    field.widgets.forEach { it.cosObject.removeItem(RICH_VALUE) }
                     val rebuilt = runCatching { field.value = "" }.isSuccess
                     if (!rebuilt) {
                         field.cosObject.removeItem(COSName.V)
@@ -460,17 +479,19 @@ object PdfSanitiseTools {
         val hidden = hiddenGroups(doc)
         if (hidden.isEmpty()) return
         val done = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+        val use = ResourceUse()
         removeAnnotations(doc) { isHidden(it.getDictionaryObject(COSName.OC) as? COSDictionary, hidden) }
         for (page in doc.pages) {
-            strip(page, page.resources, hidden, done) { kept ->
+            strip(page, page.resources, hidden, done, use) { kept ->
                 val stream = PDStream(doc)
                 stream.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
                 page.setContents(stream)
             }
             for (annotation in page.annotations) {
-                appearanceForms(annotation).forEach { form -> stripForm(form, hidden, done) }
+                appearanceForms(annotation).forEach { form -> stripForm(form, hidden, done, use) }
             }
         }
+        use.prune()
         val properties = doc.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES) ?: return
         fun prune(array: COSArray?, depth: Int = 0) {
             if (array == null || depth > 16) return
@@ -497,9 +518,34 @@ object PdfSanitiseTools {
         }
     }
 
-    private fun stripForm(form: PDFormXObject, hidden: Set<COSDictionary>, done: MutableSet<COSBase>) {
+    /**
+     * Which pictures and forms each resource dictionary still draws and which it only drew inside hidden layers
+     * (R104): the second kind are left as unused resources (the bytes stay in the file) unless taken out.
+     */
+    private class ResourceUse {
+        val dropped = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
+        val used = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
+        /** Set when a stream could not be read or has no resources of its own: nothing is pruned then. */
+        var unsure = false
+
+        fun note(into: IdentityHashMap<COSDictionary, MutableSet<COSName>>, resources: COSDictionary, name: COSName) {
+            into.getOrPut(resources) { HashSet() }.add(name)
+        }
+
+        fun prune() {
+            if (unsure) return
+            for ((resources, names) in dropped) {
+                val xobjects = resources.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: continue
+                val stillUsed = used[resources].orEmpty()
+                names.filter { it !in stillUsed }.forEach { xobjects.removeItem(it) }
+            }
+        }
+    }
+
+    private fun stripForm(form: PDFormXObject, hidden: Set<COSDictionary>, done: MutableSet<COSBase>, use: ResourceUse) {
         if (!done.add(form.cosObject)) return
-        strip(form, form.resources, hidden, done) { kept ->
+        if (form.resources == null) use.unsure = true
+        strip(form, form.resources, hidden, done, use) { kept ->
             form.cosObject.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
         }
     }
@@ -510,9 +556,11 @@ object PdfSanitiseTools {
         resources: PDResources?,
         hidden: Set<COSDictionary>,
         done: MutableSet<COSBase>,
+        use: ResourceUse,
         write: (List<Any>) -> Unit
     ) {
-        val tokens: List<Any> = runCatching { PDFStreamParser(content).also { it.parse() }.tokens }.getOrNull() ?: return
+        val tokens: List<Any> = runCatching { PDFStreamParser(content).also { it.parse() }.tokens }.getOrNull()
+            ?: run { use.unsure = true; return }
         val drop = BooleanArray(tokens.size)
         var changed = false
         val stack = ArrayList<Pair<Int, Boolean>>()
@@ -542,12 +590,20 @@ object PdfSanitiseTools {
                             for (k in operandsFrom..i) drop[k] = true
                             changed = true
                         } else if (stream.getCOSName(COSName.SUBTYPE) == COSName.FORM) {
-                            stripForm(PDFormXObject(stream), hidden, done)
+                            stripForm(PDFormXObject(stream), hidden, done, use)
                         }
                     }
                 }
             }
             operandsFrom = i + 1
+        }
+        val resourceDictionary = resources?.cosObject
+        if (resourceDictionary != null) {
+            for ((k, token) in tokens.withIndex()) {
+                if (token !is Operator || token.name != "Do") continue
+                val name = tokens.getOrNull(k - 1) as? COSName ?: continue
+                use.note(if (drop[k]) use.dropped else use.used, resourceDictionary, name)
+            }
         }
         if (!changed) return
         write(tokens.filterIndexed { k, _ -> !drop[k] })

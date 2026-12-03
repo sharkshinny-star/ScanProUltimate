@@ -228,14 +228,14 @@ Not run: `./gradlew --offline :app:compileDebugKotlin` failed because the cloud 
 - Run 295 (`0d83572a`, 4 min 26 s): audit, compile, unit-test compile and `:app:testDebugUnitTest` as in run 293; `:app:lintDebug` FAILED with 1 error, ByteOrderMark in `FileFormat.kt` (a stray invisible character), fixed in F249. The five untranslated plurals of run 293 are gone. Play bundle and APK steps still skipped.
 - **Run 297 (`9b61b22e`, 2026-11-20, 18 min): GREEN, every step.** Source audit, Room schema check, `:app:testDebugUnitTest` and `:app:lintDebug` (6 min 24 s), Play bundle (7 min), exported Room schemas committed, sideload APKs (4 min 27 s) and the size report all passed; "Test results" and "Build outputs" are failure-only steps and were skipped. Not read: the number of tests (the log does not print it) and the APK and bundle sizes (the size report goes to the run summary page). First green run of F234 to F250. What it does not show: nothing of this work has been tried on a phone, and the new tests cover logic, not screens.
 
-## Latest results (2026-11-20, F250 static analysis test duplicate string cleanup & OpenCV suppressions)
+## Latest results (2026-11-20, F324 (was a second F250), static analysis test duplicate string cleanup & OpenCV suppressions)
 
 - Cleaned up duplicated string literals in test files (`DocumentRepositoryRedrawTest.kt`, `RepositoryEditsTest.kt`, `ScanHistoryStoreTest.kt`, `EncryptedDocumentPackageTest.kt`, `PdfToolsFeaturesTest.kt`, `QrEncoderTest.kt`, `QrPayloadsTest.kt`, `ScannedCodeTest.kt`) by extracting them into private test constants.
 - Suppressed `java:S1104` ("Class variable fields should not have public accessibility") via `@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})` on OpenCV POD classes (`Moments`, `Point`, `Point3`, `Rect`, `Rect2d`, `Size`, `Scalar`, `Range`, `KeyPoint`, `DMatch`, `RotatedRect`) preserving JNI memory layout and binary compatibility.
 - `:opencv:assembleDebug` and `:app:compileDebugKotlin` passed with 0 errors.
 - Targeted unit tests (123 passed, 0 skipped, 0 failed).
 
-## Latest results (2026-11-20, F249 FIXME comment cleanup)
+## Latest results (2026-11-20, F325 (was a second F249), FIXME comment cleanup)
 
 - Removed 32 legacy upstream `//FIXME: do we need release() here?` comment lines across 16 `MatOf*.java` classes in `:opencv`. Zero `FIXME` tags remain in the entire codebase.
 
