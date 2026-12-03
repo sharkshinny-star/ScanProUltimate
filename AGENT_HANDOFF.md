@@ -26,7 +26,7 @@ Last updated: 2026-12-03 (F327, T3 crash-hardening sweep: unreadable share extra
 
 ## 2. Completed work (newest first)
 
-- **F328, T2 (R102 scan-path speed)** (2026-12-03, `78bf197`..`31b8d25`): all eight R102 items fixed (detector maps from a 900 px copy, review preview reuses the cut-out page, PDF preview opens the provider descriptor first, ID copy as JPEG, Files query off the main thread, single-side ID crop wait, strip thumbnails redraw per key, `estimateImagesPdf` on the tools pool). Gates: compile 0 errors; unit tests 1,495 run, 1 failed (R106, not ours); lint 1 error at `31b8d25` (T1's file, fixed upstream since). Nothing measured on a phone: R110.
+- **F328, T2 (R102 scan-path speed)** (2026-12-03, `78bf197`..`31b8d25`): all eight R102 items fixed (detector maps from a 900 px copy, review preview reuses the cut-out page, PDF preview opens the provider descriptor first, ID copy as JPEG, Files query off the main thread, single-side ID crop wait, strip thumbnails redraw per key, `estimateImagesPdf` on the tools pool). Gates on the merged tree `0c7ea46`: compile 0 errors; unit tests 1,502 run, 0 failed; lint 0 errors. Nothing measured on a phone: R110.
 - **F327, T3 crash-hardening sweep** (2026-12-03, `0e507c1`): MainActivity ignores share/launch intents whose extras cannot be read (`sharedStream`/`sharedStreams` via `IntentCompat`); 15 picker and save launches use `launchOrExplain` (message instead of `ActivityNotFoundException`); `outOfSpaceMessageRes` turns `OutOfMemoryError` into the plain message and `ImportScanWorker` catches it. Sweep results (sound areas, leftovers) are in the F327 row. Tests: `SafeLaunchTest`, `OutOfMemoryMessageTest`.
 - **F326 / R104 data-loss fixes, T1** (2026-12-03, `03e1ee9`): overlapping Split ranges keep links; Remove hidden data prunes pictures used only in hidden layers and clears PieceInfo on pictures, forms and fonts and `/RV`; Edit PDF text keeps changes and Undo/Redo across process death (`EditPdfTextViewModel`); past-the-edge warning. Annotate/Fill/Bookmarks keep-open and Annotate's bounded saved state were already on the tip. Tests listed in F326; not tried on a phone.
 
@@ -317,7 +317,7 @@ Details per finding: `AUDIT_FINDINGS.md`.
 
 ## 3. Unresolved issues
 
-- **R110 (F328):** the R102 speed changes were not measured or tried on a phone (checklist in R110). The lint error seen at `31b8d25` (`remember` returning `Unit`, `EditPdfTextEditor.kt:268`) is already fixed in the merged tree (`; true`); lint was not rerun on it.
+- **R110 (F328):** the R102 speed changes were not measured or tried on a phone (checklist in R110).
 - **R108 (T3 leftovers):** picker/save launches in `PdfToolsScreen.kt` and `CameraScannerScreen.kt` still crash on a phone without a Files app; switch them to `launchOrExplain` when T1/T4 release the files. **R109:** F308 review findings (a passing camera stream error drops live detection for the whole process; a refused foreground start may raise "did not call startForeground"), both need a phone.
 - **R107 (new, 2026-12-03):** Edit PDF text still clears its changes before the save finishes; needs `PdfToolsScreen.kt` after R105. **T1 gates:** one failing unit test (`MlScannerModelTest` tablet scorer) and two lint errors (`DocumentScreen.kt:614`, `PdfToolsScreen.kt:131`) in files T1 did not change; R104's device check stays open.
 
