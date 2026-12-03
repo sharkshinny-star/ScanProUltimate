@@ -43,7 +43,7 @@ MUST_KEEP = [
     "com.tom_roush.pdfbox.pdmodel.documentinterchange.logicalstructure.PDParentTreeValue",
     "com.adobe.internal.xmp.impl.XMPMetaImpl",
 ]
-# Packages kept whole: at least one class must be present and none of them renamed.
+# Packages kept whole: at least one class must be present and none renamed (R8's own $$ExternalSynthetic helpers aside).
 KEEP_WHOLE = ["com.google.ai.edge.litert.", "org.jaudiotagger.", "com.adobe.internal.xmp."]
 # ML Kit registrars, by class-name suffix: at least this many must be kept under their own names.
 MIN_REGISTRARS = 3
@@ -65,7 +65,7 @@ def main() -> int:
             failures.append(f"renamed: {name} -> {classes[name]}")
     for prefix in KEEP_WHOLE:
         found = [c for c in classes if c.startswith(prefix)]
-        renamed = [c for c in found if classes[c] != c]
+        renamed = [c for c in found if classes[c] != c and "$$ExternalSynthetic" not in c]
         if not found:
             failures.append(f"package missing: {prefix}*")
         for c in renamed[:5]:
