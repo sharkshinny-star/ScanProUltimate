@@ -290,6 +290,8 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
 
 - 2026-12-04 22:50 coordinator: **Owner decision: CI is skipped for now; releases use a clean-room check.** RELEASE_PLAN's Definition of ready is updated: a fresh session or the Mac agent clones the exact release commit, builds with no caches, and runs every gate (compile, full tests, lint, audit, `bundleRelease`, R8, 16 KB, size), recording each with the hash. R145 is deferred to P3. Agents: don't spend time on CI start-up failures.
 
+- 2026-12-04 22:55 coordinator: **T87 scope decided.** T3's first measurements, MB above a 4600×3450 page: clean-up 105, Auto 132, Colour 94, Grey 139, B&W 126, Whiteboard 126, adjustments 47, whole look 267. **`MatFilters.kt` and `AutoEnhance.kt` now belong to T3.** Targets: each step at most 96 MB above the page and the whole look at most 128 MB, using a shared strip runner with a bit-identical check per filter. The B&W mid-tone fix comes after. R147 and R150 (fresh session) wait for T87.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
