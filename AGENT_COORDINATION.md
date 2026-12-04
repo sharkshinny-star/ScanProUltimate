@@ -94,7 +94,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T34 | cloud | **Audit E, UX across the app:** tools landing, catalogue and search, intro, progress, cancel, result dialogs, errors, empty states, viewer, library, document, settings, trash; terms consistent between tools | owner request 2026-12-04 | ordered: T4 session |
 | T54 | cloud | **Second reviewer for T50-T53:** UX and wording review of each change as it lands (read-only, findings to the coordinator) | coordinator | ordered: T4 session |
 | T72 | cloud | **Page-detection robustness:** first new synthetic bench scenes (a corner hidden by a finger or cut off by the frame, a white page on a white desk, a glossy page with glare, a page on a busy pattern, a low-light page); then, **after T70 lands**, fewer no-page false crops (6/12 → 2/12 or fewer) and recovery of a hidden corner, with document pages staying at 50/50 and 21/21 | owner 2026-12-04 | accepted 21:55 (coordinator) |
-| T74 | cloud | **Filter quality:** an adaptive B&W threshold (Sauvola or Wolf) for uneven light and thin strokes, text-edge sharpening on the enhanced base, colour fidelity on coloured paper; goldens and the T50 numbers must not regress | owner 2026-12-04 | ordered: repair session |
+| T74 | cloud | **Filter quality:** an adaptive B&W threshold (Sauvola or Wolf) for uneven light and thin strokes, text-edge sharpening on the enhanced base, colour fidelity on coloured paper; goldens and the T50 numbers must not regress | owner 2026-12-04 | accepted 22:45 after T3 review; B&W mid-tone fix in T87 |
 | T75 | owner + Mac | **Real-photo set (critical path):** about 40 photos taken with ScanPro on the OnePlus, as in RELEASE_PLAN phase 2 item 2 (non-private documents only); the Mac agent runs `$D bench` on them and commits the anonymised numbers, so the cloud agents tune on real photos | owner | **needed by 6 Dec** |
 | T81 | cloud | **OCR for Kannada, Malayalam, Tamil and Telugu (feasibility):** an offline engine (for example Tesseract with the official tessdata_fast models, Apache 2.0); measure download size, speed and character error rate on generated text per script against ML Kit's Devanagari baseline; propose an integration as an on-demand download | owner north star | accepted 22:05 (coordinator); prototype queued (T86) |
 | T82 | cloud | **ML page finder v2 (R106):** diagnose v1, broaden the synthetic generator to the hard scenes, train a small mobile model (under 2 MB int8), gate it on the bench (no regression on any set, better on the hard scenes or false crops), and fine-tune on the owner's real photos when they arrive | owner north star | ordered: new session `session_011qXVFrnrgbDAkj7gtYydoE` (Opus) |
@@ -281,6 +281,12 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - Fixed: an unnamed header animation, an unnamed search field, 8 missing headings, and 14 contrast failures (dark gradients up to 9% darker; T4 checks the look in its review).
   - 1,823 tests, 0 failed. Text clipped at 200% (84 nodes) is reported but does not fail the build until PHONE_PASS S69 confirms it on a phone.
   - **Gradle tip for cloud sessions:** `--no-build-cache` after overlapping builds. T1 is retired. **T88 starts** in a fresh Sonnet session.
+
+- 2026-12-04 22:45 coordinator: **T74 accepted after T3's independent review** (F371, `946dadf`).
+  - The Sauvola maths is correct, the tint is applied once, and the t50 and t74 benches reproduce exactly.
+  - The golden changes are improvements, not drift.
+  - **One B&W issue:** the right 5 px of a mid-tone block turn white, because the 3% closing check suppresses flat mid-tones. T3 fixes it as the first commit of T87, with a test that a mid-tone block keeps its full width.
+  - **T84 closed** (F382: +7 KB from the profile; cold start and frames wait for the phone).
 
 ## Open issues for the owner
 
