@@ -222,6 +222,8 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   Each task gets measurements, tests and phone steps as usual.
 
 
+- 2026-12-04 21:45 coordinator: **T83 UX_PLAN approved** (`db2506e`). Order: U1 (camera first, 2-3 taps on first run) → U4 + U3 (success haptic, Share first, one ask per session, rating after the 3rd scan through Play's in-app review API with no star-filtering pre-prompt) → U8 (empty states) → U5 (share in 3 taps). **U2** (auto-capture by default, with a clear indicator and one-tap toggle) waits for T71b. **U6, U7 and U9** wait for T84's first batch. **T84 restarted on Sonnet** (`session_011qXVFrxhH4aQatKP2Gb4up`) to save tokens; the Opus session is archived.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
