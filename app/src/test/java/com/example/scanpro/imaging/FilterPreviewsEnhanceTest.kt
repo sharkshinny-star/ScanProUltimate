@@ -1,23 +1,17 @@
 package com.example.scanpro.imaging
 
-import android.app.Application
 import com.example.scanpro.data.PageAdjustments
 import com.example.scanpro.data.PageFilter
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.opencv.core.Mat
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * T50: the filter strip's previews make the auto-enhanced base once ([ImageProcessor.eachLook]) and give every filter
  * exactly the pixels [MatFilters.style] gives it on its own, with enhance on and off; the base is left unchanged.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
 class FilterPreviewsEnhanceTest {
     @Before fun opencv() = NativeOpenCv.require()
 

@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T50 / F360 auto-enhance after capture, Linux cloud container)
+
+- On merge `053460c` plus the `FilterPreviewsEnhanceTest` fix (now a plain JVM test; under Robolectric it hit "opencv_java4 already loaded in another classloader" in the full run): `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest`: 1,677 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings, 3 hints. Quality audit: PASS. `scripts/scan-bench` `t50 time`: see `results/t50-after.txt`. Not run: `bundleRelease`, a phone.
+
 ## Latest results (2026-12-04, T51 / F352 ML Kit path and OEM compatibility, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,641 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
