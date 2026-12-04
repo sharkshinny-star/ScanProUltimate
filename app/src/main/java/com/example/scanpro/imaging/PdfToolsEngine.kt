@@ -1452,11 +1452,14 @@ object PdfToolsEngine {
     /** Larger than the 8 KB default: picked PDFs are often tens of megabytes from a cloud provider. */
     private const val COPY_BUFFER = 64 * 1024
 
-    internal fun copyUriToTemp(context: Context, uri: Uri, fileName: String): File {
+    /** Largest file a tool copies in to work on, so a huge (or endless) source can't fill the phone (code-scanning #5). */
+    internal const val MAX_TOOL_INPUT_BYTES = 1L * 1024 * 1024 * 1024
+
+    internal fun copyUriToTemp(context: Context, uri: Uri, fileName: String, maxBytes: Long = MAX_TOOL_INPUT_BYTES): File {
         val tempFile = File(context.cacheDir, fileName)
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(tempFile).buffered(COPY_BUFFER).use { output -> input.copyTo(output, COPY_BUFFER) }
+                FileOutputStream(tempFile).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, maxBytes) }
             } ?: userError(R.string.tools_err_unreadable_location)
         } catch (error: Throwable) {
             // A copy that failed half way must not leave part of the user's file behind in the cache.
@@ -1464,6 +1467,19 @@ object PdfToolsEngine {
             throw error
         }
         return tempFile
+    }
+
+    /** Copies [input] to [output], stopping with the "too large" message once more than [maxBytes] have been read. */
+    internal fun copyCapped(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long) {
+        val buffer = ByteArray(COPY_BUFFER)
+        var total = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            total += n
+            if (total > maxBytes) userError(R.string.err_file_too_large_to_open, (maxBytes / (1024 * 1024)).toInt())
+            output.write(buffer, 0, n)
+        }
     }
 
     private fun parsePageRanges(rangeStr: String, maxPages: Int): List<IntRange> =

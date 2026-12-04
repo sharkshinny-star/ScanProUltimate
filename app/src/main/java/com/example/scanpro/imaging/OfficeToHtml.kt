@@ -27,6 +27,9 @@ object OfficeToHtml {
 
     private const val MAX_ENTRY_BYTES = 50L * 1024 * 1024
     private const val MAX_ZIP_TOTAL_BYTES = 200L * 1024 * 1024
+    /** Everything unpacked while reading one file, kept or skipped (code-scanning #3). */
+    internal const val MAX_ZIP_SCANNED_BYTES = 1L * 1024 * 1024 * 1024
+    internal const val MAX_ZIP_ENTRIES = 20_000
     private const val MAX_TEXT_BYTES = 20 * 1024 * 1024
     private const val MAX_HTML_BYTES = 50 * 1024 * 1024
     private const val MAX_CELLS = 20_000
@@ -289,22 +292,43 @@ object OfficeToHtml {
     // ---------------------------------------------------------------- ZIP + XML
 
     /** Streams the ZIP and keeps only entries [want] accepts, skipping any over 50 MB uncompressed. */
-    private fun readZip(input: InputStream, label: String, want: (String) -> Boolean): Map<String, ByteArray> {
+    internal fun readZip(
+        input: InputStream,
+        label: String,
+        maxScanned: Long = MAX_ZIP_SCANNED_BYTES,
+        maxEntries: Int = MAX_ZIP_ENTRIES,
+        want: (String) -> Boolean
+    ): Map<String, ByteArray> {
         val result = HashMap<String, ByteArray>()
         var total = 0L
         var sawEntry = false
+        var entries = 0
+        var scanned = 0L
         val zip = ZipInputStream(input)
         val buf = ByteArray(64 * 1024)
         while (true) {
             val entry = zip.nextEntry ?: break
             sawEntry = true
             val name = entry.name.trimStart('/')
-            if (entry.isDirectory || !want(name) || entry.size > MAX_ENTRY_BYTES) continue
+            if (++entries > maxEntries) throw OfficeConversionException("This $label file has too many parts")
+            if (entry.isDirectory || !want(name) || entry.size > MAX_ENTRY_BYTES) {
+                // Skipped parts are still unpacked to reach the next one, so they count against the scan limit
+                // (code-scanning #3): a crafted file can't make the import unpack gigabytes it never keeps.
+                while (true) {
+                    val n = zip.read(buf)
+                    if (n < 0) break
+                    scanned += n
+                    if (scanned > maxScanned) throw OfficeConversionException("This $label file is too large to open")
+                }
+                continue
+            }
             val out = ByteArrayOutputStream(if (entry.size in 1..MAX_ENTRY_BYTES) entry.size.toInt() else 8192)
             var tooBig = false
             while (true) {
                 val n = zip.read(buf)
                 if (n < 0) break
+                scanned += n
+                if (scanned > maxScanned) throw OfficeConversionException("This $label file is too large to open")
                 if (out.size() + n > MAX_ENTRY_BYTES || total + out.size() + n > MAX_ZIP_TOTAL_BYTES) { tooBig = true; break }
                 out.write(buf, 0, n)
             }

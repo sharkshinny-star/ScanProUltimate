@@ -73,4 +73,9 @@
     <string name="err_translation_unknown_language">టెక్స్ట్ భాషను గుర్తించలేకపోయాం</string>
     <string name="err_translation_language_unsupported">గుర్తించిన భాషకు (%1$s) అనువాదం అందుబాటులో లేదు</string>
     <string name="err_translation_target_unsupported">ఈ భాషలోకి అనువాదం అందుబాటులో లేదు</string>
+    <string name="err_file_too_large_to_open">ఈ ఫైల్ తెరవడానికి చాలా పెద్దది (పరిమితి %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">షేర్ చేసిన %2$d ఫైల్‌లలో మొదటి %1$d మాత్రమే ఇంపోర్ట్ అవుతాయి</item>
+        <item quantity="other">షేర్ చేసిన %2$d ఫైల్‌లలో మొదటి %1$d మాత్రమే ఇంపోర్ట్ అవుతాయి</item>
+    </plurals>
 </resources>

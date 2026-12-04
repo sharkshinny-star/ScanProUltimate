@@ -33,3 +33,20 @@ fun sharedStream(intent: Intent): Uri? =
 fun sharedStreams(intent: Intent): List<Uri> =
     runCatching { IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.filterNotNull() }
         .getOrNull().orEmpty()
+
+/** At most this many files from one share are imported; the rest are left out and the user is told (code-scanning #8). */
+const val MAX_SHARED_IMPORTS = 200
+
+/**
+ * Whether [uri] is a content:// URI served by another app, so it may be imported. file:// URIs and URIs from ScanPro's
+ * own providers ([ownPackage] or `ownPackage.*`) are refused, so another app can't point the importer at ScanPro's private
+ * files. The authority is compared without a user prefix (`0@`) or port, and ignoring case: Android resolves
+ * `content://0@<package>.files/…` to ScanPro's own provider, so a raw prefix check let such a URI through (code-scanning #7).
+ */
+fun isForeignContentUri(uri: Uri, ownPackage: String): Boolean {
+    if (!uri.scheme.equals("content", ignoreCase = true)) return false
+    val authority = uri.encodedAuthority?.let(Uri::decode)?.substringAfterLast('@')?.substringBefore(':')?.trim()?.lowercase()
+    if (authority.isNullOrEmpty()) return false
+    val own = ownPackage.lowercase()
+    return authority != own && !authority.startsWith("$own.")
+}

@@ -73,4 +73,9 @@
     <string name="err_translation_unknown_language">ಪಠ್ಯದ ಭಾಷೆ ಗುರುತಿಸಲು ಆಗಲಿಲ್ಲ</string>
     <string name="err_translation_language_unsupported">ಪತ್ತೆಯಾದ ಭಾಷೆಗೆ (%1$s) ಅನುವಾದ ಲಭ್ಯವಿಲ್ಲ</string>
     <string name="err_translation_target_unsupported">ಈ ಭಾಷೆಗೆ ಅನುವಾದ ಲಭ್ಯವಿಲ್ಲ</string>
+    <string name="err_file_too_large_to_open">ಈ ಫೈಲ್ ತೆರೆಯಲು ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ (ಮಿತಿ %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">ಹಂಚಿಕೊಂಡ %2$d ಫೈಲ್‌ಗಳಲ್ಲಿ ಮೊದಲ %1$d ಮಾತ್ರ ಇಂಪೋರ್ಟ್ ಆಗುತ್ತವೆ</item>
+        <item quantity="other">ಹಂಚಿಕೊಂಡ %2$d ಫೈಲ್‌ಗಳಲ್ಲಿ ಮೊದಲ %1$d ಮಾತ್ರ ಇಂಪೋರ್ಟ್ ಆಗುತ್ತವೆ</item>
+    </plurals>
 </resources>
