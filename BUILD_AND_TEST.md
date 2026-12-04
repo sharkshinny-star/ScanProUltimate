@@ -50,7 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
+## Latest results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
+
+- Targeted: `:app:testDebugUnitTest --tests "*BookmarksSavedStateTest" --tests "*AdvancedToolPagesLayoutTest" --tests "*PostScanEnhanceTest" --tests "*ScanReview*"`: 33 tests, 0 failed. Not run: the full suite, lint, any release build, any phone.
+
+### Previous results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
 
 - Targeted: `QuadStabilityTest` (8), `SteadinessTest`, `OutlineTrackerTest` pass. Full: 1,740 tests 0 failed, `lintDebug` 0 errors, quality audit PASS. Not run: any phone.
 
@@ -131,6 +135,10 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 ## Latest results (2026-12-04, T51c / F356 ML Kit scanner reliability and wording, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,689 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors (first run had 2 `LocalContextGetResourceValueCall` errors in my `ScanProApp` change, fixed with `LocalResources`). `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
+
+## Latest results (2026-12-04, T71 / F370 capture quality, Linux cloud container)
+
+- At `ca9ea4f`: `:app:testDebugUnitTest --max-workers=2`: 1,744 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scripts/scan-bench` `extra noml` before (committed `PageQuality.kt`) and after: identical apart from timings. Not run: `bundleRelease`, a phone (R146).
 
 ## Latest results (2026-12-04, full unit suite on `def2699`, Linux cloud container)
 

@@ -341,6 +341,12 @@ fun CameraScannerScreen(
     var exposureIndex by remember { mutableIntStateOf(0) }
     var exposureMin by remember { mutableIntStateOf(0) }
     var exposureMax by remember { mutableIntStateOf(0) }
+    // T71: the user moved the exposure slider, so the dark-room exposure leaves it alone from then on.
+    var exposureByUser by remember { mutableStateOf(false) }
+    var darkRoom by remember { mutableStateOf<DarkRoomExposure?>(null) }
+    // T71: the last focus on the page before a shutter, and when the user last tapped to focus (that choice is kept).
+    val lastShutterFocus = remember { arrayOfNulls<PreShutterFocus.Done>(1) }
+    val lastTapFocusAt = remember { longArrayOf(Long.MIN_VALUE / 2) }
     var capturing by remember { mutableStateOf(false) }
     // `status` holds short-lived feedback (captured, errors); live detection guidance is kept separately
     // so the per-frame analyser callback cannot overwrite it.
@@ -590,6 +596,9 @@ fun CameraScannerScreen(
                 if (heldStable && !stable) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 stable = heldStable
                 steadiness = if (result.quad == null) 0f else progress
+                // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
+                darkRoom?.update(result.brightness, android.os.SystemClock.uptimeMillis(), exposureIndex, exposureByUser, torchEnabled)
+                    ?.let { exposureIndex = it }
                 shownQuad = outlineTracker.update(result.quad, android.os.SystemClock.uptimeMillis())
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
                 guidanceHold.update(result.guidance.labelRes, android.os.SystemClock.uptimeMillis())?.let { label ->
@@ -901,15 +910,11 @@ fun CameraScannerScreen(
 
         val id = UUID.randomUUID().toString()
         val raw = File(sessionDir, "raw_$id.jpg")
-        val options = ImageCapture.OutputFileOptions.Builder(raw).build()
         // Made here, before the shutter: queued behind analysis frames it could come too late for CameraX to write the
         // photo, or be refused outright once the screen's executor was shut down. An existing folder costs nothing.
         sessionDir.mkdirs()
-        capture.takePicture(
-            options,
-            mainExecutor,
-            object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+        // The photo in raw is final (the sharpest of a burst, T71): the page is added as before.
+        fun onPhotoSaved() {
                     // The screen was closed while the shutter was running; launching on its cancelled
                     // scope would skip the cleanup below, so drop the raw file here.
                     if (disposed.get()) {
@@ -1018,7 +1023,7 @@ fun CameraScannerScreen(
                     } else if (retakeOfPage != null) finishScan() else flyIntoCounter(raw)
                 }
 
-                override fun onError(exception: ImageCaptureException) {
+        fun onPhotoFailed(exception: ImageCaptureException) {
                     capturing = false
                     // The shot failed, so the page was not captured: let auto-capture try it again.
                     analyzer.rearm()
@@ -1029,9 +1034,54 @@ fun CameraScannerScreen(
                         ImageCapture.ERROR_CAMERA_CLOSED -> resources.getString(R.string.scan_error_camera_closed)
                         else -> resources.getString(R.string.scan_error_capture_retry)
                     }
+        }
+
+        // T71: focus and meter on the page first (a short wait at most), then the photo; a blurred photo gets up to two
+        // more within the burst budget and the sharpest is kept. Not cancelled with the screen: a photo that was taken
+        // is always handed on (onPhotoSaved keeps it across a rotation or deletes it).
+        val focusPage = previewQuadAtCapture?.takeIf { !it.isDefault }
+        val frame = detection
+        val flashMayFire = flashMode == FlashMode.ON || flashMode == FlashMode.AUTO
+        scope.launch(kotlinx.coroutines.NonCancellable) {
+            val camera = boundCamera
+            val now = android.os.SystemClock.uptimeMillis()
+            val tappedRecently = now - lastTapFocusAt[0] < PreShutterFocus.HOLD_SECONDS * 1000
+            if (camera != null && focusPage != null && frame != null && !tappedRecently && !disposed.get()) {
+                val centre = PreShutterFocus.pageCentre(focusPage)
+                val onView = PreShutterFocus.toView(centre, frame.frameWidth, frame.frameHeight, previewView.width.toFloat(), previewView.height.toFloat())
+                if (onView != null && PreShutterFocus.needed(lastShutterFocus[0], centre, now)) {
+                    val focused = camera.cameraControl.focusBeforeShutter(previewView, onView.first, onView.second, mainExecutor)
+                    lastShutterFocus[0] = PreShutterFocus.Done(centre.first, centre.second, android.os.SystemClock.uptimeMillis(), focused == true)
                 }
             }
-        )
+            val shotStart = android.os.SystemClock.uptimeMillis()
+            capture.shootInto(raw, mainExecutor)?.let { onPhotoFailed(it); return@launch }
+            var lastShotMs = android.os.SystemClock.uptimeMillis() - shotStart
+            val savedAt = android.os.SystemClock.uptimeMillis()
+            val shots = mutableListOf(raw)
+            val scores = mutableListOf<Double?>()
+            // Only scored when a burst could follow: with the flash on, no time is spent reading the photo.
+            val firstBlurry = !flashMayFire && !disposed.get() &&
+                (photoSharpness(raw, previewQuadAtCapture).also { scores += it } ?: Double.MAX_VALUE) < PageQuality.BLUR_LIMIT
+            if (firstBlurry) status = resources.getString(R.string.scan_guidance_hold_steady)
+            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, android.os.SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire)) {
+                val extra = File(sessionDir, "raw_${id}_burst${shots.size}.jpg")
+                val started = android.os.SystemClock.uptimeMillis()
+                if (capture.shootInto(extra, mainExecutor) != null) { deleteInBackground(extra); break }
+                lastShotMs = android.os.SystemClock.uptimeMillis() - started
+                shots += extra
+                val score = photoSharpness(extra, previewQuadAtCapture)
+                scores += score
+                if ((score ?: 0.0) >= PageQuality.BLUR_LIMIT) break
+            }
+            if (shots.size > 1) {
+                val best = SharpestOfBurst.sharpest(scores)
+                // A rename replaces the first photo in one step; if it fails, the first photo simply stays.
+                if (best != 0) withContext(Dispatchers.IO) { shots[best].renameTo(raw) }
+                shots.drop(1).forEach { if (it.exists()) deleteInBackground(it) }
+            }
+            onPhotoSaved()
+        }
     }
 
     LaunchedEffect(trySample) {
@@ -1236,7 +1286,10 @@ fun CameraScannerScreen(
                     exposureMin = exposureState.exposureCompensationRange.lower
                     exposureMax = exposureState.exposureCompensationRange.upper
                     exposureIndex = exposureState.exposureCompensationIndex.coerceIn(exposureMin, exposureMax)
+                    val step = exposureState.exposureCompensationStep
+                    darkRoom = DarkRoomExposure(DarkRoomExposure.stepsPerEv(step.numerator, step.denominator), exposureMin, exposureMax)
                 } else {
+                    darkRoom = null
                     exposureMin = 0
                     exposureMax = 0
                     exposureIndex = 0
@@ -1552,6 +1605,7 @@ fun CameraScannerScreen(
                             // Report the tap as a click for accessibility services.
                             view.performClick()
                             focusPoint = Offset(event.x, event.y)
+                            lastTapFocusAt[0] = android.os.SystemClock.uptimeMillis()
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             boundCamera?.let { camera ->
                                 val point = view.meteringPointFactory.createPoint(event.x, event.y)
@@ -2068,7 +2122,7 @@ fun CameraScannerScreen(
                         Slider(
                             value = exposureIndex.toFloat(),
                             // Slider ticks are not exact in float (2.9999998), so round rather than truncate.
-                            onValueChange = { exposureIndex = it.roundToInt().coerceIn(exposureMin, exposureMax) },
+                            onValueChange = { exposureByUser = true; exposureIndex = it.roundToInt().coerceIn(exposureMin, exposureMax) },
                             valueRange = exposureMin.toFloat()..exposureMax.toFloat(),
                             steps = (exposureMax - exposureMin - 1).coerceAtLeast(0),
                             modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = exposureDescription }

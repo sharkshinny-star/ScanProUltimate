@@ -5,6 +5,9 @@ import com.example.scanpro.R
 import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.MatOfDouble
+import org.opencv.core.MatOfFloat
+import org.opencv.core.MatOfInt
 import org.opencv.core.MatOfPoint
 import org.opencv.core.Point
 import org.opencv.core.Rect
@@ -35,17 +38,29 @@ object PageQuality {
     const val BLUR_LIMIT = 87.0
     /** Mean grey level below which the frame is too dark (the camera's "Too dark"). */
     const val DARK_LIMIT = 45.0
-    /** Grey level from which a pixel counts as clipped white: a reflection, not paper. */
+    /** Grey level from which a pixel always counts as clipped white: a reflection, not paper. */
     private const val CLIPPED = 250.0
+    /**
+     * T71: a reflection is also glare when it is this much brighter than the page's own paper (its median), down to
+     * [GLARE_FLOOR]. With the camera metering on a white page, a reflection often stops short of full white (240 to 249
+     * on a page of 180 to 210) and was missed; on bright paper the limit stays at [CLIPPED].
+     */
+    const val GLARE_ABOVE_PAPER = 40.0
+    /** The lowest grey level that can count as glare, however dim the paper. */
+    const val GLARE_FLOOR = 240.0
     /** A clipped patch covering at least this share of the page is glare worth a mention... */
     const val GLARE_MIN_SHARE = 0.015
     /** ...unless it covers most of the page: that is an over-exposed white sheet, not a reflection. */
     const val GLARE_MAX_SHARE = 0.6
 
+    /** The live detector's working size, on the long side ([DocumentEdgeDetector]). */
+    private const val ANALYSIS_SIDE = 900.0
+
     private val glareKernel by lazy { Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(5.0, 5.0)) }
 
     /**
-     * Share of [region] of the 8-bit grayscale [gray] covered by its largest clipped-white patch.
+     * Share of [region] of the 8-bit grayscale [gray] covered by its largest patch of glare: white from [glareLimit] of
+     * the page's paper level up.
      * When provided, [pagePolygon] uses original image coordinates and excludes the background *outside*
      * a tilted page's outline. The two-argument overload remains valid for existing tests/callers.
      */
@@ -60,7 +75,6 @@ object PageQuality {
         val stats = Mat()
         val centroids = Mat()
         try {
-            Imgproc.threshold(sub, mask, CLIPPED - 1, 255.0, Imgproc.THRESH_BINARY)
             val area = if (pagePolygon != null && pagePolygon.size >= 3) {
                 pageMask.create(region.height, region.width, CvType.CV_8UC1)
                 pageMask.setTo(Scalar(0.0))
@@ -70,12 +84,14 @@ object PageQuality {
                 } finally {
                     points.release()
                 }
-                Core.bitwise_and(mask, pageMask, mask)
                 Core.countNonZero(pageMask).toDouble()
             } else {
                 region.width.toDouble() * region.height
             }
             if (area <= 0.0) return 0.0
+            val limit = glareLimit(median(sub, pageMask.takeIf { !it.empty() }))
+            Imgproc.threshold(sub, mask, limit - 1, 255.0, Imgproc.THRESH_BINARY)
+            if (!pageMask.empty()) Core.bitwise_and(mask, pageMask, mask)
             val clipped = Core.countNonZero(mask)
             if (clipped < area * GLARE_MIN_SHARE) return clipped / area
             Imgproc.morphologyEx(mask, mask, Imgproc.MORPH_OPEN, glareKernel)
@@ -85,6 +101,83 @@ object PageQuality {
             return largest / area
         } finally {
             sub.release(); mask.release(); pageMask.release(); labels.release(); stats.release(); centroids.release()
+        }
+    }
+
+    /**
+     * Sharpness of [region] of the 8-bit grayscale [gray]: the variance of its Laplacian, the measure behind
+     * [BLUR_LIMIT]. Used to choose the sharpest photo of a burst (T71), so only its order matters: compare photos scored
+     * at the same size.
+     */
+    fun sharpness(gray: Mat, region: Rect): Double {
+        require(gray.type() == CvType.CV_8UC1) { "sharpness expects an 8-bit grayscale Mat" }
+        val box = Rect(region.x.coerceIn(0, gray.cols()), region.y.coerceIn(0, gray.rows()), 0, 0).apply {
+            width = region.width.coerceAtMost(gray.cols() - x)
+            height = region.height.coerceAtMost(gray.rows() - y)
+        }
+        if (box.width < 3 || box.height < 3) return 0.0
+        val sub = gray.submat(box)
+        val laplacian = Mat()
+        val mean = MatOfDouble()
+        val deviation = MatOfDouble()
+        try {
+            Imgproc.Laplacian(sub, laplacian, CvType.CV_64F)
+            Core.meanStdDev(laplacian, mean, deviation)
+            val sd = deviation.toArray().firstOrNull() ?: 0.0
+            return sd * sd
+        } finally {
+            sub.release(); laplacian.release(); mean.release(); deviation.release()
+        }
+    }
+
+    /**
+     * Sharpness of a photo's page the way the live camera judges it, so it compares with [BLUR_LIMIT]: [gray] (8-bit,
+     * any size) is shrunk to the detector's 900 px and blurred 5 × 5 as [DocumentEdgeDetector] does, then [sharpness]
+     * is read on [page]'s bounding box (0..1 coordinates), or on the middle 60 % of the photo without a page.
+     */
+    fun photoSharpness(gray: Mat, page: com.example.scanpro.data.CropQuad?): Double {
+        require(gray.type() == CvType.CV_8UC1) { "photoSharpness expects an 8-bit grayscale Mat" }
+        if (gray.empty()) return 0.0
+        val long = maxOf(gray.cols(), gray.rows()).toDouble()
+        val scale = minOf(1.0, ANALYSIS_SIDE / long)
+        val small = Mat()
+        val blurred = Mat()
+        try {
+            val method = if (scale >= 0.5) Imgproc.INTER_LINEAR else Imgproc.INTER_AREA
+            if (scale < 1.0) Imgproc.resize(gray, small, Size(gray.cols() * scale, gray.rows() * scale), 0.0, 0.0, method)
+            else gray.copyTo(small)
+            Imgproc.GaussianBlur(small, blurred, Size(5.0, 5.0), 0.0)
+            val xs = page?.let { listOf(it.topLeft.x, it.topRight.x, it.bottomRight.x, it.bottomLeft.x) } ?: listOf(0.2f, 0.8f)
+            val ys = page?.let { listOf(it.topLeft.y, it.topRight.y, it.bottomRight.y, it.bottomLeft.y) } ?: listOf(0.2f, 0.8f)
+            val left = (xs.min().coerceIn(0f, 1f) * blurred.cols()).toInt()
+            val top = (ys.min().coerceIn(0f, 1f) * blurred.rows()).toInt()
+            val right = (xs.max().coerceIn(0f, 1f) * blurred.cols()).toInt()
+            val bottom = (ys.max().coerceIn(0f, 1f) * blurred.rows()).toInt()
+            return sharpness(blurred, Rect(left, top, right - left, bottom - top))
+        } finally {
+            small.release(); blurred.release()
+        }
+    }
+
+    /** The grey level from which a pixel counts as glare on a page whose paper is at [paperMedian]. */
+    fun glareLimit(paperMedian: Double): Double = (paperMedian + GLARE_ABOVE_PAPER).coerceIn(GLARE_FLOOR, CLIPPED)
+
+    /** Median grey level of the 8-bit [gray], within [mask] when given. */
+    private fun median(gray: Mat, mask: Mat?): Double {
+        val hist = Mat()
+        val all = if (mask == null) Mat() else null
+        val channels = MatOfInt(0)
+        val bins = MatOfInt(256)
+        val range = MatOfFloat(0f, 256f)
+        try {
+            Imgproc.calcHist(listOf(gray), channels, mask ?: all, hist, bins, range)
+            val counts = FloatArray(256).also { hist.get(0, 0, it) }
+            val half = counts.sum() / 2f
+            var seen = 0f
+            for (level in counts.indices) { seen += counts[level]; if (seen >= half && seen > 0f) return level.toDouble() }
+            return 0.0
+        } finally {
+            hist.release(); all?.release(); channels.release(); bins.release(); range.release()
         }
     }
 

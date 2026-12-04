@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -145,8 +146,12 @@ class AdvancedToolPagesLayoutTest {
         strip.performScrollTo()
         assertEquals(130f, heightDp(strip), 0.5f)
         rule.onNodeWithText("2 pages with matches").assertExists()
+        // T55-07: the two "Ann" of "Annual" stay readable, and the page says so before anything is blacked out.
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("redact_left_out").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("2 more matches inside longer words", substring = true).assertExists()
         rule.onNodeWithTag("redact_whole_words").performScrollTo().performClick()
         waitForText("Ann · 4")
+        rule.onNodeWithTag("redact_left_out").assertDoesNotExist()
         rule.onNodeWithText("Annual", substring = true).assertExists()
         rule.waitUntil(15_000) { runCatching { button("Redact").assertIsEnabled() }.isSuccess }
         button("Redact").performClick()
