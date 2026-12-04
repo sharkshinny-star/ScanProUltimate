@@ -167,6 +167,10 @@
         <item quantity="one">%1$d ಪುಟಕ್ಕೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳಿಗೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
     </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d ಪುಟದಲ್ಲಿ ಪಠ್ಯ ತುಂಬಾ ಉದ್ದವಾಗಿದ್ದು ಅಂಚಿನಿಂದ ಹೊರಹೋಗುತ್ತದೆ: ಅದನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಅಥವಾ ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.</item>
+        <item quantity="other">%1$d ಪುಟಗಳಲ್ಲಿ ಪಠ್ಯ ತುಂಬಾ ಉದ್ದವಾಗಿದ್ದು ಅಂಚಿನಿಂದ ಹೊರಹೋಗುತ್ತದೆ: ಅದನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಅಥವಾ ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.</item>
+    </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_redact_box">ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡಿ</string>

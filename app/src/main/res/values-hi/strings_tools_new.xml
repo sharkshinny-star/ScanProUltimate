@@ -167,6 +167,10 @@
         <item quantity="one">%1$d पेज पर टेक्स्ट जोड़ा</item>
         <item quantity="other">%1$d पेजों पर टेक्स्ट जोड़ा</item>
     </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d पेज पर टेक्स्ट बहुत लंबा है और किनारे से बाहर जाता है: इसे छोटा करें या छोटा आकार चुनें।</item>
+        <item quantity="other">%1$d पेजों पर टेक्स्ट बहुत लंबा है और किनारे से बाहर जाता है: इसे छोटा करें या छोटा आकार चुनें।</item>
+    </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_redact_box">क्षेत्र रिडैक्ट करें</string>

@@ -31,6 +31,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -231,6 +232,30 @@ internal object PageNumberGeometry {
     }
 
     private const val A4_SHORT_SIDE_PT = 595f
+}
+
+/**
+ * Text that is sized for an A4 page (watermark, header and footer; page numbers since F210): grown or shrunk with the
+ * page as seen, then kept inside it (A03, B08). A 60 pt watermark was a speck on a page made from a phone photo (3000 pt
+ * wide) and "CONFIDENTIAL" at 120 pt ran off both sides of A4. One helper, so the screens' previews and the PDF agree.
+ */
+internal object PageTextSize {
+    /** [basePt], chosen for A4, on a page seen [seenWidth] × [seenHeight] points (the page-number scale, 0.5 to 5 times). */
+    fun scaled(basePt: Float, seenWidth: Float, seenHeight: Float): Float = basePt * PageNumberGeometry.sizeScale(seenWidth, seenHeight)
+
+    /**
+     * [size], or smaller, so that one line [widthPerPoint] wide per point of size (and about one size tall), turned
+     * [angleDegrees], fits inside [share] of the page seen [seenWidth] × [seenHeight].
+     */
+    fun fitted(size: Float, widthPerPoint: Float, angleDegrees: Float, seenWidth: Float, seenHeight: Float, share: Float = 0.9f): Float {
+        if (widthPerPoint <= 0f || seenWidth <= 0f || seenHeight <= 0f) return size
+        val r = Math.toRadians(angleDegrees.toDouble())
+        val c = Math.abs(Math.cos(r)).toFloat()
+        val s = Math.abs(Math.sin(r)).toFloat()
+        val perWidth = widthPerPoint * c + s
+        val perHeight = widthPerPoint * s + c
+        return minOf(size, share * seenWidth / perWidth, share * seenHeight / perHeight)
+    }
 }
 
 enum class PageNumberPosition {
@@ -1109,11 +1134,17 @@ object PdfToolsEngine {
                 val targetPages = targetRanges.flatMap { it.toList() }.map { it - 1 }.toSet()
 
                 val font = PDType1Font.HELVETICA_BOLD
-                val fontSize = config.fontSizePt.coerceIn(12f, 120f)
-                // Helvetica writes Latin text only; anything else (an Indian script, emoji) is drawn as a picture (F139).
-                val pictureStamp = if (PdfTextImage.canEncode(font, config.text)) null else PdfTextImage.create(
-                    doc, config.text, fontSize, (config.colorRgb and 0xFFFFFF) or (0xFF shl 24)
-                )
+                // The size chosen for A4; each page gets it grown or shrunk to its own size (B08).
+                val baseSize = config.fontSizePt.coerceIn(12f, 120f)
+                // Helvetica writes Latin text only; anything else (an Indian script, emoji) is drawn as a picture (F139),
+                // made once per size used, so a large page gets a sharp picture rather than a stretched one.
+                val picturesNeeded = !PdfTextImage.canEncode(font, config.text)
+                val pictures = HashMap<Int, PdfTextImage.Stamp>()
+                fun pictureAt(size: Float) = pictures.getOrPut(size.roundToInt().coerceAtLeast(1)) {
+                    PdfTextImage.create(doc, config.text, size.roundToInt().coerceAtLeast(1).toFloat(), (config.colorRgb and 0xFFFFFF) or (0xFF shl 24))
+                }
+                val widthPerPoint = if (picturesNeeded) pictureAt(baseSize).width / baseSize.roundToInt().coerceAtLeast(1)
+                else font.getStringWidth(config.text) / 1000f
                 val alpha = (config.opacityPercent.coerceIn(5, 100) / 100f)
                 val r = Color.red(config.colorRgb) / 255f
                 val g = Color.green(config.colorRgb) / 255f
@@ -1131,11 +1162,15 @@ object PdfToolsEngine {
 
                     if (i in targetPages) {
                         val page = doc.getPage(i)
-                        val textWidth = pictureStamp?.width ?: ((font.getStringWidth(config.text) / 1000f) * fontSize)
-
                         val rotation = page.rotation
                         // The visible box (crop box) is what the reader sees; it need not start at 0,0 on scanned PDFs.
                         val visible = page.cropBox
+                        val (seenW, seenH) = WatermarkGeometry.seenSize(visible.width, visible.height, rotation)
+                        // Grown with the page, and a single mark kept on it; a tiled mark runs over the edges by design.
+                        val grown = PageTextSize.scaled(baseSize, seenW, seenH)
+                        val fontSize = if (config.tiled) grown else PageTextSize.fitted(grown, widthPerPoint, config.effectiveAngle, seenW, seenH)
+                        val pictureStamp = if (picturesNeeded) pictureAt(fontSize) else null
+                        val textWidth = pictureStamp?.width ?: (widthPerPoint * fontSize)
                         val stamps = WatermarkGeometry.stamps(config, textWidth, fontSize, visible.width, visible.height, rotation)
                         PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                             // Labelled as a watermark (F295), so Remove watermark can take it out exactly later.

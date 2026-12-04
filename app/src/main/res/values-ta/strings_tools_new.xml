@@ -167,6 +167,10 @@
         <item quantity="one">%1$d பக்கத்தில் உரை சேர்க்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்களில் உரை சேர்க்கப்பட்டது</item>
     </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d பக்கத்தில் உரை மிக நீளமாக உள்ளதால் ஓரத்தைத் தாண்டுகிறது: சுருக்கவும் அல்லது சிறிய அளவைத் தேர்ந்தெடுக்கவும்.</item>
+        <item quantity="other">%1$d பக்கங்களில் உரை மிக நீளமாக உள்ளதால் ஓரத்தைத் தாண்டுகிறது: சுருக்கவும் அல்லது சிறிய அளவைத் தேர்ந்தெடுக்கவும்.</item>
+    </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_redact_box">பகுதிகளை மறை</string>
