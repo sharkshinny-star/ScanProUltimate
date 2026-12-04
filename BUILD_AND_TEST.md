@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T41b gates on the tip `02474ef`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
+
+- `:app:compileDebugKotlin`: 0 errors. `:app:testDebugUnitTest`: 1,602 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 201 warnings, 12 hints. `scanpro-quality-audit.py`: PASS.
+- Covers T41 and T41b (B01 switch and matched-page previews, `22339a3`) merged with every task pushed by then.
+- Not run: a phone (R113), `bundleRelease`, the opt-in tests.
+
 ## Latest results (2026-12-04, F341 tools audit B fixes (T41), Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 - Tree `9e06b5d` (T41 commits merged with the tip). `:app:compileDebugKotlin`: 0 errors.
