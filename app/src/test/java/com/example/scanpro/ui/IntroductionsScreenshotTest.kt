@@ -183,20 +183,21 @@ class IntroductionsScreenshotTest {
 
     private fun welcomeWalkthrough(dark: Boolean) {
         var started = 0
-        compose.setContent { ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { WelcomeScreen(onGetStarted = { started++ }) } }
+        var scanned = 0
+        compose.setContent {
+            ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
+                WelcomeScreen(onGetStarted = { started++ }, onScanFirst = { scanned++ })
+            }
+        }
         val suffix = if (dark) "dark" else "light"
+        // One page (U1, camera first): no pager, Next or Skip.
         compose.onNodeWithText(text(R.string.intro_welcome_scan_title)).assertExists()
-        captureRoot("intro_welcome_1_$suffix")
-        compose.onNodeWithText(text(R.string.hint_next)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.intro_welcome_files_title)).assertExists()
-        captureRoot("intro_welcome_2_$suffix")
-        compose.onNodeWithText(text(R.string.hint_next)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.intro_welcome_tools_title)).assertExists()
-        captureRoot("intro_welcome_3_$suffix")
+        compose.onNodeWithText(text(R.string.hint_next)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.hint_skip)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.ui_welcome_get_started)).assertExists()
+        captureRoot("intro_welcome_$suffix")
+        compose.onNodeWithText(text(R.string.welcome_scan_first)).performClick()
+        assertEquals(1, scanned)
+        assertEquals(0, started)
     }
 
     @Test
@@ -216,36 +217,5 @@ class IntroductionsScreenshotTest {
     fun cameraIdCardIntroductionDark() {
         compose.setContent { ScanProTheme(themeMode = ThemeMode.DARK) { ScanIntroDialog(ScanMode.ID_CARD) { } } }
         captureDialog("intro_camera_idcard_dark")
-    }
-
-    @Test
-    fun homeTourStepsThroughToGotIt() {
-        var done = 0
-        compose.setContent { ScanProTheme { HomeTourDialog(onDone = { done++ }) } }
-        compose.onNodeWithText(text(R.string.hint_tour_scan_title)).assertExists()
-        captureDialog("intro_tour_1_light")
-        compose.onNodeWithText(text(R.string.hint_next)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.hint_tour_files_title)).assertExists()
-        captureDialog("intro_tour_2_light")
-        compose.onNodeWithText(text(R.string.hint_next)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.hint_tour_tools_title)).assertExists()
-        captureDialog("intro_tour_3_light")
-        // No Skip on the last page; Got it ends the tour.
-        compose.onNodeWithText(text(R.string.hint_skip)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.hint_got_it)).performClick()
-        compose.waitForIdle()
-        assertEquals(1, done)
-    }
-
-    @Test
-    fun homeTourDarkCanBeSkipped() {
-        var done = 0
-        compose.setContent { ScanProTheme(themeMode = ThemeMode.DARK) { HomeTourDialog(onDone = { done++ }) } }
-        captureDialog("intro_tour_1_dark")
-        compose.onNodeWithText(text(R.string.hint_skip)).performClick()
-        compose.waitForIdle()
-        assertEquals(1, done)
     }
 }

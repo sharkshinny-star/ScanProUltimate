@@ -149,7 +149,7 @@ fun ScanProApp(
         // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
         // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
         // up (a "Scan" shortcut or notification opened before a language was chosen crashed the app).
-        var languageChosen by rememberSaveable { mutableStateOf(com.example.scanpro.core.text.AppLocale.isChosen(context)) }
+        var languageChosen by rememberSaveable { mutableStateOf(!com.example.scanpro.core.text.AppLocale.needsPicker(context)) }
         Crossfade(
             targetState = languageChosen,
             animationSpec = tween(durationMillis = 260),
@@ -295,10 +295,32 @@ fun ScanProApp(
                         }
                     }
 
+                    // Notifications (Android 13+), asked once after the first "Scan saved" sheet closes, when it is clear
+                    // what they are for (U1, camera first; the welcome no longer asks). Only for someone new (FirstRunHints
+                    // is armed by the welcome), and no other ask follows in the same session.
+                    var sawScanSaved by remember { mutableStateOf(false) }
+                    LaunchedEffect(scanSavedPending) { if (scanSavedPending != null) sawScanSaved = true }
+                    var askedThisSession by rememberSaveable { mutableStateOf(false) }
+                    val notificationsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+                    val notificationsAskDue = sawScanSaved && scanSavedPending == null && !askedThisSession &&
+                        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                        FirstRunHints.isDue(context, FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE) &&
+                        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    LaunchedEffect(notificationsAskDue) {
+                        if (notificationsAskDue) {
+                            askedThisSession = true
+                            FirstRunHints.markSeen(context, FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE)
+                            // A beat after the sheet has slid away, so Android's dialog doesn't cover it mid-animation.
+                            kotlinx.coroutines.delay(400)
+                            notificationsLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+
                     // "Rate your experience" (FeedbackSchedule): after a "Scan saved" sheet closed, once the user is back on
                     // the document or a main tab with nothing else open, never over the welcome or lock screens.
                     val feedbackCalm = feedbackPrompt && sessionUnlocked && welcomeSeen == true && launchSettled &&
-                        scanSavedPending == null && !whatsNewDue &&
+                        scanSavedPending == null && !whatsNewDue && !askedThisSession &&
                         (currentRoute == ScanProDestinations.DOCUMENT || currentRoute in ScanProDestinations.topLevel)
                     LaunchedEffect(feedbackCalm) {
                         if (feedbackCalm) {
@@ -314,8 +336,8 @@ fun ScanProApp(
 
                     // Once, after an update that has something to tell (never together with the welcome or the rating sheet).
                     // "All files access", asked once at start (F196, owner's request) for anyone who went through the welcome
-                    // before it asked; a new install answers it on the welcome's permission page, which marks it asked.
-                    // Comes before What's new, the tour and the default-viewer sheet, never together with them.
+                    // before it asked; since U1 the welcome asks nothing, so a new install sees it once on a main tab.
+                    // Comes before What's new and the default-viewer sheet, never together with them.
                     var filesAskDue by remember {
                         mutableStateOf(
                             com.example.scanpro.BuildConfig.ALL_FILES_ACCESS &&
@@ -323,7 +345,9 @@ fun ScanProApp(
                                 !com.example.scanpro.feature.phonepdfs.PhonePdfSource.hasAccess(context)
                         )
                     }
-                    val filesAskShowing = filesAskDue && welcomeSeen == true && !feedbackOpen && launchSettled
+                    // Only on a main tab: after "Scan your first page" the camera opens first and is not interrupted.
+                    val filesAskShowing = filesAskDue && welcomeSeen == true && !feedbackOpen && launchSettled &&
+                        currentRoute in ScanProDestinations.topLevel
                     if (filesAskShowing) {
                         val requestFilesAccess = com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest()
                         FilesAccessStartDialog(
@@ -349,30 +373,6 @@ fun ScanProApp(
                         )
                     }
 
-                    // The short tour of scanning, Files and Tools (F146): once, on Home, for someone who has just been
-                    // through the welcome, and never together with another sheet. Looked up again whenever the screen
-                    // changes, so Settings > Show introductions again brings it back on the next visit to Home.
-                    var tourDue by remember(welcomeSeen, currentRoute) {
-                        mutableStateOf(welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
-                    }
-                    val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled && !filesAskDue &&
-                        currentRoute == ScanProDestinations.HOME
-                    // A beat after the welcome has faded away, so the two never overlap.
-                    var tourReady by remember { mutableStateOf(false) }
-                    LaunchedEffect(tourAllowed) {
-                        tourReady = false
-                        if (tourAllowed) {
-                            kotlinx.coroutines.delay(450)
-                            tourReady = true
-                        }
-                    }
-                    if (tourAllowed && tourReady) {
-                        HomeTourDialog(onDone = {
-                            FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
-                            tourDue = false
-                        })
-                    }
-
                     if (importTipOpen) {
                         ImportTipSheet(
                             onImport = {
@@ -388,10 +388,10 @@ fun ScanProApp(
                     }
 
                     // "Set ScanPro as your default PDF viewer": once, on Home, after the first scan or the first PDF opened
-                    // in the viewer, and never in the same visit as the welcome, the tour, What's new or the rating sheet.
+                    // in the viewer, and never in the same visit as the welcome, the notifications ask, What's new or the rating sheet.
                     var promptShownThisSession by rememberSaveable { mutableStateOf(false) }
-                    LaunchedEffect(feedbackPrompt, whatsNewDue, tourAllowed) {
-                        if (feedbackPrompt || whatsNewDue || tourAllowed) promptShownThisSession = true
+                    LaunchedEffect(feedbackPrompt, whatsNewDue, askedThisSession) {
+                        if (feedbackPrompt || whatsNewDue || askedThisSession) promptShownThisSession = true
                     }
                     var defaultViewerShown by remember { mutableStateOf(FilesAccessPrompts.defaultViewerShown(context)) }
                     // The feedback schedule counts saved scans (data/FeedbackSchedule.kt); read again when the screen changes.
@@ -410,7 +410,7 @@ fun ScanProApp(
                             completedScans = completedScans,
                             alreadyDefault = alreadyDefault,
                             onHome = currentRoute == ScanProDestinations.HOME,
-                            otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || tourDue || importTipOpen || !launchSettled || filesAskDue,
+                            otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || askedThisSession || importTipOpen || !launchSettled || filesAskDue,
                             promptShownThisSession = promptShownThisSession
                         )
                     )
@@ -450,7 +450,14 @@ fun ScanProApp(
                             androidx.compose.animation.scaleOut(tween(320), targetScale = 1.06f)
                     ) {
                         androidx.activity.compose.BackHandler { viewModel.markWelcomeSeen() }
-                        WelcomeScreen(onGetStarted = viewModel::markWelcomeSeen)
+                        WelcomeScreen(
+                            onGetStarted = viewModel::markWelcomeSeen,
+                            // Camera first (U1): one tap from the welcome to the camera, which asks for its permission.
+                            onScanFirst = {
+                                viewModel.markWelcomeSeen()
+                                navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
+                            }
+                        )
                     }
                 }
             }

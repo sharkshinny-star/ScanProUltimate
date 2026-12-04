@@ -23,6 +23,7 @@
 
     <!-- Welcome screen (first launch) -->
     <string name="ui_welcome_get_started">Get started</string>
+    <string name="welcome_scan_first">Scan your first page</string>
     <string name="ui_permissions_title">Allow access</string>
     <string name="ui_permissions_body">ScanPro asks only for what it needs, and your documents stay on your phone. You can change this at any time in your phone\'s settings.</string>
     <string name="ui_permission_camera_title">Camera</string>
