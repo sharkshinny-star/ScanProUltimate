@@ -132,6 +132,37 @@ Additional modes include enhanced greyscale, local adaptive B&W thresholding, an
 
 The adjustment dialog runs the same pipeline at a limited preview resolution and only applies full-resolution processing after confirmation.
 
+### Auto-enhance after capture (T50, design note, 2026-12-04)
+
+**Where it runs.** `imaging/AutoEnhance.apply` runs once per page after crop and perspective, inside `MatFilters.style`,
+before the named filter, for AUTO, COLOR, GRAY, BW and WHITEBOARD. ORIGINAL never gets it: it stays the photo as taken.
+Camera, gallery and ML Kit pages all go through `MatFilters`, so they all get it. The switch is per page
+(`PageAdjustments.enhance`, non-destructive: the raw photo is kept and the look is recomputed). Settings › Scanning
+chooses it for new pages ("Enhance photos automatically", on by default).
+
+**What it does** (all estimated on a copy at most 600 px on the long side, applied at full size as per-pixel gains or
+lookup tables, so the cost is mostly two resizes and one multiply):
+1. *Page or picture.* `MatFilters.paperFraction` decides whether the page is mostly paper. Only a page gets the local
+   steps (2); a photo, a whiteboard from afar or an object gets the global steps only, so it is never flattened.
+2. *Illumination (pages only).* The paper's light is estimated per channel with a small morphological close (removing
+   the strokes) and a light blur. The page is divided by it, which evens out a hard shadow's edge (the filters' own
+   600 px, σ 30 estimate is too soft for it), sets the exposure, and removes the light's colour in one step.
+3. *Exposure and white balance (pictures).* Grey-world on the brightest tones, with capped gains, and a gamma lift when
+   the picture is underexposed.
+4. *Local contrast.* A black-point stretch on luminance, so the ink of a hazy or low-contrast photo reaches dark grey.
+5. *Low-light noise.* Measured on the flat paper after step 2. Above a threshold, a light blur is blended in on the flat
+   areas only, so strokes keep their edges.
+6. *Clarity.* None in the step itself: the named filters already sharpen, and doing it twice made halos.
+
+**Evidence.** `scripts/scan-bench` mode `t50` (`gradle -q run --args="t50 time"`) measures, per scene and filter, with
+the switch off and on: paper σL*, ink-to-paper contrast (L*), clipping of tones that should survive (colour patches,
+faint marks), paper colour cast (chroma), noise on flat paper, sharpness (variance of the Laplacian) and ms per 12 MP
+page. Baseline with the step neutral: `scripts/scan-bench/results/t50-baseline.txt`. The pipeline today is weakest on
+the dark room (contrast about 51 against 97–100 elsewhere, noise 3.5 against 2.1 in the input, a cast of 11 left by
+AUTO and COLOR), the hard shadow (paper σL* 7–9), and low contrast (COLOR and GRAY reach only 47). Clean and colour-cast
+pages are already fully corrected and must stay so. Budget: enhance plus filter at most 1.3 times today's time (about
+150–450 ms per 12 MP page on the desktop bench).
+
 ## 6. OCR and indexing
 
 `OcrEngine` wraps ML Kit Text Recognition for Latin, Devanagari, Chinese, Japanese, and Korean scripts. By default the

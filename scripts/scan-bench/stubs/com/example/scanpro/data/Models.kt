@@ -26,7 +26,8 @@ data class PageAdjustments(
     val contrast: Float = 1f,
     val saturation: Float = 1f,
     val removeShadows: Boolean = false,
-    val removeFingers: Boolean = false
+    val removeFingers: Boolean = false,
+    val enhance: Boolean = true
 ) {
     fun normalized() = copy(
         brightness = brightness.coerceIn(-1f, 1f),

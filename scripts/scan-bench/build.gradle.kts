@@ -18,7 +18,7 @@ val synced = layout.buildDirectory.dir("synced")
 // The app's own detector and filter sources, compiled unchanged against the stubs in stubs/.
 val syncDetector = tasks.register<Copy>("syncDetector") {
     from(detector) { include("DocumentEdgeDetector.kt", "QuadGeometry.kt", "PageQuality.kt", "ScanAlignment.kt", "LineQuadFinder.kt", "PageFraming.kt", "OutlineTracker.kt", "CornerClamp.kt", "MlPreprocess.kt", "DocumentMlScorer.kt") }
-    from(imaging) { include("MatFilters.kt") }
+    from(imaging) { include("MatFilters.kt", "AutoEnhance.kt") }
     into(synced)
 }
 sourceSets.main { kotlin.srcDirs("stubs", "src", synced) }

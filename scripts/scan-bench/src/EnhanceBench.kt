@@ -266,3 +266,145 @@ fun enhanceBench(dump: String?) {
         input.release()
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// T50: auto-enhance after capture. The coordinator's measures, on the scenes the step must improve (dark room, hard
+// shadow, colour cast, low contrast) and on the pages it must leave alone (clean, and the degradations above), for
+// every named filter with the page's enhance switch off (today's pipeline) and on.
+//
+//   paperσL   σ of L* (0..100) over the paper: evenness of the white (lower is better)
+//   contrast  paper L* minus ink L* (higher reads better)
+//   clip%     share of the colour patches' and faint marks' pixels at L* ≥ 99 or ≤ 1: tones that should survive, lost to
+//             clipping (paper turning pure white and ink pure black is what the document filters are for, so not counted)
+//   cast      chroma √(a*² + b*²) of the paper's mean colour (0 = neutral white)
+//   noise     σ of the luminance minus its 5×5 Gaussian blur, on the paper away from strokes (lower is cleaner)
+//   sharp     variance of the Laplacian of the luminance around the text (higher is crisper; halos also raise it,
+//             so read it with contrast and the eye)
+//   ms/12MP   time of the whole look (enhance + filter) on the page scaled to 3000 × 4000, median of three runs
+// ---------------------------------------------------------------------------------------------------------------
+
+private fun t50Degrade(truth: Mat, name: String): Mat {
+    if (name == "clean") return truth.clone()
+    if (name in listOf("warm_cast", "side_ramp", "corner_shadow", "dim_noisy", "glare_sheen")) return degrade(truth, name)
+    val f = Mat()
+    truth.convertTo(f, CvType.CV_32FC3, 1 / 255.0)
+    val gain = Mat(PH, PW, CvType.CV_32FC3)
+    val row = FloatArray(PW * 3)
+    for (y in 0 until PH) {
+        for (x in 0 until PW) {
+            val fx = x.toDouble() / PW
+            var r = 1.0; var g = 1.0; var b = 1.0
+            when (name) {
+                // A dim room under a warm bulb: a third of the light, tungsten-tinted, with sensor noise added below.
+                "dark_room" -> { r = 0.36; g = 0.30; b = 0.22 }
+                // A hard shadow (a phone or a hand) over the left part of the page, with a short soft edge.
+                "hard_shadow" -> { val t = ((fx - 0.42) / 0.02).coerceIn(0.0, 1.0); val d = 0.45 + 0.55 * t; r = d; g = d; b = d * 0.97 }
+                // A strong cast: green-blue office light.
+                "colour_cast" -> { r = 0.80; g = 0.97; b = 0.90 }
+            }
+            row[x * 3] = r.toFloat(); row[x * 3 + 1] = g.toFloat(); row[x * 3 + 2] = b.toFloat()
+        }
+        gain.put(y, 0, row)
+    }
+    Core.multiply(f, gain, f)
+    // Low contrast: a hazy, flat photo (tones squeezed between 35% and 85%), slightly soft.
+    if (name == "low_contrast") Core.addWeighted(f, 0.5, f, 0.0, 0.35, f)
+    Core.min(f, Scalar(1.0, 1.0, 1.0), f)
+    val out = Mat()
+    f.convertTo(out, CvType.CV_8UC3, 255.0)
+    f.release(); gain.release()
+    if (name == "dark_room") {
+        val noise = Mat(PH, PW, CvType.CV_8UC3)
+        Core.randn(noise, 0.0, 6.0)
+        Core.add(out, noise, out)
+        noise.release()
+    }
+    if (name == "low_contrast") Imgproc.GaussianBlur(out, out, Size(3.0, 3.0), 0.0)
+    return out
+}
+
+private class T50Scores(val paperSigmaL: Double, val contrast: Double, val clip: Double, val cast: Double, val noise: Double, val sharp: Double)
+
+private fun t50Score(image: Mat, truth: PageTruth, flatPaper: Mat, textArea: Mat): T50Scores {
+    val rgb = Mat()
+    if (image.channels() == 3) image.copyTo(rgb) else Imgproc.cvtColor(image, rgb, Imgproc.COLOR_GRAY2RGB)
+    val lab8 = Mat(); Imgproc.cvtColor(rgb, lab8, Imgproc.COLOR_RGB2Lab)
+    val lab = Mat(); lab8.convertTo(lab, CvType.CV_32FC3)
+    val channels = ArrayList<Mat>(); Core.split(lab, channels)
+    val l = channels[0]; Core.multiply(l, Scalar(100.0 / 255.0), l)
+    val mean = MatOfDouble(); val std = MatOfDouble()
+    Core.meanStdDev(l, mean, std, truth.paperMask)
+    val paperL = mean.toArray()[0]
+    val paperSigma = std.toArray()[0]
+    val inkL = Core.mean(l, truth.inkMask).`val`[0]
+    fun share(mask: Mat, threshold: Double, above: Boolean): Double {
+        val t = Mat(); Imgproc.threshold(l, t, threshold, 255.0, if (above) Imgproc.THRESH_BINARY else Imgproc.THRESH_BINARY_INV)
+        val t8 = Mat(); t.convertTo(t8, CvType.CV_8U)
+        val on = Mat(); Core.bitwise_and(t8, mask, on)
+        val n = Core.countNonZero(on).toDouble()
+        t.release(); t8.release(); on.release()
+        return n
+    }
+    val content = Mat.zeros(truth.paperMask.size(), CvType.CV_8U)
+    truth.patches.forEach { Imgproc.rectangle(content, it.rect, Scalar(255.0), -1) }
+    truth.faint.forEach { Imgproc.rectangle(content, it.rect, Scalar(255.0), -1) }
+    val clip = (share(content, 99.0, true) + share(content, 1.0, false)) / max(1, Core.countNonZero(content))
+    content.release()
+    val a = Core.mean(channels[1], truth.paperMask).`val`[0] - 128.0
+    val b = Core.mean(channels[2], truth.paperMask).`val`[0] - 128.0
+    val gray = Mat(); Imgproc.cvtColor(rgb, gray, Imgproc.COLOR_RGB2GRAY)
+    val gf = Mat(); gray.convertTo(gf, CvType.CV_32F)
+    val blur = Mat(); Imgproc.GaussianBlur(gf, blur, Size(5.0, 5.0), 0.0)
+    val hp = Mat(); Core.subtract(gf, blur, hp)
+    val nm = MatOfDouble(); val ns = MatOfDouble(); Core.meanStdDev(hp, nm, ns, flatPaper)
+    val lap = Mat(); Imgproc.Laplacian(gf, lap, CvType.CV_32F)
+    val lm = MatOfDouble(); val ls = MatOfDouble(); Core.meanStdDev(lap, lm, ls, textArea)
+    val result = T50Scores(paperSigma, paperL - inkL, clip * 100, Math.hypot(a, b), ns.toArray()[0], ls.toArray()[0] * ls.toArray()[0])
+    listOf(rgb, lab8, lab, gray, gf, blur, hp, lap).forEach { it.release() }
+    channels.forEach { it.release() }
+    listOf(mean, std, nm, ns, lm, ls).forEach { it.release() }
+    return result
+}
+
+private fun t50TimeMs(input: Mat, filter: PageFilter, enhance: Boolean): Double {
+    val big = Mat(); Imgproc.resize(input, big, Size(3000.0, 4000.0), 0.0, 0.0, Imgproc.INTER_LINEAR)
+    val times = (0 until 3).map {
+        val copy = big.clone()
+        val t0 = System.nanoTime()
+        val out = MatFilters.look(copy, filter, PageAdjustments(enhance = enhance))
+        val ms = (System.nanoTime() - t0) / 1e6
+        out.release()
+        ms
+    }.sorted()
+    big.release()
+    return times[1]
+}
+
+fun t50Bench(timing: Boolean, only: String?) {
+    val truth = renderTruth()
+    // Paper away from strokes (for noise) and the strokes with a margin (for sharpness).
+    val flatPaper = Mat(); Imgproc.erode(truth.paperMask, flatPaper, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(9.0, 9.0)))
+    val textArea = Mat(); Imgproc.dilate(truth.inkMask, textArea, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(7.0, 7.0)))
+    val scenes = listOf("dark_room", "hard_shadow", "colour_cast", "low_contrast", "clean", "warm_cast", "side_ramp", "corner_shadow", "dim_noisy", "glare_sheen")
+        .filter { only == null || it.contains(only) }
+    val filters = listOf(PageFilter.ORIGINAL, PageFilter.AUTO, PageFilter.COLOR, PageFilter.GRAY, PageFilter.BW, PageFilter.WHITEBOARD)
+    scenes.forEach { scene ->
+        val input = t50Degrade(truth.rgb, scene)
+        println("\n== $scene")
+        println("%-10s %-3s | %7s | %8s | %6s | %5s | %5s | %7s%s".format("filter", "enh", "paperσL", "contrast", "clip%", "cast", "noise", "sharp", if (timing) " | ms/12MP" else ""))
+        val base = t50Score(input, truth, flatPaper, textArea)
+        println("%-10s %-3s | %7.2f | %8.1f | %6.2f | %5.1f | %5.2f | %7.0f".format("input", "", base.paperSigmaL, base.contrast, base.clip, base.cast, base.noise, base.sharp))
+        filters.forEach { filter ->
+            listOf(false, true).forEach { enhance ->
+                if (filter == PageFilter.ORIGINAL && enhance) return@forEach
+                val out = MatFilters.look(input.clone(), filter, PageAdjustments(enhance = enhance))
+                val s = t50Score(out, truth, flatPaper, textArea)
+                out.release()
+                val ms = if (timing) " | %8.0f".format(t50TimeMs(input, filter, enhance)) else ""
+                println("%-10s %-3s | %7.2f | %8.1f | %6.2f | %5.1f | %5.2f | %7.0f%s".format(filter.name, if (enhance) "on" else "off", s.paperSigmaL, s.contrast, s.clip, s.cast, s.noise, s.sharp, ms))
+            }
+        }
+        input.release()
+    }
+    flatPaper.release(); textArea.release()
+}

@@ -328,6 +328,7 @@ fun main(args: Array<String>) {
     OpenCvRuntime.ensureLoaded()
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }
+    if ("t50" in args) { t50Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
     val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { java.io.File(it).apply { parentFile?.mkdirs(); writeText("") } }
     fun log(s: String) {
         println(s)
