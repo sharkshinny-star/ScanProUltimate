@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.heading
 import com.example.scanpro.R
 import kotlinx.coroutines.withContext
 
@@ -165,7 +166,7 @@ internal fun MergeEditor(
                     TopAppBar(
                         title = {
                             Column {
-                                Text(stringResource(R.string.tools_order_merge_title), style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.tools_order_merge_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                                 Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tools_merge_files_count, order.size, order.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },

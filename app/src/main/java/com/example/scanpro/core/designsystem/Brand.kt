@@ -181,7 +181,8 @@ fun BrandLockup(
     subtitle: String? = null
 ) {
     Column(modifier = modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // The app's name is the heading of Home (R132): with no recent documents there is no other one.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
             BrandMark(size = markSize)
             Spacer(Modifier.width(10.dp))
             BrandWordmark(color = color)

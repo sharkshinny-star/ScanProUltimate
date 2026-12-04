@@ -66,17 +66,17 @@ private val LightBrand = ScanProColors(
     gradientStart = Color(0xFF3346D3),
     gradientEnd = Color(0xFF6E5BE6),
     onGradient = Color(0xFFFFFFFF),
-    onGradientMuted = Color(0xFFD9DDFF),
+    onGradientMuted = Color(0xFFF8F8FE),
     scanLine = Color(0xFF2FD6A6),
     paper = Color(0xFFFFFFFF),
     ink = Color(0xFFB9C0FF)
 )
 
 private val DarkBrand = ScanProColors(
-    gradientStart = Color(0xFF4457E6),
-    gradientEnd = Color(0xFF7D6CF2),
+    gradientStart = Color(0xFF3E4FD1),
+    gradientEnd = Color(0xFF7262DC),
     onGradient = Color(0xFFFFFFFF),
-    onGradientMuted = Color(0xFFD9DDFF),
+    onGradientMuted = Color(0xFFFFFFFF),
     scanLine = Color(0xFF3DE3B2),
     paper = Color(0xFFF3F4FA),
     ink = Color(0xFF8E97E8)
@@ -245,7 +245,7 @@ private fun dynamicBrand(scheme: ColorScheme, dark: Boolean): ScanProColors {
 }
 
 /** The Material scheme of a colour theme, before any wallpaper colours. */
-private fun paletteScheme(palette: AccentPalette, dark: Boolean): ColorScheme = when (palette) {
+internal fun paletteScheme(palette: AccentPalette, dark: Boolean): ColorScheme = when (palette) {
     AccentPalette.INDIGO -> if (dark) ScanProDark else ScanProLight
     AccentPalette.OCEAN -> if (dark) OceanDark else OceanLight
     AccentPalette.EMERALD -> if (dark) EmeraldDark else EmeraldLight
