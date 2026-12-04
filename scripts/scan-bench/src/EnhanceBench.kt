@@ -323,7 +323,7 @@ private fun t50Degrade(truth: Mat, name: String): Mat {
     return out
 }
 
-private class T50Scores(val paperSigmaL: Double, val contrast: Double, val clip: Double, val cast: Double, val noise: Double, val sharp: Double)
+private class T50Scores(val paperL: Double, val inkL: Double, val paperSigmaL: Double, val contrast: Double, val clip: Double, val cast: Double, val noise: Double, val sharp: Double)
 
 private fun t50Score(image: Mat, truth: PageTruth, flatPaper: Mat, textArea: Mat): T50Scores {
     val rgb = Mat()
@@ -359,7 +359,7 @@ private fun t50Score(image: Mat, truth: PageTruth, flatPaper: Mat, textArea: Mat
     val nm = MatOfDouble(); val ns = MatOfDouble(); Core.meanStdDev(hp, nm, ns, flatPaper)
     val lap = Mat(); Imgproc.Laplacian(gf, lap, CvType.CV_32F)
     val lm = MatOfDouble(); val ls = MatOfDouble(); Core.meanStdDev(lap, lm, ls, textArea)
-    val result = T50Scores(paperSigma, paperL - inkL, clip * 100, Math.hypot(a, b), ns.toArray()[0], ls.toArray()[0] * ls.toArray()[0])
+    val result = T50Scores(paperL, inkL, paperSigma, paperL - inkL, clip * 100, Math.hypot(a, b), ns.toArray()[0], ls.toArray()[0] * ls.toArray()[0])
     listOf(rgb, lab8, lab, gray, gf, blur, hp, lap).forEach { it.release() }
     channels.forEach { it.release() }
     listOf(mean, std, nm, ns, lm, ls).forEach { it.release() }
@@ -394,6 +394,18 @@ fun t50Bench(timing: Boolean, only: String?) {
         println("%-10s %-3s | %7s | %8s | %6s | %5s | %5s | %7s%s".format("filter", "enh", "paperσL", "contrast", "clip%", "cast", "noise", "sharp", if (timing) " | ms/12MP" else ""))
         val base = t50Score(input, truth, flatPaper, textArea)
         println("%-10s %-3s | %7.2f | %8.1f | %6.2f | %5.1f | %5.2f | %7.0f".format("input", "", base.paperSigmaL, base.contrast, base.clip, base.cast, base.noise, base.sharp))
+        run {
+            val e = com.example.scanpro.imaging.AutoEnhance.apply(input.clone())
+            val s = t50Score(e, truth, flatPaper, textArea)
+            e.release()
+            if (timing) {
+                val big = Mat(); Imgproc.resize(input, big, Size(3000.0, 4000.0), 0.0, 0.0, Imgproc.INTER_LINEAR)
+                val ms = (0 until 5).map { val c = big.clone(); val t0 = System.nanoTime(); com.example.scanpro.imaging.AutoEnhance.apply(c).release(); (System.nanoTime() - t0) / 1e6 }.sorted()[2]
+                big.release()
+                println("enhance alone: %.0f ms per 12 MP page (median of 5)".format(ms))
+            }
+            println("%-10s %-3s | %7.2f | %8.1f | %6.2f | %5.1f | %5.2f | %7.0f | L %4.1f/%4.1f".format("ENHANCED", "", s.paperSigmaL, s.contrast, s.clip, s.cast, s.noise, s.sharp, s.paperL, s.inkL))
+        }
         filters.forEach { filter ->
             listOf(false, true).forEach { enhance ->
                 if (filter == PageFilter.ORIGINAL && enhance) return@forEach
@@ -401,7 +413,7 @@ fun t50Bench(timing: Boolean, only: String?) {
                 val s = t50Score(out, truth, flatPaper, textArea)
                 out.release()
                 val ms = if (timing) " | %8.0f".format(t50TimeMs(input, filter, enhance)) else ""
-                println("%-10s %-3s | %7.2f | %8.1f | %6.2f | %5.1f | %5.2f | %7.0f%s".format(filter.name, if (enhance) "on" else "off", s.paperSigmaL, s.contrast, s.clip, s.cast, s.noise, s.sharp, ms))
+                println("%-10s %-3s | %7.2f | %8.1f | %6.2f | %5.1f | %5.2f | %7.0f%s | L %4.1f/%4.1f".format(filter.name, if (enhance) "on" else "off", s.paperSigmaL, s.contrast, s.clip, s.cast, s.noise, s.sharp, ms, s.paperL, s.inkL))
             }
         }
         input.release()
