@@ -50,6 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, F363 T52c, tree `a320f12`, Linux cloud container, `--max-workers=2`)
+
+- `:app:compileDebugKotlin`: 0 errors. `:app:testDebugUnitTest`: 1,700 tests, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. `scanpro-quality-audit.py`: PASS.
+- Not run: a phone (R144), `bundleRelease`, the opt-in tests.
+
 ## Latest results (2026-12-04, F361 post-scan experience (T52), merged tree `8a48c1b`, Linux cloud container, `--max-workers=2`)
 
 - `:app:compileDebugKotlin`: 0 errors.
