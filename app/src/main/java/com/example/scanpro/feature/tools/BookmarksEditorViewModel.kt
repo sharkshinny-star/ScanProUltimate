@@ -17,6 +17,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
 
 /** What the Bookmarks editor (N5) shows. [uri] null means the editor is closed. */
 data class BookmarksUiState(
@@ -48,11 +53,27 @@ class BookmarksEditorViewModel @Inject constructor(
     val state: StateFlow<BookmarksUiState> = _state.asStateFlow()
     private var job: Job? = null
 
+    /** The last write of a large edited list to [spillFile], so a newer one replaces it. */
+    private var spillJob: Job? = null
+
     init {
         saved.get<Uri>(KEY_URI)?.let { uri ->
-            val restored = decode(saved.get<ArrayList<String>>(KEY_ITEMS).orEmpty(), saved.get<ArrayList<String>>(KEY_TITLES).orEmpty())
-            _state.value = BookmarksUiState(uri = uri, bookmarks = restored, edited = saved.get<Boolean>(KEY_EDITED) ?: false, loading = true)
-            load(uri, keepList = true)
+            val edited = saved.get<Boolean>(KEY_EDITED) ?: false
+            val spilled = saved.get<String>(KEY_FILE)
+            if (spilled == null) {
+                val restored = decode(saved.get<ArrayList<String>>(KEY_ITEMS).orEmpty(), saved.get<ArrayList<String>>(KEY_TITLES).orEmpty())
+                _state.value = BookmarksUiState(uri = uri, bookmarks = restored, edited = edited, loading = true)
+                load(uri, keepList = true)
+            } else {
+                // A large list waits in a file (A10); it is read off the main thread, then the PDF as usual.
+                _state.value = BookmarksUiState(uri = uri, edited = edited, loading = true)
+                viewModelScope.launch {
+                    val restored = withContext(Dispatchers.IO) { runCatching { readSpill(File(spilled)) }.getOrNull() }
+                    if (restored != null) _state.update { if (it.uri == uri) it.copy(bookmarks = restored) else it }
+                    else _state.update { if (it.uri == uri) it.copy(edited = false) else it }
+                    load(uri, keepList = restored != null)
+                }
+            }
         }
     }
 
@@ -96,6 +117,9 @@ class BookmarksEditorViewModel @Inject constructor(
         saved.remove<ArrayList<String>>(KEY_ITEMS)
         saved.remove<ArrayList<String>>(KEY_TITLES)
         saved.remove<Boolean>(KEY_EDITED)
+        saved.remove<String>(KEY_FILE)
+        spillJob?.cancel()
+        spillFile().delete()
     }
 
     fun select(index: Int) = _state.update { it.copy(selected = if (it.selected == index) -1 else index) }
@@ -163,11 +187,49 @@ class BookmarksEditorViewModel @Inject constructor(
         persist()
     }
 
+    /**
+     * Keeps the edits for a restart after process death. The saved state goes through a Binder transaction of at most
+     * about 1 MB shared with the whole activity, so a long outline (a manual with thousands of bookmarks) put in it
+     * crashed the app with TransactionTooLargeException when it went to the background (A10). An untouched list is not
+     * saved at all (it is read from the PDF again); a short edited one stays in the saved state; a long one is written
+     * to a file in the app's cache, off the main thread, and only the file's name is saved.
+     */
     private fun persist() {
         val s = _state.value
-        saved[KEY_ITEMS] = ArrayList(s.bookmarks.map { b -> listOf(b.level, b.page, b.top ?: "", b.bold, b.italic, b.sourceIndex).joinToString("\t") })
-        saved[KEY_TITLES] = ArrayList(s.bookmarks.map { it.title })
         saved[KEY_EDITED] = s.edited
+        val items = if (s.edited) s.bookmarks.map { b -> listOf(b.level, b.page, b.top ?: "", b.bold, b.italic, b.sourceIndex).joinToString("\t") } else emptyList()
+        val titles = if (s.edited) s.bookmarks.map { it.title } else emptyList()
+        if (items.sumOf { it.length } + titles.sumOf { it.length } <= SAVED_STATE_CHARS) {
+            saved[KEY_ITEMS] = ArrayList(items)
+            saved[KEY_TITLES] = ArrayList(titles)
+            if (saved.remove<String>(KEY_FILE) != null) { spillJob?.cancel(); spillFile().delete() }
+            return
+        }
+        saved.remove<ArrayList<String>>(KEY_ITEMS)
+        saved.remove<ArrayList<String>>(KEY_TITLES)
+        val file = spillFile()
+        saved[KEY_FILE] = file.absolutePath
+        spillJob?.cancel()
+        spillJob = viewModelScope.launch(Dispatchers.IO) { runCatching { writeSpill(file, items, titles) } }
+    }
+
+    private fun spillFile(): File = File(File(context.cacheDir, "bookmarks-edit").apply { mkdirs() }, "outline.bin")
+
+    private fun writeSpill(file: File, items: List<String>, titles: List<String>) {
+        val temp = File(file.parentFile, file.name + ".part")
+        DataOutputStream(temp.outputStream().buffered()).use { out ->
+            out.writeInt(items.size)
+            items.forEachIndexed { i, item -> out.writeUTF(item); out.writeUTF(titles.getOrElse(i) { "" }) }
+        }
+        if (!temp.renameTo(file)) { file.delete(); temp.renameTo(file) }
+    }
+
+    private fun readSpill(file: File): List<Bookmark> = DataInputStream(file.inputStream().buffered()).use { input ->
+        val count = input.readInt().coerceIn(0, 1_000_000)
+        val items = ArrayList<String>(count)
+        val titles = ArrayList<String>(count)
+        repeat(count) { items += input.readUTF(); titles += input.readUTF() }
+        decode(items, titles)
     }
 
     private fun decode(items: List<String>, titles: List<String>): List<Bookmark> = items.mapIndexedNotNull { i, s ->
@@ -189,5 +251,8 @@ class BookmarksEditorViewModel @Inject constructor(
         const val KEY_ITEMS = "bookmarks_items"
         const val KEY_TITLES = "bookmarks_titles"
         const val KEY_EDITED = "bookmarks_edited"
+        const val KEY_FILE = "bookmarks_file"
+        /** Larger edited lists go to a file: well under the Binder limit, which the whole activity's state shares. */
+        const val SAVED_STATE_CHARS = 32_000
     }
 }
