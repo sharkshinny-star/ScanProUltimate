@@ -50,6 +50,22 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, FINAL GATE after the T55 conditions on `0f65870`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
+
+**PASS on every step.** No code changed.
+
+1. `:app:compileDebugKotlin`: 0 errors.
+2. `:app:testDebugUnitTest` (full, leftover test JVMs killed first): 1,723 tests, 0 failed, 163 skipped (opt-in).
+3. `:app:lintDebug`: 0 errors, 75 warnings.
+4. `scanpro-quality-audit.py`: PASS.
+5. `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8, `app-release.aab` 67.4 MB unsigned; the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+6. Baseline profile in the bundle: `baseline.prof` 18,419 B and `.profm` 2,272 B (the hand-written rules; a measured profile needs the phone).
+7. `r8-keep-check.py`: PASS (13,162 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+8. bundletool 1.18.3 `get-size total --dimensions=ABI` (base only): arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB (x86_64 19.9 MB).
+9. 16 KB pages: all 22 64-bit `.so` files in the bundle (base and `translate`, arm64-v8a and x86_64) have LOAD alignment 0x4000 (ELF program headers read with a short Python script).
+
+Not run: a phone (release build not installed; R113, R144, R2), a signed bundle (T20), the opt-in tests, `lintRelease` on its own (`lintVitalRelease` ran inside `bundleRelease`), a measured baseline profile.
+
 ## Latest results (2026-12-04, T62b / F367 scanner download across activity recreation, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`, after `./gradlew --stop`: a first run was killed by the container's memory limit): 1,717 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone.
