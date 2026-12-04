@@ -50,6 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, full unit suite on `6f221b5`, the merged tip after T40b, T41b and T43, Linux cloud container, Android SDK installed in the session)
+
+- `:app:testDebugUnitTest`: 1,622 tests, 0 failed, 0 errors, 163 skipped (opt-in).
+- Not run in this pass: `lintDebug`, `bundleRelease`, a phone.
+
 ## Latest results (2026-12-04, T40b, `17f9756` on the merged tip, Linux cloud container, Android SDK installed in the session)
 
 - `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,619 tests, 0 failed, 163 skipped (opt-in); `:app:lintDebug` 0 errors, 203 warnings, 12 hints; quality audit PASS.
