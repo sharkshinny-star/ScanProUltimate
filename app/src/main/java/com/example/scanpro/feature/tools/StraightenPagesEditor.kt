@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -124,6 +126,9 @@ internal fun StraightenPagesEditor(
     var pageCount by remember(uri) { mutableStateOf(-1) }
     var auto by rememberSaveable(uri) { mutableStateOf(true) }
     var choices by rememberSaveable(uri) { mutableStateOf("") }
+    // Back or Close after changing the page choices asks first (E07); with the defaults untouched it just closes.
+    var askDiscard by rememberSaveable(uri) { mutableStateOf(false) }
+    val close: () -> Unit = { if (choices.isNotEmpty() || !auto) askDiscard = true else onDismiss() }
 
     LaunchedEffect(uri, pageImages) {
         val renderer = pageImages ?: return@LaunchedEffect
@@ -159,14 +164,14 @@ internal fun StraightenPagesEditor(
     }
     val chosen = rows.filter { isOn(it.skew) }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(R.string.tools_card_straighten), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
+                        navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = { ToolDemoHelpButton("straighten") }
                     )
                 },
@@ -240,6 +245,15 @@ internal fun StraightenPagesEditor(
                         }
                     }
                 }
+            }
+            if (askDiscard) {
+                AlertDialog(
+                    onDismissRequest = { askDiscard = false },
+                    title = { Text(stringResource(R.string.straighten_discard_title)) },
+                    text = { Text(stringResource(R.string.straighten_discard_body)) },
+                    confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
+                    dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
+                )
             }
         }
     }

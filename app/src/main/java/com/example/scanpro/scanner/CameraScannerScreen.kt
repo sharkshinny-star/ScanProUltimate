@@ -388,6 +388,8 @@ fun CameraScannerScreen(
     var returnToReview by rememberSaveable { mutableStateOf(false) }
     // A page removed from the strip with a long press (R30): kept for a few seconds so Undo can put it back.
     var pendingDelete by remember { mutableStateOf<PendingDelete?>(null) }
+    // D04: removals made before the newest one, still undoable one after another (newest last).
+    val earlierDeletes = remember { RemovalStack<PendingDelete>() }
     // The "Page n removed" message that offers Undo. Undo is shown only beside that message (2026-11-18): it used to
     // appear beside any message while a removal was pending, so "Page 4 captured" offered to bring a page back.
     var undoStatus by remember { mutableStateOf<String?>(null) }
@@ -789,7 +791,7 @@ fun CameraScannerScreen(
         delay(6_000)
         if (pendingDelete === deleted) {
             pendingDelete = null
-            deleteInBackground(File(deleted.uri.path.orEmpty()))
+            (earlierDeletes.drain() + deleted).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
         }
     }
 
@@ -797,7 +799,8 @@ fun CameraScannerScreen(
     val idCropJobs = remember { HashMap<String, kotlinx.coroutines.Job>() }
 
     fun finishScan() {
-        pendingDelete?.let { deleteInBackground(File(it.uri.path.orEmpty())); pendingDelete = null }
+        (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
+        pendingDelete = null
         if (completed || pages.isEmpty() || processing) return
         // Both sides of an ID card go onto one page before the review, so what is reviewed is what gets saved.
         if (scanMode == ScanMode.ID_CARD && scanBothSides && idComposite == null && pages.size == 2 && retakeOfPage == null) {
@@ -1482,8 +1485,11 @@ fun CameraScannerScreen(
                         deleted.filter?.let { filters[key] = it }
                         deleted.adjustments?.let { adjustments[key] = it }
                         if (deleted.wasComposite) idComposite = key
-                        pendingDelete = null
-                        status = resources.getString(R.string.scan_status_page_restored, at + 1)
+                        // The removal before this one (D04) can be undone next, with its own message.
+                        pendingDelete = earlierDeletes.pop()
+                        status = pendingDelete?.let { resources.getString(R.string.scan_status_page_removed, it.index + 1) }
+                            ?: resources.getString(R.string.scan_status_page_restored, at + 1)
+                        if (pendingDelete != null) undoStatus = status
                     }, contentPadding = PaddingValues(horizontal = 12.dp)) {
                         Text(stringResource(R.string.common_undo), color = Color.White, fontWeight = FontWeight.Bold)
                     }
@@ -1971,7 +1977,7 @@ fun CameraScannerScreen(
                     onDelete = { index ->
                         val uri = pages.getOrNull(index) ?: return@CapturedStrip
                         val key = uri.toString()
-                        pendingDelete?.let { deleteInBackground(File(it.uri.path.orEmpty())) }
+                        pendingDelete?.let { earlierDeletes.push(it) }
                         pendingDelete = PendingDelete(uri, index, quads[key], filters[key], adjustments[key], idComposite == key)
                         quads.remove(key); filters.remove(key); adjustments.remove(key)
                         if (idComposite == key) idComposite = null
@@ -2024,7 +2030,7 @@ fun CameraScannerScreen(
                     onDelete = { index ->
                         val uri = pages.getOrNull(index) ?: return@CapturedStrip
                         val key = uri.toString()
-                        pendingDelete?.let { deleteInBackground(File(it.uri.path.orEmpty())) }
+                        pendingDelete?.let { earlierDeletes.push(it) }
                         pendingDelete = PendingDelete(uri, index, quads[key], filters[key], adjustments[key], idComposite == key)
                         quads.remove(key); filters.remove(key); adjustments.remove(key)
                         if (idComposite == key) idComposite = null
@@ -2827,6 +2833,16 @@ private fun LevelBubble(tilt: () -> Offset, accent: Color, modifier: Modifier = 
         val dy = (-lean.y / 25f).coerceIn(-1f, 1f) * reach
         drawCircle(ring, 5.dp.toPx(), center = center + Offset(dx, dy))
     }
+}
+
+/** Last in, first out: the removals still waiting for Undo, so a second removal does not make the first final (D04). */
+internal class RemovalStack<T> {
+    private val items = ArrayList<T>()
+    val size: Int get() = items.size
+    fun push(item: T) { items += item }
+    fun pop(): T? = if (items.isEmpty()) null else items.removeAt(items.lastIndex)
+    /** Every item, oldest first, and the stack is empty after. */
+    fun drain(): List<T> = items.toList().also { items.clear() }
 }
 
 /** A page removed from the strip, held until Undo or the timeout (R30). */

@@ -186,6 +186,8 @@
     <string name="tools_redact_box_hint">Drag to draw a box over what should go. Tap a box to pick it, then the bin removes it.</string>
     <string name="tools_redact_box_remove">Remove this box</string>
     <string name="tools_redact_box_undo">Remove the last box</string>
+    <string name="tools_redact_box_discard_title">Discard your boxes?</string>
+    <string name="tools_redact_box_discard_body">The boxes you drew have not been applied yet.</string>
     <string name="tools_redact_box_previous">Previous page</string>
     <string name="tools_redact_box_next">Next page</string>
     <string name="tools_redact_box_apply_empty">Draw a box first</string>
@@ -398,6 +400,8 @@
     <string name="tools_tile_straighten">Straighten</string>
     <string name="tools_desc_straighten">Fix tilted scanned pages</string>
     <string name="hint_tool_straighten">Measures how far each scanned page is tilted and turns it straight. Pages with real text are already straight and are left as they are. The scan is not re-compressed.</string>
+    <string name="straighten_discard_title">Discard your page choices?</string>
+    <string name="straighten_discard_body">The pages you picked have not been straightened yet.</string>
     <string name="straighten_progress">Straightening pages…</string>
     <string name="straighten_err_failed">Could not straighten this PDF</string>
     <string name="straighten_err_none">Choose at least one page to straighten</string>

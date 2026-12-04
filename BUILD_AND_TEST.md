@@ -53,6 +53,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-04, T42b Batch Cancel keeps finished files, on `00eb39b` plus the T42b change, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,555 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 201 warnings, 12 hints; quality audit PASS. Not run: release build, phone.
+## Latest results (2026-12-04, T43 / F343 scanner audit fixes, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,550 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 200 warnings. Not run: `bundleRelease`, a phone, the quality audit script (no strings changed).
 
 ## Latest results (2026-12-04, T42 audit C fixes `84cbb56` merged with `3484af4`, Linux cloud container, `--max-workers=2`)
 

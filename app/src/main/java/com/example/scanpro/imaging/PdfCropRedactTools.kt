@@ -627,7 +627,7 @@ object PdfRedactTools {
     // ---- Searching ------------------------------------------------------------------------------------------------
 
     /** Every occurrence of every term in [index]. Terms are trimmed; empty ones and repeats are ignored. */
-    fun search(index: TextIndex, terms: List<String>, matchCase: Boolean): RedactSearch {
+    fun search(index: TextIndex, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true): RedactSearch {
         val wanted = terms.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val fold = !matchCase
         val variants = wanted.map { needles(it, fold) }
@@ -639,20 +639,18 @@ object PdfRedactTools {
             val map = if (fold) page.foldedMap else page.exactMap
             variants.forEachIndexed { t, needles ->
                 for (needle in needles) {
-                    var from = hay.indexOf(needle)
-                    while (from >= 0) {
+                    for (from in occurrences(hay, needle, wholeWords)) {
                         val boxes = boxesFor(page, map, from, from + needle.length)
                         if (boxes.isNotEmpty()) {
                             boxes.forEach { matches += Match(pageIndex, it) }
                             perTerm[t]++
                             pagesHit += pageIndex
                         }
-                        from = hay.indexOf(needle, from + needle.length)
                     }
                 }
                 for (annotation in page.annotations) {
                     val text = if (fold) annotation.folded else annotation.exact
-                    if (needles.any { text.contains(it) }) {
+                    if (needles.any { occurrences(text, it, wholeWords).isNotEmpty() }) {
                         matches += Match(pageIndex, RectF(annotation.rect))
                         perTerm[t]++
                         pagesHit += pageIndex
@@ -664,8 +662,38 @@ object PdfRedactTools {
     }
 
     /** Every occurrence of every term, page by page. Terms are trimmed; empty ones are ignored. */
-    internal fun findMatches(doc: PDDocument, terms: List<String>, matchCase: Boolean): List<Match> =
-        search(buildIndex(doc), terms, matchCase).matches
+    internal fun findMatches(doc: PDDocument, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true): List<Match> =
+        search(buildIndex(doc), terms, matchCase, wholeWords).matches
+
+    /**
+     * Where [needle] starts in [hay], left to right without overlaps. With [wholeWords] (B01) a match must not run on
+     * into a letter, digit or vowel sign on a side where the needle itself starts or ends with one: "Ann" no longer
+     * blacks out the "Ann" of "Annual" or the "ann" of "planning", while "#12" still matches in "#123"'s "#12" only
+     * when a non-word character follows.
+     */
+    internal fun occurrences(hay: String, needle: String, wholeWords: Boolean): List<Int> {
+        if (needle.isEmpty()) return emptyList()
+        val out = ArrayList<Int>()
+        var from = hay.indexOf(needle)
+        while (from >= 0) {
+            val end = from + needle.length
+            val startOk = !wholeWords || from == 0 || !isWordChar(needle.first()) || !isWordChar(hay[from - 1])
+            val endOk = !wholeWords || end == hay.length || !isWordChar(needle.last()) || !isWordChar(hay[end])
+            if (startOk && endOk) {
+                out += from
+                from = hay.indexOf(needle, end)
+            } else {
+                from = hay.indexOf(needle, from + 1)
+            }
+        }
+        return out
+    }
+
+    /** Part of a word: a letter or digit, or a combining mark (Hindi and Tamil vowel signs belong to their letter). */
+    private fun isWordChar(ch: Char): Boolean = ch.isLetterOrDigit() || when (Character.getType(ch).toByte()) {
+        Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
+        else -> false
+    }
 
     /** The boxes of the glyphs behind characters [from] until [to], one box per line they are on. */
     private fun boxesFor(page: PageText, map: IntArray, from: Int, to: Int): List<RectF> {
@@ -705,7 +733,9 @@ object PdfRedactTools {
         outputFile: File,
         onPage: (Int) -> Unit = {},
         /** The searched words, for the check of the written file; empty for drawn boxes. */
-        terms: List<String> = emptyList()
+        terms: List<String> = emptyList(),
+        /** Whether [terms] were searched as whole words, so the check of the written file looks for them the same way. */
+        wholeWords: Boolean = true
     ): Int {
         val byPage = matches.groupBy { it.page }
         var bitmap: Bitmap? = null
@@ -761,7 +791,7 @@ object PdfRedactTools {
             }
             // Fail closed: the written file is read back and refused if anything in it leads past its own pages or
             // still holds a searched word.
-            verifyRedacted(outputFile, terms)
+            verifyRedacted(outputFile, terms, wholeWords)
             return byPage.size
         } catch (error: Throwable) {
             outputFile.delete()
@@ -893,7 +923,7 @@ object PdfRedactTools {
      * of three letters or more, ignoring case: a word in a font's own encoding cannot be checked this way, which the
      * page-tree check and the rasterising cover).
      */
-    internal fun verifyRedacted(file: File, terms: List<String>) {
+    internal fun verifyRedacted(file: File, terms: List<String>, wholeWords: Boolean = true) {
         val needles = terms.map { it.trim().lowercase() }.filter { t -> t.length >= 3 && t.all { it.code in 32..126 } }
         PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val seen: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())
@@ -905,7 +935,7 @@ object PdfRedactTools {
                 val node = deref(stack.removeLast()) ?: continue
                 if (!seen.add(node)) continue
                 when (node) {
-                    is COSString -> leaked = needles.any { node.string.lowercase().contains(it) }
+                    is COSString -> leaked = needles.any { occurrences(node.string.lowercase(), it, wholeWords).isNotEmpty() }
                     is COSDictionary -> {
                         if (node.getCOSName(COSName.TYPE) == COSName.PAGE) pageDictionaries++
                         if (node is COSStream && needles.isNotEmpty()) {
@@ -913,7 +943,7 @@ object PdfRedactTools {
                             val fontProgram = FONT_PROGRAM_KEYS.any { node.containsKey(it) } || subtype in FONT_PROGRAM_SUBTYPES
                             if (subtype != "Image" && !fontProgram) {
                                 val text = node.createInputStream().use { String(it.readBytes(), Charsets.ISO_8859_1) }.lowercase()
-                                leaked = needles.any { text.contains(it) }
+                                leaked = needles.any { occurrences(text, it, wholeWords).isNotEmpty() }
                             }
                         }
                         for (key in node.keySet()) node.getItem(key)?.let { stack.addLast(it) }
@@ -1001,7 +1031,9 @@ object PdfRedactTools {
         terms: List<String>,
         matchCase: Boolean,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /** B01: match whole words only (the default), so a short name does not black out parts of longer words. */
+        wholeWords: Boolean = true
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "redact_in_${UUID.randomUUID()}.pdf")
         try {
@@ -1010,7 +1042,7 @@ object PdfRedactTools {
                 userRequire(total > 0, R.string.tools_err_no_pages)
                 onProgress(0, total, AppStrings.get(R.string.tools_redact_progress_searching))
                 val job = coroutineContext[Job]
-                val found = search(buildIndex(doc) { job?.ensureActive() }, terms, matchCase)
+                val found = search(buildIndex(doc) { job?.ensureActive() }, terms, matchCase, wholeWords)
                 if (found.matches.isEmpty()) userError(R.string.tools_redact_err_no_matches)
                 val pages = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                     PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
@@ -1021,6 +1053,7 @@ object PdfRedactTools {
                                 source = doc,
                                 matches = found.matches,
                                 terms = terms,
+                                wholeWords = wholeWords,
                                 pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },
                                 draw = { i, target -> page(i).render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) },
                                 outputFile = outputFile,
