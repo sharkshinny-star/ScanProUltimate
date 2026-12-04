@@ -216,9 +216,9 @@
     <string name="settings_free_space_done">%1$s खाली हुई</string>
     <string name="settings_footer_privacy">आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं। Google का टेक्स्ट पहचान और स्कैनर अनाम डायग्नोस्टिक भेज सकते हैं, आपकी इमेज या टेक्स्ट कभी नहीं।</string>
     <string name="settings_privacy_dialog_title">आपके स्कैन इसी फ़ोन पर रहते हैं</string>
-    <string name="settings_privacy_dialog_account">ScanPro को किसी अकाउंट की ज़रूरत नहीं और यह किसी सर्वर पर कुछ नहीं भेजता। डॉक्यूमेंट, टेक्स्ट पहचान और PDF टूल सब डिवाइस पर ही चलते हैं।</string>
+    <string name="settings_privacy_dialog_account">ScanPro को किसी अकाउंट की ज़रूरत नहीं और आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं। टेक्स्ट पहचान और PDF टूल डिवाइस पर ही चलते हैं। Google का टेक्स्ट पहचान और स्कैनर अनाम डायग्नोस्टिक भेज सकते हैं, आपकी इमेज या टेक्स्ट कभी नहीं।</string>
     <string name="settings_privacy_dialog_storage">फ़ाइलें ऐप के प्राइवेट स्टोरेज में रखी जाती हैं। दूसरे ऐप किसी डॉक्यूमेंट को तभी देख पाते हैं जब आप खुद उसे शेयर, प्रिंट या सेव करते हैं।</string>
-    <string name="settings_privacy_dialog_translation">अनुवाद के लिए भाषा पैक चाहिए; ये Google से तभी डाउनलोड होते हैं जब आप कोई भाषा चुनते हैं, और सिर्फ़ यही नेटवर्क का इस्तेमाल करते हैं।</string>
+    <string name="settings_privacy_dialog_translation">Google Play सेवाएँ टेक्स्ट पहचान और स्कैनर के कंपोनेंट डाउनलोड कर सकती हैं। अनुवाद के भाषा पैक Google से तभी डाउनलोड होते हैं जब आप कोई भाषा चुनते हैं।</string>
     <string name="settings_privacy_dialog_camera">कैमरा सिर्फ़ स्कैन करने के लिए इस्तेमाल होता है। फ़ोटो लाइब्रेरी की अनुमति नहीं मांगी जाती; इंपोर्ट की गई तस्वीरें सिस्टम पिकर से आती हैं।</string>
     <string name="settings_privacy_dialog_ok">समझ गया</string>
     <string name="lib_menu_lock_folder">फ़ोल्डर लॉक करें</string>
