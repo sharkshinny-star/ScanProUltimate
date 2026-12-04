@@ -112,8 +112,8 @@
     <string name="tools_redact_whole_words">పూర్తి పదాలు మాత్రమే</string>
     <string name="tools_redact_whole_words_off">ఆఫ్: పొడవైన పదాల లోపల కూడా పదం నల్లగా అవుతుంది (Annual లో Ann).</string>
     <plurals name="tools_redact_inside_longer_words">
-        <item quantity="one">పొడవైన పదం లోపల ఉన్న మరో %1$d సరిపోలిక చదవగలిగేలాగే ఉంటుంది. దాన్ని కూడా నల్లగా చేయడానికి దీన్ని ఆఫ్ చేయండి.</item>
-        <item quantity="other">పొడవైన పదాల లోపల ఉన్న మరో %1$d సరిపోలికలు చదవగలిగేలాగే ఉంటాయి. వాటిని కూడా నల్లగా చేయడానికి దీన్ని ఆఫ్ చేయండి.</item>
+        <item quantity="one">పొడవైన పదం లోపల ఉన్న మరో %1$d సరిపోలిక చదవగలిగేలాగే ఉంటుంది. దాన్ని కూడా నల్లగా చేయడానికి “పూర్తి పదాలు మాత్రమే” ఆఫ్ చేయండి.</item>
+        <item quantity="other">పొడవైన పదాల లోపల ఉన్న మరో %1$d సరిపోలికలు చదవగలిగేలాగే ఉంటాయి. వాటిని కూడా నల్లగా చేయడానికి “పూర్తి పదాలు మాత్రమే” ఆఫ్ చేయండి.</item>
     </plurals>
     <plurals name="tools_redact_matched_pages">
         <item quantity="one">సరిపోలిన %d పేజీ</item>

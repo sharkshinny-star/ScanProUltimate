@@ -112,8 +112,8 @@
     <string name="tools_redact_whole_words">മുഴുവൻ വാക്കുകൾ മാത്രം</string>
     <string name="tools_redact_whole_words_off">ഓഫ്: നീണ്ട വാക്കുകൾക്കുള്ളിലും വാക്ക് കറുപ്പിക്കും (Annual-ൽ Ann).</string>
     <plurals name="tools_redact_inside_longer_words">
-        <item quantity="one">നീണ്ട വാക്കിനുള്ളിലെ %1$d പൊരുത്തം കൂടി വായിക്കാനാകും. അതും കറുപ്പിക്കാൻ ഇത് ഓഫ് ചെയ്യുക.</item>
-        <item quantity="other">നീണ്ട വാക്കുകൾക്കുള്ളിലെ %1$d പൊരുത്തങ്ങൾ കൂടി വായിക്കാനാകും. അവയും കറുപ്പിക്കാൻ ഇത് ഓഫ് ചെയ്യുക.</item>
+        <item quantity="one">നീണ്ട വാക്കിനുള്ളിലെ %1$d പൊരുത്തം കൂടി വായിക്കാനാകും. അതും കറുപ്പിക്കാൻ “മുഴുവൻ വാക്കുകൾ മാത്രം” ഓഫ് ചെയ്യുക.</item>
+        <item quantity="other">നീണ്ട വാക്കുകൾക്കുള്ളിലെ %1$d പൊരുത്തങ്ങൾ കൂടി വായിക്കാനാകും. അവയും കറുപ്പിക്കാൻ “മുഴുവൻ വാക്കുകൾ മാത്രം” ഓഫ് ചെയ്യുക.</item>
     </plurals>
     <plurals name="tools_redact_matched_pages">
         <item quantity="one">പൊരുത്തമുള്ള %d പേജ്</item>

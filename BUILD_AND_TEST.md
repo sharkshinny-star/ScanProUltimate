@@ -54,6 +54,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - `python3 scripts/ocr-indic-bench/bench.py --out ...`: 153 pages, Tesseract 5.3.4; results in `scripts/ocr-indic-bench/results/ocr-indic-2026-12-04.txt` (summary in `OCR_INDIC_FEASIBILITY.md`). Docs and bench only: the app's tests, lint and builds were not run; nothing on a phone.
 
+### Previous results (2026-12-04, T71b / F377, Linux cloud container)
+
+- At `29fd8bb`: `:app:testDebugUnitTest --max-workers=2`: 1,756 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. Not run: `bundleRelease`, a phone.
+
 ### Previous results (2026-12-04, T72 / F374 page-detection robustness on `063c463`, Linux cloud container, `--max-workers=2`)
 
 - `:app:testDebugUnitTest` (full): 1,740 tests, 0 failed, 163 skipped; includes `PageLikenessTest` (8). `:app:lintDebug`: 0 errors, 71 warnings. Quality audit: PASS.

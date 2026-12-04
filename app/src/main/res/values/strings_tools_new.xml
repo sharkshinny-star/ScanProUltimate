@@ -123,8 +123,8 @@
     <string name="tools_redact_whole_words">Whole words only</string>
     <string name="tools_redact_whole_words_off">Off: a word is also blacked out inside longer words (Ann in Annual).</string>
     <plurals name="tools_redact_inside_longer_words">
-        <item quantity="one">%1$d more match inside a longer word will stay readable. Turn this off to black it out too.</item>
-        <item quantity="other">%1$d more matches inside longer words will stay readable. Turn this off to black them out too.</item>
+        <item quantity="one">%1$d more match inside a longer word will stay readable. Turn off Whole words only to black it out too.</item>
+        <item quantity="other">%1$d more matches inside longer words will stay readable. Turn off Whole words only to black them out too.</item>
     </plurals>
     <plurals name="tools_redact_matched_pages">
         <item quantity="one">%d page with matches</item>

@@ -86,9 +86,11 @@ internal object SharpestOfBurst {
      * Whether to take one more photo: the first was [firstBlurry], [extrasTaken] were already taken, [elapsedMs] have
      * passed since the first was saved, and the last photo took [lastShotMs] (so one more still fits the budget). With
      * a flash that may fire ([flashMayFire]) no burst is taken: several flashes in a row would startle and be no sharper.
+     * Nor where the law asks for a shutter sound on every photo ([soundRequired], e.g. Japan and Korea): one page must
+     * make one sound (T54-16), so the page keeps its single photo there.
      */
-    fun takeAnother(firstBlurry: Boolean, extrasTaken: Int, elapsedMs: Long, lastShotMs: Long, flashMayFire: Boolean): Boolean =
-        firstBlurry && !flashMayFire && extrasTaken < MAX_EXTRA && elapsedMs + lastShotMs <= BUDGET_MS
+    fun takeAnother(firstBlurry: Boolean, extrasTaken: Int, elapsedMs: Long, lastShotMs: Long, flashMayFire: Boolean, soundRequired: Boolean = false): Boolean =
+        firstBlurry && !flashMayFire && !soundRequired && extrasTaken < MAX_EXTRA && elapsedMs + lastShotMs <= BUDGET_MS
 
     /** Index of the sharpest of [scores]; the earliest wins a tie, and the first photo is kept when none could be scored. */
     fun sharpest(scores: List<Double?>): Int {
@@ -236,3 +238,24 @@ internal suspend fun photoSharpness(file: java.io.File, page: CropQuad?): Double
             }
         }.getOrNull()
     }
+
+/**
+ * The shutter sound where the law asks for one (CameraX's [androidx.camera.core.CameraInfo.mustPlayShutterSound]: Japan,
+ * Korea and a few others). ScanPro is silent everywhere else, as before; there, one click per page (T54-16), and the
+ * burst is off ([SharpestOfBurst.takeAnother]), so every photo taken has made its sound.
+ */
+internal class RegionalShutterSound {
+    val required: Boolean = runCatching { androidx.camera.core.CameraInfo.mustPlayShutterSound() }.getOrDefault(false)
+    private val sound: android.media.MediaActionSound? = if (!required) null else runCatching {
+        android.media.MediaActionSound().apply { load(android.media.MediaActionSound.SHUTTER_CLICK) }
+    }.getOrNull()
+
+    /** One click, only where it is required. */
+    fun play() {
+        runCatching { sound?.play(android.media.MediaActionSound.SHUTTER_CLICK) }
+    }
+
+    fun release() {
+        runCatching { sound?.release() }
+    }
+}

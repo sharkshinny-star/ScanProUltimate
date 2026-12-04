@@ -16,6 +16,7 @@ Read this first when you pick up the project in a new session or with a differen
 update the affected files in the same commit as the change. `CLAUDE.md` repeats this rule so every agent session sees it.
 
 Last updated: 2026-12-04 (T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
+Also 2026-12-04 (F378, T81: offline OCR feasibility for Kannada, Malayalam, Tamil and Telugu with Tesseract (`OCR_INDIC_FEASIBILITY.md`, `scripts/ocr-indic-bench/`), docs and bench only, nothing on a phone. Also: (F377, T71b: one shutter sound per page, "Taking a sharper photo…", redact notice wording and live region; 1,756 tests 0 failed, lint 0 errors; not on a phone).
 
 
 ## 1. Current state
@@ -28,6 +29,7 @@ Last updated: 2026-12-04 (T85, docs slimming; then F374/T72 page-detection robus
 
 ## 2. Completed work (newest first)
 
+- **F377, T71b** (2026-12-04, `29fd8bb`): one shutter click per page only where the law requires a sound (no burst there), "Taking a sharper photo…" during a burst, the redact notice names the Whole words only switch and is a polite live region. Not on a phone.
 - **Page-detection robustness, T72** (2026-12-04, F374, `b54b5f4` scenes, `063c463` detector): see F374; left: the tablet showing a page and the silver laptop are still cropped, `r_white_on_white_tilted` 2.23 %; device check R157.
 - **Docs slimming, T85** (2026-12-04, docs only): `AUDIT_FINDINGS.md` (543 KB to about 120 KB), `AGENT_HANDOFF.md` (176 KB to about 20 KB) and `BUILD_AND_TEST.md` (155 KB to about 14 KB) cut by moving text unchanged to `docs/archive/` (see its README). A line-by-line check found no line missing; `scripts/remaining-work.py` gives the identical open list.
 - **Competitive benchmark, T80** (2026-12-04): `FEATURE_MATRIX.md` refreshed with a dated, cited comparison against Adobe Scan, Microsoft Lens (retired), Genius Scan, vFlat, CamScanner and Google's scanner (public sources; Play pages unreadable, so ratings left out); ten gaps became R147–R156 with value and size; the old implementation list is kept below. ScanPro's lead/equal cells come from code, not a phone.

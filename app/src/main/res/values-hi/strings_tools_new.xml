@@ -112,8 +112,8 @@
     <string name="tools_redact_whole_words">सिर्फ़ पूरे शब्द</string>
     <string name="tools_redact_whole_words_off">बंद होने पर शब्द लंबे शब्दों के अंदर भी छिपेगा (Annual में Ann)।</string>
     <plurals name="tools_redact_inside_longer_words">
-        <item quantity="one">लंबे शब्द के अंदर का %1$d और मिलान पढ़ा जा सकेगा। उसे भी छिपाने के लिए इसे बंद करें।</item>
-        <item quantity="other">लंबे शब्दों के अंदर के %1$d और मिलान पढ़े जा सकेंगे। उन्हें भी छिपाने के लिए इसे बंद करें।</item>
+        <item quantity="one">लंबे शब्द के अंदर का %1$d और मिलान पढ़ा जा सकेगा। उसे भी छिपाने के लिए “सिर्फ़ पूरे शब्द” बंद करें।</item>
+        <item quantity="other">लंबे शब्दों के अंदर के %1$d और मिलान पढ़े जा सकेंगे। उन्हें भी छिपाने के लिए “सिर्फ़ पूरे शब्द” बंद करें।</item>
     </plurals>
     <plurals name="tools_redact_matched_pages">
         <item quantity="one">मिलान वाला %d पेज</item>
