@@ -123,7 +123,7 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 ## Latest results (2026-12-04, full unit suite on `c213313`, Linux cloud container)
 
-- Same code as `3f96b4c`, `da256a8` and `18d4026` (docs-only commits since). `:app:testDebugUnitTest --max-workers=2 --rerun-tasks` (everything rebuilt, clean results folder): 1,723 run, 0 failed, 163 skipped. Not run: lint (last on `3f96b4c`: 0 errors), `bundleRelease`, a phone.
+- Same code as `3f96b4c`, `da256a8` and `18d4026` (docs-only commits since). `:app:testDebugUnitTest --max-workers=2 --rerun-tasks` (everything rebuilt, clean results folder): 1,723 run, 0 failed, 163 skipped. `:app:lintDebug` (detached checkout of `c213313`): 0 errors, 75 warnings (same breakdown as `3f96b4c`), 0 hints. Not run: `bundleRelease`, a phone.
 
 ## Latest results (2026-12-04, full unit suite on `3f96b4c`, Linux cloud container)
 
