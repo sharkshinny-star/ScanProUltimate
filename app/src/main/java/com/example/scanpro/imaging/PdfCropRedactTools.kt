@@ -380,6 +380,9 @@ object PdfRedactTools {
     ) {
         /** The boxes on page [page] (0-based), in display points from its top-left corner. */
         fun boxesOn(page: Int): List<RectF> = matches.filter { it.page == page }.map { it.rect }
+
+        /** The pages (0-based) holding at least one match, in order: each is previewed before the tool runs (B01). */
+        val matchedPages: List<Int> get() = matches.map { it.page }.distinct().sorted()
     }
 
     /** One page's searchable text: glyph boxes, their lines, and the text as searched (exact and folded). */

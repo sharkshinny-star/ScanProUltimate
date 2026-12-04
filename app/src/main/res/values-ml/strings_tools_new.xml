@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">കറുപ്പിക്കേണ്ട വാക്കുകൾ</string>
     <string name="tools_redact_terms_hint">വരിക്ക് ഒന്ന്, അല്ലെങ്കിൽ കോമയിട്ട് വേർതിരിച്ച്</string>
     <string name="tools_redact_match_case">വലിയ, ചെറിയ അക്ഷരങ്ങൾ പൊരുത്തപ്പെടുത്തുക</string>
+    <string name="tools_redact_whole_words">മുഴുവൻ വാക്കുകൾ മാത്രം</string>
+    <string name="tools_redact_whole_words_off">ഓഫ്: നീണ്ട വാക്കുകൾക്കുള്ളിലും വാക്ക് കറുപ്പിക്കും (Annual-ൽ Ann).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">പൊരുത്തമുള്ള %d പേജ്</item>
+        <item quantity="other">പൊരുത്തമുള്ള %d പേജുകൾ</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d വാക്ക് തിരയും</item>
         <item quantity="other">%1$d വാക്കുകൾ തിരയും</item>

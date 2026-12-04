@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">கறுப்பாக்க வேண்டிய சொற்கள்</string>
     <string name="tools_redact_terms_hint">வரிக்கு ஒன்று, அல்லது காற்புள்ளியால் பிரித்து</string>
     <string name="tools_redact_match_case">பெரிய, சிறிய எழுத்துகளைப் பொருத்து</string>
+    <string name="tools_redact_whole_words">முழுச் சொற்கள் மட்டும்</string>
+    <string name="tools_redact_whole_words_off">அணைத்தால்: நீண்ட சொற்களுக்குள்ளும் சொல் கருப்பாக்கப்படும் (Annual-இல் Ann).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">பொருத்தம் உள்ள %d பக்கம்</item>
+        <item quantity="other">பொருத்தம் உள்ள %d பக்கங்கள்</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d சொல் தேடப்படும்</item>
         <item quantity="other">%1$d சொற்கள் தேடப்படும்</item>

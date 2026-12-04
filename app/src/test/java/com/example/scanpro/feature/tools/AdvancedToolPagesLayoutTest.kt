@@ -110,7 +110,7 @@ class AdvancedToolPagesLayoutTest {
     @Test fun redactFindsPersonalDetailsAndAddsTheTickedOnes() {
         val uri = pdf(listOf("Call 9876543210 today", "Mail jane@example.com"), pages = 1)
         var terms: List<String>? = null
-        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, _ -> terms = words }) } }
+        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, _, _ -> terms = words }) } }
         waitForText("Find personal details")
         rule.onNodeWithText("Find personal details").performScrollTo().performClick()
         waitForText("Phone numbers")
@@ -125,6 +125,28 @@ class AdvancedToolPagesLayoutTest {
         assertOnScreen(button("Redact"))
         button("Redact").performClick()
         assertEquals(listOf("jane@example.com", "9876543210").sorted(), terms?.sorted())
+    }
+
+    /** B01: whole words by default, with a switch; the pages with matches are listed in a row of fixed height. */
+    @Test fun redactCountsWholeWordsAndListsTheMatchedPages() {
+        val uri = pdf(listOf("Ann sent the Annual report"), pages = 2)
+        var asked: Triple<List<String>, Boolean, Boolean>? = null
+        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, case, whole -> asked = Triple(words, case, whole) }) } }
+        waitForText("Words to black out")
+        val field = rule.onNode(hasSetTextAction())
+        field.performScrollTo().performTextReplacement("Ann")
+        // One whole-word "Ann" on each of the two pages, not the "Ann" of "Annual".
+        waitForText("Ann · 2")
+        val strip = rule.onNodeWithTag("redact_matched_pages")
+        strip.performScrollTo()
+        assertEquals(130f, heightDp(strip), 0.5f)
+        rule.onNodeWithText("2 pages with matches").assertExists()
+        rule.onNodeWithTag("redact_whole_words").performScrollTo().performClick()
+        waitForText("Ann · 4")
+        rule.onNodeWithText("Annual", substring = true).assertExists()
+        rule.waitUntil(15_000) { runCatching { button("Redact").assertIsEnabled() }.isSuccess }
+        button("Redact").performClick()
+        assertEquals(Triple(listOf("Ann"), false, false), asked)
     }
 
     @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun batesFieldsStayOneLineAndReachTheConfig() {
