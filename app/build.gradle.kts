@@ -279,6 +279,14 @@ dependencies {
 
     // Apache-2.0 PDF engine for merge/split/import and password protection.
     implementation(libs.pdfbox.android)
+    // pdfbox-android brings Bouncy Castle 1.72, which has CVE-2025-14813 (GOST CTR keystream reuse, fixed in 1.84) and
+    // CVE-2026-8763 (Name Constraints bypass, fixed in 1.85). The three Bouncy Castle jars are raised together, so they
+    // stay on one version (issues #867, #851).
+    constraints {
+        implementation(libs.bouncycastle.bcprov) { because("CVE-2025-14813, CVE-2026-8763: Bouncy Castle 1.72 from pdfbox-android") }
+        implementation(libs.bouncycastle.bcpkix) { because("kept on the same version as bcprov") }
+        implementation(libs.bouncycastle.bcutil) { because("kept on the same version as bcprov") }
+    }
     // Apache-2.0 QR encoder (pure Java, no network) for the QR generator; reading codes stays with ML Kit.
     implementation(libs.zxing.core)
 

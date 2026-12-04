@@ -50,6 +50,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T57 / F364 Bouncy Castle 1.72 → 1.87 by constraint, on the tip after `f28c680`, Linux cloud container, Android SDK and local Maven mirror)
+
+- Targeted security, backup and PDF password tests (15 classes): 126 tests, 0 failed.
+- `:app:testDebugUnitTest`: **1,697 tests, 0 failed**, 163 skipped (opt-in); Robolectric 4.18.1 (on this branch since `8f74527`).
+- `:app:lintDebug`: **0 errors**, 75 warnings.
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built, 67,410,046 bytes, unsigned; `python3 -I scripts/ci/r8-keep-check.py`: PASS (13,162 classes in the mapping; 22 named classes, 3 packages, 7 ML Kit registrars).
+- Not run: a phone.
+
 ## Latest results (2026-12-04, F363 T52c, tree `a320f12`, Linux cloud container, `--max-workers=2`)
 
 - `:app:compileDebugKotlin`: 0 errors. `:app:testDebugUnitTest`: 1,700 tests, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. `scanpro-quality-audit.py`: PASS.

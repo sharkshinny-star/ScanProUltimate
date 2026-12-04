@@ -404,7 +404,7 @@ All dependency coordinates live in `gradle/libs.versions.toml` (F71, 2026-11-08)
 
 Main libraries: Jetpack Compose (BOM 2026.09.00) + Material3, Navigation Compose 2.10.2, Hilt 2.60.1, Room 2.8.5 (FTS4,
 schema v3, schemas in `app/schemas`), DataStore 1.3.0, WorkManager 2.12.0, CameraX, ML Kit (text recognition 19.0.2 / scripts 16.0.2, barcode,
-document scanner, translate, language-id), PDFBox-Android 2.0.27.0 with BouncyCastle forced to 1.86, coroutines 1.11.0.
+document scanner, translate, language-id), PDFBox-Android 2.0.27.0 with Bouncy Castle (bcprov, bcpkix, bcutil, jdk15to18) raised from its 1.72 to 1.87 by a dependency constraint in `app/build.gradle.kts` (F364; CVE-2025-14813, CVE-2026-8763; the earlier "forced to 1.86" note was never in the build files), coroutines 1.11.0.
 File info and metadata (F243, 2026-11-19, owner's choice "read and write"): metadata-extractor 2.22.0 (Apache 2.0, pulls
 Adobe xmpcore 6.1.11, BSD) reads every tag of pictures, camera RAW and video; jaudiotagger 3.0.1 (LGPL 2.1) reads and
 writes audio tags on Android 8+ only (it uses `java.nio.file`). Kept whole by R8 (`proguard-rules.pro`), about 1-2 MB.
