@@ -27,7 +27,7 @@ Left for you, in order:
 - [ ] Fill in the Play Console forms
 - [ ] Enter the store listing text and upload the graphics
 - [ ] Confirm version code 7 is higher than anything uploaded before
-- [ ] Run a closed test (12 testers, 14 days) if your account is a personal one created after 13 November 2023
+- [ ] Run a closed test (12 testers, 14 days): **required**, the owner confirmed on 2026-12-04 that the account is a new personal one. Steps and a message for testers: section 3a
 - [ ] Submit for production and wait for Google's review
 
 ## 1. Privacy policy
@@ -111,6 +111,39 @@ What to watch for:
 - If Play asks for an "All files access" declaration, stop: the wrong bundle was uploaded.
 - "Signed with the wrong key" means an earlier upload used a different key.
 - Version code is 7. Play rejects a version code it has seen before.
+
+## 3a. Closed test (required: new personal account)
+
+Google counts 14 days in a row with at least 12 testers opted in, and a tester who leaves early does not count. The
+clock starts only when the twelfth tester has opted in, so start as soon as the internal build opens on your phone.
+
+1. Testing > Closed testing > Create track (or use the default "Alpha" track).
+2. Testers tab: create an email list with the testers' Google account addresses. Invite 15 to 20 people so that a few
+   dropping out does not stop the count.
+3. Releases tab: promote the internal-testing release (same version code) and send it for review. Closed testing is
+   reviewed by Google, unlike internal testing, so the store listing, privacy policy link, Data safety form and the
+   foreground service declaration must be filled in first.
+4. When the review passes, copy the "Join on the web" link from the Testers tab and send it with the message below.
+5. Check the Dashboard for the tester count and the day count. Updates to the closed test do not restart the clock.
+6. After 14 days: Dashboard > Apply for production, and answer Google's questions about the test (who tested, what
+   they reported, what was changed). Keep the testers' reports for this.
+
+Phones to cover (`RELEASE_PLAN.md` phase 3): Samsung A-series, Xiaomi/Redmi/POCO, Realme/OPPO, Vivo, Motorola, Pixel,
+one phone with 3–4 GB of RAM, one on Android 10 or 11, one on Android 16 or later, one tablet or foldable.
+
+Message for testers (fill in the link):
+
+> Hi, I am testing my document scanner app, ScanPro, before it goes on Google Play, and Google asks for 12 testers
+> for 14 days. Could you help?
+>
+> 1. Open this link on your Android phone, signed in with the Google account I added: [link]
+> 2. Tap "Become a tester", then install ScanPro from the Play Store.
+> 3. Please keep it installed and stay in the test for at least 14 days: leaving early means your test does not count.
+> 4. In the first two days, scan a letter or a receipt, save it as a PDF and share it, then try one PDF tool
+>    (merge, compress or sign).
+> 5. If anything crashes, looks wrong or is confusing, send me your phone model, what you did and a screenshot.
+>
+> The app works offline and has no account or sign-in. Thank you!
 
 ## 4. Phone pass
 

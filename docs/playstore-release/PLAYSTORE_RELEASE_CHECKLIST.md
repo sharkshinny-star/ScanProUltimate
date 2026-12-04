@@ -134,7 +134,7 @@ Related: [Compliance audit](PLAYSTORE_COMPLIANCE_AUDIT.md) · [Manual actions](P
 | Check | Status | Evidence |
 |---|---|---|
 | Internal test release installed and smoke-tested | NOT VERIFIED | Runbook step 7 |
-| Closed test 12 testers × 14 days (if personal account) | NOT VERIFIED | Owner; account type unknown |
+| Closed test 12 testers × 14 days (if personal account) | REQUIRED, NOT STARTED | Owner confirmed a new personal account on 2026-12-04; steps in `LAUNCH_GUIDE.md` section 3a |
 | Pre-launch report reviewed | NOT VERIFIED | After the first upload |
 
 ## Gate O: rollout and monitoring
