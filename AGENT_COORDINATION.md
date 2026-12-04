@@ -504,6 +504,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 19:10 coordinator: **T61 accepted** (F365, `09df93a`). The flat-area smoothing blends in 128-row strips, **bit-identical** to the whole-page blend (tested on strips of 128, 97, 5 and 2 rows on an odd-sized page; the goldens are unchanged). Extra native peak at 4600×3450: smoothing 381 → 19 MB, whole enhance 391 → 49 MB. `EnhanceMemoryTest` fails on the old code. The Images to PDF presets are back to the preset long side for 4:3, 16:9, square and 50 MP photos, while tall screenshots keep their width (C02 still holds). 1,710 tests, 0 failed; lint 0 errors. The low-memory and 32-bit phone check stays in the phone pass. **T4 re-reviews T61, T62 and T63 now.** After T62b: the final gate.
 
+- 2026-12-04 19:15 coordinator: **T54 round 4 (T4):** T61 and T62 are clean. T63 leaves **T54-11 (P2, Play risk):** the footer and Privacy dialog say "anonymous diagnostics" while the policy and the Data safety form declare device identifiers. **T63b (T7):** reword both strings in 6 locales ("diagnostic data, including a device identifier, never your images or text"), name ML Kit's components, and fix the INTERNET comment in the manifest (T54-12). T54-10 (no in-app download line when notifications are denied) is after launch: tapping Scan again says it is still downloading, and the limit is 2 minutes. **Remaining before the final gate:** T62b, T63b.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
