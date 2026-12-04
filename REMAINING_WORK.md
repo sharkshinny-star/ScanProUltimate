@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-66 open items: 1 P0, 20 P1, 34 P2, 11 P3.
+65 open items: 1 P0, 20 P1, 33 P2, 11 P3.
 
 ### P0
 
@@ -94,18 +94,16 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R143** (Network permission and translate download (split from R134); `AndroidManifest.xml:12` (`INTERNET`), `feature/document/DocumentScreen.kt` (~l.527, translate), …). `INTERNET` is declared for the ML Kit Translate model download, so the roadmap's "no network permission in the manifest" is false and the offline-first rule needs a stated exception.
+  - Next: Reword the roadmap item (or drop the permission and the translate feature); check the download on a phone (S-step) and the disclosure text; keep the Data safety form in step.
 - **R131** (Test matrix and thermals (T56 sweep); `PHONE_PASS.md` (S63, S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,143,155`). No step or owner covers Android 12–16, minSdk 24, or a low or mid-range 4–6 GB phone, and `connectedAndroidTest` has none either (PHONE_PASS rule 4 forbids running it on the owner's phone).
-  - Next: Owner picks a device matrix or accepts the risk; add a battery and temperature reading to S63.
+  - Next: S63 now records battery and temperature (pass: under 42.0 °C, about 10 points of battery); the device matrix is still an owner decision.
 - **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `UX_REVIEW.md` D7, …). Code work was done (F40 touch targets, F72 contrast, F94 48 dp move buttons) but no PHONE_PASS step is a screen-by-screen TalkBack, 200% font, contrast AA, 48 dp and dynamic-colour pass (only the colour grid and large-font mentions).
-  - Next: Add one accessibility step to PHONE_PASS; give `MoveButton` a `stateDescription` or hide the buttons on a 1-page document.
+  - Next: PHONE_PASS S69 added (TalkBack, largest font, contrast, targets); still to do: give `MoveButton` a `stateDescription` or hide the buttons on a 1-page document, then run S69.
 - **R133** (Security reconciliation (T56 sweep); `docs/playstore-release/PLAYSTORE_SECURITY_REPORT.md:23-38`, `res/xml/file_paths.xml`, …). No open R row covers the report's S5, S6, S10, S14, S17, S21 and S22; the report is also stale (S9, S18, S20 were fixed in F215).
   - Next: Reconcile the report against the code, then add R rows or record each as accepted for 1.0; write `THREAT_MODEL.md` (assets, entry points, accepted risks, R20–R22) with the checklist, link it from `ARCHITECTURE.md`, run it at Gate 2.
-- **R134** (Privacy copy and permission claims (T56 sweep); `res/values/strings_files_access.xml:6,12`, `strings_intros_new.xml:12` (and translations), …). (1) These strings still say "Nothing leaves your phone" although ML Kit sends diagnostics (PLAYSTORE_COMPLIANCE_AUDIT PS-07; the four strings it named were already fixed).
-  - Next: Reword in all languages or confirm diagnostics are off; fix the checklist line or move the request; reword the roadmap item or drop the permission, and check the translate download and its disclosure in the Data safety form.
 - **R135** (Build / Play: 16 KB page size (T56 sweep); `app/build.gradle.kts` (`pickFirsts` for `libc++_shared.so`), `.github/workflows/release-check.yml`, …). The packaged-bundle 16 KB alignment check has never run, the `libc++_shared.so` choice and third-party `.so` alignment are unverified, and CI is switched off.
   - Next: Run the check locally on the signed AAB and record it in `BUILD_AND_TEST.md`.
-- **R136** (Phone pass: missing step (T56 sweep); `PHONE_PASS.md`, `docs/playstore-release/LAUNCH_GUIDE.md:25`). The launch guide asks for an "R94 LiteRT GPU/CPU scanner check" but R94 is not an open row and no PHONE_PASS step covers it.
-  - Next: Add a PHONE_PASS step (and an R row if it can fail) or drop the item from the guide.
 - **R137** (Testing gaps (T56 sweep); `app/src/test/.../data/` (only `PageFtsMigrationTest`, `TitleSortMigrationTest`), …). Room migrations 1→2 and 2→3 and a chained 1→5 upgrade have no test (schemas 1–5 exist). The only fuzz test is `ChunkedAeadFuzzTest`: no hostile-file corpus (0-byte, damaged, encrypted, 1,000-page, zip bomb, malformed DOCX/XLSX/PPTX) runs through the importers and tools.
   - Next: A migration test over every `app/schemas` version; a small generated corpus test; a Robolectric test with the penalty-death policy around the main launch paths, or reword the roadmap item.
 - **R138** (Reliability audit (T56 sweep); `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, …). No audit lists which writes are atomic, which long jobs are cancellable and resumable, and which imports are journaled. `img2pdf_order_*` staging is deleted on finish or cancel but a killed process leaves it behind and the Settings storage card was never rechecked.
@@ -166,7 +164,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 ### P3
 
 - **R139** (Release metrics (T56 sweep); `BUILD_AND_TEST.md`, `RELEASE_PLAN.md`, `SCAN_QUALITY_TEST_PLAN.md` (Regression record), …). No per-release record of corner error, IoU, time, OCR CER, size and shutter-to-saved exists and nothing owns it.
-  - Next: Add a one-table "Release metrics" section to `BUILD_AND_TEST.md` and make it a Gate 2 deliverable.
+  - Next: The table is in `BUILD_AND_TEST.md` (\"Release metrics\"); fill a row at Gate 2 and for every release build.
 - **R140** (Images to PDF single pick (T56 sweep); `feature/tools/PdfToolsScreen.kt`, `ImagesToPdfEditor.kt`). REVIEW_REPORT's "R43" (not the current R43): a single PhotoPicker pick may not open the order dialog; F90 did not touch the picker.
   - Next: A test or a phone check.
 - **R141** (ML detector kit leftovers (T56 sweep; fold under R97); `scripts/ml-detector/`, `scripts/ml-detector/import_labelstudio.py`, `ML_DETECTION_PLAN.md`, …). (1) The review of `scripts/ml-detector/` (workflow `review-ml-detector-kit`) was stopped unfinished. (2) `import_labelstudio.py` still needs `--draw` previews, `--split` by EXIF time (near-identical shots must not leak across train, validation and test) and URL-decoded file names.

@@ -12,7 +12,7 @@
     <string name="ui_pdf_password_wrong">ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಿಲ್ಲ</string>
     <string name="ui_pdf_password_import">ಇಂಪೋರ್ಟ್</string>
     <string name="ui_welcome_title">ಸ್ಕ್ಯಾನ್, ಕ್ಲೀನ್, ಶೇರ್.</string>
-    <string name="ui_welcome_tagline">ಸಂಪೂರ್ಣ ಖಾಸಗಿ: ಖಾತೆ ಬೇಕಿಲ್ಲ, ಏನೂ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ, ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.</string>
+    <string name="ui_welcome_tagline">ಸಂಪೂರ್ಣ ಖಾಸಗಿ: ಖಾತೆ ಬೇಕಿಲ್ಲ, ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ, ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.</string>
     <string name="ui_welcome_point_scan">ಏನನ್ನಾದರೂ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="ui_welcome_point_clean">ಕ್ಲೀನ್ ಮಾಡಿ, ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ</string>
     <string name="ui_welcome_point_share">ಸಹಿ ಮಾಡಿ, ಹಂಚಿಕೊಳ್ಳಿ</string>

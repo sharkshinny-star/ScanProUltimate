@@ -3,13 +3,13 @@
 <resources>
     <string name="phone_pdfs_title">ఈ ఫోన్‌లోని ఫైల్‌లు</string>
     <string name="phone_files_card_title">మీ అన్ని ఫైల్‌లను ఇక్కడ చూడండి</string>
-    <string name="phone_pdfs_card_body">డౌన్‌లోడ్‌లు, చాట్ యాప్‌లు మరియు ఇతర ఫోల్డర్‌ల నుండి PDF, ఫోటోలు మరియు Office ఫైల్‌లను కనుగొనండి. ఏదీ మీ ఫోన్ నుండి బయటకు వెళ్లదు, మరియు ఇది ఐచ్ఛికం.</string>
+    <string name="phone_pdfs_card_body">డౌన్‌లోడ్‌లు, చాట్ యాప్‌లు మరియు ఇతర ఫోల్డర్‌ల నుండి PDF, ఫోటోలు మరియు Office ఫైల్‌లను కనుగొనండి. మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి, మరియు ఇది ఐచ్ఛికం.</string>
     <string name="phone_pdfs_card_hide">ఈ కార్డ్‌ను దాచు</string>
     <string name="phone_files_tab_mine">నా డాక్యుమెంట్‌లు</string>
     <string name="phone_files_tab_phone">ఈ ఫోన్‌లో</string>
     <string name="phone_pdfs_explainer_title">మీ ఫోన్‌లోని ప్రతి ఫైల్‌ను చూడండి</string>
     <string name="phone_pdfs_explainer_why">మీ ఫోన్‌లో ఎక్కడైనా, ఉదాహరణకు డౌన్‌లోడ్‌లలో లేదా చాట్ యాప్‌లలో వచ్చిన ఫైల్‌లలో ఉన్న, PDF, ఫోటోలు మరియు Office ఫైల్‌లను కనుగొని తెరవడానికి ScanProకు అన్ని ఫైల్‌ల యాక్సెస్ అవసరం.</string>
-    <string name="phone_pdfs_explainer_private">ఏదీ మీ ఫోన్ నుండి బయటకు వెళ్లదు. ScanPro మీ ఫైల్‌లను చదువుతుంది మాత్రమే; మీరు అడగకుండా వాటిని ఎప్పుడూ మార్చదు లేదా తొలగించదు.</string>
+    <string name="phone_pdfs_explainer_private">మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. ScanPro మీ ఫైల్‌లను చదువుతుంది మాత్రమే; మీరు అడగకుండా వాటిని ఎప్పుడూ మార్చదు లేదా తొలగించదు.</string>
     <string name="phone_pdfs_explainer_optional">ఇది ఐచ్ఛికం. స్కానింగ్, మీ డాక్యుమెంట్‌లు మరియు అన్ని టూల్స్ ఇది లేకుండా కూడా పనిచేస్తాయి.</string>
     <string name="phone_pdfs_explainer_steps">తర్వాతి స్క్రీన్‌లో ScanPro కోసం \"అన్ని ఫైల్‌లను నిర్వహించడానికి యాక్సెస్ అనుమతించు\"ను ఆన్ చేసి, తర్వాత తిరిగి రండి.</string>
     <string name="phone_pdfs_explainer_steps_dialog">ScanPro మీ ఫైల్‌లను చదవవచ్చా అని Android అడుగుతుంది.</string>

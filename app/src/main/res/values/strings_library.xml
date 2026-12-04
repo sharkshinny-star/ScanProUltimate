@@ -244,7 +244,7 @@
     <string name="settings_free_space_action">Free up</string>
     <string name="settings_free_space_running">Freeing up space…</string>
     <string name="settings_free_space_done">Freed %1$s</string>
-    <string name="settings_footer_privacy">Private by design. No account, and your documents stay on your phone.</string>
+    <string name="settings_footer_privacy">Private by design. No account, and your documents stay on your phone. Google\'s text recognition and scanner may send anonymous diagnostics, never your images or text.</string>
     <string name="settings_privacy_dialog_title">Your scans stay on this phone</string>
     <string name="settings_privacy_dialog_account">ScanPro needs no account and sends nothing to a server. Documents, text recognition and PDF tools all run on the device.</string>
     <string name="settings_privacy_dialog_storage">Files are kept in the app\'s private storage. Other apps only see a document when you share, print or save it yourself.</string>

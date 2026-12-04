@@ -50,6 +50,18 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Release metrics (one row per release build; filled at Gate 2, R139)
+
+Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
+
+| Build (version, commit) | Date | Corner error (px, median) | IoU (median) | Page found untouched | Shutter to saved (s) | OCR error (CER, printed) | Cold start (s) | Peak PSS 10-page scan (MB) | Battery and heat, 50 pages | AAB size (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4.2.0 (7), `75584a0` (unsigned) | 2026-12-04 | | | | | | | | | 66.9 |
+
+## Latest results (2026-12-04, T58 privacy wording, strings in 6 locales)
+
+- `scanpro-quality-audit.py`: PASS (3,081 translatable default strings, 46 tool tiles). **Not run:** `:app:compileDebugKotlin`, unit tests, lint (the change is string resources and docs only; CI runs them on push).
+
 ## Latest results (2026-12-04, full unit suite on `6f221b5`, the merged tip after T40b, T41b and T43, Linux cloud container, Android SDK installed in the session)
 
 - `:app:testDebugUnitTest`: 1,622 tests, 0 failed, 0 errors, 163 skipped (opt-in).
