@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-75 open items: 1 P0, 21 P1, 34 P2, 19 P3.
+75 open items: 1 P0, 20 P1, 34 P2, 20 P3.
 
 ### P0
 
@@ -51,8 +51,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
-- **R145** (CI does not start (owner; GitHub account); `.github/workflows/android.yml`, GitHub Settings › Actions and Billing). Every workflow run on 2026-12-04 ended with `startup_failure` and no jobs: a manual Android CI run on `c213313` (20:25 UTC), the push and pull-request runs on `e3c7a78`, and GitHub's own `github-advanced-security` dynamic workflow, which the repository's files do not control.
-  - Next: Owner: open the failed run under the Actions tab and read the banner at the top (it names the cause: billing or spending limit, Actions disabled, or an action not allowed), then check Settings › Actions › General and Settings › Billing. Send the banner text if it is unclear. Do not push retries (`AGENTS.md` budget rule 1). Once runs start, run Android CI by hand on the branch tip before merging pull request 18.
 - **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
   - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
@@ -185,6 +183,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Check which ML Kit scripts exist offline and which models are small enough; the biggest opportunity is an offline engine for the four south-Indian scripts (ROADMAP section 0, pillar 3). Size and licence study first.
 - **R156** (Competitive gap, value M, size L (T80); `imaging/PdfToTextEngine.kt`, new exporters). PDF export covers text and Word; Excel and PowerPoint were not checked. Adobe Scan (premium) and CamScanner export to Office formats (A6, C1).
   - Next: Check which Office exports exist; add Excel for table-like pages only if the real-photo set shows a need; after launch.
+- **R145** (CI does not start (owner; GitHub account), **deferred by the owner on 2026-12-04**: releases use the clean-room check in RELEASE_PLAN instead; `.github/workflows/android.yml`, GitHub Settings › Actions and Billing). Every workflow run on 2026-12-04 ended with `startup_failure` and no jobs: a manual Android CI run on `c213313` (20:25 UTC), the push and pull-request runs on `e3c7a78`, and GitHub's own `github-advanced-security` dynamic workflow, which the repository's files do not control.
+  - Next: Owner: open the failed run under the Actions tab and read the banner at the top (it names the cause: billing or spending limit, Actions disabled, or an action not allowed), then check Settings › Actions › General and Settings › Billing. Send the banner text if it is unclear. Do not push retries (`AGENTS.md` budget rule 1). Once runs start, run Android CI by hand on the branch tip before merging pull request 18.
 - **R139** (Release metrics (T56 sweep); `BUILD_AND_TEST.md`, `RELEASE_PLAN.md`, `SCAN_QUALITY_TEST_PLAN.md` (Regression record), …). No per-release record of corner error, IoU, time, OCR CER, size and shutter-to-saved exists and nothing owns it.
   - Next: The table is in `BUILD_AND_TEST.md` (\"Release metrics\"); fill a row at Gate 2 and for every release build.
 - **R141** (ML detector kit leftovers (T56 sweep; fold under R97); `scripts/ml-detector/`, `scripts/ml-detector/import_labelstudio.py`, `ML_DETECTION_PLAN.md`, …). (1) The review of `scripts/ml-detector/` (workflow `review-ml-detector-kit`) was stopped unfinished. (2) `import_labelstudio.py` still needs `--draw` previews, `--split` by EXIF time (near-identical shots must not leak across train, validation and test) and URL-decoded file names.

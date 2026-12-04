@@ -56,7 +56,7 @@ come close: keep total usage under about 1,000 minutes and 0.3 GB.
   of them (it is not the whole story: a code-only push, `c799013` on 2026-12-04, started
   no run either; see `AGENT_HANDOFF.md`). So either push the code
   commits first and the docs in a later push, or leave `[skip ci]` off the docs commit
-  that ends a push with code in it. After pushing code, check that a run started.
+  that ends a push with code in it. After pushing code, check that a run started (CI is deferred by the owner since 2026-12-04, so it may not start; do not chase it).
 - If any run fails with a quota, billing, "spending limit" or "storage" message:
   stop pushing and tell the owner. Do not retry.
 
