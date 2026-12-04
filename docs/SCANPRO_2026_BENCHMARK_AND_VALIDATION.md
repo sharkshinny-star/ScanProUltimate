@@ -1,5 +1,7 @@
 # ScanPro engineering, competitor and release validation
 
+> **Historical (checked 2026-12-04):** items are tracked (R25, R7, R19, R44, R97) or owner; dewarping and OCR word boxes are in R142. See `audit/pending-sweep.md`.
+
 Date: 12 November 2026. **Evidence levels matter:** the public source and product documentation were reviewed; the APKs installed on the owner's phone were not accessible in this environment. The patch was written against publicly inspected source fragments and validated on reconstructed anchors, not cloned Git history. It is an **engineering increment**, not a production certification or a claim of superior image quality.
 
 ## Observed competitor journeys (published sources, NOT phone tests)

@@ -1,5 +1,7 @@
 # ScanPro Ultimate — Comprehensive Production Audit Report
 
+> **Historical (checked 2026-12-04):** every item is tracked (R103, R7, PHONE_PASS S67) or an owner action. Its "Production Ready" verdict is stale: R103 (P0) supersedes it. See `audit/pending-sweep.md`.
+
 **Date:** 2026-11-10  
 **Target Version:** 4.2.0 (versionCode 7)  
 **Target SDK:** 37 (Android 17) | **Min SDK:** 24 (Android 7.0)  

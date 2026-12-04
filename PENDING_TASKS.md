@@ -1,5 +1,7 @@
 # ScanPro: what is left before the Play upload
 
+> **Note (T56 sweep, 2026-12-04):** section 0 (R105) is fixed; every other item is covered by an R row or `REMAINING_WORK.md` (T56 sweep, `audit/pending-sweep.md`). The ordered list is the Task queue in `AGENT_COORDINATION.md`.
+
 Last verified: 2026-12-02, branch `claude/awesome-clarke-ussjo3`. This file is the short list. The full open table
 is in `AUDIT_FINDINGS.md` (source of truth) and `REMAINING_WORK.md` (the same items by priority, written by
 `python3 -I scripts/remaining-work.py`); the ordered work list is the Task queue in `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. The 2026-11-02 version of this file described a working tree and a
