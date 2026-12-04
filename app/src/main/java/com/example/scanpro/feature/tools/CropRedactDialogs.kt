@@ -1,5 +1,24 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.Canvas
+import com.example.scanpro.imaging.PdfPreviewSession
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import android.graphics.RectF
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -232,7 +251,7 @@ internal fun splitRedactTerms(text: String): List<String> =
 private class RedactLoad(val index: PdfRedactTools.TextIndex?)
 
 /** A finished count and the words and case setting it was made for. */
-private class RedactCount(val terms: List<String>, val matchCase: Boolean, val search: PdfRedactTools.RedactSearch)
+private class RedactCount(val terms: List<String>, val matchCase: Boolean, val wholeWords: Boolean, val search: PdfRedactTools.RedactSearch)
 
 /**
  * Redact text (F172, page F212). The document's text is read once when the page opens; every change to the words is
@@ -242,10 +261,12 @@ private class RedactCount(val terms: List<String>, val matchCase: Boolean, val s
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: List<String>, matchCase: Boolean) -> Unit) {
+internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: List<String>, matchCase: Boolean, wholeWords: Boolean) -> Unit) {
     val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
     var matchCase by rememberSaveable { mutableStateOf(false) }
+    // B01: on by default, so "Ann" does not black out part of "Annual"; the tool and its file check use the same rule.
+    var wholeWords by rememberSaveable { mutableStateOf(true) }
     val terms = remember(text) { splitRedactTerms(text) }
     val facts by rememberPdfFacts(uri)
     val load by produceState<RedactLoad?>(null, uri) {
@@ -260,18 +281,18 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
     val index = load?.index
     // The last count is kept while the next one is worked out, so the numbers change in place instead of blinking.
     var counted by remember { mutableStateOf<RedactCount?>(null) }
-    LaunchedEffect(index, terms, matchCase) {
+    LaunchedEffect(index, terms, matchCase, wholeWords) {
         if (index == null || terms.isEmpty()) {
             counted = null
             return@LaunchedEffect
         }
         delay(250)
-        val result = withContext(BackgroundWork.tools) { PdfRedactTools.search(index, terms, matchCase) }
-        counted = RedactCount(terms, matchCase, result)
+        val result = withContext(BackgroundWork.tools) { PdfRedactTools.search(index, terms, matchCase, wholeWords) }
+        counted = RedactCount(terms, matchCase, wholeWords, result)
     }
     val last = counted
     // Only a count of exactly these words decides the button; an older one may still be shown below it.
-    val found = last?.takeIf { it.terms == terms && it.matchCase == matchCase }?.search
+    val found = last?.takeIf { it.terms == terms && it.matchCase == matchCase && it.wholeWords == wholeWords }?.search
     val shown = last?.search
     val f = facts
     val perPage by rememberPagePictureBytes(f, PdfRedactTools.REDACT_DPI, PdfRedactTools.REDACT_JPEG_QUALITY, PdfRedactTools.REDACT_MAX_SIDE)
@@ -288,7 +309,7 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         title = stringResource(R.string.tools_card_redact),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_redact_action),
-        onAction = { onConfirm(terms, matchCase) },
+        onAction = { onConfirm(terms, matchCase, wholeWords) },
         actionEnabled = reason == null && found != null && found.occurrences > 0,
         actionSupport = reason ?: shown?.let {
             stringResource(
@@ -312,6 +333,17 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.tools_redact_match_case), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
             Switch(checked = matchCase, onCheckedChange = { matchCase = it })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.tools_redact_whole_words), style = MaterialTheme.typography.bodyMedium)
+                if (!wholeWords) Text(
+                    stringResource(R.string.tools_redact_whole_words_off),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = wholeWords, onCheckedChange = { wholeWords = it }, modifier = Modifier.testTag("redact_whole_words"))
         }
         // Each word with its own count, so a typo shows at once as a 0.
         if (terms.isNotEmpty()) {
@@ -352,6 +384,8 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         else fun DrawScope.(page: Rect) { drawOnPage(page, f, firstPage, Color.Black) }
         PdfResultPreview(f, result = marks)
         if (shown != null && shown.occurrences > 0 && firstPage.isEmpty()) ToolHint(stringResource(R.string.edit_redact_none_on_first))
+        // B01: every page with a match, with its boxes, so what goes beyond the first page is seen before it runs.
+        if (shown != null && shown.occurrences > 0) MatchedPagesStrip(uri, shown)
         if (f != null) PdfOutcomeRow(f, outcome)
 
         ToolSection(stringResource(R.string.edit_section_what_happens)) {
@@ -360,6 +394,94 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         }
     }
 }
+
+/**
+ * The pages with matches, small, side by side, each with its black boxes (B01): the large preview shows only the first
+ * page, so matches further on (a short name inside longer words, say) went unseen until the copy was opened. Pages
+ * are drawn when scrolled to; each thumbnail has a fixed size, so the row never grows with the page.
+ */
+@Composable
+private fun MatchedPagesStrip(uri: Uri, search: PdfRedactTools.RedactSearch) {
+    val pages = search.matchedPages
+    if (pages.isEmpty()) return
+    val context = LocalContext.current
+    val session by produceState<PdfPreviewSession?>(null, uri) {
+        val opened = withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                PdfPreviewSession.open(context, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+        } ?: return@produceState
+        if (!isActive) {
+            Thread { opened.close() }.start()
+            return@produceState
+        }
+        value = opened
+        awaitDispose { Thread { opened.close() }.start() }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            pluralStringResource(R.plurals.tools_redact_matched_pages, pages.size, pages.size),
+            style = MaterialTheme.typography.labelLarge
+        )
+        LazyRow(
+            Modifier.fillMaxWidth().requiredHeight(MATCHED_THUMB_HEIGHT).testTag("redact_matched_pages"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(pages, key = { it }) { page -> MatchedPageThumb(session, page, search.boxesOn(page)) }
+        }
+    }
+}
+
+@Composable
+private fun MatchedPageThumb(session: PdfPreviewSession?, page: Int, boxes: List<android.graphics.RectF>) {
+    val shot by produceState<Pair<android.graphics.Bitmap, Pair<Int, Int>>?>(null, session, page) {
+        val open = session ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            val bitmap = open.render(page, MATCHED_THUMB_RENDER_WIDTH)
+            val size = open.pageSizePoints(page)
+            if (bitmap != null && size != null) bitmap to size else null
+        }
+    }
+    val label = stringResource(R.string.viewer_page_of, page + 1, session?.pageCount ?: (page + 1))
+    val pageColour = MaterialTheme.colorScheme.outlineVariant
+    Box(
+        Modifier
+            .requiredSize(MATCHED_THUMB_WIDTH, MATCHED_THUMB_HEIGHT)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        val loaded = shot
+        if (loaded == null) {
+            Text("${page + 1}", style = MaterialTheme.typography.labelLarge)
+        } else {
+            val (bitmap, size) = loaded
+            val image = remember(bitmap) { bitmap.asImageBitmap() }
+            Canvas(Modifier.fillMaxSize().padding(4.dp)) {
+                val scale = minOf(this.size.width / bitmap.width, this.size.height / bitmap.height)
+                val w = bitmap.width * scale
+                val h = bitmap.height * scale
+                val left = (this.size.width - w) / 2f
+                val top = (this.size.height - h) / 2f
+                drawImage(image, dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()), dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
+                drawRect(pageColour, Offset(left, top), Size(w, h), style = Stroke(1f))
+                if (size.first > 0) {
+                    val k = w / size.first
+                    boxes.forEach { r -> drawRect(Color.Black, Offset(left + r.left * k, top + r.top * k), Size(r.width() * k, r.height() * k)) }
+                }
+            }
+        }
+    }
+}
+
+private val MATCHED_THUMB_WIDTH = 92.dp
+private val MATCHED_THUMB_HEIGHT = 130.dp
+private const val MATCHED_THUMB_RENDER_WIDTH = 276
 
 /** [text] with [values] added one per line, leaving out any already there (the case ignored). */
 internal fun appendRedactTerms(text: String, values: List<String>): String {

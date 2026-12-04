@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">ಕಪ್ಪಾಗಿಸಬೇಕಾದ ಪದಗಳು</string>
     <string name="tools_redact_terms_hint">ಸಾಲಿಗೆ ಒಂದು, ಅಥವಾ ಅಲ್ಪವಿರಾಮದಿಂದ ಬೇರ್ಪಡಿಸಿ</string>
     <string name="tools_redact_match_case">ದೊಡ್ಡ ಮತ್ತು ಸಣ್ಣ ಅಕ್ಷರ ಹೊಂದಿಸಿ</string>
+    <string name="tools_redact_whole_words">ಪೂರ್ಣ ಪದಗಳು ಮಾತ್ರ</string>
+    <string name="tools_redact_whole_words_off">ಆಫ್: ಉದ್ದ ಪದಗಳ ಒಳಗೂ ಪದವನ್ನು ಕಪ್ಪಾಗಿಸಲಾಗುತ್ತದೆ (Annual ನಲ್ಲಿ Ann).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟ</item>
+        <item quantity="other">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟಗಳು</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d ಪದವನ್ನು ಹುಡುಕಲಾಗುವುದು</item>
         <item quantity="other">%1$d ಪದಗಳನ್ನು ಹುಡುಕಲಾಗುವುದು</item>

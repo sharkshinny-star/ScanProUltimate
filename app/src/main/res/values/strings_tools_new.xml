@@ -135,6 +135,12 @@
     <string name="tools_redact_terms_label">Words to black out</string>
     <string name="tools_redact_terms_hint">One per line, or separated by commas</string>
     <string name="tools_redact_match_case">Match upper and lower case</string>
+    <string name="tools_redact_whole_words">Whole words only</string>
+    <string name="tools_redact_whole_words_off">Off: a word is also blacked out inside longer words (Ann in Annual).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">%d page with matches</item>
+        <item quantity="other">%d pages with matches</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d word will be searched for</item>
         <item quantity="other">%1$d words will be searched for</item>

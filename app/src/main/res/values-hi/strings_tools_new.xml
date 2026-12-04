@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">काले करने वाले शब्द</string>
     <string name="tools_redact_terms_hint">एक प्रति पंक्ति, या अल्पविराम से अलग</string>
     <string name="tools_redact_match_case">बड़े-छोटे अक्षर मिलाएँ</string>
+    <string name="tools_redact_whole_words">सिर्फ़ पूरे शब्द</string>
+    <string name="tools_redact_whole_words_off">बंद होने पर शब्द लंबे शब्दों के अंदर भी छिपेगा (Annual में Ann)।</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">मिलान वाला %d पेज</item>
+        <item quantity="other">मिलान वाले %d पेज</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d शब्द खोजा जाएगा</item>
         <item quantity="other">%1$d शब्द खोजे जाएँगे</item>

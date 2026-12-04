@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">నల్లగా చేయాల్సిన పదాలు</string>
     <string name="tools_redact_terms_hint">లైన్‌కు ఒకటి, లేదా కామాలతో వేరు చేసి</string>
     <string name="tools_redact_match_case">పెద్ద, చిన్న అక్షరాలను సరిపోల్చండి</string>
+    <string name="tools_redact_whole_words">పూర్తి పదాలు మాత్రమే</string>
+    <string name="tools_redact_whole_words_off">ఆఫ్: పొడవైన పదాల లోపల కూడా పదం నల్లగా అవుతుంది (Annual లో Ann).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">సరిపోలిన %d పేజీ</item>
+        <item quantity="other">సరిపోలిన %d పేజీలు</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d పదం శోధించబడుతుంది</item>
         <item quantity="other">%1$d పదాలు శోధించబడతాయి</item>
