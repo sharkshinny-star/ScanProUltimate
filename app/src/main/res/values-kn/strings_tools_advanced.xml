@@ -16,6 +16,7 @@
     <string name="tools_split_size_chip">%1$d MB</string>
     <string name="tools_split_size_label">ಗರಿಷ್ಠ ಫೈಲ್ ಗಾತ್ರ (MB)</string>
     <string name="tools_split_size_hint">ಇದಕ್ಕಿಂತ ದೊಡ್ಡದಾದ ಒಂದೇ ಪುಟ ಪೂರ್ಣವಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ</string>
+    <string name="tools_split_size_email_hint">ಇಮೇಲ್‌ಗಾಗಿ ಮಿತಿಯ ಸುಮಾರು ಮುಕ್ಕಾಲು ಭಾಗ ಆಯ್ಕೆಮಾಡಿ: ಇಮೇಲ್ ಫೈಲ್ ಅನ್ನು ಸುಮಾರು ಮೂರನೇ ಒಂದು ಭಾಗ ದೊಡ್ಡದಾಗಿಸುತ್ತದೆ (25 MB ಮಿತಿಗೆ 18 MB, 20 MB ಗೆ 15 MB).</string>
     <string name="tools_split_before_first_chapter">ಮೊದಲ ಅಧ್ಯಾಯದ ಮೊದಲು</string>
     <plurals name="tools_split_chapter_pages">
         <item quantity="one">ಪುಟ %1$s</item>

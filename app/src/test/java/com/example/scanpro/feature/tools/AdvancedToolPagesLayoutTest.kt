@@ -98,6 +98,10 @@ class AdvancedToolPagesLayoutTest {
         field.performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue("size field ${heightDp(field)} dp", heightDp(field) in 48f..96f)
+        // A04: the email advice sits under the field, wrapped inside the screen.
+        val email = rule.onNodeWithText("For email, choose about three quarters of the limit", substring = true)
+        email.performScrollTo()
+        assertOnScreen(email)
         assertOnScreen(button("Split PDF"))
         // A limit far under the file's size: the page then promises several parts and the button runs it.
         field.performTextReplacement("0.0005")

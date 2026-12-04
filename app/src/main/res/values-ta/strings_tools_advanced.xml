@@ -16,6 +16,7 @@
     <string name="tools_split_size_chip">%1$d MB</string>
     <string name="tools_split_size_label">அதிகபட்ச கோப்பு அளவு (MB)</string>
     <string name="tools_split_size_hint">இதைவிடப் பெரிய ஒரு தனிப் பக்கம் முழுமையாகவே இருக்கும்</string>
+    <string name="tools_split_size_email_hint">மின்னஞ்சலுக்கு வரம்பின் சுமார் முக்கால் பங்கைத் தேர்ந்தெடுக்கவும்: மின்னஞ்சல் கோப்பை சுமார் மூன்றில் ஒரு பங்கு பெரிதாக்குகிறது (25 MB வரம்புக்கு 18 MB, 20 MB-க்கு 15 MB).</string>
     <string name="tools_split_before_first_chapter">முதல் அத்தியாயத்துக்கு முன்</string>
     <plurals name="tools_split_chapter_pages">
         <item quantity="one">பக்கம் %1$s</item>
