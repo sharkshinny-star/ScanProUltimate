@@ -150,7 +150,7 @@ object CandidateScorerTrainer {
     fun run(args: Array<String>) {
         val reportPath = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=") ?: "build/scorer_training_report.txt"
         val modelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
-            ?: "../../app/src/main/assets/scanpro_doc_seg_v2.tflite"
+            ?: "../ml-detector/models/scanpro_doc_seg_v2.tflite"
         val scorerFile = File(args.firstOrNull { it.startsWith("scorer=") }?.removePrefix("scorer=")
             ?: "../../app/src/main/java/com/example/scanpro/scanner/DocumentMlScorer.kt")
 

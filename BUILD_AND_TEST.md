@@ -50,7 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
+## Latest results (2026-12-04, T82 / F390 learned page finder v2, Linux cloud container)
+
+- Gates on `5510f35` (`-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, SDK installed in the session, local Maven mirror): `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,773 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors. Running these while TensorFlow training held about 11 GB was killed by the memory limit: train and build one at a time.
+- scan-bench `extra noml hard` vs `extra hard` with v1 and v2 (`model=` option): numbers in F390, files `scripts/scan-bench/results/t82-*.txt`. `train_seg.py check` vs `modelcheck`: input identical, output within 1e-7.
+- Not run: `bundleRelease`, a phone, real photos (none yet).
+
+### Previous results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
 
 - At `335b63c` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,855 run, 0 failed, 163 skipped (`ImagingMemoryCeilingTest` 8/8 on Linux). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t74`: `results/t74-bwfix.txt`. Not run: `bundleRelease`, a phone (R159).
 ## Latest results (2026-12-04, FULL GATE on `cf7154a`, Linux cloud container, Android SDK installed in the session, `--max-workers=1`, local Maven mirror; CI's steps in CI's order)

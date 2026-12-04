@@ -11,7 +11,7 @@ runs the same file bit for bit.
     python generate.py --v2 --out data/v2 --count 16000 --size 512
     python train_seg.py prep  --data data/v2 --out data/v2.npz
     python train_seg.py train --npz data/v2.npz --out runs/v2 --epochs 30
-    python train_seg.py export --model runs/v2/best.keras --out ../../app/src/main/assets/scanpro_doc_seg_v2.tflite
+    python train_seg.py export --model runs/v2/best.keras --out models/scanpro_doc_seg_v2.tflite
     # real photos (scripts/scan-bench labeller format, labels.json), fine-tuning on top of v2:
     python train_seg.py finetune --photos /path/to/photos --model runs/v2/best.keras --out runs/v2ft
 

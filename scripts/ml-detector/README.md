@@ -36,8 +36,8 @@ venv/bin/python score.py --labels data/synth/labels.jsonl --pred runs/smoke/pred
 
 ## Learned page finder v2 (T82): the model the app runs
 
-`train_seg.py` trains the segmentation model the app actually loads (`app/src/main/assets/scanpro_doc_seg_v2.tflite`,
-used by `DocumentSegmenter` and `DocumentEdgeDetector`): same contract as v1, input `[1, 96, 128, 4]` from
+`train_seg.py` trains the segmentation model for the app's learned finder (`models/scanpro_doc_seg_v2.tflite`, kept here and not
+in the APK until it passes the gate on real photos, R106; the app still bundles v1 with the finder off): same contract as v1, input `[1, 96, 128, 4]` from
 `MlPreprocess.kt` (luma, Cb, Cr, edge strength), output `[1, 96, 128, 2]` (page and page-boundary probability). It is a
 MobileNetV2-style encoder-decoder (inverted residual blocks, bilinear upsampling with additive skips, about 0.22 M
 parameters, 35 M multiply-adds per frame), trained from scratch on CPU. The export folds BatchNorm and keeps only
@@ -48,7 +48,7 @@ same file; `train_seg.py check` proves the Python preprocessing and the bench's 
 python generate.py --v2 --out data/v2 --count 16000 --size 512      # hard scenes, camera aspects
 python train_seg.py prep   --data data/v2 --out data/v2.npz
 python train_seg.py train  --npz data/v2.npz --out runs/v2 --epochs 24
-python train_seg.py export --model runs/v2/best.keras --out ../../app/src/main/assets/scanpro_doc_seg_v2.tflite
+python train_seg.py export --model runs/v2/best.keras --out models/scanpro_doc_seg_v2.tflite
 cd ../scan-bench && gradle -q run --args="train-scorer enable=true rankbyfit=false"   # retrain DocumentMlScorer
 gradle -q run --args="extra hard"            # ML on; compare with: gradle -q run --args="extra noml hard"
 ```
