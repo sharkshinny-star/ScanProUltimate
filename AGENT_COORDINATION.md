@@ -268,6 +268,13 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - `CLOSED_TEST_PLAN.md`.
   - **Owner:** a native read of the hi/kn/ml/ta/te listing text. Device checks are flagged in the kit (airplane mode, biometric folders, the 45+ tools count).
 
+- 2026-12-04 22:35 coordinator: **T78 accepted** (F380, `8b2c665`; device check R158 / S28d).
+  - `CurveDetector` finds the bend from text lines. Straightness on book and receipt scenes goes from 2.9-5.5 to 0.08-0.48 per mille.
+  - Flat pages are left untouched with identical output, and the document bench is identical.
+  - Cost is 25-35 ms per page on the desktop (budget 60), in the background crop job and not on the UI thread.
+  - 1,779 tests, 0 failed. A curl at one corner is not handled (it stays FLAT).
+  - Next for T3: the T74 review, then T87.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
