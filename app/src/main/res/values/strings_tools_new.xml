@@ -611,4 +611,12 @@
         <item quantity="one">Filled in %d place</item>
         <item quantity="other">Filled in %d places</item>
     </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d answer runs past its box, so check it in the copy.</item>
+        <item quantity="other">%d answers run past their boxes, so check them in the copy.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d character could not be written with the fonts on this phone and was left out.</item>
+        <item quantity="other">%d characters could not be written with the fonts on this phone and were left out.</item>
+    </plurals>
 </resources>

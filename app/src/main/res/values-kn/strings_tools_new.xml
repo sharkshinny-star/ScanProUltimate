@@ -601,4 +601,12 @@
         <item quantity="one">%d ಸ್ಥಳ ಭರ್ತಿಯಾಗಿದೆ</item>
         <item quantity="other">%d ಸ್ಥಳಗಳು ಭರ್ತಿಯಾಗಿವೆ</item>
     </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d ಉತ್ತರ ತನ್ನ ಪೆಟ್ಟಿಗೆಯಿಂದ ಹೊರಗೆ ಹೋಗುತ್ತದೆ, ಪ್ರತಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</item>
+        <item quantity="other">%d ಉತ್ತರಗಳು ತಮ್ಮ ಪೆಟ್ಟಿಗೆಗಳಿಂದ ಹೊರಗೆ ಹೋಗುತ್ತವೆ, ಪ್ರತಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d ಅಕ್ಷರವನ್ನು ಈ ಫೋನ್‌ನ ಫಾಂಟ್‌ಗಳಿಂದ ಬರೆಯಲು ಆಗಲಿಲ್ಲ, ಅದನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
+        <item quantity="other">%d ಅಕ್ಷರಗಳನ್ನು ಈ ಫೋನ್‌ನ ಫಾಂಟ್‌ಗಳಿಂದ ಬರೆಯಲು ಆಗಲಿಲ್ಲ, ಅವುಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
+    </plurals>
 </resources>

@@ -601,4 +601,12 @@
         <item quantity="one">%d இடம் நிரப்பப்பட்டது</item>
         <item quantity="other">%d இடங்கள் நிரப்பப்பட்டன</item>
     </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d பதில் அதன் பெட்டிக்கு வெளியே செல்கிறது, நகலில் சரிபார்க்கவும்.</item>
+        <item quantity="other">%d பதில்கள் அவற்றின் பெட்டிகளுக்கு வெளியே செல்கின்றன, நகலில் சரிபார்க்கவும்.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d எழுத்தை இந்த ஃபோனின் எழுத்துருக்களால் எழுத முடியவில்லை, அது விடப்பட்டது.</item>
+        <item quantity="other">%d எழுத்துகளை இந்த ஃபோனின் எழுத்துருக்களால் எழுத முடியவில்லை, அவை விடப்பட்டன.</item>
+    </plurals>
 </resources>

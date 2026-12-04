@@ -173,5 +173,51 @@ class EditingToolsAuditFixesTest {
             assertEquals(2, marked)
         }
     }
+
+    // ---- B06, B07: Fill scanned forms reports overflow and never drops characters silently ----
+
+    private val helveticaOnly = PdfFillScanTools.FontSource { listOf(PDType1Font.HELVETICA) }
+
+    @Test
+    fun placementSaysWhenTextStillDoesNotFit() {
+        val box = PdfFillScanTools.FillEntry(0, 0.1f, 0.2f, 0.2f, 0.225f, "Jane")
+        assertTrue(!PdfFillScanTools.placement(box, 595f, 842f) { it.length * 0.5f }.overflow)
+        assertTrue(PdfFillScanTools.placement(box.copy(text = "12 Long Street, Big Town, Somewhere"), 595f, 842f) { it.length * 0.5f }.overflow)
+    }
+
+    @Test
+    fun fillReportsAnswersThatRunPastTheirBoxAndLeftOutCharacters() {
+        PDDocument().use { doc ->
+            doc.addPage(PDPage(PDRectangle.A4))
+            val entries = listOf(
+                PdfFillScanTools.FillEntry(0, 0.1f, 0.2f, 0.2f, 0.225f, "12 Long Street, Big Town, Somewhere"),
+                PdfFillScanTools.FillEntry(0, 0.1f, 0.4f, 0.9f, 0.425f, "Paid ✓ 500")
+            )
+            val report = PdfFillScanTools.writeEntriesReport(doc, entries, helveticaOnly, shaper = null)
+            assertEquals(2, report.written)
+            assertEquals(1, report.overflowing)
+            assertEquals(1, report.droppedChars)
+        }
+    }
+
+    @Test
+    fun textTheFontsCannotWriteIsDrawnFromThePhoneFontsFirst() {
+        val outlines = object : PdfTextEditor.Shaper {
+            var asked = ""
+            override fun width(text: String, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean) = text.length * 0.5f
+            override fun outline(text: String, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean): List<FloatArray> {
+                asked = text; return listOf(floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
+            }
+        }
+        PDDocument().use { doc ->
+            doc.addPage(PDPage(PDRectangle.A4))
+            val report = PdfFillScanTools.writeEntriesReport(
+                doc, listOf(PdfFillScanTools.FillEntry(0, 0.1f, 0.4f, 0.9f, 0.425f, "Paid ✓ 500")), helveticaOnly, outlines
+            )
+            assertEquals(1, report.written)
+            assertEquals(0, report.droppedChars)
+            assertEquals("Paid ✓ 500", outlines.asked)
+        }
+    }
 }
 
