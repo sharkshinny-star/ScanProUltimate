@@ -20,22 +20,22 @@ Paths are under `app/src/main/java/com/example/scanpro/` unless they start with 
 | | S4 tests could not catch leaks | P1 | `EditToolsTest` (12) reads every object back; pending CI |
 | | S7 unredacted inputs left in cache after a kill | P2 | Fixed (`9a3efe5`) |
 | | S8 inherited resources lost on kept pages | P2 | Fixed in code; test `aPageWithInheritedResourcesKeepsItsFontWhenCopied` pending CI |
-| Document editor redaction | S5 originals kept inside the app and moved by device transfer | P2 | Open (by design; disclosed in backups text) |
-| Edit PDF text | S6 text in form XObjects covered with a white box; `/ActualText` | P2 | Open |
+| Document editor redaction | S5 originals kept inside the app and moved by device transfer | P2 | Accepted for 1.0 (by design; disclosed in the backups text; `THREAT_MODEL.md` section 3), T60 2026-12-04 |
+| Edit PDF text | S6 text in form XObjects covered with a white box; `/ActualText` | P2 | Accepted and disclosed: the result says "the old words are still in the file underneath" (`tools_edit_covered`, `PdfTextEditTool.kt`), T60 2026-12-04 |
 | Sign PDF | S9 visual stamp only; breaks an existing digital signature silently | P2 | Open; wording is accurate ("Add your signature", no "digital/legal" claims) |
-| Protect / Unlock | S10 silent AES-128 fallback; owner password = user password | P2 | Open |
+| Protect / Unlock | S10 silent AES-128 fallback; owner password = user password | P2 | Accepted (T60): AES-256 verified (`AuditCFixesTest.protectUsesAes256`, V5/R6); the fallback only runs if the provider rejects 256-bit keys; same password is the owner password by decision |
 | Flatten | S11 "so nobody can change them" | P2 | Fixed in English (`1de4db4`, `3692fbf`); five translations of two strings still old |
 | Watermark | S12 removable, extractable text | P2 | Accepted (no permanence claim) |
 | QR history | S13 encrypted with Keystore AES-GCM | OK | — |
-| Locked folders | S14 hide, do not encrypt; other surfaces unchecked | P2 | Device check |
+| Locked folders | S14 hide, do not encrypt; other surfaces unchecked | P2 | Code checked (T60): library, overview, search, Recent, bin and the document screen use `FolderLock`; stated as a privacy screen in settings; phone check S66 remains |
 | App lock | S15 UI gate (no `CryptoObject`); `FLAG_SECURE` only when lock is on, never in debug | P2 | Accepted; describe as privacy lock |
 | Backups | S16 cloud backup off; device transfer on; restore zip-slip safe | OK/P2 | — |
-| Temp files, FileProvider | S17 `documents/` root also covers original photos | P2 | Open (hardening) |
+| Temp files, FileProvider | S17 `documents/` root also covers original photos | P2 | Accepted (T60): the provider is not exported and grants per link; paths cannot name one folder per document; `ManifestSecurityTest` pins it |
 | Intents | S18 custom actions from any app | P2 | Open |
 | ZIP / XML | S19 caps, path stripping, XXE off | OK | — |
 | Malformed PDFs | S20 flate bombs; PDFium in process | P2 | Open |
-| UPI | S21 label prefers the code's own `pn` | P2 | Open |
-| Crash reports | S22 exception messages not redacted | P2 | Open |
+| UPI | S21 label prefers the code's own `pn` | P2 | **Fixed (T60)**: the address (`pa`) is always shown, the name after it (`upiPayee`, `ManifestSecurityTest`) |
+| Crash reports | S22 exception messages not redacted | P2 | **Fixed** (before T60, re-verified): `CrashReportFiles.write` redacts through `AppDiagnostics.redact` (`CrashReporterTest`) |
 | Disclosure | S23 "nothing uploaded" vs ML Kit diagnostics | P1 | Open (PS-07) |
 
 ## 2. Redaction (the release's highest security risk)

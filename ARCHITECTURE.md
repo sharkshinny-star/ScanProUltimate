@@ -3,6 +3,9 @@
 Last updated: 2026-12-02 (F310–F312 tool features and editor saving, section "Tools and Settings UI structure"). Earlier: 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
 Last updated: 2026-12-02 (F308: phone-maker compatibility and smoothness: force-dark opt-out, worker pools at nice 9, `core/memory/MemoryTrim`, `scanner/CameraSetup`). Before that 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
 
+
+**Security:** assets, entry points (exported components, intents, FileProvider paths, backups, app lock), accepted risks and the per-release penetration checklist are in [`THREAT_MODEL.md`](THREAT_MODEL.md); keep it current when any of those change.
+
 ## 1. Product architecture
 
 The app is deliberately offline-first. Network access is not required for the core scan-to-PDF path.

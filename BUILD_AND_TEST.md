@@ -128,7 +128,15 @@ Not run: a phone (release build not installed; R113, R2), a signed bundle (T20),
 - `:app:compileDebugKotlin` 0 errors; the nine T44 test classes pass; `:app:testDebugUnitTest` 1,594 tests, 1 failed (`DocumentRepositoryTest.purgeDeletesOnlyExpiredTrashAndItsFiles`: its 10-day-old fixtures assumed the old 7-day default), 163 skipped; fixtures moved to 40 days in `4372870` and `DocumentRepositoryTest` then passed; the full suite was not re-run after that fix. `:app:lintDebug` 0 errors, 201 warnings; quality audit PASS.
 - Not run: a phone, `bundleRelease`, the full suite after `4372870`.
 
-## Latest results (2026-12-04, T53b lint sweep, merge `305f2cb`, Linux cloud container)
+## Latest results (2026-12-04, F353 / T60: 16 KB alignment of the release bundle (R135), Linux cloud container)
+
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true -Pscanpro.allFilesAccess=false` built, 66.9 MB unsigned; `:app:assembleRelease` built the unsigned APK (70.5 MB).
+- ELF `p_align` of every `.so` read from the AAB (Python, `PT_LOAD` headers): 11 libraries per ABI; arm64-v8a and x86_64 minimum 16384, armeabi-v7a 4096 (32-bit). `libtranslate_jni.so` and `liblanguage_id_l2c_jni.so` (module `translate`) included.
+- `zipalign -c -P 16 -v 4 app-release-unsigned.apk` (build-tools 37.0.0): 27 uncompressed `.so` all OK, "Verification successful". The AAB holds libraries deflated (normal); bundletool 1.18.3 aligns the APKs Play builds. To repeat: build the bundle, read each `PT_LOAD` `p_align`, then run the zipalign command on an APK.
+- Gates after the T60 changes: compile 0 errors, 1,648 tests 0 failed (163 skipped), lint 0 errors (75 warnings, 3 hints), quality audit PASS.
+- Not run: signed bundle, a bundletool-built APK set (the library jar has no launcher offline), a device with 16 KB pages.
+
+## Latest results (2026-12-04, T53b / F355 lint sweep, merge `305f2cb`, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,628 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings, 3 hints (was 200 warnings, 12 hints); quality audit PASS. Not run: release build, phone.
 
