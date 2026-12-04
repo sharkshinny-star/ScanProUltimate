@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T74c / F386, Linux cloud container)
+
+- At `9d83236` (`-Xmx3g`, `--max-workers=1`): `:app:testDebugUnitTest` 1,859 run, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS. Benches marks, t50, t74: `scripts/scan-bench/results/t74c.txt`. Not run: `bundleRelease`, a phone.
+
 ## Latest results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
 
 - At `335b63c` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,855 run, 0 failed, 163 skipped (`ImagingMemoryCeilingTest` 8/8 on Linux). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t74`: `results/t74-bwfix.txt`. Not run: `bundleRelease`, a phone (R159).
