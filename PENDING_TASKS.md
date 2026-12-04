@@ -56,7 +56,7 @@ Name the tool and the place when something fails or stutters; a cloud session ca
 - R59: should a document shown on a screen auto-capture?
 - R50: drop the held-back permissions stash on the Mac.
 - R93: the CodeAnt bot's 893 open issues; change its settings or remove it.
-- A native speaker's read of the Hindi, Kannada, Malayalam, Tamil and Telugu strings (R19, `TRANSLATION_REVIEW.md`).
+- ~~A native speaker's read of the Hindi, Kannada, Malayalam, Tamil and Telugu strings (R19, `TRANSLATION_REVIEW.md`).~~ Done, owner confirmed 2026-12-04.
 
 ## 4. Work not started or stopped part-way
 

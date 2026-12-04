@@ -61,7 +61,7 @@ The gap to "world's best" is **reliability and proof**, then **scan quality**, t
 - [ ] Process-death testing ("Don't keep activities" and `adb shell am kill`) on every screen with user input.
 
 ### 2.5 Release discipline
-- [ ] Tracks: internal → closed beta (20+ real users) → staged 10% → 50% → 100%; halt on vitals regression.
+- [ ] Tracks: internal → closed beta (12 testers for 14 days, owner decision 2026-12-04) → staged 10% → 50% → 100%; halt on vitals regression.
 - [ ] Semantic versions, changelog per release, signed only by CI with keys outside the repo.
 - [ ] Release checklist (`PLAY_STORE_CHECKLIST.md`) gated on: green CI, device pass, translations reviewed.
 
@@ -74,7 +74,7 @@ The gap to "world's best" is **reliability and proof**, then **scan quality**, t
 
 ### 2.7 Accessibility and localisation
 - [ ] TalkBack pass on every screen; 200% font; contrast AA; 48 dp targets; no information by colour alone.
-- [ ] Native-speaker review for hi, kn, ml, ta, te; add more languages only with a reviewer.
+- [x] Native-speaker review for hi, kn, ml, ta, te (done, owner confirmed 2026-12-04; R19); add more languages only with a reviewer.
 - [ ] Right-to-left layout check (Arabic, Hebrew) before adding those languages.
 
 ---
@@ -85,7 +85,7 @@ The gap to "world's best" is **reliability and proof**, then **scan quality**, t
 1. Turn CI back on and keep it green.
 2. Device pass on a release build: every check in `REMAINING_WORK.md` (R7, R60–R95); fix what breaks.
 3. Owner decisions: R92 (LGPL), R93 (CodeAnt bot), R95 (1) ("Open with" view vs import), privacy-policy link.
-4. Native-speaker translation review (R19).
+4. Native-speaker translation review (R19): done, owner confirmed 2026-12-04.
 5. Closed beta, then staged Play release.
 
 ### Phase 2: Best-in-class scanning (1–3 months)
