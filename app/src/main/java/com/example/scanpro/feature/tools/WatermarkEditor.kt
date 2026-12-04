@@ -134,6 +134,11 @@ internal fun WatermarkEditor(
     var cy by rememberSaveable { mutableFloatStateOf(0.5f) }
     var allPages by rememberSaveable { mutableStateOf(true) }
     var range by rememberSaveable { mutableStateOf("") }
+    // Back or Close after choosing a text, colour, size or place asks first (E07); untouched choices just close.
+    val changed = !removing && (text != "CONFIDENTIAL" || colourIndex != 1 || opacity != 30f || sizePt != 54f || angle != 45f ||
+        tiled || cx != 0.5f || cy != 0.5f || !allPages || range.isNotEmpty())
+    var confirmClose by rememberSaveable { mutableStateOf(false) }
+    val requestClose = { if (changed) confirmClose = true else onDismiss() }
 
     // The picked file once (pages, size, first page): the preview, the page check and the size all come from it.
     val facts by rememberPdfFacts(uri)
@@ -185,16 +190,20 @@ internal fun WatermarkEditor(
     val helveticaWidth = widthPerPt * sizePt
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = requestClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        // Composed inside the editor's window, so it opens on top of it.
+        if (confirmClose) {
+            com.example.scanpro.feature.document.DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
+        }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(R.string.tools_watermark_title), style = MaterialTheme.typography.titleLarge) },
-                        navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
+                        navigationIcon = { IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = { ToolDemoHelpButton("watermark") }
                     )
                 },
