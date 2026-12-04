@@ -99,14 +99,18 @@ class DocumentRepository @Inject constructor(
     suspend fun purgeExpiredTrash(): Int = trash.purgeExpiredTrash()
 
     // ---- DocumentImporter
+    internal var importPdfWriter: ((pages: List<ScanPage>, destination: File, quality: PdfQuality) -> Unit)?
+        get() = importer.pdfWriter
+        set(value) { importer.pdfWriter = value }
     suspend fun importScan(
         pdfUri: Uri?,
         imageUris: List<Uri>,
         quality: PdfQuality,
         autoTitle: Boolean,
-        mode: ScanMode = ScanMode.DOCUMENT
+        mode: ScanMode = ScanMode.DOCUMENT,
+        filters: List<PageFilter> = emptyList()
     ): ScanDocument =
-        importer.importScan(pdfUri, imageUris, quality, autoTitle, mode)
+        importer.importScan(pdfUri, imageUris, quality, autoTitle, mode, filters)
     suspend fun importImages(
         imageUris: List<Uri>,
         quality: PdfQuality,

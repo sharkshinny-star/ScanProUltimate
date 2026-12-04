@@ -3,6 +3,9 @@
     <string name="main_compat_scanner_no_pages">இணக்க ஸ்கேனர் எந்தப் பக்கத்தையும் தரவில்லை</string>
     <string name="main_screen_lock_removed">இந்தச் சாதனத்தில் இப்போது ஸ்கிரீன் லாக் இல்லை, எனவே ஆப் லாக் ஆஃப் செய்யப்பட்டது</string>
     <string name="main_compat_scanner_unavailable">இந்தச் சாதனத்தில் இணக்க ஸ்கேனர் கிடைக்கவில்லை</string>
+    <string name="main_compat_scanner_no_play_services">இந்த ஃபோனில் Google Play services இல்லை, அதனால் இணக்க ஸ்கேனர் இயங்காது. உள்ளமைந்த ஸ்கேனரைப் பயன்படுத்தவும் அல்லது புகைப்படங்களை இறக்குமதி செய்யவும்.</string>
+    <string name="main_compat_scanner_downloading">ஸ்கேனர் கூறு பெறப்படுகிறது. இதற்கு இணையம் தேவை, ஒரு நிமிடம் ஆகலாம்.</string>
+    <string name="main_compat_scanner_download_failed">ஸ்கேனர் கூறைப் பதிவிறக்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும், அல்லது உள்ளமைந்த ஸ்கேனரைப் பயன்படுத்தவும்.</string>
     <string name="main_set_up_screen_lock">ஆப் லாக்கைப் பயன்படுத்த, இந்தச் சாதனத்தில் ஸ்கிரீன் லாக்கை அமையுங்கள்</string>
     <string name="main_device_auth_unavailable">சாதன அங்கீகாரம் இப்போது கிடைக்கவில்லை. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.</string>
     <string name="main_unlock_title">ScanPro-வை அன்லாக் செய்</string>

@@ -3,6 +3,9 @@
     <string name="main_compat_scanner_no_pages">ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟ ನೀಡಲಿಲ್ಲ</string>
     <string name="main_screen_lock_removed">ಈ ಸಾಧನದಲ್ಲಿ ಈಗ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ</string>
     <string name="main_compat_scanner_unavailable">ಈ ಸಾಧನದಲ್ಲಿ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಲಭ್ಯವಿಲ್ಲ</string>
+    <string name="main_compat_scanner_no_play_services">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಅಂತರ್ನಿರ್ಮಿತ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
+    <string name="main_compat_scanner_downloading">ಸ್ಕ್ಯಾನರ್ ಘಟಕವನ್ನು ಪಡೆಯಲಾಗುತ್ತಿದೆ. ಇದಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು ಮತ್ತು ಒಂದು ನಿಮಿಷ ಹಿಡಿಯಬಹುದು.</string>
+    <string name="main_compat_scanner_download_failed">ಸ್ಕ್ಯಾನರ್ ಘಟಕವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಅಂತರ್ನಿರ್ಮಿತ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
     <string name="main_set_up_screen_lock">ಆ್ಯಪ್ ಲಾಕ್ ಬಳಸಲು ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಹೊಂದಿಸಿ</string>
     <string name="main_device_auth_unavailable">ಸಾಧನದ ದೃಢೀಕರಣ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="main_unlock_title">ScanPro ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>

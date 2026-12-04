@@ -1,5 +1,6 @@
 package com.example.scanpro
 
+import com.example.scanpro.data.defaultFilter
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -217,7 +218,12 @@ class AppViewModel @Inject constructor(
 
     fun importScan(pdfUri: Uri?, imageUris: List<Uri>) {
         operations.enqueue(context.getString(R.string.msg_import_scan_progress), null) {
-            val document = repository.importScan(pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first())
+            // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51).
+            val look = settings.defaultFilter.first() ?: com.example.scanpro.data.ScanMode.DOCUMENT.defaultFilter
+            val document = repository.importScan(
+                pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
+                filters = List(imageUris.size) { look }
+            )
             com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(context)
             operations.offerScanSaved(document.id)
             operations.requestOpenDocument(document.id)
