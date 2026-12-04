@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-63 open items: 1 P0, 21 P1, 31 P2, 10 P3.
+73 open items: 1 P0, 21 P1, 32 P2, 19 P3.
 
 ### P0
 
@@ -96,6 +96,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R147** (Competitive gap, value H, size M (T80); `imaging/ImageProcessor.kt`, `imaging/MatFilters.kt`, `feature/document/DocumentEditor.kt`, new tool). No stain, finger or thumb removal. Adobe Scan removes thumbs, stains and creases, Google's Clean tool removes stains and fingers, vFlat removes fingers (`FEATURE_MATRIX.md`, A6, C2, C6, G12).
+  - Next: Add an "Erase marks" tool in the page editor: the user paints over a mark, the area is filled from the surrounding paper (OpenCV inpainting on a 1,600 px copy, applied to the full-size page); layout test plus a unit test on a known stain; phone check on the real-photo set.
 - **R146** (Device check (T71 capture quality); `scanner/CameraScannerScreen.kt`, `scanner/CaptureAssist.kt`, `scanner/PageQuality.kt`). On the OnePlus, release build, PHONE_PASS S28c: focus and metering on the page before the shutter (≤ 0.7 s wait, reused for shots in a row, a tap is kept); best of up to 3 shots when the first is blurred (Flash off or Torch only, ≤ 1.5 s); glare hint for reflections short of full white; dark-room… (more in the row)
   - Next: None of it was measured on a phone; time shutter to review (under 2 s).
 - **R131** (Test matrix and thermals (T56 sweep); `PHONE_PASS.md` (S63, S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,143,155`). No step or owner covers Android 12–16, minSdk 24, or a low or mid-range 4–6 GB phone, and `connectedAndroidTest` has none either (PHONE_PASS rule 4 forbids running it on the owner's phone).
@@ -161,6 +163,24 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R148** (Competitive gap, value H, size L (T80; parked with R142); `scanner/`, `imaging/` (new dewarp stage), `ScanMode.BOOK`). No flattening of curved book pages: Book mode splits a spread but the text lines stay bent. vFlat flattens curved pages and calls it its strength, CamScanner has a book mode, a Genius Scan reviewer found curved pages hard (A5, G12, G2, C1).
+  - Next: Estimate the page surface from the text lines and edges and warp it flat; measure with book photos from the real-photo set (T75) before and after. Large and risky: after launch unless the set shows many failures.
+- **R149** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt`, `scanner/` auto-capture). No best-frame pick: the shutter keeps the frame it fires on. Google's scanner swaps a blurry capture for a sharper recent one (C5).
+  - Next: Keep the last 5 live frames with their sharpness score and use the sharpest one when auto-capture fires; unit test on scores; phone check of shutter delay (target under 1.0 s, ROADMAP section 0).
+- **R150** (Competitive gap, value M, size M (T80); `imaging/MatFilters.kt`, `imaging/AutoEnhance*`). Glare and bleed-through are not treated on their own (AutoEnhance F360 evens shadows and contrast). Adobe Scan removes glare and shadows, CamScanner removes glare, creases and bleed-through (A4, C1).
+  - Next: Add glare and show-through steps to AutoEnhance, scored with the existing `scripts/scan-bench enhance` scenes (the glare band scene exists); keep off unless the score improves.
+- **R151** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt` (`ScanMode.BOOK`, auto-capture)). Page-turn capture was not checked: auto-capture waits for a steady page. vFlat captures when a page is turned, hands-free, which reviewers praise (G12, G13).
+  - Next: Check what auto-capture does when a page is turned in Book mode; if it does not fire, add a turn detector (large change then steady) with a test on recorded frame sequences; phone check.
+- **R152** (Competitive gap, value M, size M (T80); `backup/`, `work/`, Settings). No sync across devices. Adobe, CamScanner, Genius (paid) and Drive sync through an account; ScanPro is offline-first with no account and has a portable encrypted backup file.
+  - Next: Do not add an account or server. Offer a scheduled encrypted backup to a folder the user chooses with the system picker (Drive or OneDrive folders work through it); document it in the privacy policy and Data safety form first (architectural decision).
+- **R153** (Competitive gap, value L, size S (T80); scanner session, `scanner/ScanReviewScreen.kt`). No duplicate-page warning while scanning a batch. Google Drive detects duplicate pages (C5).
+  - Next: Compare a small hash of each new capture with the session's pages and offer to drop the duplicate; unit test with a repeated capture.
+- **R154** (Competitive gap, value L, size S (T80); `feature/viewer/`, `feature/document/`). No read-aloud of recognised text. Microsoft Lens had it through a reader (retired in 2026); no other source states it, so the value is accessibility, not competition (A7).
+  - Next: Offer "Read aloud" on the OCR text with Android's text-to-speech, off by default, with a test of the text split and a TalkBack check (with R132).
+- **R155** (Competitive gap, value M, size L (T80; see ROADMAP T11); `imaging/OcrEngine.kt`, ML Kit models). OCR covers Latin, Devanagari, Chinese, Japanese and Korean. CamScanner claims 41 languages (vendor claim) and Lens about 20 (C1, A7); there is no Arabic, Cyrillic, Hebrew, Thai or Bengali, and none for Kannada, Malayalam, Tamil or Telugu (no source says any competitor has those either).
+  - Next: Check which ML Kit scripts exist offline and which models are small enough; the biggest opportunity is an offline engine for the four south-Indian scripts (ROADMAP section 0, pillar 3). Size and licence study first.
+- **R156** (Competitive gap, value M, size L (T80); `imaging/PdfToTextEngine.kt`, new exporters). PDF export covers text and Word; Excel and PowerPoint were not checked. Adobe Scan (premium) and CamScanner export to Office formats (A6, C1).
+  - Next: Check which Office exports exist; add Excel for table-like pages only if the real-photo set shows a need; after launch.
 - **R139** (Release metrics (T56 sweep); `BUILD_AND_TEST.md`, `RELEASE_PLAN.md`, `SCAN_QUALITY_TEST_PLAN.md` (Regression record), …). No per-release record of corner error, IoU, time, OCR CER, size and shutter-to-saved exists and nothing owns it.
   - Next: The table is in `BUILD_AND_TEST.md` (\"Release metrics\"); fill a row at Gate 2 and for every release build.
 - **R141** (ML detector kit leftovers (T56 sweep; fold under R97); `scripts/ml-detector/`, `scripts/ml-detector/import_labelstudio.py`, `ML_DETECTION_PLAN.md`, …). (1) The review of `scripts/ml-detector/` (workflow `review-ml-detector-kit`) was stopped unfinished. (2) `import_labelstudio.py` still needs `--draw` previews, `--split` by EXIF time (near-identical shots must not leak across train, validation and test) and URL-decoded file names.
