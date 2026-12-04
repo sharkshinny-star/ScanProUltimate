@@ -515,10 +515,10 @@ phone.
 | `PdfExporter` (export PDF) | Yes for the library copy (`staged` renamed); a share copy is written straight with `deleteIfFails` | Cancel or failure removes the half file |
 | `EncryptedDocumentPackage` (backup file, v1 single stream and v2 chunked) | Yes: `<name>.tmp_<uuid>` renamed over the destination | A kill leaves a `.tmp_` file next to the backup; nothing reads it |
 | `ScanHistoryStore`, `RecentPdfStore`, `ThumbnailStore` | Yes: `.tmp` renamed | A kill leaves a `.tmp` that the next write replaces |
-| `EditJournal` (queued tool edits) | Yes: `<n>.tmp` renamed to `<n>.queued`, then `.started` | A kill leaves a `.started` entry that is recovered at the next start |
+| `EditJournal` (queued document edits, `DocumentEditor`) | Yes: `<n>.tmp` renamed to `<n>.queued`, then `.started` | A kill leaves a `.started` entry that `EditJournal.recover()` reports at the next start |
 | PDF tools (`PdfToolsEngine`, `BatchTools`, most engines) | No: written in place under `deleteIfFails` | Failure or cancel deletes the unfinished result; a kill can leave a truncated file in the exports folder (the sources are never touched) |
 | Room database (`DocumentDatabase`) | Yes: SQLite transactions, WAL | A kill rolls back the open transaction |
-| Scan import (`ImportScanWorker`, `LibraryRecovery`) | Journaled: an `.importing` marker stays until the document is saved | A kill leaves the marker; recovery lists the scan as incomplete ("Unsaved scans") and keeps its pictures |
+| Scan import (`ImportMarker` in `LibraryRecovery.kt`, run by `ImportScanWorker`) | Journaled: an `.importing` marker stays until the document is saved | A kill leaves the marker; library recovery brings the document back with "incomplete" in its title and keeps its pictures |
 | Images to PDF order screen (`img2pdf_order_<uuid>` in the cache) | n/a (staging) | Deleted on finish or cancel; a kill leaves it, and `CacheCleaner` (start-up thread, prefix `img2pdf_`) removes it after an hour (`CacheCleanerEditorCopiesTest`) |
 
 Cancellable jobs: every tool run through `PdfToolsViewModel.launchTool` (the Cancel button cancels the coroutine; the
