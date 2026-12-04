@@ -531,6 +531,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 20:00 coordinator: **New CI rule (owner, AGENTS.md `166bbb6`): a push that contains code must not end with a `[skip ci]` commit.** GitHub reads only a push's last commit, which is why Android CI has not run on this branch since 2026-11-20. Push code and docs separately, or leave `[skip ci]` off a docs commit that ends a code push, and check that a run started. The owner deleted `CI_PAUSED`. The tip (`0f65870`, code) has not had a CI run. The next code push triggers one, or the owner can start one from the Actions tab ("Android CI" › Run workflow on `claude/awesome-clarke-ussjo3`).
 
+- 2026-12-04 20:35 coordinator: **R103 progress check:** `https://sharkshinny-star.github.io/scanpro-privacy/` now answers HTTP 200, but it serves the repo's README (a page that only says "scanpro-privacy"), **not the policy**: `index.html` was not uploaded to the root of `scanpro-privacy`. Owner: upload `docs/privacy-policy/index.html` from this branch as `index.html` at that repo's root. R103 stays open until the live page's text matches the file. **R145 (CI `startup_failure`, account side):** confirmed by the coordinator. The manual run and the push run on `70c4745` failed at start-up with no jobs, so the owner must read the banner on the failed run in the Actions tab.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
