@@ -27,6 +27,8 @@ Last updated: 2026-12-04 (F353, T60: security reconciliation (S21 UPI address fi
 
 ## 2. Completed work (newest first)
 
+- **F356, T51c and T51b (Google ML Kit AI Scanner reliability, wording and enhance)** (2026-12-04, `f56b6fd`, `9a3625f`, `e08f42c`): the scanner opens only once its component is installed (listener-based), downloads show a Stop notice and ignore repeat taps, Scan opens the native camera (said once) without Google Play services and Settings greys the ML Kit option with the reason, messages use the exact Settings names in 6 locales, word counts have their own plural, and Settings' enhance toggle reaches ML Kit pages. Gates: compile 0 errors, 1,689 tests 0 failed, lint 0 errors. Not tried on a phone.
+
 - **F352, T51 (ML Kit path and OEM compatibility)** (2026-12-04, `5626713`, `d7308fe`): compatibility-scanner pages get the default look and the page renderer's Auto-enhance like camera pages, the scanner asks for JPEG pages in BASE mode only, and no Play services or a missing or failed scanner component end in clear messages. Gates: compile 0 errors, 1,641 tests 0 failed, lint 0 errors. Not tried on a phone.
 - **F354 / T59 reliability tests** (2026-12-04): migration chain 1→5, hostile-file corpus, debug StrictMode helper with a test hook, `img2pdf_order_*` sweep test, single-pick order screen test, writes and cancellation table in `ARCHITECTURE.md`. No bug found by any of them. 1,638 tests 0 failed, lint 0 errors. R137 and R140 closed; R138 keeps the backup format document and fixtures.
 
