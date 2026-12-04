@@ -298,7 +298,7 @@ sight (`appVisible` is set by `MainActivity.onStart/onStop`), and optional remin
 `reminders`; one fixed id per kind. Preferences in `SettingsStore` (`notify_finished`, `notify_failures` default on;
 `notify_trash`, `notify_backup` default off). Taps use explicit immutable PendingIntents with `MainActivity.ACTION_OPEN_*`,
 routed by `AppViewModel.destinationRequest` below the app-lock gate. No document names; neutral text when app lock is on.
-Runtime permissions (camera, notifications on 13+) are asked once after the welcome on first launch (`StartupPermissions` in `ui/WelcomeScreen.kt`), then again in context if refused.
+Runtime permissions are asked in context, never on the welcome (U1 camera first, F379): the camera asks for its own on the camera screen, and notifications (Android 13+) are asked once after the first "Scan saved" sheet closes (`FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE` in `ui/ScanProApp.kt`). The welcome is one page whose "Scan your first page" opens the camera; the language picker shows only when the phone language is unsupported (`AppLocale.needsPicker`).
 
 **Drink-water reminders (F157, timings F232).** `core/notifications/HydrationSchedule` (pure, tested) places the
 notices from the user's `Timing`: the first reminder of the day, the time after which there are none, and the gap
@@ -345,7 +345,7 @@ comes back through the sheet, `MainActivity` recognises it (`isProbe`) and shows
   (document scan, ID card turning over, book split at the spine, tool flow, files arriving, tools grid). Animated values
   are read in the draw phase, and the pictures hold still when animations are off. They are used by the camera's
   `ScanIntroDialog`, by `feature/tools/ToolIntroDialog.kt` before a tool's picker (`toolIntro(id)` gives each tile's
-  description and input; `FirstRunHintsTest` fails if a tile has none), and by `ui/HomeTour.kt` on Home after the welcome.
+  description and input; `FirstRunHintsTest` fails if a tile has none). (The Home tour, `ui/HomeTour.kt`, was removed in F379.)
 - **Launch animation.** Designed and assessed in Figma (https://www.figma.com/design/wlMBDKuD8B4ojE2RjQZWYi: frame
   `2:2` holds the keyframes, `6:2` the spec) and drawn by `ui/LaunchIntro.kt` from the same keyframe table: the icon is
   pressed, the scan line writes the page, the brackets lock on, an indigo-azure-teal flood fills the screen, "ScanPro"

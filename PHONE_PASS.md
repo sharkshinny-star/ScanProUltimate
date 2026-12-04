@@ -157,11 +157,18 @@ early, because it needs hours to prove itself.
 
 **S10. Clear the app's data once and open it.** **Only after the owner's yes from stop rule 7.** Then
 `adb shell pm clear com.scanpro.app` (release data only; the debug app is untouched) and `$D launch`. Without the yes: mark
-`BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: language picker, welcome pages, permission page, launch animation; app lock off.
-Pass: every page can be dismissed; the permission page asks for camera and notifications only. For the **Play build there
+`BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: launch animation, the single welcome page (since U1, F379: no permission page and no Home tour); app lock off.
+Pass: the welcome can be dismissed ("Not now" or Back) and asks for nothing. For the **Play build there
 must be no "All files access" question** (R70 (1) and R53 apply to a build made with `-Pscanpro.allFilesAccess=true`, which
 is not the Play build: record "not asked, as intended"). Closes: R70 (1) as intended, R53 (part), R24 (cold start, launch
 animation, tap to skip); R7 (part).
+
+**S10a. Camera first (U1, F379).** After S10's clear, with the phone in English: no language picker; the welcome is one
+page; tap "Scan your first page": the camera opens and shows its own camera-permission panel (one more tap: Allow), so the
+viewfinder is live after **3 taps or fewer** from the launcher icon. Scan one page and save it; close the "Scan saved" sheet:
+on Android 13+ Android asks for notifications once, and no rating sheet or "default PDF viewer" sheet follows in that
+session. Then clear data again with the phone language set to French: the language picker shows first. Set the phone
+language back. Pass: all of the above, and no Home tour on Home. Closes: R158.
 
 **S11. Launch animation with app lock on and a rotation.** Settings > Security: switch app lock on, `$D stop`, `$D launch`,
 authenticate; rotate the phone during the launch animation (first note the originals:
