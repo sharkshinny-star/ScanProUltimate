@@ -87,6 +87,8 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -270,6 +272,7 @@ fun DocumentRoute(
     viewModel: DocumentViewModel = hiltViewModel()
 ) {
     val document by viewModel.document.collectAsStateWithLifecycle()
+    val duplicatePages by viewModel.duplicatePages.collectAsStateWithLifecycle()
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val otherDocuments by viewModel.otherDocuments.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -391,6 +394,7 @@ fun DocumentRoute(
         onUndo = viewModel::undo,
         onRedo = viewModel::redo,
         onDismissScanSaved = viewModel::dismissScanSaved,
+        duplicatePages = duplicatePages,
         onDeleteDocument = {
             // The move is queued, never dropped, so the screen can close straight away.
             viewModel.moveToTrash(); onBack()
@@ -450,6 +454,7 @@ internal fun DocumentDetailScreen(
     onUndoAnnotation: (String) -> Unit,
     onWatermark: (WatermarkStyle) -> Unit,
     onLoadMarkupBase: suspend (String) -> java.io.File,
+    duplicatePages: List<List<Int>> = emptyList(),
     onApplyMarkup: (String, List<PageAnnotation>) -> Unit,
     onAppendImages: (List<Uri>) -> Unit,
     onMergeWith: (String) -> Unit,
@@ -719,6 +724,11 @@ internal fun DocumentDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (duplicatePages.isNotEmpty()) {
+                        item(key = "duplicates", contentType = "duplicates", span = { GridItemSpan(maxLineSpan) }) {
+                            DuplicatePagesBanner(duplicatePages)
+                        }
+                    }
                     item(key = "markup", contentType = "markup", span = { GridItemSpan(maxLineSpan) }) {
                         // Mark-up for the current page; the watermark covers every page, as before.
                         val canMark = !busy && currentPage != null
@@ -829,6 +839,27 @@ internal fun DocumentDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ActionChip(Icons.Default.ContentCopy, stringResource(R.string.doc_copy), hasText) { copyText(context, document.ocrText) }
+                        // R154: reads the recognised text with the phone's own speech engine (on device; starts only on this tap).
+                        var readState by remember { mutableStateOf(com.example.scanpro.core.speech.ReadAloudState.IDLE) }
+                        val reader = remember { com.example.scanpro.core.speech.ReadAloudController(context) { readState = it } }
+                        androidx.compose.runtime.DisposableEffect(reader) { onDispose { reader.shutdown() } }
+                        val listening = readState == com.example.scanpro.core.speech.ReadAloudState.SPEAKING ||
+                            readState == com.example.scanpro.core.speech.ReadAloudState.STARTING
+                        ActionChip(
+                            if (listening) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                            stringResource(if (listening) R.string.doc_read_aloud_stop else R.string.doc_read_aloud),
+                            hasText
+                        ) { if (listening) reader.stop() else reader.speak(document.ocrText) }
+                        if (readState == com.example.scanpro.core.speech.ReadAloudState.UNAVAILABLE || readState == com.example.scanpro.core.speech.ReadAloudState.LANGUAGE_MISSING) {
+                            androidx.compose.runtime.LaunchedEffect(readState) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    resources.getString(if (readState == com.example.scanpro.core.speech.ReadAloudState.LANGUAGE_MISSING) R.string.doc_read_aloud_language else R.string.doc_read_aloud_unavailable),
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                                readState = com.example.scanpro.core.speech.ReadAloudState.IDLE
+                            }
+                        }
                         var exportMenuOpen by remember { mutableStateOf(false) }
                         Box {
                             ActionChip(Icons.Default.IosShare, stringResource(R.string.doc_export_txt), true, trailing = Icons.Default.ArrowDropDown) { exportMenuOpen = true }

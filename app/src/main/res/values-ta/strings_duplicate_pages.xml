@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="document_duplicate_pages">பக்கங்கள் %1$s ஒரே மாதிரி தெரிகின்றன. எதுவும் நீக்கப்படவில்லை; திரும்பவும் வந்திருந்தால் ஒன்றை நீங்களே நீக்குங்கள்.</string>
+    <string name="document_duplicate_dismiss">மூடு</string>
+</resources>

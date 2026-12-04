@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="document_duplicate_pages">ಪುಟಗಳು %1$s ಒಂದೇ ರೀತಿ ಕಾಣುತ್ತವೆ. ಏನನ್ನೂ ತೆಗೆದಿಲ್ಲ; ಪುನರಾವರ್ತನೆ ಆಗಿದ್ದರೆ ಒಂದನ್ನು ನೀವೇ ಅಳಿಸಿ.</string>
+    <string name="document_duplicate_dismiss">ತಿರಸ್ಕರಿಸಿ</string>
+</resources>

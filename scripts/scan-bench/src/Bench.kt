@@ -308,13 +308,13 @@ fun iou(a: List<P>, b: List<P>): Double {
     return Core.countNonZero(i).toDouble() / max(1, Core.countNonZero(u))
 }
 
-/** T82: `model=<file>` picks the segmentation model; by default the app's v2 asset, or v1 when v2 is absent. */
+/** T82: `model=<file>` picks the segmentation model; by default v2 from scripts/ml-detector/models (not shipped, R106), or the app's v1 asset. */
 var benchModelPath: String? = null
 
 fun loadBenchTflite(noml: Boolean): TfliteFormat.ParsedModel? {
     if (noml) return null
     val f = benchModelPath?.let { java.io.File(it) }
-        ?: java.io.File("../../app/src/main/assets/scanpro_doc_seg_v2.tflite").takeIf { it.exists() }
+        ?: java.io.File("../ml-detector/models/scanpro_doc_seg_v2.tflite").takeIf { it.exists() }
         ?: java.io.File("../../app/src/main/assets/scanpro_doc_seg_v1.tflite")
     return if (f.exists()) TfliteFormat.ParsedModel(f.readBytes()).also { System.err.println("segmentation model: ${f.name}") } else null
 }

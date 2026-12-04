@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_read_aloud">சத்தமாகப் படி</string>
+    <string name="doc_read_aloud_stop">படிப்பதை நிறுத்து</string>
+    <string name="doc_read_aloud_unavailable">இந்தத் தொலைபேசியில் சத்தமாகப் படிக்கும் வசதி இல்லை. தொலைபேசியின் உரையிலிருந்து பேச்சு அமைப்புகளைச் சரிபார்க்கவும்.</string>
+    <string name="doc_read_aloud_language">உங்கள் மொழிக்கான குரல் இந்தத் தொலைபேசியில் நிறுவப்படவில்லை. தொலைபேசியின் உரையிலிருந்து பேச்சு அமைப்புகளில் நிறுவவும்.</string>
+</resources>
