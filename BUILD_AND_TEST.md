@@ -58,6 +58,12 @@ Record one row for every build that goes to testers or to Play. Source of each n
 |---|---|---|---|---|---|---|---|---|---|---|
 | 4.2.0 (7), `75584a0` (unsigned) | 2026-12-04 | | | | | | | | | 66.9 |
 
+## Latest results (2026-12-04, F352 / T59 reliability tests (T1), Linux cloud container, Android SDK installed in the session)
+
+- Tree: `050dbd3` plus the docs commit, merged with the remote tip as of 17:00. `:app:testDebugUnitTest`: 1,638 tests, 163 skipped (opt-in), 0 failed. `:app:lintDebug`: 0 errors.
+- New: `MigrationChainTest` (4), `HostileFilesTest` (5), `DebugStrictModeTest` (2), `ImagesToPdfSinglePickTest` (1), one case in `CacheCleanerEditorCopiesTest`. All pass; they found no bug, so none of them failed before a fix (there was nothing to fix).
+- Not run: `bundleRelease`, a phone, the quality audit script. Real StrictMode violations are not raised by Robolectric.
+
 ## Latest results (2026-12-04, T58 privacy wording, strings in 6 locales)
 
 - `scanpro-quality-audit.py`: PASS (3,081 translatable default strings, 46 tool tiles). **Not run:** `:app:compileDebugKotlin`, unit tests, lint (the change is string resources and docs only; CI runs them on push).
