@@ -102,6 +102,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T54 | cloud | **Second reviewer for T50-T53:** UX and wording review of each change as it lands (read-only, findings to the coordinator) | coordinator | ordered: T4 session |
 | T55 | cloud | **Final go/no-go review** of the whole release diff by a separate reviewer model, after T50-T53 and the phone pass | coordinator | later (Fable 5.2) |
 | T56 | cloud | **Pending sweep across every .md:** each pending, unchecked or "not done" item in all project docs is marked done (with F#), already tracked (R#), owner-only, after launch, or NEW. NEW items become R rows. Stale pending docs are folded in and then removed or marked historical | owner request 2026-12-04 | claimed by T7 session |
+| T57 | cloud | **GitHub issues and PRs (owner request: "check open issues, work and close"):** Bouncy Castle CVEs #851 and #867 (bcprov-jdk15to18 1.72, pulled in by pdfbox-android); Dependabot #952 (Robolectric 4.18.1, tests only) | owner request 2026-12-04 | ordered: T4 session |
 | T20 | owner | Upload key: `bash scripts/setup-upload-key.sh`, then confirm the bundle is signed | open |
 | T21 | owner | Privacy policy hosted (URL currently 404), then build with `-Pscanpro.privacyPolicyUrl=` | open (R103) |
 | T22 | owner | Decisions: R92 (LGPL audio tags), R95 (Open with ScanPro), R59, R50, R93 (CodeAnt bot); native speaker review (R19, `TRANSLATION_REVIEW.md`) | open |
@@ -404,6 +405,17 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 coordinator: **T56 ordered (owner request: "check all .md which has pending and give tasks").** The coordinator's count: `PLAY_STORE_CHECKLIST.md` (82 unchecked), `docs/playstore-release/LAUNCH_GUIDE.md` (31), `ROADMAP.md` (23), `PENDING_TASKS.md`, `ML_PENDING.md`, `TOOLS_IMPROVEMENTS.md`, `UX_REVIEW.md` (R12-R16, 2026-11-18), `SMOOTHNESS_CHECK.md`, `SCAN_QUALITY_TEST_PLAN.md`, `TRANSLATION_REVIEW.md`, `FULL_AUDIT_REPORT.md`, `REVIEW_REPORT.md`, `ARTEMIS_SCREEN_TEST_PLAN.md`, `docs/SCANNER_QUALITY_UPGRADE.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`, and the eight `docs/playstore-release/PLAYSTORE_*.md` reports. Out of scope: `.agents/skills/**` and `audit/*` (closed).
   **Output:** `audit/pending-sweep.md`, one row per pending item: source `file:line`, item, status (`done Fxxx` with the commit, `tracked Rxx`, `owner`, `after launch` per RELEASE_PLAN, `phone` with the PHONE_PASS step, or `NEW`), and for NEW: severity, area and files. Verify "done" against the code or AUDIT_FINDINGS, never from a doc's own claim. Then add each NEW item as an R row (and rerun `remaining-work.py`). Fold `PENDING_TASKS.md` and `ML_PENDING.md` into REMAINING_WORK/R rows, and mark the old 2026-11 reports as historical with a one-line pointer (do not delete them). Docs only, `[skip ci]`. Message the coordinator with the counts; the coordinator then turns the NEW items into fix tasks.
+
+- 2026-12-04 coordinator: **GitHub issues (owner request: "check open issues, work and close").** There are 893 open issues, all from the CodeAnt bot (R93); F250 had already checked them by category. The coordinator is closing them now:
+  - 20 belong to other repositories (artemis, tool-deck-new, chat-android): closed as not planned, with a comment.
+  - 7 security reports (#19-#25): closed as not planned, with a comment citing F250.
+  - 19 licence notices: closed as not planned (they are in THIRD_PARTY_NOTICES.md).
+  - 4 unused imports: closed as completed (fixed in F250).
+  - 841 docstring, complexity, duplicate-code and style reports (mostly `opencv/` or test names): closed as not planned, without comments.
+  - **Kept open:** #851 and #867 (Bouncy Castle 1.72 CVEs) until T57 lands.
+  - **PRs:** #18 is this branch into `main` (the owner's release PR; left for the owner). #951 CameraX 1.7.0 is deferred until after launch: a camera library change right before the OEM phone pass is the wrong risk. #952 Robolectric 4.18.1 is done on this branch by T57.
+  - **Owner:** CodeAnt's dashboard settings, or a new scan reopens the noise (R93).
+  - **T57 (T4):** (1) Find the resolved `bcprov` version (`./gradlew :app:dependencies`). If it is 1.72, add a dependency constraint to the latest stable `bcprov-jdk15to18` that pdfbox-android accepts. Prove it with the Protect, Unlock and Sign tests, the encrypted-backup tests and the R8 keep check, and check the APK size change. Close #851 and #867 with a comment naming the commit. If the CVE paths are unreachable (GOST CTR, X.509 name constraints) and the upgrade breaks something, record that and close them as not planned instead. (2) Robolectric 4.18.1 in `libs.versions.toml` with a full test run, then comment on #952 that it is applied on the release branch. Gates, an F row, and a done report.
 
 ## Open issues for the owner
 
