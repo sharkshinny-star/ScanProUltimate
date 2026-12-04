@@ -95,6 +95,10 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,689 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors (first run had 2 `LocalContextGetResourceValueCall` errors in my `ScanProApp` change, fixed with `LocalResources`). `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
 
+## Latest results (2026-12-04, full unit suite on merge `8c75eb5` (T61 + T62 + T63), Linux cloud container)
+
+- `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,720 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+
 ## Latest results (2026-12-04, T61 / F365 enhance memory and picture sizes, Linux cloud container)
 
 - At `09df93a`: `:app:testDebugUnitTest --max-workers=2`: 1,710 run, 0 failed, 163 skipped (`EnhanceMemoryTest` extra peaks: smoothing 19 MB, whole enhance 49 MB, on a dim noisy 4600 × 3450 page). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. Not run: `bundleRelease`, a phone.
