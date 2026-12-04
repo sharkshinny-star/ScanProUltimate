@@ -731,10 +731,60 @@ object ImageProcessor {
     }
 
     /**
-     * Estimates how the top and bottom edges of the page outlined by [crop] bend, from the page's own edges in
-     * [image]. Edges that can't be found reliably stay straight.
+     * T78: the page outlined by [crop] in [image], with its top and bottom edges bent as its text lines show
+     * ([CurveDetector]) when the page is clearly curved; otherwise [crop] exactly as it is (a flat page, or one whose
+     * text cannot be read, is never bent). Used without asking, on every camera page; the user can still move the curve.
+     */
+    fun proposeCurve(image: Bitmap, crop: CropQuad): CropQuad {
+        if (crop.isCurved) return crop
+        return withGray(image) { gray -> withTextCurve(gray, crop) ?: crop }
+    }
+
+    /** [crop] bent as the text lines of the 8-bit [gray] show, or null when they do not show a curved page. */
+    internal fun withTextCurve(gray: Mat, crop: CropQuad): CropQuad? {
+        val w = gray.cols().toFloat(); val h = gray.rows().toFloat()
+        fun pt(p: NormalizedPoint) = CurvedPage.Pt(p.x.coerceIn(0f, 1f) * w, p.y.coerceIn(0f, 1f) * h)
+        val corners = arrayOf(pt(crop.topLeft), pt(crop.topRight), pt(crop.bottomRight), pt(crop.bottomLeft))
+        val found = runCatching { CurveDetector.detect(gray, corners) }.getOrNull() ?: return null
+        if (found.verdict != CurveDetector.Verdict.CURVED) return null
+        return crop.copy(
+            topBow = NormalizedPoint(found.topBow.x / w, found.topBow.y / h),
+            bottomBow = NormalizedPoint(found.bottomBow.x / w, found.bottomBow.y / h)
+        )
+    }
+
+    /** [block] on an 8-bit grey copy of [image], at most [CURVE_SIDE] px on the long side (enough to read text lines). */
+    private fun <T> withGray(image: Bitmap, block: (Mat) -> T): T {
+        val scale = min(1f, CURVE_SIDE / max(image.width, image.height))
+        val small = if (scale < 1f) image.scale((image.width * scale).toInt().coerceAtLeast(1), (image.height * scale).toInt().coerceAtLeast(1)) else image
+        val rgba = Mat()
+        val gray = Mat()
+        try {
+            Utils.bitmapToMat(small, rgba)
+            Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
+            return block(gray)
+        } finally {
+            rgba.release(); gray.release()
+            if (small !== image) small.recycle()
+        }
+    }
+
+    /** Long side of the copy whose text lines show a page's bend (T78): small print still forms separate lines. */
+    private const val CURVE_SIDE = 1600f
+
+    /**
+     * Estimates how the edges of the page outlined by [crop] bend, for the Curve button. The top and bottom edges
+     * follow the page's text lines when they show a curved page (T78), else the page's own edges in [image]; edges that
+     * can't be found reliably stay straight.
      */
     fun estimateCurves(image: Bitmap, crop: CropQuad): CropQuad {
+        val fromText = runCatching { withGray(image) { gray -> withTextCurve(gray, crop.straightened()) } }.getOrNull()
+        val fromEdges = estimateEdgeCurves(image, crop)
+        return if (fromText == null) fromEdges else fromEdges.copy(topBow = fromText.topBow, bottomBow = fromText.bottomBow)
+    }
+
+    /** The bends of the page's own edges in [image] (dark outside, bright inside); edges not found stay as they were. */
+    private fun estimateEdgeCurves(image: Bitmap, crop: CropQuad): CropQuad {
         val scale = min(1f, 900f / max(image.width, image.height))
         val small = if (scale < 1f) image.scale((image.width * scale).toInt().coerceAtLeast(1), (image.height * scale).toInt().coerceAtLeast(1)) else image
         try {
