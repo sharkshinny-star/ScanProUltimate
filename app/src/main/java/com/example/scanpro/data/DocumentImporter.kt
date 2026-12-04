@@ -41,14 +41,21 @@ internal class DocumentImporter(private val store: DocumentStore) {
 
     private val encryptedPackages = EncryptedDocumentPackage(context)
 
+    /** Test seam: writes the finished PDF; null uses [PdfExporter]. */
+    internal var pdfWriter: ((pages: List<ScanPage>, destination: File, quality: PdfQuality) -> Unit)? = null
+
     suspend fun importScan(
         pdfUri: Uri?,
         imageUris: List<Uri>,
         quality: PdfQuality,
         autoTitle: Boolean,
         mode: ScanMode = ScanMode.DOCUMENT,
+        /** The look for each page, as for camera pages; a page without one stays as the scanner delivered it. */
+        filters: List<PageFilter> = emptyList(),
     ): ScanDocument = withContext(Dispatchers.IO) {
-        createDocument(pdfUri, imageUris, quality, autoTitle, mode)
+        // The pages the compatibility scanner returns are stored as the raw source, exactly as camera pages are: the look is an
+        // instruction on top of it, so Original and Undo bring the delivered picture back (T51).
+        createDocument(pdfUri, imageUris, quality, autoTitle, mode, filters = filters)
     }
 
     suspend fun importImages(
@@ -313,7 +320,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 if (fallbackPdfUri != null) return importPdf(fallbackPdfUri, quality, autoTitle)
                 userError(R.string.err_no_scan_pages_returned)
             }
-            PdfExporter.export(pages, pdf, quality, PdfPageSize.A4, searchable = true, pageNumbers = false)
+            (pdfWriter ?: { p, d, q -> PdfExporter.export(p, d, q, PdfPageSize.A4, searchable = true, pageNumbers = false) })(pages, pdf, quality)
 
             // Named after the mode when it says something ("Receipt 2026-11-05 10-31", "ID card …"), as Adobe Scan does;
             // used only when no title comes from the page text.

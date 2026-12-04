@@ -3,6 +3,9 @@
     <string name="main_compat_scanner_no_pages">కంపాటిబిలిటీ స్కానర్ ఏ పేజీలనూ ఇవ్వలేదు</string>
     <string name="main_screen_lock_removed">ఈ డివైజ్‌లో ఇప్పుడు స్క్రీన్ లాక్ లేదు, కాబట్టి యాప్ లాక్ ఆఫ్ చేయబడింది</string>
     <string name="main_compat_scanner_unavailable">ఈ డివైజ్‌లో కంపాటిబిలిటీ స్కానర్ అందుబాటులో లేదు</string>
+    <string name="main_compat_scanner_no_play_services">ఈ ఫోన్‌లో Google Play services లేదు, కాబట్టి కంపాటిబిలిటీ స్కానర్ పని చేయదు. అంతర్నిర్మిత స్కానర్ వాడండి లేదా ఫోటోలను దిగుమతి చేయండి.</string>
+    <string name="main_compat_scanner_downloading">స్కానర్ భాగాన్ని తెచ్చుకుంటోంది. దీనికి ఇంటర్నెట్ కావాలి, ఒక నిమిషం పట్టవచ్చు.</string>
+    <string name="main_compat_scanner_download_failed">స్కానర్ భాగాన్ని డౌన్‌లోడ్ చేయలేకపోయాం. కనెక్షన్ చూసుకుని మళ్లీ ప్రయత్నించండి, లేదా అంతర్నిర్మిత స్కానర్ వాడండి.</string>
     <string name="main_set_up_screen_lock">యాప్ లాక్ వాడటానికి ఈ డివైజ్‌లో స్క్రీన్ లాక్ సెట్ చేయండి</string>
     <string name="main_device_auth_unavailable">డివైజ్ ధృవీకరణ ఇప్పుడు అందుబాటులో లేదు. కాసేపట్లో మళ్లీ ప్రయత్నించండి.</string>
     <string name="main_unlock_title">ScanPro అన్‌లాక్ చేయండి</string>
