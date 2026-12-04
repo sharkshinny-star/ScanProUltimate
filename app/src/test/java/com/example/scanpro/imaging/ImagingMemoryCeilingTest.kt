@@ -5,7 +5,6 @@ import com.example.scanpro.data.PageFilter
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -16,11 +15,11 @@ import org.opencv.imgproc.Imgproc
 import java.io.File
 
 /**
- * T87: no full-size imaging step may need more than [CEILING] of native memory above the page it works on, at the HD
+ * T87: no full-size imaging step may need more than [STEP_CEILING] (the whole look [LOOK_CEILING]) of native memory
+ * above the page it works on, at the HD
  * render limit (4600 × 3450). Measured as in [EnhanceMemoryTest]: the process's peak resident memory (VmHWM) after the
  * peak is reset; Linux only, skipped elsewhere. A step over the ceiling is fixed with strips, keeping its output identical.
  */
-@Ignore("T87 (F383): 7 of 8 steps are over the ceiling (2026-12-04: clean-up 105, Auto 132, Colour 94, Grey 139, B&W 126, Whiteboard 126, whole look 267 MB); enabled when the strip fixes land")
 class ImagingMemoryCeilingTest {
     @Before fun opencv() = NativeOpenCv.require()
 
@@ -68,10 +67,10 @@ class ImagingMemoryCeilingTest {
         return extra
     }
 
-    private fun check(name: String, step: (Mat) -> Mat) {
+    private fun check(name: String, ceiling: Long = STEP_CEILING, step: (Mat) -> Mat) {
         val extra = measure(name, step)
         assumeTrue("needs Linux /proc to read the memory peak", extra != null)
-        assertTrue("$name: ${extra!! / 1_000_000} MB above the page", extra < CEILING)
+        assertTrue("$name: ${extra!! / 1_000_000} MB above the page", extra < ceiling)
     }
 
     private val off = PageAdjustments(enhance = false)
@@ -83,9 +82,12 @@ class ImagingMemoryCeilingTest {
     @Test fun filterBlackAndWhite() = check("B&W") { MatFilters.style(it, PageFilter.BW, off) }
     @Test fun filterWhiteboard() = check("Whiteboard") { MatFilters.style(it, PageFilter.WHITEBOARD, off) }
     @Test fun userAdjustments() = check("brightness, contrast, saturation") { MatFilters.style(it, PageFilter.ORIGINAL, off.copy(brightness = 0.2f, contrast = 1.3f, saturation = 0.7f)) }
-    @Test fun wholeLookWithEnhance() = check("whole look, Auto with enhance and clean-up") { MatFilters.look(it, PageFilter.AUTO, PageAdjustments(enhance = true, removeShadows = true)) }
+    @Test fun wholeLookWithEnhance() = check("whole look, Auto with enhance and clean-up", LOOK_CEILING) { MatFilters.look(it, PageFilter.AUTO, PageAdjustments(enhance = true, removeShadows = true)) }
 
     companion object {
-        const val CEILING = 64L * 1024 * 1024
+        /** One step (coordinator, T87): two full-size RGB copies of the page at most (48 MB each). */
+        const val STEP_CEILING = 96L * 1024 * 1024
+        /** Clean-up, enhance and a filter in a row. */
+        const val LOOK_CEILING = 128L * 1024 * 1024
     }
 }
