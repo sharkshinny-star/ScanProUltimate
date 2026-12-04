@@ -50,7 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
+## Latest results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
+
+- Targeted: `:app:testDebugUnitTest --tests "*BookmarksSavedStateTest" --tests "*AdvancedToolPagesLayoutTest" --tests "*PostScanEnhanceTest" --tests "*ScanReview*"`: 33 tests, 0 failed. Not run: the full suite, lint, any release build, any phone.
+
+### Previous results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
 
 - Targeted: `QuadStabilityTest` (8), `SteadinessTest`, `OutlineTrackerTest` pass. Full: 1,740 tests 0 failed, `lintDebug` 0 errors, quality audit PASS. Not run: any phone.
 

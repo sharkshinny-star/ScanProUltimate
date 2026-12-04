@@ -251,7 +251,15 @@ internal fun splitRedactTerms(text: String): List<String> =
 private class RedactLoad(val index: PdfRedactTools.TextIndex?)
 
 /** A finished count and the words and case setting it was made for. */
-private class RedactCount(val terms: List<String>, val matchCase: Boolean, val wholeWords: Boolean, val search: PdfRedactTools.RedactSearch)
+private class RedactCount(
+    val terms: List<String>, val matchCase: Boolean, val wholeWords: Boolean, val search: PdfRedactTools.RedactSearch,
+    /** With whole words on: how many more matches lie inside longer words and stay readable (T55-07). */
+    val insideLongerWords: Int = 0
+)
+
+/** The matches a whole-word search leaves out: those of the same words found anywhere, less the whole-word ones. */
+internal fun matchesInsideLongerWords(index: PdfRedactTools.TextIndex, terms: List<String>, matchCase: Boolean, wholeWordCount: Int): Int =
+    (PdfRedactTools.search(index, terms, matchCase, wholeWords = false).occurrences - wholeWordCount).coerceAtLeast(0)
 
 /**
  * Redact text (F172, page F212). The document's text is read once when the page opens; every change to the words is
@@ -287,12 +295,17 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
             return@LaunchedEffect
         }
         delay(250)
-        val result = withContext(BackgroundWork.tools) { PdfRedactTools.search(index, terms, matchCase, wholeWords) }
-        counted = RedactCount(terms, matchCase, wholeWords, result)
+        counted = withContext(BackgroundWork.tools) {
+            val result = PdfRedactTools.search(index, terms, matchCase, wholeWords)
+            val inside = if (wholeWords) matchesInsideLongerWords(index, terms, matchCase, result.occurrences) else 0
+            RedactCount(terms, matchCase, wholeWords, result, inside)
+        }
     }
     val last = counted
     // Only a count of exactly these words decides the button; an older one may still be shown below it.
-    val found = last?.takeIf { it.terms == terms && it.matchCase == matchCase && it.wholeWords == wholeWords }?.search
+    val current = last?.takeIf { it.terms == terms && it.matchCase == matchCase && it.wholeWords == wholeWords }
+    val found = current?.search
+    val leftOut = current?.insideLongerWords ?: 0
     val shown = last?.search
     val f = facts
     val perPage by rememberPagePictureBytes(f, PdfRedactTools.REDACT_DPI, PdfRedactTools.REDACT_JPEG_QUALITY, PdfRedactTools.REDACT_MAX_SIDE)
@@ -341,6 +354,13 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
                     stringResource(R.string.tools_redact_whole_words_off),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                // Under-redaction must not pass unseen: part of a number or a name inside a longer word stays readable.
+                if (wholeWords && leftOut > 0) Text(
+                    pluralStringResource(R.plurals.tools_redact_inside_longer_words, leftOut, leftOut),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("redact_left_out")
                 )
             }
             Switch(checked = wholeWords, onCheckedChange = { wholeWords = it }, modifier = Modifier.testTag("redact_whole_words"))

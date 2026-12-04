@@ -68,7 +68,7 @@ class BookmarksEditorViewModel @Inject constructor(
                 // A large list waits in a file (A10); it is read off the main thread, then the PDF as usual.
                 _state.value = BookmarksUiState(uri = uri, edited = edited, loading = true)
                 viewModelScope.launch {
-                    val restored = withContext(Dispatchers.IO) { runCatching { readSpill(File(spilled)) }.getOrNull() }
+                    val restored = withContext(Dispatchers.IO) { runCatching { readSpill(File(spilled), uri) }.getOrNull() }
                     if (restored != null) _state.update { if (it.uri == uri) it.copy(bookmarks = restored) else it }
                     else _state.update { if (it.uri == uri) it.copy(edited = false) else it }
                     load(uri, keepList = restored != null)
@@ -210,21 +210,29 @@ class BookmarksEditorViewModel @Inject constructor(
         val file = spillFile()
         saved[KEY_FILE] = file.absolutePath
         spillJob?.cancel()
-        spillJob = viewModelScope.launch(Dispatchers.IO) { runCatching { writeSpill(file, items, titles) } }
+        spillJob = viewModelScope.launch(Dispatchers.IO) { runCatching { writeSpill(file, s.uri, items, titles) } }
     }
 
     private fun spillFile(): File = File(File(context.cacheDir, "bookmarks-edit").apply { mkdirs() }, "outline.bin")
 
-    private fun writeSpill(file: File, items: List<String>, titles: List<String>) {
+    /**
+     * The file starts with the PDF it belongs to (T55-10): the name is shared, so a file left by an earlier session
+     * that was killed must never be read back as this PDF's edits.
+     */
+    private fun writeSpill(file: File, uri: Uri?, items: List<String>, titles: List<String>) {
         val temp = File(file.parentFile, file.name + ".part")
         DataOutputStream(temp.outputStream().buffered()).use { out ->
+            out.writeInt(SPILL_MAGIC)
+            out.writeUTF(uri?.toString().orEmpty())
             out.writeInt(items.size)
             items.forEachIndexed { i, item -> out.writeUTF(item); out.writeUTF(titles.getOrElse(i) { "" }) }
         }
         if (!temp.renameTo(file)) { file.delete(); temp.renameTo(file) }
     }
 
-    private fun readSpill(file: File): List<Bookmark> = DataInputStream(file.inputStream().buffered()).use { input ->
+    /** The list in [file], or null when the file was written for another PDF (or before files named their PDF). */
+    private fun readSpill(file: File, uri: Uri): List<Bookmark>? = DataInputStream(file.inputStream().buffered()).use { input ->
+        if (input.readInt() != SPILL_MAGIC || input.readUTF() != uri.toString()) return@use null
         val count = input.readInt().coerceIn(0, 1_000_000)
         val items = ArrayList<String>(count)
         val titles = ArrayList<String>(count)
@@ -252,6 +260,8 @@ class BookmarksEditorViewModel @Inject constructor(
         const val KEY_TITLES = "bookmarks_titles"
         const val KEY_EDITED = "bookmarks_edited"
         const val KEY_FILE = "bookmarks_file"
+        /** First four bytes of a spill file that names its PDF; never a valid count, so older files are refused. */
+        const val SPILL_MAGIC = -0x5350424C
         /** Larger edited lists go to a file: well under the Binder limit, which the whole activity's state shares. */
         const val SAVED_STATE_CHARS = 32_000
     }
