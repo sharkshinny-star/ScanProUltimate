@@ -50,6 +50,22 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, FINAL GATE after round 3 on `074849f`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
+
+**PASS on every step.** No code changed.
+
+1. `:app:compileDebugKotlin`: 0 errors.
+2. `:app:testDebugUnitTest` (full, leftover test JVMs killed first): 1,704 tests, 0 failed, 163 skipped (opt-in).
+3. `:app:lintDebug`: 0 errors, 75 warnings.
+4. `scanpro-quality-audit.py`: PASS.
+5. `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8, `app-release.aab` 67.4 MB unsigned; the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+6. Baseline profile in the bundle: `baseline.prof` 18,481 B and `.profm` 2,274 B (still the hand-written rules; a measured profile needs the phone, see F361).
+7. `r8-keep-check.py`: PASS (13,162 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+8. bundletool 1.18.3 `get-size total --dimensions=ABI` (base only): arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB (x86_64 19.9 MB).
+9. 16 KB pages: every 64-bit `.so` in the bundle (9 arm64-v8a and 9 x86_64 in base, 2 + 2 in `translate`) has LOAD segments aligned to 0x4000; read from the ELF program headers with a short Python script (no NDK `llvm-readelf` in the container).
+
+Not run: a phone (release build not installed; R113, R144, R2), a signed bundle (T20), the opt-in tests, `lintRelease` on its own (`lintVitalRelease` ran inside `bundleRelease`), a measured baseline profile.
+
 ## Latest results (2026-12-04, T57 / F364 Bouncy Castle 1.72 → 1.87 by constraint, on the tip after `f28c680`, Linux cloud container, Android SDK and local Maven mirror)
 
 - Targeted security, backup and PDF password tests (15 classes): 126 tests, 0 failed.
