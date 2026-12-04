@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T62 / F366 download notice, enhance setting and app-lock queue, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,714 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, an offline phone.
+
 ## Latest results (2026-12-04, FINAL GATE after round 3 on `074849f`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on every step.** No code changed.

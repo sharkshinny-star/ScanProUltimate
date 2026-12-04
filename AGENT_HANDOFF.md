@@ -27,6 +27,8 @@ Last updated: 2026-12-04 (F364, T57: Bouncy Castle raised from 1.72 to 1.87 by a
 
 ## 2. Completed work (newest first)
 
+- **F366, T62 (T55-02, T55-05, T55-08)** (2026-12-04, `6532f5b`): the scanner download notice no longer holds the operation queue and gives up after two minutes; gallery, share, replaced and reset pages take Settings' enhance value; the ML Kit scan import goes through the app-lock queue. Gates: compile 0 errors, 1,714 tests 0 failed, lint 0 errors. Not tried on a phone.
+
 - **Privacy dialog and policy, T63** (2026-12-04, from T55-03/T55-04): the in-app Privacy dialog (account and translation lines, 6 locales) now says documents stay on the phone, Google's text recognition and scanner may send anonymous diagnostics, Play services may download recognition and scanner components, and translation packs download only when a language is chosen. Privacy policy §9 now says 30 days by default (7 or 14 selectable, `TRASH_RETENTION_CHOICES`), §5 names the document-scanner component (T55-11). hi, kn, ml, ta, te are machine-written: R19 needs the native read again. Quality audit PASS; resources not built.
 - **F364, T57** (2026-12-04): Bouncy Castle 1.72 → 1.87 (bcprov, bcpkix, bcutil) by a dependency constraint for CVE-2025-14813 and CVE-2026-8763; issues #851 and #867 closed; #952 (Robolectric 4.18.1 on `main`) commented, not merged: this branch already uses 4.18.1. Gates: 1,697 tests 0 failed, lint 0 errors, `bundleRelease` + R8 check PASS. Not on a phone.
 - **F362, T52b (crop-view preview size)** (2026-12-04, `6f21c0d`): `ImageProcessor.filterUncropped` capped at 1,280 px on the long side (was 1,400), shape kept; `CropViewPreviewSizeTest`. Not on a phone.
