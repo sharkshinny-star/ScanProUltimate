@@ -75,11 +75,31 @@ a third of them (the finder must ignore clutter).
    gradle -q run --args="images=$HOME/ScanProRealPhotos out=$HOME/ScanProRealPhotos/classical.jsonl"
    ```
    This runs the detector the way the app treats a captured photo (see `scripts/scan-bench/README.md`).
-4. **Ingest, labelling and scoring: the exact commands are added here when T2 pushes the T76 tools in
-   `scripts/scan-bench`.** Until then record by hand, for each photo, what `PHONE_PASS.md` S20 asks: outline found
-   untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown.
+4. **Rename, label, score** (T76 tools, `scripts/scan-bench/README.md` section "Real photos"):
+   1. Rename the pulled files to the names in section 4, **before labelling** (labels refer to file names). `pull-raw`
+      names them `raw_<page id>.jpg` and takes the newest first, so open each one and give it its set-up number and
+      scene, for example `mv raw_ab12.jpg 07_receipt_scanpro_a.jpg`.
+   2. Open `scripts/scan-bench/labeller.html` in a browser (double-click; offline, uploads nothing), choose the
+      photos, click the four corners of each page (top left, top right, bottom right, bottom left), set the scene tag
+      (`document`, `receipt`, `book`, `whiteboard`, `id_card`, or `nopage` for a photo with no page, which is the
+      case for none of the 41 unless a cut-off photo has lost the page), press **Save labels.json** and move the file
+      into `~/ScanProRealPhotos/`. Tags: letter, glossy, coloured, dark, shadow, whitetable, pattern, finger, cutoff,
+      glare and handwriting are all `document`; `receipt`, `book`, `whiteboard` keep their own; `id` is `id_card`.
+   3. Score:
+      ```bash
+      cd scripts/scan-bench
+      gradle -q run --args="real photos=$HOME/ScanProRealPhotos out=$HOME/ScanProRealPhotos/real.txt"
+      ```
+      It prints, per photo, found or not, corner error in percent, IoU and time, a summary per tag (found n of N, under
+      2% error n of N, mean IoU) and the page filters' blind measures. `real selftest` checks the tool itself.
+      Results are grouped by tag, not by the 15 scenes in section 1: to see one scene alone (for example glare), put
+      its photos and their own `labels.json` in a sub-folder and point `photos=` at it.
+   If you cannot run the bench, record by hand per photo what `PHONE_PASS.md` S20 asks: outline found untouched
+   (yes/no), crop correct (yes/no), best filter, quality warnings shown.
 5. On the phone, `driver.sh bench` still runs the generated-scene benchmark (S92); run it before and after any
    detector change so the two numbers can be compared.
-6. Commit **only** the anonymised numbers: the results table (scene, camera, found/not found, IoU and corner error
-   if labelled) with the file names above, no images, no personal data, `[skip ci]`. Never `git add` the photo folder.
+6. Commit **only** the anonymised numbers: the bench's output file (its names are anonymous, `document_01`, `id_card_03`),
+   saved as `scripts/scan-bench/results/real-<date>.txt`, no images, no labels, no personal data, `[skip ci]`. Never
+   `git add` the photo folder. The pull-raw and bench commands were tested only against a fake `adb`; the first phone
+   run is their real check, so report anything that fails.
 7. Post the summary on the board; the coordinator turns the failures into fix tasks.
