@@ -347,6 +347,9 @@ fun CameraScannerScreen(
     // T71: the last focus on the page before a shutter, and when the user last tapped to focus (that choice is kept).
     val lastShutterFocus = remember { arrayOfNulls<PreShutterFocus.Done>(1) }
     val lastTapFocusAt = remember { longArrayOf(Long.MIN_VALUE / 2) }
+    // T54-16: a shutter click only where the law asks for one, and then one per page (no burst there).
+    val shutterSound = remember { RegionalShutterSound() }
+    DisposableEffect(shutterSound) { onDispose { shutterSound.release() } }
     var capturing by remember { mutableStateOf(false) }
     // `status` holds short-lived feedback (captured, errors); live detection guidance is kept separately
     // so the per-frame analyser callback cannot overwrite it.
@@ -1055,16 +1058,17 @@ fun CameraScannerScreen(
                 }
             }
             val shotStart = android.os.SystemClock.uptimeMillis()
+            shutterSound.play()
             capture.shootInto(raw, mainExecutor)?.let { onPhotoFailed(it); return@launch }
             var lastShotMs = android.os.SystemClock.uptimeMillis() - shotStart
             val savedAt = android.os.SystemClock.uptimeMillis()
             val shots = mutableListOf(raw)
             val scores = mutableListOf<Double?>()
             // Only scored when a burst could follow: with the flash on, no time is spent reading the photo.
-            val firstBlurry = !flashMayFire && !disposed.get() &&
+            val firstBlurry = !flashMayFire && !shutterSound.required && !disposed.get() &&
                 (photoSharpness(raw, previewQuadAtCapture).also { scores += it } ?: Double.MAX_VALUE) < PageQuality.BLUR_LIMIT
-            if (firstBlurry) status = resources.getString(R.string.scan_guidance_hold_steady)
-            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, android.os.SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire)) {
+            if (firstBlurry) status = resources.getString(R.string.scan_status_sharper_photo)
+            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, android.os.SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire, shutterSound.required)) {
                 val extra = File(sessionDir, "raw_${id}_burst${shots.size}.jpg")
                 val started = android.os.SystemClock.uptimeMillis()
                 if (capture.shootInto(extra, mainExecutor) != null) { deleteInBackground(extra); break }

@@ -329,6 +329,7 @@ fun main(args: Array<String>) {
     if ("real" in args) { RealBench.run(args); return }
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }
+    if ("t74" in args) { t74Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
     if ("t50" in args) { t50Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
     val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { java.io.File(it).apply { parentFile?.mkdirs(); writeText("") } }
     fun log(s: String) {
@@ -408,10 +409,10 @@ fun main(args: Array<String>) {
             val planes = planesOf(rgba); val chroma = chromaOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
             val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
-            log("    colour: NEG conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
+            log("    colour: NEG usable ${c.isUsableOutline()} conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
         if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
-        log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}")
+        log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}${if (det.looksLikeObject) " | OBJECT" else ""}")
         var colourFound: List<P>? = null
         if (colour) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
@@ -428,7 +429,7 @@ fun main(args: Array<String>) {
                 val co = iou(s.truth, cf)
                 colourFound = cf
                 colourRows += Triple(s.name, cerr, co)
-                log("    colour: err ${"%.2f".format(cerr)} | IoU ${"%.3f".format(co)} | ${"%.1f".format(ctimes[3])} ms | conf ${"%.2f".format(cdet.confidence)} | framed ${cdet.framedSides} | mlPage ${"%.2f".format(cdet.mlPageScore)}")
+                log("    colour: err ${"%.2f".format(cerr)} | IoU ${"%.3f".format(co)} | ${"%.1f".format(ctimes[3])} ms | conf ${"%.2f".format(cdet.confidence)} | framed ${cdet.framedSides} | mlPage ${"%.2f".format(cdet.mlPageScore)}${if (cdet.looksLikeObject) " | OBJECT" else ""}")
             }
         }
         if (dump != null) {

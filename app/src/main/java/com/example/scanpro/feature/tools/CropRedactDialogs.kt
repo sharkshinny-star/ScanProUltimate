@@ -360,7 +360,8 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
                     pluralStringResource(R.plurals.tools_redact_inside_longer_words, leftOut, leftOut),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag("redact_left_out")
+                    // T54-15: a polite live region, so TalkBack reads the notice out when it appears or its count changes.
+                    modifier = Modifier.testTag("redact_left_out").semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
             Switch(checked = wholeWords, onCheckedChange = { wholeWords = it }, modifier = Modifier.testTag("redact_whole_words"))

@@ -244,8 +244,9 @@ Closes: R144.
 with the outline on the page: the page, not the mug, is sharp, and the shutter takes at most about 0.7 s longer than
 before. Take three pages in a row with auto-capture: no added wait after the first. Tap to focus elsewhere, then shoot
 within 3 s: the tapped spot is kept. (2) *Hand shake:* with Flash off, shoot while moving the phone slightly: the pill says
-"Hold steady · the image is blurry" for a moment, at most two more shutter sounds follow within about 1.5 s, and the
-saved page is the sharpest; a steady shot gives one shutter sound only. With Flash on or Auto, never more than one shot.
+"Taking a sharper photo…" for a moment (at most about 1.5 s; ScanPro makes no shutter sound, so there is no extra click),
+and the saved page is the sharpest; a steady shot goes straight on. With Flash on or Auto, never more than one shot. On a
+phone set up for Japan or Korea (where a shutter sound is required): one click per page and never a burst (F377).
 (3) *Glare:* a glossy page (magazine, photo paper) under a ceiling light: the pill says "Glare on the page · tilt the phone
 a little" while the reflection is on the page, also when the reflection is not pure white; a plain matt page under the
 same light does not. (4) *Dark room:* lights off except a phone screen or a dim lamp: within about 2 s the preview gets

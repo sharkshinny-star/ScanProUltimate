@@ -68,6 +68,8 @@ class CaptureAssistTest {
         assertFalse("at most two more", SharpestOfBurst.takeAnother(true, 2, 800, 400, false))
         assertFalse("past the budget", SharpestOfBurst.takeAnother(true, 1, 1_300, 400, false))
         assertFalse("never with a flash that may fire", SharpestOfBurst.takeAnother(true, 0, 0, 400, true))
+        // T54-16: one page, one sound: where every photo must click, the page keeps its single photo.
+        assertFalse("never where a shutter sound is required", SharpestOfBurst.takeAnother(true, 0, 0, 400, false, soundRequired = true))
     }
 
     @Test

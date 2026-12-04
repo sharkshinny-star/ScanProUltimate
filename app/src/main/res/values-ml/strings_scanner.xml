@@ -125,6 +125,7 @@
     </plurals>
     <string name="scan_status_select_document">സ്കാൻ ചെയ്യാൻ ഒരു ഡോക്യുമെന്റ് തിരഞ്ഞെടുക്കുക</string>
     <string name="scan_status_capturing">എടുക്കുന്നു…</string>
+    <string name="scan_status_sharper_photo">കൂടുതൽ വ്യക്തമായ ഫോട്ടോ എടുക്കുന്നു…</string>
     <string name="scan_status_front_saved">മുൻവശം സേവ് ചെയ്തു · ഇനി പിൻവശം എടുക്കുക</string>
     <string name="scan_status_id_ready">ഐഡി തയ്യാർ · പൂർത്തിയായി ടാപ്പ് ചെയ്യുക</string>
     <string name="scan_status_page_removed" tools:ignore="PluralsCandidate">പേജ് %1$d നീക്കം ചെയ്തു</string>

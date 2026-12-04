@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.test.assert
 import android.app.Application
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme
@@ -149,6 +150,13 @@ class AdvancedToolPagesLayoutTest {
         // T55-07: the two "Ann" of "Annual" stay readable, and the page says so before anything is blacked out.
         rule.waitUntil(15_000) { rule.onAllNodesWithTag("redact_left_out").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("2 more matches inside longer words", substring = true).assertExists()
+        // T54-14/15: the notice names the switch by its label and TalkBack announces it (a polite live region).
+        rule.onNodeWithText("Turn off Whole words only to black them out too.", substring = true).assertExists()
+        rule.onNodeWithTag("redact_left_out").assert(
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                androidx.compose.ui.semantics.SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite
+            )
+        )
         rule.onNodeWithTag("redact_whole_words").performScrollTo().performClick()
         waitForText("Ann · 4")
         rule.onNodeWithTag("redact_left_out").assertDoesNotExist()

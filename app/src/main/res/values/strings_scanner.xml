@@ -143,6 +143,7 @@
     </plurals>
     <string name="scan_status_select_document">Select a document to scan</string>
     <string name="scan_status_capturing">Capturing…</string>
+    <string name="scan_status_sharper_photo">Taking a sharper photo…</string>
     <string name="scan_status_front_saved">Front saved · now capture the back</string>
     <string name="scan_status_id_ready">ID capture ready · tap Done</string>
     <string name="scan_status_page_removed" tools:ignore="PluralsCandidate">Page %1$d removed</string>
