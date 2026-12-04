@@ -33,6 +33,9 @@ The owner's goal is not a launch date: it is **the best scanning and PDF app on 
 3. the RELEASE_PLAN "Definition of ready" holds for each release.
 The coordinator reports progress against all three after each round.
 
+### The plan of action
+`NUMBER_ONE_PLAN.md` (independent Fable review, 2026-12-04, adopted by the coordinator) is the working plan: three phases (prove it, lead on quality, stay ahead), 13 areas each with value, size, dependency and target, and the first 10 tasks.
+
 ### How work is chosen
 1. **Real-data first:** the owner's real-photo set (T75) and the bench (T76) decide detection and quality work; synthetic scenes only guard against regressions.
 2. **Benchmark against the leaders:** `FEATURE_MATRIX.md` is refreshed against Adobe Scan, Microsoft Lens, Genius Scan, vFlat, CamScanner and Google's scanner (T80). Every gap becomes an R row with a size and a value.
