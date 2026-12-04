@@ -276,16 +276,32 @@ object ImageProcessor {
         page.recycle()
         try {
             base = MatFilters.cleanUp(base, adjustments)
+            return eachLook(base, adjustments) { it.toBitmap() }
+        } finally {
+            base.release()
+        }
+    }
+
+    /**
+     * Every filter's look of [base] (already cleaned up), each passed to [convert]; [base] is left as it is. The
+     * auto-enhanced base is made once and shared by the named filters (T50), Original uses the plain page: the same
+     * pixels as [MatFilters.style] per filter, without running the step five times.
+     */
+    internal fun <T> eachLook(base: Mat, adjustments: PageAdjustments, convert: (Mat) -> T): Map<PageFilter, T> {
+        val enhanced = if (adjustments.enhance) AutoEnhance.apply(base.clone()) else null
+        val plain = adjustments.copy(enhance = false)
+        try {
             return PageFilter.entries.associateWith { filter ->
-                val styled = MatFilters.style(base.clone(), filter, adjustments)
+                val start = if (filter == PageFilter.ORIGINAL || enhanced == null) base else enhanced
+                val styled = MatFilters.style(start.clone(), filter, plain)
                 try {
-                    styled.toBitmap()
+                    convert(styled)
                 } finally {
                     styled.release()
                 }
             }
         } finally {
-            base.release()
+            enhanced?.release()
         }
     }
 
