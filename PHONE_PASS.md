@@ -227,6 +227,18 @@ reorder, delete, undo, save, export a PDF, share (back out of the share sheet). 
 re-run OCR. Note: the filters are the cloud's benchmarked ones (the Mac's retune is reverted for 1.0, R105/T0b). Closes:
 R64, R36, R24 (part).
 
+**S28b. Enhance switch and review speed (R144, F361, F363).** In Settings > Scanning switch "Enhance photos automatically"
+off. Scan a page and move a review slider: the Enhance switch under the filter strip stays off and the saved page is not
+enhanced. Turn Enhance on for one page of a 3-page scan: only that page changes. Choose Original: the switch is greyed out
+with "Original always shows the photo as taken"; another filter makes it work again with its setting kept. With the
+phone's font size at its largest, that line sits inside the Enhance row (review and the Document screen's page sheet).
+Document screen > page sheet: toggle Enhance (the page redraws); Clean-up > Apply keeps the switch. Swipe to the next
+review page and back: the filter strip is there at once. If time allows, time the strip and the finished-page preview with
+Perfetto against a build from before T52. On a phone without Google Play services (or with it disabled under Apps): no
+Google ML Kit scanner button in the camera, its overflow menu or the camera permission screen, and a camera error says
+"Try again, or import photos instead." without naming ML Kit. Switch Enhance photos automatically back on afterwards.
+Closes: R144.
+
 **S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
 anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
 build: record `not run`.) Closes: R43 (part).
@@ -272,6 +284,9 @@ PDF to Word, PDF to Excel (`$D tapt "PDF to Excel" 3`, `$D pick scanpro-table.pd
 Images to PDF. Pass: each produces a result with the right page count and size; the estimate is within about 20 % of the
 result; a protected result is protected again with the same password. Closes: R80 (first part), R52 (each new tool on a real
 and a protected PDF), R44 (OCR / text conversion of a scanned PDF, insert pages with a protected second PDF), R104 (part).
+Also open **every** tool once on this release build: none crashes or closes at once (the R8 keep rules were checked against
+the mapping only, F330), including OCR, the QR scanner, Translate and one tool that writes text (Edit PDF text or Fill
+forms). Closes (with S67): R2 (part).
 
 **S41. Redact text on a file with comments and form fields.** Then search the output for the redacted words in a desktop
 PDF reader (pull the saved copy). Pass: the words are gone from the text layer, not just covered. Closes: R80.
@@ -338,7 +353,9 @@ an emulator image without a document-picker app if one exists; otherwise record 
 **S51. Editors changed by the tools audit fixes (R113).** Redact areas: draw a box, Back asks "Discard your boxes?", Keep editing keeps it; pinch-zoom
 about the fingers to 5x, pan with two fingers, draw a box at 3x over 8 pt text, check the saved copy covers it exactly. Straighten pages: change a
 choice, Back asks; untouched Back closes. Add image or stamp and Annotate: place, drag and save once each. On a 360 dp-wide screen (Display size
-largest) no button or field is cut off. Closes: R113.
+largest) no button or field is cut off. Redact text: redact "Ann" in a file that also says "Annual": with Whole words on only "Ann" is blacked out,
+with it off "Annual" is too; the row of matched pages scrolls and shows each page's boxes. Annotate: pinch at a corner of the page, the corner stays
+under the fingers. Sign PDF: drag a signature to each edge and corner, it stays whole; save and check the copy cuts nothing off. Closes: R113.
 
 **S60. Long export, then the app to the background.** Start a long Merge or Compress (the 150-page file), then
 `adb shell input keyevent KEYCODE_HOME`, wait 60 s, reopen with `$D launch`. Check the foreground service while it runs:
@@ -384,7 +401,10 @@ re-locks after 30 s in the background (`FolderLock`) and the screen is not captu
 R44, R7, R101 (Back up all).
 
 **S67. Android 17 and a tablet.** Needs an Android 17 device or emulator and a tablet or foldable: run S21, S27, S32, S40 and
-the camera in landscape on it. Mark `BLOCKED (no device)` if none is available. Closes: R2.
+the camera in landscape on it (camera and editors work in both orientations, nothing cut off or locked). Also: a long Merge
+or Compress keeps its "Working…" notification and survives leaving the app; predictive back on every full-screen editor
+shows its preview and goes to the right place; notifications arrive and their buttons work; app lock works on leaving and
+returning. Mark `BLOCKED (no device)` if none is available. Closes: R2 (with S40).
 
 **S68. Other phones (OEM).** One Xiaomi-family and one Samsung or OnePlus phone: S21, S27, S40, S60 and the landscape editors
 (a side punch-hole camera must not cover the edge controls of crop, mark-up, page preview, Edit PDF text, Extract images
@@ -457,6 +477,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S26 save sheet, quality messages | R36, R25 | | | |
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
+| S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
@@ -464,7 +485,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S33 Settings, themes, language | R85, R19, R72 | | | |
 | S34 Tools tab, tool pages | R82, R88, R72 | | | |
 | S35 widget and shortcuts | R70, R83, R52 | | | |
-| S40 one tool per group | R80, R52, R44, R104 | | | |
+| S40 one tool per group, every tool on release | R80, R52, R44, R104, R2 | | | |
 | S41 redact text | R80 | | | |
 | S42 progress card, cancel | R86, R66, R83, R87 | | | |
 | S43 Edit PDF text | R71, R73, R104, R107 | | | |

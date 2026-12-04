@@ -1,8 +1,9 @@
 # Phone checklist: R2, R113, R144 and T52c
 
 Written 2026-12-04 by the T6 session. These checks could not be done in the cloud: there is no phone or working emulator
-there. Use a **release build**, not debug. Two sections are already steps in `PHONE_PASS.md` (S51 is R113, S67 is R2):
-tick them there as well, and record a result against each R number so R2, R113 and R144 can be closed.
+there. Use a **release build**, not debug. **The same checks are in `PHONE_PASS.md`, which is the runbook to follow and
+where results are recorded:** baseline profile S01b, section 1 in S40, section 2 in S51, section 3 in S28b, section 4 in
+S67. This file is the same list on one page, for ticking off.
 
 ## Before you start
 
