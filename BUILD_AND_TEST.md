@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T51 / F352 ML Kit path and OEM compatibility, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,641 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
+
 ## Latest results (2026-12-04, full unit suite on `6f221b5`, the merged tip after T40b, T41b and T43, Linux cloud container, Android SDK installed in the session)
 
 - `:app:testDebugUnitTest`: 1,622 tests, 0 failed, 0 errors, 163 skipped (opt-in).

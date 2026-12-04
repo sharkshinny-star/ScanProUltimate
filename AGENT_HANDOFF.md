@@ -27,6 +27,8 @@ Last updated: 2026-12-04 (F350, T40 and T40b: page-tool fixes from audit A and B
 
 ## 2. Completed work (newest first)
 
+- **F352, T51 (ML Kit path and OEM compatibility)** (2026-12-04, `5626713`, `d7308fe`): compatibility-scanner pages get the default look and the page renderer's Auto-enhance like camera pages, the scanner asks for JPEG pages in BASE mode only, and no Play services or a missing or failed scanner component end in clear messages. Gates: compile 0 errors, 1,641 tests 0 failed, lint 0 errors. Not tried on a phone.
+
 - **F350, T40 page-tool fixes** (2026-12-04): Insert pages keeps bookmarks and form fields (A02); Extract takes the chosen turns (A01, ViewModel wiring pending with T44); one `PageTextSize` helper scales header/footer and watermark with the page and keeps a single watermark on it (A03, B08); header overflow reported (A06); bookmarks editor saves long outlines to a file (A10); Split-by-size email advice and Android 7 megabytes (A04, C09); "Count the cover" (A08); localised Split names (A09); Watermark discard prompt (E07). 1,580 tests, 0 failed; lint 0 errors.
 - **F341, T41 tools audit B fixes** (2026-12-04, `031b2d9`..`84fc9a0`): B05 (P0), B01 (engine), B02, B03+E06, B04, B06, B07, B09, B10, A05, E07 (Straighten half). Open: B01's UI switch and previews (`CropRedactDialogs.kt` ownership), N-up's flatten call (T40), device check R113.
 - **F344, T44 (audit E)** (2026-12-04, `6ec834c`, `4372870`): E01, E02–E05, E08–E21 fixed (see F344); E06/E07 left to T41/T40. Gates by T2: compile 0, lint 0, nine new/changed test classes pass; one purge test needed 40-day fixtures for the new 30-day default. Not on a phone; translations need R19.
