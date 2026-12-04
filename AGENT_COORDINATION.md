@@ -529,6 +529,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   5. Internal test, then the pre-launch report and a closed test (12+ testers across OEMs), then a staged rollout.
   Cloud agents: idle. Any phone-pass failure becomes an R row, and the coordinator assigns it.
 
+- 2026-12-04 20:00 coordinator: **New CI rule (owner, AGENTS.md `166bbb6`): a push that contains code must not end with a `[skip ci]` commit.** GitHub reads only a push's last commit, which is why Android CI has not run on this branch since 2026-11-20. Push code and docs separately, or leave `[skip ci]` off a docs commit that ends a code push, and check that a run started. The owner deleted `CI_PAUSED`. The tip (`0f65870`, code) has not had a CI run. The next code push triggers one, or the owner can start one from the Actions tab ("Android CI" › Run workflow on `claude/awesome-clarke-ussjo3`).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
