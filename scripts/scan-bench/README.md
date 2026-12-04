@@ -24,3 +24,5 @@ text contrast, background evenness, blown whites, halo around strokes, colour fi
 retention of faint content (a pencil line and a highlighter bar). `dump=` writes each output image. OCR word accuracy
 needs the phone and is not covered here.
 Needs a JDK 17+ and Gradle 8; the first run downloads about 100 MB of OpenCV.
+
+`gradle -q run --args="t74 time"` measures the T74 filter work on the page filters: black and white on weak ink (normal, pencil, a very light pencil, a nearly empty toner cartridge, the same blurred) in six lighting scenes and with the enhance step on and off (ink kept, black specks on paper, fragmentation); text-edge sharpening candidates on a copy with headroom (overshoot, gain, noise); coloured paper (yellow, pink, blue) under Auto, Colour, Grey and Whiteboard (share of the paper's chroma kept, hue shift, paper lightness); and the time per 12 MP page. `only=` filters scenes by name (`only=none` runs just the timing). Results before and after T74 are in `results/t74-baseline.txt` and `results/t74-after.txt`; the T50 table before and after is in `results/t74-t50-baseline.txt` and `results/t74-t50-after.txt`.

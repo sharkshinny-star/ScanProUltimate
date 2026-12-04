@@ -50,6 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T74 / F371 filter quality, Linux cloud container, `--max-workers=2`)
+
+- `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,737 tests, 0 failed, 163 skipped (new `FilterQualityT74Test`, 8; the 11 golden images were regenerated, see F371); `:app:lintDebug` 0 errors, 75 warnings; `scripts/ci/scanpro-quality-audit.py` PASS.
+- Desktop bench (`scripts/scan-bench`, `gradle -q run --args="t74 time"` and `t50 time`), before and after, in `scripts/scan-bench/results/t74-*.txt`: numbers in F371. Timing is the median of 3 per page on the cloud container; single runs vary by about 10 %.
+- A first full-gate run was killed by the container's memory limit (an orphaned test worker of 4 GB was still alive after the Gradle daemon vanished); it was repeated after killing it and passed.
+- Not run: a phone, `bundleRelease`, the real-photo set (T75).
+
 ## Latest results (2026-12-04, T63 / F368 code-scanning fixes on `9b0e40b`, Linux cloud container, `--max-workers=2`)
 
 - `:app:testDebugUnitTest` (full; compiles the app): 1,729 tests, 0 failed, 163 skipped (opt-in); includes the new `CodeScanningFixesTest` (6).
