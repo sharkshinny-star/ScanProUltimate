@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-60 open items: 1 P0, 20 P1, 29 P2, 10 P3.
+61 open items: 1 P0, 20 P1, 30 P2, 10 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: PHONE_PASS S69 added (TalkBack, largest font, contrast, targets); still to do: give `MoveButton` a `stateDescription` or hide the buttons on a 1-page document, then run S69.
 - **R138** (Reliability audit (T56 sweep); `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, …). Writes and cancellation audited (table in `ARCHITECTURE.md`, F354) and the `img2pdf_order_*` leftover is swept at start-up (already by `CacheCleaner`, now tested).
   - Next: Left: the encrypted backup format (v1 single stream, v2 chunked) is still documented nowhere and no backup fixture from a released build is kept; the Settings storage card is not rechecked after the sweep.
+- **R144** (Device check (T52 post-scan changes); `scanner/ScanReviewScreen.kt`, `scanner/CameraScannerScreen.kt`, …). F361 was checked under Robolectric only (switch rows, 360 dp bounds, saved state). Speed was not measured on a phone.
+  - Next: On the OnePlus, release build: with Settings › Scanning › Enhance photos automatically off, scan a page, move a slider: the review's Enhance switch stays off and the saved page is not enhanced; turn it on for one page and check only that page changes. Swipe between review pages and back: the strip appears at once on return. Document screen page sheet: toggle Enhance, the page redraws, Clean-up › Apply keeps the switch. On a phone without Google Play services (or with it disabled), the scanner shows no ML Kit scanner buttons. Time the strip and the finished-page preview (Perfetto) against the build before T52.
 - **R113** (Device check (T41 UI changes); `feature/tools/RedactBoxesEditor.kt`, `StraightenPagesEditor.kt`, `AnnotatePdfEditor.kt`, …). F341's UI changes were checked only under Robolectric (dialogs, 360 dp bounds, zoom maths): not on a phone.
   - Next: On the OnePlus, release build: Redact text: "Ann" with Whole words on and off, the matched-pages row scrolls and shows the boxes. Redact areas: draw a box, Back → "Discard your boxes?", Keep editing keeps it; pinch-zoom about the fingers up to 5×, pan with two fingers, draw a box at 3× over 8 pt text and check the saved copy covers it exactly. Straighten: change a choice, Back → asks; untouched Back just closes. Annotate: pinch at a corner, the corner stays under the fingers. Sign: drag a stamp to each edge and corner, it stays whole; save and check nothing is cut off.
 - **R109** (Device check (T3 F328 + T4 F331); `scanner/CameraScannerScreen.kt`, `scanner/CameraSetup.kt`, …). Code done: F328 (retry policy, foreground stop) and F331 (the camera screen calls `CameraErrorRecovery`: one retry of the same setup on a camera-state stream error, then a step down; the strip cache is under `MemoryTrim`).

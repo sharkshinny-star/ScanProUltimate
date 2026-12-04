@@ -50,6 +50,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, F361 post-scan experience (T52), merged tree `8a48c1b`, Linux cloud container, `--max-workers=2`)
+
+- `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest`: 1,697 tests, 1 failed, 163 skipped. The failure was the new `PostScanEnhanceTest.permissionPanelHidesTheCompatibilityScannerWithoutPlayServices`, which matched the button's English label that T51c renamed in the same merge; it now reads `R.string.scan_permission_use_compat`, and `PostScanEnhanceTest` re-ran 7 tests, 0 failed. The full suite was not repeated after that one-line test change.
+- `:app:lintDebug`: 0 errors, 75 warnings (none AutoboxingStateCreation in `AdjustmentsDialog`). `scanpro-quality-audit.py`: PASS.
+- Baseline profile: an attempt to regenerate it on a software-emulated API 33 emulator (no KVM in the container) failed at the first launch (Macrobenchmark's launch wait ran out; the app did not crash); nothing committed. It must be recorded on a phone.
+- Not run: a phone (R144), speed measurements, `bundleRelease`.
+
 ## Latest results (2026-12-04, T51c / F356 ML Kit scanner reliability and wording, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,689 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors (first run had 2 `LocalContextGetResourceValueCall` errors in my `ScanProApp` change, fixed with `LocalResources`). `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.

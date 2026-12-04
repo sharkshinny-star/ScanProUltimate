@@ -99,10 +99,10 @@ class PostScanEnhanceTest {
     @Test fun permissionPanelHidesTheCompatibilityScannerWithoutPlayServices() {
         var fallback by androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null)
         rule.setContent { MaterialTheme { PermissionPanel(askable = true, onRequest = {}, onFallback = fallback, onClose = {}) } }
-        rule.onNodeWithText("Use compatibility scanner").assertDoesNotExist()
+        rule.onNodeWithText(androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().getString(com.example.scanpro.R.string.scan_permission_use_compat)).assertDoesNotExist()
         fallback = {}
         rule.waitForIdle()
-        rule.onNodeWithText("Use compatibility scanner").assertExists()
+        rule.onNodeWithText(androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().getString(com.example.scanpro.R.string.scan_permission_use_compat)).assertExists()
     }
 
     @Test fun previewMemoryReturnsKeptPreviewsAndDropsRecycledOnes() {
