@@ -26,6 +26,13 @@ internal object MatFilters {
     private const val FINGER_ESTIMATE_SIZE = 800.0
     /** Black and white: with the lighting divided out (paper at 255), anything darker than this is solid ink. */
     private const val SOLID_INK_LEVEL = 128.0
+    /** Sauvola (T74): the long side the window statistics are read at, the weight k of the spread (0.07: a paper pixel must be 7 % darker than its flat surroundings to count as ink, about 18 grey levels, far above sensor noise after the light is divided out), and its range R. */
+    private const val SAUVOLA_SIDE = 1000.0
+    private const val SAUVOLA_K = 0.07
+    private const val SAUVOLA_R = 128.0
+    /** Radius (on the statistics copy) of the closing that finds the paper around a stroke, and how much darker than it ink must be. */
+    private const val CLOSE_RADIUS = 2
+    private const val INK_BELOW_PAPER = 0.03
     /** A tint on the brightest tones is taken for the light's colour between these saturations (0..255). */
     private const val CAST_MIN_SATURATION = 12.0
     private const val CAST_MAX_SATURATION = 80.0
@@ -80,14 +87,21 @@ internal object MatFilters {
      */
     internal fun smartAuto(rgb: Mat): Mat {
         val paper = paperStats(rgb)
-        return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) autoDocument(rgb, paper.gains) else autoPhoto(rgb)
+        return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) autoDocument(rgb, paper) else autoPhoto(rgb)
+    }
+
+    /** The tint of the page's paper that [AutoEnhance.paperTint] says to keep, or null. */
+    private fun paperTintOf(paper: PaperStats): DoubleArray? {
+        val colour = paper.tint ?: return null
+        val top = colour.max()
+        return if (top < 1.0) null else AutoEnhance.paperTint(colour, top / 255.0)
     }
 
     /** Share of the picture that looks like paper: low saturation and close to the brightest tones in it. */
     internal fun paperFraction(rgb: Mat): Double = paperStats(rgb).fraction
 
     /** [fraction] of the picture that is paper, and the channel [gains] that take the light's tint off it (null: none). */
-    private class PaperStats(val fraction: Double, val gains: DoubleArray?)
+    private class PaperStats(val fraction: Double, val gains: DoubleArray?, val tint: DoubleArray? = null)
 
     /**
      * Paper is judged after the light's tint is taken off (2026-11-18). A white sheet under a warm lamp photographs as
@@ -135,24 +149,25 @@ internal object MatFilters {
                 val saturation = if (hi <= 0.0) 0.0 else (hi - lo) / hi * 255.0
                 if (saturation < 45 && hi >= bright * 0.72) paper++
             }
-            return PaperStats(paper.toDouble() / n, gains)
+            return PaperStats(paper.toDouble() / n, gains, tint)
         } finally {
             small.release()
         }
     }
 
     // Ink: pull the darkest few percent to black so faint print reads clearly; paper is already white.
-    private fun autoDocument(rgb: Mat, gains: DoubleArray?): Mat =
-        cleanPage(rgb, gains, inkQuantile = 0.02, inkCap = 110.0, white = 250.0, saturation = 1f, sharpen = 0.45)
+    private fun autoDocument(rgb: Mat, paper: PaperStats): Mat =
+        cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 110.0, white = 250.0, saturation = 1f, sharpen = 0.80, tint = paperTintOf(paper))
 
     /**
      * A page of paper with its shadows and colour cast divided out (the paper turns white), the darkest
      * [inkQuantile] of it pulled to black (never from above [inkCap], so a pale page is not crushed), everything
-     * from [white] up clipped to white, then [saturation] and an unsharp mask of [sharpen]. [gains] take the light's
+     * from [white] up clipped to white, then [saturation] and [sharpenText] by [sharpen] (T74: held to the original's range, so it cannot halo). [gains] take the light's
      * tint off first (see [paperStats]), so the shadow estimate recognises tinted paper as paper. Leaves [rgb] alone.
      */
     private fun cleanPage(
-        rgb: Mat, gains: DoubleArray?, inkQuantile: Double, inkCap: Double, white: Double, saturation: Float, sharpen: Double
+        rgb: Mat, gains: DoubleArray?, inkQuantile: Double, inkCap: Double, white: Double, saturation: Float, sharpen: Double,
+        tint: DoubleArray? = null
     ): Mat {
         val flat = if (gains == null) removeShadows(rgb) else {
             val balanced = Mat()
@@ -173,7 +188,10 @@ internal object MatFilters {
                 lut.release()
             }
             if (saturation != 1f) leveled = leveled.then { colorMatrix(it, saturation = saturation, contrast = 1f, brightness = 0f) }
-            return unsharp(leveled, amount = sharpen)
+            val sharpened = sharpenText(leveled, sharpen)
+            // Coloured paper (T74): the tint the page had, kept by [AutoEnhance.paperTint]'s rule, goes back on the white paper.
+            if (tint != null) Core.multiply(sharpened, Scalar(tint[0], tint[1], tint[2]), sharpened)
+            return sharpened
         } finally {
             flat.release()
         }
@@ -187,16 +205,17 @@ internal object MatFilters {
      * (seen in `scripts/scan-bench` `enhance dump=`). A picture that is not a page (see [paperFraction]) gets the
      * photo treatment, as in Auto Clean.
      */
-    internal fun colourDocument(rgb: Mat): Mat {
+    internal fun colourDocument(rgb: Mat, keepTint: Boolean = true): Mat {
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.08f, sharpen = 0.35)
+            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.08f, sharpen = 0.70, tint = if (keepTint) paperTintOf(paper) else null)
         } else autoPhoto(rgb)
     }
 
     /** Greyscale: [colourDocument] with the colour taken out, so the paper is white and even here too. */
     internal fun greyDocument(rgb: Mat): Mat {
-        val colour = colourDocument(rgb)
+        // Grey keeps no tint: its paper is white, as the filter's note says.
+        val colour = colourDocument(rgb, keepTint = false)
         val gray = Mat()
         val out = Mat()
         try {
@@ -212,29 +231,81 @@ internal object MatFilters {
     }
 
     /**
-     * Black and white (2026-11-18): [adaptiveBlackWhite] for the strokes, plus everything that is solidly dark once
-     * the lighting is divided out. The adaptive rule alone compares each pixel with its neighbourhood, so the inside
-     * of a filled block (a logo, a table header, a stamp, a photo) matched its surroundings and came out white with
-     * only an outline left.
+     * Black and white (T74): a Sauvola threshold for the strokes, on the page with its light divided out, plus everything
+     * that is solidly dark. Sauvola compares each pixel with its neighbourhood's mean and spread, so faint, thin strokes
+     * (pencil, a weak printer) survive where the old "mean minus 14" rule lost them, and flat paper, whose spread is
+     * nil, is never speckled. The flattening first means a shadow edge no longer reads as a stroke. The solid-ink rule
+     * of 2026-11-18 stays: the inside of a filled block (a logo, a table header, a stamp) matches its surroundings
+     * and would come out white with only an outline left.
      */
     internal fun blackWhiteDocument(rgb: Mat): Mat {
-        val out = adaptiveBlackWhite(rgb)
         val flat = removeShadows(rgb)
         val gray = Mat()
+        val strokes = Mat()
         val solid = Mat()
+        val out = Mat()
         try {
             Imgproc.cvtColor(flat, gray, Imgproc.COLOR_RGB2GRAY)
+            sauvola(gray, strokes)
             Imgproc.threshold(gray, solid, SOLID_INK_LEVEL, 255.0, Imgproc.THRESH_BINARY)
             // A block right at the level would come out speckled; the median makes each neighbourhood one or the other.
             Imgproc.medianBlur(solid, solid, 5)
-            Imgproc.cvtColor(solid, flat, Imgproc.COLOR_GRAY2RGB)
-            Core.min(out, flat, out)
+            Core.min(strokes, solid, strokes)
+            Imgproc.cvtColor(strokes, out, Imgproc.COLOR_GRAY2RGB)
             return out
         } catch (error: Throwable) {
             out.release()
             throw error
         } finally {
-            flat.release(); gray.release(); solid.release()
+            flat.release(); gray.release(); strokes.release(); solid.release()
+        }
+    }
+
+    /**
+     * Sauvola's rule, T = mean · (1 + k · (σ / R − 1)), with the mean and σ of a window about the size of a text line
+     * gap (the old rule's window). The statistics are read on a copy at most [SAUVOLA_SIDE] pixels long and the
+     * threshold map is enlarged in 8 bits, so the full-size work is one comparison: the cost does not grow with the
+     * photo's size. [bw] gets 255 for paper and 0 for ink, the size of [gray].
+     */
+    internal fun sauvola(gray: Mat, bw: Mat) {
+        val scale = min(1.0, SAUVOLA_SIDE / max(gray.cols(), gray.rows()))
+        val small = Mat(); val f = Mat(); val mean = Mat(); val sq = Mat(); val meanSq = Mat(); val variance = Mat()
+        val threshold = Mat(); val threshold8 = Mat(); val full = Mat()
+        try {
+            if (scale < 1.0) Imgproc.resize(gray, small, Size(), scale, scale, Imgproc.INTER_AREA) else gray.copyTo(small)
+            small.convertTo(f, CvType.CV_32F)
+            val radius = max(4, (max(10, min(gray.cols(), gray.rows()) / 55) * scale).toInt())
+            val window = Size((2 * radius + 1).toDouble(), (2 * radius + 1).toDouble())
+            Imgproc.boxFilter(f, mean, CvType.CV_32F, window)
+            Core.multiply(f, f, sq)
+            Imgproc.boxFilter(sq, meanSq, CvType.CV_32F, window)
+            Core.multiply(mean, mean, variance)
+            Core.subtract(meanSq, variance, variance)
+            Core.max(variance, Scalar(0.0), variance)
+            Core.sqrt(variance, variance)
+            // T = mean · (1 − k) + mean · k · σ / R
+            Core.multiply(variance, Scalar(SAUVOLA_K / SAUVOLA_R), variance)
+            Core.add(variance, Scalar(1.0 - SAUVOLA_K), variance)
+            Core.multiply(mean, variance, threshold)
+            threshold.convertTo(threshold8, CvType.CV_8U)
+            // A stroke is also darker than the paper just around it: a closing fills strokes narrower than the window with
+            // the paper's level, so a wide, slightly dark band (a shadow's soft edge, left a few per cent too dark by the
+            // light estimate) is not mistaken for ink. A pixel counts as ink only below both limits.
+            val closeSize = (2 * CLOSE_RADIUS + 1).toDouble()
+            val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(closeSize, closeSize))
+            val closed = Mat(); val closedLimit = Mat()
+            try {
+                Imgproc.morphologyEx(small, closed, Imgproc.MORPH_CLOSE, kernel)
+                Core.multiply(closed, Scalar(1.0 - INK_BELOW_PAPER), closedLimit)
+                Core.min(threshold8, closedLimit, threshold8)
+            } finally {
+                kernel.release(); closed.release(); closedLimit.release()
+            }
+            if (scale < 1.0) Imgproc.resize(threshold8, full, gray.size(), 0.0, 0.0, Imgproc.INTER_LINEAR) else threshold8.copyTo(full)
+            // Paper (255) where the pixel is brighter than its threshold.
+            Core.compare(gray, full, bw, Core.CMP_GT)
+        } finally {
+            listOf(small, f, mean, sq, meanSq, variance, threshold, threshold8, full).forEach(Mat::release)
         }
     }
 
@@ -242,7 +313,7 @@ internal object MatFilters {
     private fun boardBase(rgb: Mat): Mat {
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-            cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 80.0, white = 244.0, saturation = 1.25f, sharpen = 0.3)
+            cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 80.0, white = 244.0, saturation = 1.25f, sharpen = 0.60)
         } else autoPhoto(rgb)
     }
 
@@ -313,6 +384,46 @@ internal object MatFilters {
             out.release(); throw error
         } finally {
             blurred.release(); rgb.release()
+        }
+    }
+
+    /**
+     * Text-edge sharpening (T74): an unsharp mask of [amount] on the luminance only, whose result is then held between the
+     * smallest and largest luminance of the original within a window of about 2 sigma, so it can never ring above the
+     * paper or below the ink beside a stroke (a halo). The change is added equally to the three channels, so colours do
+     * not fringe, and everything runs on 8-bit, one-channel images except the final add. Works in place on [rgb] and
+     * returns it.
+     */
+    internal fun sharpenText(rgb: Mat, amount: Double, guard: Boolean = true): Mat {
+        if (amount <= 0.0 || rgb.empty()) return rgb
+        val gray = Mat(); val blurred = Mat(); val sharp = Mat(); val up = Mat(); val down = Mat(); val up3 = Mat(); val down3 = Mat()
+        try {
+            Imgproc.cvtColor(rgb, gray, Imgproc.COLOR_RGB2GRAY)
+            val sigma = max(1.0, max(rgb.cols(), rgb.rows()) / 1500.0)
+            Imgproc.GaussianBlur(gray, blurred, Size(0.0, 0.0), sigma)
+            Core.addWeighted(gray, 1.0 + amount, blurred, -amount, 0.0, sharp)
+            if (guard) {
+                val size = (2 * kotlin.math.ceil(sigma).toInt() + 1).toDouble()
+                val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(size, size))
+                try {
+                    Imgproc.erode(gray, blurred, kernel)
+                    Core.max(sharp, blurred, sharp)
+                    Imgproc.dilate(gray, blurred, kernel)
+                    Core.min(sharp, blurred, sharp)
+                } finally {
+                    kernel.release()
+                }
+            }
+            // The change as two non-negative 8-bit images (saturating subtraction), added to and taken from every channel.
+            Core.subtract(sharp, gray, up)
+            Core.subtract(gray, sharp, down)
+            Imgproc.cvtColor(up, up3, Imgproc.COLOR_GRAY2RGB)
+            Core.add(rgb, up3, rgb)
+            Imgproc.cvtColor(down, down3, Imgproc.COLOR_GRAY2RGB)
+            Core.subtract(rgb, down3, rgb)
+            return rgb
+        } finally {
+            listOf(gray, blurred, sharp, up, down, up3, down3).forEach(Mat::release)
         }
     }
 

@@ -9,6 +9,28 @@ silently deleted, British English in the UI, every new string in all six languag
 
 ---
 
+
+## 0. North star (owner, 2026-12-04): the best scanner on Google Play
+
+The owner's goal is not a launch date: it is **the best scanning and PDF app on Google Play**, with the best features, technology, speed, UI and UX. Being "number 1" is decided by users (ratings, retention, downloads), so the app wins on what can be measured and is built to keep winning. The project rules stay: offline-first, private by design, no accounts, no ads, no tracking. **Privacy is a competitive advantage, not a limit.**
+
+### Pillars and measurable targets (the coordinator tracks these; each needs evidence, not claims)
+
+| Pillar | Target to beat the leading scanners | Measured by |
+|---|---|---|
+| 1. Capture and page detection | Page found ≥ 98%, corners under 2% error on ≥ 95% of real photos (owner set plus tester photos, 100 or more); ID cards ≥ 98%; auto-capture fires within 1 s of a steady page and never on a moving one | `scripts/scan-bench` on the real set (T76), PHONE_PASS |
+| 2. Image quality | Readable, clean pages in dark rooms, under shadows, on glossy paper and with curved book pages; owner and testers prefer ScanPro's default to a leading competitor's in a blind A/B on the same photos, 7 times out of 10 | Bench measures plus a blind preference sheet |
+| 3. On-device intelligence | OCR for all 6 app languages (ML Kit has no Kannada, Malayalam, Tamil or Telugu: an offline engine for those is a unique edge); smart titles, search inside every scan, receipts, IDs and forms filled automatically | Character error rate on a text set per script |
+| 4. Speed | Cold start under 1.0 s, shutter to review under 1.0 s, 60 fps scrolling (under 3% janky frames), download under 20 MB | Macrobenchmark and gfxinfo on the OnePlus and a 3-4 GB phone |
+| 5. UI and UX | 3 taps or fewer from launch to a saved PDF; every screen passes TalkBack and 200% font; 5 first-time users finish scan, edit, share without help | Task tests with real users; the accessibility test suite (T79) |
+| 6. Reliability and trust | Crash-free users ≥ 99.9%, ANR under 0.1%; zero data loss; privacy policy and Data safety exactly true | Play vitals, PHONE_PASS, audits |
+| 7. Store presence | Rating ≥ 4.7; listing, screenshots and video show the real advantages (offline, private, Indian languages, 45+ PDF tools) | Play Console |
+
+### How work is chosen
+1. **Real-data first:** the owner's real-photo set (T75) and the bench (T76) decide detection and quality work; synthetic scenes only guard against regressions.
+2. **Benchmark against the leaders:** `FEATURE_MATRIX.md` is refreshed against Adobe Scan, Microsoft Lens, Genius Scan, vFlat, CamScanner and Google's scanner (T80). Every gap becomes an R row with a size and a value.
+3. **Highest value per risk:** each round takes the biggest measured gap, ships it behind the gates in RELEASE_PLAN, and is checked on a phone.
+
 ## 1. Where the app stands (honest baseline)
 
 | Area | State |
