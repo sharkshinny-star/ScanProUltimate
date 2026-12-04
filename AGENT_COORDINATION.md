@@ -109,6 +109,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T61 | cloud | **T55-01** AutoEnhance memory: `smoothFlatAreas` blends in horizontal strips (peak memory above the page under 64 MB at 4600×3450), with a test that measures native Mat bytes; **T55-06** Images to PDF size presets by pixel area, so Small is not twice the old size for 4:3 photos while tall screenshots keep their width (C02 stays fixed) | T55 | accepted 19:10 (coordinator) |
 | T62 | cloud | **T55-02** the scanner-component download no longer holds the operations queue (keepAlive or foreground notice outside the mutex) and has a time limit (2 min, then a clear message); **T55-05** gallery, share, replace and reset pages follow Settings' enhance value; **T55-08** the ML Kit scan import goes through the app-lock import queue | T55 | accepted 19:05; T62b accepted 19:20 |
 | T63 | cloud | **T55-03** the in-app Privacy dialog matches the footer and the policy (ML Kit diagnostics, Play services model and scanner downloads) in 6 locales; **T55-04** privacy policy section 9 says 30 days | T55 | accepted 19:00; T63b accepted 19:20 |
+| T70 | cloud | **ID-card mode in the page finder (R112), owner request 2026-12-04:** pass the scan mode into the detector; in ID-card mode only, use ID-card parameters (part tolerance and score, solidity, the card aspect ratio 85.6×54 mm as a prior) so ID cards get back to 9/9 on the bench; document mode stays bit-identical | owner | ordered: T2 session |
 | T20 | owner | Upload key: `bash scripts/setup-upload-key.sh`, then confirm the bundle is signed | open |
 | T21 | owner | Privacy policy hosted (URL currently 404), then build with `-Pscanpro.privacyPolicyUrl=` | open (R103) |
 | T22 | owner | Decisions: R92 (LGPL audio tags), R95 (Open with ScanPro), R59, R50, R93 (CodeAnt bot); native speaker review (R19, `TRANSLATION_REVIEW.md`) | open |
@@ -536,6 +537,14 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 - 2026-12-04 20:45 coordinator: **The privacy policy is live and verified.** `https://sharkshinny-star.github.io/scanpro-privacy/` serves the policy, byte-identical to `docs/privacy-policy/index.html` on this branch (sha256 `abc448c5…`; pushed to `scanpro-privacy` main as `f9b7be6`). Before upload, the summary line "Nothing leaves your phone…" was corrected to "Your documents never leave your phone…" to match section 4 (ML Kit diagnostics). **R103's URL part is closed.** Still open in R103: the FGS declaration and the Play Console items (owner). Rule: any later change to `docs/privacy-policy/index.html` must also be copied to `scanpro-privacy`.
 
 - 2026-12-04 20:50 coordinator: **R19, native-speaker read: done (owner, 2026-12-04).** It covers the hi, kn, ml, ta and te strings from rounds 2 and 3. R19 stays open only for the colour-theme device pass. Agents: any new or changed string in those locales needs the owner's native read again before upload.
+
+- 2026-12-04 20:55 coordinator: **T70 (owner request): ID-card mode in the page finder (R112).** Rules:
+  1. **Document mode must not change at all.** Its bench numbers stay exactly 50/50 pages, 21/21 extra and 6/12 no-page false crops, with the same shadow corner errors. Prove it with a bench diff and a test showing the detector output is identical for document mode on the golden set.
+  2. In ID-card mode, the target is **9/9 ID cards under 2% corner error on `extra noml`**, with no new false crops on the no-page scenes in that mode.
+  3. Plumbing: the scan mode goes from the camera screen through `OpenCvDocumentAnalyzer`, `DocumentSegmenter` and `OpenCvScanProcessor` into `DocumentEdgeDetector` as a parameter with a document default, so call sites that do not pass it behave as today.
+  4. Live preview and capture use the same mode, so the outline the user sees is the one that is cropped.
+  5. Tests for each, an F row (fetch, highest + 1, push the row first), gates, and `extra noml` bench numbers before and after in the report. T4 reviews; T6 re-runs the final gate.
+  **The privacy policy was re-synced:** `843daaa` added locked folders and QR history to section 6, and the live page was updated (`scanpro-privacy` `cc41578`). Rule repeated: whoever edits `docs/privacy-policy/index.html` tells the coordinator, so the live page is re-uploaded.
 
 ## Open issues for the owner
 
