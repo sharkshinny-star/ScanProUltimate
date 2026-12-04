@@ -146,5 +146,32 @@ class EditingToolsAuditFixesTest {
         } catch (expected: UserFacingException) {
         }
     }
+
+    // ---- B02: Add image fits the mark to every page, not only the first ----
+
+    @Test
+    fun addImageFitsEachPageItsOwnWay() {
+        val portrait = PdfAddImageTools.Placement(0.5f, 0.5f, 0.9f)
+        // A square mark sized on an A4 portrait page...
+        val onPortrait = PdfAddImageTools.placementOn(portrait, 1f, 595f, 842f)
+        assertEquals(0.9f, onPortrait.width, 1e-4f)
+        // ...is made smaller on a landscape page so its height fits (before: 127% of the page height).
+        val onLandscape = PdfAddImageTools.placementOn(portrait, 1f, 842f, 595f)
+        val heightShare = onLandscape.width * 842f * 1f / 595f
+        assertTrue("height share $heightShare", heightShare <= 1.0001f)
+    }
+
+    @Test
+    fun addImageWritesAMixedPortraitAndLandscapeFile() {
+        PDDocument().use { doc ->
+            doc.addPage(PDPage(PDRectangle.A4))
+            doc.addPage(PDPage(PDRectangle(842f, 595f)))
+            val marked = PdfAddImageTools.addToDocument(
+                doc,
+                PdfAddImageTools.Options(PdfAddImageTools.Mark.Stamp("APPROVED"), PdfAddImageTools.Placement(0.5f, 0.5f, 0.95f))
+            )
+            assertEquals(2, marked)
+        }
+    }
 }
 
