@@ -50,7 +50,15 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
+## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
+
+- `:app:testDebugUnitTest` (full): 1,756 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 75 warnings. A first run with `--max-workers=2` lost its Gradle daemon to the container's memory limit before any test ran; this is the re-run on a clean results folder. Same app code as the tip `6fc749c` (only docs and bench files since). Not run: release build, R8 check, any phone.
+
+## Latest results (2026-12-04, T76 / F376 real-photo bench, Linux cloud container)
+
+- `cd scripts/scan-bench && gradle -q run --args="real selftest"`: PASS (16 checks). Labeller driven with headless Chromium and its `labels.json` read by `real photos=`. Quality audit PASS. The app's unit tests and lint were not re-run: no app code changed.
+
+### Previous results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
 
 - Targeted: `:app:testDebugUnitTest --tests "*BookmarksSavedStateTest" --tests "*AdvancedToolPagesLayoutTest" --tests "*PostScanEnhanceTest" --tests "*ScanReview*"`: 33 tests, 0 failed. Not run: the full suite, lint, any release build, any phone.
 
