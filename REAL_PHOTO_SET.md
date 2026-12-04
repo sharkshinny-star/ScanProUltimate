@@ -32,7 +32,8 @@ a third of them (the finder must ignore clutter).
 
 ## 2. How to take them
 
-- **With ScanPro's camera (the set that counts):** the release build from the pass, at normal distance (about an arm's
+- **With ScanPro's camera (the set that counts):** the **debug build** (`com.scanpro.app.debug`, installed as in
+  `PHONE_PASS.md` S92), because only the debug build lets the Mac read the raw source pages back (section 5). At normal distance (about an arm's
   length, the page filling most of the picture), the way you would scan. Take the photo yourself with the shutter;
   do not retake because the outline looked wrong, that is the point. Use Auto mode unless the line says ID card.
 - **With the phone's own camera (optional, at least 10 of the 41):** the same set-up, same distance, straight after
@@ -63,8 +64,11 @@ a third of them (the finder must ignore clutter).
 
 ## 5. What the Mac agent runs
 
-1. Set the phone up as in `PHONE_PASS.md` S01–S06 and claim it on the board.
-2. Pull the photos into `~/ScanProRealPhotos/` and check the names with `ls`.
+1. Set the phone up as in `PHONE_PASS.md` S01–S06 and claim it on the board. The photos are shot with the debug app, so
+   install it as in S92 (`driver.sh build-start :app:installDebug :app:installDebugAndroidTest`, then `build-wait 75`).
+2. Pull the photos into `~/ScanProRealPhotos/` and check the names with `ls`. The phone camera's JPEGs come with
+   `adb pull` from `/sdcard/DCIM/Camera/`. ScanPro's raw source pages are in the debug app's private storage and are read
+   with `run-as`; **T2 is adding a `pull-raw` driver command for this, and its exact command goes here when T2 sends it.**
 3. Detector on the real photos, on the desktop (no phone needed):
    ```bash
    cd scripts/scan-bench
