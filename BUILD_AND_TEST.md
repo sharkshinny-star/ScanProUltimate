@@ -117,7 +117,7 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 ## Latest results (2026-12-04, full unit suite on `da256a8`, Linux cloud container)
 
-- Same code as `18d4026` (docs-only commits since). `:app:testDebugUnitTest --max-workers=2 --rerun-tasks` (everything rebuilt, clean results folder): 1,723 run, 0 failed, 163 skipped. Not run: lint (last on `18d4026`: 0 errors), `bundleRelease`, a phone.
+- Same code as `18d4026` (docs-only commits since). `:app:testDebugUnitTest --max-workers=2 --rerun-tasks` (everything rebuilt, clean results folder): 1,723 run, 0 failed, 163 skipped. `:app:lintDebug` (detached checkout of `da256a8`): 0 errors, 75 warnings (same breakdown as `18d4026`), 0 hints. Not run: `bundleRelease`, a phone.
 
 ## Latest results (2026-12-04, full unit suite on `18d4026`, Linux cloud container)
 
