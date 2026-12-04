@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-61 open items: 1 P0, 20 P1, 30 P2, 10 P3.
+62 open items: 1 P0, 21 P1, 30 P2, 10 P3.
 
 ### P0
 
@@ -51,6 +51,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R145** (CI does not start (owner; GitHub account); `.github/workflows/android.yml`, GitHub Settings › Actions and Billing). Every workflow run on 2026-12-04 ended with `startup_failure` and no jobs: a manual Android CI run on `c213313` (20:25 UTC), the push and pull-request runs on `e3c7a78`, and GitHub's own `github-advanced-security` dynamic workflow, which the repository's files do not control.
+  - Next: Owner: open the failed run under the Actions tab and read the banner at the top (it names the cause: billing or spending limit, Actions disabled, or an action not allowed), then check Settings › Actions › General and Settings › Billing. Send the banner text if it is unclear. Do not push retries (`AGENTS.md` budget rule 1). Once runs start, run Android CI by hand on the branch tip before merging pull request 18.
 - **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
   - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
