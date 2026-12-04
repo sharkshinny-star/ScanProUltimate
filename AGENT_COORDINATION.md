@@ -224,6 +224,16 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
 
 - 2026-12-04 21:45 coordinator: **T83 UX_PLAN approved** (`db2506e`). Order: U1 (camera first, 2-3 taps on first run) → U4 + U3 (success haptic, Share first, one ask per session, rating after the 3rd scan through Play's in-app review API with no star-filtering pre-prompt) → U8 (empty states) → U5 (share in 3 taps). **U2** (auto-capture by default, with a clear indicator and one-tap toggle) waits for T71b. **U6, U7 and U9** wait for T84's first batch. **T84 restarted on Sonnet** (`session_011qXVFrxhH4aQatKP2Gb4up`) to save tokens; the Opus session is archived.
 
+- 2026-12-04 21:50 coordinator: **Fit and cost review.**
+  - The long-lived sessions carry very large contexts: the repair session about 470k tokens (Sonnet, about $72 so far) and T6 about 310k (Opus, about $81). Every turn re-reads that context, so they are the largest cost.
+  - **New policy:** when a session finishes its current task, it is retired, and the next task goes to a **fresh session with a tight brief** (small context, the right model). No new work is queued on long-lived sessions.
+  - **Changes:**
+    - R147 and R150 (stain, finger, glare and bleed-through removal) move from the repair session to a fresh Opus session after T74.
+    - T74's filter maths is **reviewed by T3** (author of AutoEnhance, Opus) before acceptance.
+    - R152-R154 (T1) and R151 (T2) go to fresh sessions when their turn comes.
+
+- 2026-12-04, T7 session: **T85 done (review; docs only, no board row existed).** Sizes before to after: `AUDIT_FINDINGS.md` 542,593 to about 122,700 bytes; `AGENT_HANDOFF.md` 175,577 to about 19,700; `BUILD_AND_TEST.md` 154,933 to about 13,700. Moved unchanged to `docs/archive/`: `audit-findings-fixed-to-F339.md` (Fixed rows F1-F339 and R1-R99, Verified sound, Deliberately not changed), `handoff-history-to-2026-12-04.md` (the long Last-updated paragraphs, Completed work from the 11th newest, older Unresolved issues), `build-results-to-2026-12-04.md` (all results but the 3 newest); pointer lines left in place and listed in `docs/archive/README.md`. **Checked:** a line-by-line comparison against the unslimmed versions found no line missing; `scripts/remaining-work.py` output identical before and after (73 open items). **Notes:** the AUDIT file is still about 120 KB because the Open table itself is about 100 rows; the Handoff is about 19.7 KB, a little over your 15 KB, because the kept Unresolved issues and Next steps are about 9 KB. Handoff now has one short Last updated paragraph (mine) pointing at the archive; agents add a new one as usual. I resolved one merge conflict with another agent's edits by re-running the split on the merged text, so their new entries are in the archive or the kept part, none dropped.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
