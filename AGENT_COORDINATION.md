@@ -276,6 +276,12 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - 1,779 tests, 0 failed. A curl at one corner is not handled (it stays FLAT).
   - Next for T3: the T74 review, then T87.
 
+- 2026-12-04 22:40 coordinator: **T79 accepted** (F381, `05fe071`).
+  - Semantics scans of 18 screens and tools, in light and dark and at 200% font, now fail the build on unnamed controls, targets under 48 dp or missing headings. AA contrast is checked for every theme pair, and content descriptions in all 6 locales.
+  - Fixed: an unnamed header animation, an unnamed search field, 8 missing headings, and 14 contrast failures (dark gradients up to 9% darker; T4 checks the look in its review).
+  - 1,823 tests, 0 failed. Text clipped at 200% (84 nodes) is reported but does not fail the build until PHONE_PASS S69 confirms it on a phone.
+  - **Gradle tip for cloud sessions:** `--no-build-cache` after overlapping builds. T1 is retired. **T88 starts** in a fresh Sonnet session.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
