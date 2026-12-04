@@ -50,7 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, T70 / F369 ID-card finder mode on `e7c34aa` plus uncommitted changes, Linux cloud container, `--max-workers=2`)
+## Latest results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
+
+- Targeted: `QuadStabilityTest` (8), `SteadinessTest`, `OutlineTrackerTest` pass. Full: 1,740 tests 0 failed, `lintDebug` 0 errors, quality audit PASS. Not run: any phone.
+
+### Previous results (2026-12-04, T70 / F369 ID-card finder mode on `e7c34aa` plus uncommitted changes, Linux cloud container, `--max-workers=2`)
 
 - `:app:testDebugUnitTest` (full): 1,732 tests, 0 failed; includes the new `ScanModeFinderTest` (3). `:app:lintDebug`: 0 errors. Quality audit: PASS.
 - Desktop bench `cd scripts/scan-bench && gradle -q run --args="extra noml"` (switches `docmode`, `idall`, `area0`): see F369. Not run: release build, any phone.

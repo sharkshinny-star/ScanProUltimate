@@ -382,6 +382,8 @@ files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNE
 in a row and record the peak. Pass: no crash, no out-of-memory message; **peak total PSS under 400 MB during a 10-page scan** (section 1a; for the 50-page
 export only record the number). **Also record battery and heat** (R131): note `adb shell dumpsys battery | grep -E "level|temperature"` (temperature is in tenths of a degree) before the 50-page document and again at its end, plus the phone's own battery percentage. Pass: no thermal warning, temperature under 42.0 °C (420), and no more than about 10 percentage points of battery for the whole step; record the numbers, a miss becomes a new R row. Closes: R110 (memory), R101, R131.
 
+**S93. Auto-capture steadiness (T73, F372).** Camera in Document mode with Auto-capture on, a page on a desk. (a) Hold the phone still over the page: the outline stops trembling and the shutter ring fills and fires after about a third of a second. (b) Slide the phone or the page very slowly sideways (a few millimetres a second) for 5 s: the ring must not complete and no photo is taken until you stop. (c) Move the page quickly, then stop: nothing fires while it moves, and one photo fires after it has been still. (d) Hand-held, normal tremor: it still fires. Pass: (a) and (d) fire, (b) and (c) never fire while moving. Record a fail with the speed of the drift. Closes: F372 device check.
+
 **S64. Large files.** Open a 100 MB PDF from Downloads and from Drive (the app must not copy the whole file before showing it);
 make an ID copy PDF and check its size and sharpness; outline a page and watch the strip thumbnail redraw; tap Done at once
 after one-side ID shots; Back up all (time it) and restore with a password. Closes: R110, R101.
