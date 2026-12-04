@@ -50,6 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, full gates on `73c305f` after T44 and T2's purge-fixture fix `4372870`, Linux cloud container, Android SDK installed in the session)
+
+- Run because the T44 full suite had not been re-run after `4372870`. SDK installed here with the owner's approval (cmdline-tools 13114758, `platforms;android-37.0`, `platforms;android-37.1`, `build-tools;36.0.0`, platform-tools). Maven Central answered HTTP 429 on the first two attempts; the local mirror init script (`~/.gradle/init.d/central-mirror.gradle`, not committed) fixed it.
+- `:app:testDebugUnitTest`: **1,622 tests, 0 failed, 0 errors, 163 skipped** (opt-in), counted from the JUnit XML reports.
+- `:app:lintDebug`: **0 errors**, 203 warnings, 12 hints.
+- Not run: a phone, `bundleRelease`, the quality audit script (no strings changed since T2's PASS).
+
 ## Latest results (2026-12-04, FINAL GATE on `75584a0`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on every step.** No code changed.
