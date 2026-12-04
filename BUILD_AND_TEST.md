@@ -117,7 +117,7 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 ## Latest results (2026-12-04, full unit suite on `18d4026`, Linux cloud container)
 
-- `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,723 run, 0 failed, 163 skipped. Not run: lint (last run on `8c75eb5`), `bundleRelease`, a phone.
+- `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,723 run, 0 failed, 163 skipped. `:app:lintDebug` (detached checkout of `18d4026`): 0 errors, 75 warnings (same breakdown as `8c75eb5`), 0 hints. Not run: `bundleRelease`, a phone.
 
 ## Latest results (2026-12-04, full unit suite on merge `8c75eb5` (T61 + T62 + T63), Linux cloud container)
 
