@@ -1395,7 +1395,7 @@ object PdfToolsEngine {
 
             onProgress(2, 2, AppStrings.get(R.string.tools_progress_extracting_text))
             val msg = if (wordCount > 0) {
-                AppStrings.plural(R.plurals.tools_pdf2text_success, totalPages, wordCount, totalPages, formatBytes(context, outputSize))
+                AppStrings.plural(R.plurals.tools_pdf2text_success, totalPages, AppStrings.plural(R.plurals.tools_pdf2text_words, wordCount, wordCount), totalPages, formatBytes(context, outputSize))
             } else {
                 AppStrings.get(R.string.tools_pdf2text_empty_warning)
             }

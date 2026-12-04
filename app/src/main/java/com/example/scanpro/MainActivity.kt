@@ -65,6 +65,9 @@ import com.example.scanpro.scanner.HardwareShutter
 import com.example.scanpro.ui.ScanProApp
 import com.example.scanpro.scanner.CompatScannerBackend
 import com.example.scanpro.scanner.CompatScannerFlow
+import com.example.scanpro.scanner.DownloadNotice
+import com.example.scanpro.scanner.ModuleState
+import com.example.scanpro.scanner.googlePlayServicesAvailable
 import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -534,14 +537,11 @@ class MainActivity : FragmentActivity() {
         notifications.clearTaskNotices()
     }
 
-    private fun startCompatibilityScanner() {
-        // Everything that can fail on a phone without Google Play services, or with the scanner component missing, ends in a
-        // message from the flow, never a crash (CompatScannerFlow).
+    /** One flow for the activity's life, so a second tap while the scanner component downloads is seen as such (T54-05). */
+    private val compatibilityFlow by lazy {
         CompatScannerFlow(
             backend = object : CompatScannerBackend {
-                override fun playServicesAvailable() =
-                    com.google.android.gms.common.GoogleApiAvailability.getInstance()
-                        .isGooglePlayServicesAvailable(this@MainActivity) == com.google.android.gms.common.ConnectionResult.SUCCESS
+                override fun playServicesAvailable() = googlePlayServicesAvailable(this@MainActivity)
 
                 override fun checkModule(onResult: (Boolean?) -> Unit) {
                     com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(this@MainActivity)
@@ -550,13 +550,25 @@ class MainActivity : FragmentActivity() {
                         .addOnFailureListener { onResult(null) }
                 }
 
-                override fun installModule(onResult: (Boolean) -> Unit) {
+                override fun installModule(onState: (ModuleState) -> Unit) {
+                    val client = com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(this@MainActivity)
+                    lateinit var listener: com.google.android.gms.common.moduleinstall.InstallStatusListener
+                    fun unregister() { runCatching { client.unregisterListener(listener) } }
+                    // The request being accepted is not the component being installed (T54-03): the scanner opens only on
+                    // "already installed" or when the listener reports it completed.
+                    listener = com.google.android.gms.common.moduleinstall.InstallStatusListener { update ->
+                        when (update.installState) {
+                            com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState.STATE_COMPLETED -> { unregister(); onState(ModuleState.COMPLETED) }
+                            com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState.STATE_FAILED -> { unregister(); onState(ModuleState.FAILED) }
+                            com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState.STATE_CANCELED -> { unregister(); onState(ModuleState.CANCELED) }
+                            else -> onState(ModuleState.DOWNLOADING)
+                        }
+                    }
                     val request = com.google.android.gms.common.moduleinstall.ModuleInstallRequest.newBuilder()
-                        .addApi(compatibilityScanner).build()
-                    com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(this@MainActivity)
-                        .installModules(request)
-                        .addOnSuccessListener { onResult(true) }
-                        .addOnFailureListener { onResult(false) }
+                        .addApi(compatibilityScanner).setListener(listener).build()
+                    client.installModules(request)
+                        .addOnSuccessListener { if (it.areModulesAlreadyInstalled()) { unregister(); onState(ModuleState.ALREADY_INSTALLED) } }
+                        .addOnFailureListener { unregister(); onState(ModuleState.FAILED) }
                 }
 
                 override fun startIntent(onResult: (android.content.IntentSender?) -> Unit) {
@@ -566,9 +578,18 @@ class MainActivity : FragmentActivity() {
                 }
             },
             say = { viewModel.showMessage(getString(it)) },
-            launch = { scannerLauncher.launch(IntentSenderRequest.Builder(it).build()) }
-        ).start()
+            launch = { scannerLauncher.launch(IntentSenderRequest.Builder(it).build()) },
+            notice = object : DownloadNotice {
+                @Volatile private var finish: (() -> Unit)? = null
+                override fun begin(onStopped: () -> Unit) {
+                    finish = viewModel.beginProgressNotice(getString(R.string.main_compat_scanner_progress_label), onStopped)
+                }
+                override fun end() { finish?.invoke(); finish = null }
+            }
+        )
     }
+
+    private fun startCompatibilityScanner() = compatibilityFlow.start()
 
     /**
      * Shows the system prompt. The device PIN, pattern or password is always allowed as a fallback, so

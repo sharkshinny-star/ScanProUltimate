@@ -247,6 +247,8 @@ fun ScanProApp(
                 Box(Modifier.fillMaxSize()) {
                     // While the welcome covers the app, screen readers must not reach the controls underneath.
                     val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
+                    // One "native camera is used" notice per run, whichever Scan button (rail or screens) triggers it.
+                    val railNoPlayNotice = com.example.scanpro.scanner.sharedNoPlayNotice
                     androidx.compose.foundation.layout.Row(
                         Modifier
                             .fillMaxSize()
@@ -258,11 +260,14 @@ fun ScanProApp(
                                 onTab = { route -> navController.navigateToTopLevel(route) },
                                 // The rail's scan button respects the chosen scanner engine.
                                 onScan = {
-                                    if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
-                                        onFallbackScanner()
-                                    } else {
-                                        navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
-                                    }
+                                    com.example.scanpro.scanner.startScan(
+                                        engine = scannerEngine,
+                                        playServicesAvailable = com.example.scanpro.scanner.googlePlayServicesAvailable(context),
+                                        notice = railNoPlayNotice,
+                                        explainNativeUsed = { viewModel.showMessage(context.getString(R.string.scan_native_used_no_play)) },
+                                        openCamera = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
+                                        openMlKit = onFallbackScanner
+                                    )
                                 }
                             )
                         }
@@ -282,7 +287,9 @@ fun ScanProApp(
                                 onCameraAppendComplete = viewModel::appendPagesFromCamera,
                                 defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
                                 reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
-                                scannerEngine = scannerEngine
+                                scannerEngine = scannerEngine,
+                                playServicesAvailable = { com.example.scanpro.scanner.googlePlayServicesAvailable(context) },
+                                onNativeCameraUsed = { viewModel.showMessage(context.getString(R.string.scan_native_used_no_play)) }
                             )
                         }
                     }

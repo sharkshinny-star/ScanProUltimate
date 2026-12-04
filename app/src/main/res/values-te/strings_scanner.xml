@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="main_compat_scanner_no_pages">కంపాటిబిలిటీ స్కానర్ ఏ పేజీలనూ ఇవ్వలేదు</string>
+    <string name="main_compat_scanner_no_pages">Google ML Kit AI స్కానర్ ఏ పేజీలను ఇవ్వలేదు</string>
     <string name="main_screen_lock_removed">ఈ డివైజ్‌లో ఇప్పుడు స్క్రీన్ లాక్ లేదు, కాబట్టి యాప్ లాక్ ఆఫ్ చేయబడింది</string>
-    <string name="main_compat_scanner_unavailable">ఈ డివైజ్‌లో కంపాటిబిలిటీ స్కానర్ అందుబాటులో లేదు</string>
-    <string name="main_compat_scanner_no_play_services">ఈ ఫోన్‌లో Google Play services లేదు, కాబట్టి కంపాటిబిలిటీ స్కానర్ పని చేయదు. అంతర్నిర్మిత స్కానర్ వాడండి లేదా ఫోటోలను దిగుమతి చేయండి.</string>
-    <string name="main_compat_scanner_downloading">స్కానర్ భాగాన్ని తెచ్చుకుంటోంది. దీనికి ఇంటర్నెట్ కావాలి, ఒక నిమిషం పట్టవచ్చు.</string>
-    <string name="main_compat_scanner_download_failed">స్కానర్ భాగాన్ని డౌన్‌లోడ్ చేయలేకపోయాం. కనెక్షన్ చూసుకుని మళ్లీ ప్రయత్నించండి, లేదా అంతర్నిర్మిత స్కానర్ వాడండి.</string>
+    <string name="main_compat_scanner_unavailable">ఈ పరికరంలో Google ML Kit AI స్కానర్ అందుబాటులో లేదు. బదులుగా ScanPro స్థానిక కెమెరా వాడండి.</string>
+    <string name="settings_scanner_engine_mlkit_unavailable">Google Play services కావాలి, అది ఈ ఫోన్‌లో లేదు.</string>
+    <string name="scan_native_used_no_play">ఈ ఫోన్‌లో Google Play services లేదు, కాబట్టి ScanPro స్థానిక కెమెరా వాడుతున్నాం.</string>
+    <string name="main_compat_scanner_progress_label">Google ML Kit AI స్కానర్ తెచ్చుకుంటోంది…</string>
+    <string name="main_compat_scanner_download_pending">Google ML Kit AI స్కానర్ ఇంకా డౌన్‌లోడ్ అవుతోంది. సిద్ధమైనప్పుడు తెరుచుకుంటుంది.</string>
+    <string name="main_compat_scanner_no_play_services">ఈ ఫోన్‌లో Google Play services లేదు, కాబట్టి Google ML Kit AI స్కానర్ పని చేయదు. ScanPro స్థానిక కెమెరా వాడండి లేదా ఫోటోలను దిగుమతి చేయండి.</string>
+    <string name="main_compat_scanner_downloading">Google ML Kit AI స్కానర్ తెచ్చుకుంటోంది. దీనికి ఇంటర్నెట్ కావాలి, ఒక నిమిషం పట్టవచ్చు.</string>
+    <string name="main_compat_scanner_download_failed">Google ML Kit AI స్కానర్ ను డౌన్‌లోడ్ చేయలేకపోయాం. కనెక్షన్ చూసుకుని మళ్లీ ప్రయత్నించండి, లేదా ScanPro స్థానిక కెమెరా వాడండి.</string>
     <string name="main_set_up_screen_lock">యాప్ లాక్ వాడటానికి ఈ డివైజ్‌లో స్క్రీన్ లాక్ సెట్ చేయండి</string>
     <string name="main_device_auth_unavailable">డివైజ్ ధృవీకరణ ఇప్పుడు అందుబాటులో లేదు. కాసేపట్లో మళ్లీ ప్రయత్నించండి.</string>
     <string name="main_unlock_title">ScanPro అన్‌లాక్ చేయండి</string>
@@ -152,7 +156,7 @@
     <string name="scan_more_options">మరిన్ని ఆప్షన్‌లు</string>
     <string name="scan_hide_zoom_exposure">ఎక్స్‌పోజర్ దాచండి</string>
     <string name="scan_zoom_exposure">ఎక్స్‌పోజర్</string>
-    <string name="scan_compat_scanner">Google AI స్కానర్</string>
+    <string name="scan_compat_scanner">Google ML Kit AI స్కానర్</string>
     <string name="scan_google_ai_button">Google AI</string>
     <string name="settings_scanner_engine_title">స్కానర్ ఇంజిన్</string>
     <string name="settings_scanner_engine_subtitle">AI-ఆధారిత స్కానర్ లేదా స్థానిక కెమెరా</string>
@@ -179,7 +183,7 @@
     <string name="scan_permission_body">Pro స్కానర్‌కి మీరు స్కాన్ చేసేటప్పుడు మాత్రమే కెమెరా యాక్సెస్ కావాలి. డిఫాల్ట్‌గా మీ డాక్యుమెంట్‌లు ఈ డివైజ్‌లోనే ఉంటాయి.</string>
     <string name="scan_permission_allow">కెమెరాకి అనుమతించండి</string>
     <string name="scan_permission_open_settings">యాప్ సెట్టింగ్‌లు తెరవండి</string>
-    <string name="scan_permission_use_compat">కంపాటిబిలిటీ స్కానర్ వాడండి</string>
+    <string name="scan_permission_use_compat">Google ML Kit AI స్కానర్ వాడండి</string>
     <string name="scan_review_rotate_failed">ఈ పేజీని తిప్పలేకపోయాం</string>
     <string name="scan_review_back_to_camera">కెమెరాకి వెనక్కి</string>
     <string name="scan_review_move_earlier">పేజీని ముందుకు జరపండి</string>
@@ -208,13 +212,13 @@
     <string name="scan_error_save_photo">ఫోటోను సేవ్ చేయలేకపోయాం. ఖాళీ స్థలం చెక్ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="scan_error_camera_closed">ఫోటో తీయకముందే కెమెరా మూసుకుపోయింది. మళ్లీ ప్రయత్నించండి.</string>
     <string name="scan_error_capture_retry">పేజీని క్యాప్చర్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.</string>
-    <string name="scan_error_camera_open">కెమెరాను తెరవలేకపోయాం. మళ్లీ ప్రయత్నించండి లేదా కంపాటిబిలిటీ స్కానర్ వాడండి.</string>
-    <string name="scan_error_detector_unavailable">ఈ డివైజ్‌లో డాక్యుమెంట్ డిటెక్టర్ మొదలవలేదు. కంపాటిబిలిటీ స్కానర్ ఇప్పటికీ పనిచేస్తుంది.</string>
+    <string name="scan_error_camera_open">కెమెరా తెరవలేకపోయాం. మళ్లీ ప్రయత్నించండి లేదా Google ML Kit AI స్కానర్ వాడండి.</string>
+    <string name="scan_error_detector_unavailable">ఈ పరికరంలో డాక్యుమెంట్ డిటెక్టర్ ప్రారంభం కాలేదు. Google ML Kit AI స్కానర్ ఇంకా పని చేస్తుంది.</string>
     <string name="scan_error_camera_in_use">మరో యాప్ కెమెరాను వాడుతోంది. దాన్ని మూసివేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="scan_error_camera_disabled">ఈ డివైజ్‌లో కెమెరా డిసేబుల్ చేయబడింది.</string>
     <string name="scan_error_camera_dnd">ఈ డివైజ్‌లో డోంట్ డిస్టర్బ్ కెమెరాను ఆపుతోంది.</string>
     <string name="scan_error_camera_stream">ఈ డివైజ్‌లో కెమెరా ప్రివ్యూ మొదలుపెట్టలేకపోయింది.</string>
-    <string name="scan_error_camera_stopped">కెమెరా పనిచేయడం ఆగిపోయింది. మళ్లీ ప్రయత్నించండి లేదా కంపాటిబిలిటీ స్కానర్ వాడండి.</string>
+    <string name="scan_error_camera_stopped">కెమెరా పని చేయడం ఆపేసింది. మళ్లీ ప్రయత్నించండి లేదా Google ML Kit AI స్కానర్ వాడండి.</string>
     <string name="scan_flash_state">ఫ్లాష్: %1$s</string>
     <string name="scan_zoom_level">జూమ్ %1$s</string>
     <string name="scan_flash_off">ఆఫ్</string>

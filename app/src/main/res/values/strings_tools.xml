@@ -383,8 +383,12 @@
     <!-- PDF to Text Tool -->
     <string name="tools_progress_extracting_text">Extracting text from PDF…</string>
     <plurals name="tools_pdf2text_success">
-        <item quantity="one">Extracted %1$d words across %2$d page (%3$s)</item>
-        <item quantity="other">Extracted %1$d words across %2$d pages (%3$s)</item>
+        <item quantity="one">Extracted %1$s across %2$d page (%3$s)</item>
+        <item quantity="other">Extracted %1$s across %2$d pages (%3$s)</item>
+    </plurals>
+    <plurals name="tools_pdf2text_words">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">No selectable text found in this PDF. Try \'Make searchable\' (OCR) first.</string>
     <string name="tools_err_pdf2text">Could not extract text from PDF</string>

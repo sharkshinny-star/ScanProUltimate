@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="main_compat_scanner_no_pages">ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟ ನೀಡಲಿಲ್ಲ</string>
+    <string name="main_compat_scanner_no_pages">Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟಗಳನ್ನು ಹಿಂತಿರುಗಿಸಲಿಲ್ಲ</string>
     <string name="main_screen_lock_removed">ಈ ಸಾಧನದಲ್ಲಿ ಈಗ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ</string>
-    <string name="main_compat_scanner_unavailable">ಈ ಸಾಧನದಲ್ಲಿ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಲಭ್ಯವಿಲ್ಲ</string>
-    <string name="main_compat_scanner_no_play_services">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಅಂತರ್ನಿರ್ಮಿತ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
-    <string name="main_compat_scanner_downloading">ಸ್ಕ್ಯಾನರ್ ಘಟಕವನ್ನು ಪಡೆಯಲಾಗುತ್ತಿದೆ. ಇದಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು ಮತ್ತು ಒಂದು ನಿಮಿಷ ಹಿಡಿಯಬಹುದು.</string>
-    <string name="main_compat_scanner_download_failed">ಸ್ಕ್ಯಾನರ್ ಘಟಕವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಅಂತರ್ನಿರ್ಮಿತ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
+    <string name="main_compat_scanner_unavailable">ಈ ಸಾಧನದಲ್ಲಿ Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಿಗೆ ScanPro ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಿ.</string>
+    <string name="settings_scanner_engine_mlkit_unavailable">Google Play services ಬೇಕು, ಅದು ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಲ್ಲ.</string>
+    <string name="scan_native_used_no_play">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ ScanPro ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಲಾಗುತ್ತಿದೆ.</string>
+    <string name="main_compat_scanner_progress_label">Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಪಡೆಯಲಾಗುತ್ತಿದೆ…</string>
+    <string name="main_compat_scanner_download_pending">Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಇನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ. ಸಿದ್ಧವಾದಾಗ ತೆರೆಯುತ್ತದೆ.</string>
+    <string name="main_compat_scanner_no_play_services">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ScanPro ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಿ ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
+    <string name="main_compat_scanner_downloading">Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಪಡೆಯಲಾಗುತ್ತಿದೆ. ಇದಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು ಮತ್ತು ಒಂದು ನಿಮಿಷ ಹಿಡಿಯಬಹುದು.</string>
+    <string name="main_compat_scanner_download_failed">Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ScanPro ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಿ.</string>
     <string name="main_set_up_screen_lock">ಆ್ಯಪ್ ಲಾಕ್ ಬಳಸಲು ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಹೊಂದಿಸಿ</string>
     <string name="main_device_auth_unavailable">ಸಾಧನದ ದೃಢೀಕರಣ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="main_unlock_title">ScanPro ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
@@ -152,7 +156,7 @@
     <string name="scan_more_options">ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು</string>
     <string name="scan_hide_zoom_exposure">ಎಕ್ಸ್‌ಪೋಶರ್ ಮರೆಮಾಡಿ</string>
     <string name="scan_zoom_exposure">ಎಕ್ಸ್‌ಪೋಶರ್</string>
-    <string name="scan_compat_scanner">Google AI ಸ್ಕ್ಯಾನರ್</string>
+    <string name="scan_compat_scanner">Google ML Kit AI ಸ್ಕ್ಯಾನರ್</string>
     <string name="scan_google_ai_button">Google AI</string>
     <string name="settings_scanner_engine_title">ಸ್ಕ್ಯಾನರ್ ಎಂಜಿನ್</string>
     <string name="settings_scanner_engine_subtitle">AI-ಚಾಲಿತ ಸ್ಕ್ಯಾನರ್ ಅಥವಾ ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ</string>
@@ -179,7 +183,7 @@
     <string name="scan_permission_body">ಪ್ರೊ ಸ್ಕ್ಯಾನರ್‌ಗೆ ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡುವಾಗ ಮಾತ್ರ ಕ್ಯಾಮೆರಾ ಬೇಕು. ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಡೀಫಾಲ್ಟ್ ಆಗಿ ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ.</string>
     <string name="scan_permission_allow">ಕ್ಯಾಮೆರಾ ಅನುಮತಿಸಿ</string>
     <string name="scan_permission_open_settings">ಆ್ಯಪ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
-    <string name="scan_permission_use_compat">ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ</string>
+    <string name="scan_permission_use_compat">Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ</string>
     <string name="scan_review_rotate_failed">ಈ ಪುಟ ತಿರುಗಿಸಲು ಆಗಲಿಲ್ಲ</string>
     <string name="scan_review_back_to_camera">ಕ್ಯಾಮೆರಾಗೆ ಹಿಂತಿರುಗಿ</string>
     <string name="scan_review_move_earlier">ಪುಟವನ್ನು ಮುಂದಕ್ಕೆ ಸರಿಸಿ</string>
@@ -208,13 +212,13 @@
     <string name="scan_error_save_photo">ಫೋಟೋ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಖಾಲಿ ಜಾಗ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="scan_error_camera_closed">ಫೋಟೋ ತೆಗೆಯುವ ಮೊದಲೇ ಕ್ಯಾಮೆರಾ ಮುಚ್ಚಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="scan_error_capture_retry">ಪುಟ ತೆಗೆಯಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
-    <string name="scan_error_camera_open">ಕ್ಯಾಮೆರಾ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
-    <string name="scan_error_detector_unavailable">ಈ ಸಾಧನದಲ್ಲಿ ಡಾಕ್ಯುಮೆಂಟ್ ಡಿಟೆಕ್ಟರ್ ಆರಂಭವಾಗಲಿಲ್ಲ. ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.</string>
+    <string name="scan_error_camera_open">ಕ್ಯಾಮೆರಾ ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
+    <string name="scan_error_detector_unavailable">ಈ ಸಾಧನದಲ್ಲಿ ದಾಖಲೆ ಪತ್ತೆಕಾರಕ ಪ್ರಾರಂಭವಾಗಲಿಲ್ಲ. Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.</string>
     <string name="scan_error_camera_in_use">ಇನ್ನೊಂದು ಆ್ಯಪ್ ಕ್ಯಾಮೆರಾ ಬಳಸುತ್ತಿದೆ. ಅದನ್ನು ಮುಚ್ಚಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="scan_error_camera_disabled">ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಆಫ್ ಮಾಡಲಾಗಿದೆ.</string>
     <string name="scan_error_camera_dnd">ಅಡಚಣೆ ಮಾಡಬೇಡಿ ಮೋಡ್ ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾವನ್ನು ತಡೆಯುತ್ತಿದೆ.</string>
     <string name="scan_error_camera_stream">ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಪ್ರಿವ್ಯೂ ಆರಂಭಿಸಲು ಆಗಲಿಲ್ಲ.</string>
-    <string name="scan_error_camera_stopped">ಕ್ಯಾಮೆರಾ ಕೆಲಸ ನಿಲ್ಲಿಸಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
+    <string name="scan_error_camera_stopped">ಕ್ಯಾಮೆರಾ ಕೆಲಸ ನಿಲ್ಲಿಸಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
     <string name="scan_flash_state">ಫ್ಲ್ಯಾಶ್: %1$s</string>
     <string name="scan_zoom_level">ಜೂಮ್ %1$s</string>
     <string name="scan_flash_off">ಆಫ್</string>

@@ -342,8 +342,12 @@
 
     <string name="tools_progress_extracting_text">PDF నుండి వచనాన్ని సంగ్రహిస్తోంది…</string>
     <plurals name="tools_pdf2text_success">
-        <item quantity="one">%2$d పేజీ నుండి %1$d పదాలు సంగ్రహించబడ్డాయి (%3$s)</item>
-        <item quantity="other">%2$d పేజీల నుండి %1$d పదాలు సంగ్రహించబడ్డాయి (%3$s)</item>
+        <item quantity="one">%2$d పేజీ నుండి %1$s సంగ్రహించబడ్డాయి (%3$s)</item>
+        <item quantity="other">%2$d పేజీల నుండి %1$s సంగ్రహించబడ్డాయి (%3$s)</item>
+    </plurals>
+    <plurals name="tools_pdf2text_words">
+        <item quantity="one">%d పదం</item>
+        <item quantity="other">%d పదాలు</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">వచనం కనుగొనబడలేదు. ముందుగా OCRని అమలు చేయండి.</string>
     <string name="tools_err_pdf2text">వచనాన్ని సంగ్రహించలేకపోయాం</string>

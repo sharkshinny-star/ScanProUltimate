@@ -28,6 +28,8 @@ import com.example.scanpro.data.ScannerEngine
 internal fun ScanningPage(
     scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
     onScannerEngineChange: (ScannerEngine) -> Unit = {},
+    /** Google ML Kit AI Scanner can run on this phone (Google Play services is there). */
+    mlKitAvailable: Boolean = true,
     defaultScanMode: String,
     onDefaultScanModeChange: (String) -> Unit,
     defaultFilter: PageFilter?,
@@ -51,7 +53,10 @@ internal fun ScanningPage(
             options = ScannerEngine.entries,
             selected = scannerEngine,
             onSelect = onScannerEngineChange,
-            explanation = stringResource(R.string.settings_scanner_engine_subtitle)
+            explanation = stringResource(R.string.settings_scanner_engine_subtitle),
+            // Without Google Play services ML Kit cannot run: it stays visible but cannot be picked, with the reason (T54-02).
+            disabledOptions = if (mlKitAvailable) emptySet() else setOf(ScannerEngine.GOOGLE_ML_KIT),
+            disabledReason = stringResource(R.string.settings_scanner_engine_mlkit_unavailable)
         ) { stringResource(it.labelRes) }
 
         // Camera start mode: every mode in the camera's strip, QR code last.
@@ -128,4 +133,11 @@ internal fun ScanningPage(
             }
         }
     }
+}
+
+/** Whether Google ML Kit AI Scanner can run on this phone (Google Play services present); worked out once per screen. */
+@Composable
+internal fun rememberMlKitAvailable(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember { com.example.scanpro.scanner.googlePlayServicesAvailable(context) }
 }

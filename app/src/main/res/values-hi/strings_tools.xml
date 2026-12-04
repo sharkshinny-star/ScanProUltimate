@@ -342,8 +342,12 @@
 
     <string name="tools_progress_extracting_text">PDF से टेक्स्ट निकाला जा रहा है…</string>
     <plurals name="tools_pdf2text_success">
-        <item quantity="one">%2$d पेज से %1$d शब्द निकाले गए (%3$s)</item>
-        <item quantity="other">%2$d पेजों से %1$d शब्द निकाले गए (%3$s)</item>
+        <item quantity="one">%2$d पेज से %1$s निकाले गए (%3$s)</item>
+        <item quantity="other">%2$d पेजों से %1$s निकाले गए (%3$s)</item>
+    </plurals>
+    <plurals name="tools_pdf2text_words">
+        <item quantity="one">%d शब्द</item>
+        <item quantity="other">%d शब्द</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">इस PDF में कोई टेक्स्ट नहीं मिला। पहले \'खोजने लायक बनाएं\' (OCR) आज़माएं।</string>
     <string name="tools_err_pdf2text">PDF से टेक्स्ट नहीं निकाला जा सका</string>

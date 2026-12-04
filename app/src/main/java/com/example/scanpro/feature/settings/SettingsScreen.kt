@@ -367,6 +367,7 @@ fun SettingsScreen(
                             SettingsPage.SCANNING -> ScanningPage(
                                 scannerEngine = scannerEngine,
                                 onScannerEngineChange = onScannerEngineChange,
+                                mlKitAvailable = rememberMlKitAvailable(),
                                 defaultScanMode = defaultScanMode,
                                 onDefaultScanModeChange = onDefaultScanModeChange,
                                 defaultFilter = defaultFilter,
