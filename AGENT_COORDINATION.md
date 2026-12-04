@@ -91,7 +91,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T33 | cloud | **Audit D, scanner and after-scan:** capture, auto-capture, crop quad and perspective maths, ID card, filters and their values, review, retake, reorder, page size, export | owner request 2026-12-04 | claimed by T2 agent (read-only audit) |
 | T34 | cloud | **Audit E, UX across the app:** tools landing, catalogue and search, intro, progress, cancel, result dialogs, errors, empty states, viewer, library, document, settings, trash; terms consistent between tools | owner request 2026-12-04 | ordered: T4 session |
 | T40 | cloud | **Fix page tools:** A01, A02, A03+B08 (one shared page-size text helper), A04 + C09's Split half, A06, A07, A08, A09, A10, E07's Watermark half | audit A, B | ordered: T3 session |
-| T41 | cloud | **Fix editing tools:** **B05 first (P0)**, B01, B02, B03+E06, B04, B06, B07, B09, B10, A05, E07's Straighten half | audit B, A | accepted 06:05 (coordinator); T41b ordered |
+| T41 | cloud | **Fix editing tools:** **B05 first (P0)**, B01, B02, B03+E06, B04, B06, B07, B09, B10, A05, E07's Straighten half | audit B, A | accepted 06:05; T41b accepted 06:10 |
 | T42 | cloud | **Fix file, convert and security tools:** C01, C08, C11 + C09's Compress half, C02, C10=D03, C03, C04, C05, C14, C15, C06, C07, C12 (prove first) | audit C, D | accepted 05:40; T42b accepted 05:50 |
 | T43 | cloud | **Fix scanner:** D01, D04, D05, D02 | audit D | accepted 05:45 (coordinator); T43b ordered |
 | T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | accepted 06:00 (coordinator; full suite re-run at the final gate) |
