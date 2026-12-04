@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_how_it_works">ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ</string>
     <string name="hint_tool_step_pick_pdf">ಒಂದು PDF ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="hint_tool_step_pick_pdfs">ಎರಡು ಅಥವಾ ಹೆಚ್ಚು PDF ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="hint_tool_step_pick_image">ಒಂದು ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="hint_tool_step_pick_images">ಒಂದು ಅಥವಾ ಹೆಚ್ಚು ಚಿತ್ರಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="hint_tool_step_pick_office">Word, Excel, PowerPoint, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="hint_tool_step_options">ಪೂರ್ವವೀಕ್ಷಣೆ ಮತ್ತು ಆಯ್ಕೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
-    <string name="hint_tool_step_result">ಫಲಿತಾಂಶವನ್ನು ಉಳಿಸಿ ಅಥವಾ ಹಂಚಿಕೊಳ್ಳಿ. ಅದು %1$s ನಲ್ಲಿಯೂ ಇರುತ್ತದೆ.</string>
     <string name="hint_tool_merge">ಎರಡು ಅಥವಾ ಹೆಚ್ಚು PDF ಗಳನ್ನು ನೀವು ಆರಿಸಿದ ಕ್ರಮದಲ್ಲಿ ಒಂದೇ ಫೈಲ್ ಆಗಿ ಸೇರಿಸಿ.</string>
     <string name="hint_tool_split">PDF ಅನ್ನು ಸಣ್ಣ ಫೈಲ್‌ಗಳಾಗಿ ವಿಭಜಿಸಿ: ಪ್ರತಿ ಪುಟ ಪ್ರತ್ಯೇಕವಾಗಿ, ಪುಟ ಶ್ರೇಣಿಗಳ ಪ್ರಕಾರ ಅಥವಾ ಕೆಲವು ಪುಟಗಳಿಗೊಮ್ಮೆ.</string>
     <string name="hint_tool_organize">ಪುಟಗಳನ್ನು ಹೊಸ ಕ್ರಮದಲ್ಲಿ ಜೋಡಿಸಿ ಮತ್ತು ಬೇಡವಾದವುಗಳನ್ನು ತೆಗೆದುಹಾಕಿ. ಓರೆಯಾಗಿ ಅಥವಾ ತಲೆಕೆಳಗಾಗಿ ಸ್ಕ್ಯಾನ್ ಆದ ಪುಟಗಳನ್ನು ತಿರುಗಿಸಿ. ನಿಮಗೆ ಬೇಕಾದ ಪುಟಗಳನ್ನು ಆರಿಸಿ ಮತ್ತು ಹೊಸ PDF ಆಗಿ ಉಳಿಸಿ.</string>

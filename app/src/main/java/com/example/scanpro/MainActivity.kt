@@ -63,7 +63,9 @@ import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.scanner.HardwareShutter
 import com.example.scanpro.ui.ScanProApp
-import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.example.scanpro.scanner.CompatScannerBackend
+import com.example.scanpro.scanner.CompatScannerFlow
+import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import dagger.hilt.android.AndroidEntryPoint
@@ -79,18 +81,7 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var folderLock: com.example.scanpro.core.security.FolderLock
     private val interpolator = FastOutSlowInInterpolator()
 
-    private val compatibilityScanner by lazy {
-        val options = GmsDocumentScannerOptions.Builder()
-            .setGalleryImportAllowed(true)
-            .setPageLimit(100)
-            .setResultFormats(
-                GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,
-                GmsDocumentScannerOptions.RESULT_FORMAT_PDF,
-            )
-            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-            .build()
-        GmsDocumentScanning.getClient(options)
-    }
+    private val compatibilityScanner by lazy { GmsDocumentScanning.getClient(compatScannerOptions()) }
 
     private val scannerLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -544,13 +535,39 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun startCompatibilityScanner() {
-        compatibilityScanner.getStartScanIntent(this)
-            .addOnSuccessListener { intentSender ->
-                scannerLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
-            }
-            .addOnFailureListener { error ->
-                viewModel.showMessage(error.message ?: getString(R.string.main_compat_scanner_unavailable))
-            }
+        // Everything that can fail on a phone without Google Play services, or with the scanner component missing, ends in a
+        // message from the flow, never a crash (CompatScannerFlow).
+        CompatScannerFlow(
+            backend = object : CompatScannerBackend {
+                override fun playServicesAvailable() =
+                    com.google.android.gms.common.GoogleApiAvailability.getInstance()
+                        .isGooglePlayServicesAvailable(this@MainActivity) == com.google.android.gms.common.ConnectionResult.SUCCESS
+
+                override fun checkModule(onResult: (Boolean?) -> Unit) {
+                    com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(this@MainActivity)
+                        .areModulesAvailable(compatibilityScanner)
+                        .addOnSuccessListener { onResult(it.areModulesAvailable()) }
+                        .addOnFailureListener { onResult(null) }
+                }
+
+                override fun installModule(onResult: (Boolean) -> Unit) {
+                    val request = com.google.android.gms.common.moduleinstall.ModuleInstallRequest.newBuilder()
+                        .addApi(compatibilityScanner).build()
+                    com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(this@MainActivity)
+                        .installModules(request)
+                        .addOnSuccessListener { onResult(true) }
+                        .addOnFailureListener { onResult(false) }
+                }
+
+                override fun startIntent(onResult: (android.content.IntentSender?) -> Unit) {
+                    compatibilityScanner.getStartScanIntent(this@MainActivity)
+                        .addOnSuccessListener { onResult(it) }
+                        .addOnFailureListener { onResult(null) }
+                }
+            },
+            say = { viewModel.showMessage(getString(it)) },
+            launch = { scannerLauncher.launch(IntentSenderRequest.Builder(it).build()) }
+        ).start()
     }
 
     /**

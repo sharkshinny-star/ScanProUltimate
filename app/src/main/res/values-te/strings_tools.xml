@@ -16,12 +16,10 @@
     <string name="tools_recent_remove_title">ఇటీవలివాటి నుండి తీసేయాలా?</string>
     <string name="tools_recent_remove_body">\"%1$s\" మీ డివైజ్‌లోనే ఉంటుంది; ఈ లిస్ట్ నుండి మాత్రమే తీసేయబడుతుంది.</string>
     <string name="tools_recent_remove">తీసేయండి</string>
-    <string name="tools_processing_pdf">PDF ప్రాసెస్ చేస్తోంది</string>
     <string name="tools_progress_count">%1$d / %2$d</string>
     <string name="tools_result_preview_pdf">PDF ప్రివ్యూ</string>
     <string name="tools_result_open">తెరవండి</string>
     <string name="tools_result_share_zip">ఒకే zipగా షేర్ చేయండి</string>
-    <string name="tools_share_save_to_device">డివైజ్‌లో సేవ్ చేయండి</string>
     <string name="tools_unlock_no_open_password_title">తెరవడానికి పాస్‌వర్డ్ లేదు</string>
     <string name="tools_unlock_no_password_title">ఈ PDFకి పాస్‌వర్డ్ లేదు</string>
     <string name="tools_unlock_restricted_body">ఈ PDF పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది, కానీ దీనికి ఎడిటింగ్ లేదా కాపీయింగ్ పరిమితులు ఉన్నాయి. మీరు వాటిని తీసేయవచ్చు, లేదా చూడవచ్చు.</string>
@@ -37,9 +35,6 @@
         <item quantity="other">పాస్‌వర్డ్‌లో కనీసం %1$d అక్షరాలు ఉండాలి</item>
     </plurals>
     <string name="tools_password_enter">PDF పాస్‌వర్డ్ నమోదు చేయండి</string>
-    <string name="tools_split_title">PDF విభజన ఆప్షన్‌లు</string>
-    <string name="tools_split_single_page_title">PDFను విభజించలేము</string>
-    <string name="tools_split_single_page_hint">ఈ డాక్యుమెంట్‌లో 1 పేజీ మాత్రమే ఉంది</string>
     <string name="tools_split_single_page_desc">ఈ PDFలో 1 పేజీ మాత్రమే ఉంది, దీన్ని విభజించలేము. విభజించడానికి కనీసం 2 పేజీలు ఉండాలి.</string>
     <string name="tools_organize_single_page_title">PDFను క్రమపరచలేము</string>
     <string name="tools_organize_single_page_hint">ఈ డాక్యుమెంట్‌లో 1 పేజీ మాత్రమే ఉంది</string>
@@ -57,9 +52,6 @@
     <string name="tools_organizer_save_pdf">PDF సేవ్ చేయండి</string>
     <string name="tools_organizer_opening">PDF తెరుస్తోంది…</string>
     <string name="tools_page_number">పేజీ %1$d</string>
-    <string name="tools_organizer_rotate_page_cd">పేజీ %1$dని తిప్పండి</string>
-    <string name="tools_organizer_move_earlier_cd">పేజీ %1$dని ముందుకు జరపండి</string>
-    <string name="tools_organizer_move_later_cd">పేజీ %1$dని వెనక్కి జరపండి</string>
     <string name="tools_form_fill_form">ఫారమ్ నింపండి</string>
     <string name="tools_form_flatten">ఫ్లాటెన్</string>
     <string name="tools_form_flatten_hint">సమాధానాలను పేజీలో భాగంగా మారుస్తుంది, కాబట్టి తర్వాత వాటిని మార్చలేరు</string>
@@ -83,7 +75,6 @@
     <string name="tools_ocr_body">టెక్స్ట్ లేని పేజీలు ఈ ఫోన్‌లోనే చదవబడి, వాటికి కనిపించని టెక్స్ట్ లేయర్ జోడించబడుతుంది, కాబట్టి మీరు వెతకవచ్చు, ఎంచుకోవచ్చు, కాపీ చేయవచ్చు. ఇప్పటికే టెక్స్ట్ ఉన్న పేజీలు అలాగే ఉంటాయి.</string>
     <string name="tools_ocr_language">టెక్స్ట్ భాష</string>
     <string name="tools_ocr_latin_label">లాటిన్ (ఇంగ్లీష్, స్పానిష్, ఫ్రెంచ్…)</string>
-    <string name="tools_ocr_start">మొదలుపెట్టండి</string>
     <string name="viewer_search_placeholder">PDFలో పదం వెతకండి…</string>
     <string name="viewer_clear">క్లియర్ చేయండి</string>
     <string name="viewer_image_preview">చిత్రం ప్రివ్యూ</string>
@@ -120,7 +111,6 @@
     <string name="viewer_open">తెరవండి</string>
     <string name="viewer_file_couldnt_open">ఈ ఫైల్‌ను తెరవలేకపోయాం</string>
     <string name="tools_screen_title">PDF టూల్స్</string>
-    <string name="tools_section_edit">ఎడిట్</string>
     <string name="tools_section_convert">మార్చండి</string>
     <string name="tools_section_secure">భద్రత</string>
     <string name="tools_tile_organize">PDF క్రమపరచండి</string>
@@ -144,20 +134,13 @@
     <string name="tools_images_pdf_name">చిత్రాలు %1$s</string>
     <string name="tools_order_merge_title">కలిపే క్రమం</string>
     <string name="tools_order_pages_title">పేజీల క్రమం</string>
-    <string name="tools_order_hint">ఫైల్‌లను క్రమంలో పెట్టడానికి బాణాలను వాడండి. మొదటిది ఫలితంలో మొదట వస్తుంది.</string>
-    <string name="tools_order_position">%1$d.</string>
     <string name="tools_order_move_up">పైకి జరపండి</string>
     <string name="tools_order_move_down">కిందికి జరపండి</string>
-    <string name="tools_img2pdf_order_hint">PDF సృష్టించే ముందు పేజీల క్రమాన్ని సెట్ చేయండి, చిత్రాలను క్రాప్ చేయండి లేదా తీసివేయండి.</string>
     <string name="tools_img2pdf_crop_button">క్రాప్</string>
     <string name="tools_img2pdf_rotate_button">తిప్పండి</string>
     <string name="tools_img2pdf_rotate_all">అన్నీ తిప్పండి</string>
     <string name="tools_img2pdf_add_images">చిత్రాలను జోడించండి</string>
-    <string name="tools_img2pdf_rotate_cd">చిత్రం %1$d ను సవ్యదిశలో తిప్పండి</string>
-    <string name="tools_img2pdf_reset_cd">చిత్రం %1$d ను అసలు స్థితికి రీసెట్ చేయండి</string>
-    <string name="tools_img2pdf_crop_cd">చిత్రం %1$d ను కత్తిరించండి</string>
     <string name="tools_img2pdf_edited_badge">సవరించబడింది</string>
-    <string name="tools_img2pdf_remove_cd">చిత్రం %1$d తీసివేయండి</string>
     <string name="tools_organizer_preview_page">పేజీ %1$d ప్రివ్యూ</string>
     <plurals name="tools_img2pdf_title">
         <item quantity="one">చిత్రం నుండి PDF</item>
@@ -185,7 +168,6 @@
     <string name="tools_compress_err_target_larger">ప్రస్తుత సైజ్ (%1$s) కంటే తక్కువగా ఉండాలి</string>
     <string name="tools_compress_err_target_positive">0 కంటే ఎక్కువ సైజ్‌ను నమోదు చేయండి</string>
     <string name="tools_compress_target_valid_hint">~%1$d%% చిన్నది</string>
-    <string name="tools_compress_warning_larger_than_original">లక్ష్య సైజ్ ప్రస్తుత ఫైల్ సైజ్ (%1$s) కంటే పెద్దదిగా ఉండకూడదు. దయచేసి చిన్న సైజ్‌ను నమోదు చేయండి.</string>
     <string name="tools_compress_err_target_larger_engine">లక్ష్య సైజ్ ప్రస్తుత ఫైల్ సైజ్ కంటే తక్కువగా ఉండాలి</string>
     <string name="tools_result_original_label">అసలు</string>
     <string name="tools_result_compressed_label">కంప్రెస్ చేయబడింది</string>
@@ -195,12 +177,6 @@
     <string name="tools_pdf2img_dialog_title">PDF నుండి చిత్రాలు</string>
     <string name="tools_pdf2img_format">ఫార్మాట్</string>
     <string name="tools_pdf2img_resolution">రిజల్యూషన్</string>
-    <string name="tools_pdf2img_screen">స్క్రీన్</string>
-    <string name="tools_pdf2img_sharp">షార్ప్</string>
-    <string name="tools_pdf2img_print">ప్రింట్</string>
-    <string name="tools_pdf2img_screen_hint">సుమారు 110 dpi: మెసేజింగ్‌కి చిన్న ఫైల్‌లు</string>
-    <string name="tools_pdf2img_sharp_hint">సుమారు 180 dpi: ఏ స్క్రీన్‌పైనా స్పష్టంగా</string>
-    <string name="tools_pdf2img_print_hint">సుమారు 290 dpi: పెద్ద ఫైల్‌లు, ప్రింటింగ్‌కి తగినవి</string>
     <string name="tools_pdf2img_pages">పేజీలు</string>
     <string name="tools_pdf2img_all">అన్నీ</string>
     <string name="tools_pdf2img_all_count">అన్నీ %1$d</string>
@@ -223,11 +199,6 @@
     <string name="tools_merge_password_unprotected_note">కలిపిన PDF పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది. దాన్ని రక్షించడానికి, తర్వాత PDF రక్షణ టూల్‌ను వాడండి.</string>
     <string name="tools_password_confirm_label">పాస్‌వర్డ్ నిర్ధారించండి</string>
     <string name="tools_password_mismatch">పాస్‌వర్డ్‌లు సరిపోలలేదు</string>
-    <plurals name="tools_split_has_pages">
-        <item quantity="one">ఈ PDFలో %1$d పేజీ ఉంది. ఎలా విభజించాలో ఎంచుకోండి:</item>
-        <item quantity="other">ఈ PDFలో %1$d పేజీలు ఉన్నాయి. ఎలా విభజించాలో ఎంచుకోండి:</item>
-    </plurals>
-    <string name="tools_split_choose">ఈ డాక్యుమెంట్‌ను ఎలా విభజించాలో ఎంచుకోండి:</string>
     <string name="tools_split_ranges_example" tools:ignore="TypographyDashes">పేజీ పరిధులు, ఉదా. 1-3, 4-6</string>
     <string name="tools_split_pages_per_file">ఒక్కో ఫైల్‌కి పేజీలు</string>
     <string name="tools_split_enter_count">ఒక్కో ఫైల్‌లో ఎన్ని పేజీలు ఉండాలో నమోదు చేయండి</string>
@@ -235,8 +206,6 @@
         <item quantity="one">అది మొత్తం డాక్యుమెంట్; %1$d పేజీ కంటే తక్కువ ఎంచుకోండి</item>
         <item quantity="other">అది మొత్తం డాక్యుమెంట్; %1$d పేజీల కంటే తక్కువ ఎంచుకోండి</item>
     </plurals>
-    <string name="tools_organizer_move_to_start">మొదటికి జరపండి</string>
-    <string name="tools_organizer_move_to_end">చివరికి జరపండి</string>
     <string name="tools_organizer_rotate_all">అన్ని పేజీలు తిప్పండి</string>
     <string name="tools_organizer_tick_all">అన్నీ టిక్ చేయండి</string>
     <string name="tools_organizer_untick_all">అన్నీ టిక్ తీసేయండి</string>
@@ -279,37 +248,22 @@
     <string name="tools_compress_img_title">చిత్రాన్ని కుదించు</string>
     <string name="tools_compress_img_target_kb">లక్ష్య పరిమాణం (KB)</string>
     <string name="tools_compress_img_custom_size">అనుకూల</string>
-    <string name="tools_compress_img_quick_sizes">శీఘ్ర పరిమాణం</string>
     <string name="tools_compress_img_mode_target">లక్ష్య పరిమాణం</string>
     <string name="tools_compress_img_mode_quality">నాణ్యత %</string>
-    <string name="tools_compress_img_quality_label">నాణ్యత: %1$d%%</string>
-    <string name="tools_compress_img_resolution_label">గరిష్ట రిజల్యూషన్</string>
-    <string name="tools_compress_img_res_auto">ఆటో</string>
-    <string name="tools_compress_img_res_2048">2048 px</string>
-    <string name="tools_compress_img_res_1600">1600 px</string>
-    <string name="tools_compress_img_res_1280">1280 px</string>
-    <string name="tools_compress_img_res_800">800 px (పాస్‌పోర్ట్ / ID)</string>
     <string name="tools_compress_img_action">కుదించు</string>
     <string name="tools_compress_img_help">జాబ్ పోర్టల్స్, పాస్‌పోర్ట్/వీసా ఫోటోలు మరియు కేవైసీ అప్‌లోడ్‌ల కోసం సైజును ఆప్టిమైజ్ చేస్తుంది.</string>
     <string name="tools_compress_img_success">చిత్రం %1$d%% కుదించబడింది (%2$s → %3$s)</string>
 
     <string name="tools_convert_img_title">చిత్రాన్ని మార్చు</string>
-    <string name="tools_convert_img_format_label">టార్గెట్ ఫార్మాట్</string>
-    <string name="tools_convert_img_format_png">PNG</string>
     <string name="tools_convert_img_format_png_desc">నాణ్యత కోల్పోకుండా 100%% యథాతథంగా ఉంచుతుంది (లాస్‌లెస్).</string>
-    <string name="tools_convert_img_format_jpg">JPG / JPEG</string>
     <string name="tools_convert_img_format_jpg_desc">చిన్న ఫైల్ పరిమాణం, అన్ని పరికరాలకు అనుకూలం. పారదర్శక భాగాలు తెలుపుగా మారుతాయి.</string>
-    <string name="tools_convert_img_format_webp">WEBP</string>
     <string name="tools_convert_img_format_webp_desc">ఉత్తమ కంప్రెషన్‌తో ఆధునిక వెబ్ ఫార్మాట్.</string>
-    <string name="tools_convert_img_lossless_badge">లాస్‌లెస్ (నాణ్యత తగ్గదు)</string>
-    <string name="tools_convert_img_action">మార్చు</string>
     <plurals name="tools_convert_img_done">
         <item quantity="one">%1$d చిత్రం మార్చబడింది</item>
         <item quantity="other">%1$d చిత్రాలు మార్చబడ్డాయి</item>
     </plurals>
 
     <string name="tools_resize_img_title">చిత్ర పరిమాణం మార్చు</string>
-    <string name="tools_resize_img_dimensions">కొలతలు (px)</string>
     <string name="tools_resize_img_width">వెడల్పు (px)</string>
     <string name="tools_resize_img_height">ఎత్తు (px)</string>
     <string name="tools_resize_img_lock_aspect">నిష్పత్తిని కొనసాగించు</string>
@@ -317,7 +271,6 @@
     <string name="tools_resize_img_preset_fhd">Full HD (1920 × 1080)</string>
     <string name="tools_resize_img_preset_hd">HD (1280 × 720)</string>
     <string name="tools_resize_img_preset_avatar">అవతార్ (400 × 400)</string>
-    <string name="tools_resize_img_scale_label">స్కేల్</string>
     <string name="tools_resize_img_action">పరిమాణం మార్చు</string>
     <string name="tools_resize_img_unchanged">అసలు కంటే వేరే పరిమాణాన్ని ఎంచుకోండి.</string>
     <string name="tools_fill_no_fields_title">పూరించదగిన ఫీల్డ్‌లు లేవు</string>
@@ -336,21 +289,12 @@
 
     <string name="tools_card_crop_img">చిత్రాన్ని క్రాప్ చేయండి</string>
     <string name="tools_tile_crop_img">క్రాప్</string>
-    <string name="tools_crop_img_title">చిత్రాన్ని క్రాప్ చేయండి</string>
-    <string name="tools_crop_img_action">క్రాప్</string>
-    <string name="tools_crop_img_button">క్రాప్ / సర్దుబాటు</string>
-    <string name="tools_crop_img_hint">మార్పులు చేయడానికి ముందు క్రాప్ చేయండి</string>
-    <string name="tools_crop_img_success">చిత్రం విజయవంతంగా క్రాప్ చేయబడింది (%1$s)</string>
     <string name="tools_progress_cropping_img">చిత్రం క్రాప్ చేయబడుతోంది…</string>
     <string name="tools_err_crop_img">చిత్రాన్ని క్రాప్ చేయలేకపోయాం</string>
 
-    <string name="tools_convert_img_format_pdf">PDF పత్రం</string>
     <string name="tools_convert_img_format_pdf_desc">ఎంచుకున్న చిత్రాల నుండి PDFని రూపొందించండి.</string>
-    <string name="tools_convert_img_quality_label">JPEG / WEBP నాణ్యత: %1$d%%</string>
-    <string name="tools_convert_img_reorder_crop_hint">మార్చడానికి ముందు క్రాప్ చేయడానికి చిత్రంపై నొక్కండి</string>
     <string name="tools_resize_img_mode_dimensions">కొలతలు</string>
     <string name="tools_resize_img_mode_percent">శాతం</string>
-    <string name="tools_resize_img_percent_label">స్కేల్: %1$d%%</string>
     <string name="tools_resize_img_preset_instagram">Instagram (1080 × 1080)</string>
     <string name="tools_resize_img_preset_story">Story (1080 × 1920)</string>
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
@@ -364,9 +308,6 @@
     <string name="tools_watermark_quick_draft">DRAFT</string>
     <string name="tools_watermark_quick_copy">COPY</string>
     <string name="tools_watermark_quick_approved">APPROVED</string>
-    <string name="tools_watermark_angle_label">దిశ</string>
-    <string name="tools_watermark_angle_diagonal">వికర్ణంగా (45°)</string>
-    <string name="tools_watermark_angle_horizontal">సమాంతరంగా (0°)</string>
     <string name="tools_watermark_color_label">రంగు</string>
     <string name="tools_watermark_color_grey">బూడిద</string>
     <string name="tools_watermark_color_red">ఎరుపు</string>
@@ -374,41 +315,36 @@
     <string name="tools_watermark_color_black">నలుపు</string>
     <string name="tools_watermark_opacity_label">పారదర్శకత: %1$d%%</string>
     <string name="tools_watermark_size_label">వచన పరిమాణం</string>
-    <string name="tools_watermark_size_small">చిన్నది</string>
-    <string name="tools_watermark_size_medium">మధ్యస్థం</string>
-    <string name="tools_watermark_size_large">పెద్దది</string>
     <string name="tools_watermark_action">వాటర్‌మార్క్ జోడించండి</string>
     <string name="tools_progress_watermarking">PDFకి వాటర్‌మార్క్ వర్తింపజేస్తోంది…</string>
-    <string name="tools_watermark_success">%1$d పేజీలకు వాటర్‌మార్క్ జోడించబడింది</string>
+    <plurals name="tools_watermark_success">
+        <item quantity="one">%1$d పేజీకి వాటర్‌మార్క్ జోడించబడింది</item>
+        <item quantity="other">%1$d పేజీలకు వాటర్‌మార్క్ జోడించబడింది</item>
+    </plurals>
     <string name="tools_err_watermark">వాటర్‌మార్క్ జోడించలేకపోయాం</string>
 
     <string name="tools_card_page_numbers">పేజీ సంఖ్యలు</string>
     <string name="tools_tile_page_numbers">సంఖ్యలు</string>
     <string name="tools_page_numbers_title">పేజీ సంఖ్యలను జోడించండి</string>
     <string name="tools_page_numbers_position_label">స్థానం</string>
-    <string name="tools_page_numbers_pos_bottom_center">దిగువ మధ్య</string>
-    <string name="tools_page_numbers_pos_bottom_right">దిగువ కుడి</string>
-    <string name="tools_page_numbers_pos_bottom_left">దిగువ ఎడమ</string>
-    <string name="tools_page_numbers_pos_top_center">ఎగువ మధ్య</string>
-    <string name="tools_page_numbers_pos_top_right">ఎగువ కుడి</string>
     <string name="tools_page_numbers_format_label">సంఖ్య ఆకృతి</string>
-    <string name="tools_page_numbers_fmt_page_n_of_m">Page 1 of N</string>
-    <string name="tools_page_numbers_fmt_n_slash_m">1 / N</string>
-    <string name="tools_page_numbers_fmt_dash">- 1 -</string>
-    <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">మొదటి పేజీని దాటవేయండి</string>
     <string name="tools_page_numbers_count_cover">కవర్‌ను లెక్కలో చేర్చండి</string>
     <string name="tools_page_numbers_count_cover_on">రెండో పేజీ సంఖ్య 2</string>
     <string name="tools_page_numbers_count_cover_off">రెండో పేజీ సంఖ్య 1</string>
     <string name="tools_page_numbers_action">సంఖ్యలను జోడించండి</string>
     <string name="tools_progress_page_numbers">పేజీ సంఖ్యలను జోడిస్తోంది…</string>
-    <string name="tools_page_numbers_success">%1$d పేజీలకు సంఖ్యలు జోడించబడ్డాయి</string>
+    <plurals name="tools_page_numbers_success">
+        <item quantity="one">%1$d పేజీకి సంఖ్యలు జోడించబడ్డాయి</item>
+        <item quantity="other">%1$d పేజీలకు సంఖ్యలు జోడించబడ్డాయి</item>
+    </plurals>
     <string name="tools_err_page_numbers">పేజీ సంఖ్యలను జోడించలేకపోయాం</string>
 
-    <string name="tools_pdf2text_desc">అన్ని పేజీల నుండి వచనాన్ని సంగ్రహించి .txt ఫైల్‌గా సేవ్ చేయండి.</string>
-    <string name="tools_pdf2text_action">వచనాన్ని తీయండి</string>
     <string name="tools_progress_extracting_text">PDF నుండి వచనాన్ని సంగ్రహిస్తోంది…</string>
-    <string name="tools_pdf2text_success">%2$d పేజీల నుండి %1$d పదాలు సంగ్రహించబడ్డాయి (%3$s)</string>
+    <plurals name="tools_pdf2text_success">
+        <item quantity="one">%2$d పేజీ నుండి %1$d పదాలు సంగ్రహించబడ్డాయి (%3$s)</item>
+        <item quantity="other">%2$d పేజీల నుండి %1$d పదాలు సంగ్రహించబడ్డాయి (%3$s)</item>
+    </plurals>
     <string name="tools_pdf2text_empty_warning">వచనం కనుగొనబడలేదు. ముందుగా OCRని అమలు చేయండి.</string>
     <string name="tools_err_pdf2text">వచనాన్ని సంగ్రహించలేకపోయాం</string>
     <string name="tools_search_placeholder">టూల్స్ వెతకండి</string>
@@ -420,14 +356,12 @@
     <string name="tools_no_match_hint">merge, shrink, password లేదా JPG లాంటి పదాన్ని ప్రయత్నించండి.</string>
     <string name="tools_pinned">పిన్ చేసినవి</string>
     <string name="tools_recent_tools">ఇటీవల వాడినవి</string>
-    <string name="tools_section_read">చదవండి</string>
     <string name="tools_pin_hint">టూల్‌ను ఇక్కడ పిన్ చేయడానికి దాన్ని నొక్కి ఉంచండి.</string>
     <string name="tools_quick_access">త్వరిత యాక్సెస్</string>
     <string name="tools_resize_fit_label">ఆకారం వేరుగా ఉంటే</string>
     <string name="tools_resize_fit_fit">లోపల సరిపోయేలా</string>
     <string name="tools_resize_fit_fill">నింపి కత్తిరించు</string>
     <string name="tools_resize_fit_stretch">సాగదీయి</string>
-    <string name="tools_compress_small_note">ఈ ఫైల్ ఇప్పటికే చిన్నది, కాబట్టి కంప్రెస్ చేసినా ఇంకా చిన్నది కాకపోవచ్చు.</string>
     <string name="tools_page_move_start">ప్రారంభానికి తరలించు</string>
     <string name="tools_page_move_earlier">ముందుకు తరలించు</string>
     <string name="tools_page_move_later">వెనక్కి తరలించు</string>
@@ -545,7 +479,6 @@
     <string name="tools_tile_edit_pdf">PDF మార్చండి</string>
     <string name="tools_desc_edit_pdf">పదాలు, ఫాంట్, బోల్డ్, పరిమాణం మార్చండి</string>
     <string name="hint_tool_edit_pdf">టెక్స్ట్‌లోని ఏ వరుసనైనా ట్యాప్ చేసి దాని పదాలు, ఫాంట్, బోల్డ్, ఇటాలిక్ లేదా పరిమాణం మార్చండి. మీరు టైప్ చేసే అక్షరాలు PDF ఫాంట్‌లో ఉంటే అదే ఫాంట్ ఉంటుంది. కొత్త PDF సేవ్ అవుతుంది; అసలు ఫైల్ మారదు.</string>
-    <string name="tools_edit_hint">మార్చడానికి ఏ టెక్స్ట్‌నైనా ట్యాప్ చేయండి. జూమ్ చేయడానికి పించ్ చేయండి.</string>
     <string name="tools_edit_save">PDF సేవ్ చేయండి</string>
     <string name="tools_edit_no_text">ఈ పేజీలో టెక్స్ట్ లేదు. స్కాన్ చేసిన పేజీ ఒక చిత్రం: ముందు \"వెతకదగినదిగా చేయండి\" వాడండి.</string>
     <string name="tools_edit_past_edge">కొంత టెక్స్ట్ పేజీ అంచును దాటి వెళ్తోంది, కత్తిరించబడుతుంది. పేజీలో ఉంచడానికి వ్రాపింగ్ ఆన్ చేయండి.</string>
@@ -563,19 +496,13 @@
     <string name="tools_edit_size_value">%1$s pt</string>
     <string name="tools_edit_smaller">చిన్నది</string>
     <string name="tools_edit_larger">పెద్దది</string>
-    <string name="tools_edit_original">PDFలో: %1$s, %2$s pt</string>
     <string name="tools_edit_delete">టెక్స్ట్ తొలగించండి</string>
-    <string name="tools_edit_undo_change">మార్పు రద్దు చేయండి</string>
     <string name="tools_edit_undo">చివరి మార్పు రద్దు చేయండి</string>
     <string name="tools_edit_discard_title">మార్పులను వదిలేయాలా?</string>
     <string name="tools_edit_discard_body">ఈ PDF మార్పులు సేవ్ కాలేదు.</string>
     <string name="tools_edit_discard">వదిలేయండి</string>
     <string name="tools_edit_progress">మార్చిన PDF సేవ్ అవుతోంది…</string>
     <string name="tools_edit_err_failed">మార్చిన PDFని సేవ్ చేయలేకపోయాము.</string>
-    <plurals name="tools_edit_save_count">
-        <item quantity="one">PDF సేవ్ చేయండి (%1$d మార్పు)</item>
-        <item quantity="other">PDF సేవ్ చేయండి (%1$d మార్పులు)</item>
-    </plurals>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d మార్పు సేవ్ అయింది.</item>
         <item quantity="other">%1$d మార్పులు సేవ్ అయ్యాయి.</item>
@@ -605,11 +532,9 @@
     <string name="tools_subtitle_optimise">ఫైల్‌లను చిన్నవిగా, వెతకదగినవిగా లేదా సరళంగా చేయండి</string>
     <string name="tools_subtitle_convert">ఫైల్‌లను PDFగా మరియు తిరిగి మార్చండి</string>
     <string name="tools_subtitle_secure">పాస్‌వర్డ్‌లు మరియు ఫైల్ వివరాలు</string>
-    <string name="tools_edit_align">స్థానం</string>
     <string name="tools_edit_align_left">ఎడమ</string>
     <string name="tools_edit_align_centre">మధ్య</string>
     <string name="tools_edit_align_right">కుడి</string>
-    <string name="tools_edit_wrap">పొడవైన టెక్స్ట్ తర్వాతి వరుసకు</string>
     <string name="tools_edit_find_replace">వెతికి మార్చండి</string>
     <string name="tools_edit_find_label">వెతకండి</string>
     <string name="tools_edit_replace_label">దీనితో మార్చండి</string>

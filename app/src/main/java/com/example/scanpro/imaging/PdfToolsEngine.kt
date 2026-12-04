@@ -1222,7 +1222,7 @@ object PdfToolsEngine {
             }
 
             val outputSize = outputFile.length()
-            val msg = AppStrings.get(R.string.tools_watermark_success, watermarkedCount)
+            val msg = AppStrings.plural(R.plurals.tools_watermark_success, watermarkedCount, watermarkedCount)
             return@withContext PdfToolResult(
                 outputFile = outputFile,
                 pageCount = totalPages,
@@ -1352,7 +1352,7 @@ object PdfToolsEngine {
             val outputSize = outputFile.length()
             val bates = config.bates
             val msg = if (bates != null && numberedCount > 0) AppStrings.get(R.string.pn_bates_success, bates.label(0), bates.label(numberedCount - 1))
-            else AppStrings.get(R.string.tools_page_numbers_success, numberedCount)
+            else AppStrings.plural(R.plurals.tools_page_numbers_success, numberedCount, numberedCount)
             return@withContext PdfToolResult(
                 outputFile = outputFile,
                 pageCount = totalPages,
@@ -1395,7 +1395,7 @@ object PdfToolsEngine {
 
             onProgress(2, 2, AppStrings.get(R.string.tools_progress_extracting_text))
             val msg = if (wordCount > 0) {
-                AppStrings.get(R.string.tools_pdf2text_success, wordCount, totalPages, formatBytes(context, outputSize))
+                AppStrings.plural(R.plurals.tools_pdf2text_success, totalPages, wordCount, totalPages, formatBytes(context, outputSize))
             } else {
                 AppStrings.get(R.string.tools_pdf2text_empty_warning)
             }

@@ -150,8 +150,6 @@
     <string name="cvt_info_not_encrypted">கடவுச்சொல் அல்லது கட்டுப்பாடு இல்லை</string>
     <string name="cvt_info_form_fields">படிவப் புலங்கள்</string>
     <string name="cvt_info_none">இல்லை</string>
-    <string name="cvt_info_save_support">புதிய விவரங்களுடன் ஒரு நகலைச் சேமிக்கும்; மூலக் கோப்பு மாறாது.</string>
-    <string name="cvt_info_change_to_save">நகலைச் சேமிக்க கீழே ஏதேனும் ஒரு விவரத்தை மாற்றவும்.</string>
     <string name="cvt_repair_checking">கோப்பு சரிபார்க்கப்படுகிறது…</string>
     <string name="cvt_repair_action">PDF சரிசெய்</string>
     <string name="cvt_repair_viewer">ஃபோனின் PDF பார்வையாளர்</string>
@@ -199,7 +197,6 @@
     <string name="cvt_ximg_from_page">பக்கம் %1$d</string>
     <string name="cvt_ximg_in_selection">தேர்ந்தெடுக்கப்பட்டது</string>
     <string name="cvt_ximg_none_ticked">சேமிக்க குறைந்தது ஒரு படத்தைத் தேர்வு செய்யவும்</string>
-    <string name="cvt_ximg_not_in_selection">தேர்ந்தெடுக்கப்படவில்லை</string>
     <string name="cvt_ximg_picture_of">படம் %1$d / %2$d</string>
     <string name="cvt_ximg_prepare_failed">படங்களைப் படிக்க முடியவில்லை. இதை மூடிவிட்டு மீண்டும் முயலவும்.</string>
     <string name="cvt_ximg_preparing">படங்களைத் தயார் செய்கிறது…</string>
@@ -207,7 +204,6 @@
     <string name="cvt_ximg_select_none">அழி</string>
     <string name="cvt_ximg_selected_of">%1$d / %2$d தேர்ந்தெடுக்கப்பட்டது</string>
     <string name="cvt_ximg_tick">இந்தப் படத்தைத் தேர்ந்தெடு</string>
-    <string name="cvt_ximg_untick">தேர்விலிருந்து நீக்கு</string>
     <string name="cvt_ximg_view_larger">படத்தைப் பெரிதாகப் பார்</string>
     <plurals name="cvt_ximg_pick_done">
         <item quantity="one">முடிந்தது · %1$d தேர்ந்தெடுக்கப்பட்டது</item>

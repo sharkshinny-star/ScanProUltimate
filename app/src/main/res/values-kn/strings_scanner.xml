@@ -3,6 +3,9 @@
     <string name="main_compat_scanner_no_pages">ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟ ನೀಡಲಿಲ್ಲ</string>
     <string name="main_screen_lock_removed">ಈ ಸಾಧನದಲ್ಲಿ ಈಗ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ</string>
     <string name="main_compat_scanner_unavailable">ಈ ಸಾಧನದಲ್ಲಿ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಲಭ್ಯವಿಲ್ಲ</string>
+    <string name="main_compat_scanner_no_play_services">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನರ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಅಂತರ್ನಿರ್ಮಿತ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
+    <string name="main_compat_scanner_downloading">ಸ್ಕ್ಯಾನರ್ ಘಟಕವನ್ನು ಪಡೆಯಲಾಗುತ್ತಿದೆ. ಇದಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು ಮತ್ತು ಒಂದು ನಿಮಿಷ ಹಿಡಿಯಬಹುದು.</string>
+    <string name="main_compat_scanner_download_failed">ಸ್ಕ್ಯಾನರ್ ಘಟಕವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಅಂತರ್ನಿರ್ಮಿತ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
     <string name="main_set_up_screen_lock">ಆ್ಯಪ್ ಲಾಕ್ ಬಳಸಲು ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಹೊಂದಿಸಿ</string>
     <string name="main_device_auth_unavailable">ಸಾಧನದ ದೃಢೀಕರಣ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="main_unlock_title">ScanPro ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
@@ -11,11 +14,6 @@
     <string name="ui_pdf_password_body">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಅದರ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
     <string name="ui_pdf_password_wrong">ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಿಲ್ಲ</string>
     <string name="ui_pdf_password_import">ಇಂಪೋರ್ಟ್</string>
-    <string name="ui_welcome_title">ಸ್ಕ್ಯಾನ್, ಕ್ಲೀನ್, ಶೇರ್.</string>
-    <string name="ui_welcome_tagline">ಸಂಪೂರ್ಣ ಖಾಸಗಿ: ಖಾತೆ ಬೇಕಿಲ್ಲ, ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ, ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.</string>
-    <string name="ui_welcome_point_scan">ಏನನ್ನಾದರೂ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
-    <string name="ui_welcome_point_clean">ಕ್ಲೀನ್ ಮಾಡಿ, ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ</string>
-    <string name="ui_welcome_point_share">ಸಹಿ ಮಾಡಿ, ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="ui_welcome_get_started">ಶುರು ಮಾಡಿ</string>
     <string name="ui_permissions_title">ಅನುಮತಿ ನೀಡಿ</string>
     <string name="ui_permissions_body">ScanPro ಅಗತ್ಯವಿರುವುದನ್ನು ಮಾತ್ರ ಕೇಳುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. ಇದನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಫೋನ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.</string>
@@ -171,14 +169,8 @@
     <string name="scan_id_passport_page">ಫೋಟೋ ಪುಟ</string>
     <string name="scan_id_side_step">%1$s · %3$d ರಲ್ಲಿ %2$d</string>
     <string name="scan_book_one_page">ಒಂದು ಪುಟ</string>
-    <string name="scan_book_two_pages">ಎರಡು ಪುಟಗಳು</string>
-    <string name="scan_book_two_pages_rtl">ಎರಡು ಪುಟಗಳು, ಬಲ ಮೊದಲು</string>
     <string name="scan_book_intro_title">ಪುಸ್ತಕ ಸ್ಕ್ಯಾನ್</string>
-    <string name="scan_book_intro_body">ತೆರೆದ ಪುಸ್ತಕದ ಎಡ ಮತ್ತು ಬಲ ಪುಟಗಳನ್ನು ಒಟ್ಟಿಗೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ScanPro ಅವನ್ನು ಎರಡು ಪುಟಗಳಾಗಿ ವಿಭಜಿಸುತ್ತದೆ: ಮೊದಲು A, ನಂತರ B. ಬಲದಿಂದ ಎಡಕ್ಕೆ ಓದುವ ಪುಸ್ತಕಗಳಿಗೆ “ಎರಡು ಪುಟಗಳು, ಬಲ ಮೊದಲು” ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="scan_idcard_intro_title">ID ಕಾರ್ಡ್ ಸ್ಕ್ಯಾನ್</string>
-    <string name="scan_idcard_intro_body">ಕಾರ್ಡ್ ಅನ್ನು ಸರಳ, ವ್ಯತಿರಿಕ್ತ ಬಣ್ಣದ ಮೇಲ್ಮೈಯಲ್ಲಿ ಸಮತಟ್ಟಾಗಿ ಇಟ್ಟು ಫ್ರೇಮ್ ತುಂಬಿಸಿ. ಮೊದಲು ಮುಂಭಾಗ, ನಂತರ ಹಿಂಭಾಗ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ScanPro ಎರಡೂ ಬದಿಗಳನ್ನು ಒಂದೇ ಪುಟದಲ್ಲಿ, ಮುಂಭಾಗ ಮೇಲೆ ಇಡುತ್ತದೆ. ಹೊಳಪನ್ನು ತಪ್ಪಿಸಿ, ಅಂಚುಗಳ ಮೇಲೆ ಬೆರಳು ಇಡಬೇಡಿ.</string>
-    <string name="scan_doc_intro_title">ದಾಖಲೆ ಸ್ಕ್ಯಾನ್</string>
-    <string name="scan_doc_intro_body">ಪುಟವನ್ನು ಉತ್ತಮ ಬೆಳಕಿನಲ್ಲಿ ಸಮತಟ್ಟಾಗಿ ಇಟ್ಟು ಫೋನ್ ಸ್ಥಿರವಾಗಿ ಹಿಡಿಯಿರಿ. ScanPro ಅಂಚುಗಳನ್ನು ಗುರುತಿಸಿ ಪುಟವನ್ನು ನೇರಗೊಳಿಸಿ ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ. ಶಟರ್ ಒತ್ತಿ, ಅಥವಾ ಆಟೋ ಕ್ಯಾಪ್ಚರ್ ಆನ್ ಮಾಡಿ ಅಲುಗಾಡದೆ ಇರಿ. ಇನ್ನಷ್ಟು ಪುಟ ಸೇರಿಸಿ, ನಂತರ ಮುಗಿದಿದೆ ಒತ್ತಿ.</string>
     <string name="scan_book_intro_start">ಈಗ ಪ್ರಾರಂಭಿಸಿ</string>
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">ಹರಡಿದ ಪುಟವನ್ನು %1$d ಮತ್ತು %2$d ಪುಟಗಳಾಗಿ ವಿಭಜಿಸಲಾಗಿದೆ</string>
     <string name="scan_take_photo">ಫೋಟೋ ತೆಗೆಯಿರಿ</string>

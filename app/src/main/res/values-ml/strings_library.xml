@@ -45,13 +45,11 @@
     <string name="lib_search_hint">പേരുകൾ, ടാഗുകൾ, സ്കാനുകളിൽ തിരിച്ചറിഞ്ഞ ഓരോ വാക്കും തിരയലിൽ ഉൾപ്പെടും.</string>
     <string name="lib_rename_folder_label">ഫോൾഡറിന്റെ പേര്</string>
     <string name="lib_quick_id_card">ഐഡി കാർഡ്</string>
-    <string name="lib_quick_book">പുസ്തകം</string>
     <string name="lib_quick_pdf_tools">PDF ടൂളുകൾ</string>
     <string name="lib_see_all">എല്ലാം കാണുക</string>
     <string name="lib_privacy_line">പൂർണ്ണമായും സ്വകാര്യം: അക്കൗണ്ട് ഇല്ല, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും</string>
     <string name="lib_hero_eyebrow">സ്മാർട്ട് സ്കാൻ</string>
     <string name="lib_hero_title">ഓരോ വിശദാംശവും.\nകൃത്യമായി പകർത്തുന്നു.</string>
-    <string name="lib_hero_body">ഓട്ടോ ക്രോപ്പ്. വൃത്തിയാക്കൽ. തിരയാവുന്നതാക്കൽ.</string>
     <string name="lib_hero_start_scanning">സ്കാൻ ചെയ്യാൻ തുടങ്ങുക</string>
     <string name="lib_card_open">തുറക്കുക</string>
     <string name="lib_card_select">തിരഞ്ഞെടുക്കുക</string>
@@ -257,7 +255,6 @@
         <item quantity="one">%1$d രേഖ പുനഃസ്ഥാപിച്ചു</item>
         <item quantity="other">%1$d രേഖകൾ പുനഃസ്ഥാപിച്ചു</item>
     </plurals>
-    <string name="home_recent_files">അടുത്തിടെയുള്ള ഫയലുകൾ</string>
     <string name="home_recent_opened">തുറന്നവ</string>
     <string name="home_recent_scans">സ്കാനുകൾ</string>
     <string name="settings_section_about">ScanPro-നെക്കുറിച്ച്</string>

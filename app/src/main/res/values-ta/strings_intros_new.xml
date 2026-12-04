@@ -12,7 +12,6 @@
     <string name="intro_welcome_page">பக்கம் %1$d / %2$d</string>
     <string name="intro_doc_title">எப்படி ஸ்கேன் செய்வது</string>
     <string name="intro_doc_body">கையில் ஆவணம் இல்லையா? எங்கள் மாதிரி ஆவணத்துடன் ஸ்மார்ட் ஸ்கேனிங்கை முயற்சிக்கவும்!</string>
-    <string name="intro_doc_tip">இல்லையெனில் நல்ல வெளிச்சத்தில் பக்கத்தைத் தட்டையாக வைத்து கேமராவைக் காட்டுங்கள். ScanPro ஓரங்களைத் தானே கண்டறியும்.</string>
     <string name="intro_doc_try">இப்போது முயற்சிக்கவும்</string>
     <string name="intro_doc_sample_ready">மாதிரிப் பக்கம் சேர்க்கப்பட்டது. செதுக்கல் மற்றும் வடிப்பான்களை முயற்சித்து, பின் சேமிக்கவும் அல்லது நிராகரிக்கவும்.</string>
     <string name="intro_doc_sample_failed">மாதிரிப் பக்கத்தை உருவாக்க முடியவில்லை. பதிலாக கேமராவை ஒரு ஆவணத்தை நோக்கிக் காட்டுங்கள்.</string>

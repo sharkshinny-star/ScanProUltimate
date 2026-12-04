@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -129,7 +130,7 @@ internal fun FillScanEditor(
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     // The area of a new entry while its text is typed, or the index of the entry being changed.
     var draftArea by rememberSaveable { mutableStateOf<List<Float>?>(null) }
-    var editing by rememberSaveable { mutableStateOf(-1) }
+    var editing by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
     val close: () -> Unit = { if (state.entries.isNotEmpty()) askDiscard = true else onDismiss() }
     val fields = state.fields[page]

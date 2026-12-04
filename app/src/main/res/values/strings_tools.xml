@@ -21,13 +21,11 @@
     <string name="tools_recent_remove">Remove</string>
 
     <!-- Tools: processing overlay and result dialog -->
-    <string name="tools_processing_pdf">Processing PDF</string>
     <string name="tools_progress_count">%1$d / %2$d</string>
     <string name="tools_result_preview_pdf">Preview PDF</string>
     <string name="tools_result_open">Open</string>
     <string name="tools_result_share_zip">Share as one zip</string>
 
-    <string name="tools_share_save_to_device">Save to device</string>
 
 
 
@@ -52,9 +50,6 @@
     <string name="tools_password_enter">Enter the PDF\'s password</string>
 
     <!-- Tools: split dialog -->
-    <string name="tools_split_title">Split PDF Options</string>
-    <string name="tools_split_single_page_title">Cannot split PDF</string>
-    <string name="tools_split_single_page_hint">Only 1 page in this document</string>
     <string name="tools_split_single_page_desc">This PDF contains only 1 page and cannot be split further. Documents must have 2 or more pages to be split.</string>
 
     <!-- Tools: page organiser (organise / extract / rotate) -->
@@ -74,9 +69,6 @@
     <string name="tools_organizer_save_pdf">Save PDF</string>
     <string name="tools_organizer_opening">Opening PDF…</string>
     <string name="tools_page_number">Page %1$d</string>
-    <string name="tools_organizer_rotate_page_cd">Rotate page %1$d</string>
-    <string name="tools_organizer_move_earlier_cd" tools:ignore="PluralsCandidate">Move page %1$d earlier</string>
-    <string name="tools_organizer_move_later_cd" tools:ignore="PluralsCandidate">Move page %1$d later</string>
 
     <!-- Tools: fill form dialog -->
     <string name="tools_form_fill_form">Fill form</string>
@@ -104,7 +96,6 @@
     <string name="tools_ocr_body">Pages without text are read on this phone and given an invisible text layer, so you can search, select and copy. Pages that already have text are left as they are.</string>
     <string name="tools_ocr_language">Language of the text</string>
     <string name="tools_ocr_latin_label">Latin (English, Spanish, French…)</string>
-    <string name="tools_ocr_start">Start</string>
 
     <!-- Viewer: top bar, search and menu -->
     <string name="viewer_search_placeholder">Search keyword in PDF…</string>
@@ -151,7 +142,6 @@
     <!-- Added by the compassionate-turing merge -->
     <string name="viewer_file_couldnt_open">This file couldn\'t be opened</string>
     <string name="tools_screen_title">PDF tools</string>
-    <string name="tools_section_edit">Edit</string>
     <string name="tools_section_convert">Convert</string>
     <string name="tools_section_secure">Secure</string>
     <string name="tools_tile_organize">Organise PDF</string>
@@ -175,20 +165,13 @@
     <string name="tools_images_pdf_name">Images %1$s</string>
     <string name="tools_order_merge_title">Merge order</string>
     <string name="tools_order_pages_title">Page order</string>
-    <string name="tools_order_hint">Use the arrows to put the files in order. The first is the first in the result.</string>
-    <string name="tools_order_position">%1$d.</string>
     <string name="tools_order_move_up">Move up</string>
     <string name="tools_order_move_down">Move down</string>
-    <string name="tools_img2pdf_order_hint">Set the page order, crop images or remove pages before creating the PDF.</string>
     <string name="tools_img2pdf_crop_button">Crop</string>
     <string name="tools_img2pdf_rotate_button">Rotate</string>
     <string name="tools_img2pdf_rotate_all">Rotate all</string>
     <string name="tools_img2pdf_add_images">Add images</string>
-    <string name="tools_img2pdf_rotate_cd">Rotate image %1$d clockwise</string>
-    <string name="tools_img2pdf_reset_cd">Reset image %1$d to original</string>
-    <string name="tools_img2pdf_crop_cd">Crop image %1$d</string>
     <string name="tools_img2pdf_edited_badge">Edited</string>
-    <string name="tools_img2pdf_remove_cd">Remove image %1$d</string>
     <string name="tools_organizer_preview_page">Preview page %1$d</string>
     <plurals name="tools_img2pdf_title">
     <item quantity="one">Image to PDF</item>
@@ -216,7 +199,6 @@
     <string name="tools_compress_err_target_larger">Must be smaller than current size (%1$s)</string>
     <string name="tools_compress_err_target_positive">Enter a size greater than 0</string>
     <string name="tools_compress_target_valid_hint">~%1$d%% smaller</string>
-    <string name="tools_compress_warning_larger_than_original">Target size cannot be larger than the current file size (%1$s). Please enter a smaller size to compress.</string>
     <string name="tools_compress_err_target_larger_engine">Target size must be smaller than the current file size</string>
     <string name="tools_result_original_label">Original</string>
     <string name="tools_result_compressed_label">Compressed</string>
@@ -226,12 +208,6 @@
     <string name="tools_pdf2img_dialog_title">PDF to images</string>
     <string name="tools_pdf2img_format">Format</string>
     <string name="tools_pdf2img_resolution">Resolution</string>
-    <string name="tools_pdf2img_screen">Screen</string>
-    <string name="tools_pdf2img_sharp">Sharp</string>
-    <string name="tools_pdf2img_print">Print</string>
-    <string name="tools_pdf2img_screen_hint">About 110 dpi: small files for messaging</string>
-    <string name="tools_pdf2img_sharp_hint">About 180 dpi: sharp on any screen</string>
-    <string name="tools_pdf2img_print_hint">About 290 dpi: large files, fit for printing</string>
     <string name="tools_pdf2img_pages">Pages</string>
     <string name="tools_pdf2img_all">All</string>
     <string name="tools_pdf2img_all_count">All %1$d</string>
@@ -255,11 +231,6 @@
     <string name="tools_merge_password_unprotected_note">The merged PDF will open without a password. To protect it, use Protect PDF afterwards.</string>
     <string name="tools_password_confirm_label">Confirm password</string>
     <string name="tools_password_mismatch">The passwords don\'t match</string>
-    <plurals name="tools_split_has_pages">
-    <item quantity="one">This PDF has %1$d page. Choose how to split it:</item>
-    <item quantity="other">This PDF has %1$d pages. Choose how to split it:</item>
-</plurals>
-    <string name="tools_split_choose">Choose how to split this document:</string>
     <!-- A hyphen on purpose: it is what people type, and what the range parser reads. -->
     <string name="tools_split_ranges_example" tools:ignore="TypographyDashes">Page ranges, e.g. 1-3, 4-6</string>
     <string name="tools_split_pages_per_file">Pages per file</string>
@@ -268,8 +239,6 @@
         <item quantity="one">That is the whole document; choose fewer than %1$d page</item>
         <item quantity="other">That is the whole document; choose fewer than %1$d pages</item>
     </plurals>
-    <string name="tools_organizer_move_to_start">Move to start</string>
-    <string name="tools_organizer_move_to_end">Move to end</string>
     <string name="tools_organizer_rotate_all">Rotate all pages</string>
     <string name="tools_organizer_tick_all">Tick all</string>
     <string name="tools_organizer_untick_all">Untick all</string>
@@ -313,37 +282,22 @@
     <string name="tools_compress_img_title">Compress Image</string>
     <string name="tools_compress_img_target_kb">Target size (KB)</string>
     <string name="tools_compress_img_custom_size">Custom</string>
-    <string name="tools_compress_img_quick_sizes">Quick size</string>
     <string name="tools_compress_img_mode_target">Target size</string>
     <string name="tools_compress_img_mode_quality">Quality %</string>
-    <string name="tools_compress_img_quality_label">Quality: %1$d%%</string>
-    <string name="tools_compress_img_resolution_label">Max resolution</string>
-    <string name="tools_compress_img_res_auto">Auto</string>
-    <string name="tools_compress_img_res_2048">2048 px</string>
-    <string name="tools_compress_img_res_1600">1600 px</string>
-    <string name="tools_compress_img_res_1280">1280 px</string>
-    <string name="tools_compress_img_res_800">800 px (Passport / ID)</string>
     <string name="tools_compress_img_action">Compress</string>
     <string name="tools_compress_img_help">Optimises file size for job portals, passport/visa photos and KYC uploads.</string>
     <string name="tools_compress_img_success">Image compressed by %1$d%% (%2$s → %3$s)</string>
 
     <string name="tools_convert_img_title">Convert Image</string>
-    <string name="tools_convert_img_format_label">Target format</string>
-    <string name="tools_convert_img_format_png">PNG</string>
     <string name="tools_convert_img_format_png_desc">100% lossless fidelity. Zero compression artifacts. Preserves transparency.</string>
-    <string name="tools_convert_img_format_jpg">JPG / JPEG</string>
     <string name="tools_convert_img_format_jpg_desc">Small file size, universal compatibility. Clean white background for transparency.</string>
-    <string name="tools_convert_img_format_webp">WEBP</string>
     <string name="tools_convert_img_format_webp_desc">Modern web format with superior compression efficiency.</string>
-    <string name="tools_convert_img_lossless_badge">Lossless (Zero Quality Loss)</string>
-    <string name="tools_convert_img_action">Convert</string>
     <plurals name="tools_convert_img_done">
         <item quantity="one">%1$d image converted</item>
         <item quantity="other">%1$d images converted</item>
     </plurals>
 
     <string name="tools_resize_img_title">Resize Image</string>
-    <string name="tools_resize_img_dimensions">Dimensions (px)</string>
     <string name="tools_resize_img_width">Width (px)</string>
     <string name="tools_resize_img_height">Height (px)</string>
     <string name="tools_resize_img_lock_aspect">Maintain aspect ratio</string>
@@ -351,7 +305,6 @@
     <string name="tools_resize_img_preset_fhd">Full HD (1920 × 1080)</string>
     <string name="tools_resize_img_preset_hd">HD (1280 × 720)</string>
     <string name="tools_resize_img_preset_avatar">Avatar (400 × 400)</string>
-    <string name="tools_resize_img_scale_label">Scale</string>
     <string name="tools_resize_img_action">Resize</string>
     <string name="tools_resize_img_unchanged">Pick a size different from the original.</string>
     <string name="tools_fill_no_fields_title">No fillable fields</string>
@@ -371,24 +324,15 @@
     <!-- Crop Image Tool & Pre-crop -->
     <string name="tools_card_crop_img">Crop Image</string>
     <string name="tools_tile_crop_img">Crop</string>
-    <string name="tools_crop_img_title">Crop Image</string>
-    <string name="tools_crop_img_action">Crop</string>
-    <string name="tools_crop_img_button">Crop / Adjust</string>
-    <string name="tools_crop_img_hint">Crop or adjust perspective before making changes</string>
-    <string name="tools_crop_img_success">Image cropped successfully (%1$s)</string>
     <string name="tools_crop_img_done">Cropped to %1$d × %2$d px (%3$s)</string>
     <string name="tools_compress_img_target_missed">Could not get it under %1$s without making it unreadable. The smallest version is %2$s (%3$d%% smaller).</string>
     <string name="tools_progress_cropping_img">Cropping image…</string>
     <string name="tools_err_crop_img">Could not crop image</string>
 
     <!-- Advanced Image & Convert enhancements -->
-    <string name="tools_convert_img_format_pdf">PDF Document</string>
     <string name="tools_convert_img_format_pdf_desc">Create a clean, multi-page PDF document from selected images.</string>
-    <string name="tools_convert_img_quality_label">JPEG / WEBP Quality: %1$d%%</string>
-    <string name="tools_convert_img_reorder_crop_hint">Tap any image to crop or adjust before converting</string>
     <string name="tools_resize_img_mode_dimensions">Dimensions</string>
     <string name="tools_resize_img_mode_percent">Percentage</string>
-    <string name="tools_resize_img_percent_label">Scale: %1$d%%</string>
     <string name="tools_resize_img_preset_instagram">Instagram (1080 × 1080)</string>
     <string name="tools_resize_img_preset_story">Story (1080 × 1920)</string>
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
@@ -403,9 +347,6 @@
     <string name="tools_watermark_quick_draft">DRAFT</string>
     <string name="tools_watermark_quick_copy">COPY</string>
     <string name="tools_watermark_quick_approved">APPROVED</string>
-    <string name="tools_watermark_angle_label">Orientation</string>
-    <string name="tools_watermark_angle_diagonal">Diagonal (45°)</string>
-    <string name="tools_watermark_angle_horizontal">Horizontal (0°)</string>
     <string name="tools_watermark_color_label">Colour</string>
     <string name="tools_watermark_color_grey">Grey</string>
     <string name="tools_watermark_color_red">Red</string>
@@ -413,12 +354,12 @@
     <string name="tools_watermark_color_black">Black</string>
     <string name="tools_watermark_opacity_label">Opacity: %1$d%%</string>
     <string name="tools_watermark_size_label">Text size</string>
-    <string name="tools_watermark_size_small">Small</string>
-    <string name="tools_watermark_size_medium">Medium</string>
-    <string name="tools_watermark_size_large">Large</string>
     <string name="tools_watermark_action">Add Watermark</string>
     <string name="tools_progress_watermarking">Applying watermark to PDF…</string>
-    <string name="tools_watermark_success">Watermark added to %1$d pages</string>
+    <plurals name="tools_watermark_success">
+        <item quantity="one">Watermark added to %1$d page</item>
+        <item quantity="other">Watermark added to %1$d pages</item>
+    </plurals>
     <string name="tools_err_watermark">Could not apply watermark to PDF</string>
 
     <!-- Page Numbers Tool -->
@@ -426,30 +367,25 @@
     <string name="tools_tile_page_numbers">Numbers</string>
     <string name="tools_page_numbers_title">Add page numbers</string>
     <string name="tools_page_numbers_position_label">Position</string>
-    <string name="tools_page_numbers_pos_bottom_center">Bottom Centre</string>
-    <string name="tools_page_numbers_pos_bottom_right">Bottom Right</string>
-    <string name="tools_page_numbers_pos_bottom_left">Bottom Left</string>
-    <string name="tools_page_numbers_pos_top_center">Top Centre</string>
-    <string name="tools_page_numbers_pos_top_right">Top Right</string>
     <string name="tools_page_numbers_format_label">Numbering format</string>
-    <string name="tools_page_numbers_fmt_page_n_of_m">Page 1 of N</string>
-    <string name="tools_page_numbers_fmt_n_slash_m">1 / N</string>
-    <string name="tools_page_numbers_fmt_dash">- 1 -</string>
-    <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">Skip first page (cover)</string>
     <string name="tools_page_numbers_count_cover">Count the cover</string>
     <string name="tools_page_numbers_count_cover_on">The second page is number 2</string>
     <string name="tools_page_numbers_count_cover_off">The second page is number 1</string>
     <string name="tools_page_numbers_action">Add page numbers</string>
     <string name="tools_progress_page_numbers">Adding page numbers to PDF…</string>
-    <string name="tools_page_numbers_success">Page numbers added to %1$d pages</string>
+    <plurals name="tools_page_numbers_success">
+        <item quantity="one">Page numbers added to %1$d page</item>
+        <item quantity="other">Page numbers added to %1$d pages</item>
+    </plurals>
     <string name="tools_err_page_numbers">Could not add page numbers to PDF</string>
 
     <!-- PDF to Text Tool -->
-    <string name="tools_pdf2text_desc">Extracts all text from this PDF document into a clean, searchable text file (.txt).</string>
-    <string name="tools_pdf2text_action">Extract Text</string>
     <string name="tools_progress_extracting_text">Extracting text from PDF…</string>
-    <string name="tools_pdf2text_success">Extracted %1$d words across %2$d pages (%3$s)</string>
+    <plurals name="tools_pdf2text_success">
+        <item quantity="one">Extracted %1$d words across %2$d page (%3$s)</item>
+        <item quantity="other">Extracted %1$d words across %2$d pages (%3$s)</item>
+    </plurals>
     <string name="tools_pdf2text_empty_warning">No selectable text found in this PDF. Try \'Make searchable\' (OCR) first.</string>
     <string name="tools_err_pdf2text">Could not extract text from PDF</string>
     <string name="tools_search_placeholder">Search tools</string>
@@ -461,14 +397,12 @@
     <string name="tools_no_match_hint">Try a word like merge, shrink, password or JPG.</string>
     <string name="tools_pinned">Pinned</string>
     <string name="tools_recent_tools">Recently used</string>
-    <string name="tools_section_read">Read</string>
     <string name="tools_pin_hint">Long-press a tool to pin it here.</string>
     <string name="tools_quick_access">Quick access</string>
     <string name="tools_resize_fit_label">When the shape differs</string>
     <string name="tools_resize_fit_fit">Fit inside</string>
     <string name="tools_resize_fit_fill">Fill and crop</string>
     <string name="tools_resize_fit_stretch">Stretch</string>
-    <string name="tools_compress_small_note">This file is already small, so compressing it may not make it any smaller.</string>
     <string name="tools_page_move_start">Move to start</string>
     <string name="tools_page_move_earlier">Move earlier</string>
     <string name="tools_page_move_later">Move later</string>
@@ -581,7 +515,6 @@
     <string name="tools_tile_edit_pdf">Edit PDF</string>
     <string name="tools_desc_edit_pdf">Change words, font, bold and size</string>
     <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, bold, italic, size or colour, or use Add text to write new words anywhere on the page. The PDF\'s own font is kept whenever it has the letters you type. A new PDF is saved; the original is not changed.</string>
-    <string name="tools_edit_hint">Tap any text to change it. Pinch to zoom in.</string>
     <string name="tools_edit_save">Save PDF</string>
     <string name="tools_edit_no_text">No text on this page. A scanned page is a picture: use Make searchable first.</string>
     <string name="tools_edit_past_edge">Some text runs past the edge of the page and will be cut off. Turn on wrapping to keep it on the page.</string>
@@ -599,19 +532,13 @@
     <string name="tools_edit_size_value">%1$s pt</string>
     <string name="tools_edit_smaller">Smaller</string>
     <string name="tools_edit_larger">Larger</string>
-    <string name="tools_edit_original">In the PDF: %1$s, %2$s pt</string>
     <string name="tools_edit_delete">Delete text</string>
-    <string name="tools_edit_undo_change">Undo change</string>
     <string name="tools_edit_undo">Undo last change</string>
     <string name="tools_edit_discard_title">Discard your changes?</string>
     <string name="tools_edit_discard_body">The changes to this PDF haven\'t been saved.</string>
     <string name="tools_edit_discard">Discard</string>
     <string name="tools_edit_progress">Saving the edited PDF…</string>
     <string name="tools_edit_err_failed">Couldn\'t save the edited PDF.</string>
-    <plurals name="tools_edit_save_count">
-        <item quantity="one">Save PDF (%1$d change)</item>
-        <item quantity="other">Save PDF (%1$d changes)</item>
-    </plurals>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d change saved.</item>
         <item quantity="other">%1$d changes saved.</item>
@@ -641,11 +568,9 @@
     <string name="tools_subtitle_optimise">Make files smaller, searchable or simpler</string>
     <string name="tools_subtitle_convert">Turn files into PDF and back</string>
     <string name="tools_subtitle_secure">Passwords and file details</string>
-    <string name="tools_edit_align">Position</string>
     <string name="tools_edit_align_left">Left</string>
     <string name="tools_edit_align_centre">Centre</string>
     <string name="tools_edit_align_right">Right</string>
-    <string name="tools_edit_wrap">Wrap long text</string>
     <string name="tools_edit_find_replace">Find and replace</string>
     <string name="tools_edit_find_label">Find</string>
     <string name="tools_edit_replace_label">Replace with</string>

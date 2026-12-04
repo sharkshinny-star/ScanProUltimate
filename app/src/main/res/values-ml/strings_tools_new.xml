@@ -26,10 +26,6 @@
     <string name="tools_blank_none_title">ശൂന്യ പേജുകളില്ല</string>
     <string name="tools_blank_none_body">ഈ PDF-ലെ എല്ലാ പേജിലും എന്തെങ്കിലും ഉണ്ട്, അതിനാൽ നീക്കാൻ ഒന്നുമില്ല.</string>
     <string name="tools_blank_found_title">ശൂന്യ പേജുകൾ കണ്ടെത്തി</string>
-    <plurals name="tools_blank_found_body">
-        <item quantity="one">%2$d പേജുകളിൽ %1$d എണ്ണം ശൂന്യമായി തോന്നുന്നു: പേജ് %3$s. പുതിയ പകർപ്പിൽ അത് നീക്കും; ഒറിജിനൽ മാറില്ല.</item>
-        <item quantity="other">%2$d പേജുകളിൽ %1$d എണ്ണം ശൂന്യമായി തോന്നുന്നു: പേജുകൾ %3$s. പുതിയ പകർപ്പിൽ അവ നീക്കും; ഒറിജിനൽ മാറില്ല.</item>
-    </plurals>
     <string name="tools_blank_all_blank">എല്ലാ പേജുകളും ശൂന്യമായി തോന്നുന്നു. PDF-ന് കുറഞ്ഞത് ഒരു പേജ് വേണം, അതിനാൽ ഒന്നും നീക്കാനാവില്ല.</string>
     <plurals name="tools_blank_remove_action">
         <item quantity="one">%1$d പേജ് നീക്കുക</item>
@@ -49,7 +45,6 @@
         <item quantity="other">%1$d പേജുകൾ ഗ്രേസ്കെയിലിലേക്ക് മാറ്റി</item>
     </plurals>
 
-    <string name="tools_flatten_confirm_body">ഫോം ഫീൽഡുകൾ, കമന്റുകൾ, ഹൈലൈറ്റുകൾ, സ്റ്റാമ്പുകൾ എന്നിവ പേജുകളിൽ തന്നെ വരയ്ക്കുന്നു, അതിനാൽ അവ ഇനി മാറ്റാനോ നീക്കാനോ കഴിയില്ല. ലിങ്കുകൾ പ്രവർത്തിക്കും. ഒറിജിനൽ മാറില്ല.</string>
     <string name="tools_flatten_confirm_action">ഫ്ലാറ്റൻ ചെയ്യുക</string>
     <string name="tools_flatten_progress">ഫ്ലാറ്റൻ ചെയ്യുന്നു…</string>
     <string name="tools_flatten_err_failed">ഈ PDF ഫ്ലാറ്റൻ ചെയ്യാനായില്ല.</string>
@@ -64,8 +59,6 @@
         <item quantity="other">%1$d ചിത്രങ്ങൾ എടുത്തു</item>
     </plurals>
 
-    <string name="tools_info_progress">PDF വിവരങ്ങൾ വായിക്കുന്നു…</string>
-    <string name="tools_info_err_failed">ഈ PDF-ന്റെ വിവരങ്ങൾ വായിക്കാനായില്ല.</string>
     <string name="tools_info_pages">പേജുകൾ</string>
     <string name="tools_info_version">PDF പതിപ്പ്</string>
     <string name="tools_info_size">ഫയൽ വലുപ്പം</string>
@@ -79,12 +72,9 @@
     <string name="tools_info_field_author">രചയിതാവ്</string>
     <string name="tools_info_field_subject">വിഷയം</string>
     <string name="tools_info_field_keywords">കീവേഡുകൾ</string>
-    <string name="tools_info_save">പകർപ്പ് സേവ് ചെയ്യുക</string>
     <string name="tools_info_remove_all">എല്ലാ മെറ്റാഡാറ്റയും നീക്കുക</string>
     <string name="tools_info_remove_all_hint">സ്വകാര്യതയ്ക്കായി: ശീർഷകം, രചയിതാവ്, ആപ്പുകൾ, തീയതികൾ, മറ്റ് മറഞ്ഞ വിവരങ്ങൾ എന്നിവ പുതിയ പകർപ്പിൽ നീക്കുന്നു.</string>
     <string name="tools_info_xmp_note">ഈ PDF-ൽ അതിന്റെ വിവരങ്ങളുടെ രണ്ടാമത്തെ (XMP) പകർപ്പും ഉണ്ട്. സേവ് ചെയ്യുമ്പോൾ അത് നീക്കും, അതിനാൽ എല്ലാ റീഡറുകളും ഒരേ വിവരങ്ങൾ കാണിക്കും.</string>
-    <string name="tools_info_saving">വിവരങ്ങൾ സേവ് ചെയ്യുന്നു…</string>
-    <string name="tools_info_save_failed">പുതിയ വിവരങ്ങൾ സേവ് ചെയ്യാനായില്ല.</string>
     <string name="tools_info_saved">വിവരങ്ങൾ അപ്ഡേറ്റ് ചെയ്തു</string>
     <string name="tools_info_removed">എല്ലാ മെറ്റാഡാറ്റയും നീക്കി</string>
 
@@ -101,12 +91,7 @@
     <string name="hint_tool_crop_pdf">ഓരോ പേജിന്റെയും മാർജിനുകൾ മുറിക്കുക: ഉള്ളടക്കത്തിന് ചുറ്റും സ്വയമേവ, അല്ലെങ്കിൽ മില്ലിമീറ്ററിൽ. ടെക്സ്റ്റ് ലെയർ നിലനിൽക്കും.</string>
     <string name="tools_crop_pdf_body">ഓട്ടോ ഓരോ പേജും ഉള്ളടക്കത്തിന് ചുറ്റും അൽപ്പം ഇടം വിട്ട് മുറിക്കുന്നു; മാർജിനുകൾ നിങ്ങൾ നിശ്ചയിച്ച അളവ് ഓരോ പേജിൽ നിന്നും കാണിക്കുന്നതുപോലെ മുറിക്കുന്നു. ഒന്നും മായ്ക്കുന്നില്ല, അതിനാൽ പിന്നീട് റിപ്പയർ ഉപയോഗിച്ച് പേജുകൾ തിരികെ നൽകാം.</string>
     <string name="tools_crop_pdf_mode_auto">ഓട്ടോ ട്രിം</string>
-    <string name="tools_crop_pdf_mode_margins">മാർജിനുകൾ</string>
     <string name="tools_crop_pdf_padding">ഉള്ളടക്കത്തിന് ചുറ്റുമുള്ള ഇടം</string>
-    <string name="tools_crop_pdf_top">മുകളിൽ</string>
-    <string name="tools_crop_pdf_bottom">താഴെ</string>
-    <string name="tools_crop_pdf_left">ഇടത്</string>
-    <string name="tools_crop_pdf_right">വലത്</string>
     <string name="tools_crop_pdf_mm">%1$d മിമീ</string>
     <string name="tools_crop_pdf_action">പേജുകൾ ക്രോപ്പ് ചെയ്യുക</string>
     <string name="tools_crop_pdf_progress">പേജുകൾ ക്രോപ്പ് ചെയ്യുന്നു…</string>
@@ -130,10 +115,6 @@
         <item quantity="one">പൊരുത്തമുള്ള %d പേജ്</item>
         <item quantity="other">പൊരുത്തമുള്ള %d പേജുകൾ</item>
     </plurals>
-    <plurals name="tools_redact_terms_count">
-        <item quantity="one">%1$d വാക്ക് തിരയും</item>
-        <item quantity="other">%1$d വാക്കുകൾ തിരയും</item>
-    </plurals>
     <string name="tools_redact_action">മറയ്ക്കുക</string>
     <string name="tools_redact_progress">മറയ്ക്കുന്നു…</string>
     <string name="tools_redact_progress_searching">വാക്കുകൾ തിരയുന്നു…</string>
@@ -147,8 +128,6 @@
     <string name="tools_desc_nup">ഒരു ഷീറ്റിൽ 2 അല്ലെങ്കിൽ 4 പേജുകൾ</string>
     <string name="hint_tool_nup">ഓരോ ഷീറ്റിലും രണ്ടോ നാലോ പേജുകൾ, വായനാക്രമത്തിൽ: ഡ്രാഫ്റ്റുകളോ സ്ലൈഡുകളോ ഹാൻഡ്ഔട്ടുകളോ അച്ചടിക്കാൻ.</string>
     <string name="tools_nup_body">പേജുകൾ ചെറുതാക്കി വായനാക്രമത്തിൽ അടുത്തടുത്ത് വയ്ക്കുന്നു. ടെക്സ്റ്റും ചിത്രങ്ങളും വ്യക്തമായി നിലനിൽക്കും: ഒന്നും വീണ്ടും വരയ്ക്കുന്നില്ല, നീക്കി ചെറുതാക്കുക മാത്രം.</string>
-    <string name="tools_nup_two">ഷീറ്റിന് 2</string>
-    <string name="tools_nup_four">ഷീറ്റിന് 4</string>
     <string name="tools_nup_action">ഷീറ്റുകൾ ഉണ്ടാക്കുക</string>
     <string name="tools_nup_progress">ഷീറ്റുകൾ ക്രമീകരിക്കുന്നു…</string>
     <string name="tools_nup_err_failed">ഈ PDF ക്രമീകരിക്കാനായില്ല.</string>
@@ -252,7 +231,6 @@
     <string name="tools_compare_progress">PDF-കൾ താരതമ്യം ചെയ്യുന്നു…</string>
     <string name="tools_compare_err_failed">ഈ PDF-കൾ താരതമ്യം ചെയ്യാനായില്ല.</string>
     <string name="tools_compare_err_no_text">“%1$s”-ൽ താരതമ്യം ചെയ്യാൻ ടെക്സ്റ്റ് ഇല്ല: ഇതൊരു സ്കാൻ പോലെ തോന്നുന്നു. ആദ്യം ഇതിൽ തിരയാവുന്നതാക്കുക പ്രവർത്തിപ്പിക്കുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
-    <string name="tools_compare_err_locked">“%1$s” പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിച്ചിരിക്കുന്നു. ആദ്യം അൺലോക്ക് ചെയ്യുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
     <string name="tools_compare_same">രണ്ട് PDF-കളിലും ഒരേ ടെക്സ്റ്റാണ്.</string>
     <string name="tools_compare_locked_with_changed">ഈ താരതമ്യത്തിൽ രണ്ട് ഫയലുകളിലെയും ടെക്സ്റ്റ് ഉണ്ട്, ഇത് മാറ്റം വരുത്തിയ ഫയലിന്റെ പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോക്ക് ചെയ്തിരിക്കുന്നു.</string>
     <string name="tools_compare_done">%2$s-ൽ %1$s</string>
@@ -385,7 +363,6 @@
     <string name="annotate_discard">ഉപേക്ഷിക്കുക</string>
     <string name="annotate_keep_editing">തിരുത്തൽ തുടരുക</string>
     <string name="annotate_save">സേവ് ചെയ്യുക (%1$d)</string>
-    <string name="annotate_selected">തിരഞ്ഞെടുത്തു</string>
     <plurals name="annotate_done">
         <item quantity="one">%d അനോട്ടേഷൻ ചേർത്തു</item>
         <item quantity="other">%d അനോട്ടേഷനുകൾ ചേർത്തു</item>

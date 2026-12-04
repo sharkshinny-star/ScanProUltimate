@@ -16,12 +16,10 @@
     <string name="tools_recent_remove_title">സമീപകാലത്തിൽ നിന്ന് നീക്കണോ?</string>
     <string name="tools_recent_remove_body">\"%1$s\" നിങ്ങളുടെ ഡിവൈസിൽ തന്നെ ഉണ്ടാകും; ഈ ലിസ്റ്റിൽ നിന്ന് മാത്രമേ നീക്കൂ.</string>
     <string name="tools_recent_remove">നീക്കുക</string>
-    <string name="tools_processing_pdf">PDF പ്രോസസ്സ് ചെയ്യുന്നു</string>
     <string name="tools_progress_count">%1$d / %2$d</string>
     <string name="tools_result_preview_pdf">PDF പ്രിവ്യൂ</string>
     <string name="tools_result_open">തുറക്കുക</string>
     <string name="tools_result_share_zip">ഒരു zip ആയി പങ്കിടുക</string>
-    <string name="tools_share_save_to_device">ഡിവൈസിൽ സേവ് ചെയ്യുക</string>
     <string name="tools_unlock_no_open_password_title">തുറക്കാൻ പാസ്‌വേഡ് ഇല്ല</string>
     <string name="tools_unlock_no_password_title">ഈ PDF-ന് പാസ്‌വേഡ് ഇല്ല</string>
     <string name="tools_unlock_restricted_body">ഈ PDF പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും, പക്ഷേ എഡിറ്റിംഗിനോ കോപ്പി ചെയ്യുന്നതിനോ നിയന്ത്രണങ്ങളുണ്ട്. അവ നീക്കം ചെയ്യാം, അല്ലെങ്കിൽ വെറുതെ കാണാം.</string>
@@ -37,9 +35,6 @@
         <item quantity="other">പാസ്‌വേഡിൽ കുറഞ്ഞത് %1$d അക്ഷരങ്ങൾ വേണം</item>
     </plurals>
     <string name="tools_password_enter">PDF-ന്റെ പാസ്‌വേഡ് നൽകുക</string>
-    <string name="tools_split_title">PDF വിഭജന ഓപ്ഷനുകൾ</string>
-    <string name="tools_split_single_page_title">PDF വിഭജിക്കാൻ കഴിയില്ല</string>
-    <string name="tools_split_single_page_hint">ഈ ഡോക്യുമെന്റിൽ 1 പേജ് മാത്രമേയുള്ളൂ</string>
     <string name="tools_split_single_page_desc">ഈ PDF-ൽ 1 പേജ് മാത്രമേയുള്ളൂ, അതിനാൽ ഇത് കൂടുതൽ വിഭജിക്കാൻ കഴിയില്ല. വിഭജിക്കാൻ 2 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ പേജുകൾ ആവശ്യമാണ്.</string>
     <string name="tools_organize_single_page_title">PDF ക്രമീകരിക്കാൻ കഴിയില്ല</string>
     <string name="tools_organize_single_page_hint">ഈ ഡോക്യുമെന്റിൽ 1 പേജ് മാത്രമേയുള്ളൂ</string>
@@ -57,9 +52,6 @@
     <string name="tools_organizer_save_pdf">PDF സേവ് ചെയ്യുക</string>
     <string name="tools_organizer_opening">PDF തുറക്കുന്നു…</string>
     <string name="tools_page_number">പേജ് %1$d</string>
-    <string name="tools_organizer_rotate_page_cd">പേജ് %1$d തിരിക്കുക</string>
-    <string name="tools_organizer_move_earlier_cd">പേജ് %1$d മുന്നോട്ട് നീക്കുക</string>
-    <string name="tools_organizer_move_later_cd">പേജ് %1$d പിന്നോട്ട് നീക്കുക</string>
     <string name="tools_form_fill_form">ഫോം പൂരിപ്പിക്കുക</string>
     <string name="tools_form_flatten">ഫ്ലാറ്റൻ ചെയ്യുക</string>
     <string name="tools_form_flatten_hint">ഉത്തരങ്ങൾ പേജിന്റെ ഭാഗമാക്കുന്നു, പിന്നീട് മാറ്റാനാവില്ല</string>
@@ -83,7 +75,6 @@
     <string name="tools_ocr_body">ടെക്സ്റ്റ് ഇല്ലാത്ത പേജുകൾ ഈ ഫോണിൽ തന്നെ വായിച്ച് അദൃശ്യമായ ടെക്സ്റ്റ് ലെയർ ചേർക്കും, അതിനാൽ തിരയാനും തിരഞ്ഞെടുക്കാനും കോപ്പി ചെയ്യാനും കഴിയും. ഇതിനകം ടെക്സ്റ്റ് ഉള്ള പേജുകൾ അതേപടി നിലനിർത്തും.</string>
     <string name="tools_ocr_language">ടെക്സ്റ്റിന്റെ ഭാഷ</string>
     <string name="tools_ocr_latin_label">ലാറ്റിൻ (ഇംഗ്ലീഷ്, സ്പാനിഷ്, ഫ്രഞ്ച്…)</string>
-    <string name="tools_ocr_start">ആരംഭിക്കുക</string>
     <string name="viewer_search_placeholder">PDF-ൽ വാക്ക് തിരയുക…</string>
     <string name="viewer_clear">മായ്ക്കുക</string>
     <string name="viewer_image_preview">ചിത്രം പ്രിവ്യൂ</string>
@@ -120,7 +111,6 @@
     <string name="viewer_open">തുറക്കുക</string>
     <string name="viewer_file_couldnt_open">ഈ ഫയൽ തുറക്കാനായില്ല</string>
     <string name="tools_screen_title">PDF ടൂളുകൾ</string>
-    <string name="tools_section_edit">എഡിറ്റ്</string>
     <string name="tools_section_convert">മാറ്റുക</string>
     <string name="tools_section_secure">സുരക്ഷ</string>
     <string name="tools_tile_organize">PDF ക്രമീകരിക്കുക</string>
@@ -144,20 +134,13 @@
     <string name="tools_images_pdf_name">ചിത്രങ്ങൾ %1$s</string>
     <string name="tools_order_merge_title">ലയിപ്പിക്കേണ്ട ക്രമം</string>
     <string name="tools_order_pages_title">പേജ് ക്രമം</string>
-    <string name="tools_order_hint">ഫയലുകൾ ക്രമത്തിലാക്കാൻ അമ്പടയാളങ്ങൾ ഉപയോഗിക്കുക. ആദ്യത്തേത് ഫലത്തിലും ആദ്യം വരും.</string>
-    <string name="tools_order_position">%1$d.</string>
     <string name="tools_order_move_up">മുകളിലേക്ക് നീക്കുക</string>
     <string name="tools_order_move_down">താഴേക്ക് നീക്കുക</string>
-    <string name="tools_img2pdf_order_hint">PDF ഉണ്ടാക്കുന്നതിന് മുൻപ് പേജുകളുടെ ക്രമം മാറ്റുക, ഇമേജ് ക്രോപ്പ് ചെയ്യുക അല്ലെങ്കിൽ ഒഴിവാക്കുക.</string>
     <string name="tools_img2pdf_crop_button">ക്രോപ്പ്</string>
     <string name="tools_img2pdf_rotate_button">തിരിക്കുക</string>
     <string name="tools_img2pdf_rotate_all">എല്ലാം തിരിക്കുക</string>
     <string name="tools_img2pdf_add_images">ചിത്രങ്ങൾ ചേർക്കുക</string>
-    <string name="tools_img2pdf_rotate_cd">ചിത്രം %1$d പ്രദക്ഷിണദിശയിൽ തിരിക്കുക</string>
-    <string name="tools_img2pdf_reset_cd">ചിത്രം %1$d യഥാർത്ഥ അവസ്ഥയിലേക്ക് റീസെറ്റ് ചെയ്യുക</string>
-    <string name="tools_img2pdf_crop_cd">ചിത്രം %1$d ക്രോപ്പ് ചെയ്യുക</string>
     <string name="tools_img2pdf_edited_badge">എഡിറ്റുചെയ്തു</string>
-    <string name="tools_img2pdf_remove_cd">ഇമേജ് %1$d നീക്കം ചെയ്യുക</string>
     <string name="tools_organizer_preview_page">പേജ് %1$d പ്രിവ്യൂ</string>
     <plurals name="tools_img2pdf_title">
         <item quantity="one">%1$d ചിത്രങ്ങൾ PDF ആക്കുക</item>
@@ -185,7 +168,6 @@
     <string name="tools_compress_err_target_larger">നിലവിലെ വലുപ്പത്തേക്കാൾ (%1$s) കുറവായിരിക്കണം</string>
     <string name="tools_compress_err_target_positive">0-ൽ കൂടുതൽ വലുപ്പം നൽകുക</string>
     <string name="tools_compress_target_valid_hint">~%1$d%% കുറവ്</string>
-    <string name="tools_compress_warning_larger_than_original">ടാർഗെറ്റ് വലുപ്പം നിലവിലെ ഫയൽ വലുപ്പത്തേക്കാൾ (%1$s) വലുതാകാൻ കഴിയില്ല. ചെറിയ വലുപ്പം നൽകുക.</string>
     <string name="tools_compress_err_target_larger_engine">ടാർഗെറ്റ് വലുപ്പം നിലവിലെ ഫയൽ വലുപ്പത്തേക്കാൾ ചെറുതായിരിക്കണം</string>
     <string name="tools_result_original_label">യഥാർത്ഥം</string>
     <string name="tools_result_compressed_label">കംപ്രസ് ചെയ്തത്</string>
@@ -195,12 +177,6 @@
     <string name="tools_pdf2img_dialog_title">PDF ചിത്രങ്ങളാക്കുക</string>
     <string name="tools_pdf2img_format">ഫോർമാറ്റ്</string>
     <string name="tools_pdf2img_resolution">റെസല്യൂഷൻ</string>
-    <string name="tools_pdf2img_screen">സ്ക്രീൻ</string>
-    <string name="tools_pdf2img_sharp">ഷാർപ്പ്</string>
-    <string name="tools_pdf2img_print">പ്രിന്റ്</string>
-    <string name="tools_pdf2img_screen_hint">ഏകദേശം 110 dpi: മെസേജിംഗിനുള്ള ചെറിയ ഫയലുകൾ</string>
-    <string name="tools_pdf2img_sharp_hint">ഏകദേശം 180 dpi: ഏത് സ്ക്രീനിലും വ്യക്തം</string>
-    <string name="tools_pdf2img_print_hint">ഏകദേശം 290 dpi: വലിയ ഫയലുകൾ, പ്രിന്റിംഗിന് അനുയോജ്യം</string>
     <string name="tools_pdf2img_pages">പേജുകൾ</string>
     <string name="tools_pdf2img_all">എല്ലാം</string>
     <string name="tools_pdf2img_all_count">എല്ലാ %1$d-ഉം</string>
@@ -223,11 +199,6 @@
     <string name="tools_merge_password_unprotected_note">ലയിപ്പിച്ച PDF പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും. അത് സംരക്ഷിക്കാൻ പിന്നീട് PDF സംരക്ഷിക്കുക ടൂൾ ഉപയോഗിക്കുക.</string>
     <string name="tools_password_confirm_label">പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക</string>
     <string name="tools_password_mismatch">പാസ്‌വേഡുകൾ യോജിക്കുന്നില്ല</string>
-    <plurals name="tools_split_has_pages">
-        <item quantity="one">ഈ PDF-ൽ %1$d പേജ് ഉണ്ട്. എങ്ങനെ വിഭജിക്കണമെന്ന് തിരഞ്ഞെടുക്കുക:</item>
-        <item quantity="other">ഈ PDF-ൽ %1$d പേജുകൾ ഉണ്ട്. എങ്ങനെ വിഭജിക്കണമെന്ന് തിരഞ്ഞെടുക്കുക:</item>
-    </plurals>
-    <string name="tools_split_choose">ഈ ഡോക്യുമെന്റ് എങ്ങനെ വിഭജിക്കണമെന്ന് തിരഞ്ഞെടുക്കുക:</string>
     <string name="tools_split_ranges_example" tools:ignore="TypographyDashes">പേജ് റേഞ്ചുകൾ, ഉദാ. 1-3, 4-6</string>
     <string name="tools_split_pages_per_file">ഓരോ ഫയലിലും പേജുകൾ</string>
     <string name="tools_split_enter_count">ഓരോ ഫയലിലും എത്ര പേജുകൾ വേണമെന്ന് നൽകുക</string>
@@ -235,8 +206,6 @@
         <item quantity="one">അത് മുഴുവൻ ഡോക്യുമെന്റുമാണ്; %1$d പേജിൽ കുറവ് തിരഞ്ഞെടുക്കുക</item>
         <item quantity="other">അത് മുഴുവൻ ഡോക്യുമെന്റുമാണ്; %1$d പേജുകളിൽ കുറവ് തിരഞ്ഞെടുക്കുക</item>
     </plurals>
-    <string name="tools_organizer_move_to_start">തുടക്കത്തിലേക്ക് നീക്കുക</string>
-    <string name="tools_organizer_move_to_end">അവസാനത്തിലേക്ക് നീക്കുക</string>
     <string name="tools_organizer_rotate_all">എല്ലാ പേജുകളും തിരിക്കുക</string>
     <string name="tools_organizer_tick_all">എല്ലാം ടിക്ക് ചെയ്യുക</string>
     <string name="tools_organizer_untick_all">എല്ലാ ടിക്കും മാറ്റുക</string>
@@ -279,37 +248,22 @@
     <string name="tools_compress_img_title">ചിത്രം കംപ്രസ് ചെയ്യുക</string>
     <string name="tools_compress_img_target_kb">ലക്ഷ്യ വലിപ്പം (KB)</string>
     <string name="tools_compress_img_custom_size">ഇഷ്‌ടാനുസൃതം</string>
-    <string name="tools_compress_img_quick_sizes">വേഗത്തിലുള്ള വലിപ്പം</string>
     <string name="tools_compress_img_mode_target">ലക്ഷ്യ വലിപ്പം</string>
     <string name="tools_compress_img_mode_quality">ഗുണമേന്മ %</string>
-    <string name="tools_compress_img_quality_label">ഗുണമേന്മ: %1$d%%</string>
-    <string name="tools_compress_img_resolution_label">പരമാവധി റെസല്യൂഷൻ</string>
-    <string name="tools_compress_img_res_auto">ഓട്ടോ</string>
-    <string name="tools_compress_img_res_2048">2048 px</string>
-    <string name="tools_compress_img_res_1600">1600 px</string>
-    <string name="tools_compress_img_res_1280">1280 px</string>
-    <string name="tools_compress_img_res_800">800 px (പാസ്‌പോർട്ട് / ID)</string>
     <string name="tools_compress_img_action">കംപ്രസ് ചെയ്യുക</string>
     <string name="tools_compress_img_help">ജോബ് പോർട്ടലുകൾ, പാസ്‌പോർട്ട്/വിസ ഫോട്ടോകൾ, കെവൈസി അപ്‌ലോഡുകൾ എന്നിവയ്ക്കായി വലിപ്പം കുറയ്ക്കുന്നു.</string>
     <string name="tools_compress_img_success">ചിത്രം %1$d%% ചുരുക്കി (%2$s → %3$s)</string>
 
     <string name="tools_convert_img_title">ചിത്രം മാറ്റുക</string>
-    <string name="tools_convert_img_format_label">ടാർഗെറ്റ് ഫോർമാറ്റ്</string>
-    <string name="tools_convert_img_format_png">PNG</string>
     <string name="tools_convert_img_format_png_desc">ഗുണമേന്മ നഷ്ടപ്പെടാതെ 100%% സൂക്ഷിക്കുന്നു (ലോസ്‌ലെസ്സ്).</string>
-    <string name="tools_convert_img_format_jpg">JPG / JPEG</string>
     <string name="tools_convert_img_format_jpg_desc">ചെറിയ ഫയൽ വലിപ്പം, സാർവത്രിക അനുയോജ്യത. സുതാര്യമായ ഭാഗങ്ങൾ വെളുത്തതാകും.</string>
-    <string name="tools_convert_img_format_webp">WEBP</string>
     <string name="tools_convert_img_format_webp_desc">മികച്ച കംപ്രഷനുള്ള ആധുനിക വെബ് ഫോർമാറ്റ്.</string>
-    <string name="tools_convert_img_lossless_badge">ലോസ്‌ലെസ്സ് (ഗുണനിലവാര നഷ്ടമില്ല)</string>
-    <string name="tools_convert_img_action">കൺവെർട്ട് ചെയ്യുക</string>
     <plurals name="tools_convert_img_done">
         <item quantity="one">%1$d ചിത്രം പരിവർത്തനം ചെയ്തു</item>
         <item quantity="other">%1$d ചിത്രങ്ങൾ പരിവർത്തനം ചെയ്തു</item>
     </plurals>
 
     <string name="tools_resize_img_title">ചിത്രം റീസൈസ് ചെയ്യുക</string>
-    <string name="tools_resize_img_dimensions">അളവുകൾ (px)</string>
     <string name="tools_resize_img_width">വീതി (px)</string>
     <string name="tools_resize_img_height">ഉയരം (px)</string>
     <string name="tools_resize_img_lock_aspect">ആസ്പെക്റ്റ് റേഷ്യോ നിലനിർത്തുക</string>
@@ -317,7 +271,6 @@
     <string name="tools_resize_img_preset_fhd">Full HD (1920 × 1080)</string>
     <string name="tools_resize_img_preset_hd">HD (1280 × 720)</string>
     <string name="tools_resize_img_preset_avatar">അവതാരം (400 × 400)</string>
-    <string name="tools_resize_img_scale_label">സ്കെയിൽ</string>
     <string name="tools_resize_img_action">റീസൈസ് ചെയ്യുക</string>
     <string name="tools_resize_img_unchanged">യഥാർത്ഥത്തിൽ നിന്ന് വ്യത്യസ്തമായ വലുപ്പം തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_title">പൂരിപ്പിക്കാവുന്ന ഫീൽഡുകളില്ല</string>
@@ -336,21 +289,12 @@
 
     <string name="tools_card_crop_img">ചിത്രം ക്രോപ്പ് ചെയ്യുക</string>
     <string name="tools_tile_crop_img">ക്രോപ്പ്</string>
-    <string name="tools_crop_img_title">ചിത്രം ക്രോപ്പ് ചെയ്യുക</string>
-    <string name="tools_crop_img_action">ക്രോപ്പ്</string>
-    <string name="tools_crop_img_button">ക്രോപ്പ് / ക്രമീകരിക്കുക</string>
-    <string name="tools_crop_img_hint">മാറ്റങ്ങൾ വരുത്തുന്നതിന് മുമ്പ് ക്രോപ്പ് ചെയ്യുക</string>
-    <string name="tools_crop_img_success">ചിത്രം വിജയകരമായി ക്രോപ്പ് ചെയ്തു (%1$s)</string>
     <string name="tools_progress_cropping_img">ചിത്രം ക്രോപ്പ് ചെയ്യുന്നു…</string>
     <string name="tools_err_crop_img">ചിത്രം ക്രോപ്പ് ചെയ്യാനായില്ല</string>
 
-    <string name="tools_convert_img_format_pdf">PDF പ്രമാണം</string>
     <string name="tools_convert_img_format_pdf_desc">തിരഞ്ഞെടുത്ത ചിത്രങ്ങളിൽ നിന്ന് PDF സൃഷ്ടിക്കുക.</string>
-    <string name="tools_convert_img_quality_label">JPEG / WEBP ഗുണനിലവാരം: %1$d%%</string>
-    <string name="tools_convert_img_reorder_crop_hint">മാറ്റുന്നതിന് മുമ്പ് ക്രോപ്പ് ചെയ്യാൻ ചിത്രത്തിൽ ടാപ്പുചെയ്യുക</string>
     <string name="tools_resize_img_mode_dimensions">അളവുകൾ</string>
     <string name="tools_resize_img_mode_percent">ശതമാനം</string>
-    <string name="tools_resize_img_percent_label">സ്കെയിൽ: %1$d%%</string>
     <string name="tools_resize_img_preset_instagram">Instagram (1080 × 1080)</string>
     <string name="tools_resize_img_preset_story">Story (1080 × 1920)</string>
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
@@ -364,9 +308,6 @@
     <string name="tools_watermark_quick_draft">DRAFT</string>
     <string name="tools_watermark_quick_copy">COPY</string>
     <string name="tools_watermark_quick_approved">APPROVED</string>
-    <string name="tools_watermark_angle_label">ഓറിയന്റേഷൻ</string>
-    <string name="tools_watermark_angle_diagonal">ഡയഗണൽ (45°)</string>
-    <string name="tools_watermark_angle_horizontal">തിരശ്ചീനം (0°)</string>
     <string name="tools_watermark_color_label">നിറം</string>
     <string name="tools_watermark_color_grey">ചാരനിറം</string>
     <string name="tools_watermark_color_red">ചുവപ്പ്</string>
@@ -374,41 +315,36 @@
     <string name="tools_watermark_color_black">കറുപ്പ്</string>
     <string name="tools_watermark_opacity_label">സുതാര്യത: %1$d%%</string>
     <string name="tools_watermark_size_label">ടെക്സ്റ്റ് വലുപ്പം</string>
-    <string name="tools_watermark_size_small">ചെറുത്</string>
-    <string name="tools_watermark_size_medium">ഇടത്തരം</string>
-    <string name="tools_watermark_size_large">വലുത്</string>
     <string name="tools_watermark_action">വാട്ടർമാർക്ക് ചേർക്കുക</string>
     <string name="tools_progress_watermarking">PDF-ൽ വാട്ടർമാർക്ക് പ്രയോഗിക്കുന്നു…</string>
-    <string name="tools_watermark_success">%1$d പേജുകളിൽ വാട്ടർമാർക്ക് ചേർത്തു</string>
+    <plurals name="tools_watermark_success">
+        <item quantity="one">%1$d പേജിൽ വാട്ടർമാർക്ക് ചേർത്തു</item>
+        <item quantity="other">%1$d പേജുകളിൽ വാട്ടർമാർക്ക് ചേർത്തു</item>
+    </plurals>
     <string name="tools_err_watermark">PDF-ൽ വാട്ടർമാർക്ക് ചേർക്കാനായില്ല</string>
 
     <string name="tools_card_page_numbers">പേജ് നമ്പറുകൾ</string>
     <string name="tools_tile_page_numbers">നമ്പറുകൾ</string>
     <string name="tools_page_numbers_title">പേജ് നമ്പറുകൾ ചേർക്കുക</string>
     <string name="tools_page_numbers_position_label">സ്ഥാനം</string>
-    <string name="tools_page_numbers_pos_bottom_center">താഴെ മധ്യത്തിൽ</string>
-    <string name="tools_page_numbers_pos_bottom_right">താഴെ വലത്</string>
-    <string name="tools_page_numbers_pos_bottom_left">താഴെ ഇടത്</string>
-    <string name="tools_page_numbers_pos_top_center">മുകളിൽ മധ്യത്തിൽ</string>
-    <string name="tools_page_numbers_pos_top_right">മുകളിൽ വലത്</string>
     <string name="tools_page_numbers_format_label">നമ്പർ ഫോർമാറ്റ്</string>
-    <string name="tools_page_numbers_fmt_page_n_of_m">Page 1 of N</string>
-    <string name="tools_page_numbers_fmt_n_slash_m">1 / N</string>
-    <string name="tools_page_numbers_fmt_dash">- 1 -</string>
-    <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">ആദ്യ പേജ് ഒഴിവാക്കുക</string>
     <string name="tools_page_numbers_count_cover">കവർ എണ്ണത്തിൽ ഉൾപ്പെടുത്തുക</string>
     <string name="tools_page_numbers_count_cover_on">രണ്ടാം പേജ് നമ്പർ 2 ആണ്</string>
     <string name="tools_page_numbers_count_cover_off">രണ്ടാം പേജ് നമ്പർ 1 ആണ്</string>
     <string name="tools_page_numbers_action">നമ്പറുകൾ ചേർക്കുക</string>
     <string name="tools_progress_page_numbers">പേജ് നമ്പറുകൾ ചേർക്കുന്നു…</string>
-    <string name="tools_page_numbers_success">%1$d പേജുകളിൽ നമ്പറുകൾ ചേർത്തു</string>
+    <plurals name="tools_page_numbers_success">
+        <item quantity="one">%1$d പേജിൽ നമ്പറുകൾ ചേർത്തു</item>
+        <item quantity="other">%1$d പേജുകളിൽ നമ്പറുകൾ ചേർത്തു</item>
+    </plurals>
     <string name="tools_err_page_numbers">പേജ് നമ്പറുകൾ ചേർക്കാനായില്ല</string>
 
-    <string name="tools_pdf2text_desc">എല്ലാ പേജുകളിൽ നിന്നും ടെക്സ്റ്റ് .txt ഫയലിലേക്ക് വേർതിരിച്ചെടുക്കുക.</string>
-    <string name="tools_pdf2text_action">ടെക്സ്റ്റ് എടുക്കുക</string>
     <string name="tools_progress_extracting_text">PDF-ൽ നിന്ന് ടെക്സ്റ്റ് വേർതിരിച്ചെടുക്കുന്നു…</string>
-    <string name="tools_pdf2text_success">%2$d പേജുകളിൽ നിന്ന് %1$d വാക്കുകൾ വേർതിരിച്ചെടുത്തു (%3$s)</string>
+    <plurals name="tools_pdf2text_success">
+        <item quantity="one">%2$d പേജിൽ നിന്ന് %1$d വാക്കുകൾ വേർതിരിച്ചെടുത്തു (%3$s)</item>
+        <item quantity="other">%2$d പേജുകളിൽ നിന്ന് %1$d വാക്കുകൾ വേർതിരിച്ചെടുത്തു (%3$s)</item>
+    </plurals>
     <string name="tools_pdf2text_empty_warning">ടെക്സ്റ്റ് കണ്ടെത്താനായില്ല. ആദ്യം OCR പ്രവർത്തിപ്പിക്കുക.</string>
     <string name="tools_err_pdf2text">ടെക്സ്റ്റ് വേർതിരിച്ചെടുക്കാനായില്ല</string>
     <string name="tools_search_placeholder">ടൂളുകൾ തിരയുക</string>
@@ -420,14 +356,12 @@
     <string name="tools_no_match_hint">merge, shrink, password അല്ലെങ്കിൽ JPG പോലുള്ള വാക്ക് പരീക്ഷിക്കുക.</string>
     <string name="tools_pinned">പിൻ ചെയ്തവ</string>
     <string name="tools_recent_tools">അടുത്തിടെ ഉപയോഗിച്ചവ</string>
-    <string name="tools_section_read">വായിക്കുക</string>
     <string name="tools_pin_hint">ഒരു ടൂൾ ഇവിടെ പിൻ ചെയ്യാൻ അതിൽ ദീർഘനേരം അമർത്തുക.</string>
     <string name="tools_quick_access">ദ്രുത ആക്സസ്</string>
     <string name="tools_resize_fit_label">ആകൃതി വ്യത്യസ്തമാണെങ്കിൽ</string>
     <string name="tools_resize_fit_fit">ഉള്ളിൽ ഒതുക്കുക</string>
     <string name="tools_resize_fit_fill">നിറച്ച് ക്രോപ്പ് ചെയ്യുക</string>
     <string name="tools_resize_fit_stretch">വലിച്ചുനീട്ടുക</string>
-    <string name="tools_compress_small_note">ഈ ഫയൽ ഇതിനകം ചെറുതാണ്, അതിനാൽ കംപ്രസ് ചെയ്താലും കൂടുതൽ ചെറുതാകണമെന്നില്ല.</string>
     <string name="tools_page_move_start">തുടക്കത്തിലേക്ക് മാറ്റുക</string>
     <string name="tools_page_move_earlier">മുന്നോട്ട് മാറ്റുക</string>
     <string name="tools_page_move_later">പിന്നോട്ട് മാറ്റുക</string>
@@ -545,7 +479,6 @@
     <string name="tools_tile_edit_pdf">PDF മാറ്റുക</string>
     <string name="tools_desc_edit_pdf">വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, വലുപ്പം മാറ്റുക</string>
     <string name="hint_tool_edit_pdf">ടെക്സ്റ്റിന്റെ ഏത് വരിയിലും ടാപ്പ് ചെയ്ത് വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, ഇറ്റാലിക് അല്ലെങ്കിൽ വലുപ്പം മാറ്റാം. നിങ്ങൾ ടൈപ്പ് ചെയ്യുന്ന അക്ഷരങ്ങൾ PDF-ന്റെ ഫോണ്ടിൽ ഉണ്ടെങ്കിൽ അതേ ഫോണ്ട് നിലനിൽക്കും. പുതിയ PDF സേവ് ചെയ്യും; ഒറിജിനൽ മാറില്ല.</string>
-    <string name="tools_edit_hint">മാറ്റാൻ ഏത് ടെക്സ്റ്റിലും ടാപ്പ് ചെയ്യുക. സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുക.</string>
     <string name="tools_edit_save">PDF സേവ് ചെയ്യുക</string>
     <string name="tools_edit_no_text">ഈ പേജിൽ ടെക്സ്റ്റ് ഇല്ല. സ്കാൻ ചെയ്ത പേജ് ഒരു ചിത്രമാണ്: ആദ്യം \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക.</string>
     <string name="tools_edit_past_edge">ചില ടെക്സ്റ്റ് പേജിന്റെ അറ്റത്തിനപ്പുറം പോകുന്നു, മുറിഞ്ഞുപോകും. പേജിനുള്ളിൽ നിർത്താൻ വ്രാപ്പിംഗ് ഓണാക്കുക.</string>
@@ -563,19 +496,13 @@
     <string name="tools_edit_size_value">%1$s pt</string>
     <string name="tools_edit_smaller">ചെറുത്</string>
     <string name="tools_edit_larger">വലുത്</string>
-    <string name="tools_edit_original">PDF-ൽ: %1$s, %2$s pt</string>
     <string name="tools_edit_delete">ടെക്സ്റ്റ് മായ്ക്കുക</string>
-    <string name="tools_edit_undo_change">മാറ്റം പഴയപടിയാക്കുക</string>
     <string name="tools_edit_undo">അവസാന മാറ്റം പഴയപടിയാക്കുക</string>
     <string name="tools_edit_discard_title">മാറ്റങ്ങൾ ഉപേക്ഷിക്കണോ?</string>
     <string name="tools_edit_discard_body">ഈ PDF-ലെ മാറ്റങ്ങൾ സേവ് ചെയ്തിട്ടില്ല.</string>
     <string name="tools_edit_discard">ഉപേക്ഷിക്കുക</string>
     <string name="tools_edit_progress">മാറ്റിയ PDF സേവ് ചെയ്യുന്നു…</string>
     <string name="tools_edit_err_failed">മാറ്റിയ PDF സേവ് ചെയ്യാനായില്ല.</string>
-    <plurals name="tools_edit_save_count">
-        <item quantity="one">PDF സേവ് ചെയ്യുക (%1$d മാറ്റം)</item>
-        <item quantity="other">PDF സേവ് ചെയ്യുക (%1$d മാറ്റങ്ങൾ)</item>
-    </plurals>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d മാറ്റം സേവ് ചെയ്തു.</item>
         <item quantity="other">%1$d മാറ്റങ്ങൾ സേവ് ചെയ്തു.</item>
@@ -605,11 +532,9 @@
     <string name="tools_subtitle_optimise">ഫയലുകൾ ചെറുതോ തിരയാവുന്നതോ ലളിതമോ ആക്കുക</string>
     <string name="tools_subtitle_convert">ഫയലുകൾ PDF ആക്കുക, തിരിച്ചും</string>
     <string name="tools_subtitle_secure">പാസ്‌വേഡുകളും ഫയൽ വിവരങ്ങളും</string>
-    <string name="tools_edit_align">സ്ഥാനം</string>
     <string name="tools_edit_align_left">ഇടത്</string>
     <string name="tools_edit_align_centre">നടുവിൽ</string>
     <string name="tools_edit_align_right">വലത്</string>
-    <string name="tools_edit_wrap">നീണ്ട ടെക്സ്റ്റ് അടുത്ത വരിയിലേക്ക്</string>
     <string name="tools_edit_find_replace">കണ്ടെത്തി മാറ്റുക</string>
     <string name="tools_edit_find_label">കണ്ടെത്തുക</string>
     <string name="tools_edit_replace_label">ഇതുകൊണ്ട് മാറ്റുക</string>

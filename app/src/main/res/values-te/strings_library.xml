@@ -45,13 +45,11 @@
     <string name="lib_search_hint">సెర్చ్ టైటిల్‌లు, ట్యాగ్‌లు, మీ స్కాన్‌లలో గుర్తించిన ప్రతి పదంలో వెతుకుతుంది.</string>
     <string name="lib_rename_folder_label">ఫోల్డర్ పేరు</string>
     <string name="lib_quick_id_card">ID కార్డ్</string>
-    <string name="lib_quick_book">పుస్తకం</string>
     <string name="lib_quick_pdf_tools">PDF టూల్స్</string>
     <string name="lib_see_all">అన్నీ చూడండి</string>
     <string name="lib_privacy_line">పూర్తిగా ప్రైవేట్: అకౌంట్ లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి</string>
     <string name="lib_hero_eyebrow">స్మార్ట్ స్కాన్</string>
     <string name="lib_hero_title">ప్రతి వివరం.\nపర్ఫెక్ట్‌గా క్యాప్చర్.</string>
-    <string name="lib_hero_body">ఆటో-క్రాప్. క్లీన్ చేయండి. సెర్చ్ చేయగలిగేలా చేయండి.</string>
     <string name="lib_hero_start_scanning">స్కాన్ మొదలుపెట్టండి</string>
     <string name="lib_card_open">తెరవండి</string>
     <string name="lib_card_select">ఎంచుకోండి</string>
@@ -257,7 +255,6 @@
         <item quantity="one">%1$d పత్రం పునరుద్ధరించబడింది</item>
         <item quantity="other">%1$d పత్రాలు పునరుద్ధరించబడ్డాయి</item>
     </plurals>
-    <string name="home_recent_files">ఇటీవలి ఫైల్‌లు</string>
     <string name="home_recent_opened">తెరిచినవి</string>
     <string name="home_recent_scans">స్కాన్‌లు</string>
     <string name="settings_section_about">ScanPro గురించి</string>

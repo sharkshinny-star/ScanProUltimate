@@ -15,12 +15,9 @@
     <string name="edit_flatten_links">ലിങ്കുകൾ (നിലനിൽക്കും)</string>
 
     <string name="edit_crop_section_how">എങ്ങനെ ക്രോപ്പ് ചെയ്യാം</string>
-    <string name="edit_crop_err_no_margins">കുറഞ്ഞത് ഒരു വശത്തെങ്കിലും മാർജിൻ സജ്ജമാക്കുക.</string>
-    <string name="edit_crop_err_too_small">ഈ മാർജിനുകൾക്ക് ശേഷം ആദ്യ പേജിൽ %1$d മി.മീ-യിൽ താഴെയേ ബാക്കിയുള്ളൂ.</string>
     <string name="edit_crop_size_change">പേജ് 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">പേജ് 1 ശൂന്യമാണെന്ന് തോന്നുന്നു, അതിനാൽ അത് അതുപോലെ നിലനിൽക്കും. ഉള്ളടക്കമുള്ള പേജുകൾ മുറിക്കും.</string>
     <string name="edit_crop_auto_hint">ഓട്ടോ ട്രിം പേജ് 1-ൽ എന്ത് നിലനിർത്തുമെന്ന് ഫ്രെയിം കാണിക്കുന്നു; ഓരോ പേജിനും സ്വന്തം ഫ്രെയിം ഉണ്ട്.</string>
-    <string name="edit_crop_all_sides">എല്ലാ വശങ്ങളും</string>
     <string name="edit_crop_not_redaction">ക്രോപ്പ് ചെയ്യുന്നത് മുറിച്ച ഭാഗങ്ങൾ മറയ്ക്കുന്നു, മായ്ക്കുന്നില്ല; ആർക്കും അത് തിരിച്ചാക്കാം. എന്തെങ്കിലും എന്നേക്കുമായി നീക്കാൻ Redact ഉപയോഗിക്കുക.</string>
 
     <string name="edit_redact_reading">ഓരോ പേജിലെയും ടെക്സ്റ്റ് വായിക്കുന്നു…</string>

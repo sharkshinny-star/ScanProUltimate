@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_how_it_works">ഇത് എങ്ങനെ പ്രവർത്തിക്കുന്നു</string>
     <string name="hint_tool_step_pick_pdf">ഒരു PDF തിരഞ്ഞെടുക്കുക</string>
     <string name="hint_tool_step_pick_pdfs">രണ്ടോ അതിലധികമോ PDF-കൾ തിരഞ്ഞെടുക്കുക</string>
     <string name="hint_tool_step_pick_image">ഒരു ചിത്രം തിരഞ്ഞെടുക്കുക</string>
     <string name="hint_tool_step_pick_images">ഒന്നോ അതിലധികമോ ചിത്രങ്ങൾ തിരഞ്ഞെടുക്കുക</string>
     <string name="hint_tool_step_pick_office">Word, Excel, PowerPoint, ടെക്സ്റ്റ് അല്ലെങ്കിൽ വെബ് ഫയൽ തിരഞ്ഞെടുക്കുക</string>
-    <string name="hint_tool_step_options">പ്രിവ്യൂവും ഓപ്ഷനുകളും പരിശോധിക്കുക</string>
-    <string name="hint_tool_step_result">ഫലം സേവ് ചെയ്യുകയോ ഷെയർ ചെയ്യുകയോ ചെയ്യുക. അത് %1$s എന്നതിലും സൂക്ഷിക്കും.</string>
     <string name="hint_tool_merge">രണ്ടോ അതിലധികമോ PDF-കൾ നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ക്രമത്തിൽ ഒരൊറ്റ ഫയലാക്കുക.</string>
     <string name="hint_tool_split">ഒരു PDF ചെറിയ ഫയലുകളായി വിഭജിക്കുക: ഓരോ പേജും വെവ്വേറെ, പേജ് ശ്രേണികളായി, അല്ലെങ്കിൽ ഏതാനും പേജുകൾ കൂടുമ്പോൾ.</string>
     <string name="hint_tool_organize">പേജുകൾ പുതിയ ക്രമത്തിലാക്കുക, ആവശ്യമില്ലാത്തവ നീക്കം ചെയ്യുക. ചെരിഞ്ഞോ തലകീഴായോ സ്കാൻ ചെയ്ത പേജുകൾ തിരിക്കുക. ആവശ്യമുള്ള പേജുകൾ തിരഞ്ഞെടുത്ത് പുതിയ PDF ആയി സേവ് ചെയ്യുക.</string>

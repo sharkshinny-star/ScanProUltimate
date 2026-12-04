@@ -143,15 +143,15 @@ fun PdfViewerScreen(
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var matchingPageIndices by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var currentMatchIdx by rememberSaveable { mutableStateOf(0) }
+    var currentMatchIdx by rememberSaveable { mutableIntStateOf(0) }
     // True until the search effect has run once: after a recreation it must redo the search without jumping.
     var searchRestoring by remember { mutableStateOf(searchQuery.isNotBlank()) }
     var isSearchingText by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
-    var scale by rememberSaveable { mutableStateOf(1f) }
-    var offsetX by rememberSaveable { mutableStateOf(0f) }
-    var offsetY by rememberSaveable { mutableStateOf(0f) }
+    var scale by rememberSaveable { mutableFloatStateOf(1f) }
+    var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
+    var offsetY by rememberSaveable { mutableFloatStateOf(0f) }
     // The zoom once the fingers have stopped: pages are redrawn sharp at this level (not on every frame of a pinch).
     var settledScale by remember { mutableFloatStateOf(1f) }
     // Read in a snapshot flow, not as an effect key: keyed on scale, every frame of a pinch recomposed the whole

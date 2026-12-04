@@ -137,8 +137,8 @@ fun scanProScenePalette() = ScenePalette(
  */
 @Composable
 fun ScanProAnimatedHeader(
-    scene: HeaderScene = HeaderScene.RoyalProcession,
     modifier: Modifier = Modifier,
+    scene: HeaderScene = HeaderScene.RoyalProcession,
     palette: ScenePalette = scanProScenePalette(),
     animate: Boolean = true,
     durationMillis: Int = SCENE_DURATION_MS,

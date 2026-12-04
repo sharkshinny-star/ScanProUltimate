@@ -13,7 +13,6 @@
     <string name="intro_welcome_page">Page %1$d of %2$d</string>
     <string name="intro_doc_title">How to scan</string>
     <string name="intro_doc_body">Don\'t have a document at hand? Try smart scanning with our sample doc!</string>
-    <string name="intro_doc_tip">Otherwise lay a page flat in good light and point the camera at it. ScanPro finds the edges for you.</string>
     <string name="intro_doc_try">Try now</string>
     <string name="intro_doc_sample_ready">Sample page added. Try the crop and filters, then save or discard it.</string>
     <string name="intro_doc_sample_failed">Couldn\'t make the sample page. Point the camera at a document instead.</string>

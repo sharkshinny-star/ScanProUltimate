@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T51 / F352 ML Kit path and OEM compatibility, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,641 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
+
 ## Release metrics (one row per release build; filled at Gate 2, R139)
 
 Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
@@ -123,6 +127,10 @@ Not run: a phone (release build not installed; R113, R2), a signed bundle (T20),
 
 - `:app:compileDebugKotlin` 0 errors; the nine T44 test classes pass; `:app:testDebugUnitTest` 1,594 tests, 1 failed (`DocumentRepositoryTest.purgeDeletesOnlyExpiredTrashAndItsFiles`: its 10-day-old fixtures assumed the old 7-day default), 163 skipped; fixtures moved to 40 days in `4372870` and `DocumentRepositoryTest` then passed; the full suite was not re-run after that fix. `:app:lintDebug` 0 errors, 201 warnings; quality audit PASS.
 - Not run: a phone, `bundleRelease`, the full suite after `4372870`.
+
+## Latest results (2026-12-04, T53b lint sweep, merge `305f2cb`, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,628 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings, 3 hints (was 200 warnings, 12 hints); quality audit PASS. Not run: release build, phone.
 
 ## Latest results (2026-12-04, T42b Batch Cancel keeps finished files, on `00eb39b` plus the T42b change, Linux cloud container)
 

@@ -15,12 +15,9 @@
     <string name="edit_flatten_links">ಲಿಂಕ್‌ಗಳು (ಉಳಿಯುತ್ತವೆ)</string>
 
     <string name="edit_crop_section_how">ಹೇಗೆ ಕ್ರಾಪ್ ಮಾಡಬೇಕು</string>
-    <string name="edit_crop_err_no_margins">ಕನಿಷ್ಠ ಒಂದು ಬದಿಯಲ್ಲಿ ಅಂಚು ಹೊಂದಿಸಿ.</string>
-    <string name="edit_crop_err_too_small">ಈ ಅಂಚುಗಳ ನಂತರ ಮೊದಲ ಪುಟದಲ್ಲಿ %1$d ಮಿ.ಮೀ ಗಿಂತ ಕಡಿಮೆ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="edit_crop_size_change">ಪುಟ 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">ಪುಟ 1 ಖಾಲಿಯಾಗಿರುವಂತಿದೆ, ಆದ್ದರಿಂದ ಅದು ಹಾಗೆಯೇ ಇರುತ್ತದೆ. ವಿಷಯ ಇರುವ ಪುಟಗಳನ್ನು ಕತ್ತರಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="edit_crop_auto_hint">ಆಟೋ ಟ್ರಿಮ್ ಪುಟ 1 ರಲ್ಲಿ ಏನನ್ನು ಉಳಿಸುತ್ತದೆ ಎಂದು ಫ್ರೇಮ್ ತೋರಿಸುತ್ತದೆ; ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಫ್ರೇಮ್ ಇರುತ್ತದೆ.</string>
-    <string name="edit_crop_all_sides">ಎಲ್ಲಾ ಬದಿಗಳು</string>
     <string name="edit_crop_not_redaction">ಕ್ರಾಪ್ ಮಾಡುವುದರಿಂದ ಕತ್ತರಿಸಿದ ಭಾಗಗಳು ಮರೆಯಾಗುತ್ತವೆ, ಅಳಿಸುವುದಿಲ್ಲ; ಯಾರಾದರೂ ಅದನ್ನು ಹಿಂತಿರುಗಿಸಬಹುದು. ಏನನ್ನಾದರೂ ಶಾಶ್ವತವಾಗಿ ತೆಗೆದುಹಾಕಲು Redact ಬಳಸಿ.</string>
 
     <string name="edit_redact_reading">ಪ್ರತಿ ಪುಟದ ಪಠ್ಯವನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>

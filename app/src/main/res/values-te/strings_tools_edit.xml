@@ -15,12 +15,9 @@
     <string name="edit_flatten_links">లింక్‌లు (అలాగే ఉంటాయి)</string>
 
     <string name="edit_crop_section_how">ఎలా కత్తిరించాలి</string>
-    <string name="edit_crop_err_no_margins">కనీసం ఒక వైపు మార్జిన్ సెట్ చేయండి.</string>
-    <string name="edit_crop_err_too_small">ఈ మార్జిన్‌ల తర్వాత మొదటి పేజీలో %1$d మి.మీ కంటే తక్కువ మిగులుతుంది.</string>
     <string name="edit_crop_size_change">పేజీ 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">పేజీ 1 ఖాళీగా ఉన్నట్లుంది, కాబట్టి అది అలాగే ఉంటుంది. విషయం ఉన్న పేజీలు కత్తిరించబడతాయి.</string>
     <string name="edit_crop_auto_hint">ఆటో ట్రిమ్ పేజీ 1లో ఏమి ఉంచుతుందో ఫ్రేమ్ చూపిస్తుంది; ప్రతి పేజీకి దాని స్వంత ఫ్రేమ్ ఉంటుంది.</string>
-    <string name="edit_crop_all_sides">అన్ని వైపులా</string>
     <string name="edit_crop_not_redaction">కత్తిరించడం వల్ల తీసేసిన భాగాలు దాగుతాయి కానీ తొలగిపోవు, కాబట్టి ఎవరైనా దాన్ని తిరిగి చేయవచ్చు. ఏదైనా శాశ్వతంగా తీసేయడానికి Redact ఉపయోగించండి.</string>
 
     <string name="edit_redact_reading">ప్రతి పేజీలోని వచనం చదువుతోంది…</string>
