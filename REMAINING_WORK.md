@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-62 open items: 1 P0, 21 P1, 30 P2, 10 P3.
+63 open items: 1 P0, 21 P1, 31 P2, 10 P3.
 
 ### P0
 
@@ -96,6 +96,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R146** (Device check (T71 capture quality); `scanner/CameraScannerScreen.kt`, `scanner/CaptureAssist.kt`, `scanner/PageQuality.kt`). On the OnePlus, release build, PHONE_PASS S28c: focus and metering on the page before the shutter (≤ 0.7 s wait, reused for shots in a row, a tap is kept); best of up to 3 shots when the first is blurred (Flash off or Torch only, ≤ 1.5 s); glare hint for reflections short of full white; dark-room… (more in the row)
+  - Next: None of it was measured on a phone; time shutter to review (under 2 s).
 - **R131** (Test matrix and thermals (T56 sweep); `PHONE_PASS.md` (S63, S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,143,155`). No step or owner covers Android 12–16, minSdk 24, or a low or mid-range 4–6 GB phone, and `connectedAndroidTest` has none either (PHONE_PASS rule 4 forbids running it on the owner's phone).
   - Next: S63 now records battery and temperature (pass: under 42.0 °C, about 10 points of battery); the device matrix is still an owner decision.
 - **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `UX_REVIEW.md` D7, …). Code work was done (F40 touch targets, F72 contrast, F94 48 dp move buttons) but no PHONE_PASS step is a screen-by-screen TalkBack, 200% font, contrast AA, 48 dp and dynamic-colour pass (only the colour grid and large-font mentions).

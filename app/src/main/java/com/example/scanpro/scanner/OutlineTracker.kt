@@ -147,3 +147,63 @@ internal object IdCardOutline {
     /** The crop to keep: the card's own outline when it [fits] the guide, else the guide. */
     fun choose(guide: CropQuad, detected: CropQuad?): CropQuad = if (fits(guide, detected)) detected!!.straightened() else guide
 }
+
+/**
+ * Whether the page outline is lying still, judged from the detector's outline of each frame (T73, F372). The old test
+ * compared each frame only with the one before, so a page or phone drifting slowly (under [STAY_STEP] a frame) counted
+ * as still for ever and the shutter could fire on a moving page. Three rules, in corner distances normalised to the frame:
+ * - **Anchor**: the outline at the start of a still run is kept, and the run ends once any corner is more than
+ *   [MAX_DRIFT] from it, however small each step was.
+ * - **Hysteresis**: a still run is kept up to [STAY_STEP] a frame, but a moving outline must settle below the tighter
+ *   [ENTER_STEP] before a new run starts, so detector noise near the limit cannot flip the state every frame.
+ * - **Jump**: a step of [STAY_STEP] or more (a sudden move, or another outline) ends the run at once.
+ * A frame without an outline ends the run. One instance per camera screen, used from one thread.
+ */
+internal class QuadStability {
+    private var previous: CropQuad? = null
+    private var anchor: CropQuad? = null
+    private var still = false
+
+    /** True while the outline [quad] (null: none found) has been lying still. */
+    fun onFrame(quad: CropQuad?): Boolean {
+        val before = previous
+        previous = quad
+        if (quad == null || before == null) {
+            anchor = null
+            still = false
+            return false
+        }
+        val aligned = quad.alignTo(before)
+        val step = OutlineTracker.cornerDistance(before, aligned)
+        val calm = step < (if (still) STAY_STEP else ENTER_STEP)
+        if (!calm) {
+            anchor = aligned
+            still = false
+            return false
+        }
+        val start = anchor ?: before
+        if (OutlineTracker.farthestCorner(start, aligned) > MAX_DRIFT) {
+            anchor = aligned
+            still = false
+            return false
+        }
+        if (anchor == null) anchor = before
+        still = true
+        return true
+    }
+
+    fun reset() {
+        previous = null
+        anchor = null
+        still = false
+    }
+
+    companion object {
+        /** Mean corner step that keeps a still run going (the old single limit: handheld tremor). */
+        const val STAY_STEP = 0.018f
+        /** Mean corner step a moving outline must be under to start a still run. */
+        const val ENTER_STEP = 0.010f
+        /** Farthest corner may not wander farther than this from where the run began. */
+        const val MAX_DRIFT = 0.015f
+    }
+}

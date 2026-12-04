@@ -376,23 +376,27 @@ fun main(args: Array<String>) {
     val only = args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")
     log("scene | found | err% | IoU | ms | conf | mlPage")
     class Gate { var total = 0; var kept = 0; var keptBefore = 0 }
-    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate()
+    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate(); val gateHard = Gate()
     val rows = mutableListOf<Triple<String, Double, Double>>()
     val colourRows = mutableListOf<Triple<String, Double, Double>>()
-    scenes(extra).filter { only == null || only in it.name }.forEach { s ->
+    // T72: "hard" adds the r_ scenes (HardScenes.kt), counted on their own.
+    (scenes(extra) + if ("hard" in args) hardScenes() else emptyList()).filter { only == null || only in it.name }.forEach { s ->
         val segGrey = inferBenchSeg(benchModel, s.gray, null)
-        DocumentEdgeDetector.detect(s.gray, segmentation = segGrey)
-        var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey)
-        val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey); (System.nanoTime() - t) / 1e6 }.sorted()
+        // T70: ID-card scenes (k_) run in ID-card mode, as the camera does; "docmode" runs them in document mode (the old numbers).
+        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.data.ScanMode.ID_CARD else com.example.scanpro.data.ScanMode.DOCUMENT
+        DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
+        var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
+        val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
         val q = det.quad
         // The post-capture gate (OpenCvScanProcessor): is this scene's outline used as the crop of a photo?
         val gate = when {
             s.name.startsWith("n_") -> gateNegatives
             s.name.startsWith("k_") -> gateCards
+            s.name.startsWith("r_") -> gateHard
             else -> gatePages
         }
         gate.total++
-        if (det.isUsableOutline(if (s.name.startsWith("k_")) 0f else DocumentDetection.MIN_PAGE_AREA)) gate.kept++ else log("GATE-FAIL ${s.name} conf ${"%.2f".format(det.confidence)} area ${"%.2f".format(det.areaRatio)} fills ${det.fillsFrame} framed ${det.framedSides}")
+        if (det.isUsableOutline(if (s.name.startsWith("k_") || "area0" in args || "idall" in args) 0f else DocumentDetection.MIN_PAGE_AREA)) gate.kept++ else log("GATE-FAIL ${s.name} conf ${"%.2f".format(det.confidence)} area ${"%.2f".format(det.areaRatio)} fills ${det.fillsFrame} framed ${det.framedSides}")
         if (det.quad != null && det.confidence >= DocumentDetection.MIN_OUTLINE_CONFIDENCE) gate.keptBefore++
         if (q == null) { log("${s.name} | false | - | 0 | ${"%.1f".format(times[3])} | 0 | ${"%.2f".format(det.mlPageScore)}"); rows += Triple(s.name, 100.0, 0.0); return@forEach }
         val found = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
@@ -403,7 +407,7 @@ fun main(args: Array<String>) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
             val planes = planesOf(rgba); val chroma = chromaOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
-            val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
+            val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
             log("    colour: NEG conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
         if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
@@ -414,9 +418,9 @@ fun main(args: Array<String>) {
             val chroma = chromaOf(rgba)
             val planes = planesOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
-            DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
-            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
-            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol); (System.nanoTime() - t) / 1e6 }.sorted()
+            DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
+            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
+            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
             val cq = cdet.quad
             if (cq == null) { log("    colour: not found"); colourRows += Triple(s.name, 100.0, 0.0) } else {
                 val cf = listOf(cq.topLeft, cq.topRight, cq.bottomRight, cq.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
@@ -439,7 +443,9 @@ fun main(args: Array<String>) {
     val kRows = rows.filter { it.first.startsWith("k_") }
     if (kRows.isNotEmpty()) log("card cases (grey-only): mean IoU ${"%.3f".format(kRows.map { it.third }.average())}, under 2% err: ${kRows.count { it.second < 2.0 }}/${kRows.size}")
     if (colour) { val kc = colourRows.filter { it.first.startsWith("k_") }; if (kc.isNotEmpty()) log("card cases (colour): mean IoU ${"%.3f".format(kc.map { it.third }.average())}, under 2% err: ${kc.count { it.second < 2.0 }}/${kc.size}") }
-    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_") }
+    val rRows = rows.filter { it.first.startsWith("r_") }
+    if (rRows.isNotEmpty()) log("hard cases (T72): mean IoU ${"%.3f".format(rRows.map { it.third }.average())}, under 2% err: ${rRows.count { it.second < 2.0 }}/${rRows.size}, cropped ${gateHard.kept}/${gateHard.total}")
+    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_") }
     if (bench.isEmpty()) return
     log("post-capture gate (area >= ${DocumentDetection.MIN_PAGE_AREA}, cards 0): pages cropped ${gatePages.kept}/${gatePages.total} (confidence only: ${gatePages.keptBefore}), cards cropped ${gateCards.kept}/${gateCards.total} (${gateCards.keptBefore}), no-page scenes cropped ${gateNegatives.kept}/${gateNegatives.total} (${gateNegatives.keptBefore})")
     log("bench: mean IoU ${"%.3f".format(bench.map { it.third }.average())}, worst err ${"%.2f".format(bench.maxOf { it.second })}")
@@ -448,7 +454,7 @@ fun main(args: Array<String>) {
     if (colour) {
         val cc = colourRows.filter { it.first.startsWith("c_") }
         if (cc.isNotEmpty()) log("colour cases (colour): mean IoU ${"%.3f".format(cc.map { it.third }.average())}, under 2% err: ${cc.count { it.second < 2.0 }}/${cc.size}")
-        val cb = colourRows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_") }
+        val cb = colourRows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_") }
         val cx = colourRows.filter { it.first.startsWith("x_") }
         log("colour bench: mean IoU ${"%.3f".format(cb.map { it.third }.average())}, worst err ${"%.2f".format(cb.maxOf { it.second })}")
         if (cx.isNotEmpty()) log("colour extra: mean IoU ${"%.3f".format(cx.map { it.third }.average())}, under 2% err: ${cx.count { it.second < 2.0 }}/${cx.size}")

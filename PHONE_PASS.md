@@ -178,7 +178,7 @@ hour labels follow the 12/24-hour setting. Closes: R90 (the Play Console health 
 
 **S20. Real-photo scan set (about 40 pages).** Letter, receipt, book spread, ID card, glossy page, whiteboard, handwriting,
 dark room, hard shadow across a page, white page on a white table, patterned table. For each page record: outline found
-untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown. Photos stay on the Mac outside the repo.
+untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown. Photos stay on the Mac outside the repo. What to photograph, how, naming and the commands: `REAL_PHOTO_SET.md`.
 Run `$D bench` before any detector change (S92). Closes: R81, R56, R25, R84 (record the card-in-guide-on-wood case), R59
 (record what happens with a screen showing a document; the owner decides).
 
@@ -238,6 +238,20 @@ Perfetto against a build from before T52. On a phone without Google Play service
 Google ML Kit scanner button in the camera, its overflow menu or the camera permission screen, and a camera error says
 "Try again, or import photos instead." without naming ML Kit. Switch Enhance photos automatically back on afterwards.
 Closes: R144.
+
+**S28c. Capture quality (T71, F370, R146; none of it measured on a phone).** Camera, document mode, release build.
+(1) *Focus on the page:* put a page off-centre with something nearer the lens in the middle (a mug); press the shutter
+with the outline on the page: the page, not the mug, is sharp, and the shutter takes at most about 0.7 s longer than
+before. Take three pages in a row with auto-capture: no added wait after the first. Tap to focus elsewhere, then shoot
+within 3 s: the tapped spot is kept. (2) *Hand shake:* with Flash off, shoot while moving the phone slightly: the pill says
+"Hold steady · the image is blurry" for a moment, at most two more shutter sounds follow within about 1.5 s, and the
+saved page is the sharpest; a steady shot gives one shutter sound only. With Flash on or Auto, never more than one shot.
+(3) *Glare:* a glossy page (magazine, photo paper) under a ceiling light: the pill says "Glare on the page · tilt the phone
+a little" while the reflection is on the page, also when the reflection is not pure white; a plain matt page under the
+same light does not. (4) *Dark room:* lights off except a phone screen or a dim lamp: within about 2 s the preview gets
+brighter on its own (exposure up to +2 EV; the exposure slider moves); "Too dark · tap for flash" still offers the torch;
+turn the lights on: the preview steps back down. Move the exposure slider by hand first: then it stays where you put it.
+Note the time from shutter to review for a normal and a blurred shot (threshold: under 2 s, F360). Closes: R146.
 
 **S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
 anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
@@ -382,6 +396,8 @@ files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNE
 in a row and record the peak. Pass: no crash, no out-of-memory message; **peak total PSS under 400 MB during a 10-page scan** (section 1a; for the 50-page
 export only record the number). **Also record battery and heat** (R131): note `adb shell dumpsys battery | grep -E "level|temperature"` (temperature is in tenths of a degree) before the 50-page document and again at its end, plus the phone's own battery percentage. Pass: no thermal warning, temperature under 42.0 °C (420), and no more than about 10 percentage points of battery for the whole step; record the numbers, a miss becomes a new R row. Closes: R110 (memory), R101, R131.
 
+**S93. Auto-capture steadiness (T73, F372).** Camera in Document mode with Auto-capture on, a page on a desk. (a) Hold the phone still over the page: the outline stops trembling and the shutter ring fills and fires after about a third of a second. (b) Slide the phone or the page very slowly sideways (a few millimetres a second) for 5 s: the ring must not complete and no photo is taken until you stop. (c) Move the page quickly, then stop: nothing fires while it moves, and one photo fires after it has been still. (d) Hand-held, normal tremor: it still fires. Pass: (a) and (d) fire, (b) and (c) never fire while moving. Record a fail with the speed of the drift. Closes: F372 device check.
+
 **S64. Large files.** Open a 100 MB PDF from Downloads and from Drive (the app must not copy the whole file before showing it);
 make an ID copy PDF and check its size and sharpness; outline a page and watch the strip thumbnail redraw; tap Done at once
 after one-side ID shots; Back up all (time it) and restore with a password. Closes: R110, R101.
@@ -478,6 +494,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
+| S28c capture quality | R146 | | | |
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |

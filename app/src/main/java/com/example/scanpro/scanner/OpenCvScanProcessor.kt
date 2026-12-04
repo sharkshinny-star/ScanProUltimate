@@ -16,9 +16,9 @@ object OpenCvScanProcessor {
      * Multi-scale page detection: runs primary detection at 1600px, and if confidence is marginal or null,
      * performs a secondary pyramid pass at 1000px where fine noise is filtered out and macro page edges stand out.
      */
-    private fun detectMultiScale(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): Pair<DocumentDetection?, Bitmap?> {
+    private fun detectMultiScale(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): Pair<DocumentDetection?, Bitmap?> {
         val primary = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1600) ?: return null to null
-        val primaryDetection = runCatching { DocumentMlRuntime.detect(primary) }.getOrNull()
+        val primaryDetection = runCatching { DocumentMlRuntime.detect(primary, mode) }.getOrNull()
         if (primaryDetection != null && primaryDetection.quad != null &&
             primaryDetection.isUsableOutline(minArea) && primaryDetection.confidence >= 0.45f
         ) {
@@ -26,7 +26,7 @@ object OpenCvScanProcessor {
         }
         val secondary = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1000)
         if (secondary != null) {
-            val secondaryDetection = runCatching { DocumentMlRuntime.detect(secondary) }.getOrNull()
+            val secondaryDetection = runCatching { DocumentMlRuntime.detect(secondary, mode) }.getOrNull()
             val pickSecondary = secondaryDetection != null && secondaryDetection.quad != null && (
                 (primaryDetection == null || !primaryDetection.isUsableOutline(minArea)) && secondaryDetection.isUsableOutline(minArea) ||
                     (secondaryDetection.isUsableOutline(minArea) == (primaryDetection?.isUsableOutline(minArea) == true) &&
@@ -45,9 +45,9 @@ object OpenCvScanProcessor {
      * Detects the document again on a much larger image after capture. This avoids using
      * low-resolution preview coordinates for the final PDF.
      */
-    fun correctCapturedPage(source: File, destination: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): Result {
+    fun correctCapturedPage(source: File, destination: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): Result {
         destination.parentFile?.mkdirs()
-        val (detection, bitmap) = detectMultiScale(source, minArea)
+        val (detection, bitmap) = detectMultiScale(source, minArea, mode)
         try {
             val crop = detection?.quad
 
@@ -79,8 +79,8 @@ object OpenCvScanProcessor {
     }
 
     /** [detectCrop] and [assessQuality] from one decode and one detection, for when both are still missing. */
-    fun inspect(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): Pair<CropQuad, Set<PageIssue>> {
-        val (detection, bitmap) = detectMultiScale(source, minArea)
+    fun inspect(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): Pair<CropQuad, Set<PageIssue>> {
+        val (detection, bitmap) = detectMultiScale(source, minArea, mode)
         if (bitmap == null) return CropQuad.DEFAULT to emptySet()
         return try {
             val quad = detection?.quad
@@ -136,8 +136,8 @@ object OpenCvScanProcessor {
         if (mode == com.example.scanpro.data.ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
 
     /** The page outline of a photo, or the whole frame when none is usable (see [DocumentDetection.isUsableOutline]). */
-    fun detectCrop(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA): CropQuad {
-        val (detection, bitmap) = detectMultiScale(source, minArea)
+    fun detectCrop(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): CropQuad {
+        val (detection, bitmap) = detectMultiScale(source, minArea, mode)
         try {
             val quad = detection?.quad
             return if (detection != null && quad != null && detection.isUsableOutline(minArea)) quad else CropQuad.DEFAULT

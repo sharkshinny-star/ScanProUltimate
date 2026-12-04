@@ -18,6 +18,11 @@ cd scripts/scan-bench && gradle -q run --args="extra"
 
 Other arguments: `live` (with `colour`: the colour map at a quarter size, as the live camera makes it), `only=shadow`, `dump=/some/dir` (images with true and found outlines), `time` (median detection time).
 
+`gradle -q run --args="extra noml hard"` also runs the T72 hard scenes (`r_`, `src/HardScenes.kt`): a finger over a corner or
+an edge, a page cut off by the frame (truth clamped to the frame), a white page on a white desk under uneven light, a glare
+band, a page on newsprint and coloured blocks, and low light with strong noise. They are summarised on their own line
+("hard cases") so the standard numbers stay comparable; baseline in `results/t72-baseline.txt`.
+
 `gradle -q run --args="enhance"` scores the page filters (`MatFilters.kt`, compiled unchanged) instead: a known page
 is degraded (warm cast, brightness ramp, corner shadow, dim noise, glare) and each filter's output is measured for
 text contrast, background evenness, blown whites, halo around strokes, colour fidelity (Lab dE of known patches) and
