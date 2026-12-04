@@ -67,7 +67,7 @@ The gap to "world's best" is **reliability and proof**, then **scan quality**, t
 
 ### 2.6 Security and privacy
 - [ ] Threat model kept in the repo; security review of every change touching files, intents, crypto or lock.
-- [ ] Data safety form generated from the code's real behaviour; no network permission in the manifest.
+- [ ] Data safety form generated from the code's real behaviour; `INTERNET` is the only network permission, declared for ML Kit's one-off language-pack downloads (asked before each download, disclosed in the privacy policy); the app has no network code of its own.
 - [ ] Penetration checklist each release: exported components, intents, FileProvider paths, backup files,
       lock bypasses (widgets, shortcuts, notifications, share sheet, recents thumbnail).
 - [ ] Encrypted backup format versioned and documented; restore tested against every older format.
