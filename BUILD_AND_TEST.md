@@ -56,6 +56,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - Desktop bench (`marks`, `t74`, `t50`, `enhance`) before and after in `scripts/scan-bench/results/t74b-*.txt` and `t74-*.txt`: T50 table 0 of 110 rows beyond tolerance, enhance step 37 to 65 ms per 12 MP page.
 - One test run ended with a JVM abort (exit 134) while memory was nearly used up by two large daemons; repeated after stopping them and passed.
 
+## Latest results (2026-12-04, T88 / F384 macrobenchmark and A/B kit, Linux cloud container)
+
+- `:macrobenchmark:compileBenchmarkReleaseKotlin`, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` and `:app:lintDebug`: passed (exit 0) on the tree before the rebase onto `3f01e83`; not re-run after it (the merge touched only docs and bench files). Maven Central returned 429 for one Robolectric jar; the run used the Google mirror of Central through a temporary init script (not committed).
+- `python3 -I scripts/ab-kit/ab_kit.py selftest` ok; `gradle -q run --args="look selftest"` ok; `prepare` end to end on one synthetic photo ok.
+- **Not run:** `:macrobenchmark` on a phone (no device here: the three numbers are `not run` in the table above), a release build, the A/B kit on real photos.
+
 ## Macrobenchmark (T88 / F384): cold start, Files scroll, shutter to review
 
 Module `:macrobenchmark` (`ScanProBenchmarks`), release-like app `com.scanpro.app` (variant `benchmarkRelease`: R8 on, profileable, shipped baseline profile). **It cannot run in a cloud session (no phone); it compiles there.** One command, for the Mac agent, OnePlus connected, app **not** being used by the owner, screen on and unlocked, charged, aimed at a page:

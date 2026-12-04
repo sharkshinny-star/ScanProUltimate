@@ -15,7 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 **Keep these four files current.** After any significant change (a fix, a feature, a dependency bump, a build or test run),
 update the affected files in the same commit as the change. `CLAUDE.md` repeats this rule so every agent session sees it.
 
-Last updated: 2026-12-04 (T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
+Last updated: 2026-12-04 (T88 measurement tooling; T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
 Also 2026-12-04 (F385, T74b: finger holes filled with paper (residual 1.2 to 4.6 L -> 0), soft stains divided out by the enhance step (10.8 -> 0.03 L); glare and show-through prototypes not shipped (fired on clean pages, +22 to 29 ms); manual Erase-marks brush (R147) still open; 1,857 tests 0 failed, lint 0 errors).
 Also 2026-12-04 (F380, T78: curved pages flattened automatically from their text lines; flat pages untouched; 1,779 tests 0 failed, lint 0 errors; not on a phone, R158).
 Also 2026-12-04 (F378, T81: offline OCR feasibility for Kannada, Malayalam, Tamil and Telugu with Tesseract (`OCR_INDIC_FEASIBILITY.md`, `scripts/ocr-indic-bench/`), docs and bench only, nothing on a phone. Also: (F377, T71b: one shutter sound per page, "Taking a sharper photo…", redact notice wording and live region; 1,756 tests 0 failed, lint 0 errors; not on a phone).
@@ -31,6 +31,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 - **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.app`, minSdk 24, targetSdk 37, compileSdk 37.
 
 ## 2. Completed work (newest first)
+
+- **T88 / F384 measurement tooling** (2026-12-04, `f087e80`): `:macrobenchmark` (cold start, Files scroll, shutter to review via trace section `ScanPro.shutterToReview`; command and table in `BUILD_AND_TEST.md`) and the blind A/B kit `scripts/ab-kit/` (+ `look` in `scripts/scan-bench`). Compiles and self-tests pass; nothing measured.
 
 - **F381 / T79 accessibility pass** (2026-12-04, `05fe071`): semantics scans (named controls, 48 dp, headings) of the main screens and five tools in light and dark, AA contrast of every theme pair, contentDescription strings in six locales; fixes for the Home header button, search field name, missing headings, 14 gradient contrast failures, move-button state. Text cut off at 200% is report-only until the phone shows it (R132). 1,823 tests 0 failed, lint 0 errors.
 
@@ -58,6 +60,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 *Older Completed work entries were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md` (T85).*
 
 ## 3. Unresolved issues
+
+- **F384 (T88, Mac agent and owner):** run `./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest` on the OnePlus and a 3-4 GB phone and fill the table in `BUILD_AND_TEST.md`; build the A/B sheet from the T75 real set and one other app's exports, judge it, record the scores.
 
 - **R158 (T78 device check):** automatic curve flattening measured on synthetic scenes only; PHONE_PASS S28d and real book photos from the T75 set.
 - **R157 (F374):** T72 page-likeness gate and hidden-corner recovery tested on synthetic scenes only; phone photos of covers, laptops and a finger over a corner needed.
