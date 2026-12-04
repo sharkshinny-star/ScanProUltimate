@@ -260,6 +260,8 @@
     <string name="settings_default_mode_title">Camera opens in</string>
     <string name="settings_default_mode_subtitle">The mode the scanner starts in</string>
     <string name="settings_default_filter_title">Starting filter</string>
+    <string name="settings_enhance_title">Enhance photos automatically</string>
+    <string name="settings_enhance_body">Evens out light and shadows and takes out colour casts under every filter except Original. Each page has its own switch.</string>
     <string name="settings_default_filter_subtitle">The look new scans start with; you can change it per page</string>
     <string name="settings_default_filter_automatic">Automatic</string>
     <string name="settings_review_mode_title">Check pages before saving</string>

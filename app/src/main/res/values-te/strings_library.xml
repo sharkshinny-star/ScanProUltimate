@@ -230,6 +230,8 @@
     <string name="settings_default_mode_title">కెమెరా దీనిలో తెరుచుకుంటుంది</string>
     <string name="settings_default_mode_subtitle">స్కానర్ మొదలయ్యే మోడ్</string>
     <string name="settings_default_filter_title">మొదటి ఫిల్టర్</string>
+    <string name="settings_enhance_title">ఫోటోలను స్వయంచాలకంగా మెరుగుపరచు</string>
+    <string name="settings_enhance_body">Original తప్ప ప్రతి ఫిల్టర్‌లో వెలుగు మరియు నీడను సమం చేసి రంగు ఛాయను తొలగిస్తుంది. ప్రతి పేజీకి దాని స్వంత స్విచ్ ఉంది.</string>
     <string name="settings_default_filter_subtitle">కొత్త స్కాన్‌లు ఈ లుక్‌తో మొదలవుతాయి; ప్రతి పేజీకి మార్చుకోవచ్చు</string>
     <string name="settings_default_filter_automatic">ఆటోమేటిక్</string>
     <string name="settings_review_mode_title">సేవ్ చేసే ముందు పేజీలను తనిఖీ చేయండి</string>

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -86,6 +87,18 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     suspend fun setDefaultFilter(value: PageFilter?) {
         context.scanProSettings.edit { if (value == null) it.remove(keyDefaultFilter) else it[keyDefaultFilter] = value.name }
     }
+
+    private val keyEnhanceNewPages = booleanPreferencesKey("enhance_new_pages")
+
+    /** "Enhance photos automatically" (T50): whether new pages start with auto-enhance on. On by default. */
+    val enhanceNewPages: Flow<Boolean> = preferences.map { it[keyEnhanceNewPages] ?: true }
+
+    suspend fun setEnhanceNewPages(value: Boolean) {
+        context.scanProSettings.edit { it[keyEnhanceNewPages] = value }
+    }
+
+    /** The adjustments a new page starts with: untouched, with auto-enhance as Settings › Scanning says. */
+    suspend fun newPageAdjustments(): PageAdjustments = PageAdjustments(enhance = enhanceNewPages.first())
 
     val autoTitle: Flow<Boolean> = preferences.map { preferences ->
         preferences[keyAutoTitle] ?: true

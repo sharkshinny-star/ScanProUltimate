@@ -230,6 +230,8 @@
     <string name="settings_default_mode_title">ക്യാമറ ഇതിൽ തുറക്കും</string>
     <string name="settings_default_mode_subtitle">സ്കാനർ തുടങ്ങുന്ന മോഡ്</string>
     <string name="settings_default_filter_title">തുടക്ക ഫിൽട്ടർ</string>
+    <string name="settings_enhance_title">ഫോട്ടോകൾ സ്വയം മെച്ചപ്പെടുത്തുക</string>
+    <string name="settings_enhance_body">Original ഒഴികെ എല്ലാ ഫിൽട്ടറിലും വെളിച്ചവും നിഴലും സമമാക്കുകയും നിറഭേദം നീക്കുകയും ചെയ്യുന്നു. ഓരോ പേജിനും സ്വന്തം സ്വിച്ച് ഉണ്ട്.</string>
     <string name="settings_default_filter_subtitle">പുതിയ സ്കാനുകൾ ഈ രൂപത്തിൽ തുടങ്ങും; ഓരോ പേജിലും മാറ്റാം</string>
     <string name="settings_default_filter_automatic">ഓട്ടോമാറ്റിക്</string>
     <string name="settings_review_mode_title">സേവ് ചെയ്യുന്നതിന് മുമ്പ് പേജുകൾ പരിശോധിക്കുക</string>

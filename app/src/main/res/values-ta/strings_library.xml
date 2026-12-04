@@ -230,6 +230,8 @@
     <string name="settings_default_mode_title">கேமரா இதில் திறக்கும்</string>
     <string name="settings_default_mode_subtitle">ஸ்கேனர் தொடங்கும் முறை</string>
     <string name="settings_default_filter_title">தொடக்க ஃபில்டர்</string>
+    <string name="settings_enhance_title">புகைப்படங்களைத் தானாக மேம்படுத்து</string>
+    <string name="settings_enhance_body">Original தவிர ஒவ்வொரு வடிகட்டியிலும் ஒளி மற்றும் நிழலைச் சமன்செய்து நிறச் சாயலை நீக்குகிறது. ஒவ்வொரு பக்கத்துக்கும் தனி சுவிட்ச் உள்ளது.</string>
     <string name="settings_default_filter_subtitle">புதிய ஸ்கேன்கள் இந்தத் தோற்றத்துடன் தொடங்கும்; ஒவ்வொரு பக்கத்திலும் மாற்றலாம்</string>
     <string name="settings_default_filter_automatic">தானியங்கி</string>
     <string name="settings_review_mode_title">சேமிக்கும் முன் பக்கங்களைச் சரிபார்</string>
