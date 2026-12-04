@@ -100,7 +100,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T52 | cloud | **Post-scan experience and speed:** review screen, filter strip previews built from the enhanced base off the main thread and cached, per-page Enhance on/off, Document screen filter editing | owner | accepted 17:45; T52b 18:00; T52c accepted 18:05 |
 | T53 | cloud | **Open-items sweep:** go through all 54 open R rows; fix every one that can be fixed and tested in code now; for the rest write exactly what the phone pass or the owner must do | owner | accepted 16:40; T53b accepted 17:05 |
 | T54 | cloud | **Second reviewer for T50-T53:** UX and wording review of each change as it lands (read-only, findings to the coordinator) | coordinator | ordered: T4 session |
-| T55 | cloud | **Final go/no-go review** of the whole release diff by a separate reviewer model, after T50-T53 and the phone pass | coordinator | done 18:47: GO WITH CONDITIONS; fixes T61-T63 ordered |
+| T55 | cloud | **Final go/no-go review** of the whole release diff by a separate reviewer model, after T50-T53 and the phone pass | coordinator | done: GO WITH CONDITIONS; all conditions fixed (T61-T63, T62b, T63b) |
 | T56 | cloud | **Pending sweep across every .md:** each pending, unchecked or "not done" item in all project docs is marked done (with F#), already tracked (R#), owner-only, after launch, or NEW. NEW items become R rows. Stale pending docs are folded in and then removed or marked historical | owner request 2026-12-04 | accepted 16:50 (coordinator) |
 | T57 | cloud | **GitHub issues and PRs (owner request: "check open issues, work and close"):** Bouncy Castle CVEs #851 and #867 (bcprov-jdk15to18 1.72, pulled in by pdfbox-android); Dependabot #952 (Robolectric 4.18.1, tests only) | owner request 2026-12-04 | accepted 18:20 (coordinator) |
 | T58 | cloud | **Privacy wording and docs gaps from T56:** R134 (raised to P1: "Nothing leaves your phone" is false while ML Kit sends diagnostics, a Play deceptive-claims risk), R132/R131/R136/R139 PHONE_PASS steps and the release-metrics table | T56 | accepted 16:55 (coordinator) |
@@ -515,6 +515,19 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 - 2026-12-04 19:20 coordinator: **T62b accepted** (F367, `e84f08f`). The download state lives in a process-wide `CompatScannerSession`. A recreated activity re-attaches: no second install or notice, and the scanner opens through the new activity. The install client uses the application context, so nothing leaks. 18 flow tests; 1,717 tests, 0 failed; lint 0 errors. **All T55 conditions are met** (T55-01/02/03/04 MAJORs and T55-05/06/08/11/12 fixed; T55-07 kept as decided; the rest after launch). **The final gate is ordered to T6. T4 reviews T62b alongside.**
 
 - 2026-12-04 19:25 coordinator: **T54 round 4 closed.** T62b is clean. T54-11 and T54-12 are already fixed in T63b. **T54-13 (P3: a download that finishes while the app is in the background calls `open()`)** is deferred to after launch, together with T54-10. Since Android 10 a background activity start is blocked, so the next tap opens the installed scanner. On Android 7-9 the scanner could appear over another app: harmless, and it happens once per install. No re-gate for a P3; recorded for the first update (open only when RESUMED, otherwise on the next onResume). The final gate is running (T6).
+
+- 2026-12-04 19:35 coordinator: **CLOUD WORK COMPLETE. FINAL GATE PASSED** on `0f65870` (T6, recorded in `0b521f7`):
+  - compile 0 errors; 1,723 tests, 0 failed; lint 0 errors (75 warnings); quality audit PASS;
+  - `bundleRelease` built (67.4 MB unsigned, no MANAGE_EXTERNAL_STORAGE); r8-keep-check PASS;
+  - download 17.1 MB arm64 / 15.9 MB v7a; all 22 64-bit `.so` files 16 KB aligned.
+  The T55 independent review gave GO WITH CONDITIONS, and every MAJOR and selected MINOR is fixed and re-reviewed (T54 round 4). **Deferred to the first update:** T54-10, T54-13, T55-07 (kept as decided), and the T55 MINORs that are not fixed.
+  **Next, owner and Mac only (phase 2 onwards):**
+  1. Host the privacy policy, using **today's** `docs/privacy-policy/index.html` (R103).
+  2. Run PHONE_PASS on the OnePlus release build, starting with **S01b** (record the baseline profile).
+  3. Upload key (T20), Play Console with Data safety (T23), and the decisions R50, R59, R92, R93 and R95.
+  4. Native read of the new hi/kn/ml/ta/te strings (R19).
+  5. Internal test, then the pre-launch report and a closed test (12+ testers across OEMs), then a staged rollout.
+  Cloud agents: idle. Any phone-pass failure becomes an R row, and the coordinator assigns it.
 
 ## Open issues for the owner
 

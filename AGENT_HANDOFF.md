@@ -27,6 +27,7 @@ Last updated: 2026-12-04 (F365, T61: T55-01 enhance smoothing in strips, extra m
 
 ## 2. Completed work (newest first)
 
+- **Phone checklist** (2026-12-04): `PHONE_CHECKLIST.md` lists the open phone checks for R2, R113, R144 and T52c (F363), mapped to `PHONE_PASS.md` S51 and S67. Docs only.
 - **F367, T62b (T55-12)** (2026-12-04, `e84f08f`): the scanner component download lives in a process-wide session, so a recreated activity re-attaches to it (no second request or notice) and the finished download opens the scanner through the new activity. Gates: compile 0 errors, 1,717 tests 0 failed, lint 0 errors. Not tried on a phone.
 
 - **F365, T61 (T55-01, T55-06)** (2026-12-04, `09df93a`): `AutoEnhance.smoothFlatAreas` blends in 128-row strips (bit-identical; extra native peak 391 → 49 MB for a dim HD page, `EnhanceMemoryTest`); `longestSideAllowed` keeps 4:3 and 16:9 photos at the preset's long side, tall screenshots keep their width (`PictureSizeBudgetTest`). Not on a phone.
