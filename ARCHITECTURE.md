@@ -502,3 +502,27 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - F165 (tools progress): `PdfToolsViewModel.toolRunning` (start/stop only) feeds the screen; `ToolProgressHost` in `ProcessingOverlay.kt` collects the progress ticks; `report` is throttled to one update per 66 ms (the last always passes). F219: when a run ends in a result, `launchTool` keeps the card for `ToolFinish.holdMillis` (2 s in all, at least 0.7 s; none with animations off) by setting `ToolProgress.finishMillis`, and only then publishes the result; `ProcessingOverlay` plays the finish in that time and picks its arrangement with `progressCardLayout(width, height)`.
 - F166 (background work): `core/concurrent/BackgroundWork` has three small low-priority pools. `thumbnails` (2 threads) serves every thumbnail, preview and viewer page render; `tools` (cores-1, 2 to 4) serves the PDF and image engines and `PdfToolsViewModel.launchTool`. `previews` (1 thread, added in F318) serves live edit previews (Adjustments sliders, the page sheet's filter strip), so a slow slider drag queues its renders instead of running several at once. Use these instead of `Dispatchers.IO` for heavy, non-urgent work; `Dispatchers.IO` stays for short file and provider calls. `PdfPreviewSession` keeps thumbnails (16 MB) and large pages (14 MB) in separate caches.
 - F166 (background work): `core/concurrent/BackgroundWork` has two small low-priority pools (nice 9 since F308, see section 14). `thumbnails` (2 threads) serves every thumbnail, preview and viewer page render; `tools` (cores-1, 2 to 4) serves the PDF and image engines and `PdfToolsViewModel.launchTool`. Use these instead of `Dispatchers.IO` for heavy, non-urgent work; `Dispatchers.IO` stays for short file and provider calls. `PdfPreviewSession` keeps thumbnails (16 MB) and large pages (14 MB) in separate caches.
+
+## Writes and cancellation (R138 audit, 2026-12-04)
+
+Which writers are atomic and which long jobs can be cancelled. "Atomic" means a reader never sees a half-written file:
+the data goes to a temporary name in the same folder and is renamed over the target. Read from the code; not tried on a
+phone.
+
+| Writer | Atomic? | Cancel / kill behaviour |
+|---|---|---|
+| `DocumentStore` (saving or shrinking a document's PDF) | Yes: `partial` file renamed over the PDF | A kill leaves the old PDF; the `partial` is removed by the cache sweep |
+| `PdfExporter` (export PDF) | Yes for the library copy (`staged` renamed); a share copy is written straight with `deleteIfFails` | Cancel or failure removes the half file |
+| `EncryptedDocumentPackage` (backup file, v1 single stream and v2 chunked) | Yes: `<name>.tmp_<uuid>` renamed over the destination | A kill leaves a `.tmp_` file next to the backup; nothing reads it |
+| `ScanHistoryStore`, `RecentPdfStore`, `ThumbnailStore` | Yes: `.tmp` renamed | A kill leaves a `.tmp` that the next write replaces |
+| `EditJournal` (queued tool edits) | Yes: `<n>.tmp` renamed to `<n>.queued`, then `.started` | A kill leaves a `.started` entry that is recovered at the next start |
+| PDF tools (`PdfToolsEngine`, `BatchTools`, most engines) | No: written in place under `deleteIfFails` | Failure or cancel deletes the unfinished result; a kill can leave a truncated file in the exports folder (the sources are never touched) |
+| Room database (`DocumentDatabase`) | Yes: SQLite transactions, WAL | A kill rolls back the open transaction |
+| Scan import (`ImportScanWorker`, `LibraryRecovery`) | Journaled: an `.importing` marker stays until the document is saved | A kill leaves the marker; recovery lists the scan as incomplete ("Unsaved scans") and keeps its pictures |
+| Images to PDF order screen (`img2pdf_order_<uuid>` in the cache) | n/a (staging) | Deleted on finish or cancel; a kill leaves it, and `CacheCleaner` (start-up thread, prefix `img2pdf_`) removes it after an hour (`CacheCleanerEditorCopiesTest`) |
+
+Cancellable jobs: every tool run through `PdfToolsViewModel.launchTool` (the Cancel button cancels the coroutine; the
+engines check `isActive` between pages or files), the library import and recovery workers, and backup export and
+restore. Not cancellable once started: a single PDFBox `save` of one document, an OCR call on one page, and the Room
+write that replaces a document. Resumable after a kill: the scan import (marker) and the edit journal; tool runs are not
+resumed, the user starts them again.
