@@ -31,6 +31,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 2. Completed work (newest first)
 
+- **F381 / T79 accessibility pass** (2026-12-04, `05fe071`): semantics scans (named controls, 48 dp, headings) of the main screens and five tools in light and dark, AA contrast of every theme pair, contentDescription strings in six locales; fixes for the Home header button, search field name, missing headings, 14 gradient contrast failures, move-button state. Text cut off at 200% is report-only until the phone shows it (R132). 1,823 tests 0 failed, lint 0 errors.
+
 - **F380, T78 (curved pages)** (2026-12-04, `8b2c665`): `CurveDetector` reads the bend from text lines; every camera page that is clearly curved gets bent edges proposed (review opens with Curve on); flat pages untouched. Bench `t78`: straightness 1.7-5.5 → 0.1-0.5 per mille; document bench identical. Not on a phone (R158).
 - **F377, T71b** (2026-12-04, `29fd8bb`): one shutter click per page only where the law requires a sound (no burst there), "Taking a sharper photo…" during a burst, the redact notice names the Whole words only switch and is a polite live region. Not on a phone.
 - **Page-detection robustness, T72** (2026-12-04, F374, `b54b5f4` scenes, `063c463` detector): see F374; left: the tablet showing a page and the silver laptop are still cropped, `r_white_on_white_tilted` 2.23 %; device check R157.
