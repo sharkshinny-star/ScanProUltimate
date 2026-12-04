@@ -21,6 +21,8 @@ data class CropQuad(val topLeft: NormalizedPoint = NormalizedPoint(0f, 0f), val 
 
 enum class PageFilter { ORIGINAL, AUTO, COLOR, GRAY, BW, WHITEBOARD }
 
+enum class ScanMode { DOCUMENT, RECEIPT, WHITEBOARD, ID_CARD, BOOK, TEXT }
+
 data class PageAdjustments(
     val brightness: Float = 0f,
     val contrast: Float = 1f,

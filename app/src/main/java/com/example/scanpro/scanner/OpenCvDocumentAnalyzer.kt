@@ -35,6 +35,10 @@ class OpenCvDocumentAnalyzer(
     private var capturedSignature: FloatArray? = null
     private val recentBlur = ArrayDeque<Double>()
 
+    /** The scan mode the finder works in (T70): the camera screen sets it, so the live outline is the one that is cropped. */
+    @Volatile
+    var mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT
+
     @Volatile
     var autoCaptureEnabled: Boolean = true
 
@@ -164,7 +168,7 @@ class OpenCvDocumentAnalyzer(
             val (chroma, colourPlanes) = runCatching { colourMatsOf(image) }.getOrDefault(null to null)
             try {
                 val segmentation = runCatching { DocumentMlRuntime.segmentIfReady(gray, colourPlanes) }.getOrNull()
-                val raw = DocumentEdgeDetector.detect(gray, chroma, colourPlanes, segmentation)
+                val raw = DocumentEdgeDetector.detect(gray, chroma, colourPlanes, segmentation, mode)
                 var result = raw.copy(guidance = steadyGuidance(raw.guidance))
                 // Monotonic clock: unaffected by the user or the network changing the wall-clock time.
                 val now = android.os.SystemClock.elapsedRealtime()

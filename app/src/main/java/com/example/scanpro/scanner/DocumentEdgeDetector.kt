@@ -131,6 +131,17 @@ object DocumentEdgeDetector {
     private const val PART_TOLERANCE = 0.025
     private const val PART_MIN_GROWTH = 1.08
     private const val PART_MIN_SCORE = 0.85f
+
+    /** The finder's mode-dependent knobs (T70, R112): document mode is the long-tested set, ID-card mode its own. */
+    private class FinderTuning(val partTolerance: Double, val partMinScore: Float, val solidityCubed: Boolean)
+    private val DOCUMENT_TUNING = FinderTuning(PART_TOLERANCE, PART_MIN_SCORE, solidityCubed = true)
+    /**
+     * ID cards are small, rounded and often on a patterned surface: a wider side tolerance and a lower score floor for
+     * preferring the enclosing outline, and solidity squared, keep the card whole (bench 9/9 against 6/9). Only here; the
+     * document values above cost the sharp-band shadow scene when loosened.
+     */
+    private val ID_CARD_TUNING = FinderTuning(0.032, 0.78f, solidityCubed = false)
+    private fun tuningFor(mode: com.example.scanpro.data.ScanMode) = if (mode == com.example.scanpro.data.ScanMode.ID_CARD) ID_CARD_TUNING else DOCUMENT_TUNING
     private const val COLOUR_CANNY_LOW = 10.0
     private const val COLOUR_CANNY_HIGH = 28.0
     /** Canny limits for the faint-edge source, on a widely blurred copy where a 12-level step peaks near 5. */
@@ -204,9 +215,11 @@ object DocumentEdgeDetector {
         grayInput: Mat,
         chroma: Mat? = null,
         colourPlanes: Mat? = null,
-        segmentation: MlSegmentation? = null
+        segmentation: MlSegmentation? = null,
+        /** The scan mode: ID-card mode uses its own finder tuning; every other mode (the default) is unchanged. */
+        mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT
     ): DocumentDetection {
-        return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false).first!!
+        return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode).first!!
     }
 
     internal data class TrainingCandidate(
@@ -231,8 +244,10 @@ object DocumentEdgeDetector {
         chroma: Mat?,
         colourPlanes: Mat?,
         segmentation: MlSegmentation?,
-        collectOnly: Boolean
+        collectOnly: Boolean,
+        mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT
     ): Pair<DocumentDetection?, List<TrainingCandidate>> {
+        val tuning = tuningFor(mode)
         require(grayInput.channels() == 1) { "DocumentEdgeDetector expects a grayscale Mat" }
         require(colourPlanes == null || (colourPlanes.channels() == 2 && !colourPlanes.empty())) { "The colour planes must be a 2-channel Mat" }
         // Any size with the frame's shape: the map is brought to the working size below (the live camera passes a quarter-size one).
@@ -392,7 +407,7 @@ object DocumentEdgeDetector {
                         if (abs(Imgproc.contourArea(contour)) < frameArea * MIN_DOCUMENT_AREA_RATIO) return@forEach
                         val (points, solidity) = pageCorners(contour, frameArea) ?: return@forEach
                         // Several objects fused into one blob have a dented outline; a page is nearly solid.
-                        consider(points, weight * solidity * solidity * solidity, precise)
+                        consider(points, weight * (if (tuning.solidityCubed) solidity * solidity * solidity else solidity * solidity), precise)
                     }
                 } finally {
                     contours.forEach(MatOfPoint::release)
@@ -532,7 +547,7 @@ object DocumentEdgeDetector {
             // shadowed page or one page of an open book is a clean rectangle that can outscore the whole object by a
             // few hundredths, and which of the two won changed from frame to frame (the outline jumped). When another
             // outline encloses the winner, shares three of its sides and scores nearly as well, it is the object.
-            best = preferEnclosing(best, candidates, PART_TOLERANCE * max(frameWidth, frameHeight))
+            best = preferEnclosing(best, candidates, tuning.partTolerance * max(frameWidth, frameHeight), tuning.partMinScore)
 
             // F170: a winner from a half-size / ML source is up to a few px off at the analysis scale.
             // Each side is slid along its normal onto the strongest subpixel brightness + neural boundary peak;
@@ -682,7 +697,7 @@ object DocumentEdgeDetector {
         return out
     }
 
-    fun detect(bitmap: Bitmap, segmentation: MlSegmentation? = null): DocumentDetection {
+    fun detect(bitmap: Bitmap, segmentation: MlSegmentation? = null, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): DocumentDetection {
         val rgba = Mat()
         val gray = Mat()
         var chroma: Mat? = null
@@ -702,7 +717,7 @@ object DocumentEdgeDetector {
             } finally {
                 mapSource?.release()
             }
-            return detect(gray, chroma, planes, segmentation)
+            return detect(gray, chroma, planes, segmentation, mode)
         } finally {
             rgba.release()
             gray.release()
@@ -1058,14 +1073,14 @@ object DocumentEdgeDetector {
      * outside it. Three shared sides is what a part has and a page lying on a larger object (a desk mat, a folder)
      * does not. Corners are in the same order (top left first) in every candidate.
      */
-    private fun preferEnclosing(winner: Candidate?, candidates: List<Candidate>, tolerance: Double): Candidate? {
+    private fun preferEnclosing(winner: Candidate?, candidates: List<Candidate>, tolerance: Double, minScore: Float = PART_MIN_SCORE): Candidate? {
         var chosen = winner ?: return null
         var area = quadArea(chosen.points)
         // An enclosing outline can itself be a part (the card's face, then the card): climb until nothing encloses.
         repeat(3) {
             val part = chosen
             val whole = candidates.filter { other ->
-                if (other === part || other.score < part.score * PART_MIN_SCORE) return@filter false
+                if (other === part || other.score < part.score * minScore) return@filter false
                 if (quadArea(other.points) < area * PART_MIN_GROWTH) return@filter false
                 var shared = 0
                 for (pSide in 0 until 4) {

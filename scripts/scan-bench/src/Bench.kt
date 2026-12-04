@@ -380,9 +380,11 @@ fun main(args: Array<String>) {
     val colourRows = mutableListOf<Triple<String, Double, Double>>()
     scenes(extra).filter { only == null || only in it.name }.forEach { s ->
         val segGrey = inferBenchSeg(benchModel, s.gray, null)
-        DocumentEdgeDetector.detect(s.gray, segmentation = segGrey)
-        var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey)
-        val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey); (System.nanoTime() - t) / 1e6 }.sorted()
+        // T70: ID-card scenes (k_) run in ID-card mode, as the camera does; "docmode" runs them in document mode (the old numbers).
+        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.data.ScanMode.ID_CARD else com.example.scanpro.data.ScanMode.DOCUMENT
+        DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
+        var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
+        val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
         val q = det.quad
         // The post-capture gate (OpenCvScanProcessor): is this scene's outline used as the crop of a photo?
         val gate = when {
@@ -391,7 +393,7 @@ fun main(args: Array<String>) {
             else -> gatePages
         }
         gate.total++
-        if (det.isUsableOutline(if (s.name.startsWith("k_")) 0f else DocumentDetection.MIN_PAGE_AREA)) gate.kept++ else log("GATE-FAIL ${s.name} conf ${"%.2f".format(det.confidence)} area ${"%.2f".format(det.areaRatio)} fills ${det.fillsFrame} framed ${det.framedSides}")
+        if (det.isUsableOutline(if (s.name.startsWith("k_") || "area0" in args || "idall" in args) 0f else DocumentDetection.MIN_PAGE_AREA)) gate.kept++ else log("GATE-FAIL ${s.name} conf ${"%.2f".format(det.confidence)} area ${"%.2f".format(det.areaRatio)} fills ${det.fillsFrame} framed ${det.framedSides}")
         if (det.quad != null && det.confidence >= DocumentDetection.MIN_OUTLINE_CONFIDENCE) gate.keptBefore++
         if (q == null) { log("${s.name} | false | - | 0 | ${"%.1f".format(times[3])} | 0 | ${"%.2f".format(det.mlPageScore)}"); rows += Triple(s.name, 100.0, 0.0); return@forEach }
         val found = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
@@ -402,7 +404,7 @@ fun main(args: Array<String>) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
             val planes = planesOf(rgba); val chroma = chromaOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
-            val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
+            val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
             log("    colour: NEG conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
         if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
@@ -413,9 +415,9 @@ fun main(args: Array<String>) {
             val chroma = chromaOf(rgba)
             val planes = planesOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
-            DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
-            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol)
-            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol); (System.nanoTime() - t) / 1e6 }.sorted()
+            DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
+            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
+            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
             val cq = cdet.quad
             if (cq == null) { log("    colour: not found"); colourRows += Triple(s.name, 100.0, 0.0) } else {
                 val cf = listOf(cq.topLeft, cq.topRight, cq.bottomRight, cq.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
