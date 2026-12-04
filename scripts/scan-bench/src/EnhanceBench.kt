@@ -592,3 +592,95 @@ fun t74Bench(timing: Boolean, only: String?) {
     }
     flatPaper.release(); textArea.release(); textRegion.release()
 }
+
+// ====================================================================================================================
+// T74b: marks on the page (R147 stains and fingers, R150 glare and show-through).
+// ====================================================================================================================
+
+private class MarkScene(val image: Mat, val mark: Mat)
+
+/** The degraded page plus a mask of the marked area. The ink under a finger is lost for good, so the metrics skip it. */
+private fun markScene(truth: PageTruth, name: String): MarkScene {
+    val f = Mat(); truth.rgb.convertTo(f, CvType.CV_32FC3)
+    val mark = Mat.zeros(PH, PW, CvType.CV_8U)
+    val data = FloatArray(PW * PH * 3); f.get(0, 0, data)
+    val alphaMap = FloatArray(PW * PH)
+    fun smooth(t0: Double): Double { val t = t0.coerceIn(0.0, 1.0); return t * t * (3 - 2 * t) }
+    for (y in 0 until PH) for (x in 0 until PW) {
+        val i = y * PW + x
+        var a = 0.0
+        when (name) {
+            "finger_edge" -> { val d = Math.hypot((x - 0.0) / 110.0, (y - 0.5 * PH) / 190.0); a = smooth((1.0 - d) / 0.08) }
+            "coffee_stain" -> { val d = Math.hypot((x - 0.55 * PW) / 190.0, (y - 0.35 * PH) / 150.0); a = smooth((1.0 - d) / 0.55) * 0.55 }
+            "glare_wash" -> { val d = Math.hypot((x - 0.65 * PW) / 210.0, (y - 0.3 * PH) / 120.0); a = Math.exp(-d * d * 1.6) }
+        }
+        alphaMap[i] = a.toFloat()
+        for (c in 0 until 3) {
+            val v = data[i * 3 + c]
+            data[i * 3 + c] = when (name) {
+                "finger_edge" -> { val skin = floatArrayOf(224f, 172f, 105f)[c] * (0.92f + 0.12f * (y % 40) / 40f); v + (skin - v) * a.toFloat() }
+                "coffee_stain" -> v * (1f - a.toFloat() * floatArrayOf(0.30f, 0.52f, 0.78f)[c])
+                "glare_wash" -> v + (255f - v) * (a.toFloat() * 0.72f)
+                else -> v
+            }
+        }
+    }
+    if (name == "show_through") {
+        // The reverse side's text, mirrored, soft and pale: about 12 % darker than the paper where it falls.
+        val gray = Mat(); Imgproc.cvtColor(truth.rgb, gray, Imgproc.COLOR_RGB2GRAY)
+        val ink = Mat(); Imgproc.threshold(gray, ink, 100.0, 1.0, Imgproc.THRESH_BINARY_INV)
+        val inkF = Mat(); ink.convertTo(inkF, CvType.CV_32F); ink.release()
+        Core.flip(inkF, inkF, 1)
+        val shifted = Mat(); Core.copyMakeBorder(inkF.submat(Rect(0, 0, PW, PH - 14)), shifted, 14, 0, 0, 0, Core.BORDER_CONSTANT, Scalar(0.0))
+        val soft = Mat(); Imgproc.GaussianBlur(shifted, soft, Size(0.0, 0.0), 1.6)
+        val g = FloatArray(PW * PH); soft.get(0, 0, g)
+        for (i in 0 until PW * PH) { for (c in 0 until 3) data[i * 3 + c] *= (1f - 0.13f * g[i]) }
+        mark.setTo(Scalar(255.0))
+        listOf(gray, inkF, shifted, soft).forEach(Mat::release)
+    } else {
+        val m = ByteArray(PW * PH) { if (alphaMap[it] > 0.25f) -1 else 0 }
+        mark.put(0, 0, m)
+    }
+    f.put(0, 0, data)
+    Core.min(f, Scalar(255.0, 255.0, 255.0), f)
+    val out = Mat(); f.convertTo(out, CvType.CV_8UC3); f.release()
+    return MarkScene(out, mark)
+}
+
+fun marksBench() {
+    val truth = renderTruth()
+    println("== marks: residual of each mark on the paper (lower is better), measured on the paper pixels inside the mark mask against the paper outside it")
+    println("   dL = lightness difference (L*), dC = chroma difference (a*b* distance), inkC = ink contrast (paper L - ink L) inside the mark, 'page' = paper L overall")
+    println("%-13s %-8s %-3s | %6s | %6s | %6s | %6s".format("scene", "filter", "enh", "dL", "dC", "inkC", "page"))
+    for (scene in listOf("finger_edge", "coffee_stain", "glare_wash", "show_through")) {
+        val sc = markScene(truth, scene)
+        val markPaper = Mat(); Core.bitwise_and(sc.mark, truth.paperMask, markPaper)
+        val markInk = Mat(); Core.bitwise_and(sc.mark, truth.inkMask, markInk)
+        val outside = Mat(); Core.bitwise_not(sc.mark, outside); Core.bitwise_and(outside, truth.paperMask, outside)
+        fun lab(image: Mat): Mat {
+            val rgb = Mat(); if (image.channels() == 3) image.copyTo(rgb) else Imgproc.cvtColor(image, rgb, Imgproc.COLOR_GRAY2RGB)
+            val l = Mat(); Imgproc.cvtColor(rgb, l, Imgproc.COLOR_RGB2Lab); rgb.release(); return l
+        }
+        fun report(label: String, enh: String, image: Mat) {
+            val l = lab(image)
+            val inM = Core.mean(l, markPaper).`val`; val outM = if (scene == "show_through") Core.mean(l, truth.paperMask).`val` else Core.mean(l, outside).`val`
+            val inkL = Core.mean(l, markInk).`val`[0] * 100.0 / 255.0
+            val pageL = Core.mean(l, truth.paperMask).`val`[0] * 100.0 / 255.0
+            val dL = if (scene == "show_through") { // ghost: lightness spread of the paper itself
+                val mean = MatOfDouble(); val std = MatOfDouble(); Core.meanStdDev(l, mean, std, truth.paperMask)
+                val s = std.toArray()[0] * 100.0 / 255.0; mean.release(); std.release(); s
+            } else Math.abs(inM[0] - outM[0]) * 100.0 / 255.0
+            val dC = if (scene == "show_through") 0.0 else Math.hypot(inM[1] - outM[1], inM[2] - outM[2])
+            println("%-13s %-8s %-3s | %6.2f | %6.2f | %6.1f | %6.1f".format(scene, label, enh, dL, dC, pageL - inkL, pageL))
+            l.release()
+        }
+        report("input", "", sc.image)
+        for (filter in listOf(PageFilter.AUTO, PageFilter.COLOR)) for (enhance in listOf(false, true)) {
+            val adj = PageAdjustments(enhance = enhance, removeFingers = scene == "finger_edge", removeShadows = false)
+            val out = MatFilters.look(sc.image.clone(), filter, adj)
+            report(filter.name, if (enhance) "on" else "off", out)
+            out.release()
+        }
+        listOf(sc.image, sc.mark, markPaper, markInk, outside).forEach(Mat::release)
+    }
+}
