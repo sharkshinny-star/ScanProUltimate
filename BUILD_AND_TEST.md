@@ -66,6 +66,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - CodeQL (GitHub default setup) "Analyze (java-kotlin)" succeeded on `5415fcf` with the 6 GB heap (F373); it had failed with OutOfMemoryError at 4 GB.
 - After merging the tip (T71, T73, T76, F375): bench numbers identical, scanner tests 284 run, 0 failed.
 - Not run: release bundle and R8 check (no keep-rule or dependency change), any phone (R157).
+## Latest results (2026-12-04, T84 batch 1, Linux cloud container, SDK installed in the session)
+
+- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Not run: unit suite, lint, any phone, the after-size.
 
 ## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
 
