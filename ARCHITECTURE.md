@@ -141,7 +141,13 @@ Auto enhancement uses:
 - bilateral filtering
 - restrained unsharp masking
 
-Additional modes include enhanced greyscale, local adaptive B&W thresholding, and whiteboard cleanup. Manual tonal controls use a bounded colour matrix after the named filter.
+Additional modes include enhanced greyscale, local adaptive B&W thresholding, and whiteboard cleanup.
+
+**Filter quality (T74, F371).** Three changes in `MatFilters` and `AutoEnhance`, each measured in `scripts/scan-bench` (`t74`):
+
+- **Black and white** thresholds the shadow-flattened page with Sauvola's rule (k 0.07, statistics read on a copy of at most 1,000 px, the 8-bit threshold map enlarged, so the full-size cost is one comparison). A pixel is also required to be 3 % darker than the paper just around it (a closing of the statistics copy), so a wide band left by the light estimate is not ink. Solid blocks keep the old "below 128" rule. `adaptiveBlackWhite` (mean minus 14) stays as the reference rule of the equivalence tests.
+- **Text-edge sharpening** (`sharpenText`) is an unsharp mask of the luminance only, added equally to the three channels, held between the smallest and largest luminance of the original within about 2 sigma, so it cannot ring: overshoot 0.0 against 2.0 grey levels for the plain mask. Amounts: Auto 0.80, Colour and Grey 0.70, Whiteboard 0.60.
+- **Coloured paper** keeps its tint under Auto and Colour. `AutoEnhance.paperTint` decides from the paper's hue, saturation and brightness whether a tint is paper or light: warm hues (below 46 degrees), green or cyan up to 20 % saturation, tints under 8 %, and tints in a dim photo (paper brightness under 45 %) count as light and are removed as before; a yellow-green, pink or blue paper is kept, held to a saturation of 0.28 so the filters still recognise a page. `AutoEnhance` puts the tint back on the white paper last; `cleanPage` does the same for Auto and Colour on the enhanced base. Grey, Black and white and Whiteboard keep white paper. Manual tonal controls use a bounded colour matrix after the named filter.
 
 The adjustment dialog runs the same pipeline at a limited preview resolution and only applies full-resolution processing after confirmation.
 
