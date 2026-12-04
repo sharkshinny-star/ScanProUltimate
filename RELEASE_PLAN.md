@@ -42,7 +42,7 @@ Use a **release** build: a debug build of a Compose app is several times slower 
 
 1. `PENDING_TASKS.md` section 2, items 1–7, in order. Run logcat throughout. Any crash, ANR or stuck spinner is a
    P0 for a cloud agent, reported with the tool name, the screen and the logcat lines.
-2. **Scanning quality on real photos (R81, R56, R25, R64):** photograph a fixed set of about 40 pages and keep it as
+2. **Scanning quality on real photos (R81, R56, R25, R64; guide: `REAL_PHOTO_SET.md`):** photograph a fixed set of about 40 pages and keep it as
    the test set: A4 letter, receipt, book spread, ID card, glossy magazine, whiteboard, handwritten note, dark room,
    hard shadow, page on a white table, page on a patterned table. For each one, record whether edges were found
    without touching them, whether the crop was right, which filter looked best, and the blur, glare and darkness

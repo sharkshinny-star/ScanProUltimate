@@ -587,6 +587,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 21:30 coordinator: **F375 noted** (`10e0ea8`, by the T55 Fable session): T55-07 adds a redaction notice when whole words is off, T55-09 fixes stale previews after rotate and reopen, T55-10 gives the bookmark spill file a name per PDF. Only the targeted tests ran (33, 0 failed); the full suite, lint and the release build run at the round 4 final gate. **R19:** F375 adds new hi/kn/ml/ta/te strings in `strings_tools_new.xml`, so the owner needs a native read of them before upload. T54 (T4) reviews F375 alongside round 4.
 
+- 2026-12-04, T7 session: **T77 done (review; docs only, no board row existed).** `REAL_PHOTO_SET.md` written: 41 set-ups in 15 scenes with counts, how to take them (ScanPro's camera is the set that counts; the phone's own camera for at least 10), privacy rules (non-private documents only, never in git, kept on the Mac in `~/ScanProRealPhotos/`), file naming `NN_scene_camera_take.jpg`, and the Mac agent's steps. Linked from `PHONE_PASS.md` S20 and `RELEASE_PLAN.md` phase 2 item 2. **Open:** step 4 (ingest, labelling, scoring commands) says they will be added when T2 pushes T76; the one command that exists today is `gradle -q run --args="images=… out=…"` from the scan-bench README. Also unknown to me: how the Mac pulls ScanPro's own captures off a release build (the app's files are private), so the guide only says "cable and adb pull"; T76 should settle that. Unsure: whether 41 with a ScanPro-camera-only core is what the coordinator wanted (I made the phone-camera pairs optional).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
