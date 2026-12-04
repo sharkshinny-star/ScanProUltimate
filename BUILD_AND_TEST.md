@@ -50,6 +50,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, release build, R8 check, full unit suite and lint on `2e8ce27`, Linux cloud container, `--max-workers=1`, local Maven mirror)
+
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8; `app-release.aab` 67,421,399 bytes (64.3 MiB), unsigned (no key here); the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (13,178 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+- `:app:testDebugUnitTest` (full, clean results folder): 1,764 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 75 warnings.
+- Not run: the sideload build, the 16 KB alignment check, the size report, a signed bundle, any phone.
+- The branch has app changes after `2e8ce27` (23 files by the time this was recorded); they are not covered by this run.
+
 ## Latest results (2026-12-04, T81 / F378 Indic OCR feasibility, Linux cloud container)
 
 - `python3 scripts/ocr-indic-bench/bench.py --out ...`: 153 pages, Tesseract 5.3.4; results in `scripts/ocr-indic-bench/results/ocr-indic-2026-12-04.txt` (summary in `OCR_INDIC_FEASIBILITY.md`). Docs and bench only: the app's tests, lint and builds were not run; nothing on a phone.
