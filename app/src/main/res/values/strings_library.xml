@@ -47,13 +47,11 @@
     <string name="lib_rename_folder_label">Folder name</string>
 
     <string name="lib_quick_id_card">ID card</string>
-    <string name="lib_quick_book">Book</string>
     <string name="lib_quick_pdf_tools">PDF tools</string>
     <string name="lib_see_all">See all</string>
     <string name="lib_privacy_line">Private by design: no account, your documents stay on your phone</string>
     <string name="lib_hero_eyebrow">SMART SCAN</string>
     <string name="lib_hero_title">Every detail.\nPerfectly captured.</string>
-    <string name="lib_hero_body">Auto-crop. Clean up. Make it searchable.</string>
     <string name="lib_hero_start_scanning">Start scanning</string>
 
     <!-- Library: document cards -->
@@ -316,7 +314,6 @@
         <item quantity="one">Restored %1$d document</item>
         <item quantity="other">Restored %1$d documents</item>
     </plurals>
-    <string name="home_recent_files">Recent files</string>
     <string name="home_recent_opened">Opened</string>
     <string name="home_recent_scans">Scans</string>
     <string name="settings_section_about">About ScanPro</string>

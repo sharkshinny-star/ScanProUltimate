@@ -45,13 +45,11 @@
     <string name="lib_search_hint">தலைப்புகள், டேக்குகள், உங்கள் ஸ்கேன்களில் அடையாளம் காணப்பட்ட ஒவ்வொரு சொல்லிலும் தேடல் நடக்கும்.</string>
     <string name="lib_rename_folder_label">ஃபோல்டர் பெயர்</string>
     <string name="lib_quick_id_card">அடையாள அட்டை</string>
-    <string name="lib_quick_book">புத்தகம்</string>
     <string name="lib_quick_pdf_tools">PDF கருவிகள்</string>
     <string name="lib_see_all">அனைத்தையும் பார்</string>
     <string name="lib_privacy_line">முழுமையான தனியுரிமை: அக்கவுண்ட் இல்லை, எதுவும் அப்லோடு ஆகாது</string>
     <string name="lib_hero_eyebrow">ஸ்மார்ட் ஸ்கேன்</string>
     <string name="lib_hero_title">ஒவ்வொரு விவரமும்.\nதுல்லியமாகப் பதிவு.</string>
-    <string name="lib_hero_body">தானாக க்ராப். சுத்தம். தேடக்கூடியதாக்கு.</string>
     <string name="lib_hero_start_scanning">ஸ்கேன் செய்யத் தொடங்கு</string>
     <string name="lib_card_open">திற</string>
     <string name="lib_card_select">தேர்ந்தெடு</string>
@@ -257,7 +255,6 @@
         <item quantity="one">%1$d ஆவணம் மீட்டெடுக்கப்பட்டது</item>
         <item quantity="other">%1$d ஆவணங்கள் மீட்டெடுக்கப்பட்டன</item>
     </plurals>
-    <string name="home_recent_files">சமீபத்திய கோப்புகள்</string>
     <string name="home_recent_opened">திறந்தவை</string>
     <string name="home_recent_scans">ஸ்கேன்கள்</string>
     <string name="settings_section_about">ScanPro பற்றி</string>

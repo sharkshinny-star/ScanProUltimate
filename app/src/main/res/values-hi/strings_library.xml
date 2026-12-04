@@ -45,13 +45,11 @@
     <string name="lib_search_hint">खोज में टाइटल, टैग और आपके स्कैन में पहचाना गया हर शब्द देखा जाता है।</string>
     <string name="lib_rename_folder_label">फ़ोल्डर का नाम</string>
     <string name="lib_quick_id_card">ID कार्ड</string>
-    <string name="lib_quick_book">किताब</string>
     <string name="lib_quick_pdf_tools">PDF टूल</string>
     <string name="lib_see_all">सभी देखें</string>
     <string name="lib_privacy_line">पूरी तरह प्राइवेट: कोई अकाउंट नहीं, कुछ भी अपलोड नहीं</string>
     <string name="lib_hero_eyebrow">स्मार्ट स्कैन</string>
     <string name="lib_hero_title">हर बारीकी।\nबिल्कुल साफ़।</string>
-    <string name="lib_hero_body">ऑटो-क्रॉप। साफ़ करें। खोजने लायक बनाएं।</string>
     <string name="lib_hero_start_scanning">स्कैन शुरू करें</string>
     <string name="lib_card_open">खोलें</string>
     <string name="lib_card_select">चुनें</string>
@@ -257,7 +255,6 @@
         <item quantity="one">%1$d दस्तावेज़ वापस आया</item>
         <item quantity="other">%1$d दस्तावेज़ वापस आए</item>
     </plurals>
-    <string name="home_recent_files">हाल की फ़ाइलें</string>
     <string name="home_recent_opened">खोली गईं</string>
     <string name="home_recent_scans">स्कैन</string>
     <string name="settings_section_about">ScanPro के बारे में</string>

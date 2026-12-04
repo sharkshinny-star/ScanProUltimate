@@ -16,12 +16,10 @@
     <string name="tools_recent_remove_title">சமீபத்தியவற்றிலிருந்து நீக்கவா?</string>
     <string name="tools_recent_remove_body">\"%1$s\" உங்கள் சாதனத்திலேயே இருக்கும்; இந்தப் பட்டியலிலிருந்து மட்டுமே நீக்கப்படும்.</string>
     <string name="tools_recent_remove">நீக்கு</string>
-    <string name="tools_processing_pdf">PDF செயலாக்கப்படுகிறது</string>
     <string name="tools_progress_count">%1$d / %2$d</string>
     <string name="tools_result_preview_pdf">PDF முன்னோட்டம்</string>
     <string name="tools_result_open">திற</string>
     <string name="tools_result_share_zip">ஒரே zip ஆகப் பகிர்</string>
-    <string name="tools_share_save_to_device">சாதனத்தில் சேமி</string>
     <string name="tools_unlock_no_open_password_title">திறக்க பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_no_password_title">இந்த PDF-க்கு பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_restricted_body">இந்த PDF பாஸ்வேர்டு இல்லாமல் திறக்கும், ஆனால் திருத்துதல் அல்லது நகலெடுத்தல் கட்டுப்பாடுகள் உள்ளன. அவற்றை நீக்கலாம், அல்லது பார்க்க மட்டும் செய்யலாம்.</string>
@@ -37,9 +35,6 @@
         <item quantity="other">பாஸ்வேர்டில் குறைந்தது %1$d எழுத்துகள் இருக்க வேண்டும்</item>
     </plurals>
     <string name="tools_password_enter">PDF-இன் பாஸ்வேர்டை உள்ளிடுங்கள்</string>
-    <string name="tools_split_title">PDF பிரிக்கும் விருப்பங்கள்</string>
-    <string name="tools_split_single_page_title">PDF-ஐ பிரிக்க முடியாது</string>
-    <string name="tools_split_single_page_hint">இந்த ஆவணத்தில் 1 பக்கம் மட்டுமே உள்ளது</string>
     <string name="tools_split_single_page_desc">இந்த PDF-ல் 1 பக்கம் மட்டுமே உள்ளதால் பிரிக்க இயலாது. பிரிக்க குறைந்தது 2 பக்கங்கள் இருக்க வேண்டும்.</string>
     <string name="tools_organize_single_page_title">PDF-ஐ ஒழுங்குபடுத்த முடியாது</string>
     <string name="tools_organize_single_page_hint">இந்த ஆவணத்தில் 1 பக்கம் மட்டுமே உள்ளது</string>
@@ -57,9 +52,6 @@
     <string name="tools_organizer_save_pdf">PDF சேமி</string>
     <string name="tools_organizer_opening">PDF திறக்கப்படுகிறது…</string>
     <string name="tools_page_number">பக்கம் %1$d</string>
-    <string name="tools_organizer_rotate_page_cd">பக்கம் %1$d-ஐச் சுழற்று</string>
-    <string name="tools_organizer_move_earlier_cd">பக்கம் %1$d-ஐ முன்னே நகர்த்து</string>
-    <string name="tools_organizer_move_later_cd">பக்கம் %1$d-ஐப் பின்னே நகர்த்து</string>
     <string name="tools_form_fill_form">படிவத்தை நிரப்பு</string>
     <string name="tools_form_flatten">ஃபிளாட்டன்</string>
     <string name="tools_form_flatten_hint">பதில்களைப் பக்கத்தின் ஒரு பகுதியாக்கும், பிறகு அவற்றை மாற்ற முடியாது</string>
@@ -83,7 +75,6 @@
     <string name="tools_ocr_body">உரை இல்லாத பக்கங்கள் இந்த ஃபோனிலேயே படிக்கப்பட்டு, கண்ணுக்குத் தெரியாத உரை லேயர் சேர்க்கப்படும், எனவே தேடலாம், தேர்ந்தெடுக்கலாம், நகலெடுக்கலாம். ஏற்கெனவே உரை உள்ள பக்கங்கள் அப்படியே இருக்கும்.</string>
     <string name="tools_ocr_language">உரையின் மொழி</string>
     <string name="tools_ocr_latin_label">லத்தீன் (ஆங்கிலம், ஸ்பானிஷ், பிரெஞ்சு…)</string>
-    <string name="tools_ocr_start">தொடங்கு</string>
     <string name="viewer_search_placeholder">PDF-இல் சொல்லைத் தேடு…</string>
     <string name="viewer_clear">அழி</string>
     <string name="viewer_image_preview">பட முன்னோட்டம்</string>
@@ -120,7 +111,6 @@
     <string name="viewer_open">திற</string>
     <string name="viewer_file_couldnt_open">இந்த ஃபைலைத் திறக்க முடியவில்லை</string>
     <string name="tools_screen_title">PDF கருவிகள்</string>
-    <string name="tools_section_edit">திருத்து</string>
     <string name="tools_section_convert">மாற்று</string>
     <string name="tools_section_secure">பாதுகாப்பு</string>
     <string name="tools_tile_organize">PDF ஒழுங்குபடுத்து</string>
@@ -144,20 +134,13 @@
     <string name="tools_images_pdf_name">படங்கள் %1$s</string>
     <string name="tools_order_merge_title">இணைக்கும் வரிசை</string>
     <string name="tools_order_pages_title">பக்க வரிசை</string>
-    <string name="tools_order_hint">ஃபைல்களை வரிசைப்படுத்த அம்புகளைப் பயன்படுத்துங்கள். முதலாவது முடிவிலும் முதலில் வரும்.</string>
-    <string name="tools_order_position">%1$d.</string>
     <string name="tools_order_move_up">மேலே நகர்த்து</string>
     <string name="tools_order_move_down">கீழே நகர்த்து</string>
-    <string name="tools_img2pdf_order_hint">PDF உருவாக்கும் முன் பக்க வரிசையை அமைக்கவும், படங்களை க்ராப் செய்யவும் அல்லது நீக்கவும்.</string>
     <string name="tools_img2pdf_crop_button">க்ராப்</string>
     <string name="tools_img2pdf_rotate_button">சுழற்று</string>
     <string name="tools_img2pdf_rotate_all">அனைத்தையும் சுழற்று</string>
     <string name="tools_img2pdf_add_images">படங்களைச் சேர்</string>
-    <string name="tools_img2pdf_rotate_cd">படம் %1$d ஐ வலஞ்சுழியாக சுழற்று</string>
-    <string name="tools_img2pdf_reset_cd">படம் %1$d ஐ அசல் நிலைக்கு மீட்டமை</string>
-    <string name="tools_img2pdf_crop_cd">படம் %1$d ஐ செதுக்கு</string>
     <string name="tools_img2pdf_edited_badge">திருத்தப்பட்டது</string>
-    <string name="tools_img2pdf_remove_cd">படம் %1$d-ஐ நீக்கு</string>
     <string name="tools_organizer_preview_page">பக்கம் %1$d முன்னோட்டம்</string>
     <plurals name="tools_img2pdf_title">
         <item quantity="one">படத்தை PDF ஆக்கு</item>
@@ -185,7 +168,6 @@
     <string name="tools_compress_err_target_larger">தற்போதைய அளவை (%1$s) விட குறைவாக இருக்க வேண்டும்</string>
     <string name="tools_compress_err_target_positive">0 ஐ விட பெரிய அளவை உள்ளிடவும்</string>
     <string name="tools_compress_target_valid_hint">~%1$d%% சிறியது</string>
-    <string name="tools_compress_warning_larger_than_original">இலக்கு அளவு தற்போதைய கோப்பு அளவை (%1$s) விட அதிகமாக இருக்கக்கூடாது. சிறிய அளவை உள்ளிடவும்.</string>
     <string name="tools_compress_err_target_larger_engine">இலக்கு அளவு தற்போதைய கோப்பு அளவை விட சிறியதாக இருக்க வேண்டும்</string>
     <string name="tools_result_original_label">அசல்</string>
     <string name="tools_result_compressed_label">சுருக்கப்பட்டது</string>
@@ -195,12 +177,6 @@
     <string name="tools_pdf2img_dialog_title">PDF-ஐப் படங்களாக்கு</string>
     <string name="tools_pdf2img_format">வடிவம்</string>
     <string name="tools_pdf2img_resolution">தெளிவுத்திறன்</string>
-    <string name="tools_pdf2img_screen">ஸ்கிரீன்</string>
-    <string name="tools_pdf2img_sharp">கூர்மை</string>
-    <string name="tools_pdf2img_print">பிரிண்ட்</string>
-    <string name="tools_pdf2img_screen_hint">சுமார் 110 dpi: மெசேஜுக்கு ஏற்ற சிறிய ஃபைல்கள்</string>
-    <string name="tools_pdf2img_sharp_hint">சுமார் 180 dpi: எந்த ஸ்கிரீனிலும் கூர்மையாக</string>
-    <string name="tools_pdf2img_print_hint">சுமார் 290 dpi: பெரிய ஃபைல்கள், பிரிண்டுக்கு ஏற்றது</string>
     <string name="tools_pdf2img_pages">பக்கங்கள்</string>
     <string name="tools_pdf2img_all">அனைத்தும்</string>
     <string name="tools_pdf2img_all_count">அனைத்தும் %1$d</string>
@@ -223,11 +199,6 @@
     <string name="tools_merge_password_unprotected_note">இணைத்த PDF பாஸ்வேர்டு இல்லாமல் திறக்கும். அதைப் பாதுகாக்க, பிறகு PDF பாதுகாப்பு கருவியைப் பயன்படுத்துங்கள்.</string>
     <string name="tools_password_confirm_label">பாஸ்வேர்டை உறுதிப்படுத்து</string>
     <string name="tools_password_mismatch">பாஸ்வேர்டுகள் பொருந்தவில்லை</string>
-    <plurals name="tools_split_has_pages">
-        <item quantity="one">இந்த PDF-இல் %1$d பக்கம் உள்ளது. எப்படிப் பிரிப்பது என்று தேர்வுசெய்யுங்கள்:</item>
-        <item quantity="other">இந்த PDF-இல் %1$d பக்கங்கள் உள்ளன. எப்படிப் பிரிப்பது என்று தேர்வுசெய்யுங்கள்:</item>
-    </plurals>
-    <string name="tools_split_choose">இந்த ஆவணத்தை எப்படிப் பிரிப்பது என்று தேர்வுசெய்யுங்கள்:</string>
     <string name="tools_split_ranges_example" tools:ignore="TypographyDashes">பக்க வரம்புகள், எ.கா. 1-3, 4-6</string>
     <string name="tools_split_pages_per_file">ஒரு ஃபைலுக்கான பக்கங்கள்</string>
     <string name="tools_split_enter_count">ஒவ்வொரு ஃபைலிலும் எத்தனை பக்கங்கள் வேண்டும் என்று உள்ளிடுங்கள்</string>
@@ -235,8 +206,6 @@
         <item quantity="one">அது முழு ஆவணம்; %1$d பக்கத்துக்கும் குறைவாகத் தேர்வுசெய்யுங்கள்</item>
         <item quantity="other">அது முழு ஆவணம்; %1$d பக்கங்களுக்கும் குறைவாகத் தேர்வுசெய்யுங்கள்</item>
     </plurals>
-    <string name="tools_organizer_move_to_start">தொடக்கத்துக்கு நகர்த்து</string>
-    <string name="tools_organizer_move_to_end">இறுதிக்கு நகர்த்து</string>
     <string name="tools_organizer_rotate_all">எல்லாப் பக்கங்களையும் சுழற்று</string>
     <string name="tools_organizer_tick_all">அனைத்தையும் டிக் செய்</string>
     <string name="tools_organizer_untick_all">அனைத்தையும் அன்டிக் செய்</string>
@@ -279,37 +248,22 @@
     <string name="tools_compress_img_title">படத்தைச் சுருக்கு</string>
     <string name="tools_compress_img_target_kb">இலக்கு அளவு (KB)</string>
     <string name="tools_compress_img_custom_size">விருப்ப அளவு</string>
-    <string name="tools_compress_img_quick_sizes">விரைவு அளவு</string>
     <string name="tools_compress_img_mode_target">இலக்கு அளவு</string>
     <string name="tools_compress_img_mode_quality">தரம் %</string>
-    <string name="tools_compress_img_quality_label">தரம்: %1$d%%</string>
-    <string name="tools_compress_img_resolution_label">அதிகபட்ச தெளிவுத்திறன்</string>
-    <string name="tools_compress_img_res_auto">தானியங்கி</string>
-    <string name="tools_compress_img_res_2048">2048 px</string>
-    <string name="tools_compress_img_res_1600">1600 px</string>
-    <string name="tools_compress_img_res_1280">1280 px</string>
-    <string name="tools_compress_img_res_800">800 px (பாஸ்போர்ட் / அடையாள அட்டை)</string>
     <string name="tools_compress_img_action">சுருக்கு</string>
     <string name="tools_compress_img_help">வேலை இணையதளங்கள், பாஸ்போர்ட்/விசா படங்கள் மற்றும் KYC பதிவேற்றங்களுக்காக ஃபைல் அளவைக் குறைக்கிறது.</string>
     <string name="tools_compress_img_success">படம் %1$d%% சுருக்கப்பட்டது (%2$s → %3$s)</string>
 
     <string name="tools_convert_img_title">படத்தை மாற்று</string>
-    <string name="tools_convert_img_format_label">இலக்கு வடிவம்</string>
-    <string name="tools_convert_img_format_png">PNG</string>
     <string name="tools_convert_img_format_png_desc">தர இழப்பு இன்றி 100%% துல்லியமாக மாற்றும் (லாஸ்லெஸ்).</string>
-    <string name="tools_convert_img_format_jpg">JPG / JPEG</string>
     <string name="tools_convert_img_format_jpg_desc">சிறிய ஃபைல் அளவு, அனைத்து சாதனங்களுக்கும் பொருந்தும். ஒளிபுகும் பகுதிகள் வெள்ளை நிறமாகும்.</string>
-    <string name="tools_convert_img_format_webp">WEBP</string>
     <string name="tools_convert_img_format_webp_desc">சிறந்த சுருக்கத் திறன் கொண்ட நவீன வலை வடிவம்.</string>
-    <string name="tools_convert_img_lossless_badge">லாஸ்லெஸ் (தர இழப்பற்றது)</string>
-    <string name="tools_convert_img_action">மாற்று</string>
     <plurals name="tools_convert_img_done">
         <item quantity="one">%1$d படம் மாற்றப்பட்டது</item>
         <item quantity="other">%1$d படங்கள் மாற்றப்பட்டன</item>
     </plurals>
 
     <string name="tools_resize_img_title">பட அளவை மாற்று</string>
-    <string name="tools_resize_img_dimensions">பரிமாணங்கள் (px)</string>
     <string name="tools_resize_img_width">அகலம் (px)</string>
     <string name="tools_resize_img_height">உயரம் (px)</string>
     <string name="tools_resize_img_lock_aspect">விகிதத்தைப் பேணுக</string>
@@ -317,7 +271,6 @@
     <string name="tools_resize_img_preset_fhd">Full HD (1920 × 1080)</string>
     <string name="tools_resize_img_preset_hd">HD (1280 × 720)</string>
     <string name="tools_resize_img_preset_avatar">அவதார் (400 × 400)</string>
-    <string name="tools_resize_img_scale_label">அளவு</string>
     <string name="tools_resize_img_action">மறுஅளவிடு</string>
     <string name="tools_resize_img_unchanged">அசலிலிருந்து வேறுபட்ட அளவைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="tools_fill_no_fields_title">நிரப்பக்கூடிய புலங்கள் இல்லை</string>
@@ -336,21 +289,12 @@
 
     <string name="tools_card_crop_img">படத்தை செதுக்கு</string>
     <string name="tools_tile_crop_img">செதுக்கு</string>
-    <string name="tools_crop_img_title">படத்தை செதுக்கு</string>
-    <string name="tools_crop_img_action">செதுக்கு</string>
-    <string name="tools_crop_img_button">செதுக்கு / சரிசெய்</string>
-    <string name="tools_crop_img_hint">மாற்றங்களைச் செய்வதற்கு முன் செதுக்குங்கள்</string>
-    <string name="tools_crop_img_success">படம் வெற்றிகரமாக செதுக்கப்பட்டது (%1$s)</string>
     <string name="tools_progress_cropping_img">படம் செதுக்கப்படுகிறது…</string>
     <string name="tools_err_crop_img">படத்தைச் செதுக்க முடியவில்லை</string>
 
-    <string name="tools_convert_img_format_pdf">PDF ஆவணம்</string>
     <string name="tools_convert_img_format_pdf_desc">தேர்ந்தெடுக்கப்பட்ட படங்களிலிருந்து PDF ஆவணத்தை உருவாக்கவும்.</string>
-    <string name="tools_convert_img_quality_label">JPEG / WEBP தரம்: %1$d%%</string>
-    <string name="tools_convert_img_reorder_crop_hint">மாற்றுவதற்கு முன் செதுக்க படத்தைத் தட்டவும்</string>
     <string name="tools_resize_img_mode_dimensions">பரிமாணங்கள்</string>
     <string name="tools_resize_img_mode_percent">சதவீதம்</string>
-    <string name="tools_resize_img_percent_label">அளவு: %1$d%%</string>
     <string name="tools_resize_img_preset_instagram">Instagram (1080 × 1080)</string>
     <string name="tools_resize_img_preset_story">Story (1080 × 1920)</string>
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
@@ -364,9 +308,6 @@
     <string name="tools_watermark_quick_draft">DRAFT</string>
     <string name="tools_watermark_quick_copy">COPY</string>
     <string name="tools_watermark_quick_approved">APPROVED</string>
-    <string name="tools_watermark_angle_label">நோக்குநிலை</string>
-    <string name="tools_watermark_angle_diagonal">மூலைவிட்டம் (45°)</string>
-    <string name="tools_watermark_angle_horizontal">கிடைமட்டம் (0°)</string>
     <string name="tools_watermark_color_label">நிறம்</string>
     <string name="tools_watermark_color_grey">சாம்பல்</string>
     <string name="tools_watermark_color_red">சிகப்பு</string>
@@ -374,41 +315,36 @@
     <string name="tools_watermark_color_black">கருப்பு</string>
     <string name="tools_watermark_opacity_label">ஒளிபுகாமை: %1$d%%</string>
     <string name="tools_watermark_size_label">உரை அளவு</string>
-    <string name="tools_watermark_size_small">சிறியது</string>
-    <string name="tools_watermark_size_medium">நடுத்தரம்</string>
-    <string name="tools_watermark_size_large">பெரியது</string>
     <string name="tools_watermark_action">வாட்டர்மார்க் சேர்க்கவும்</string>
     <string name="tools_progress_watermarking">PDF இல் வாட்டர்மார்க் சேர்க்கப்படுகிறது…</string>
-    <string name="tools_watermark_success">%1$d பக்கங்களில் வாட்டர்மார்க் சேர்க்கப்பட்டது</string>
+    <plurals name="tools_watermark_success">
+        <item quantity="one">%1$d பக்கத்தில் வாட்டர்மார்க் சேர்க்கப்பட்டது</item>
+        <item quantity="other">%1$d பக்கங்களில் வாட்டர்மார்க் சேர்க்கப்பட்டது</item>
+    </plurals>
     <string name="tools_err_watermark">வாட்டர்மார்க் சேர்க்க முடியவில்லை</string>
 
     <string name="tools_card_page_numbers">பக்க எண்கள்</string>
     <string name="tools_tile_page_numbers">எண்கள்</string>
     <string name="tools_page_numbers_title">பக்க எண்களைச் சேர்க்கவும்</string>
     <string name="tools_page_numbers_position_label">நிலை</string>
-    <string name="tools_page_numbers_pos_bottom_center">கீழ் மையம்</string>
-    <string name="tools_page_numbers_pos_bottom_right">கீழ் வலது</string>
-    <string name="tools_page_numbers_pos_bottom_left">கீழ் இடது</string>
-    <string name="tools_page_numbers_pos_top_center">மேல் மையம்</string>
-    <string name="tools_page_numbers_pos_top_right">மேல் வலது</string>
     <string name="tools_page_numbers_format_label">எண் வடிவம்</string>
-    <string name="tools_page_numbers_fmt_page_n_of_m">Page 1 of N</string>
-    <string name="tools_page_numbers_fmt_n_slash_m">1 / N</string>
-    <string name="tools_page_numbers_fmt_dash">- 1 -</string>
-    <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">முதல் பக்கத்தைத் தவிர்க்கவும்</string>
     <string name="tools_page_numbers_count_cover">அட்டையை எண்ணிக்கையில் சேர்க்கவும்</string>
     <string name="tools_page_numbers_count_cover_on">இரண்டாம் பக்கம் எண் 2</string>
     <string name="tools_page_numbers_count_cover_off">இரண்டாம் பக்கம் எண் 1</string>
     <string name="tools_page_numbers_action">எண்களைச் சேர்க்கவும்</string>
     <string name="tools_progress_page_numbers">பக்க எண்கள் சேர்க்கப்படுகின்றன…</string>
-    <string name="tools_page_numbers_success">%1$d பக்கங்களில் எண்கள் சேர்க்கப்பட்டன</string>
+    <plurals name="tools_page_numbers_success">
+        <item quantity="one">%1$d பக்கத்தில் எண்கள் சேர்க்கப்பட்டன</item>
+        <item quantity="other">%1$d பக்கங்களில் எண்கள் சேர்க்கப்பட்டன</item>
+    </plurals>
     <string name="tools_err_page_numbers">பக்க எண்களைச் சேர்க்க முடியவில்லை</string>
 
-    <string name="tools_pdf2text_desc">அனைத்துப் பக்கங்களிலிருந்தும் உரையைப் பிரித்தெடுத்து .txt கோப்பாக சேமிக்கவும்.</string>
-    <string name="tools_pdf2text_action">உரையைப் பிரித்தெடு</string>
     <string name="tools_progress_extracting_text">PDF இலிருந்து உரை பிரித்தெடுக்கப்படுகிறது…</string>
-    <string name="tools_pdf2text_success">%2$d பக்கங்களிலிருந்து %1$d சொற்கள் பிரித்தெடுக்கப்பட்டன (%3$s)</string>
+    <plurals name="tools_pdf2text_success">
+        <item quantity="one">%2$d பக்கத்திலிருந்து %1$d சொற்கள் பிரித்தெடுக்கப்பட்டன (%3$s)</item>
+        <item quantity="other">%2$d பக்கங்களிலிருந்து %1$d சொற்கள் பிரித்தெடுக்கப்பட்டன (%3$s)</item>
+    </plurals>
     <string name="tools_pdf2text_empty_warning">உரை எதுவும் காணப்படவில்லை. முதலில் OCR செய்யவும்.</string>
     <string name="tools_err_pdf2text">உரையைப் பிரித்தெடுக்க முடியவில்லை</string>
     <string name="tools_search_placeholder">கருவிகளைத் தேடு</string>
@@ -420,14 +356,12 @@
     <string name="tools_no_match_hint">merge, shrink, password அல்லது JPG போன்ற சொல்லை முயலவும்.</string>
     <string name="tools_pinned">பின் செய்தவை</string>
     <string name="tools_recent_tools">சமீபத்தில் பயன்படுத்தியவை</string>
-    <string name="tools_section_read">படிக்க</string>
     <string name="tools_pin_hint">ஒரு கருவியை இங்கே பின் செய்ய அதை அழுத்திப் பிடிக்கவும்.</string>
     <string name="tools_quick_access">விரைவு அணுகல்</string>
     <string name="tools_resize_fit_label">வடிவம் வேறுபட்டால்</string>
     <string name="tools_resize_fit_fit">உள்ளே பொருத்து</string>
     <string name="tools_resize_fit_fill">நிரப்பி வெட்டு</string>
     <string name="tools_resize_fit_stretch">இழு</string>
-    <string name="tools_compress_small_note">இந்தக் கோப்பு ஏற்கெனவே சிறியது; சுருக்கினாலும் இன்னும் சிறியதாகாமல் போகலாம்.</string>
     <string name="tools_page_move_start">தொடக்கத்துக்கு நகர்த்து</string>
     <string name="tools_page_move_earlier">முன்னே நகர்த்து</string>
     <string name="tools_page_move_later">பின்னே நகர்த்து</string>
@@ -545,7 +479,6 @@
     <string name="tools_tile_edit_pdf">PDF திருத்து</string>
     <string name="tools_desc_edit_pdf">சொற்கள், எழுத்துரு, தடிமன், அளவை மாற்று</string>
     <string name="hint_tool_edit_pdf">எந்த உரை வரியையும் தட்டி அதன் சொற்கள், எழுத்துரு, தடிமன், சாய்வு அல்லது அளவை மாற்றலாம். நீங்கள் தட்டச்சு செய்யும் எழுத்துகள் PDF-இன் எழுத்துருவில் இருந்தால் அதே எழுத்துரு வைக்கப்படும். புதிய PDF சேமிக்கப்படும்; மூலக் கோப்பு மாறாது.</string>
-    <string name="tools_edit_hint">மாற்ற எந்த உரையையும் தட்டவும். பெரிதாக்க விரல்களால் விரிக்கவும்.</string>
     <string name="tools_edit_save">PDF-ஐச் சேமி</string>
     <string name="tools_edit_no_text">இந்தப் பக்கத்தில் உரை இல்லை. ஸ்கேன் செய்த பக்கம் ஒரு படம்: முதலில் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும்.</string>
     <string name="tools_edit_past_edge">சில உரை பக்கத்தின் விளிம்பைத் தாண்டிச் செல்கிறது, வெட்டப்படும். பக்கத்துக்குள் வைக்க மடிப்பை இயக்கவும்.</string>
@@ -563,19 +496,13 @@
     <string name="tools_edit_size_value">%1$s pt</string>
     <string name="tools_edit_smaller">சிறியது</string>
     <string name="tools_edit_larger">பெரியது</string>
-    <string name="tools_edit_original">PDF-இல்: %1$s, %2$s pt</string>
     <string name="tools_edit_delete">உரையை நீக்கு</string>
-    <string name="tools_edit_undo_change">மாற்றத்தைச் செயல்தவிர்</string>
     <string name="tools_edit_undo">கடைசி மாற்றத்தைச் செயல்தவிர்</string>
     <string name="tools_edit_discard_title">மாற்றங்களைக் கைவிடவா?</string>
     <string name="tools_edit_discard_body">இந்த PDF-இன் மாற்றங்கள் சேமிக்கப்படவில்லை.</string>
     <string name="tools_edit_discard">கைவிடு</string>
     <string name="tools_edit_progress">திருத்திய PDF சேமிக்கப்படுகிறது…</string>
     <string name="tools_edit_err_failed">திருத்திய PDF-ஐச் சேமிக்க முடியவில்லை.</string>
-    <plurals name="tools_edit_save_count">
-        <item quantity="one">PDF-ஐச் சேமி (%1$d மாற்றம்)</item>
-        <item quantity="other">PDF-ஐச் சேமி (%1$d மாற்றங்கள்)</item>
-    </plurals>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d மாற்றம் சேமிக்கப்பட்டது.</item>
         <item quantity="other">%1$d மாற்றங்கள் சேமிக்கப்பட்டன.</item>
@@ -605,11 +532,9 @@
     <string name="tools_subtitle_optimise">கோப்புகளைச் சிறியதாக, தேடக்கூடியதாக அல்லது எளிதாக்கு</string>
     <string name="tools_subtitle_convert">கோப்புகளை PDF ஆகவும் PDF-இலிருந்தும் மாற்று</string>
     <string name="tools_subtitle_secure">கடவுச்சொற்கள், கோப்பு விவரங்கள்</string>
-    <string name="tools_edit_align">இடம்</string>
     <string name="tools_edit_align_left">இடது</string>
     <string name="tools_edit_align_centre">நடு</string>
     <string name="tools_edit_align_right">வலது</string>
-    <string name="tools_edit_wrap">நீண்ட உரை அடுத்த வரிக்கு</string>
     <string name="tools_edit_find_replace">தேடி மாற்று</string>
     <string name="tools_edit_find_label">தேடு</string>
     <string name="tools_edit_replace_label">இதனால் மாற்று</string>

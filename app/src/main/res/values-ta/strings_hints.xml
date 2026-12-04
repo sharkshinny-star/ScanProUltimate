@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_how_it_works">இது எப்படி வேலை செய்கிறது</string>
     <string name="hint_tool_step_pick_pdf">ஒரு PDF-ஐத் தேர்ந்தெடுங்கள்</string>
     <string name="hint_tool_step_pick_pdfs">இரண்டு அல்லது அதற்கு மேற்பட்ட PDF-களைத் தேர்ந்தெடுங்கள்</string>
     <string name="hint_tool_step_pick_image">ஒரு படத்தைத் தேர்ந்தெடுங்கள்</string>
     <string name="hint_tool_step_pick_images">ஒன்று அல்லது அதற்கு மேற்பட்ட படங்களைத் தேர்ந்தெடுங்கள்</string>
     <string name="hint_tool_step_pick_office">Word, Excel, PowerPoint, உரை அல்லது வலை ஃபைலைத் தேர்ந்தெடுங்கள்</string>
-    <string name="hint_tool_step_options">முன்னோட்டத்தையும் விருப்பங்களையும் சரிபாருங்கள்</string>
-    <string name="hint_tool_step_result">முடிவைச் சேமியுங்கள் அல்லது பகிருங்கள். அது %1$s பகுதியிலும் வைக்கப்படும்.</string>
     <string name="hint_tool_merge">இரண்டு அல்லது அதற்கு மேற்பட்ட PDF-களை நீங்கள் தேர்ந்தெடுக்கும் வரிசையில் ஒரே ஃபைலாக இணையுங்கள்.</string>
     <string name="hint_tool_split">ஒரு PDF-ஐச் சிறிய ஃபைல்களாகப் பிரியுங்கள்: ஒவ்வொரு பக்கமும் தனியாக, பக்க வரம்புகளின்படி அல்லது சில பக்கங்களுக்கு ஒருமுறை.</string>
     <string name="hint_tool_organize">பக்கங்களைப் புதிய வரிசையில் அமைத்து, தேவையில்லாதவற்றை நீக்குங்கள். சாய்வாக அல்லது தலைகீழாக ஸ்கேன் ஆன பக்கங்களைச் சுழற்றுங்கள். உங்களுக்குத் தேவையான பக்கங்களைத் தேர்ந்தெடுத்து, புதிய PDF-ஆகச் சேமியுங்கள்.</string>

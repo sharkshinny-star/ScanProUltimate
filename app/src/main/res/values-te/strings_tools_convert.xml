@@ -150,8 +150,6 @@
     <string name="cvt_info_not_encrypted">పాస్‌వర్డ్ లేదా పరిమితులు లేవు</string>
     <string name="cvt_info_form_fields">ఫారమ్ ఫీల్డ్‌లు</string>
     <string name="cvt_info_none">ఏదీ లేదు</string>
-    <string name="cvt_info_save_support">కొత్త వివరాలతో ఒక కాపీని సేవ్ చేస్తుంది; అసలు ఫైల్ మారదు.</string>
-    <string name="cvt_info_change_to_save">కాపీ సేవ్ చేయడానికి కింద ఏదైనా వివరం మార్చండి.</string>
     <string name="cvt_repair_checking">ఫైల్‌ను తనిఖీ చేస్తోంది…</string>
     <string name="cvt_repair_action">PDF సరిచేయి</string>
     <string name="cvt_repair_viewer">ఫోన్ PDF వ్యూయర్</string>
@@ -199,7 +197,6 @@
     <string name="cvt_ximg_from_page">పేజీ %1$d</string>
     <string name="cvt_ximg_in_selection">ఎంచుకున్నది</string>
     <string name="cvt_ximg_none_ticked">సేవ్ చేయడానికి కనీసం ఒక చిత్రాన్ని టిక్ చేయండి</string>
-    <string name="cvt_ximg_not_in_selection">ఎంచుకోలేదు</string>
     <string name="cvt_ximg_picture_of">చిత్రం %1$d / %2$d</string>
     <string name="cvt_ximg_prepare_failed">చిత్రాలను చదవడం సాధ్యం కాలేదు. దీన్ని మూసివేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="cvt_ximg_preparing">చిత్రాలను సిద్ధం చేస్తోంది…</string>
@@ -207,7 +204,6 @@
     <string name="cvt_ximg_select_none">క్లియర్</string>
     <string name="cvt_ximg_selected_of">%2$d లో %1$d ఎంచుకున్నారు</string>
     <string name="cvt_ximg_tick">ఈ చిత్రాన్ని ఎంచుకోండి</string>
-    <string name="cvt_ximg_untick">ఎంపిక నుండి తొలగించండి</string>
     <string name="cvt_ximg_view_larger">చిత్రాన్ని పెద్దగా చూడండి</string>
     <plurals name="cvt_ximg_pick_done">
         <item quantity="one">పూర్తయింది · %1$d ఎంచుకున్నారు</item>

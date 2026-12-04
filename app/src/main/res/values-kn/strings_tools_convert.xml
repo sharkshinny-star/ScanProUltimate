@@ -150,8 +150,6 @@
     <string name="cvt_info_not_encrypted">ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ನಿರ್ಬಂಧಗಳಿಲ್ಲ</string>
     <string name="cvt_info_form_fields">ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳು</string>
     <string name="cvt_info_none">ಇಲ್ಲ</string>
-    <string name="cvt_info_save_support">ಹೊಸ ವಿವರಗಳೊಂದಿಗೆ ಪ್ರತಿಯನ್ನು ಉಳಿಸುತ್ತದೆ; ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
-    <string name="cvt_info_change_to_save">ಪ್ರತಿಯನ್ನು ಉಳಿಸಲು ಕೆಳಗಿನ ಯಾವುದಾದರೂ ವಿವರ ಬದಲಿಸಿ.</string>
     <string name="cvt_repair_checking">ಫೈಲ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="cvt_repair_action">PDF ಸರಿಪಡಿಸಿ</string>
     <string name="cvt_repair_viewer">ಫೋನ್‌ನ PDF ವೀಕ್ಷಕ</string>
@@ -199,7 +197,6 @@
     <string name="cvt_ximg_from_page">ಪುಟ %1$d</string>
     <string name="cvt_ximg_in_selection">ಆಯ್ಕೆಯಾಗಿದೆ</string>
     <string name="cvt_ximg_none_ticked">ಉಳಿಸಲು ಕನಿಷ್ಠ ಒಂದು ಚಿತ್ರಕ್ಕೆ ಟಿಕ್ ಮಾಡಿ</string>
-    <string name="cvt_ximg_not_in_selection">ಆಯ್ಕೆಯಾಗಿಲ್ಲ</string>
     <string name="cvt_ximg_picture_of">ಚಿತ್ರ %1$d / %2$d</string>
     <string name="cvt_ximg_prepare_failed">ಚಿತ್ರಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ಇದನ್ನು ಮುಚ್ಚಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="cvt_ximg_preparing">ಚಿತ್ರಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…</string>
@@ -207,7 +204,6 @@
     <string name="cvt_ximg_select_none">ತೆರವುಗೊಳಿಸಿ</string>
     <string name="cvt_ximg_selected_of">%1$d / %2$d ಆಯ್ಕೆಯಾಗಿವೆ</string>
     <string name="cvt_ximg_tick">ಈ ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="cvt_ximg_untick">ಆಯ್ಕೆಯಿಂದ ತೆಗೆದುಹಾಕಿ</string>
     <string name="cvt_ximg_view_larger">ಚಿತ್ರವನ್ನು ದೊಡ್ಡದಾಗಿ ನೋಡಿ</string>
     <plurals name="cvt_ximg_pick_done">
         <item quantity="one">ಮುಗಿಯಿತು · %1$d ಆಯ್ಕೆಯಾಗಿದೆ</item>

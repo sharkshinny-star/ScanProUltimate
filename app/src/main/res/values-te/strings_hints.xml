@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_how_it_works">ఇది ఎలా పని చేస్తుంది</string>
     <string name="hint_tool_step_pick_pdf">ఒక PDF ఎంచుకోండి</string>
     <string name="hint_tool_step_pick_pdfs">రెండు లేదా అంతకంటే ఎక్కువ PDFలు ఎంచుకోండి</string>
     <string name="hint_tool_step_pick_image">ఒక చిత్రాన్ని ఎంచుకోండి</string>
     <string name="hint_tool_step_pick_images">ఒకటి లేదా అంతకంటే ఎక్కువ చిత్రాలను ఎంచుకోండి</string>
     <string name="hint_tool_step_pick_office">Word, Excel, PowerPoint, టెక్స్ట్ లేదా వెబ్ ఫైల్ ఎంచుకోండి</string>
-    <string name="hint_tool_step_options">ప్రివ్యూ, ఆప్షన్‌లను చూడండి</string>
-    <string name="hint_tool_step_result">ఫలితాన్ని సేవ్ చేయండి లేదా షేర్ చేయండి. అది %1$s‌లో కూడా ఉంటుంది.</string>
     <string name="hint_tool_merge">రెండు లేదా అంతకంటే ఎక్కువ PDFలను మీరు ఎంచుకున్న క్రమంలో ఒకే ఫైల్‌గా కలపండి.</string>
     <string name="hint_tool_split">PDFను చిన్న ఫైల్స్‌గా విభజించండి: ప్రతి పేజీ విడిగా, పేజీ పరిధుల ప్రకారం లేదా కొన్ని పేజీలకు ఒకసారి.</string>
     <string name="hint_tool_organize">పేజీలను కొత్త క్రమంలో అమర్చండి, అవసరం లేనివాటిని తీసివేయండి. పక్కకు లేదా తలకిందులుగా స్కాన్ అయిన పేజీలను తిప్పండి. మీకు కావలసిన పేజీలను ఎంచుకుని కొత్త PDFగా సేవ్ చేయండి.</string>

@@ -15,12 +15,9 @@
     <string name="edit_flatten_links">लिंक (बने रहेंगे)</string>
 
     <string name="edit_crop_section_how">कैसे क्रॉप करें</string>
-    <string name="edit_crop_err_no_margins">कम से कम एक तरफ़ हाशिया सेट करें।</string>
-    <string name="edit_crop_err_too_small">इन हाशियों के बाद पहले पेज का %1$d मिमी से कम हिस्सा बचता है।</string>
     <string name="edit_crop_size_change">पेज 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">पेज 1 खाली लगता है, इसलिए वह जैसा है वैसा रहेगा। सामग्री वाले पेज ट्रिम होंगे।</string>
     <string name="edit_crop_auto_hint">फ़्रेम दिखाता है कि ऑटो ट्रिम पेज 1 का कितना हिस्सा रखेगा; हर पेज का अपना फ़्रेम बनता है।</string>
-    <string name="edit_crop_all_sides">सभी तरफ़</string>
     <string name="edit_crop_not_redaction">क्रॉप करने से कटे हिस्से छिपते हैं, मिटते नहीं, इसलिए कोई भी इसे वापस कर सकता है। कुछ हमेशा के लिए हटाने के लिए Redact का उपयोग करें।</string>
 
     <string name="edit_redact_reading">हर पेज का टेक्स्ट पढ़ा जा रहा है…</string>

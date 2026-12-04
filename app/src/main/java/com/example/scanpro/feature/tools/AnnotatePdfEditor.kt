@@ -64,6 +64,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -221,7 +222,7 @@ internal fun AnnotatePdfEditor(
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     // A new note's place while its text is typed, or the index of the note being changed.
     var noteAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
-    var editingNote by rememberSaveable { mutableStateOf(-1) }
+    var editingNote by rememberSaveable { mutableIntStateOf(-1) }
     var noteText by rememberSaveable { mutableStateOf("") }
     val close: () -> Unit = { if (state.annotations.isNotEmpty()) askDiscard = true else onDismiss() }
 

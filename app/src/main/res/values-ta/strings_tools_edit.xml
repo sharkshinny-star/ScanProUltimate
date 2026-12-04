@@ -15,12 +15,9 @@
     <string name="edit_flatten_links">இணைப்புகள் (அப்படியே இருக்கும்)</string>
 
     <string name="edit_crop_section_how">எப்படி வெட்டுவது</string>
-    <string name="edit_crop_err_no_margins">குறைந்தது ஒரு பக்கத்தில் ஓரம் அமைக்கவும்.</string>
-    <string name="edit_crop_err_too_small">இந்த ஓரங்களுக்குப் பிறகு முதல் பக்கத்தில் %1$d மி.மீ-க்கும் குறைவே மீதமிருக்கும்.</string>
     <string name="edit_crop_size_change">பக்கம் 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">பக்கம் 1 வெறுமையாகத் தெரிகிறது, அதனால் அது அப்படியே இருக்கும். உள்ளடக்கம் உள்ள பக்கங்கள் வெட்டப்படும்.</string>
     <string name="edit_crop_auto_hint">தானியங்கி வெட்டு பக்கம் 1-இல் எதை வைத்திருக்கும் என்பதைச் சட்டம் காட்டுகிறது; ஒவ்வொரு பக்கத்துக்கும் தனிச் சட்டம்.</string>
-    <string name="edit_crop_all_sides">எல்லாப் பக்கங்களும்</string>
     <string name="edit_crop_not_redaction">வெட்டுவது வெட்டிய பகுதிகளை மறைக்கும், அழிக்காது; யாரும் அதைத் திரும்பப் பெறலாம். எதையாவது நிரந்தரமாக நீக்க Redact-ஐப் பயன்படுத்தவும்.</string>
 
     <string name="edit_redact_reading">ஒவ்வொரு பக்கத்தின் உரையும் படிக்கப்படுகிறது…</string>

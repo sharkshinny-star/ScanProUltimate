@@ -26,10 +26,6 @@
     <string name="tools_blank_none_title">ಖಾಲಿ ಪುಟಗಳಿಲ್ಲ</string>
     <string name="tools_blank_none_body">ಈ PDF ನ ಪ್ರತಿ ಪುಟದಲ್ಲೂ ಏನಾದರೂ ಇದೆ, ಆದ್ದರಿಂದ ತೆಗೆದುಹಾಕಲು ಏನೂ ಇಲ್ಲ.</string>
     <string name="tools_blank_found_title">ಖಾಲಿ ಪುಟಗಳು ಸಿಕ್ಕಿವೆ</string>
-    <plurals name="tools_blank_found_body">
-        <item quantity="one">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ಖಾಲಿಯಾಗಿ ಕಾಣುತ್ತದೆ: ಪುಟ %3$s. ಅದನ್ನು ಹೊಸ ಪ್ರತಿಯಲ್ಲಿ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ; ಮೂಲ ಫೈಲ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</item>
-        <item quantity="other">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ಖಾಲಿಯಾಗಿ ಕಾಣುತ್ತವೆ: ಪುಟಗಳು %3$s. ಅವುಗಳನ್ನು ಹೊಸ ಪ್ರತಿಯಲ್ಲಿ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ; ಮೂಲ ಫೈಲ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</item>
-    </plurals>
     <string name="tools_blank_all_blank">ಎಲ್ಲ ಪುಟಗಳೂ ಖಾಲಿಯಾಗಿ ಕಾಣುತ್ತವೆ. PDF ಗೆ ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಬೇಕು, ಆದ್ದರಿಂದ ಏನನ್ನೂ ತೆಗೆದುಹಾಕಲಾಗುವುದಿಲ್ಲ.</string>
     <plurals name="tools_blank_remove_action">
         <item quantity="one">%1$d ಪುಟ ತೆಗೆದುಹಾಕಿ</item>
@@ -49,7 +45,6 @@
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲಾಗಿದೆ</item>
     </plurals>
 
-    <string name="tools_flatten_confirm_body">ಫಾರ್ಮ್ ಫೀಲ್ಡ್‌ಗಳು, ಕಾಮೆಂಟ್‌ಗಳು, ಹೈಲೈಟ್‌ಗಳು ಮತ್ತು ಸ್ಟ್ಯಾಂಪ್‌ಗಳನ್ನು ಪುಟಗಳಲ್ಲೇ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅವುಗಳನ್ನು ಇನ್ನು ಬದಲಿಸಲು ಅಥವಾ ತೆಗೆದುಹಾಕಲು ಆಗುವುದಿಲ್ಲ. ಲಿಂಕ್‌ಗಳು ಕೆಲಸ ಮಾಡುತ್ತವೆ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="tools_flatten_confirm_action">ಫ್ಲ್ಯಾಟನ್ ಮಾಡಿ</string>
     <string name="tools_flatten_progress">ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_flatten_err_failed">ಈ PDF ಅನ್ನು ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.</string>
@@ -64,8 +59,6 @@
         <item quantity="other">%1$d ಚಿತ್ರಗಳನ್ನು ಹೊರತೆಗೆಯಲಾಗಿದೆ</item>
     </plurals>
 
-    <string name="tools_info_progress">PDF ವಿವರಗಳನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_info_err_failed">ಈ PDF ನ ವಿವರಗಳನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ.</string>
     <string name="tools_info_pages">ಪುಟಗಳು</string>
     <string name="tools_info_version">PDF ಆವೃತ್ತಿ</string>
     <string name="tools_info_size">ಫೈಲ್ ಗಾತ್ರ</string>
@@ -79,12 +72,9 @@
     <string name="tools_info_field_author">ಲೇಖಕ</string>
     <string name="tools_info_field_subject">ವಿಷಯ</string>
     <string name="tools_info_field_keywords">ಕೀವರ್ಡ್‌ಗಳು</string>
-    <string name="tools_info_save">ಪ್ರತಿ ಉಳಿಸಿ</string>
     <string name="tools_info_remove_all">ಎಲ್ಲ ಮೆಟಾಡೇಟಾ ತೆಗೆದುಹಾಕಿ</string>
     <string name="tools_info_remove_all_hint">ಗೌಪ್ಯತೆಗಾಗಿ: ಶೀರ್ಷಿಕೆ, ಲೇಖಕ, ಆ್ಯಪ್‌ಗಳು, ದಿನಾಂಕಗಳು ಮತ್ತು ಇತರ ಮರೆಯಾದ ವಿವರಗಳನ್ನು ಹೊಸ ಪ್ರತಿಯಲ್ಲಿ ತೆಗೆದುಹಾಕುತ್ತದೆ.</string>
     <string name="tools_info_xmp_note">ಈ PDF ತನ್ನ ವಿವರಗಳ ಎರಡನೇ (XMP) ಪ್ರತಿಯನ್ನೂ ಹೊಂದಿದೆ. ಉಳಿಸಿದಾಗ ಅದನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಎಲ್ಲ ರೀಡರ್‌ಗಳು ಒಂದೇ ವಿವರಗಳನ್ನು ತೋರಿಸುತ್ತವೆ.</string>
-    <string name="tools_info_saving">ವಿವರಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_info_save_failed">ಹೊಸ ವಿವರಗಳನ್ನು ಉಳಿಸಲು ಆಗಲಿಲ್ಲ.</string>
     <string name="tools_info_saved">ವಿವರಗಳನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ</string>
     <string name="tools_info_removed">ಎಲ್ಲ ಮೆಟಾಡೇಟಾವನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
 
@@ -101,12 +91,7 @@
     <string name="hint_tool_crop_pdf">ಪ್ರತಿ ಪುಟದ ಅಂಚುಗಳನ್ನು ಕತ್ತರಿಸಿ: ವಿಷಯದ ಸುತ್ತ ತಾನಾಗಿ, ಅಥವಾ ಮಿಲಿಮೀಟರ್‌ನಲ್ಲಿ. ಪಠ್ಯ ಪದರ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="tools_crop_pdf_body">ಸ್ವಯಂ ಪ್ರತಿ ಪುಟವನ್ನು ವಿಷಯದ ಸುತ್ತ ಸ್ವಲ್ಪ ಜಾಗ ಬಿಟ್ಟು ಕತ್ತರಿಸುತ್ತದೆ; ಅಂಚುಗಳು ನೀವು ನಿಗದಿಪಡಿಸಿದ ಪ್ರಮಾಣವನ್ನು ಪ್ರತಿ ಪುಟದಿಂದ ತೋರಿಸಿದಂತೆ ಕತ್ತರಿಸುತ್ತದೆ. ಏನನ್ನೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ನಂತರ ದುರಸ್ತಿ ಮೂಲಕ ಪುಟಗಳನ್ನು ಮರಳಿ ಪಡೆಯಬಹುದು.</string>
     <string name="tools_crop_pdf_mode_auto">ಸ್ವಯಂ ಕತ್ತರಿಸು</string>
-    <string name="tools_crop_pdf_mode_margins">ಅಂಚುಗಳು</string>
     <string name="tools_crop_pdf_padding">ವಿಷಯದ ಸುತ್ತ ಜಾಗ</string>
-    <string name="tools_crop_pdf_top">ಮೇಲೆ</string>
-    <string name="tools_crop_pdf_bottom">ಕೆಳಗೆ</string>
-    <string name="tools_crop_pdf_left">ಎಡ</string>
-    <string name="tools_crop_pdf_right">ಬಲ</string>
     <string name="tools_crop_pdf_mm">%1$d ಮಿಮೀ</string>
     <string name="tools_crop_pdf_action">ಪುಟಗಳನ್ನು ಕತ್ತರಿಸಿ</string>
     <string name="tools_crop_pdf_progress">ಪುಟಗಳನ್ನು ಕತ್ತರಿಸಲಾಗುತ್ತಿದೆ…</string>
@@ -130,10 +115,6 @@
         <item quantity="one">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟ</item>
         <item quantity="other">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟಗಳು</item>
     </plurals>
-    <plurals name="tools_redact_terms_count">
-        <item quantity="one">%1$d ಪದವನ್ನು ಹುಡುಕಲಾಗುವುದು</item>
-        <item quantity="other">%1$d ಪದಗಳನ್ನು ಹುಡುಕಲಾಗುವುದು</item>
-    </plurals>
     <string name="tools_redact_action">ಮರೆಮಾಡಿ</string>
     <string name="tools_redact_progress">ಮರೆಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_redact_progress_searching">ಪದಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
@@ -147,8 +128,6 @@
     <string name="tools_desc_nup">ಒಂದು ಹಾಳೆಯಲ್ಲಿ 2 ಅಥವಾ 4 ಪುಟಗಳು</string>
     <string name="hint_tool_nup">ಪ್ರತಿ ಹಾಳೆಯಲ್ಲಿ ಎರಡು ಅಥವಾ ನಾಲ್ಕು ಪುಟಗಳು, ಓದುವ ಕ್ರಮದಲ್ಲಿ: ಕರಡುಗಳು, ಸ್ಲೈಡ್‌ಗಳು ಅಥವಾ ಕೈಪಿಡಿಗಳನ್ನು ಮುದ್ರಿಸಲು.</string>
     <string name="tools_nup_body">ಪುಟಗಳನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಓದುವ ಕ್ರಮದಲ್ಲಿ ಪಕ್ಕಪಕ್ಕ ಇಡಲಾಗುತ್ತದೆ. ಪಠ್ಯ ಮತ್ತು ಚಿತ್ರಗಳು ಸ್ಪಷ್ಟವಾಗಿ ಉಳಿಯುತ್ತವೆ: ಏನನ್ನೂ ಮರುಬರೆಯುವುದಿಲ್ಲ, ಸರಿಸಿ ಕುಗ್ಗಿಸಲಾಗುತ್ತದೆ ಅಷ್ಟೇ.</string>
-    <string name="tools_nup_two">ಹಾಳೆಗೆ 2</string>
-    <string name="tools_nup_four">ಹಾಳೆಗೆ 4</string>
     <string name="tools_nup_action">ಹಾಳೆಗಳನ್ನು ಮಾಡಿ</string>
     <string name="tools_nup_progress">ಹಾಳೆಗಳನ್ನು ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_nup_err_failed">ಈ PDF ಅನ್ನು ಜೋಡಿಸಲಾಗಲಿಲ್ಲ.</string>
@@ -252,7 +231,6 @@
     <string name="tools_compare_progress">PDF ಗಳನ್ನು ಹೋಲಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_compare_err_failed">ಈ PDF ಗಳನ್ನು ಹೋಲಿಸಲಾಗಲಿಲ್ಲ.</string>
     <string name="tools_compare_err_no_text">“%1$s” ನಲ್ಲಿ ಹೋಲಿಸಲು ಪಠ್ಯವಿಲ್ಲ: ಇದು ಸ್ಕ್ಯಾನ್‌ನಂತೆ ಕಾಣುತ್ತದೆ. ಮೊದಲು ಇದರ ಮೇಲೆ ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ ಬಳಸಿ, ನಂತರ ಮತ್ತೆ ಹೋಲಿಸಿ.</string>
-    <string name="tools_compare_err_locked">“%1$s” ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಹೋಲಿಸಿ.</string>
     <string name="tools_compare_same">ಎರಡೂ PDF ಗಳಲ್ಲಿ ಒಂದೇ ಪಠ್ಯವಿದೆ.</string>
     <string name="tools_compare_locked_with_changed">ಈ ಹೋಲಿಕೆಯಲ್ಲಿ ಎರಡೂ ಫೈಲ್‌ಗಳ ಪಠ್ಯ ಇದೆ ಮತ್ತು ಇದನ್ನು ಬದಲಾದ ಫೈಲ್‌ನ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ.</string>
     <string name="tools_compare_done">%2$s ನಲ್ಲಿ %1$s</string>
@@ -385,7 +363,6 @@
     <string name="annotate_discard">ತ್ಯಜಿಸಿ</string>
     <string name="annotate_keep_editing">ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ</string>
     <string name="annotate_save">ಉಳಿಸಿ (%1$d)</string>
-    <string name="annotate_selected">ಆಯ್ಕೆಯಾಗಿದೆ</string>
     <plurals name="annotate_done">
         <item quantity="one">%d ಟಿಪ್ಪಣಿ ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%d ಟಿಪ್ಪಣಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ</item>

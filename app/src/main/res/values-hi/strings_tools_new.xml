@@ -26,10 +26,6 @@
     <string name="tools_blank_none_title">कोई खाली पेज नहीं</string>
     <string name="tools_blank_none_body">इस PDF के हर पेज पर कुछ है, इसलिए हटाने को कुछ नहीं है।</string>
     <string name="tools_blank_found_title">खाली पेज मिले</string>
-    <plurals name="tools_blank_found_body">
-        <item quantity="one">%2$d में से %1$d पेज खाली लगता है: पेज %3$s। इसे एक नई कॉपी में हटाया जाएगा; मूल फ़ाइल वैसी ही रहेगी।</item>
-        <item quantity="other">%2$d में से %1$d पेज खाली लगते हैं: पेज %3$s। इन्हें एक नई कॉपी में हटाया जाएगा; मूल फ़ाइल वैसी ही रहेगी।</item>
-    </plurals>
     <string name="tools_blank_all_blank">हर पेज खाली लगता है। PDF में कम से कम एक पेज चाहिए, इसलिए कुछ नहीं हटाया जा सकता।</string>
     <plurals name="tools_blank_remove_action">
         <item quantity="one">%1$d पेज हटाएँ</item>
@@ -49,7 +45,6 @@
         <item quantity="other">%1$d पेज ग्रेस्केल में बदले गए</item>
     </plurals>
 
-    <string name="tools_flatten_confirm_body">फ़ॉर्म फ़ील्ड, टिप्पणियाँ, हाइलाइट और स्टैम्प पेजों में बना दिए जाते हैं, ताकि उन्हें बदला या हटाया न जा सके। लिंक काम करते रहेंगे। मूल फ़ाइल नहीं बदलती।</string>
     <string name="tools_flatten_confirm_action">फ़्लैटन करें</string>
     <string name="tools_flatten_progress">फ़्लैटन किया जा रहा है…</string>
     <string name="tools_flatten_err_failed">इस PDF को फ़्लैटन नहीं किया जा सका।</string>
@@ -64,8 +59,6 @@
         <item quantity="other">%1$d इमेज निकाली गईं</item>
     </plurals>
 
-    <string name="tools_info_progress">PDF की जानकारी पढ़ी जा रही है…</string>
-    <string name="tools_info_err_failed">इस PDF की जानकारी पढ़ी नहीं जा सकी।</string>
     <string name="tools_info_pages">पेज</string>
     <string name="tools_info_version">PDF संस्करण</string>
     <string name="tools_info_size">फ़ाइल का आकार</string>
@@ -79,12 +72,9 @@
     <string name="tools_info_field_author">लेखक</string>
     <string name="tools_info_field_subject">विषय</string>
     <string name="tools_info_field_keywords">कीवर्ड</string>
-    <string name="tools_info_save">कॉपी सहेजें</string>
     <string name="tools_info_remove_all">सारा मेटाडेटा हटाएँ</string>
     <string name="tools_info_remove_all_hint">निजता के लिए: शीर्षक, लेखक, ऐप, तारीखें और अन्य छिपी जानकारी एक नई कॉपी में हटा देता है।</string>
     <string name="tools_info_xmp_note">इस PDF में इसकी जानकारी की एक दूसरी (XMP) कॉपी भी है। सहेजने पर यह हटा दी जाती है, ताकि हर रीडर एक जैसी जानकारी दिखाए।</string>
-    <string name="tools_info_saving">जानकारी सहेजी जा रही है…</string>
-    <string name="tools_info_save_failed">नई जानकारी सहेजी नहीं जा सकी।</string>
     <string name="tools_info_saved">जानकारी अपडेट हो गई</string>
     <string name="tools_info_removed">सारा मेटाडेटा हटा दिया गया</string>
 
@@ -101,12 +91,7 @@
     <string name="hint_tool_crop_pdf">हर पेज के हाशिये काटें: अपने आप सामग्री के चारों ओर, या मिलीमीटर में। टेक्स्ट परत बनी रहती है।</string>
     <string name="tools_crop_pdf_body">ऑटो हर पेज को उसकी सामग्री के चारों ओर थोड़ी जगह छोड़कर काटता है; हाशिये में आप हर पेज से तय मात्रा काटते हैं, जैसा वह दिखता है। कुछ भी मिटाया नहीं जाता, इसलिए बाद में रिपेयर से पेज वापस पूरे किए जा सकते हैं।</string>
     <string name="tools_crop_pdf_mode_auto">ऑटो ट्रिम</string>
-    <string name="tools_crop_pdf_mode_margins">हाशिये</string>
     <string name="tools_crop_pdf_padding">सामग्री के चारों ओर जगह</string>
-    <string name="tools_crop_pdf_top">ऊपर</string>
-    <string name="tools_crop_pdf_bottom">नीचे</string>
-    <string name="tools_crop_pdf_left">बाएँ</string>
-    <string name="tools_crop_pdf_right">दाएँ</string>
     <string name="tools_crop_pdf_mm">%1$d मिमी</string>
     <string name="tools_crop_pdf_action">पेज क्रॉप करें</string>
     <string name="tools_crop_pdf_progress">पेज क्रॉप हो रहे हैं…</string>
@@ -130,10 +115,6 @@
         <item quantity="one">मिलान वाला %d पेज</item>
         <item quantity="other">मिलान वाले %d पेज</item>
     </plurals>
-    <plurals name="tools_redact_terms_count">
-        <item quantity="one">%1$d शब्द खोजा जाएगा</item>
-        <item quantity="other">%1$d शब्द खोजे जाएँगे</item>
-    </plurals>
     <string name="tools_redact_action">रिडैक्ट करें</string>
     <string name="tools_redact_progress">रिडैक्ट हो रहा है…</string>
     <string name="tools_redact_progress_searching">शब्द खोजे जा रहे हैं…</string>
@@ -147,8 +128,6 @@
     <string name="tools_desc_nup">एक शीट पर 2 या 4 पेज रखें</string>
     <string name="hint_tool_nup">हर शीट पर दो या चार पेज, पढ़ने के क्रम में: ड्राफ़्ट, स्लाइड या हैंडआउट छापने के लिए।</string>
     <string name="tools_nup_body">पेज छोटे करके पढ़ने के क्रम में एक-दूसरे के बगल में रखे जाते हैं। टेक्स्ट और चित्र साफ़ रहते हैं: कुछ भी दोबारा नहीं बनाया जाता, बस खिसकाया और छोटा किया जाता है।</string>
-    <string name="tools_nup_two">2 प्रति शीट</string>
-    <string name="tools_nup_four">4 प्रति शीट</string>
     <string name="tools_nup_action">शीट बनाएँ</string>
     <string name="tools_nup_progress">शीट बन रही हैं…</string>
     <string name="tools_nup_err_failed">इस PDF को व्यवस्थित नहीं किया जा सका।</string>
@@ -252,7 +231,6 @@
     <string name="tools_compare_progress">PDF की तुलना हो रही है…</string>
     <string name="tools_compare_err_failed">इन PDF की तुलना नहीं की जा सकी।</string>
     <string name="tools_compare_err_no_text">“%1$s” में तुलना के लिए कोई टेक्स्ट नहीं है: यह स्कैन लगता है। पहले इस पर खोजने लायक बनाएं चलाएँ, फिर दोबारा तुलना करें।</string>
-    <string name="tools_compare_err_locked">“%1$s” पासवर्ड से सुरक्षित है। पहले इसे अनलॉक करें, फिर दोबारा तुलना करें।</string>
     <string name="tools_compare_same">दोनों PDF में एक जैसा टेक्स्ट है।</string>
     <string name="tools_compare_locked_with_changed">इस तुलना में दोनों फ़ाइलों का टेक्स्ट है और यह बदली हुई फ़ाइल के पासवर्ड से लॉक है।</string>
     <string name="tools_compare_done">%2$s पर %1$s</string>
@@ -385,7 +363,6 @@
     <string name="annotate_discard">हटाएँ</string>
     <string name="annotate_keep_editing">संपादन जारी रखें</string>
     <string name="annotate_save">सेव करें (%1$d)</string>
-    <string name="annotate_selected">चुना गया</string>
     <plurals name="annotate_done">
         <item quantity="one">%d टिप्पणी जोड़ी गई</item>
         <item quantity="other">%d टिप्पणियाँ जोड़ी गईं</item>

@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -73,7 +74,7 @@ fun EditTextDialog(
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(imagePath, 1600) }
     }
     val lines = remember(words) { OcrLayout.lines(words) }
-    var selected by rememberSaveable { mutableStateOf(-1) }
+    var selected by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
     val blue = MaterialTheme.colorScheme.primary
     val pagePreview = stringResource(R.string.a11y_page_preview)

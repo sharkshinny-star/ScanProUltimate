@@ -16,12 +16,10 @@
     <string name="tools_recent_remove_title">हाल की लिस्ट से हटाएं?</string>
     <string name="tools_recent_remove_body">\"%1$s\" आपके डिवाइस पर रहेगी; यह सिर्फ़ इस लिस्ट से हटेगी।</string>
     <string name="tools_recent_remove">हटाएं</string>
-    <string name="tools_processing_pdf">PDF प्रोसेस हो रही है</string>
     <string name="tools_progress_count">%1$d / %2$d</string>
     <string name="tools_result_preview_pdf">PDF प्रीव्यू</string>
     <string name="tools_result_open">खोलें</string>
     <string name="tools_result_share_zip">एक zip के रूप में साझा करें</string>
-    <string name="tools_share_save_to_device">डिवाइस में सेव करें</string>
     <string name="tools_unlock_no_open_password_title">खोलने के लिए पासवर्ड नहीं है</string>
     <string name="tools_unlock_no_password_title">इस PDF पर पासवर्ड नहीं है</string>
     <string name="tools_unlock_restricted_body">यह PDF बिना पासवर्ड के खुलती है, पर इसमें एडिट या कॉपी करने पर पाबंदियां हैं। आप उन्हें हटा सकते हैं, या सिर्फ़ इसे देख सकते हैं।</string>
@@ -37,9 +35,6 @@
         <item quantity="other">पासवर्ड कम से कम %1$d अक्षरों का होना चाहिए</item>
     </plurals>
     <string name="tools_password_enter">PDF का पासवर्ड डालें</string>
-    <string name="tools_split_title">PDF बांटने के विकल्प</string>
-    <string name="tools_split_single_page_title">PDF को विभाजित नहीं किया जा सकता</string>
-    <string name="tools_split_single_page_hint">इस डॉक्यूमेंट में केवल 1 पेज है</string>
     <string name="tools_split_single_page_desc">इस PDF में केवल 1 पेज है और इसे आगे विभाजित नहीं किया जा सकता। विभाजित करने के लिए कम से कम 2 पेज होने चाहिए।</string>
     <string name="tools_organize_single_page_title">PDF को व्यवस्थित नहीं किया जा सकता</string>
     <string name="tools_organize_single_page_hint">इस डॉक्यूमेंट में केवल 1 पेज है</string>
@@ -57,9 +52,6 @@
     <string name="tools_organizer_save_pdf">PDF सेव करें</string>
     <string name="tools_organizer_opening">PDF खुल रही है…</string>
     <string name="tools_page_number">पेज %1$d</string>
-    <string name="tools_organizer_rotate_page_cd">पेज %1$d घुमाएं</string>
-    <string name="tools_organizer_move_earlier_cd">पेज %1$d को पहले ले जाएं</string>
-    <string name="tools_organizer_move_later_cd">पेज %1$d को बाद में ले जाएं</string>
     <string name="tools_form_fill_form">फ़ॉर्म भरें</string>
     <string name="tools_form_flatten">फ़्लैटन करें</string>
     <string name="tools_form_flatten_hint">जवाबों को पेज का हिस्सा बना देता है, ताकि बाद में उन्हें बदला न जा सके</string>
@@ -83,7 +75,6 @@
     <string name="tools_ocr_body">बिना टेक्स्ट वाले पेज इसी फ़ोन पर पढ़े जाते हैं और उन पर एक छिपी टेक्स्ट लेयर जोड़ी जाती है, ताकि आप खोज, चुन और कॉपी कर सकें। जिन पेजों पर पहले से टेक्स्ट है, वे जैसे हैं वैसे ही रहते हैं।</string>
     <string name="tools_ocr_language">टेक्स्ट की भाषा</string>
     <string name="tools_ocr_latin_label">लैटिन (अंग्रेज़ी, स्पेनिश, फ़्रेंच…)</string>
-    <string name="tools_ocr_start">शुरू करें</string>
     <string name="viewer_search_placeholder">PDF में शब्द खोजें…</string>
     <string name="viewer_clear">साफ़ करें</string>
     <string name="viewer_image_preview">इमेज प्रीव्यू</string>
@@ -120,7 +111,6 @@
     <string name="viewer_open">खोलें</string>
     <string name="viewer_file_couldnt_open">यह फ़ाइल खुल नहीं सकी</string>
     <string name="tools_screen_title">PDF टूल</string>
-    <string name="tools_section_edit">एडिट</string>
     <string name="tools_section_convert">बदलें</string>
     <string name="tools_section_secure">सुरक्षा</string>
     <string name="tools_tile_organize">PDF व्यवस्थित करें</string>
@@ -144,20 +134,13 @@
     <string name="tools_images_pdf_name">इमेज %1$s</string>
     <string name="tools_order_merge_title">जोड़ने का क्रम</string>
     <string name="tools_order_pages_title">पेजों का क्रम</string>
-    <string name="tools_order_hint">फ़ाइलों को क्रम में लगाने के लिए तीरों का इस्तेमाल करें। सबसे ऊपर वाली फ़ाइल नतीजे में सबसे पहले आएगी।</string>
-    <string name="tools_order_position">%1$d.</string>
     <string name="tools_order_move_up">ऊपर ले जाएं</string>
     <string name="tools_order_move_down">नीचे ले जाएं</string>
-    <string name="tools_img2pdf_order_hint">PDF बनाने से पहले पेजों का क्रम बदलें, इमेज क्रॉप करें या हटाएं।</string>
     <string name="tools_img2pdf_crop_button">क्रॉप</string>
     <string name="tools_img2pdf_rotate_button">घुमाएं</string>
     <string name="tools_img2pdf_rotate_all">सभी घुमाएं</string>
     <string name="tools_img2pdf_add_images">चित्र जोड़ें</string>
-    <string name="tools_img2pdf_rotate_cd">चित्र %1$d को दक्षिणावर्त घुमाएं</string>
-    <string name="tools_img2pdf_reset_cd">चित्र %1$d को मूल स्थिति में लाएं</string>
-    <string name="tools_img2pdf_crop_cd">चित्र %1$d को काटें</string>
     <string name="tools_img2pdf_edited_badge">संपादित</string>
-    <string name="tools_img2pdf_remove_cd">इमेज %1$d हटाएं</string>
     <string name="tools_organizer_preview_page">पेज %1$d का प्रीव्यू</string>
     <plurals name="tools_img2pdf_title">
         <item quantity="one">%1$d इमेज से PDF</item>
@@ -185,7 +168,6 @@
     <string name="tools_compress_err_target_larger">अभी के साइज़ (%1$s) से कम होना चाहिए</string>
     <string name="tools_compress_err_target_positive">0 से बड़ा साइज़ दर्ज करें</string>
     <string name="tools_compress_target_valid_hint">~%1$d%% छोटा</string>
-    <string name="tools_compress_warning_larger_than_original">लक्षित साइज़ वर्तमान फ़ाइल साइज़ (%1$s) से बड़ा नहीं हो सकता। कृपया छोटा साइज़ दर्ज करें।</string>
     <string name="tools_compress_err_target_larger_engine">लक्षित साइज़ वर्तमान फ़ाइल साइज़ से छोटा होना चाहिए</string>
     <string name="tools_result_original_label">मूल</string>
     <string name="tools_result_compressed_label">कंप्रेस किया गया</string>
@@ -195,12 +177,6 @@
     <string name="tools_pdf2img_dialog_title">PDF से इमेज</string>
     <string name="tools_pdf2img_format">फ़ॉर्मेट</string>
     <string name="tools_pdf2img_resolution">रिज़ॉल्यूशन</string>
-    <string name="tools_pdf2img_screen">स्क्रीन</string>
-    <string name="tools_pdf2img_sharp">शार्प</string>
-    <string name="tools_pdf2img_print">प्रिंट</string>
-    <string name="tools_pdf2img_screen_hint">लगभग 110 dpi: मैसेज के लिए छोटी फ़ाइलें</string>
-    <string name="tools_pdf2img_sharp_hint">लगभग 180 dpi: हर स्क्रीन पर साफ़</string>
-    <string name="tools_pdf2img_print_hint">लगभग 290 dpi: बड़ी फ़ाइलें, प्रिंट के लिए सही</string>
     <string name="tools_pdf2img_pages">पेज</string>
     <string name="tools_pdf2img_all">सभी</string>
     <string name="tools_pdf2img_all_count">सभी %1$d</string>
@@ -223,11 +199,6 @@
     <string name="tools_merge_password_unprotected_note">जोड़ी गई PDF बिना पासवर्ड के खुलेगी। उसे सुरक्षित करने के लिए बाद में PDF सुरक्षित करें टूल इस्तेमाल करें।</string>
     <string name="tools_password_confirm_label">पासवर्ड की पुष्टि करें</string>
     <string name="tools_password_mismatch">पासवर्ड मेल नहीं खाते</string>
-    <plurals name="tools_split_has_pages">
-        <item quantity="one">इस PDF में %1$d पेज है। चुनें कि इसे कैसे बांटना है:</item>
-        <item quantity="other">इस PDF में %1$d पेज हैं। चुनें कि इसे कैसे बांटना है:</item>
-    </plurals>
-    <string name="tools_split_choose">चुनें कि इस डॉक्यूमेंट को कैसे बांटना है:</string>
     <string name="tools_split_ranges_example" tools:ignore="TypographyDashes">पेज रेंज, जैसे 1-3, 4-6</string>
     <string name="tools_split_pages_per_file">हर फ़ाइल में पेज</string>
     <string name="tools_split_enter_count">हर फ़ाइल में कितने पेज हों, यह डालें</string>
@@ -235,8 +206,6 @@
         <item quantity="one">यह पूरा डॉक्यूमेंट है; %1$d पेज से कम चुनें</item>
         <item quantity="other">यह पूरा डॉक्यूमेंट है; %1$d पेजों से कम चुनें</item>
     </plurals>
-    <string name="tools_organizer_move_to_start">शुरुआत में ले जाएं</string>
-    <string name="tools_organizer_move_to_end">आखिर में ले जाएं</string>
     <string name="tools_organizer_rotate_all">सभी पेज घुमाएं</string>
     <string name="tools_organizer_tick_all">सभी पर टिक करें</string>
     <string name="tools_organizer_untick_all">सभी से टिक हटाएं</string>
@@ -279,37 +248,22 @@
     <string name="tools_compress_img_title">इमेज कंप्रेस करें</string>
     <string name="tools_compress_img_target_kb">टारगेट साइज़ (KB)</string>
     <string name="tools_compress_img_custom_size">कस्टम</string>
-    <string name="tools_compress_img_quick_sizes">त्वरित साइज़</string>
     <string name="tools_compress_img_mode_target">टारगेट साइज़</string>
     <string name="tools_compress_img_mode_quality">क्वालिटी %</string>
-    <string name="tools_compress_img_quality_label">क्वालिटी: %1$d%%</string>
-    <string name="tools_compress_img_resolution_label">अधिकतम रेज़ोल्यूशन</string>
-    <string name="tools_compress_img_res_auto">ऑटो</string>
-    <string name="tools_compress_img_res_2048">2048 px</string>
-    <string name="tools_compress_img_res_1600">1600 px</string>
-    <string name="tools_compress_img_res_1280">1280 px</string>
-    <string name="tools_compress_img_res_800">800 px (पासपोर्ट / ID)</string>
     <string name="tools_compress_img_action">कंप्रेस करें</string>
     <string name="tools_compress_img_help">जॉब पोर्टल, पासपोर्ट/वीज़ा फ़ोटो और KYC अपलोड के लिए साइज़ छोटा करता है।</string>
     <string name="tools_compress_img_success">इमेज %1$d%% छोटी हुई (%2$s → %3$s)</string>
 
     <string name="tools_convert_img_title">इमेज कनवर्ट करें</string>
-    <string name="tools_convert_img_format_label">टारगेट फ़ॉर्मेट</string>
-    <string name="tools_convert_img_format_png">PNG</string>
     <string name="tools_convert_img_format_png_desc">100%% बिना क्वालिटी नुकसान के (लॉसलेस)। पारदर्शिता सुरक्षित।</string>
-    <string name="tools_convert_img_format_jpg">JPG / JPEG</string>
     <string name="tools_convert_img_format_jpg_desc">छोटा फ़ाइल साइज़, सार्वभौमिक संगतता। पारदर्शी भाग सफ़ेद होंगे।</string>
-    <string name="tools_convert_img_format_webp">WEBP</string>
     <string name="tools_convert_img_format_webp_desc">उत्कृष्ट कंप्रेशन वाला आधुनिक वेब फ़ॉर्मेट।</string>
-    <string name="tools_convert_img_lossless_badge">लॉसलेस (शून्य क्वालिटी नुकसान)</string>
-    <string name="tools_convert_img_action">कनवर्ट करें</string>
     <plurals name="tools_convert_img_done">
         <item quantity="one">%1$d इमेज बदली गई</item>
         <item quantity="other">%1$d इमेज बदली गईं</item>
     </plurals>
 
     <string name="tools_resize_img_title">इमेज रीसाइज़ करें</string>
-    <string name="tools_resize_img_dimensions">आयाम (px)</string>
     <string name="tools_resize_img_width">चौड़ाई (px)</string>
     <string name="tools_resize_img_height">ऊंचाई (px)</string>
     <string name="tools_resize_img_lock_aspect">आस्पेक्ट अनुपात बनाए रखें</string>
@@ -317,7 +271,6 @@
     <string name="tools_resize_img_preset_fhd">Full HD (1920 × 1080)</string>
     <string name="tools_resize_img_preset_hd">HD (1280 × 720)</string>
     <string name="tools_resize_img_preset_avatar">अवतार (400 × 400)</string>
-    <string name="tools_resize_img_scale_label">स्केल</string>
     <string name="tools_resize_img_action">रीसाइज़ करें</string>
     <string name="tools_resize_img_unchanged">मूल से अलग आकार चुनें।</string>
     <string name="tools_fill_no_fields_title">भरने योग्य फ़ील्ड नहीं</string>
@@ -336,21 +289,12 @@
 
     <string name="tools_card_crop_img">इमेज क्रॉप करें</string>
     <string name="tools_tile_crop_img">क्रॉप</string>
-    <string name="tools_crop_img_title">इमेज क्रॉप करें</string>
-    <string name="tools_crop_img_action">क्रॉप</string>
-    <string name="tools_crop_img_button">क्रॉप / व्यवस्थित करें</string>
-    <string name="tools_crop_img_hint">बदलाव करने से पहले क्रॉप या पर्सपेक्टिव सेट करें</string>
-    <string name="tools_crop_img_success">इमेज सफलतापूर्वक क्रॉप की गई (%1$s)</string>
     <string name="tools_progress_cropping_img">इमेज क्रॉप हो रही है…</string>
     <string name="tools_err_crop_img">इमेज क्रॉप नहीं हो सकी</string>
 
-    <string name="tools_convert_img_format_pdf">PDF डॉक्यूमेंट</string>
     <string name="tools_convert_img_format_pdf_desc">चुनी हुई इमेज से एक साफ़ मल्टी-पेज PDF बनाएं।</string>
-    <string name="tools_convert_img_quality_label">JPEG / WEBP क्वालिटी: %1$d%%</string>
-    <string name="tools_convert_img_reorder_crop_hint">कनवर्ट करने से पहले किसी भी इमेज को क्रॉप करने के लिए टैप करें</string>
     <string name="tools_resize_img_mode_dimensions">आयाम</string>
     <string name="tools_resize_img_mode_percent">प्रतिशत</string>
-    <string name="tools_resize_img_percent_label">स्केल: %1$d%%</string>
     <string name="tools_resize_img_preset_instagram">Instagram (1080 × 1080)</string>
     <string name="tools_resize_img_preset_story">Story (1080 × 1920)</string>
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
@@ -364,9 +308,6 @@
     <string name="tools_watermark_quick_draft">DRAFT</string>
     <string name="tools_watermark_quick_copy">COPY</string>
     <string name="tools_watermark_quick_approved">APPROVED</string>
-    <string name="tools_watermark_angle_label">दिशा</string>
-    <string name="tools_watermark_angle_diagonal">तिरछा (45°)</string>
-    <string name="tools_watermark_angle_horizontal">सीधा (0°)</string>
     <string name="tools_watermark_color_label">रंग</string>
     <string name="tools_watermark_color_grey">ग्रे</string>
     <string name="tools_watermark_color_red">लाल</string>
@@ -374,41 +315,36 @@
     <string name="tools_watermark_color_black">काला</string>
     <string name="tools_watermark_opacity_label">पारदर्शिता: %1$d%%</string>
     <string name="tools_watermark_size_label">टेक्स्ट साइज़</string>
-    <string name="tools_watermark_size_small">छोटा</string>
-    <string name="tools_watermark_size_medium">मध्यम</string>
-    <string name="tools_watermark_size_large">बड़ा</string>
     <string name="tools_watermark_action">वाटरमार्क जोड़ें</string>
     <string name="tools_progress_watermarking">PDF पर वाटरमार्क लगाया जा रहा है…</string>
-    <string name="tools_watermark_success">%1$d पेजों पर वाटरमार्क जोड़ा गया</string>
+    <plurals name="tools_watermark_success">
+        <item quantity="one">%1$d पेज पर वाटरमार्क जोड़ा गया</item>
+        <item quantity="other">%1$d पेजों पर वाटरमार्क जोड़ा गया</item>
+    </plurals>
     <string name="tools_err_watermark">PDF पर वाटरमार्क नहीं लगाया जा सका</string>
 
     <string name="tools_card_page_numbers">पेज नंबर</string>
     <string name="tools_tile_page_numbers">पेज नंबर</string>
     <string name="tools_page_numbers_title">पेज नंबर जोड़ें</string>
     <string name="tools_page_numbers_position_label">स्थान</string>
-    <string name="tools_page_numbers_pos_bottom_center">नीचे बीच में</string>
-    <string name="tools_page_numbers_pos_bottom_right">नीचे दाएं</string>
-    <string name="tools_page_numbers_pos_bottom_left">नीचे बाएं</string>
-    <string name="tools_page_numbers_pos_top_center">ऊपर बीच में</string>
-    <string name="tools_page_numbers_pos_top_right">ऊपर दाएं</string>
     <string name="tools_page_numbers_format_label">नंबर प्रारूप</string>
-    <string name="tools_page_numbers_fmt_page_n_of_m">Page 1 of N</string>
-    <string name="tools_page_numbers_fmt_n_slash_m">1 / N</string>
-    <string name="tools_page_numbers_fmt_dash">- 1 -</string>
-    <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">पहला पेज (कवर) छोड़ें</string>
     <string name="tools_page_numbers_count_cover">कवर को गिनती में शामिल करें</string>
     <string name="tools_page_numbers_count_cover_on">दूसरा पेज संख्या 2 है</string>
     <string name="tools_page_numbers_count_cover_off">दूसरा पेज संख्या 1 है</string>
     <string name="tools_page_numbers_action">पेज नंबर जोड़ें</string>
     <string name="tools_progress_page_numbers">पेज नंबर जोड़े जा रहे हैं…</string>
-    <string name="tools_page_numbers_success">%1$d पेजों पर नंबर जोड़े गए</string>
+    <plurals name="tools_page_numbers_success">
+        <item quantity="one">%1$d पेज पर नंबर जोड़े गए</item>
+        <item quantity="other">%1$d पेजों पर नंबर जोड़े गए</item>
+    </plurals>
     <string name="tools_err_page_numbers">PDF में पेज नंबर नहीं जोड़े जा सके</string>
 
-    <string name="tools_pdf2text_desc">इस PDF के सभी पेजों से टेक्स्ट निकालकर .txt फ़ाइल में सेव करें।</string>
-    <string name="tools_pdf2text_action">टेक्स्ट निकालें</string>
     <string name="tools_progress_extracting_text">PDF से टेक्स्ट निकाला जा रहा है…</string>
-    <string name="tools_pdf2text_success">%2$d पेजों से %1$d शब्द निकाले गए (%3$s)</string>
+    <plurals name="tools_pdf2text_success">
+        <item quantity="one">%2$d पेज से %1$d शब्द निकाले गए (%3$s)</item>
+        <item quantity="other">%2$d पेजों से %1$d शब्द निकाले गए (%3$s)</item>
+    </plurals>
     <string name="tools_pdf2text_empty_warning">इस PDF में कोई टेक्स्ट नहीं मिला। पहले \'खोजने लायक बनाएं\' (OCR) आज़माएं।</string>
     <string name="tools_err_pdf2text">PDF से टेक्स्ट नहीं निकाला जा सका</string>
     <string name="tools_search_placeholder">टूल खोजें</string>
@@ -420,14 +356,12 @@
     <string name="tools_no_match_hint">merge, shrink, password या JPG जैसा शब्द आज़माएँ।</string>
     <string name="tools_pinned">पिन किए गए</string>
     <string name="tools_recent_tools">हाल में इस्तेमाल किए</string>
-    <string name="tools_section_read">पढ़ें</string>
     <string name="tools_pin_hint">किसी टूल को यहाँ पिन करने के लिए उसे देर तक दबाएँ।</string>
     <string name="tools_quick_access">त्वरित पहुँच</string>
     <string name="tools_resize_fit_label">आकार अलग होने पर</string>
     <string name="tools_resize_fit_fit">अंदर फ़िट करें</string>
     <string name="tools_resize_fit_fill">भरें और क्रॉप करें</string>
     <string name="tools_resize_fit_stretch">खींचें</string>
-    <string name="tools_compress_small_note">यह फ़ाइल पहले से छोटी है, इसलिए कंप्रेस करने पर शायद यह और छोटी न हो।</string>
     <string name="tools_page_move_start">शुरुआत में ले जाएँ</string>
     <string name="tools_page_move_earlier">पहले ले जाएँ</string>
     <string name="tools_page_move_later">बाद में ले जाएँ</string>
@@ -545,7 +479,6 @@
     <string name="tools_tile_edit_pdf">PDF बदलें</string>
     <string name="tools_desc_edit_pdf">शब्द, फ़ॉन्ट, बोल्ड और आकार बदलें</string>
     <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें। आपके लिखे अक्षर PDF के अपने फ़ॉन्ट में हों तो वही फ़ॉन्ट रहता है। नई PDF सेव होती है; मूल फ़ाइल नहीं बदलती।</string>
-    <string name="tools_edit_hint">बदलने के लिए किसी भी टेक्स्ट पर टैप करें। ज़ूम करने के लिए पिंच करें।</string>
     <string name="tools_edit_save">PDF सेव करें</string>
     <string name="tools_edit_no_text">इस पेज पर कोई टेक्स्ट नहीं है। स्कैन किया पेज एक तस्वीर होता है: पहले \"खोजने योग्य बनाएँ\" इस्तेमाल करें।</string>
     <string name="tools_edit_past_edge">कुछ टेक्स्ट पेज के किनारे से बाहर जा रहा है और कट जाएगा। उसे पेज पर रखने के लिए रैपिंग चालू करें।</string>
@@ -563,19 +496,13 @@
     <string name="tools_edit_size_value">%1$s pt</string>
     <string name="tools_edit_smaller">छोटा</string>
     <string name="tools_edit_larger">बड़ा</string>
-    <string name="tools_edit_original">PDF में: %1$s, %2$s pt</string>
     <string name="tools_edit_delete">टेक्स्ट हटाएँ</string>
-    <string name="tools_edit_undo_change">बदलाव वापस लें</string>
     <string name="tools_edit_undo">पिछला बदलाव वापस लें</string>
     <string name="tools_edit_discard_title">बदलाव छोड़ दें?</string>
     <string name="tools_edit_discard_body">इस PDF के बदलाव सेव नहीं हुए हैं।</string>
     <string name="tools_edit_discard">छोड़ दें</string>
     <string name="tools_edit_progress">बदली हुई PDF सेव हो रही है…</string>
     <string name="tools_edit_err_failed">बदली हुई PDF सेव नहीं हो सकी।</string>
-    <plurals name="tools_edit_save_count">
-        <item quantity="one">PDF सेव करें (%1$d बदलाव)</item>
-        <item quantity="other">PDF सेव करें (%1$d बदलाव)</item>
-    </plurals>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d बदलाव सेव हुआ।</item>
         <item quantity="other">%1$d बदलाव सेव हुए।</item>
@@ -605,11 +532,9 @@
     <string name="tools_subtitle_optimise">फ़ाइलें छोटी, खोजने योग्य या सरल बनाएँ</string>
     <string name="tools_subtitle_convert">फ़ाइलों को PDF में और PDF से बदलें</string>
     <string name="tools_subtitle_secure">पासवर्ड और फ़ाइल की जानकारी</string>
-    <string name="tools_edit_align">स्थान</string>
     <string name="tools_edit_align_left">बाएँ</string>
     <string name="tools_edit_align_centre">बीच में</string>
     <string name="tools_edit_align_right">दाएँ</string>
-    <string name="tools_edit_wrap">लंबा टेक्स्ट अगली पंक्ति में</string>
     <string name="tools_edit_find_replace">खोजें और बदलें</string>
     <string name="tools_edit_find_label">खोजें</string>
     <string name="tools_edit_replace_label">इससे बदलें</string>
