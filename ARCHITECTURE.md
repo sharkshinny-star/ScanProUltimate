@@ -158,6 +158,7 @@ table; final algorithm, F360):
 4. *Local contrast (pages).* If the ink percentile (p1 of the divided small copy) is above 70, a LUT maps it to 28.
 5. *Low-light noise (pages).* Measured at full size (MAD of the high-pass on a 512 px centre crop, bright pixels only).
    Above 2.2, a 5×5 blur is blended in on flat areas only, so thin strokes keep their edges (a median lightened them).
+   The blend runs in strips of 128 rows (T55-01, F365), so its extra memory is about 30 MB at 4600 × 3450, not 380 MB.
 6. *Clarity.* None in the step itself: the named filters already sharpen, and doing it twice made halos.
 
 **Evidence.** `scripts/scan-bench` mode `t50` (`gradle -q run --args="t50 time"`) measures, per scene and filter, with
