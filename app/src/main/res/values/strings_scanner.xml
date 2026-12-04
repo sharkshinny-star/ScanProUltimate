@@ -240,12 +240,15 @@
     <string name="scan_error_camera_closed">The camera closed before the photo was taken. Try again.</string>
     <string name="scan_error_capture_retry">Could not capture the page. Try again.</string>
     <string name="scan_error_camera_open">The camera could not be opened. Try again or use Google ML Kit AI Scanner.</string>
+    <string name="scan_error_camera_open_no_play">The camera could not be opened. Try again, or import photos instead.</string>
     <string name="scan_error_detector_unavailable">The document detector could not start on this device. Google ML Kit AI Scanner still works.</string>
+    <string name="scan_error_detector_unavailable_no_play">The document detector could not start on this device. Try again, or import photos instead.</string>
     <string name="scan_error_camera_in_use">Another app is using the camera. Close it and try again.</string>
     <string name="scan_error_camera_disabled">The camera is disabled on this device.</string>
     <string name="scan_error_camera_dnd">Do Not Disturb is blocking the camera on this device.</string>
     <string name="scan_error_camera_stream">The camera could not start a preview on this device.</string>
     <string name="scan_error_camera_stopped">The camera stopped working. Try again or use Google ML Kit AI Scanner.</string>
+    <string name="scan_error_camera_stopped_no_play">The camera stopped working. Try again, or import photos instead.</string>
     <string name="scan_flash_state">Flash: %1$s</string>
     <string name="scan_zoom_level">Zoom %1$s</string>
     <string name="scan_flash_off">off</string>

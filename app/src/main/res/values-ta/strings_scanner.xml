@@ -215,12 +215,15 @@
     <string name="scan_error_camera_closed">ஃபோட்டோ எடுக்கும் முன் கேமரா மூடிவிட்டது. மீண்டும் முயலுங்கள்.</string>
     <string name="scan_error_capture_retry">பக்கத்தைப் படம் எடுக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
     <string name="scan_error_camera_open">கேமராவைத் திறக்க முடியவில்லை. மீண்டும் முயலவும் அல்லது Google ML Kit AI ஸ்கேனர் பயன்படுத்தவும்.</string>
+    <string name="scan_error_camera_open_no_play">கேமராவைத் திறக்க முடியவில்லை. மீண்டும் முயலவும், அல்லது புகைப்படங்களை இறக்குமதி செய்யவும்.</string>
     <string name="scan_error_detector_unavailable">இந்தச் சாதனத்தில் ஆவணக் கண்டறிப்பான் தொடங்கவில்லை. Google ML Kit AI ஸ்கேனர் இன்னும் வேலை செய்யும்.</string>
+    <string name="scan_error_detector_unavailable_no_play">இந்தச் சாதனத்தில் ஆவணக் கண்டறிதல் தொடங்கவில்லை. மீண்டும் முயலவும், அல்லது புகைப்படங்களை இறக்குமதி செய்யவும்.</string>
     <string name="scan_error_camera_in_use">வேறொரு ஆப் கேமராவைப் பயன்படுத்துகிறது. அதை மூடிவிட்டு மீண்டும் முயலுங்கள்.</string>
     <string name="scan_error_camera_disabled">இந்தச் சாதனத்தில் கேமரா முடக்கப்பட்டுள்ளது.</string>
     <string name="scan_error_camera_dnd">இந்தச் சாதனத்தில் தொந்தரவு செய்ய வேண்டாம் பயன்முறை கேமராவைத் தடுக்கிறது.</string>
     <string name="scan_error_camera_stream">இந்தச் சாதனத்தில் கேமரா முன்னோட்டத்தைத் தொடங்க முடியவில்லை.</string>
     <string name="scan_error_camera_stopped">கேமரா வேலை செய்வதை நிறுத்தியது. மீண்டும் முயலவும் அல்லது Google ML Kit AI ஸ்கேனர் பயன்படுத்தவும்.</string>
+    <string name="scan_error_camera_stopped_no_play">கேமரா வேலை செய்வதை நிறுத்தியது. மீண்டும் முயலவும், அல்லது புகைப்படங்களை இறக்குமதி செய்யவும்.</string>
     <string name="scan_flash_state">ஃபிளாஷ்: %1$s</string>
     <string name="scan_zoom_level">ஜூம் %1$s</string>
     <string name="scan_flash_off">ஆஃப்</string>

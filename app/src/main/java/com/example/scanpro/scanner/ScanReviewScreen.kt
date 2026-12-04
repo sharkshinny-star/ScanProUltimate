@@ -1,6 +1,5 @@
 package com.example.scanpro.scanner
 
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Switch
@@ -1653,15 +1652,18 @@ private fun detectQuad(image: Bitmap): CropQuad {
 /** Memory the review filmstrip may spend on page thumbnails. */
 private const val THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
 
-/** The review's per-page "Enhance" switch (T52), one row of fixed height under the filter strip. */
+/** The review's per-page "Enhance" switch (T52), one row under the filter strip, at least 48 dp high. */
 @Composable
 internal fun ReviewEnhanceRow(enhance: Boolean, original: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .requiredHeight(48.dp)
+            // At least one touch-target high, and taller when large text wraps the hint (T54-06).
+            .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp)
-            .toggleable(value = enhance, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            // Enhance does nothing to Original (the photo as taken): the switch is shown greyed there, its setting
+            // kept for the other filters (T54-07).
+            .toggleable(value = enhance, enabled = enabled && !original, role = Role.Switch, onValueChange = onChange)
             .testTag("review_enhance"),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1681,7 +1683,7 @@ internal fun ReviewEnhanceRow(enhance: Boolean, original: Boolean, enabled: Bool
         } else {
             Spacer(Modifier.weight(1f))
         }
-        Switch(checked = enhance, onCheckedChange = null, enabled = enabled)
+        Switch(checked = enhance, onCheckedChange = null, enabled = enabled && !original)
     }
 }
 

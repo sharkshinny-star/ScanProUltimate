@@ -595,7 +595,7 @@ fun CameraScannerScreen(
                 }
             },
             onAutoCapture = { autoCaptureSignal++ },
-            onUnavailable = { cameraError = resources.getString(R.string.scan_error_detector_unavailable) }
+            onUnavailable = { cameraError = resources.getString(cameraErrorText(R.string.scan_error_detector_unavailable, showCompatScanner)) }
         )
     }
     // The outline, the lock-on state and the ring belong to the page last seen. When the camera stops looking for one
@@ -1224,7 +1224,7 @@ fun CameraScannerScreen(
                         androidx.camera.core.CameraState.ERROR_CAMERA_DISABLED -> resources.getString(R.string.scan_error_camera_disabled)
                         androidx.camera.core.CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> resources.getString(R.string.scan_error_camera_dnd)
                         androidx.camera.core.CameraState.ERROR_STREAM_CONFIG -> resources.getString(R.string.scan_error_camera_stream)
-                        else -> if (error.type == androidx.camera.core.CameraState.ErrorType.CRITICAL) resources.getString(R.string.scan_error_camera_stopped) else null
+                        else -> if (error.type == androidx.camera.core.CameraState.ErrorType.CRITICAL) resources.getString(cameraErrorText(R.string.scan_error_camera_stopped, showCompatScanner)) else null
                     }
                 }
                 camera.cameraInfo.zoomState.value?.let { maxZoomRatio = it.maxZoomRatio }
@@ -1245,7 +1245,7 @@ fun CameraScannerScreen(
                     android.util.Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
                     cameraSetup = smaller
                 } else {
-                    cameraError = resources.getString(R.string.scan_error_camera_open)
+                    cameraError = resources.getString(cameraErrorText(R.string.scan_error_camera_open, showCompatScanner))
                 }
             }
         }, mainExecutor)
@@ -3243,4 +3243,17 @@ internal fun playServicesReady(context: android.content.Context): Boolean = runC
     com.google.android.gms.common.GoogleApiAvailability.getInstance()
         .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
 }.getOrDefault(false)
+
+/**
+ * A camera error message as the phone can act on it (T54-08): these point to the ML Kit scanner, which needs Google
+ * Play services; without them the variant suggests trying again or importing photos instead.
+ */
+@androidx.annotation.StringRes
+internal fun cameraErrorText(@androidx.annotation.StringRes withScanner: Int, scannerAvailable: Boolean): Int = when {
+    scannerAvailable -> withScanner
+    withScanner == R.string.scan_error_camera_open -> R.string.scan_error_camera_open_no_play
+    withScanner == R.string.scan_error_camera_stopped -> R.string.scan_error_camera_stopped_no_play
+    withScanner == R.string.scan_error_detector_unavailable -> R.string.scan_error_detector_unavailable_no_play
+    else -> withScanner
+}
 

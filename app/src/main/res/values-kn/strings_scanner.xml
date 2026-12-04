@@ -215,12 +215,15 @@
     <string name="scan_error_camera_closed">ಫೋಟೋ ತೆಗೆಯುವ ಮೊದಲೇ ಕ್ಯಾಮೆರಾ ಮುಚ್ಚಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="scan_error_capture_retry">ಪುಟ ತೆಗೆಯಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="scan_error_camera_open">ಕ್ಯಾಮೆರಾ ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
+    <string name="scan_error_camera_open_no_play">ಕ್ಯಾಮರಾ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
     <string name="scan_error_detector_unavailable">ಈ ಸಾಧನದಲ್ಲಿ ದಾಖಲೆ ಪತ್ತೆಕಾರಕ ಪ್ರಾರಂಭವಾಗಲಿಲ್ಲ. Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.</string>
+    <string name="scan_error_detector_unavailable_no_play">ಈ ಸಾಧನದಲ್ಲಿ ದಾಖಲೆ ಪತ್ತೆಕಾರಕ ಪ್ರಾರಂಭವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
     <string name="scan_error_camera_in_use">ಇನ್ನೊಂದು ಆ್ಯಪ್ ಕ್ಯಾಮೆರಾ ಬಳಸುತ್ತಿದೆ. ಅದನ್ನು ಮುಚ್ಚಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="scan_error_camera_disabled">ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಆಫ್ ಮಾಡಲಾಗಿದೆ.</string>
     <string name="scan_error_camera_dnd">ಅಡಚಣೆ ಮಾಡಬೇಡಿ ಮೋಡ್ ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾವನ್ನು ತಡೆಯುತ್ತಿದೆ.</string>
     <string name="scan_error_camera_stream">ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಪ್ರಿವ್ಯೂ ಆರಂಭಿಸಲು ಆಗಲಿಲ್ಲ.</string>
     <string name="scan_error_camera_stopped">ಕ್ಯಾಮೆರಾ ಕೆಲಸ ನಿಲ್ಲಿಸಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
+    <string name="scan_error_camera_stopped_no_play">ಕ್ಯಾಮರಾ ಕೆಲಸ ನಿಲ್ಲಿಸಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
     <string name="scan_flash_state">ಫ್ಲ್ಯಾಶ್: %1$s</string>
     <string name="scan_zoom_level">ಜೂಮ್ %1$s</string>
     <string name="scan_flash_off">ಆಫ್</string>
