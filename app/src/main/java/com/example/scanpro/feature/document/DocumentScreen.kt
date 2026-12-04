@@ -163,6 +163,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -551,6 +555,8 @@ internal fun DocumentDetailScreen(
     var previewOpen by rememberSaveable { mutableStateOf(false) }
     var bookSplitOpen by rememberSaveable { mutableStateOf(false) }
     var markupOpen by rememberSaveable { mutableStateOf(false) }
+    // The type of a new highlight or redaction the editor was opened for (E05); null when it edits what is there.
+    var markupNew by rememberSaveable { mutableStateOf<String?>(null) }
     var editTextOpen by rememberSaveable { mutableStateOf(false) }
     var eraserOpen by rememberSaveable { mutableStateOf(false) }
     var penOpen by rememberSaveable { mutableStateOf(false) }
@@ -716,7 +722,16 @@ internal fun DocumentDetailScreen(
                     item(key = "markup", contentType = "markup", span = { GridItemSpan(maxLineSpan) }) {
                         // Mark-up for the current page; the watermark covers every page, as before.
                         val canMark = !busy && currentPage != null
+                        // Nine chips are wider than a phone: the end fades while there are more to the right, so Pen,
+                        // Redact or Watermark off screen read as "scroll for more" rather than missing (E20).
+                        val chipRow = rememberLazyListState()
+                        val moreToTheEnd = chipRow.canScrollForward
                         LazyRow(
+                            state = chipRow,
+                            modifier = Modifier
+                                .testTag(DOC_MARKUP_ROW_TAG)
+                                .semantics { this[FadesEnd] = moreToTheEnd }
+                                .endFade(moreToTheEnd),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { cropOpen = true } }
@@ -725,8 +740,10 @@ internal fun DocumentDetailScreen(
                             item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { signatureOpen = true } }
                             item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { penOpen = true } }
                             item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { annotationTextOpen = true } }
-                            item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { currentPage?.let { onHighlight(it.id) } } }
-                            item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { currentPage?.let { onRedact(it.id) } } }
+                            // Highlight and Redact open the mark-up editor with the new band selected, so it is moved onto
+                            // the right words before it is added; they used to drop a fixed bar across the middle (E05).
+                            item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { if (currentPage != null) { markupNew = AnnotationType.HIGHLIGHT.name; markupOpen = true } } }
+                            item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { if (currentPage != null) { markupNew = AnnotationType.REDACT.name; markupOpen = true } } }
                             item { ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { watermarkOpen = true } }
                         }
                     }
@@ -1442,12 +1459,17 @@ internal fun DocumentDetailScreen(
     }
 
     if (markupOpen && currentPage != null) {
+        // A new band joins the page's mark-up as the last (selected) item; Cancel leaves the page as it was.
+        val draft = remember(markupNew, currentPage.id) {
+            markupNew?.let { runCatching { AnnotationType.valueOf(it) }.getOrNull() }?.let { com.example.scanpro.data.newMarkup(it) }
+        }
         MarkupEditorDialog(
-            initial = currentPage.annotations,
+            initial = currentPage.annotations + listOfNotNull(draft),
             loadBase = { onLoadMarkupBase(currentPage.id) },
-            onDismiss = { markupOpen = false },
+            onDismiss = { markupOpen = false; markupNew = null },
             onApply = { edited ->
                 markupOpen = false
+                markupNew = null
                 onApplyMarkup(currentPage.id, edited)
             }
         )
@@ -2081,3 +2103,33 @@ private object FilterPreviewCache {
         previews = value
     }
 }
+
+/** Test tag on the document screen's row of mark-up chips. */
+internal const val DOC_MARKUP_ROW_TAG = "doc_markup_row"
+
+/** Whether a scrolling row fades its end edge because more items lie beyond it (E20); read by tests. */
+internal val FadesEnd = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("FadesEnd")
+
+/**
+ * Fades the last 32 dp of a horizontal row to transparent while [active]: the cut-off item then reads as "more this
+ * way". The fade sits at the end in the reading direction (the right in English, the left in right-to-left languages).
+ */
+private fun Modifier.endFade(active: Boolean): Modifier = if (!active) this else this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = 32.dp.toPx().coerceAtMost(size.width / 3f)
+        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val startX = if (rtl) fade else size.width - fade
+        val endX = if (rtl) 0f else size.width
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                listOf(Color.Black, Color.Transparent),
+                startX = startX,
+                endX = endX
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(if (rtl) 0f else size.width - fade, 0f),
+            size = androidx.compose.ui.geometry.Size(fade, size.height),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+        )
+    }

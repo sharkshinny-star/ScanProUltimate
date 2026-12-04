@@ -157,14 +157,14 @@
     <string name="msg_tools_unlocking">Unlocking PDF…</string>
     <string name="msg_tools_unlock_failed">Could not unlock the PDF</string>
     <string name="msg_tools_checking_protection">Checking PDF protection…</string>
-    <string name="msg_tools_read_failed">Could not read this PDF</string>
+    <string name="msg_tools_read_failed">Could not read this PDF. If it is damaged, try Tools › Repair PDF.</string>
     <string name="msg_tools_saving_pages">Saving PDF pages…</string>
     <string name="msg_tools_page_operation_failed">Page operation failed</string>
     <plurals name="msg_tools_merging">
         <item quantity="one">Merging %1$d PDF…</item>
         <item quantity="other">Merging %1$d PDFs…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">Failed to merge PDFs</string>
+    <string name="msg_tools_merge_failed">Could not merge the PDFs</string>
     <string name="msg_tools_reading_form_fields">Reading form fields…</string>
     <string name="msg_tools_read_form_failed">Could not read this PDF\'s form</string>
     <string name="msg_tools_filling_form">Filling form…</string>
@@ -190,7 +190,7 @@
         <item quantity="one">Converting %1$d image…</item>
         <item quantity="other">Converting %1$d images…</item>
     </plurals>
-    <string name="msg_tools_convert_images_failed">Failed to convert images</string>
+    <string name="msg_tools_convert_images_failed">Could not convert the images</string>
 
     <!-- OcrEngine: failure shown when a text model is not on the device yet -->
     <string name="msg_ocr_model_downloading">The %1$s text model is still downloading.</string>

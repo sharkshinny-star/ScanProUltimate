@@ -10,7 +10,7 @@
     <string name="doc_details">Details</string>
     <string name="doc_move_to_recycle_bin">Move to recycle bin</string>
     <string name="doc_crop">Crop</string>
-    <string name="doc_clean_up">Clean up</string>
+    <string name="doc_clean_up">Adjust</string>
     <string name="doc_sign">Sign</string>
     <string name="doc_share_pdf">Share PDF</string>
     <string name="doc_share_pdf_pages_all">All pages</string>
@@ -128,11 +128,11 @@
     <string name="doc_details_folder">Folder: %1$s</string>
     <string name="doc_details_tags">Tags: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">Move to recycle bin?</string>
-    <string name="doc_move_to_recycle_bin_message">You can restore the document later or permanently delete it from the recycle bin.</string>
+    <string name="doc_move_to_recycle_bin_message">You can restore it from the recycle bin until it is removed for good, after the number of days set in Settings.</string>
     <string name="doc_move">Move</string>
 
     <!-- Adjustments (clean up & fine tune) dialog -->
-    <string name="doc_adjustments_title">Clean up &amp; fine tune</string>
+    <string name="doc_adjustments_title">Adjust page</string>
     <string name="doc_adjustment_preview">Adjustment preview</string>
     <string name="doc_remove_shadows">Remove shadows</string>
     <string name="doc_remove_shadows_hint">Evens out shadows and uneven light on the paper</string>

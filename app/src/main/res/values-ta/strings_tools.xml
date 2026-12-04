@@ -8,7 +8,7 @@
     <string name="tools_pdf_document">PDF ஆவணம்</string>
     <string name="tools_view_pdf">PDF பார்</string>
     <string name="tools_saved_to_location">கேட்ட இடத்தில் சேமிக்கப்பட்டது</string>
-    <string name="tools_could_not_save_file">ஃபைலைச் சேமிக்க முடியவில்லை</string>
+    <string name="tools_could_not_save_file">ஃபைலைச் சேமிக்க முடியவில்லை. ஃபோனில் இடம் உள்ளதா எனப் பார்த்து மீண்டும் முயலுங்கள்.</string>
     <string name="tools_recent_pdfs">சமீபத்திய PDF-கள்</string>
     <string name="tools_recent_clear">அழி</string>
     <string name="tools_recent_open">திற</string>
@@ -100,7 +100,7 @@
     <string name="viewer_compress_pdf">PDF சுருக்கு</string>
     <string name="viewer_protect_with_password">பாஸ்வேர்டால் பாதுகா</string>
     <string name="viewer_print_save_as_pdf">பிரிண்ட் / PDF-ஆகச் சேமி</string>
-    <string name="viewer_could_not_open_file">ஃபைலைத் திறக்க முடியவில்லை</string>
+    <string name="viewer_could_not_open_file">ஃபைலைத் திறக்க முடியவில்லை. அது நகர்த்தப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம்.</string>
     <string name="viewer_load_failed">ஆவணத்தை ஏற்ற முடியவில்லை</string>
     <string name="viewer_access_lost">இந்த ஃபைலை ScanPro-வால் இனித் திறக்க முடியவில்லை. அது நகர்த்தப்பட்டிருக்கலாம், நீக்கப்பட்டிருக்கலாம் அல்லது அதற்கான அணுகல் காலாவதியாகியிருக்கலாம். ஃபைலை மீண்டும் தேர்ந்தெடுக்கவும்.</string>
     <string name="tools_recent_unavailable">இந்த ஃபைலை இனித் திறக்க முடியாது. அது நகர்த்தப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம், அதனால் சமீபத்தியவை பட்டியலிலிருந்து நீக்கப்பட்டது.</string>

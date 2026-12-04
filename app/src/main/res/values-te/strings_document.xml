@@ -10,7 +10,7 @@
     <string name="doc_details">వివరాలు</string>
     <string name="doc_move_to_recycle_bin">రీసైకిల్ బిన్‌కి తరలించండి</string>
     <string name="doc_crop">క్రాప్</string>
-    <string name="doc_clean_up">క్లీన్ చేయండి</string>
+    <string name="doc_clean_up">సర్దుబాటు</string>
     <string name="doc_sign">సంతకం</string>
     <string name="doc_share_pdf">PDF షేర్ చేయండి</string>
     <string name="doc_share_pdf_pages_all">అన్ని పేజీలు</string>
@@ -112,9 +112,9 @@
     <string name="doc_details_folder">ఫోల్డర్: %1$s</string>
     <string name="doc_details_tags">ట్యాగ్‌లు: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">రీసైకిల్ బిన్‌కి తరలించాలా?</string>
-    <string name="doc_move_to_recycle_bin_message">మీరు తర్వాత డాక్యుమెంట్‌ను రీస్టోర్ చేయవచ్చు లేదా రీసైకిల్ బిన్ నుండి శాశ్వతంగా తొలగించవచ్చు.</string>
+    <string name="doc_move_to_recycle_bin_message">సెట్టింగ్‌లలో ఎంచుకున్న రోజుల వరకు రీసైకిల్ బిన్ నుండి దీన్ని రీస్టోర్ చేయవచ్చు; ఆ తర్వాత ఇది శాశ్వతంగా తొలగించబడుతుంది.</string>
     <string name="doc_move">తరలించండి</string>
-    <string name="doc_adjustments_title">క్లీన్ చేయండి &amp; సరిచేయండి</string>
+    <string name="doc_adjustments_title">పేజీని సర్దుబాటు చేయండి</string>
     <string name="doc_adjustment_preview">సర్దుబాటు ప్రివ్యూ</string>
     <string name="doc_remove_shadows">నీడలు తీసేయండి</string>
     <string name="doc_remove_shadows_hint">కాగితంపై నీడలు, అసమాన వెలుతురును సరిచేస్తుంది</string>

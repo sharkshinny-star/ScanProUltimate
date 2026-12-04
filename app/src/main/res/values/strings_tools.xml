@@ -8,8 +8,8 @@
     <string name="tools_unlock_pdf">Unlock PDF</string>
     <string name="tools_pdf_document">PDF Document</string>
     <string name="tools_view_pdf">View PDF</string>
-    <string name="tools_saved_to_location">Saved to requested location</string>
-    <string name="tools_could_not_save_file">Could not save file</string>
+    <string name="tools_saved_to_location">Saved to the folder you chose</string>
+    <string name="tools_could_not_save_file">Could not save the file. Check there is free space and try again.</string>
 
     <!-- Tools: recent PDFs row -->
     <string name="tools_recent_pdfs">Recent PDFs</string>
@@ -126,8 +126,8 @@
     <string name="viewer_print_save_as_pdf">Print / Save as PDF</string>
 
     <!-- Viewer: document body and states -->
-    <string name="viewer_could_not_open_file">Could not open file</string>
-    <string name="viewer_load_failed">Failed to load document</string>
+    <string name="viewer_could_not_open_file">Could not open the file. It may have been moved or deleted.</string>
+    <string name="viewer_load_failed">Could not open this document</string>
     <string name="viewer_access_lost">ScanPro can no longer open this file. It may have been moved or deleted, or access to it has expired. Choose the file again.</string>
     <string name="tools_recent_unavailable">This file can\'t be opened any more. It may have been moved or deleted, so it was removed from Recent.</string>
     <string name="tools_img2pdf_crop_failed_title">Couldn\'t crop this page</string>
@@ -657,7 +657,7 @@
     <string name="tools_edit_change_remove">Remove this change</string>
     <string name="tools_edit_save_title">Save edited PDF</string>
     <string name="tools_edit_save_name">File name</string>
-    <string name="tools_edit_save_note">A new PDF is saved with your changes. The original is not changed.</string>
+    <string name="tools_edit_save_note">A new PDF is saved with your changes. Your original PDF is not changed.</string>
     <string name="tools_edit_move">Move</string>
     <string name="tools_edit_move_left">Move left</string>
     <string name="tools_edit_move_right">Move right</string>

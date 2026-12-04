@@ -8,7 +8,7 @@
     <string name="meta_err_save">Couldn\'t save a copy with these details.</string>
     <string name="meta_err_export">Couldn\'t export the details.</string>
     <string name="meta_err_nothing_to_save">Nothing has been changed.</string>
-    <string name="meta_done_saved">Saved a copy with your changes. The original is unchanged.</string>
+    <string name="meta_done_saved">Saved a copy with your changes. Your original PDF is not changed.</string>
     <string name="meta_done_removed_all">Saved a copy without its metadata. The picture, text or sound is unchanged.</string>
     <string name="meta_done_removed_location">Saved a copy without its location.</string>
     <string name="meta_done_removed_personal">Saved a copy without personal details.</string>

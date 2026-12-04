@@ -10,7 +10,7 @@
     <string name="doc_details">விவரங்கள்</string>
     <string name="doc_move_to_recycle_bin">குப்பைத் தொட்டிக்கு நகர்த்து</string>
     <string name="doc_crop">க்ராப்</string>
-    <string name="doc_clean_up">சுத்தம் செய்</string>
+    <string name="doc_clean_up">சரிசெய்</string>
     <string name="doc_sign">கையொப்பம்</string>
     <string name="doc_share_pdf">PDF பகிர்</string>
     <string name="doc_share_pdf_pages_all">அனைத்துப் பக்கங்களும்</string>
@@ -112,9 +112,9 @@
     <string name="doc_details_folder">ஃபோல்டர்: %1$s</string>
     <string name="doc_details_tags">டேக்குகள்: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">குப்பைத் தொட்டிக்கு நகர்த்தவா?</string>
-    <string name="doc_move_to_recycle_bin_message">ஆவணத்தைப் பிறகு மீட்டெடுக்கலாம் அல்லது குப்பைத் தொட்டியிலிருந்து நிரந்தரமாக நீக்கலாம்.</string>
+    <string name="doc_move_to_recycle_bin_message">அமைப்புகளில் தேர்ந்தெடுத்த நாட்கள் வரை குப்பைத் தொட்டியிலிருந்து இதை மீட்டெடுக்கலாம்; அதன் பிறகு இது நிரந்தரமாக நீக்கப்படும்.</string>
     <string name="doc_move">நகர்த்து</string>
-    <string name="doc_adjustments_title">சுத்தம் &amp; நுணுக்கச் சரிசெய்தல்</string>
+    <string name="doc_adjustments_title">பக்கத்தைச் சரிசெய்</string>
     <string name="doc_adjustment_preview">சரிசெய்தல் முன்னோட்டம்</string>
     <string name="doc_remove_shadows">நிழல்களை நீக்கு</string>
     <string name="doc_remove_shadows_hint">காகிதத்திலுள்ள நிழல்களையும் சீரற்ற வெளிச்சத்தையும் சமன் செய்யும்</string>

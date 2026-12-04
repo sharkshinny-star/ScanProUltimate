@@ -142,7 +142,7 @@
     <string name="msg_tools_unlocking">PDF അൺലോക്ക് ചെയ്യുന്നു…</string>
     <string name="msg_tools_unlock_failed">PDF അൺലോക്ക് ചെയ്യാനായില്ല</string>
     <string name="msg_tools_checking_protection">PDF സംരക്ഷണം പരിശോധിക്കുന്നു…</string>
-    <string name="msg_tools_read_failed">ഈ PDF വായിക്കാനായില്ല</string>
+    <string name="msg_tools_read_failed">ഈ PDF വായിക്കാനായില്ല. ഇത് കേടായതാണെങ്കിൽ, ടൂളുകൾ › PDF നന്നാക്കുക പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_saving_pages">PDF പേജുകൾ സേവ് ചെയ്യുന്നു…</string>
     <string name="msg_tools_page_operation_failed">പേജ് പ്രവർത്തനം പരാജയപ്പെട്ടു</string>
     <plurals name="msg_tools_merging">

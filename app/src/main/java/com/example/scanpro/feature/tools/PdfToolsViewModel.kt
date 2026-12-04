@@ -245,8 +245,25 @@ class PdfToolsViewModel @Inject constructor(
             val ok = copyFileToUri(context, file.absolutePath, destination)
             // The picker already created the destination; don't leave an empty file behind.
             if (!ok) runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) }
-            _message.value = context.getString(if (ok) R.string.tools_saved_to_location else R.string.tools_could_not_save_file)
+            // Names the copy (E08): "Saved to requested location" left people asking which location.
+            val name = if (!ok) null else runCatching {
+                context.contentResolver.query(destination, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull()
+            _message.value = if (ok) savedCopyMessage(name, { context.getString(R.string.msg_copy_saved_as, it) }, context.getString(R.string.tools_saved_to_location))
+            else context.getString(R.string.tools_could_not_save_file)
         }
+    }
+
+    /**
+     * What a failed tool says (E01): the out-of-space message, the app's own message when the engine stopped with one,
+     * or else the tool's [fallback]. A library's own text (PdfBox's "Missing root object specification in trailer.")
+     * is English, means nothing to the user and is only logged.
+     */
+    private fun failureText(error: Throwable, fallback: String): String {
+        val outOfSpace = outOfSpaceMessageRes(error)?.let { context.getString(it) }
+        if (outOfSpace == null && !isAppMessage(error)) android.util.Log.w("ScanProTools", "Tool failed: ${error.javaClass.simpleName}: ${error.message}", error)
+        return toolFailureText(error, fallback, outOfSpace)
     }
 
     private var lastReportAt = 0L
@@ -321,7 +338,7 @@ class PdfToolsViewModel @Inject constructor(
             } catch (error: Exception) {
                 // The engines stop with an InterruptedException when cancelled mid-way; report that as a cancel.
                 val cancelledMidWay = error is InterruptedException
-                val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.localizedMessage ?: failure
+                val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else failureText(error, failure)
                 if (cancelledMidWay) _message.value = text
                 else {
                     _failure.value = text
@@ -758,7 +775,7 @@ class PdfToolsViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _failure.value = outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.localizedMessage ?: context.getString(R.string.msg_tools_read_failed)
+                _failure.value = failureText(error, context.getString(R.string.msg_tools_read_failed))
             } catch (_: OutOfMemoryError) {
                 _failure.value = context.getString(R.string.msg_tools_out_of_memory)
             } finally {
@@ -800,7 +817,7 @@ class PdfToolsViewModel @Inject constructor(
                 throw cancelled
             } catch (error: Exception) {
                 copy?.delete()
-                _failure.value = outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.localizedMessage ?: context.getString(R.string.msg_tools_unlock_failed)
+                _failure.value = failureText(error, context.getString(R.string.msg_tools_unlock_failed))
             } catch (_: OutOfMemoryError) {
                 copy?.delete()
                 _failure.value = context.getString(R.string.msg_tools_out_of_memory)
@@ -1414,3 +1431,20 @@ internal fun compareLockNoticeRes(originalPassword: String?, changedPassword: St
     if (originalPassword != null && changedPassword != null && originalPassword != changedPassword) {
         R.string.tools_compare_locked_with_changed
     } else null
+
+/** Whether [error] carries a message the app wrote for people, not a library's internal text (E01). */
+internal fun isAppMessage(error: Throwable): Boolean =
+    error is com.example.scanpro.core.text.UserFacingException ||
+        error is com.example.scanpro.core.text.UserFacingPluralException ||
+        error is com.example.scanpro.imaging.OfficeConversionException
+
+/**
+ * The text a failed tool shows (E01): [outOfSpace] when the disk was full, the app's own message when [error] has one,
+ * and otherwise [fallback], the tool's "Could not …" line. Exceptions from libraries never reach the user as text.
+ */
+internal fun toolFailureText(error: Throwable, fallback: String, outOfSpace: String? = null): String =
+    outOfSpace ?: error.message?.takeIf { isAppMessage(error) && it.isNotBlank() } ?: fallback
+
+/** The message after Save in a result (E08): the copy's own name when the picker's provider gives one, else [generic]. */
+internal fun savedCopyMessage(displayName: String?, named: (String) -> String, generic: String): String =
+    displayName?.trim()?.takeIf { it.isNotEmpty() }?.let(named) ?: generic
