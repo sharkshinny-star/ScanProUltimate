@@ -13,21 +13,21 @@ protect, unlock, PDF info, sanitise, repair, batch, greyscale and invert. Depth 
 
 | ID | Tool | file:line | Type | Sev | In one line | Review |
 |---|---|---|---|---|---|---|
-| C01 | Compress PDF | `CompressPdfEngine.kt:462` (estimate), `CompressPdfDialog.kt:115-116,240` | logic | P1 | The size estimate ignores pictures inside form XObjects: it says "no gain" for a file the real pass shrinks by 96 %, and hides the target sizes | |
-| C02 | Images to PDF | `PdfExporter.kt:138`, `ImageProcessor.kt:480-491` | maths | P1 | A tall or wide picture is capped on its longer side, so a 1080 × 8000 screenshot is stored 378 px wide (35 %) | |
-| C03 | Remove hidden data | `PdfSanitiseTools.kt:89,374,441-443` | logic | P1 | XFA form scripts are dropped only under "Form data"; ticking "Scripts" (the default) leaves them | |
-| C04 | Remove hidden data, File info | `PdfSanitiseTools.kt:359-364`, `PdfMetadataEngine.kt:83-88` | logic | P1 | The EXIF (camera, GPS) inside embedded JPEGs survives "Remove metadata" | |
-| C05 | Remove hidden data | `PdfSanitiseTools.kt:365-370` | logic | P2 | A page's or annotation's PDF 2.0 `/AF` associated file survives "Attachments" | |
-| C06 | Batch | `BatchToolPage.kt:339`, `strings_tools_new.xml:300` | UX | P2 | The Greyscale step says "Colours become shades of grey"; it really turns every page into a 150 dpi picture | |
-| C07 | Batch | `BatchTools.kt:235-239` | data-loss | P2 | A full phone (or Cancel) deletes every file the batch had already finished | |
-| C08 | Compress PDF | `CompressPdfDialog.kt:117-118` | UX | P3 | "Text may be lost" is shown for targets where the engine keeps the text | |
-| C09 | Compress PDF, Split | `CompressPdfDialog.kt:249`, `PageToolPages.kt:148,285` | maths | P3 | On Android 7 (API 24–25) the size chips and MB figures use 1000 where the phone shows 1024 | |
-| C10 | Images to PDF | `PdfExporter.kt:306-309` | maths | P3 | The AUTO page keeps a 200 pt short side, so pictures wider than 4.2 : 1 sit in a white strip | |
-| C11 | Compress PDF | `CompressPdfEngine.kt:125-146`, `CompressPdfDialog.kt:240` | UX | P3 | A text PDF can never be compressed below what its pictures allow, with no way to choose "let the text become pictures" | |
-| C12 | Protect | `PdfSecurity.kt:32` | maths | P3 | Unproven risk: non-ASCII passwords (Hindi, Tamil…) on AES-256 may not open in other readers | |
-| C13 | Office to PDF | `HtmlToPdf.kt` (`A4`) | logic | P3 | Unproven: every document is laid out on A4, wide spreadsheets may not scale | |
-| C14 | Remove hidden data | `PdfSanitiseTools.kt:89` | logic | P3 | `Rendition`, rich-media and 3D scripts are not in the script list | |
-| C15 | File info vs Remove hidden data | `PdfMetadataEngine.kt:83-88` | UX | P3 | Two tools promise "remove metadata" and remove different things | |
+| C01 | Compress PDF | `CompressPdfEngine.kt:462` (estimate), `CompressPdfDialog.kt:115-116,240` | logic | P1 | The size estimate ignores pictures inside form XObjects: it says "no gain" for a file the real pass shrinks by 96 %, and hides the target sizes | confirmed (B re-ran: estimate imageBytes=0, Maximum estimate = original 1,584,152 B, real Maximum 65,796 B) |
+| C02 | Images to PDF | `PdfExporter.kt:138`, `ImageProcessor.kt:480-491` | maths | P1 | A tall or wide picture is capped on its longer side, so a 1080 × 8000 screenshot is stored 378 px wide (35 %) | confirmed (B re-ran: `decodePicture` of 1080 × 8000 at cap 2800 → 378 × 2800) |
+| C03 | Remove hidden data | `PdfSanitiseTools.kt:89,374,441-443` | logic | P1 | XFA form scripts are dropped only under "Form data"; ticking "Scripts" (the default) leaves them | confirmed (B re-ran: scan Scripts 0, Form data 1; `/XFA` still present after removal with the defaults) |
+| C04 | Remove hidden data, File info | `PdfSanitiseTools.kt:359-364`, `PdfMetadataEngine.kt:83-88` | logic | P1 | The EXIF (camera, GPS) inside embedded JPEGs survives "Remove metadata" | confirmed (B re-ran: after Metadata removal the saved PDF still holds the `Exif` segment and the maker string) |
+| C05 | Remove hidden data | `PdfSanitiseTools.kt:365-370` | logic | P2 | A page's or annotation's PDF 2.0 `/AF` associated file survives "Attachments" | confirmed (B re-ran: attachments counted 0; page `/AF` still present after removal) |
+| C06 | Batch | `BatchToolPage.kt:339`, `strings_tools_new.xml:300` | UX | P2 | The Greyscale step says "Colours become shades of grey"; it really turns every page into a 150 dpi picture | confirmed (string reads "Colours become shades of grey"; the step rasterises) |
+| C07 | Batch | `BatchTools.kt:235-239` | data-loss | P2 | A full phone (or Cancel) deletes every file the batch had already finished | confirmed by reading (`BatchTools.kt:235-239` deletes every finished output on any stop); P2 agreed, Cancel behaviour is a product decision |
+| C08 | Compress PDF | `CompressPdfDialog.kt:117-118` | UX | P3 | "Text may be lost" is shown for targets where the engine keeps the text | confirmed by reading (`textMayGo` ignores that the image pass returns text-intact results, `CompressPdfEngine.kt:125-133`) |
+| C09 | Compress PDF, Split | `CompressPdfDialog.kt:249`, `PageToolPages.kt:148,285` | maths | P3 | On Android 7 (API 24–25) the size chips and MB figures use 1000 where the phone shows 1024 | confirmed by reading (API 24–25 only); P3 agreed |
+| C10 | Images to PDF | `PdfExporter.kt:306-309` | maths | P3 | The AUTO page keeps a 200 pt short side, so pictures wider than 4.2 : 1 sit in a white strip | confirmed (`max(200, …)` at `PdfExporter.kt:308-309`) |
+| C11 | Compress PDF | `CompressPdfEngine.kt:125-146`, `CompressPdfDialog.kt:240` | UX | P3 | A text PDF can never be compressed below what its pictures allow, with no way to choose "let the text become pictures" | confirmed by reading; a product choice, P3 agreed |
+| C12 | Protect | `PdfSecurity.kt:32` | maths | P3 | Unproven risk: non-ASCII passwords (Hindi, Tamil…) on AES-256 may not open in other readers | agreed as an unproven risk; needs the device/desktop check described |
+| C13 | Office to PDF | `HtmlToPdf.kt` (`A4`) | logic | P3 | Unproven: every document is laid out on A4, wide spreadsheets may not scale | agreed as unproven; needs real documents on a device |
+| C14 | Remove hidden data | `PdfSanitiseTools.kt:89` | logic | P3 | `Rendition`, rich-media and 3D scripts are not in the script list | confirmed by reading (`SCRIPT_ACTIONS` = JavaScript, Launch only) |
+| C15 | File info vs Remove hidden data | `PdfMetadataEngine.kt:83-88` | UX | P3 | Two tools promise "remove metadata" and remove different things | confirmed by reading; best fixed together with C04 in one shared routine |
 
 Severity: P0 crash, data loss or wrong output; P1 wrong or misleading result; P2 confusing; P3 polish.
 The `Review` column is for the cross-checking auditor (B), who marks each `confirmed`, `not a bug (why)` or `different severity (why)`.
@@ -201,3 +201,18 @@ tends to over-estimate JPEG sizes because a downscaled picture is denser per pix
 a PDF with `PDAcroForm` and an `/XFA` stream; a noisy JPEG given `TAG_MAKE` and GPS tags with `androidx.exifinterface` and embedded with `JPEGFactory.createFromStream`;
 a page with a form XObject holding a 1600 × 1200 JPEG (`PDFormXObject`, `PDResources`, `drawForm`); a page `/AF` array with an embedded `Filespec`. The fixing agent can
 rebuild each as a regression test from these descriptions and the assertions quoted above.
+
+## Cross-check by auditor B (T31), 2026-12-04
+
+All 15 findings reviewed on tip `56f8a47`; each verdict is in the summary's Review column. **15 confirmed or agreed, 0 rejected, no severity changes.**
+
+C's proof class was not committed, so B rebuilt the five failing proofs from the descriptions above as a temporary Robolectric class (`AuditCRecheckTest`, native graphics, SDK 34), ran it, and deleted it (not committed). 5 tests run, each reproducing C's failure:
+
+- C01: `original=1584152 imageBytes=0 estMax=1584152 real=65796` (a Letter page with a line of text and a 1600 × 1200 noisy JPEG drawn through a form XObject). Without the text line the engine takes the raster path, whose `PdfRenderer` output under Robolectric is not meaningful (329 B), so the text line matters for this proof.
+- C02: `decoded 378 x 2800 from 1080 x 8000 (cap 2800)`.
+- C03: `scan scripts=0 formData=1; XFA after default removal=true`.
+- C04: `Exif marker in saved PDF=true maker string=true` (EXIF make and GPS written with `ExifInterface`, embedded with `JPEGFactory.createFromStream`, then `remove(METADATA)`).
+- C05: `attachments counted=0; page /AF after removal=true`.
+
+Not re-run: C's two passing controls (Protect AES-256, JavaScript actions), and C08–C15 (by reading, as in C).
+
