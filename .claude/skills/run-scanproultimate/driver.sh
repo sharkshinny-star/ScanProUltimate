@@ -133,6 +133,25 @@ case "$cmd" in
     echo "$DEVICE_DIR/$(basename "$1")"
     ;;
 
+  pull-raw)      # [count=20] [dir=~/ScanProRealPhotos]  copies the raw source JPEGs of the newest pages off the phone (debug build only)
+    n="${1:-20}"; dest="${2:-$HOME/ScanProRealPhotos}"
+    case "$n" in ''|*[!0-9]*) die "count must be a number, got '$n'" ;; esac
+    adb shell "run-as $PKG true" >/dev/null 2>&1 || die "run-as $PKG failed: only the debug build (com.scanpro.app.debug) lets the Mac read its files"
+    mkdir -p "$dest"
+    # files/documents/<document>/source/source_<position>_<page>.jpg: the capture as saved before any crop, filter or rotation.
+    list=$(adb exec-out "run-as $PKG sh -c 'ls -t files/documents/*/source/*.jpg 2>/dev/null | head -n $n'" | tr -d '\r')
+    [ -n "$list" ] || die "no source pages in $PKG (scan some pages with the debug build first)"
+    copied=0; skipped=0
+    for f in $list; do
+      name="raw_$(basename "$f" | sed -E 's/^source_[0-9]+_//')"
+      if [ -s "$dest/$name" ]; then skipped=$((skipped + 1)); continue; fi
+      adb exec-out "run-as $PKG cat $f" > "$dest/$name.part"
+      if [ "$(head -c 2 "$dest/$name.part" | od -An -tx1 | tr -d ' \n')" = "ffd8" ]; then mv "$dest/$name.part" "$dest/$name"; copied=$((copied + 1))
+      else rm -f "$dest/$name.part"; echo "skipped $f: not a JPEG" >&2; fi
+    done
+    echo "copied $copied, already there $skipped -> $dest"
+    ;;
+
   pick)          # file-name    - in the open system file picker: Documents > scanpro-test > file
     focus | grep -q documentsui || die "no system file picker in front"
     adb shell input tap 84 179; sleep 1.5          # show roots

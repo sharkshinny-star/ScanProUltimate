@@ -51,6 +51,7 @@ Run a PDF tool end to end with your own test file (never the user's files):
 $D make-test-pdf                  # -> /tmp/scanpro-run/scanpro-table.pdf (a 4x3 table, text layer)
 $D push /tmp/scanpro-run/scanpro-table.pdf   # -> /sdcard/Documents/scanpro-test/, indexed for the picker
 $D back                           # closes the keyboard
+$D pull-raw 40                    # raw source JPEGs of the newest 40 pages -> ~/ScanProRealPhotos/ (debug build, run-as; T76)
 $D tapt "PDF to Excel" 3          # opens the system file picker
 $D pick scanpro-table.pdf 3       # Documents > scanpro-test > file
 $D tapt Start 6
