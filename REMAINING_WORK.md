@@ -149,8 +149,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R120** (Page tools leftovers (T40); `imaging/PdfStampTools.kt`, `feature/tools/HeaderFooterPage.kt`, …). (1) A07: running Header/footer twice stacks the texts (no stamp tag, no Replace). (2) A01 is only complete once `PdfToolsViewModel.organize` passes `rotations` to `extractPages`.
-  - Next: (1) Tag header/footer like page numbers in `PdfStampTools` and offer Replace. (2) T44: add `rotations` to the extract call. (3) Use `PageTextSize.scaled` in `HeaderFooterPage.placeLine` (asked the coordinator for the file). (4) Owner decision: a localised page number would be a picture that "Replace page numbers" cannot find.
+- **R120** (After launch (owner decision 2026-12-04); `imaging/PdfToolsEngine.kt` (`PageNumberGeometry.text`), …). "Page N of M" is always written in English, and Extract/Rotate/Organise output names are English (A09). Kept for 1.0 by the coordinator's decision: a localised page number would have to be a picture, which "Replace page numbers" cannot find.
+  - Next: After launch: localised page-number words drawn as text with an embedded font that has the script (so they stay findable), and the output-name words from strings.
 - **R91** (Device check (F234); `feature/library/LibraryScreen.kt`, `feature/phonepdfs/PhonePdfsScreen.kt`). The search pill in Files' top bar and the lower bar were not rendered or seen on a phone.
   - Next: On a phone, Files > On this phone: the pill sits beside "My files" and is not cramped at large font sizes or in the longer translations of the title; typing filters the list and the cursor behaves; the clear button works; the pill hides while files are selected; My documents and Search still look right with the 56 dp bar.
 - **R89** (Device check (F227, F233); `core/designsystem/HeaderScenes.kt`). The header scenes were looked at as still frames only. Their motion, speed, size in the real top bar (about 52 dp high) and cost in frames and battery were not measured: the strip redraws every frame while Home is open and a scene plays.
