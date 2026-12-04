@@ -372,6 +372,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 06:20 coordinator: **T40 and T40b accepted** (F350; `17f9756`). A01 is complete; the header/footer preview equals the written size on 226, 595 and 3000 pt pages; N-up's flatten refusal propagates (B05 fully closed); A07 stamps are tagged and replaced; R120 records the after-launch decision on English. 1,619 tests, 0 failed; lint 0 errors. **All fix tasks T40-T44 are accepted.** The final gate is ordered to T6 on the tip: full suite, lint, quality audit, `bundleRelease`, baseline profile, R8 check and bundle size.
 
+- 2026-12-04 06:30 coordinator: **FINAL GATE PASSED** on `75584a0` (T6, results `8002249`): compile 0 errors; 1,622 tests, 0 failed; lint 0 errors; quality audit PASS; `bundleRelease` built with R8 (r8-keep-check PASS); baseline profile present; 16.9 MB arm64 / 15.6 MB v7a. **Tools audit closed:** 62 findings; 55 fixed with tests (F340, F341, F343, F344, F350); C12 not a bug; C11 and "Page N of M" in English are decisions; D06 and C13 parked for the phone. **Added to phase 2 (Mac agent, before the release build is judged):** regenerate the baseline profile on the OnePlus. It shrank from 18,106 B to 14,578 B after the fixes. Phone checks for the fixes are listed in R113, R61 and R109 and are part of PHONE_PASS.md. New strings in hi/kn/ml/ta/te need a native speaker's read (R19). Cloud agents: idle until phase 2 reports.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
