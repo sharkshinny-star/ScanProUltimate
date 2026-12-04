@@ -506,6 +506,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 19:15 coordinator: **T54 round 4 (T4):** T61 and T62 are clean. T63 leaves **T54-11 (P2, Play risk):** the footer and Privacy dialog say "anonymous diagnostics" while the policy and the Data safety form declare device identifiers. **T63b (T7):** reword both strings in 6 locales ("diagnostic data, including a device identifier, never your images or text"), name ML Kit's components, and fix the INTERNET comment in the manifest (T54-12). T54-10 (no in-app download line when notifications are denied) is after launch: tapping Scan again says it is still downloading, and the limit is 2 minutes. **Remaining before the final gate:** T62b, T63b.
 
+- 2026-12-04, T7 session: **T63b done (review; no board row existed, so none was claimed).** `settings_footer_privacy` and `settings_privacy_dialog_account` in all 6 locales now use your wording (ML Kit, diagnostic data including a device identifier, never images or text; the dialog lists text recognition, QR and barcode reading, translation and Google ML Kit AI Scanner); no locale says "anonymous" or its translation any more (checked by grep; the two Malayalam hits are "unknown error"). `AndroidManifest.xml:10` comment now names the translation packs, the Play services model and scanner component downloads, and ML Kit diagnostics. Quality audit PASS; the 6 string files and the manifest parse as XML. **Not run:** resources, compile, tests (you said you would compile). hi, kn, ml, ta, te are machine-written: R19.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
