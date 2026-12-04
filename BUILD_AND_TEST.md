@@ -123,7 +123,7 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 ## Latest results (2026-12-04, full unit suite on `70c4745`, Linux cloud container)
 
-- Includes the code merged after `c213313` (`MainActivity.kt`, `SafeLaunch.kt`, `OfficeToHtml.kt`, `PdfToolsEngine.kt`, error strings in 6 locales). `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,729 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+- Includes the code merged after `c213313` (`MainActivity.kt`, `SafeLaunch.kt`, `OfficeToHtml.kt`, `PdfToolsEngine.kt`, error strings in 6 locales). `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,729 run, 0 failed, 163 skipped. `:app:lintDebug` (detached checkout of `70c4745`): 0 errors, 75 warnings (same breakdown as `c213313`), 0 hints. Not run: `bundleRelease`, a phone.
 
 ## Latest results (2026-12-04, full unit suite on `c213313`, Linux cloud container)
 
