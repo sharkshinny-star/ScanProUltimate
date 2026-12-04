@@ -41,6 +41,7 @@ object ImageProcessor {
     init { OpenCvRuntime.ensureLoaded() }
 
     private const val MAX_DECODE_PIXELS = 24_000_000L
+    private const val MAX_LONG_SIDE = 16_000
 
     /** A photo longer than this on its long side is an HD capture: a 12 MP page is about 4000 px, a 48 or 50 MP one about 8000. */
     private const val HD_SOURCE_LONG_SIDE = 4500
@@ -467,9 +468,9 @@ object ImageProcessor {
         return finalBitmap to innerCrop
     }
 
-    fun decodeOrientedScaled(path: String, maxDimension: Int): Bitmap? {
+    fun decodeOrientedScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         return try {
-            var bitmap = decodeScaled(path, maxDimension) ?: return null
+            var bitmap = decodeScaled(path, maxDimension, pixelBudget) ?: return null
             uprightMatrix(path)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
             bitmap
         } catch (_: Throwable) {
@@ -477,16 +478,29 @@ object ImageProcessor {
         }
     }
 
-    fun decodeScaled(path: String, maxDimension: Int): Bitmap? {
+    /**
+     * The longest side a picture of [width] x [height] may keep: [maxDimension], or more for a tall or wide picture when
+     * [pixelBudget] is set, so that a 1080 x 8000 screenshot keeps its width instead of being squeezed to 378 px (C02).
+     * Never above [MAX_LONG_SIDE] and never more pixels than the budget.
+     */
+    internal fun longestSideAllowed(width: Int, height: Int, maxDimension: Int, pixelBudget: Long): Int {
+        if (pixelBudget <= 0L || width <= 0 || height <= 0) return maxDimension
+        val fit = kotlin.math.sqrt(pixelBudget.toDouble() / (width.toDouble() * height)).coerceAtMost(1.0)
+        val byArea = (max(width, height) * fit).toInt()
+        return max(maxDimension, minOf(byArea, MAX_LONG_SIDE))
+    }
+
+    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val allowed = longestSideAllowed(bounds.outWidth, bounds.outHeight, maxDimension, pixelBudget)
 
         var sample = 1
         // Decode up to 2x the target and scale down for quality, but never more than MAX_DECODE_PIXELS:
         // a 48-50 MP capture would otherwise decode at full size (~200 MB) and run out of memory.
         while (
-            max(bounds.outWidth, bounds.outHeight) / sample > maxDimension * 2 ||
+            max(bounds.outWidth, bounds.outHeight) / sample > allowed * 2 ||
             (bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > MAX_DECODE_PIXELS
         ) sample *= 2
         val decoded = try {
@@ -512,8 +526,8 @@ object ImageProcessor {
         } ?: return null
 
         val largest = max(decoded.width, decoded.height)
-        if (largest <= maxDimension) return decoded
-        val scale = maxDimension.toFloat() / largest.toFloat()
+        if (largest <= allowed) return decoded
+        val scale = allowed.toFloat() / largest.toFloat()
         return try {
             val scaled = decoded.scale(
                 (decoded.width * scale).toInt().coerceAtLeast(1),

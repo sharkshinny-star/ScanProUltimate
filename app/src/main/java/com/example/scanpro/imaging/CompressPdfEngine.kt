@@ -458,10 +458,11 @@ object CompressPdfEngine {
                 val images = ArrayList<PDImageXObject>()
                 for (page in pdf.pages) {
                     currentCoroutineContext().ensureActive()
-                    val resources = page.resources ?: continue
-                    for (name in resources.xObjectNames) {
-                        val image = runCatching { resources.getXObject(name) }.getOrNull() as? PDImageXObject ?: continue
-                        if (image.isStencil || !seen.add(image.cosObject)) continue
+                    // Pictures inside forms too (Office and InDesign exports), as the real pass shrinks them (C01).
+                    val found = ArrayList<PDImageXObject>()
+                    PdfCleanupTools.pageImages(page, seen, found)
+                    for (image in found) {
+                        if (image.isStencil) continue
                         images += image
                         imageBytes += image.cosObject.length
                     }

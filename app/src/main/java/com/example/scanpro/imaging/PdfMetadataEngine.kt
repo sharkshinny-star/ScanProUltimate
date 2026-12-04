@@ -88,12 +88,11 @@ object PdfMetadataEngine {
         return if (turned) box.height to box.width else box.width to box.height
     }
 
-    /** Applies [edit], or with [removeAll] clears every detail (information dictionary and XMP, page XMP too). */
+    /** Applies [edit], or with [removeAll] clears every detail (information dictionary, XMP, and the Exif inside pictures). */
     internal fun apply(doc: PDDocument, edit: PdfMetadataEdit?, removeAll: Boolean, now: Calendar = Calendar.getInstance()) {
         if (removeAll) {
-            doc.documentInformation = PDDocumentInformation()
-            doc.documentCatalog.metadata = null
-            for (page in doc.pages) page.metadata = null
+            // The same routine as Remove hidden data, so both tools remove the same things (C04, C15).
+            PdfSanitiseTools.removeMetadata(doc)
             return
         }
         if (edit == null) return
