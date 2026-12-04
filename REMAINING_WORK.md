@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-62 open items: 1 P0, 21 P1, 30 P2, 10 P3.
+63 open items: 1 P0, 21 P1, 31 P2, 10 P3.
 
 ### P0
 
@@ -96,6 +96,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R147** (Device check (T72 page detection, F374); `scanner/PageLikeness.kt`, `scanner/DocumentEdgeDetector.kt`). Synthetic scenes only. On the phone, without the ML model: photograph a closed laptop, a keyboard, a notebook cover and a phone on a desk with no page (the photo should not be cropped to them); a printed page with a dark border, a blank white page and a page in dim light (still cropped); a page… (more in the row)
+  - Next: Owner or a session with a device
 - **R131** (Test matrix and thermals (T56 sweep); `PHONE_PASS.md` (S63, S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,143,155`). No step or owner covers Android 12–16, minSdk 24, or a low or mid-range 4–6 GB phone, and `connectedAndroidTest` has none either (PHONE_PASS rule 4 forbids running it on the owner's phone).
   - Next: S63 now records battery and temperature (pass: under 42.0 °C, about 10 points of battery); the device matrix is still an owner decision.
 - **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `UX_REVIEW.md` D7, …). Code work was done (F40 touch targets, F72 contrast, F94 48 dp move buttons) but no PHONE_PASS step is a screen-by-screen TalkBack, 200% font, contrast AA, 48 dp and dynamic-colour pass (only the colour grid and large-font mentions).
