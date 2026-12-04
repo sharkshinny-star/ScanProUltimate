@@ -50,7 +50,37 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, T70 / F369 ID-card finder mode on `e7c34aa` plus uncommitted changes, Linux cloud container, `--max-workers=2`)
+## Latest results (2026-12-04, T72 / F374 page-detection robustness on `063c463`, Linux cloud container, `--max-workers=2`)
+
+- `:app:testDebugUnitTest` (full): 1,740 tests, 0 failed, 163 skipped; includes `PageLikenessTest` (8). `:app:lintDebug`: 0 errors, 71 warnings. Quality audit: PASS.
+- **Cloud sessions: pass `-Dorg.gradle.jvmargs=-Xmx3g`** (as CI does). With the new 6 GB default (F373, for CodeQL) the first full test and lint run was killed by the container's memory limit; the 3 GB run passed.
+- Desktop bench `cd scripts/scan-bench && gradle -q run --args="extra noml hard"` before/after in `scripts/scan-bench/results/t72-baseline.txt` and `t72-after.txt`: no-page crops 6/12 → 2/12, hard cases 10/12 → 11/12 under 2 %, standard set unchanged (50/50, 9/9, 21/21, 17/17); `colour` and `jitter` checked (see F374).
+- CodeQL (GitHub default setup) "Analyze (java-kotlin)" succeeded on `5415fcf` with the 6 GB heap (F373); it had failed with OutOfMemoryError at 4 GB.
+- After merging the tip (T71, T73, T76, F375): bench numbers identical, scanner tests 284 run, 0 failed.
+- Not run: release bundle and R8 check (no keep-rule or dependency change), any phone (R157).
+
+## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
+
+- `:app:testDebugUnitTest` (full): 1,756 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 75 warnings. A first run with `--max-workers=2` lost its Gradle daemon to the container's memory limit before any test ran; this is the re-run on a clean results folder. Same app code as the tip `6fc749c` (only docs and bench files since). Not run: release build, R8 check, any phone.
+
+## Latest results (2026-12-04, T76 / F376 real-photo bench, Linux cloud container)
+
+- `cd scripts/scan-bench && gradle -q run --args="real selftest"`: PASS (16 checks). Labeller driven with headless Chromium and its `labels.json` read by `real photos=`. Quality audit PASS. The app's unit tests and lint were not re-run: no app code changed.
+
+### Previous results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
+
+- Targeted: `:app:testDebugUnitTest --tests "*BookmarksSavedStateTest" --tests "*AdvancedToolPagesLayoutTest" --tests "*PostScanEnhanceTest" --tests "*ScanReview*"`: 33 tests, 0 failed. Not run: the full suite, lint, any release build, any phone.
+
+### Previous results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
+## Latest results (2026-12-04, full unit suite on merge `ae2ee8a` (T71 + T70/T72/T73 + F373), Linux cloud container)
+
+- `:app:testDebugUnitTest --max-workers=1` on a clean results folder: 1,755 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+
+## Latest results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
+
+- Targeted: `QuadStabilityTest` (8), `SteadinessTest`, `OutlineTrackerTest` pass. Full: 1,740 tests 0 failed, `lintDebug` 0 errors, quality audit PASS. Not run: any phone.
+
+### Previous results (2026-12-04, T70 / F369 ID-card finder mode on `e7c34aa` plus uncommitted changes, Linux cloud container, `--max-workers=2`)
 
 - `:app:testDebugUnitTest` (full): 1,732 tests, 0 failed; includes the new `ScanModeFinderTest` (3). `:app:lintDebug`: 0 errors. Quality audit: PASS.
 - Desktop bench `cd scripts/scan-bench && gradle -q run --args="extra noml"` (switches `docmode`, `idall`, `area0`): see F369. Not run: release build, any phone.
@@ -127,6 +157,10 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 ## Latest results (2026-12-04, T51c / F356 ML Kit scanner reliability and wording, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,689 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors (first run had 2 `LocalContextGetResourceValueCall` errors in my `ScanProApp` change, fixed with `LocalResources`). `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
+
+## Latest results (2026-12-04, T71 / F370 capture quality, Linux cloud container)
+
+- At `ca9ea4f`: `:app:testDebugUnitTest --max-workers=2`: 1,744 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scripts/scan-bench` `extra noml` before (committed `PageQuality.kt`) and after: identical apart from timings. Not run: `bundleRelease`, a phone (R146).
 
 ## Latest results (2026-12-04, full unit suite on `def2699`, Linux cloud container)
 

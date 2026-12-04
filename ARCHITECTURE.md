@@ -74,10 +74,20 @@ The preview quad is **not** blindly reused for export. A high-resolution image i
 
 This two-stage design keeps preview analysis fast while protecting final scan quality.
 
+**Around the shutter (T71, F370; `scanner/CaptureAssist.kt`, decisions unit-tested, nothing measured on a phone).**
+Before the photo, focus and metering (AF + AE) run on the detected page's centre (where its diagonals cross, mapped to the
+view as the outline overlay draws it); the shutter waits for the result for at most 700 ms, reuses a successful focus on
+the same spot for 1.5 s, and leaves a tap-to-focus of the last 3 s alone. After it, when Flash is Off or Torch and the
+photo's page scores under the blur limit (`PageQuality.photoSharpness`: the same 900 px, 5 × 5 blur and Laplacian as the
+live detector), up to two more photos are taken within 1.5 s and the sharpest replaces the first (one rename). While the
+page stays darker than the dark limit, `DarkRoomExposure` raises the exposure compensation one EV at a time (to +2 EV)
+and takes it back once the scene is bright, unless the user moved the exposure slider or the torch is on.
+
 ### Page quality
 
 `scanner/PageQuality.kt` judges a page as blurred (variance of the Laplacian on the page < 80), too dark (mean grey
-< 45) or glary (largest solid patch of clipped white covering 1.5-60 % of the page), with the same limits the live
+< 45) or glary (largest solid patch of white from `glareLimit` up covering 1.5-60 % of the page; the limit is the paper's
+median + 40, between 240 and 250, T71), with the same limits the live
 detector uses. Live, `DocumentEdgeDetector` adds a glare hint (`Guidance.GLARE`) that never blocks auto-capture. After
 capture, `CameraScannerScreen` runs `OpenCvScanProcessor.assessQuality` on every page in the background; the review
 shows a notice with Retake above a flagged page and a mark on its thumbnail.

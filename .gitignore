@@ -43,3 +43,8 @@ __pycache__/
 
 # Screen-test pictures are written only to SCANPRO_SHOTS; never commit one left in the module folder
 /app/*.png
+
+# Real-photo bench (T76): the owner's photos and labels are never committed; only anonymised numbers are.
+scripts/scan-bench/photos/
+scripts/scan-bench/real-photos/
+scripts/scan-bench/**/labels.json

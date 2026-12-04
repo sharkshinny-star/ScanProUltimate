@@ -86,6 +86,30 @@ class BookmarksSavedStateTest {
         assertTrue(second.state.value.edited)
     }
 
+    /** T55-10: the spill file has one name, so one left by a killed session of another PDF must not come back as this PDF's edits. */
+    @Test
+    fun aSpillFileLeftByAnotherPdfIsNotRestored() {
+        val other = Uri.fromFile(manual(3_000))
+        val otherHandle = SavedStateHandle()
+        val first = BookmarksEditorViewModel(context, otherHandle)
+        first.open(other)
+        waitFor { !first.state.value.loading && first.state.value.bookmarks.size == 3_000 }
+        first.rename(1, "From the other PDF")
+        val spill = File(context.cacheDir, "bookmarks-edit/outline.bin")
+        waitFor { spill.isFile }
+
+        // This PDF's session was killed after its saved state named the file but before its own list was written.
+        val uri = Uri.fromFile(manual(3_001).copyTo(File(context.cacheDir, "second.pdf"), overwrite = true))
+        val handle = SavedStateHandle()
+        handle["bookmarks_uri"] = uri
+        handle["bookmarks_edited"] = true
+        handle["bookmarks_file"] = spill.absolutePath
+        val second = BookmarksEditorViewModel(context, handle)
+        waitFor { !second.state.value.loading && second.state.value.bookmarks.size == 3_001 }
+        assertTrue(second.state.value.bookmarks.none { it.title == "From the other PDF" })
+        assertEquals(false, second.state.value.edited)
+    }
+
     @Test
     fun aShortEditedOutlineStaysInTheSavedState() {
         val uri = Uri.fromFile(manual(5))
