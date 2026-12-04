@@ -590,7 +590,8 @@ internal object MatFilters {
             Core.max(narrowW, Scalar(1e-4), narrowW); Core.max(wideW, Scalar(1e-4), wideW)
             Core.merge(listOf(narrowW, narrowW, narrowW), w3); Core.merge(listOf(wideW, wideW, wideW), ww3)
             Core.divide(narrow, w3, narrow); Core.divide(wide, ww3, wide)
-            val inv = Mat(); Core.subtract(Mat.ones(share3.size(), share3.type()).also { it.setTo(Scalar(1.0, 1.0, 1.0)) }, share3, inv)
+            // T74c: the "1" is a scalar now; the full Mat of ones this made was never released.
+            val inv = Mat(); Core.subtract(share3, Scalar(1.0, 1.0, 1.0), inv); Core.multiply(inv, Scalar(-1.0, -1.0, -1.0), inv)
             Core.multiply(narrow, share3, narrow); Core.multiply(wide, inv, wide); Core.add(narrow, wide, fill)
             fill.convertTo(fill, CvType.CV_8UC3)
             // Feathered edge: the fill fades in over a few pixels at the mask's border.

@@ -80,6 +80,35 @@ class MarksOnThePageTest {
         assertTrue("the logo keeps its red (${logo.toList()})", logo[0] > 150 && logo[1] < 90 && logo[2] < 90)
     }
 
+    /** [source] with a soft-edged wash (an ellipse blurred by 22 px) that darkens each channel by [strength] × [tint]. */
+    private fun washed(source: Mat, centre: Point, axes: Size, tint: Scalar, strength: Double = 0.55): Mat {
+        val shape = Mat(h, w, CvType.CV_8UC3, Scalar(0.0, 0.0, 0.0))
+        Imgproc.ellipse(shape, centre, axes, 0.0, 0.0, 360.0, Scalar(255.0, 255.0, 255.0), -1)
+        Imgproc.GaussianBlur(shape, shape, Size(0.0, 0.0), 22.0)
+        val f = Mat(); source.convertTo(f, CvType.CV_32FC3); val a = Mat(); shape.convertTo(a, CvType.CV_32FC3, strength / 255.0)
+        val t = Mat(h, w, CvType.CV_32FC3, tint); Core.multiply(a, t, a)
+        val keep = Mat(h, w, CvType.CV_32FC3, Scalar(1.0, 1.0, 1.0)); Core.subtract(keep, a, keep); Core.multiply(f, keep, f)
+        f.convertTo(source, CvType.CV_8UC3)
+        listOf(shape, f, a, t, keep).forEach(Mat::release)
+        return source
+    }
+
+    @Test
+    fun aSoftEdgedPaleColourIsKeptLikeAPrintedWash() {
+        // T74c (F385 review): a watercolour wash or a gradient banner fades out like a stain but is part of the page. Made
+        // exactly like the coffee stain above, only blue and green instead of brown: it must keep its colour.
+        val source = washed(page(), Point(300.0, 260.0), Size(150.0, 100.0), Scalar(0.78, 0.40, 0.08))   // pale blue
+        // Pale green, saturation about 95 of 255. Paler still (under 70) counts as tinted paper since T50, stain step or not.
+        washed(source, Point(300.0, 600.0), Size(220.0, 70.0), Scalar(0.70, 0.12, 0.62), 0.60)
+        val blueBefore = meanOn(source, Rect(260, 235, 80, 50)); val greenBefore = meanOn(source, Rect(240, 585, 120, 30))
+        val out = AutoEnhance.apply(source)
+        val blue = meanOn(out, Rect(260, 235, 80, 50)); val green = meanOn(out, Rect(240, 585, 120, 30))
+        out.release()
+        val blueCast = blue[2] - blue[0]; val greenCast = green[1] - (green[0] + green[2]) / 2
+        assertTrue("the blue wash keeps its colour (${blue.toList()}, was ${blueBefore.toList()})", blueCast > 0.6 * (blueBefore[2] - blueBefore[0]))
+        assertTrue("the green banner keeps its colour (${green.toList()}, was ${greenBefore.toList()})", greenCast > 0.6 * (greenBefore[1] - (greenBefore[0] + greenBefore[2]) / 2))
+    }
+
     @Test
     fun aPageWithoutMarksKeepsItsPaperAndPrint() {
         // Ordinary thin print on even paper: the stain step finds nothing to add, the print keeps its darkness and the paper its level.
