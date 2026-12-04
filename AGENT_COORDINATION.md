@@ -110,6 +110,11 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T62 | cloud | **T55-02** the scanner-component download no longer holds the operations queue (keepAlive or foreground notice outside the mutex) and has a time limit (2 min, then a clear message); **T55-05** gallery, share, replace and reset pages follow Settings' enhance value; **T55-08** the ML Kit scan import goes through the app-lock import queue | T55 | accepted 19:05; T62b accepted 19:20 |
 | T63 | cloud | **T55-03** the in-app Privacy dialog matches the footer and the policy (ML Kit diagnostics, Play services model and scanner downloads) in 6 locales; **T55-04** privacy policy section 9 says 30 days | T55 | accepted 19:00; T63b accepted 19:20 |
 | T70 | cloud | **ID-card mode in the page finder (R112), owner request 2026-12-04:** pass the scan mode into the detector; in ID-card mode only, use ID-card parameters (part tolerance and score, solidity, the card aspect ratio 85.6×54 mm as a prior) so ID cards get back to 9/9 on the bench; document mode stays bit-identical | owner | ordered: T2 session |
+| T71 | cloud | **Capture quality:** focus and metering on the detected page before the shutter, best-of-burst sharpness choice for hand shake, glare spots found and the user told to tilt, exposure for dark rooms; every change measured on the bench or by a unit test | owner 2026-12-04 (launch week) | claimed by T3 agent (F370) |
+| T72 | cloud | **Page-detection robustness:** first new synthetic bench scenes (a corner hidden by a finger or cut off by the frame, a white page on a white desk, a glossy page with glare, a page on a busy pattern, a low-light page); then, **after T70 lands**, fewer no-page false crops (6/12 → 2/12 or fewer) and recovery of a hidden corner, with document pages staying at 50/50 and 21/21 | owner 2026-12-04 | ordered: T6 session (Opus) |
+| T73 | cloud | **Live preview and auto-capture (after T70):** a steadier outline (OutlineTracker smoothing and hysteresis), auto-capture only when the outline is stable and sharp, no capture on a moving page | owner 2026-12-04 | ordered: T2 session, after T70 |
+| T74 | cloud | **Filter quality:** an adaptive B&W threshold (Sauvola or Wolf) for uneven light and thin strokes, text-edge sharpening on the enhanced base, colour fidelity on coloured paper; goldens and the T50 numbers must not regress | owner 2026-12-04 | ordered: repair session |
+| T75 | owner + Mac | **Real-photo set (critical path):** about 40 photos taken with ScanPro on the OnePlus, as in RELEASE_PLAN phase 2 item 2 (non-private documents only); the Mac agent runs `$D bench` on them and commits the anonymised numbers, so the cloud agents tune on real photos | owner | **needed by 6 Dec** |
 | T20 | owner | Upload key: `bash scripts/setup-upload-key.sh`, then confirm the bundle is signed | open |
 | T21 | owner | Privacy policy hosted (URL currently 404), then build with `-Pscanpro.privacyPolicyUrl=` | open (R103) |
 | T22 | owner | Decisions: R92 (LGPL audio tags), R95 (Open with ScanPro), R59, R50, R93 (CodeAnt bot); native speaker review (R19, `TRANSLATION_REVIEW.md`) | open |
@@ -545,6 +550,27 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   4. Live preview and capture use the same mode, so the outline the user sees is the one that is cropped.
   5. Tests for each, an F row (fetch, highest + 1, push the row first), gates, and `extra noml` bench numbers before and after in the report. T4 reviews; T6 re-runs the final gate.
   **The privacy policy was re-synced:** `843daaa` added locked folders and QR history to section 6, and the live page was updated (`scanpro-privacy` `cc41578`). Rule repeated: whoever edits `docs/privacy-policy/index.html` tells the coordinator, so the live page is re-uploaded.
+
+- 2026-12-04 21:00 coordinator: **Round 4: scanning quality and page detection (owner: launch in about a week).** Schedule:
+  - **5-7 Dec:** build T70-T74 (each behind bench numbers and tests);
+  - **6 Dec:** the owner's real-photo set (T75), then tune on it;
+  - **8 Dec: code freeze**, then the final gate and a fresh independent review (Fable);
+  - **8-9 Dec:** phone pass on the release build;
+  - **10 Dec:** internal-testing upload and the pre-launch report;
+  - **11 Dec:** the closed test starts.
+
+  **Play fact for the owner:** a new personal developer account must run a closed test with at least 12 testers for 14 days before it can apply for production, so the public launch is about 14 days after the closed test starts.
+  **Rules for round 4:**
+  1. Bench before and after for every detector or filter change on `extra noml`. **No regression on the document set** (50/50, 21/21, the shadow rows), the goldens or the T50 numbers. A real-photo result beats a synthetic one when the two disagree.
+  2. Live-preview and camera changes cannot be measured in the cloud. Each gets a unit test plus a PHONE_PASS step, and is described as unmeasured.
+  3. **File ownership:**
+     - T70 and T72 share `DocumentEdgeDetector.kt`: T70 goes first, and T72 builds its bench scenes until T70 is merged.
+     - T71: `CameraScannerScreen.kt` (capture path only), `CameraSetup.kt`, `PageQuality.kt`, `CaptureSizes.kt`.
+     - T73: `OutlineTracker.kt`, `GuidanceHold.kt`, `OpenCvDocumentAnalyzer.kt`, after T70.
+     - T74: `MatFilters.kt`, `AutoEnhance.kt`.
+     - Ask before touching another task's files.
+  4. Next free F number (fetch, highest + 1, push the row first). A push with code never ends with a `[skip ci]` commit.
+  5. T4 reviews every landing (UX and wording); T6 or T4 runs the gates.
 
 ## Open issues for the owner
 
