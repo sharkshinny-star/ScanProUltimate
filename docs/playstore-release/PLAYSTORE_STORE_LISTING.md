@@ -26,7 +26,7 @@ Alternative: `ScanPro` (7). The launcher label stays `ScanPro` (`app_name`).
 Scan documents to PDF, recognise text and work with PDFs on your phone.
 ```
 
-## 3. Full description (2705 / 4,000)
+## 3. Full description (2844 / 4,000)
 
 Rules followed: no superlatives; OCR described as imperfect; Sign PDF described as a visual signature; UPI described as a
 QR generator and hand-off (no payments); ML Kit diagnostics and downloads disclosed; the All files access feature is
@@ -70,7 +70,7 @@ QR AND BARCODES
 PRIVACY AND SECURITY
 • Optional app lock with your biometrics or screen lock, and locked folders
 • Password-protected backups you can export and restore
-• Your documents and recognised text are not uploaded. Google ML Kit, which powers text recognition, barcode scanning and translation, sends Google diagnostic information (such as device model and performance data, not your images or text). Language models and the optional translation feature are downloaded through Google Play when first needed
+• Your documents and recognised text are not uploaded. Google ML Kit, which powers text recognition, barcode scanning and translation, sends Google diagnostic information (such as device model, an installation identifier and performance data, not your images or text). Recognition and language models are downloaded from Google, and the optional translation feature through Google Play, when first needed
 
 ALSO
 • Translate recognised text on the phone after a one-time language download
@@ -90,7 +90,7 @@ translation download and OCR language packs arrive through Play as described.
 | Tags | Choose from Play's list: document scanner, PDF, productivity (only tags Play offers) | Owner |
 | Contact e-mail (required) | `sharkshinny@gmail.com` (confirmed; matches `SupportLinks.EMAIL` and privacy policy) | Ready |
 | Website | Optional; e.g. `https://sharkshinny-star.github.io/scanpro-privacy/` | Owner |
-| Privacy policy URL | `https://sharkshinny-star.github.io/scanpro-privacy/` (from `docs/privacy-policy/index.html`) | Ready to host |
+| Privacy policy URL | `https://sharkshinny-star.github.io/scanpro-privacy/` (from `docs/privacy-policy/index.html`) | Live, verified 2026-12-04 |
 
 ## 5. Graphic assets
 
