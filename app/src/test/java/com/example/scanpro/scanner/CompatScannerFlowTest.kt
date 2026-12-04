@@ -124,7 +124,7 @@ class CompatScannerFlowTest {
         var began = 0
         var ended = 0
         val flow = CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it },
-            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit) { began++ }; override fun end() { ended++ } })
+            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) { began++ }; override fun end() { ended++ } })
         flow.start()
         flow.start()
         flow.start()
@@ -141,12 +141,29 @@ class CompatScannerFlowTest {
         val out = Outcome()
         var stop: () -> Unit = {}
         val flow = CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it },
-            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit) { stop = onStopped }; override fun end() = Unit })
+            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) { stop = onStopped }; override fun end() = Unit })
         flow.start()
         val first = fake.pendingInstall!!
         stop()
         first(ModuleState.COMPLETED) // a late report of the stopped download
         assertTrue("a stopped download does not open the scanner", out.launched.isEmpty())
+        flow.start()
+        assertEquals("a new try is allowed", 2, fake.calls.count { it == "install" })
+    }
+
+    /** T55-02: a download that goes on for two minutes is given up with a "check your connection" message, and a new try is allowed. */
+    @Test fun aDownloadThatTimesOutSaysSoIgnoresLateNewsAndAllowsANewTry() {
+        val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out = Outcome()
+        var timeOut: () -> Unit = {}
+        val flow = CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it },
+            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) { timeOut = onTimeout }; override fun end() = Unit })
+        flow.start()
+        val first = fake.pendingInstall!!
+        timeOut()
+        assertEquals(R.string.main_compat_scanner_download_failed, out.said.last())
+        first(ModuleState.COMPLETED)
+        assertTrue("a download given up on does not open the scanner later", out.launched.isEmpty())
         flow.start()
         assertEquals("a new try is allowed", 2, fake.calls.count { it == "install" })
     }
@@ -202,6 +219,29 @@ class CompatScannerOptionsTest {
     }
 }
 
+
+/** T55-08: the scanner's pages go through the app-lock import queue like every other outside import. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class ScannerResultImportTest {
+    private val page = android.net.Uri.parse("file:///scan/1.jpg")
+
+    @org.junit.Test fun theImportWaitsInTheQueueUntilTheLibraryIsUnlocked() {
+        val queued = mutableListOf<() -> Unit>()
+        val imported = mutableListOf<Pair<android.net.Uri?, List<android.net.Uri>>>()
+        importScannerResult(null, listOf(page), noPages = { error("pages came") }, submit = { queued += it }, import = { pdf, pages -> imported += pdf to pages })
+        assertTrue("nothing is imported while the library is locked", imported.isEmpty())
+        assertEquals(1, queued.size)
+        queued.single()() // unlocked
+        assertEquals(listOf(null to listOf(page)), imported)
+    }
+
+    @org.junit.Test fun nothingReturnedSaysSoAndQueuesNothing() {
+        var said = 0
+        importScannerResult(null, emptyList(), noPages = { said++ }, submit = { error("queued") }, import = { _, _ -> error("imported") })
+        assertEquals(1, said)
+    }
+}
 
 /** T54-02: Scan never dead-ends on a phone without Google Play services. */
 class ScanRoutingTest {

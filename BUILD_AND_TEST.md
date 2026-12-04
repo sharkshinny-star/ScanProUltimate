@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T62 / F366 download notice, enhance setting and app-lock queue, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,714 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, an offline phone.
+
 ## Latest results (2026-12-04, FINAL GATE after round 3 on `074849f`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on every step.** No code changed.
@@ -120,6 +124,10 @@ Record one row for every build that goes to testers or to Play. Source of each n
 - Tree: `050dbd3` plus the docs commit, merged with the remote tip as of 17:00. `:app:testDebugUnitTest`: 1,638 tests, 163 skipped (opt-in), 0 failed. `:app:lintDebug`: 0 errors.
 - New: `MigrationChainTest` (4), `HostileFilesTest` (5), `DebugStrictModeTest` (2), `ImagesToPdfSinglePickTest` (1), one case in `CacheCleanerEditorCopiesTest`. All pass; they found no bug, so none of them failed before a fix (there was nothing to fix).
 - Not run: `bundleRelease`, a phone, the quality audit script. Real StrictMode violations are not raised by Robolectric.
+
+## Latest results (2026-12-04, T63 privacy dialog and policy wording)
+
+- `scanpro-quality-audit.py`: PASS. All 6 `strings_library.xml` files parse as XML with no unescaped apostrophes. **Not run:** `:app:processDebugResources`, compile, unit tests, lint: the container has no Android SDK, and installing it needs the owner's licence approval, which this task did not carry (CI runs them on push).
 
 ## Latest results (2026-12-04, T58 privacy wording, strings in 6 locales)
 

@@ -96,13 +96,15 @@ internal class PageEditor(private val store: DocumentStore) {
 
     suspend fun resetPage(documentId: String, pageId: String) {
         val removed = annotationsOf(documentId, pageId)
+        // A reset page starts like a new one: untouched, with auto-enhance as Settings says (T55-05).
+        val fresh = store.settings.newPageAdjustments()
         editSinglePage(documentId, pageId) { page ->
             renderAndOcr(
                 page.copy(
                     filter = PageFilter.ORIGINAL,
                     rotationDegrees = 0,
                     crop = CropQuad.DEFAULT,
-                    adjustments = PageAdjustments.DEFAULT,
+                    adjustments = fresh,
                     annotations = emptyList()
                 ),
                 redactionChanged = removed.any { it.hidesContent }

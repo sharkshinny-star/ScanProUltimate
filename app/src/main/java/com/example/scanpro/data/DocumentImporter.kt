@@ -310,7 +310,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                         // The original stays untouched; the crop is an instruction that can be widened later.
                         crop = crop,
                         filter = filters.getOrNull(index) ?: PageFilter.ORIGINAL,
-                        adjustments = adjustments.getOrNull(index)?.normalized() ?: PageAdjustments.DEFAULT
+                        adjustments = adjustments.getOrNull(index)?.normalized() ?: settings.newPageAdjustments()
                     )
                 )
             }

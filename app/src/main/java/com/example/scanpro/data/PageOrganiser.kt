@@ -226,7 +226,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
                     imagePath = rendered.absolutePath,
                     crop = crop,
                     filter = filter,
-                    adjustments = adjustments?.normalized() ?: PageAdjustments.DEFAULT
+                    adjustments = adjustments?.normalized() ?: store.settings.newPageAdjustments()
                 )
             )
         } catch (error: Throwable) {

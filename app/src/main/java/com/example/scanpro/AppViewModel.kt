@@ -217,16 +217,13 @@ class AppViewModel @Inject constructor(
     }
 
     /**
-     * A persistent progress notice with a Stop button (the app-wide busy banner and its foreground service) that lasts
-     * until the returned function is called; [onStopped] runs if the user stops it first (T54-05).
+     * A persistent progress notice with a Stop button (the foreground service's notification) that lasts until the returned
+     * function is called, the user stops it ([onStopped]) or two minutes pass ([onTimeout]). It does not hold the operation
+     * queue, so edits, Undo, imports and saves go on meanwhile (T54-05, T55-02).
      */
-    fun beginProgressNotice(label: String, onStopped: () -> Unit): () -> Unit {
-        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
-        operations.run(label, null) {
-            try { done.await() } catch (cancelled: kotlinx.coroutines.CancellationException) { onStopped(); throw cancelled }
-        }
-        return { done.complete(Unit) }
-    }
+    fun beginProgressNotice(label: String, onStopped: () -> Unit, onTimeout: () -> Unit): () -> Unit =
+        com.example.scanpro.scanner.DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
+            .begin(label, onStopped, onTimeout)
 
     fun importScan(pdfUri: Uri?, imageUris: List<Uri>) {
         operations.enqueue(context.getString(R.string.msg_import_scan_progress), null) {

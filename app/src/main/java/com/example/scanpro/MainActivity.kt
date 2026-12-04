@@ -68,6 +68,7 @@ import com.example.scanpro.scanner.CompatScannerFlow
 import com.example.scanpro.scanner.DownloadNotice
 import com.example.scanpro.scanner.ModuleState
 import com.example.scanpro.scanner.googlePlayServicesAvailable
+import com.example.scanpro.scanner.importScannerResult
 import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -93,11 +94,13 @@ class MainActivity : FragmentActivity() {
         val scan = GmsDocumentScanningResult.fromActivityResultIntent(activityResult.data)
         val pdfUri = scan?.pdf?.uri
         val pageUris = scan?.pages?.map { it.imageUri }.orEmpty()
-        if (pdfUri == null && pageUris.isEmpty()) {
-            viewModel.showMessage(getString(R.string.main_compat_scanner_no_pages))
-        } else {
-            viewModel.importScan(pdfUri, pageUris)
-        }
+        // Through the same queue as every other outside import: with the app lock on, nothing is added until it is unlocked (T55-08).
+        importScannerResult(
+            pdf = pdfUri, pages = pageUris,
+            noPages = { viewModel.showMessage(getString(R.string.main_compat_scanner_no_pages)) },
+            submit = viewModel::submitExternalImport,
+            import = viewModel::importScan
+        )
     }
 
     private val imageImportLauncher = registerForActivityResult(
@@ -581,8 +584,8 @@ class MainActivity : FragmentActivity() {
             launch = { scannerLauncher.launch(IntentSenderRequest.Builder(it).build()) },
             notice = object : DownloadNotice {
                 @Volatile private var finish: (() -> Unit)? = null
-                override fun begin(onStopped: () -> Unit) {
-                    finish = viewModel.beginProgressNotice(getString(R.string.main_compat_scanner_progress_label), onStopped)
+                override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) {
+                    finish = viewModel.beginProgressNotice(getString(R.string.main_compat_scanner_progress_label), onStopped, onTimeout)
                 }
                 override fun end() { finish?.invoke(); finish = null }
             }

@@ -4,6 +4,7 @@ import android.content.IntentSender
 import com.example.scanpro.R
 import com.example.scanpro.data.ScannerEngine
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import kotlinx.coroutines.launch
 
 /** Where the scanner component's download stands (T54-03). */
 internal enum class ModuleState {
@@ -35,10 +36,13 @@ internal interface CompatScannerBackend {
 
 /** The persistent "getting the scanner" notice with its Stop button (T54-05); [end] may be called any number of times. */
 internal interface DownloadNotice {
-    /** Shows the notice; [onStopped] runs if the user stops it. */
-    fun begin(onStopped: () -> Unit)
+    /** Shows the notice; [onStopped] runs if the user stops it, [onTimeout] if it has gone on for [DOWNLOAD_TIME_LIMIT_MS]. */
+    fun begin(onStopped: () -> Unit, onTimeout: () -> Unit)
     fun end()
 }
+
+/** A download that has not finished in two minutes (offline, or a network Play services waits for) is given up on (T55-02). */
+internal const val DOWNLOAD_TIME_LIMIT_MS = 120_000L
 
 /**
  * Starting Google ML Kit AI Scanner without ever crashing or leaving the user stuck: no Play services, a missing or
@@ -51,7 +55,7 @@ internal class CompatScannerFlow(
     private val say: (Int) -> Unit,
     private val launch: (IntentSender) -> Unit,
     private val notice: DownloadNotice = object : DownloadNotice {
-        override fun begin(onStopped: () -> Unit) = Unit
+        override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) = Unit
         override fun end() = Unit
     }
 ) {
@@ -75,10 +79,12 @@ internal class CompatScannerFlow(
         val mine = ++attempt
         downloading = true
         say(R.string.main_compat_scanner_downloading)
-        notice.begin {
+        notice.begin(
             // The user stopped it: later reports of this download are ignored.
-            if (attempt == mine) { attempt++; downloading = false }
-        }
+            onStopped = { if (attempt == mine) { attempt++; downloading = false } },
+            // Gave up waiting: the same, and the user is told to check the connection.
+            onTimeout = { if (attempt == mine) { attempt++; downloading = false; say(R.string.main_compat_scanner_download_failed) } }
+        )
         val asked = runCatching {
             backend.installModule { state ->
                 if (attempt != mine) return@installModule
@@ -166,3 +172,44 @@ internal fun googlePlayServicesAvailable(context: android.content.Context): Bool
     com.google.android.gms.common.GoogleApiAvailability.getInstance()
         .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
 }.getOrDefault(false)
+
+/**
+ * The scanner's pages go through the same queue as every other outside import (T55-08), so with the app lock on nothing is
+ * added to the library until it is unlocked; [submit] runs the import now or after unlock. Nothing came back: [noPages].
+ */
+internal fun importScannerResult(
+    pdf: android.net.Uri?,
+    pages: List<android.net.Uri>,
+    noPages: () -> Unit,
+    submit: (() -> Unit) -> Unit,
+    import: (android.net.Uri?, List<android.net.Uri>) -> Unit
+) {
+    if (pdf == null && pages.isEmpty()) noPages() else submit { import(pdf, pages) }
+}
+
+/**
+ * The "getting the scanner" notice with Stop (T54-05), kept alive by the foreground service but outside the operation
+ * queue (T55-02): while it waits, edits, Undo, imports and saves go on. It ends when [begin]'s returned function is called,
+ * when the user stops it, or after [timeoutMs].
+ */
+internal class DownloadNoticeRunner(
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val keepAlive: suspend (label: String, block: suspend () -> Unit) -> Unit,
+    private val timeoutMs: Long = DOWNLOAD_TIME_LIMIT_MS
+) {
+    fun begin(label: String, onStopped: () -> Unit, onTimeout: () -> Unit): () -> Unit {
+        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        scope.launch {
+            keepAlive(label) {
+                try {
+                    val finished = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { done.await(); true }
+                    if (finished == null) onTimeout()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    onStopped()
+                    throw cancelled
+                }
+            }
+        }
+        return { done.complete(Unit) }
+    }
+}
