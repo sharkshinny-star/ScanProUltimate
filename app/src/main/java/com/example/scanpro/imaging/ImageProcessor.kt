@@ -308,17 +308,18 @@ object ImageProcessor {
     /**
      * [filter] applied to the whole, uncropped [source], at most [maxDimension] on its long side. For the review
      * screen's crop editor: the outline is drawn in the photo's own coordinates, so the image under it must not be
-     * cropped, but it should still look like the page will.
+     * cropped, but it should still look like the page will. The outline is kept in 0..1 page coordinates and the editor
+     * lays the picture out by the full photo's shape, so drawing a smaller copy changes no crop maths (T52b).
      */
     fun filterUncropped(
         source: Bitmap,
         filter: PageFilter,
         adjustments: PageAdjustments = PageAdjustments.DEFAULT,
-        maxDimension: Int = 1400
+        maxDimension: Int = CROP_VIEW_MAX_SIDE
     ): Bitmap {
-        val fit = min(1f, maxDimension.toFloat() / max(source.width, source.height))
-        val page = if (fit < 1f) {
-            source.scale((source.width * fit).toInt().coerceAtLeast(1), (source.height * fit).toInt().coerceAtLeast(1))
+        val (width, height) = fitWithin(source.width, source.height, maxDimension)
+        val page = if (width != source.width || height != source.height) {
+            source.scale(width, height)
         } else {
             source.copy(Bitmap.Config.ARGB_8888, false)
         }
@@ -335,6 +336,19 @@ object ImageProcessor {
         } finally {
             base.release()
         }
+    }
+
+    /**
+     * The long side of the Crop view's filtered photo: the same 1,280 px as the review's other previews (T52b). It was
+     * 1,400 px, so each filter or slider step in the Crop view styled about 20 % more pixels than it needed.
+     */
+    internal const val CROP_VIEW_MAX_SIDE = 1280
+
+    /** [width] × [height] scaled down to at most [maxSide] on the long side, keeping the shape; never scaled up. */
+    internal fun fitWithin(width: Int, height: Int, maxSide: Int): Pair<Int, Int> {
+        val fit = min(1f, maxSide.toFloat() / max(width, height))
+        if (fit >= 1f) return width to height
+        return Math.round(width * fit).coerceIn(1, maxSide) to Math.round(height * fit).coerceIn(1, maxSide)
     }
 
     fun saveSignature(bitmap: Bitmap, destination: File) {
