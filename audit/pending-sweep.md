@@ -31,7 +31,7 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 
 ## Notes for the owner
 
-- The native-speaker read is open in `PENDING_TASKS.md` and `ROADMAP.md:77` but R19, R52, R53 and `REMAINING_WORK.md` 1.6 say it was completed on 2026-11-21: please confirm which is right.
+- Owner confirmed 2026-12-04: the native-speaker read is done (`PENDING_TASKS.md` and `ROADMAP.md` updated) and the closed test uses 12 testers (`ROADMAP.md:64` updated).
 - UX_REVIEW R12–R17 are in the Fixed section of `AUDIT_FINDINGS.md`. "Delete-page undo" (`UX_REVIEW.md:14`) could not be confirmed in code and is under `phone`.
 - REVIEW_REPORT's finding IDs R43–R46 are not the current R43–R46 rows.
 - "Done" for build, test and lint (`PLAY_STORE_CHECKLIST.md:152-154`) comes from `BUILD_AND_TEST.md` dated 2026-11-27, not re-run.
