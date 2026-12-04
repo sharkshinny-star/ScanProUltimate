@@ -176,6 +176,8 @@
     <string name="tools_redact_box_hint">ಹೋಗಬೇಕಾದದ್ದರ ಮೇಲೆ ಎಳೆದು ಬಾಕ್ಸ್ ಮಾಡಿ. ಬಾಕ್ಸ್ ಆಯ್ಕೆಗೆ ಅದನ್ನು ಮುಟ್ಟಿ, ಕಸದ ಬುಟ್ಟಿ ಅದನ್ನು ತೆಗೆಯುತ್ತದೆ.</string>
     <string name="tools_redact_box_remove">ಈ ಬಾಕ್ಸ್ ತೆಗೆಯಿರಿ</string>
     <string name="tools_redact_box_undo">ಕೊನೆಯ ಬಾಕ್ಸ್ ತೆಗೆಯಿರಿ</string>
+    <string name="tools_redact_box_discard_title">ನೀವು ಬರೆದ ಪೆಟ್ಟಿಗೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
+    <string name="tools_redact_box_discard_body">ನೀವು ಬರೆದ ಪೆಟ್ಟಿಗೆಗಳನ್ನು ಇನ್ನೂ ಅನ್ವಯಿಸಿಲ್ಲ.</string>
     <string name="tools_redact_box_previous">ಹಿಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_next">ಮುಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_apply_empty">ಮೊದಲು ಒಂದು ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ</string>
@@ -386,6 +388,8 @@
     <string name="tools_tile_straighten">ನೇರಗೊಳಿಸಿ</string>
     <string name="tools_desc_straighten">ಓರೆಯಾದ ಸ್ಕ್ಯಾನ್ ಪುಟಗಳನ್ನು ಸರಿಪಡಿಸಿ</string>
     <string name="hint_tool_straighten">ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಪುಟ ಎಷ್ಟು ಓರೆಯಾಗಿದೆ ಎಂದು ಅಳೆದು ಅದನ್ನು ನೇರಗೊಳಿಸುತ್ತದೆ. ನಿಜವಾದ ಪಠ್ಯವಿರುವ ಪುಟಗಳು ಈಗಾಗಲೇ ನೇರವಾಗಿವೆ ಮತ್ತು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ. ಸ್ಕ್ಯಾನ್ ಅನ್ನು ಮತ್ತೆ ಸಂಕುಚಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="straighten_discard_title">ಪುಟಗಳ ನಿಮ್ಮ ಆಯ್ಕೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
+    <string name="straighten_discard_body">ನೀವು ಆರಿಸಿದ ಪುಟಗಳನ್ನು ಇನ್ನೂ ನೇರಗೊಳಿಸಿಲ್ಲ.</string>
     <string name="straighten_progress">ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="straighten_err_failed">ಈ PDF ಅನ್ನು ನೇರಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
     <string name="straighten_err_none">ನೇರಗೊಳಿಸಲು ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಆಯ್ಕೆಮಾಡಿ</string>

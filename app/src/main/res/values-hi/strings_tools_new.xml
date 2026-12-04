@@ -176,6 +176,8 @@
     <string name="tools_redact_box_hint">जो हटाना है उस पर खींचकर बॉक्स बनाएँ। बॉक्स चुनने के लिए उसे छुएँ, फिर डस्टबिन उसे हटाता है।</string>
     <string name="tools_redact_box_remove">यह बॉक्स हटाएँ</string>
     <string name="tools_redact_box_undo">आख़िरी बॉक्स हटाएँ</string>
+    <string name="tools_redact_box_discard_title">अपने बॉक्स हटा दें?</string>
+    <string name="tools_redact_box_discard_body">आपके बनाए बॉक्स अभी लागू नहीं हुए हैं।</string>
     <string name="tools_redact_box_previous">पिछला पेज</string>
     <string name="tools_redact_box_next">अगला पेज</string>
     <string name="tools_redact_box_apply_empty">पहले एक बॉक्स बनाएँ</string>
@@ -386,6 +388,8 @@
     <string name="tools_tile_straighten">सीधा करें</string>
     <string name="tools_desc_straighten">टेढ़े स्कैन किए पेज ठीक करें</string>
     <string name="hint_tool_straighten">हर स्कैन किया पेज कितना टेढ़ा है, यह मापकर उसे सीधा करता है। असली टेक्स्ट वाले पेज पहले से सीधे होते हैं और वैसे ही रहते हैं। स्कैन को दोबारा कंप्रेस नहीं किया जाता।</string>
+    <string name="straighten_discard_title">पेजों के अपने चुनाव हटा दें?</string>
+    <string name="straighten_discard_body">आपके चुने पेज अभी सीधे नहीं किए गए हैं।</string>
     <string name="straighten_progress">पेज सीधे किए जा रहे हैं…</string>
     <string name="straighten_err_failed">यह PDF सीधा नहीं किया जा सका</string>
     <string name="straighten_err_none">सीधा करने के लिए कम से कम एक पेज चुनें</string>

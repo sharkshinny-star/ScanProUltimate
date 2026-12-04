@@ -176,6 +176,8 @@
     <string name="tools_redact_box_hint">పోవాల్సిన దానిపై లాగి బాక్స్ గీయండి. బాక్స్ ఎంచుకోవడానికి తాకండి, తర్వాత చెత్తబుట్ట దాన్ని తీసేస్తుంది.</string>
     <string name="tools_redact_box_remove">ఈ బాక్స్ తీసేయండి</string>
     <string name="tools_redact_box_undo">చివరి బాక్స్ తీసేయండి</string>
+    <string name="tools_redact_box_discard_title">మీరు గీసిన పెట్టెలను వదిలేయాలా?</string>
+    <string name="tools_redact_box_discard_body">మీరు గీసిన పెట్టెలు ఇంకా వర్తించలేదు.</string>
     <string name="tools_redact_box_previous">మునుపటి పేజీ</string>
     <string name="tools_redact_box_next">తదుపరి పేజీ</string>
     <string name="tools_redact_box_apply_empty">ముందుగా ఒక బాక్స్ గీయండి</string>
@@ -386,6 +388,8 @@
     <string name="tools_tile_straighten">నిటారు</string>
     <string name="tools_desc_straighten">వంగిన స్కాన్ పేజీలను సరిచేయండి</string>
     <string name="hint_tool_straighten">ప్రతి స్కాన్ చేసిన పేజీ ఎంత వంగి ఉందో కొలిచి దాన్ని నిటారుగా చేస్తుంది. నిజమైన టెక్స్ట్ ఉన్న పేజీలు ఇప్పటికే నిటారుగా ఉంటాయి, అవి అలాగే ఉంటాయి. స్కాన్‌ను మళ్లీ కంప్రెస్ చేయదు.</string>
+    <string name="straighten_discard_title">పేజీల మీ ఎంపికలను వదిలేయాలా?</string>
+    <string name="straighten_discard_body">మీరు ఎంచుకున్న పేజీలు ఇంకా సరిచేయబడలేదు.</string>
     <string name="straighten_progress">పేజీలు నిటారుగా చేస్తోంది…</string>
     <string name="straighten_err_failed">ఈ PDFని నిటారుగా చేయలేకపోయింది</string>
     <string name="straighten_err_none">నిటారుగా చేయడానికి కనీసం ఒక పేజీని ఎంచుకోండి</string>
