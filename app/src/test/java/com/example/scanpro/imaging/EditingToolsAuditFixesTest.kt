@@ -173,5 +173,80 @@ class EditingToolsAuditFixesTest {
             assertEquals(2, marked)
         }
     }
+
+    // ---- B06, B07: Fill scanned forms reports overflow and never drops characters silently ----
+
+    private val helveticaOnly = PdfFillScanTools.FontSource { listOf(PDType1Font.HELVETICA) }
+
+    @Test
+    fun placementSaysWhenTextStillDoesNotFit() {
+        val box = PdfFillScanTools.FillEntry(0, 0.1f, 0.2f, 0.2f, 0.225f, "Jane")
+        assertTrue(!PdfFillScanTools.placement(box, 595f, 842f) { it.length * 0.5f }.overflow)
+        assertTrue(PdfFillScanTools.placement(box.copy(text = "12 Long Street, Big Town, Somewhere"), 595f, 842f) { it.length * 0.5f }.overflow)
+    }
+
+    @Test
+    fun fillReportsAnswersThatRunPastTheirBoxAndLeftOutCharacters() {
+        PDDocument().use { doc ->
+            doc.addPage(PDPage(PDRectangle.A4))
+            val entries = listOf(
+                PdfFillScanTools.FillEntry(0, 0.1f, 0.2f, 0.2f, 0.225f, "12 Long Street, Big Town, Somewhere"),
+                PdfFillScanTools.FillEntry(0, 0.1f, 0.4f, 0.9f, 0.425f, "Paid ✓ 500")
+            )
+            val report = PdfFillScanTools.writeEntriesReport(doc, entries, helveticaOnly, shaper = null)
+            assertEquals(2, report.written)
+            assertEquals(1, report.overflowing)
+            assertEquals(1, report.droppedChars)
+        }
+    }
+
+    @Test
+    fun textTheFontsCannotWriteIsDrawnFromThePhoneFontsFirst() {
+        val outlines = object : PdfTextEditor.Shaper {
+            var asked = ""
+            override fun width(text: String, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean) = text.length * 0.5f
+            override fun outline(text: String, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean): List<FloatArray> {
+                asked = text; return listOf(floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
+            }
+        }
+        PDDocument().use { doc ->
+            doc.addPage(PDPage(PDRectangle.A4))
+            val report = PdfFillScanTools.writeEntriesReport(
+                doc, listOf(PdfFillScanTools.FillEntry(0, 0.1f, 0.4f, 0.9f, 0.425f, "Paid ✓ 500")), helveticaOnly, outlines
+            )
+            assertEquals(1, report.written)
+            assertEquals(0, report.droppedChars)
+            assertEquals("Paid ✓ 500", outlines.asked)
+        }
+    }
+
+    // ---- A05: removing a page drops its bookmark (or points it at a kept child) ----
+
+    @Test
+    fun removingABlankPageDropsItsBookmark() = runBlocking {
+        val source = File(dir, "chapters.pdf")
+        PDDocument().use { doc ->
+            repeat(3) { doc.addPage(PDPage(PDRectangle.A4)) }
+            val outline = com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline()
+            doc.documentCatalog.documentOutline = outline
+            fun item(title: String, page: Int) = com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem().apply {
+                this.title = title
+                destination = com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination().apply { this.page = doc.getPage(page) }
+            }
+            outline.addLast(item("Chapter 1", 0))
+            outline.addLast(item("Chapter 2", 1))
+            // A part heading on the removed page with a section on a kept one: it now opens the section.
+            outline.addLast(item("Part B", 1).also { it.addLast(item("Section B.1", 2)) })
+            doc.save(source)
+        }
+        val out = File(dir, "kept.pdf")
+        PdfCleanupTools.removePages(context, Uri.fromFile(source), setOf(1), out)
+        PDDocument.load(out).use { doc ->
+            val items = doc.documentCatalog.documentOutline!!.children().toList()
+            assertEquals(listOf("Chapter 1", "Part B"), items.map { it.title })
+            for (item in items) assertNotNull("${item.title} points at a page", item.findDestinationPage(doc))
+            assertEquals(1, doc.pages.indexOf(items[1].findDestinationPage(doc)))
+        }
+    }
 }
 

@@ -68,7 +68,8 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
                 if (requestedScripts.add(script)) {
                     runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()) }
                 }
-                throw IllegalStateException(context.getString(R.string.msg_ocr_model_downloading, context.getString(script.labelRes)))
+                // A message for people, so tool failures show it rather than a generic line (E01).
+                throw com.example.scanpro.core.text.UserFacingException(R.string.msg_ocr_model_downloading, context.getString(script.labelRes))
             }
             requestedScripts += script
             runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()).await() }

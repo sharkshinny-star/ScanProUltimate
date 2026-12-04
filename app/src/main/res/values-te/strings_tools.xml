@@ -8,7 +8,7 @@
     <string name="tools_pdf_document">PDF డాక్యుమెంట్</string>
     <string name="tools_view_pdf">PDF చూడండి</string>
     <string name="tools_saved_to_location">మీరు ఎంచుకున్న చోట సేవ్ అయింది</string>
-    <string name="tools_could_not_save_file">ఫైల్‌ను సేవ్ చేయలేకపోయాం</string>
+    <string name="tools_could_not_save_file">ఫైల్‌ను సేవ్ చేయలేకపోయాం. ఫోన్‌లో ఖాళీ స్థలం ఉందో చూసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="tools_recent_pdfs">ఇటీవలి PDFలు</string>
     <string name="tools_recent_clear">క్లియర్ చేయండి</string>
     <string name="tools_recent_open">తెరవండి</string>
@@ -100,7 +100,7 @@
     <string name="viewer_compress_pdf">PDF కంప్రెస్</string>
     <string name="viewer_protect_with_password">పాస్‌వర్డ్‌తో రక్షించండి</string>
     <string name="viewer_print_save_as_pdf">ప్రింట్ / PDFగా సేవ్ చేయండి</string>
-    <string name="viewer_could_not_open_file">ఫైల్‌ను తెరవలేకపోయాం</string>
+    <string name="viewer_could_not_open_file">ఫైల్‌ను తెరవలేకపోయాం. అది వేరే చోటికి తరలించబడి ఉండవచ్చు లేదా తొలగించబడి ఉండవచ్చు.</string>
     <string name="viewer_load_failed">డాక్యుమెంట్‌ను లోడ్ చేయలేకపోయాం</string>
     <string name="viewer_access_lost">ఈ ఫైల్‌ను ScanPro ఇకపై తెరవలేదు. అది వేరే చోటికి మార్చబడి ఉండవచ్చు, తొలగించబడి ఉండవచ్చు లేదా దానికి ఉన్న యాక్సెస్ గడువు ముగిసి ఉండవచ్చు. ఫైల్‌ను మళ్లీ ఎంచుకోండి.</string>
     <string name="tools_recent_unavailable">ఈ ఫైల్ ఇకపై తెరవడం సాధ్యం కాదు. అది మార్చబడి లేదా తొలగించబడి ఉండవచ్చు, అందుకే ఇటీవలి జాబితా నుండి తీసివేశాం.</string>

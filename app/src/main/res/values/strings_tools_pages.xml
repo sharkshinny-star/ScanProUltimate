@@ -73,7 +73,7 @@
     </plurals>
     <string name="pages_blank_review">Ticked pages are removed. Untick any page you want to keep.</string>
     <string name="pages_blank_none_ticked">Tick at least one page to remove.</string>
-    <string name="pages_blank_copy_note">They are removed in a new copy; the original stays as it is.</string>
+    <string name="pages_blank_copy_note">They are removed in a new copy; your original PDF is not changed.</string>
 
     <!-- Insert pages -->
     <string name="pages_insert_pick_first">Choose the PDF to take pages from.</string>

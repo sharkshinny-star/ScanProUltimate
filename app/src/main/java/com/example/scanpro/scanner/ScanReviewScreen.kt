@@ -439,6 +439,8 @@ fun ScanReviewScreen(
     }
 
     fun move(delta: Int) {
+        // D05: like the drag in [movePage], not while a turn or the save is running.
+        if (blocked) return
         val target = current + delta
         if (target !in pages.indices) return
         val moved = pages[current]
@@ -1447,7 +1449,7 @@ private fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueCh
  * [curveMode] the handle in the middle of each edge bends that edge.
  */
 @Composable
-private fun CropCanvas(
+internal fun CropCanvas(
     image: Bitmap,
     display: Bitmap = image,
     crop: CropQuad,
@@ -1457,6 +1459,7 @@ private fun CropCanvas(
     accent: Color,
     onCropChange: (CropQuad) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     var active by remember { mutableIntStateOf(0) }
     var dragging by remember { mutableStateOf(false) }
     val latest by rememberUpdatedState(crop)
@@ -1489,6 +1492,7 @@ private fun CropCanvas(
                         if (distance > reach || !latestEnabled) return@awaitEachGesture
                         active = nearest
                         dragging = true
+                        var buzzed = false
                         drag(down.id) { change ->
                             change.consume()
                             val delta = change.position - change.previousPosition
@@ -1498,10 +1502,19 @@ private fun CropCanvas(
                             }
                             val list = corners(latest).toMutableList()
                             val p = list[active]
-                            list[active] = NormalizedPoint(
+                            val wanted = NormalizedPoint(
                                 (p.x + delta.x / contentWidth).coerceIn(0f, 1f),
                                 (p.y + delta.y / contentHeight).coerceIn(0f, 1f)
                             )
+                            // D01: a corner never crosses the outline's other sides or folds it inward; it stays at its
+                            // last valid place (a page saved from a crossing outline used to come out as the whole photo).
+                            val allowed = QuadGeometry.cornerKeepingConvex(
+                                list.map { QuadGeometry.P(it.x.toDouble(), it.y.toDouble()) }, active,
+                                QuadGeometry.P(wanted.x.toDouble(), wanted.y.toDouble())
+                            )
+                            val moved = NormalizedPoint(allowed.x.toFloat(), allowed.y.toFloat())
+                            if (moved != wanted && !buzzed) { buzzed = true; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                            list[active] = moved
                             // copy() keeps any bends: they are stored relative to the corners, so they follow them.
                             onCropChange(latest.copy(topLeft = list[0], topRight = list[1], bottomRight = list[2], bottomLeft = list[3]))
                         }

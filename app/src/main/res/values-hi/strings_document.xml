@@ -10,7 +10,7 @@
     <string name="doc_details">जानकारी</string>
     <string name="doc_move_to_recycle_bin">रीसायकल बिन में भेजें</string>
     <string name="doc_crop">क्रॉप</string>
-    <string name="doc_clean_up">साफ़ करें</string>
+    <string name="doc_clean_up">समायोजित करें</string>
     <string name="doc_sign">साइन करें</string>
     <string name="doc_share_pdf">PDF शेयर करें</string>
     <string name="doc_share_pdf_pages_all">सभी पेज</string>
@@ -112,9 +112,9 @@
     <string name="doc_details_folder">फ़ोल्डर: %1$s</string>
     <string name="doc_details_tags">टैग: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">रीसायकल बिन में भेजें?</string>
-    <string name="doc_move_to_recycle_bin_message">आप बाद में रीसायकल बिन से डॉक्यूमेंट वापस ला सकते हैं या उसे हमेशा के लिए डिलीट कर सकते हैं।</string>
+    <string name="doc_move_to_recycle_bin_message">सेटिंग्स में चुने गए दिनों तक आप इसे रीसायकल बिन से वापस ला सकते हैं, उसके बाद यह हमेशा के लिए हट जाएगा।</string>
     <string name="doc_move">भेजें</string>
-    <string name="doc_adjustments_title">साफ़ करें और बारीकी से सुधारें</string>
+    <string name="doc_adjustments_title">पेज एडजस्ट करें</string>
     <string name="doc_adjustment_preview">एडजस्टमेंट प्रीव्यू</string>
     <string name="doc_remove_shadows">परछाई हटाएं</string>
     <string name="doc_remove_shadows_hint">कागज़ पर परछाई और कम-ज़्यादा रोशनी को एक जैसा करता है</string>

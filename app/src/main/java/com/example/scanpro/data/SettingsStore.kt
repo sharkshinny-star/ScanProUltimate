@@ -153,8 +153,9 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val themeMode: Flow<ThemeMode> = combine(
         preferences.map { preferences ->
             runCatching {
-                ThemeMode.valueOf(preferences[keyThemeMode] ?: ThemeMode.LIGHT.name)
-            }.getOrDefault(ThemeMode.LIGHT)
+                // Follows the phone's light or dark setting until the user picks one (E19).
+                ThemeMode.valueOf(preferences[keyThemeMode] ?: DEFAULT_THEME_MODE.name)
+            }.getOrDefault(DEFAULT_THEME_MODE)
         },
         pendingThemeMode
     ) { stored, pending -> pending ?: stored }.distinctUntilChanged()
@@ -291,14 +292,16 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** A job that failed while the app was out of sight. On by default, for the same reason. */
     val notifyFailures: Flow<Boolean> = preferences.map { it[keyNotifyFailures] ?: true }
     /** A day before documents leave the recycle bin for good. Off until the user asks for it. */
-    val notifyTrash: Flow<Boolean> = preferences.map { it[keyNotifyTrash] ?: false }
+    // On by default: documents are never removed for good without a word (E03, CLAUDE.md).
+    val notifyTrash: Flow<Boolean> = preferences.map { it[keyNotifyTrash] ?: true }
     /** A reminder when no backup was made for a month. Off until the user asks for it. */
     val notifyBackup: Flow<Boolean> = preferences.map { it[keyNotifyBackup] ?: false }
     /**
      * Drink-water reminders through the day ([com.example.scanpro.core.notifications.HydrationSchedule]). On by
      * default (owner request, 2026-11-16); the switch and the timings are in Settings > Notifications.
      */
-    val hydrationReminders: Flow<Boolean> = preferences.map { it[keyHydrationReminders] ?: true }
+    // Off until the user turns them on: an unrelated reminder from a scanner is a surprise (E02).
+    val hydrationReminders: Flow<Boolean> = preferences.map { it[keyHydrationReminders] ?: false }
     suspend fun setHydrationReminders(value: Boolean) { context.scanProSettings.edit { it[keyHydrationReminders] = value } }
     /** When the reminders fall: the first of the day, the time after which there are none, and the gap between them. */
     val hydrationTiming: Flow<HydrationSchedule.Timing> = preferences.map {
@@ -333,7 +336,11 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     suspend fun recordBackupReminder(now: Long = System.currentTimeMillis()) { context.scanProSettings.edit { it[keyLastBackupReminderAt] = now } }
 }
 
-const val DEFAULT_TRASH_RETENTION_DAYS = 7
+/** 30 days, as in most phones' Files and Photos apps: 7 left too little time to notice a mistake (E03). */
+const val DEFAULT_TRASH_RETENTION_DAYS = 30
+
+/** The theme until the user picks one: the phone's own light or dark setting (E19). */
+val DEFAULT_THEME_MODE = ThemeMode.SYSTEM
 /** The recycle-bin retention choices offered in Settings. */
 val TRASH_RETENTION_CHOICES = listOf(7, 14, 30)
 

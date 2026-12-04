@@ -207,7 +207,13 @@ object PdfFillScanTools {
     // ------------------------------------------------------------------ writing
 
     /** Where an entry's text goes: font size (points) and the baseline's start, normalised. */
-    data class TextPlacement(val size: Float, val x: Float, val baseline: Float)
+    data class TextPlacement(
+        val size: Float,
+        val x: Float,
+        val baseline: Float,
+        /** True when the text is still wider than its box at the smallest size (B06): it runs past the box's edge. */
+        val overflow: Boolean = false
+    )
 
     /** The size and baseline of [entry]'s text on a page shown [pageW] x [pageH] points, using [font]'s widths. */
     fun placement(entry: FillEntry, pageW: Float, pageH: Float, widthOf: (String) -> Float): TextPlacement {
@@ -219,8 +225,12 @@ object PdfFillScanTools {
         val pad = min(2f, boxW * 0.02f) / pageW
         // On a line the text sits just above it; in a box it is centred.
         val baselinePt = entry.bottom * pageH - if (boxH > size * 2.2f) (boxH - size) / 2f - size * 0.1f else max(boxH * 0.18f, size * 0.22f)
-        return TextPlacement(size, entry.left + pad, baselinePt / pageH)
+        val overflow = unit > 0f && unit * size > boxW * 0.96f + 0.01f
+        return TextPlacement(size, entry.left + pad, baselinePt / pageH, overflow)
     }
+
+    /** What a fill wrote (B06, B07): entries written, answers that run past their box, and characters left out. */
+    data class FillReport(val written: Int, val overflowing: Int, val droppedChars: Int)
 
     /** Fonts to write with, in order of preference; each is asked whether it can write the text. */
     fun interface FontSource {
@@ -254,9 +264,14 @@ object PdfFillScanTools {
     private fun canWrite(font: PDFont, text: String) = runCatching { font.encode(text); true }.getOrDefault(false)
 
     /** Writes [entries] into [doc]'s pages as text and ticks; returns how many were written. */
-    internal fun writeEntries(doc: PDDocument, entries: List<FillEntry>, source: FontSource, shaper: PdfTextEditor.Shaper? = null): Int {
+    internal fun writeEntries(doc: PDDocument, entries: List<FillEntry>, source: FontSource, shaper: PdfTextEditor.Shaper? = null): Int =
+        writeEntriesReport(doc, entries, source, shaper).written
+
+    internal fun writeEntriesReport(doc: PDDocument, entries: List<FillEntry>, source: FontSource, shaper: PdfTextEditor.Shaper? = null): FillReport {
         val fonts by lazy { source.fonts(doc) }
         var written = 0
+        var overflowing = 0
+        var dropped = 0
         for ((pageIndex, items) in entries.groupBy { it.page }) {
             if (pageIndex !in 0 until doc.numberOfPages) continue
             val page = doc.getPage(pageIndex)
@@ -282,11 +297,19 @@ object PdfFillScanTools {
                         written++
                         continue
                     }
-                    val font = fonts.firstOrNull { canWrite(it, text) } ?: fonts.firstOrNull() ?: continue
-                    // Characters no font can write are left out rather than failing the whole save.
+                    val font = fonts.firstOrNull { canWrite(it, text) } ?: fonts.firstOrNull()
+                    // Text no listed font can write in full (a symbol, an emoji) is drawn from the phone's own fonts
+                    // as outlines first (B07); only what that cannot draw either is left out, and counted.
+                    if ((font == null || !canWrite(font, text)) && shaper != null && drawShaped(cs, shape, item, text, pageW, pageH, c, s, shaper)) {
+                        written++
+                        continue
+                    }
+                    if (font == null) { dropped += text.count { !it.isWhitespace() }; continue }
                     val writable = if (canWrite(font, text)) text else text.filter { ch -> canWrite(font, ch.toString()) }
+                    dropped += text.count { !it.isWhitespace() } - writable.count { !it.isWhitespace() }
                     if (writable.isBlank()) continue
                     val at = placement(item, pageW, pageH) { runCatching { font.getStringWidth(it) / 1000f }.getOrDefault(0f) }
+                    if (at.overflow) overflowing++
                     val (ux, uy) = shape.toUser(at.x, at.baseline)
                     cs.setNonStrokingColor(INK_RED, INK_GREEN, INK_BLUE)
                     cs.beginText()
@@ -299,7 +322,7 @@ object PdfFillScanTools {
                 }
             }
         }
-        return written
+        return FillReport(written, overflowing, dropped)
     }
 
     /**
@@ -367,20 +390,24 @@ object PdfFillScanTools {
         val temp = PdfToolsEngine.copyUriToTemp(context, uri, "fillscan_in_${UUID.randomUUID()}.pdf")
         try {
             val originalSize = temp.length()
-            val (pages, written) = PdfToolsEngine.loadPdf(temp).use { doc ->
+            val (pages, report) = PdfToolsEngine.loadPdf(temp).use { doc ->
                 userRequire(doc.numberOfPages > 0, R.string.tools_err_no_pages)
                 onProgress(1, 2, AppStrings.get(R.string.fill_scan_progress))
-                val written = writeEntries(doc, wanted, source, PhoneTextShaper)
+                val report = writeEntriesReport(doc, wanted, source, PhoneTextShaper)
                 onProgress(2, 2, AppStrings.get(R.string.fill_scan_progress))
                 outputFile.deleteIfFails { doc.save(outputFile) }
-                doc.numberOfPages to written
+                doc.numberOfPages to report
             }
             PdfToolResult(
                 outputFile = outputFile,
                 pageCount = pages,
                 originalSizeBytes = originalSize,
                 outputSizeBytes = outputFile.length(),
-                message = AppStrings.plural(R.plurals.fill_scan_done, written, written)
+                message = listOfNotNull(
+                    AppStrings.plural(R.plurals.fill_scan_done, report.written, report.written),
+                    report.overflowing.takeIf { it > 0 }?.let { AppStrings.plural(R.plurals.fill_scan_note_overflow, it, it) },
+                    report.droppedChars.takeIf { it > 0 }?.let { AppStrings.plural(R.plurals.fill_scan_note_dropped, it, it) }
+                ).joinToString(" ")
             )
         } finally {
             temp.delete()

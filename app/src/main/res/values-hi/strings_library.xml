@@ -60,7 +60,7 @@
     <string name="lib_card_meta_three">%1$s · %2$s · %3$s</string>
     <string name="lib_card_meta_two">%1$s · %2$s</string>
     <string name="trash_title">रीसायकल बिन</string>
-    <string name="trash_empty_action">खाली करें</string>
+    <string name="trash_empty_action">बिन खाली करें</string>
     <string name="trash_sort_expiry">सबसे पहले हटने वाले</string>
     <string name="trash_sort_date">डिलीट करने की तारीख</string>
     <string name="trash_sort_name">फ़ाइल का नाम</string>
@@ -74,9 +74,9 @@
     <string name="trash_restore">वापस लाएं</string>
     <string name="trash_delete_permanently">हमेशा के लिए डिलीट करें</string>
     <string name="trash_delete_dialog_title">हमेशा के लिए डिलीट करें?</string>
-    <string name="trash_delete_dialog_message">यह फ़ाइल हमेशा के लिए डिलीट हो जाएगी और वापस नहीं आएगी। क्या आप पक्का करना चाहते हैं?</string>
+    <string name="trash_delete_dialog_message">यह डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएगा। इसे पहले जैसा नहीं किया जा सकता।</string>
     <string name="trash_empty_dialog_title">रीसायकल बिन खाली करें?</string>
-    <string name="trash_empty_dialog_message">इससे रीसायकल बिन की सभी फ़ाइलें हमेशा के लिए डिलीट हो जाएंगी। इसे पहले जैसा नहीं किया जा सकता।</string>
+    <string name="trash_empty_dialog_message">रीसायकल बिन के सभी डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएंगे। इसे पहले जैसा नहीं किया जा सकता।</string>
     <string name="settings_feedback">फ़ीडबैक दें</string>
     <string name="settings_request_features">कोई फ़ीचर सुझाएं</string>
     <string name="settings_pdf_quality_title">डिफ़ॉल्ट PDF क्वालिटी</string>
@@ -147,7 +147,7 @@
     <string name="lib_search_field_placeholder">टाइटल, टैग, फ़ोल्डर और टेक्स्ट</string>
     <string name="lib_empty_no_favorites_yet">अभी कोई पसंदीदा नहीं</string>
     <string name="lib_empty_folder_is_empty">यह फ़ोल्डर खाली है</string>
-    <string name="lib_empty_library_is_empty">आपकी लाइब्रेरी खाली है</string>
+    <string name="lib_empty_library_is_empty">अभी कोई डॉक्यूमेंट नहीं है</string>
     <string name="lib_empty_favorites_hint">किसी डॉक्यूमेंट पर स्टार लगाएं, ताकि वह एक टैप पर मिले।</string>
     <string name="lib_empty_folder_hint">मेरी फ़ाइलें में डॉक्यूमेंट चुनें और फ़ोल्डर में ले जाएं चुनें, या डॉक्यूमेंट के पेज पर फ़ोल्डर सेट करें।</string>
     <string name="lib_home_search_launcher">टाइटल, टैग और टेक्स्ट खोजें</string>

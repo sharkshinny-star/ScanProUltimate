@@ -142,7 +142,7 @@
     <string name="msg_tools_unlocking">PDFని అన్‌లాక్ చేస్తోంది…</string>
     <string name="msg_tools_unlock_failed">PDFని అన్‌లాక్ చేయలేకపోయాం</string>
     <string name="msg_tools_checking_protection">PDF రక్షణను చెక్ చేస్తోంది…</string>
-    <string name="msg_tools_read_failed">ఈ PDFని చదవలేకపోయాం</string>
+    <string name="msg_tools_read_failed">ఈ PDFని చదవలేకపోయాం. అది పాడైతే, టూల్స్ › PDF మరమ్మతు ప్రయత్నించండి.</string>
     <string name="msg_tools_saving_pages">PDF పేజీలను సేవ్ చేస్తోంది…</string>
     <string name="msg_tools_page_operation_failed">పేజీ పని విఫలమైంది</string>
     <plurals name="msg_tools_merging">

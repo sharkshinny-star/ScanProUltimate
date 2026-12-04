@@ -47,6 +47,38 @@ internal object QuadGeometry {
         return true
     }
 
+    /** Least share of the picture an outline must cover to be cut out at all (`ImageProcessor` keeps the whole photo below 1 %). */
+    const val MIN_OUTLINE_AREA = 0.011
+
+    /** Area of a quad given in normalised picture coordinates, as a share of the picture (shoelace). */
+    fun normalisedArea(points: List<P>): Double {
+        var sum = 0.0
+        for (i in points.indices) {
+            val a = points[i]
+            val b = points[(i + 1) % points.size]
+            sum += a.x * b.y - b.x * a.y
+        }
+        return abs(sum) / 2.0
+    }
+
+    /**
+     * Where corner [index] ends up when the finger asks for [target] (D01): [target] when the outline stays a convex,
+     * non-crossing quad of a size that can be cut out, else a slide along one axis, else the corner stays where it was.
+     * An outline that is already invalid (saved by an older build) is not held back, so the user can repair it.
+     */
+    fun cornerKeepingConvex(corners: List<P>, index: Int, target: P): P {
+        fun valid(quad: List<P>) = isConvex(quad) && normalisedArea(quad) >= MIN_OUTLINE_AREA
+        fun with(p: P) = corners.mapIndexed { i, c -> if (i == index) p else c }
+        if (!valid(corners)) return target
+        if (valid(with(target))) return target
+        val here = corners[index]
+        val slideX = P(target.x, here.y)
+        if (valid(with(slideX))) return slideX
+        val slideY = P(here.x, target.y)
+        if (valid(with(slideY))) return slideY
+        return here
+    }
+
     fun isPlausiblePage(points: List<P>): Boolean =
         points.size == 4 && isConvex(points) && interiorAngles(points).all { it in MIN_CORNER_DEGREES..MAX_CORNER_DEGREES }
 

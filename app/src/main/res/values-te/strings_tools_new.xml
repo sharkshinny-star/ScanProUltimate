@@ -319,6 +319,7 @@
     <string name="tools_batch_skip_protected">దీన్ని తెరవడానికి పాస్‌వర్డ్ కావాలి. ముందుగా Unlock PDFతో అన్‌లాక్ చేసి, తర్వాత బ్యాచ్‌కు జోడించండి.</string>
     <string name="tools_batch_skip_unreadable">దీన్ని చదవలేకపోయాం; ఇది పాడై ఉండవచ్చు లేదా PDF కాకపోవచ్చు.</string>
     <string name="tools_batch_skip_full">చేయలేదు: ఫోన్‌లో స్థలం అయిపోయింది.</string>
+    <string name="tools_batch_result_cancelled">%2$d లో %1$d పూర్తయ్యాయి, మిగిలినవి రద్దు చేయబడ్డాయి. ఇవి ఉంచబడ్డాయి:</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF ఎంచుకున్నారు</item>
         <item quantity="other">%d PDFలు ఎంచుకున్నారు</item>
@@ -604,5 +605,13 @@
     <plurals name="fill_scan_done">
         <item quantity="one">%d స్థలం నింపబడింది</item>
         <item quantity="other">%d స్థలాలు నింపబడ్డాయి</item>
+    </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d జవాబు దాని పెట్టె దాటి వెళ్తోంది, కాపీలో చూసుకోండి.</item>
+        <item quantity="other">%d జవాబులు వాటి పెట్టెలు దాటి వెళ్తున్నాయి, కాపీలో చూసుకోండి.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d అక్షరాన్ని ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, దాన్ని వదిలేశాం.</item>
+        <item quantity="other">%d అక్షరాలను ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, వాటిని వదిలేశాం.</item>
     </plurals>
 </resources>

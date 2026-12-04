@@ -225,9 +225,14 @@ class PdfToolsViewModel @Inject constructor(
     fun clearUnlockNotice() { _unlockNotice.value = null }
     fun clearPasswordNeeded() { _passwordNeeded.value = null }
 
+    @Volatile private var batchRunning = false
+    @Volatile private var batchStopRequested = false
+
     fun cancel() {
         // Once the work is done and the card is playing its finish, there is nothing left to stop.
         if (_progress.value?.let { it.finishMillis > 0 } == true) return
+        // A batch run stops after the step it is on and keeps the files it finished (C07); every other tool is cancelled.
+        if (batchRunning) { batchStopRequested = true; return }
         job?.cancel()
     }
 
@@ -240,8 +245,25 @@ class PdfToolsViewModel @Inject constructor(
             val ok = copyFileToUri(context, file.absolutePath, destination)
             // The picker already created the destination; don't leave an empty file behind.
             if (!ok) runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) }
-            _message.value = context.getString(if (ok) R.string.tools_saved_to_location else R.string.tools_could_not_save_file)
+            // Names the copy (E08): "Saved to requested location" left people asking which location.
+            val name = if (!ok) null else runCatching {
+                context.contentResolver.query(destination, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull()
+            _message.value = if (ok) savedCopyMessage(name, { context.getString(R.string.msg_copy_saved_as, it) }, context.getString(R.string.tools_saved_to_location))
+            else context.getString(R.string.tools_could_not_save_file)
         }
+    }
+
+    /**
+     * What a failed tool says (E01): the out-of-space message, the app's own message when the engine stopped with one,
+     * or else the tool's [fallback]. A library's own text (PdfBox's "Missing root object specification in trailer.")
+     * is English, means nothing to the user and is only logged.
+     */
+    private fun failureText(error: Throwable, fallback: String): String {
+        val outOfSpace = outOfSpaceMessageRes(error)?.let { context.getString(it) }
+        if (outOfSpace == null && !isAppMessage(error)) android.util.Log.w("ScanProTools", "Tool failed: ${error.javaClass.simpleName}: ${error.message}", error)
+        return toolFailureText(error, fallback, outOfSpace)
     }
 
     private var lastReportAt = 0L
@@ -316,7 +338,7 @@ class PdfToolsViewModel @Inject constructor(
             } catch (error: Exception) {
                 // The engines stop with an InterruptedException when cancelled mid-way; report that as a cancel.
                 val cancelledMidWay = error is InterruptedException
-                val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.localizedMessage ?: failure
+                val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else failureText(error, failure)
                 if (cancelledMidWay) _message.value = text
                 else {
                     _failure.value = text
@@ -753,7 +775,7 @@ class PdfToolsViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _failure.value = outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.localizedMessage ?: context.getString(R.string.msg_tools_read_failed)
+                _failure.value = failureText(error, context.getString(R.string.msg_tools_read_failed))
             } catch (_: OutOfMemoryError) {
                 _failure.value = context.getString(R.string.msg_tools_out_of_memory)
             } finally {
@@ -795,7 +817,7 @@ class PdfToolsViewModel @Inject constructor(
                 throw cancelled
             } catch (error: Exception) {
                 copy?.delete()
-                _failure.value = outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.localizedMessage ?: context.getString(R.string.msg_tools_unlock_failed)
+                _failure.value = failureText(error, context.getString(R.string.msg_tools_unlock_failed))
             } catch (_: OutOfMemoryError) {
                 copy?.delete()
                 _failure.value = context.getString(R.string.msg_tools_out_of_memory)
@@ -1123,16 +1145,20 @@ class PdfToolsViewModel @Inject constructor(
             releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val chain = com.example.scanpro.imaging.BatchStep.normalise(steps)
             val stamp = nameStamp()
+            batchStopRequested = false
+            batchRunning = true
             inScratchDir("Batch $stamp") { dir ->
-                val outcome = com.example.scanpro.imaging.BatchTools.run(
+                val outcome = try { com.example.scanpro.imaging.BatchTools.run(
                     context, uris, chain, password, dir,
-                    nameOf = { PdfToolsEngine.sourceBaseName(context, it, context.getString(R.string.tools_file_fallback_name)) }
-                ) { file, files, stepIndex, step ->
-                    report(
-                        (file - 1) * chain.size + stepIndex, files * chain.size,
-                        context.getString(R.string.tools_batch_progress_step, file, files, context.getString(stepTitleRes(step)))
-                    )
-                }
+                    nameOf = { PdfToolsEngine.sourceBaseName(context, it, context.getString(R.string.tools_file_fallback_name)) },
+                    onProgress = { file, files, stepIndex, step ->
+                        report(
+                            (file - 1) * chain.size + stepIndex, files * chain.size,
+                            context.getString(R.string.tools_batch_progress_step, file, files, context.getString(stepTitleRes(step)))
+                        )
+                    },
+                    shouldStop = { batchStopRequested }
+                ) } finally { batchRunning = false }
                 val skipped = batchSkippedReport(outcome.skipped)
                 if (outcome.outputs.isEmpty()) {
                     throw IllegalStateException(listOf(context.getString(R.string.tools_batch_err_none), skipped).filter { it.isNotEmpty() }.joinToString("\n"))
@@ -1146,11 +1172,18 @@ class PdfToolsViewModel @Inject constructor(
                     pageCount = done,
                     originalSizeBytes = 0,
                     outputSizeBytes = output.length(),
-                    message = listOf(context.resources.getQuantityString(R.plurals.tools_batch_result, outcome.total, done, outcome.total), skipped)
+                    message = listOf(batchResultLine(outcome, done), skipped)
                         .filter { it.isNotEmpty() }.joinToString("\n")
                 )
             }
         }
+
+    /** "Processed 3 of 5 files.", or after Cancel "2 of 5 done, the rest cancelled." with the files that were kept (C07). */
+    private fun batchResultLine(outcome: com.example.scanpro.imaging.BatchOutcome, done: Int): String {
+        if (!outcome.stopped) return context.resources.getQuantityString(R.plurals.tools_batch_result, outcome.total, done, outcome.total)
+        val kept = outcome.outputs.joinToString("\n") { "• ${it.name}" }
+        return context.getString(R.string.tools_batch_result_cancelled, done, outcome.total) + "\n" + kept
+    }
 
     /** "Skipped 2 files:" and a line for each: which file, at which step, and why. Empty when none was skipped. */
     private fun batchSkippedReport(skipped: List<com.example.scanpro.imaging.BatchSkip>): String {
@@ -1273,8 +1306,8 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfCropTools.cropPdfPlan(context, uri, plan, named(uri, "cropped"), ::report)
         }
 
-    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean): Unit =
-        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase) }) {
+    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true): Unit =
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase, wholeWords) }) {
             // A file name holding a redacted word would give it away: such a copy is named by the time instead.
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             val out = if (terms.any { it.isNotBlank() && base.contains(it.trim(), ignoreCase = true) }) {
@@ -1282,7 +1315,7 @@ class PdfToolsViewModel @Inject constructor(
             } else {
                 named(uri, "redacted")
             }
-            com.example.scanpro.imaging.PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report)
+            com.example.scanpro.imaging.PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report, wholeWords = wholeWords)
         }
 
     /** Edit PDF text (F193): writes a copy of [uri] with [edits] applied, called [name] when one is given. */
@@ -1398,3 +1431,20 @@ internal fun compareLockNoticeRes(originalPassword: String?, changedPassword: St
     if (originalPassword != null && changedPassword != null && originalPassword != changedPassword) {
         R.string.tools_compare_locked_with_changed
     } else null
+
+/** Whether [error] carries a message the app wrote for people, not a library's internal text (E01). */
+internal fun isAppMessage(error: Throwable): Boolean =
+    error is com.example.scanpro.core.text.UserFacingException ||
+        error is com.example.scanpro.core.text.UserFacingPluralException ||
+        error is com.example.scanpro.imaging.OfficeConversionException
+
+/**
+ * The text a failed tool shows (E01): [outOfSpace] when the disk was full, the app's own message when [error] has one,
+ * and otherwise [fallback], the tool's "Could not …" line. Exceptions from libraries never reach the user as text.
+ */
+internal fun toolFailureText(error: Throwable, fallback: String, outOfSpace: String? = null): String =
+    outOfSpace ?: error.message?.takeIf { isAppMessage(error) && it.isNotBlank() } ?: fallback
+
+/** The message after Save in a result (E08): the copy's own name when the picker's provider gives one, else [generic]. */
+internal fun savedCopyMessage(displayName: String?, named: (String) -> String, generic: String): String =
+    displayName?.trim()?.takeIf { it.isNotEmpty() }?.let(named) ?: generic

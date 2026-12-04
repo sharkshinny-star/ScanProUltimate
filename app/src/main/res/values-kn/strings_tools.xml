@@ -8,7 +8,7 @@
     <string name="tools_pdf_document">PDF ಡಾಕ್ಯುಮೆಂಟ್</string>
     <string name="tools_view_pdf">PDF ನೋಡಿ</string>
     <string name="tools_saved_to_location">ಆಯ್ಕೆಮಾಡಿದ ಸ್ಥಳಕ್ಕೆ ಉಳಿಸಲಾಗಿದೆ</string>
-    <string name="tools_could_not_save_file">ಫೈಲ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="tools_could_not_save_file">ಫೈಲ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗವಿದೆಯೇ ನೋಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_recent_pdfs">ಇತ್ತೀಚಿನ PDF ಗಳು</string>
     <string name="tools_recent_clear">ತೆರವುಗೊಳಿಸಿ</string>
     <string name="tools_recent_open">ತೆರೆಯಿರಿ</string>
@@ -100,7 +100,7 @@
     <string name="viewer_compress_pdf">PDF ಕಂಪ್ರೆಸ್</string>
     <string name="viewer_protect_with_password">ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿಸಿ</string>
     <string name="viewer_print_save_as_pdf">ಪ್ರಿಂಟ್ / PDF ಆಗಿ ಉಳಿಸಿ</string>
-    <string name="viewer_could_not_open_file">ಫೈಲ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="viewer_could_not_open_file">ಫೈಲ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಅದನ್ನು ಸರಿಸಿರಬಹುದು ಅಥವಾ ಅಳಿಸಿರಬಹುದು.</string>
     <string name="viewer_load_failed">ಡಾಕ್ಯುಮೆಂಟ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ</string>
     <string name="viewer_access_lost">ScanPro ಈ ಫೈಲ್ ಅನ್ನು ಇನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ. ಅದನ್ನು ಸರಿಸಿರಬಹುದು, ಅಳಿಸಿರಬಹುದು ಅಥವಾ ಅದರ ಪ್ರವೇಶದ ಅವಧಿ ಮುಗಿದಿರಬಹುದು. ಫೈಲ್ ಅನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="tools_recent_unavailable">ಈ ಫೈಲ್ ಇನ್ನು ತೆರೆಯಲು ಆಗುವುದಿಲ್ಲ. ಅದನ್ನು ಸರಿಸಿರಬಹುದು ಅಥವಾ ಅಳಿಸಿರಬಹುದು, ಆದ್ದರಿಂದ ಇತ್ತೀಚಿನ ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.</string>

@@ -36,7 +36,9 @@ object IdCardComposer {
 
     /** The page for a front of [frontWidth] x [frontHeight] and a back of [backWidth] x [backHeight] px. */
     fun arrange(frontWidth: Int, frontHeight: Int, backWidth: Int, backHeight: Int): Layout {
-        val cardW = minOf(frontWidth, backWidth, MAX_CARD_WIDTH).coerceAtLeast(1)
+        // D02: the wider side sets the page width, so the sharper side is not thrown away (a 500 px back used to take a
+        // 1500 px front down to 500 px); the smaller side is enlarged, no worse than it was.
+        val cardW = minOf(maxOf(frontWidth, backWidth), MAX_CARD_WIDTH).coerceAtLeast(1)
         val frontH = (cardW * frontHeight.toFloat() / frontWidth.coerceAtLeast(1)).roundToInt().coerceAtLeast(1)
         val backH = (cardW * backHeight.toFloat() / backWidth.coerceAtLeast(1)).roundToInt().coerceAtLeast(1)
         val margin = (cardW * MARGIN).roundToInt()
