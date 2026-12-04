@@ -1306,8 +1306,8 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfCropTools.cropPdfPlan(context, uri, plan, named(uri, "cropped"), ::report)
         }
 
-    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean): Unit =
-        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase) }) {
+    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true): Unit =
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase, wholeWords) }) {
             // A file name holding a redacted word would give it away: such a copy is named by the time instead.
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             val out = if (terms.any { it.isNotBlank() && base.contains(it.trim(), ignoreCase = true) }) {
@@ -1315,7 +1315,7 @@ class PdfToolsViewModel @Inject constructor(
             } else {
                 named(uri, "redacted")
             }
-            com.example.scanpro.imaging.PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report)
+            com.example.scanpro.imaging.PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report, wholeWords = wholeWords)
         }
 
     /** Edit PDF text (F193): writes a copy of [uri] with [edits] applied, called [name] when one is given. */
