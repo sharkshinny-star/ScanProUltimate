@@ -29,6 +29,7 @@ object PdfExporter {
     private const val MIN_HIDDEN_PITCH = 0.35f
     private const val MAX_HIDDEN_LINES = 4_000
 
+    private const val AUTO_MIN_SIDE = 36
     private const val A4_WIDTH = 595
     private const val A4_HEIGHT = 842
     private const val LETTER_WIDTH = 612
@@ -245,7 +246,8 @@ object PdfExporter {
      * transparency (a PNG logo, signature or screenshot) black, because JPEG has no alpha channel.
      */
     fun decodePicture(path: String, maxDimension: Int): Bitmap? =
-        ImageProcessor.decodeOrientedScaled(path, maxDimension)?.let(::onWhite)
+        // A tall or wide picture may keep its short side: the budget is 1.5 times the pixels of a square at the cap (C02).
+        ImageProcessor.decodeOrientedScaled(path, maxDimension, pixelBudget = maxDimension.toLong() * maxDimension * 3 / 2)?.let(::onWhite)
 
     /**
      * [bitmap] composited onto white and marked opaque, as it looks on a white page, so the PDF holds a plain picture
@@ -305,8 +307,9 @@ object PdfExporter {
             PdfPageSize.AUTO -> {
                 val longSide = 842
                 val aspect = imageWidth.toFloat() / imageHeight.toFloat()
-                if (aspect >= 1f) longSide to max(200, (longSide / aspect).toInt())
-                else max(200, (longSide * aspect).toInt()) to longSide
+                // A narrow strip (a till receipt) keeps its shape; only a hairline is held at a minimum (C10, D03).
+                if (aspect >= 1f) longSide to max(AUTO_MIN_SIDE, (longSide / aspect).toInt())
+                else max(AUTO_MIN_SIDE, (longSide * aspect).toInt()) to longSide
             }
         }
     }

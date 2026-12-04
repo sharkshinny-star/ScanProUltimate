@@ -180,6 +180,8 @@
     <string name="tools_redact_box_hint">పోవాల్సిన దానిపై లాగి బాక్స్ గీయండి. బాక్స్ ఎంచుకోవడానికి తాకండి, తర్వాత చెత్తబుట్ట దాన్ని తీసేస్తుంది.</string>
     <string name="tools_redact_box_remove">ఈ బాక్స్ తీసేయండి</string>
     <string name="tools_redact_box_undo">చివరి బాక్స్ తీసేయండి</string>
+    <string name="tools_redact_box_discard_title">మీరు గీసిన పెట్టెలను వదిలేయాలా?</string>
+    <string name="tools_redact_box_discard_body">మీరు గీసిన పెట్టెలు ఇంకా వర్తించలేదు.</string>
     <string name="tools_redact_box_previous">మునుపటి పేజీ</string>
     <string name="tools_redact_box_next">తదుపరి పేజీ</string>
     <string name="tools_redact_box_apply_empty">ముందుగా ఒక బాక్స్ గీయండి</string>
@@ -291,7 +293,7 @@
     <string name="tools_batch_sum_watermark">“%s”, వాలుగా, బూడిద రంగు</string>
     <string name="tools_batch_sum_remove_watermark">PDFలో ఇప్పటికే ఉన్న వాటర్‌మార్క్‌ను తీసివేస్తుంది</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">రంగులు బూడిద ఛాయలుగా మారతాయి</string>
+    <string name="tools_batch_sum_greyscale">ప్రతి పేజీ బూడిద రంగు చిత్రంగా మారుతుంది; వచనాన్ని ఎంచుకోలేరు</string>
     <string name="tools_batch_sum_flatten">ఫారమ్ ఫీల్డ్‌లు మరియు వ్యాఖ్యలు పేజీలో భాగమవుతాయి</string>
     <string name="tools_batch_sum_rotate">%d° సవ్యదిశలో</string>
     <string name="tools_batch_sum_protect">పాస్‌వర్డ్ కింద టైప్ చేయండి; అది ఎప్పుడూ సేవ్ కాదు</string>
@@ -316,6 +318,7 @@
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">దీన్ని తెరవడానికి పాస్‌వర్డ్ కావాలి. ముందుగా Unlock PDFతో అన్‌లాక్ చేసి, తర్వాత బ్యాచ్‌కు జోడించండి.</string>
     <string name="tools_batch_skip_unreadable">దీన్ని చదవలేకపోయాం; ఇది పాడై ఉండవచ్చు లేదా PDF కాకపోవచ్చు.</string>
+    <string name="tools_batch_skip_full">చేయలేదు: ఫోన్‌లో స్థలం అయిపోయింది.</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF ఎంచుకున్నారు</item>
         <item quantity="other">%d PDFలు ఎంచుకున్నారు</item>
@@ -390,6 +393,8 @@
     <string name="tools_tile_straighten">నిటారు</string>
     <string name="tools_desc_straighten">వంగిన స్కాన్ పేజీలను సరిచేయండి</string>
     <string name="hint_tool_straighten">ప్రతి స్కాన్ చేసిన పేజీ ఎంత వంగి ఉందో కొలిచి దాన్ని నిటారుగా చేస్తుంది. నిజమైన టెక్స్ట్ ఉన్న పేజీలు ఇప్పటికే నిటారుగా ఉంటాయి, అవి అలాగే ఉంటాయి. స్కాన్‌ను మళ్లీ కంప్రెస్ చేయదు.</string>
+    <string name="straighten_discard_title">పేజీల మీ ఎంపికలను వదిలేయాలా?</string>
+    <string name="straighten_discard_body">మీరు ఎంచుకున్న పేజీలు ఇంకా సరిచేయబడలేదు.</string>
     <string name="straighten_progress">పేజీలు నిటారుగా చేస్తోంది…</string>
     <string name="straighten_err_failed">ఈ PDFని నిటారుగా చేయలేకపోయింది</string>
     <string name="straighten_err_none">నిటారుగా చేయడానికి కనీసం ఒక పేజీని ఎంచుకోండి</string>

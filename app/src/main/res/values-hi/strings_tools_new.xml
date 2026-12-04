@@ -180,6 +180,8 @@
     <string name="tools_redact_box_hint">जो हटाना है उस पर खींचकर बॉक्स बनाएँ। बॉक्स चुनने के लिए उसे छुएँ, फिर डस्टबिन उसे हटाता है।</string>
     <string name="tools_redact_box_remove">यह बॉक्स हटाएँ</string>
     <string name="tools_redact_box_undo">आख़िरी बॉक्स हटाएँ</string>
+    <string name="tools_redact_box_discard_title">अपने बॉक्स हटा दें?</string>
+    <string name="tools_redact_box_discard_body">आपके बनाए बॉक्स अभी लागू नहीं हुए हैं।</string>
     <string name="tools_redact_box_previous">पिछला पेज</string>
     <string name="tools_redact_box_next">अगला पेज</string>
     <string name="tools_redact_box_apply_empty">पहले एक बॉक्स बनाएँ</string>
@@ -291,7 +293,7 @@
     <string name="tools_batch_sum_watermark">“%s”, तिरछा, स्लेटी</string>
     <string name="tools_batch_sum_remove_watermark">PDF में पहले से मौजूद वॉटरमार्क हटाता है</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">रंग स्लेटी के शेड बन जाते हैं</string>
+    <string name="tools_batch_sum_greyscale">हर पेज एक स्लेटी तस्वीर बन जाता है; टेक्स्ट चुना नहीं जा सकेगा</string>
     <string name="tools_batch_sum_flatten">फ़ॉर्म फ़ील्ड और टिप्पणियाँ पेज का हिस्सा बन जाती हैं</string>
     <string name="tools_batch_sum_rotate">%d° घड़ी की दिशा में</string>
     <string name="tools_batch_sum_protect">पासवर्ड नीचे लिखें; यह कभी सहेजा नहीं जाता</string>
@@ -316,6 +318,7 @@
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">इसे खोलने के लिए पासवर्ड चाहिए। पहले Unlock PDF से इसे अनलॉक करें, फिर बैच में जोड़ें।</string>
     <string name="tools_batch_skip_unreadable">इसे पढ़ा नहीं जा सका; यह ख़राब हो सकती है या PDF नहीं है।</string>
+    <string name="tools_batch_skip_full">नहीं हुआ: फ़ोन की जगह खत्म हो गई।</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF चुनी गई</item>
         <item quantity="other">%d PDF चुनी गईं</item>
@@ -390,6 +393,8 @@
     <string name="tools_tile_straighten">सीधा करें</string>
     <string name="tools_desc_straighten">टेढ़े स्कैन किए पेज ठीक करें</string>
     <string name="hint_tool_straighten">हर स्कैन किया पेज कितना टेढ़ा है, यह मापकर उसे सीधा करता है। असली टेक्स्ट वाले पेज पहले से सीधे होते हैं और वैसे ही रहते हैं। स्कैन को दोबारा कंप्रेस नहीं किया जाता।</string>
+    <string name="straighten_discard_title">पेजों के अपने चुनाव हटा दें?</string>
+    <string name="straighten_discard_body">आपके चुने पेज अभी सीधे नहीं किए गए हैं।</string>
     <string name="straighten_progress">पेज सीधे किए जा रहे हैं…</string>
     <string name="straighten_err_failed">यह PDF सीधा नहीं किया जा सका</string>
     <string name="straighten_err_none">सीधा करने के लिए कम से कम एक पेज चुनें</string>

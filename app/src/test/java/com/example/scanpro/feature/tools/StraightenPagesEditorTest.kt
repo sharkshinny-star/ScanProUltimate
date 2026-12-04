@@ -8,6 +8,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -116,4 +117,20 @@ class StraightenPagesEditorTest {
         rule.onNodeWithTag("straighten_auto").performClick()
         rule.onNodeWithText("Straighten (0)").assertExists()
     }
+
+    /** E07: Close after changing the choices asks first; with the defaults untouched it just closes. */
+    @Test fun closeAfterChangingChoicesAsks() {
+        var dismissed = 0
+        val uri = Uri.fromFile(pdf())
+        rule.setContent { MaterialTheme { StraightenPagesEditor(uri, onDismiss = { dismissed++ }, onConfirm = {}, images = pictures) } }
+        rule.waitUntil(60_000) { runCatching { rule.onNodeWithTag("straighten_row_2").fetchSemanticsNode() }.isSuccess }
+        rule.waitForIdle()
+        rule.onNodeWithTag("straighten_row_2").performClick()
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.onNodeWithText("Discard your page choices?").assertExists()
+        assertEquals(0, dismissed)
+        rule.onNodeWithText("Discard").performClick()
+        assertEquals(1, dismissed)
+    }
 }
+

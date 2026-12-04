@@ -276,10 +276,13 @@ object PdfAddImageTools {
             if (options.pages != null && index !in options.pages) continue
             val page = doc.getPage(index)
             val shape = PdfAnnotateTools.Shape.of(page)
-            val targetWidth = options.placement.width * shape.displayWidth
+            // Fitted to this page (B02): the screen fits the mark to the first page only, and a page of another shape
+            // (landscape after portrait) cut off a mark that was sized for the first.
+            val placement = placementOn(options.placement, prepared.height / prepared.width, shape.displayWidth, shape.displayHeight)
+            val targetWidth = placement.width * shape.displayWidth
             val scale = targetWidth / prepared.width
-            val cx = options.placement.centreX * shape.displayWidth
-            val cy = (1f - options.placement.centreY) * shape.displayHeight
+            val cx = placement.centreX * shape.displayWidth
+            val cy = (1f - placement.centreY) * shape.displayHeight
             PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                 cs.saveGraphicsState()
                 cs.beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(COSDictionary().apply {
@@ -353,6 +356,10 @@ object PdfAddImageTools {
     const val DEFAULT_WIDTH = 0.36f
     const val MIN_WIDTH = 0.08f
     const val MAX_WIDTH = 0.95f
+
+    /** [placement] kept whole on a page shown [pageWidth] x [pageHeight] points, for a mark shaped [markAspect] (h / w). */
+    internal fun placementOn(placement: Placement, markAspect: Float, pageWidth: Float, pageHeight: Float): Placement =
+        if (pageWidth <= 0f || pageHeight <= 0f || !markAspect.isFinite()) placement else clamp(placement, markAspect, pageHeight / pageWidth)
 
     /** Keeps a [placement] of a mark shaped [aspect] (height / width, in points) on a page of [pageAspect] (h / w). */
     fun clamp(placement: Placement, aspect: Float, pageAspect: Float): Placement {

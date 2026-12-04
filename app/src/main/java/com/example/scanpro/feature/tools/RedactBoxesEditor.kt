@@ -4,8 +4,16 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -104,7 +114,10 @@ private val BoxSaver = listSaver<MutableList<PdfRedactTools.DrawnBox>, Float>(
 internal fun RedactBoxesEditor(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (List<PdfRedactTools.DrawnBox>) -> Unit
+    onConfirm: (List<PdfRedactTools.DrawnBox>) -> Unit,
+    /** Tests: page pictures and the page count, instead of opening [uri] with PdfRenderer (which Robolectric lacks). */
+    images: AnnotatePageImages? = null,
+    imagePageCount: Int = 0
 ) {
     val context = LocalContext.current
     var session by remember { mutableStateOf<PdfPreviewSession?>(null) }
@@ -112,6 +125,9 @@ internal fun RedactBoxesEditor(
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val boxes = rememberSaveable(saver = BoxSaver) { mutableListOf<PdfRedactTools.DrawnBox>().toMutableStateList() }
     var selected by remember { mutableStateOf<PdfRedactTools.DrawnBox?>(null) }
+    // Back or Close with boxes drawn asks first (B03, E06): they were lost without a word.
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    val close: () -> Unit = { if (boxes.isNotEmpty()) askDiscard = true else onDismiss() }
 
     DisposableEffect(uri) {
         onDispose {
@@ -121,6 +137,7 @@ internal fun RedactBoxesEditor(
         }
     }
     val opened by produceState<PdfPreviewSession?>(null, uri) {
+        if (images != null) return@produceState
         val ready = withContext(NonCancellable + Dispatchers.IO) {
             try {
                 PdfPreviewSession.open(context, uri)
@@ -141,15 +158,16 @@ internal fun RedactBoxesEditor(
         awaitDispose { if (ready != null) Thread { ready.close() }.start() }
     }
     val preview = opened
-    val pageCount = preview?.pageCount ?: 0
+    val pageCount = if (images != null) imagePageCount else preview?.pageCount ?: 0
     // Kept with its page and used only while that page is shown, so boxes are never drawn or dragged on another page's image.
     val rendered by produceState<Pair<Int, Bitmap?>?>(null, preview, pageIndex) {
+        if (images != null) { value = pageIndex to images.render(pageIndex, 1100); return@produceState }
         value = preview?.let { pageIndex to withContext(Dispatchers.IO) { runCatching { it.render(pageIndex, 1100) }.getOrNull() } }
     }
     val bitmap = rendered?.takeIf { it.first == pageIndex }?.second
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -158,7 +176,7 @@ internal fun RedactBoxesEditor(
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(R.string.tools_card_redact_box), style = MaterialTheme.typography.titleLarge) },
-                        navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
+                        navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = {
                             ToolDemoHelpButton("redact_box")
                             val chosen = selected
@@ -255,6 +273,15 @@ internal fun RedactBoxesEditor(
                     }
                 }
             }
+            if (askDiscard) {
+                AlertDialog(
+                    onDismissRequest = { askDiscard = false },
+                    title = { Text(stringResource(R.string.tools_redact_box_discard_title)) },
+                    text = { Text(stringResource(R.string.tools_redact_box_discard_body)) },
+                    confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
+                    dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
+                )
+            }
         }
     }
 }
@@ -278,38 +305,69 @@ private fun PageWithBoxes(
         val pageBoxes = boxes.filter { it.page == page }
         var dragStart by remember { mutableStateOf<Offset?>(null) }
         var dragNow by remember { mutableStateOf<Offset?>(null) }
-        Box(Modifier.size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })) {
+        // Pinch to zoom and pan with two fingers (B04): boxes over small print could not be placed precisely on a
+        // page fitted to a phone screen. One finger draws or picks a box, at any zoom.
+        var zoom by remember(page) { mutableFloatStateOf(1f) }
+        var pan by remember(page) { mutableStateOf(Offset.Zero) }
+        val centre = Offset(shownW / 2f, shownH / 2f)
+        val latestBoxes by rememberUpdatedState(pageBoxes)
+        Box(
+            Modifier
+                .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
+                .clipToBounds()
+                .testTag("redact_box_page")
+                // Keyed on the page: a drag that outlives a page turn must not land boxes on the wrong page.
+                .pointerInput(page, shownW, shownH) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val first = toPageContent(down.position, centre, pan, zoom)
+                        var moved = false
+                        var pinched = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) break
+                            if (pressed.size >= 2) {
+                                pinched = true
+                                dragStart = null; dragNow = null
+                                val (z, t) = zoomAbout(event.calculateCentroid(), event.calculateZoom(), event.calculatePan(), centre, pan, zoom, shownW, shownH)
+                                zoom = z; pan = t
+                                event.changes.forEach { it.consume() }
+                                continue
+                            }
+                            if (pinched) continue
+                            val change = pressed.first()
+                            if (!moved && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                moved = true
+                                dragStart = first
+                            }
+                            if (moved) {
+                                dragNow = toPageContent(change.position, centre, pan, zoom)
+                                change.consume()
+                            }
+                        }
+                        val startAt = dragStart
+                        val endAt = dragNow
+                        dragStart = null; dragNow = null
+                        if (pinched) return@awaitEachGesture
+                        if (moved && startAt != null && endAt != null) {
+                            dragToBox(page, startAt, endAt, Size(shownW, shownH))?.let(onDrawn)
+                        } else if (!moved && shownW > 0f && shownH > 0f) {
+                            val x = first.x / shownW
+                            val y = first.y / shownH
+                            onSelect(latestBoxes.lastOrNull { x in it.left..it.right && y in it.top..it.bottom })
+                        }
+                    }
+                }
+        ) {
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y
+                }
+            ) {
             Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
             Canvas(
-                Modifier
-                    .fillMaxSize()
-                    // Keyed on the page: a drag that outlives a page turn must not land boxes on the wrong page.
-                    .pointerInput(page, shownW, shownH) {
-                        detectDragGestures(
-                            onDragStart = { start -> dragStart = start; dragNow = start },
-                            onDragCancel = { dragStart = null; dragNow = null },
-                            onDragEnd = {
-                                val start = dragStart
-                                val end = dragNow
-                                if (start != null && end != null) {
-                                    dragToBox(page, start, end, Size(shownW, shownH))?.let(onDrawn)
-                                }
-                                dragStart = null
-                                dragNow = null
-                            }
-                        ) { change, _ ->
-                            change.consume()
-                            dragNow = change.position
-                        }
-                    }
-                    .pointerInput(page, shownW, shownH, pageBoxes) {
-                        detectTapGestures { tap ->
-                            if (shownW <= 0f || shownH <= 0f) return@detectTapGestures
-                            val x = tap.x / shownW
-                            val y = tap.y / shownH
-                            onSelect(pageBoxes.lastOrNull { x in it.left..it.right && y in it.top..it.bottom })
-                        }
-                    }
+                Modifier.fillMaxSize()
             ) {
                 pageBoxes.forEach { box ->
                     val rect = Rect(box.left * shownW, box.top * shownH, box.right * shownW, box.bottom * shownH)
@@ -330,6 +388,28 @@ private fun PageWithBoxes(
                     drawRect(Color(0xFF1E88E5), rect.topLeft, rect.size, style = Stroke(width = 2.dp.toPx()))
                 }
             }
+            }
         }
     }
 }
+
+/** A touch on the zoomed page (layer scaled by [zoom] about [centre], then moved by [pan]) in unzoomed page pixels. */
+internal fun toPageContent(touch: Offset, centre: Offset, pan: Offset, zoom: Float): Offset =
+    centre + (touch - centre - pan) / zoom
+
+/**
+ * The zoom and pan after a pinch step: scaled by [factor] about the fingers' [centroid] (that point of the page stays
+ * under the fingers), moved by [fingersPan], zoom kept within 1..[MAX_REDACT_ZOOM] and the page kept covering the view.
+ */
+internal fun zoomAbout(
+    centroid: Offset, factor: Float, fingersPan: Offset, centre: Offset, pan: Offset, zoom: Float, width: Float, height: Float
+): Pair<Float, Offset> {
+    val newZoom = (zoom * factor).coerceIn(1f, MAX_REDACT_ZOOM)
+    val under = toPageContent(centroid, centre, pan, zoom)
+    val moved = centroid - centre - (under - centre) * newZoom + fingersPan
+    val maxX = width * (newZoom - 1f) / 2f
+    val maxY = height * (newZoom - 1f) / 2f
+    return newZoom to Offset(moved.x.coerceIn(-maxX, maxX), moved.y.coerceIn(-maxY, maxY))
+}
+
+internal const val MAX_REDACT_ZOOM = 5f
