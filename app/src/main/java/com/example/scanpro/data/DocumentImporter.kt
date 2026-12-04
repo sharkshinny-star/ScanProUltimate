@@ -52,10 +52,12 @@ internal class DocumentImporter(private val store: DocumentStore) {
         mode: ScanMode = ScanMode.DOCUMENT,
         /** The look for each page, as for camera pages; a page without one stays as the scanner delivered it. */
         filters: List<PageFilter> = emptyList(),
+        /** The starting adjustments for each page (Settings' "Enhance photos automatically" decides the enhance switch). */
+        adjustments: List<PageAdjustments?> = emptyList(),
     ): ScanDocument = withContext(Dispatchers.IO) {
         // The pages the compatibility scanner returns are stored as the raw source, exactly as camera pages are: the look is an
         // instruction on top of it, so Original and Undo bring the delivered picture back (T51).
-        createDocument(pdfUri, imageUris, quality, autoTitle, mode, filters = filters)
+        createDocument(pdfUri, imageUris, quality, autoTitle, mode, filters = filters, adjustments = adjustments)
     }
 
     suspend fun importImages(

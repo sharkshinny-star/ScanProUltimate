@@ -234,7 +234,9 @@ class AppViewModel @Inject constructor(
             val look = settings.defaultFilter.first() ?: com.example.scanpro.data.ScanMode.DOCUMENT.defaultFilter
             val document = repository.importScan(
                 pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
-                filters = List(imageUris.size) { look }
+                filters = List(imageUris.size) { look },
+                // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
+                adjustments = settings.newPageAdjustments().let { start -> List(imageUris.size) { start } }
             )
             com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(context)
             operations.offerScanSaved(document.id)

@@ -108,9 +108,10 @@ class DocumentRepository @Inject constructor(
         quality: PdfQuality,
         autoTitle: Boolean,
         mode: ScanMode = ScanMode.DOCUMENT,
-        filters: List<PageFilter> = emptyList()
+        filters: List<PageFilter> = emptyList(),
+        adjustments: List<PageAdjustments?> = emptyList()
     ): ScanDocument =
-        importer.importScan(pdfUri, imageUris, quality, autoTitle, mode, filters)
+        importer.importScan(pdfUri, imageUris, quality, autoTitle, mode, filters, adjustments)
     suspend fun importImages(
         imageUris: List<Uri>,
         quality: PdfQuality,
