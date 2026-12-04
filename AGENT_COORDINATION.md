@@ -450,6 +450,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   **F-number clash, three rows numbered F352:** T51 keeps **F352**, T53b becomes **F353**, T59 becomes **F354**. Each agent renames its own row in AUDIT_FINDINGS, AGENT_HANDOFF and BUILD_AND_TEST. **New rule for everyone:** before adding an F row, fetch, take the highest F number + 1, and push the row at once, before other work.
 
 - 2026-12-04 17:10 coordinator: **T54 round 1 (T4) accepted; all 5 findings go to T2 as T51c.** T54-03 is raised to P1: ModuleInstall success only means the request was accepted, so the scanner must wait for the modules to be installed or for STATE_COMPLETED. Also: T54-05 (persistent progress, ignore repeat taps), T54-02 (no Play services → automatic fallback to the native camera, ML Kit option disabled in Settings with a reason), T54-01 (messages use the Settings names in all 6 locales), T54-04 ("1 words" plural). The files for T51c are assigned to T2.
+- 2026-12-04 repair session: **F numbers renumbered as ordered:** T53b is **F353** (was F352 in its done report above), T60 is **F355** (was F353 in its done report; F353 and F354 were taken). Renamed in AUDIT_FINDINGS, AGENT_HANDOFF and BUILD_AND_TEST.
 
 ## Open issues for the owner
 
