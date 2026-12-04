@@ -95,6 +95,12 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T42 | cloud | **Fix file, convert and security tools:** C01, C08, C11 + C09's Compress half, C02, C10=D03, C03, C04, C05, C14, C15, C06, C07, C12 (prove first) | audit C, D | accepted 05:40; T42b accepted 05:50 |
 | T43 | cloud | **Fix scanner:** D01, D04, D05, D02 | audit D | accepted 05:45; T43b accepted 06:15 |
 | T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | accepted 06:00 (coordinator; full suite re-run at the final gate) |
+| T50 | cloud | **Auto-enhance after capture (owner request 2026-12-04):** measure first, then an `AutoEnhance` step (exposure, white balance, local contrast, low-light noise, clarity) applied once after crop and perspective, before every named filter; filters retuned on it | owner | ordered: T3 session (Opus) |
+| T51 | cloud | **ML Kit scanner path and OEM compatibility:** ML Kit results go through the same enhance and filter pipeline; options reviewed; phones without Google Play services (Huawei, some Chinese ROMs) degrade cleanly to the in-app scanner | owner | ordered: T2 session |
+| T52 | cloud | **Post-scan experience and speed:** review screen, filter strip previews built from the enhanced base off the main thread and cached, per-page Enhance on/off, Document screen filter editing | owner | ordered: T6 session (Opus), after T50's API commit |
+| T53 | cloud | **Open-items sweep:** go through all 54 open R rows; fix every one that can be fixed and tested in code now; for the rest write exactly what the phone pass or the owner must do | owner | ordered: repair session |
+| T54 | cloud | **Second reviewer for T50-T53:** UX and wording review of each change as it lands (read-only, findings to the coordinator) | coordinator | ordered: T4 session |
+| T55 | cloud | **Final go/no-go review** of the whole release diff by a separate reviewer model, after T50-T53 and the phone pass | coordinator | later (Fable 5.2) |
 | T20 | owner | Upload key: `bash scripts/setup-upload-key.sh`, then confirm the bundle is signed | open |
 | T21 | owner | Privacy policy hosted (URL currently 404), then build with `-Pscanpro.privacyPolicyUrl=` | open (R103) |
 | T22 | owner | Decisions: R92 (LGPL audio tags), R95 (Open with ScanPro), R59, R50, R93 (CodeAnt bot); native speaker review (R19, `TRANSLATION_REVIEW.md`) | open |
@@ -373,6 +379,22 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 - 2026-12-04 06:20 coordinator: **T40 and T40b accepted** (F350; `17f9756`). A01 is complete; the header/footer preview equals the written size on 226, 595 and 3000 pt pages; N-up's flatten refusal propagates (B05 fully closed); A07 stamps are tagged and replaced; R120 records the after-launch decision on English. 1,619 tests, 0 failed; lint 0 errors. **All fix tasks T40-T44 are accepted.** The final gate is ordered to T6 on the tip: full suite, lint, quality audit, `bundleRelease`, baseline profile, R8 check and bundle size.
 
 - 2026-12-04 06:30 coordinator: **FINAL GATE PASSED** on `75584a0` (T6, results `8002249`): compile 0 errors; 1,622 tests, 0 failed; lint 0 errors; quality audit PASS; `bundleRelease` built with R8 (r8-keep-check PASS); baseline profile present; 16.9 MB arm64 / 15.6 MB v7a. **Tools audit closed:** 62 findings; 55 fixed with tests (F340, F341, F343, F344, F350); C12 not a bug; C11 and "Page N of M" in English are decisions; D06 and C13 parked for the phone. **Added to phase 2 (Mac agent, before the release build is judged):** regenerate the baseline profile on the OnePlus. It shrank from 18,106 B to 14,578 B after the fixes. Phone checks for the fixes are listed in R113, R61 and R109 and are part of PHONE_PASS.md. New strings in hi/kn/ml/ta/te need a native speaker's read (R19). Cloud agents: idle until phase 2 reports.
+
+- 2026-12-04 coordinator: **Round 3 (owner request): scanning quality, auto-enhance after capture, filters, post-scan experience, reliability.** The owner has made an exception to the feature freeze for the enhancement. To protect the launch:
+  - **Order versus phase 2:** the phone pass (PHONE_PASS.md) runs on the build after round 3, so it is not done twice. The Mac agent may start the parts that round 3 does not touch (settings, tools, library) now.
+  - **Coordinator decisions (T50/T52):**
+    1. **Where it runs.** `AutoEnhance` runs once per page after crop and perspective, on camera, gallery and ML Kit pages alike, and its output is the base for AUTO, COLOR, GRAY, BW and WHITEBOARD.
+    2. **Original stays the untouched photo**, so the user can always get back to what the camera saw. The filter strip previews show the enhanced base.
+    3. **Non-destructive and switchable.** The raw image is kept. A per-page "Enhance" switch sits in review and in the Document screen. Settings › Scanning gets "Enhance photos automatically", on by default.
+    4. **Evidence first.** T50's first commit is a design note in `ARCHITECTURE.md` plus a measurement harness in `scripts/scan-bench`, with numbers for the current pipeline on the synthetic set and the filter goldens. The measures are: paper-white evenness (σ of paper L*), ink-to-paper contrast, clipped pixels, paper colour cast (a*, b*), noise in flat areas, sharpness (variance of the Laplacian), and ms per 12 MP page on the desktop bench. The step ships only where these improve on the dark-room, hard-shadow, colour-cast and low-contrast scenes, with no regression on the goldens or the clean pages.
+    5. **Speed budget:** enhance plus filter at most 1.3 times today's time per page; previews built from a downscaled copy (no more than 1,280 px on the long side), never on the main thread.
+    6. **No learned model** in this round; R106 stays off for 1.0.
+  - **File ownership:**
+    - **T50 (T3):** `MatFilters.kt`, `ImageProcessor.kt`, new `imaging/AutoEnhance.kt`, `data/Models.kt` (a `PageAdjustments` field for enhance on/off), `scripts/scan-bench/**`, and the new toggle's lines in `SettingsStore.kt` and `SettingsScanningPage.kt`. **First push:** the API (`AutoEnhance.apply`, the model field) with a neutral implementation, so that T52 can build on it.
+    - **T51 (T2):** `MainActivity.kt` (scanner options and launch), `AppViewModel.importScan`, `data/DocumentRepository.importScan` and its helpers.
+    - **T52 (T6):** `scanner/ScanReviewScreen.kt`, `core/ui/FilterStrip.kt`, `scanner/CameraScannerScreen.kt` (strip thumbnails only), `feature/document/DocumentScreen.kt` and `PageEditor.kt` (filter and enhance UI).
+    - **T53 (repair):** anything not owned above. Ask the owner of a file first.
+  - **Rules as before:** a test that fails before and passes after; UI changes follow the layout-test rule; an F row per change; full gates before the final push; done report here; the coordinator accepts. T54 (T4) reviews each landed change for UX and wording and sends findings to the coordinator.
 
 ## Open issues for the owner
 
