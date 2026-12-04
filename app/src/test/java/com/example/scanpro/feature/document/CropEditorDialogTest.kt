@@ -7,6 +7,10 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -138,5 +142,51 @@ class CropEditorDialogTest {
         compose.waitForIdle()
         assertEquals(lopsided, confirmedCrop)
         assertEquals(false, dismissed)
+    }
+
+    /** T43b / D01: dragging an edge or a corner past the other side no longer saves a folded outline (it came out as the whole photo). */
+    @Test
+    fun draggingAnEdgePastTheOppositeEdgeNeverConfirmsAFoldedOutline() {
+        var confirmedCrop: CropQuad? = null
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.DARK) {
+                CropEditorDialog(
+                    sourcePath = testImageFile.absolutePath, initial = initialCrop,
+                    onDismiss = {}, onConfirm = { confirmedCrop = it }, pageIndex = 0, pageCount = 1
+                )
+            }
+        }
+        compose.waitUntil(5000) {
+            runCatching {
+                compose.onNode(hasText(app.getString(R.string.common_done), substring = true) and hasClickAction()).assertIsEnabled()
+                true
+            }.getOrDefault(false)
+        }
+        val preview = app.getString(R.string.a11y_page_preview)
+        compose.onNodeWithContentDescription(preview, useUnmergedTree = true).performTouchInput {
+            val inset = 18.dp.toPx()
+            val side = width - 2 * inset
+            // The top edge's middle handle, dragged down through and below the bottom edge.
+            down(Offset(inset + 0.5f * side, inset + 0.1f * side))
+            // A small first move: the drag starts where the touch slop is crossed, which must still be on the handle.
+            moveBy(Offset(0f, 100f))
+            advanceEventTime(30)
+            moveTo(Offset(inset + 0.5f * side, inset + 0.5f * side))
+            advanceEventTime(30)
+            moveTo(Offset(inset + 0.5f * side, inset + 0.8f * side))
+            advanceEventTime(30)
+            moveTo(Offset(inset + 0.5f * side, inset + 0.97f * side))
+            up()
+        }
+        compose.onNode(hasText(app.getString(R.string.common_done), substring = true) and hasClickAction()).performClick()
+        val crop = requireNotNull(confirmedCrop)
+        org.junit.Assert.assertTrue("the drag must have moved the top edge down: $crop", crop.topLeft.y > 0.12f)
+        val corners = listOf(crop.topLeft, crop.topRight, crop.bottomRight, crop.bottomLeft)
+            .map { com.example.scanpro.scanner.QuadGeometry.P(it.x.toDouble(), it.y.toDouble()) }
+        org.junit.Assert.assertTrue("the confirmed outline must be convex: $corners", com.example.scanpro.scanner.QuadGeometry.isConvex(corners))
+        // And not mirrored: the top stays above the bottom (an edge dragged through the other used to flip the page).
+        org.junit.Assert.assertTrue("top above bottom on the left: $crop", crop.topLeft.y < crop.bottomLeft.y)
+        org.junit.Assert.assertTrue("top above bottom on the right: $crop", crop.topRight.y < crop.bottomRight.y)
+        org.junit.Assert.assertTrue(com.example.scanpro.scanner.QuadGeometry.normalisedArea(corners) >= com.example.scanpro.scanner.QuadGeometry.MIN_OUTLINE_AREA)
     }
 }
