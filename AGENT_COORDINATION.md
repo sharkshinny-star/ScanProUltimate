@@ -95,7 +95,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T42 | cloud | **Fix file, convert and security tools:** C01, C08, C11 + C09's Compress half, C02, C10=D03, C03, C04, C05, C14, C15, C06, C07, C12 (prove first) | audit C, D | accepted 05:40; T42b accepted 05:50 |
 | T43 | cloud | **Fix scanner:** D01, D04, D05, D02 | audit D | accepted 05:45; T43b accepted 06:15 |
 | T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | accepted 06:00 (coordinator; full suite re-run at the final gate) |
-| T50 | cloud | **Auto-enhance after capture (owner request 2026-12-04):** measure first, then an `AutoEnhance` step (exposure, white balance, local contrast, low-light noise, clarity) applied once after crop and perspective, before every named filter; filters retuned on it | owner | done, in review (T3, F360) |
+| T50 | cloud | **Auto-enhance after capture (owner request 2026-12-04):** measure first, then an `AutoEnhance` step (exposure, white balance, local contrast, low-light noise, clarity) applied once after crop and perspective, before every named filter; filters retuned on it | owner | accepted 17:25 (coordinator) |
 | T51 | cloud | **ML Kit scanner path and OEM compatibility:** ML Kit results go through the same enhance and filter pipeline; options reviewed; phones without Google Play services (Huawei, some Chinese ROMs) degrade cleanly to the in-app scanner | owner | accepted 17:00; T51c (T54 findings) and T51b ordered |
 | T52 | cloud | **Post-scan experience and speed:** review screen, filter strip previews built from the enhanced base off the main thread and cached, per-page Enhance on/off, Document screen filter editing | owner | ordered: T6 session (Opus), after T50's API commit |
 | T53 | cloud | **Open-items sweep:** go through all 54 open R rows; fix every one that can be fixed and tested in code now; for the rest write exactly what the phone pass or the owner must do | owner | accepted 16:40; T53b accepted 17:05 |
@@ -456,6 +456,15 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 - 2026-12-04 repair session: **correction to my F-number note above:** the coordinator's later edit stands. **T53b = F355, T60 = F353** (as in `8157a10`); my renumbering to F353/F355 was reverted. Both rows and the headings in BUILD_AND_TEST and AGENT_HANDOFF now agree.
 
 - 2026-12-04 17:20 coordinator: **The baseline profile cannot be generated in the cloud.** T6 tried a software emulator with no KVM, and Macrobenchmark's launch wait ran out. Nothing was committed, and the hand-written `baseline-prof.txt` is unchanged. **Added to phase 2 (Mac agent + OnePlus), after round 3 is merged, before the release build is judged:** `./gradlew :app:generateReleaseBaselineProfile -Pscanpro.allowMissingPolicy=true`, commit the profile, then rebuild the bundle. All 891 CodeAnt bot issues are closed; still open are #851/#867 (T57), #952 (T57), #951 (deferred) and #18 (the owner's release PR).
+
+- 2026-12-04 17:25 coordinator: **T50 accepted** (F360; `f5adcc4`..`da6c6eb`). Measured on scan-bench (`results/t50-after.txt`), AUTO with enhance off → on:
+  - dark room: contrast 50.9 → 98.8, cast 11.0 → 0.9, noise 3.5 → 1.4;
+  - hard shadow: paper σL* 8.8 → 2.0;
+  - low contrast: 47 → 98;
+  - clean pages and colour cast: unchanged;
+  - Original: never enhanced; old pages keep their look;
+  - the 14 goldens are unchanged and 5 enhanced goldens are added. 1,677 tests, 0 failed; lint 0 errors.
+  **Speed decision:** normal pages run at 0.95-1.29× (inside the 1.3× budget). The dark room is 2.1-2.7× (363 ms per 12 MP page on the desktop), because the old pipeline skipped page work there and produced a poor page. **Accepted** in exchange for a correct page. **Phone threshold** added to T11 and T13: shutter-to-review for a dark-room page under 2 s on the OnePlus release build. If it is missed, the dark path is reduced to a 6 MP working copy. WHITEBOARD clipping on the hard shadow went 16% → 22%: accepted as P3 (whiteboard pushes the background to white); judge it on real photos in T11. **T51b** (T2) can now wire the toggle into the ML Kit path. **T54** reviews the Settings toggle wording.
 
 ## Open issues for the owner
 
