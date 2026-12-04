@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_auto_title">ఆటోమేటిక్ బ్యాకప్</string>
+    <string name="settings_backup_auto_off">ఆఫ్. మీరు ఎంచుకున్న ఫోల్డర్‌లో ఎన్‌క్రిప్ట్ చేసిన కాపీని సేవ్ చేస్తుంది.</string>
+    <string name="settings_backup_auto_on">ఆన్: %1$s</string>
+    <string name="settings_backup_auto_every">ఎంత తరచుగా</string>
+    <string name="settings_backup_auto_day">ప్రతి రోజు</string>
+    <string name="settings_backup_auto_week">ప్రతి వారం</string>
+    <string name="settings_backup_auto_month">ప్రతి నెల</string>
+    <string name="settings_backup_auto_turn_off">ఆటోమేటిక్ బ్యాకప్ ఆఫ్ చేయండి</string>
+    <string name="settings_backup_auto_status_never">మొదటి ఆటోమేటిక్ బ్యాకప్ కోసం వేచి ఉంది.</string>
+    <string name="settings_backup_auto_status_ok">చివరి ఆటోమేటిక్ బ్యాకప్: %1$s.</string>
+    <string name="settings_backup_auto_status_folder">ఫోల్డర్ ఇకపై అందుబాటులో లేదు. ఆటోమేటిక్ బ్యాకప్ ఆఫ్ చేసి మళ్లీ సెట్ చేయండి.</string>
+    <string name="settings_backup_auto_status_password">సేవ్ చేసిన పాస్‌వర్డ్ ఇకపై చదవలేం. ఆటోమేటిక్ బ్యాకప్ ఆఫ్ చేసి మళ్లీ సెట్ చేయండి.</string>
+    <string name="settings_backup_auto_status_failed">చివరి ఆటోమేటిక్ బ్యాకప్ పూర్తి కాలేదు. తదుపరి సారి మళ్లీ ప్రయత్నిస్తుంది.</string>
+    <string name="settings_backup_auto_password_message">బ్యాకప్‌లు వాటంతట అవే నడవడానికి ScanPro ఈ పాస్‌వర్డ్‌ను ఈ ఫోన్‌లో సీల్ చేసి ఉంచుతుంది. దీన్ని మళ్లీ చూపలేం, కాబట్టి రాసి పెట్టుకోండి. తాజా 3 బ్యాకప్ ఫోల్డర్‌లు ఉంచబడతాయి; ScanPro చేసిన పాత వాటిని తొలగిస్తారు.</string>
+    <string name="settings_backup_auto_start">ఆన్ చేయండి</string>
+</resources>

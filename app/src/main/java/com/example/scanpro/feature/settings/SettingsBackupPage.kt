@@ -116,6 +116,8 @@ internal fun BackupPage(
         )
     }
 
+    ScheduledBackupSection()
+
     SettingsGroup(header = stringResource(R.string.settings_group_advanced)) {
         SettingsRow(
             title = stringResource(R.string.settings_recover_library),
