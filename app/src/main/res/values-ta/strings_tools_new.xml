@@ -313,6 +313,7 @@
     <string name="tools_batch_skip_protected">இதைத் திறக்கக் கடவுச்சொல் தேவை. முதலில் Unlock PDF மூலம் திறந்து, பின்னர் தொகுப்பில் சேர்க்கவும்.</string>
     <string name="tools_batch_skip_unreadable">இதைப் படிக்க முடியவில்லை; இது சேதமடைந்திருக்கலாம் அல்லது PDF அல்லாததாக இருக்கலாம்.</string>
     <string name="tools_batch_skip_full">செய்யப்படவில்லை: தொலைபேசியின் இடம் தீர்ந்தது.</string>
+    <string name="tools_batch_result_cancelled">%2$d இல் %1$d முடிந்தன, மீதம் ரத்து செய்யப்பட்டன. இவை வைக்கப்பட்டன:</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF தேர்ந்தெடுக்கப்பட்டது</item>
         <item quantity="other">%d PDF-கள் தேர்ந்தெடுக்கப்பட்டன</item>

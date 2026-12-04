@@ -323,6 +323,7 @@
     <string name="tools_batch_skip_protected">It needs a password to open. Unlock it first with Unlock PDF, then add it to a batch.</string>
     <string name="tools_batch_skip_unreadable">It could not be read; it may be damaged or not a PDF.</string>
     <string name="tools_batch_skip_full">Not done: the phone ran out of space.</string>
+    <string name="tools_batch_result_cancelled">%1$d of %2$d done, the rest cancelled. These were kept:</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF picked</item>
         <item quantity="other">%d PDFs picked</item>

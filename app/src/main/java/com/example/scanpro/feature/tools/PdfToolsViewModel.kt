@@ -225,9 +225,14 @@ class PdfToolsViewModel @Inject constructor(
     fun clearUnlockNotice() { _unlockNotice.value = null }
     fun clearPasswordNeeded() { _passwordNeeded.value = null }
 
+    @Volatile private var batchRunning = false
+    @Volatile private var batchStopRequested = false
+
     fun cancel() {
         // Once the work is done and the card is playing its finish, there is nothing left to stop.
         if (_progress.value?.let { it.finishMillis > 0 } == true) return
+        // A batch run stops after the step it is on and keeps the files it finished (C07); every other tool is cancelled.
+        if (batchRunning) { batchStopRequested = true; return }
         job?.cancel()
     }
 
@@ -1123,16 +1128,20 @@ class PdfToolsViewModel @Inject constructor(
             releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val chain = com.example.scanpro.imaging.BatchStep.normalise(steps)
             val stamp = nameStamp()
+            batchStopRequested = false
+            batchRunning = true
             inScratchDir("Batch $stamp") { dir ->
-                val outcome = com.example.scanpro.imaging.BatchTools.run(
+                val outcome = try { com.example.scanpro.imaging.BatchTools.run(
                     context, uris, chain, password, dir,
-                    nameOf = { PdfToolsEngine.sourceBaseName(context, it, context.getString(R.string.tools_file_fallback_name)) }
-                ) { file, files, stepIndex, step ->
-                    report(
-                        (file - 1) * chain.size + stepIndex, files * chain.size,
-                        context.getString(R.string.tools_batch_progress_step, file, files, context.getString(stepTitleRes(step)))
-                    )
-                }
+                    nameOf = { PdfToolsEngine.sourceBaseName(context, it, context.getString(R.string.tools_file_fallback_name)) },
+                    onProgress = { file, files, stepIndex, step ->
+                        report(
+                            (file - 1) * chain.size + stepIndex, files * chain.size,
+                            context.getString(R.string.tools_batch_progress_step, file, files, context.getString(stepTitleRes(step)))
+                        )
+                    },
+                    shouldStop = { batchStopRequested }
+                ) } finally { batchRunning = false }
                 val skipped = batchSkippedReport(outcome.skipped)
                 if (outcome.outputs.isEmpty()) {
                     throw IllegalStateException(listOf(context.getString(R.string.tools_batch_err_none), skipped).filter { it.isNotEmpty() }.joinToString("\n"))
@@ -1146,11 +1155,18 @@ class PdfToolsViewModel @Inject constructor(
                     pageCount = done,
                     originalSizeBytes = 0,
                     outputSizeBytes = output.length(),
-                    message = listOf(context.resources.getQuantityString(R.plurals.tools_batch_result, outcome.total, done, outcome.total), skipped)
+                    message = listOf(batchResultLine(outcome, done), skipped)
                         .filter { it.isNotEmpty() }.joinToString("\n")
                 )
             }
         }
+
+    /** "Processed 3 of 5 files.", or after Cancel "2 of 5 done, the rest cancelled." with the files that were kept (C07). */
+    private fun batchResultLine(outcome: com.example.scanpro.imaging.BatchOutcome, done: Int): String {
+        if (!outcome.stopped) return context.resources.getQuantityString(R.plurals.tools_batch_result, outcome.total, done, outcome.total)
+        val kept = outcome.outputs.joinToString("\n") { "• ${it.name}" }
+        return context.getString(R.string.tools_batch_result_cancelled, done, outcome.total) + "\n" + kept
+    }
 
     /** "Skipped 2 files:" and a line for each: which file, at which step, and why. Empty when none was skipped. */
     private fun batchSkippedReport(skipped: List<com.example.scanpro.imaging.BatchSkip>): String {
