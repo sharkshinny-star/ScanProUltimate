@@ -396,8 +396,18 @@ private fun wifiAddIntent(wifi: WifiCode): Intent? {
         .putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(suggestion))
 }
 
-/** The payee name (pn) or address (pa) of a UPI link, for the button's detail line. */
-private fun upiPayee(raw: String): String? = runCatching {
+/**
+ * The payee of a UPI link, for the button's detail line: the address (pa), which is what the money goes to, always
+ * shown, with the name (pn) after it. The name is whatever the code's maker typed, so it must not stand alone: a code
+ * can say "State Bank" and pay a stranger (S21).
+ */
+internal fun upiPayee(raw: String): String? = runCatching {
     val uri = raw.toUri()
-    uri.getQueryParameter("pn")?.takeIf { it.isNotBlank() } ?: uri.getQueryParameter("pa")
+    val name = uri.getQueryParameter("pn")?.trim()?.takeIf { it.isNotEmpty() }
+    val address = uri.getQueryParameter("pa")?.trim()?.takeIf { it.isNotEmpty() }
+    when {
+        address != null && name != null && !name.equals(address, ignoreCase = true) -> "$address ($name)"
+        address != null -> address
+        else -> name
+    }
 }.getOrNull()

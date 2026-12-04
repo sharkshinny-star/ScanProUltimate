@@ -228,6 +228,8 @@
     <string name="settings_default_mode_title">ಕ್ಯಾಮೆರಾ ಇದರಲ್ಲಿ ತೆರೆಯುತ್ತದೆ</string>
     <string name="settings_default_mode_subtitle">ಸ್ಕ್ಯಾನರ್ ಆರಂಭವಾಗುವ ಮೋಡ್</string>
     <string name="settings_default_filter_title">ಆರಂಭದ ಫಿಲ್ಟರ್</string>
+    <string name="settings_enhance_title">ಫೋಟೋಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸುಧಾರಿಸಿ</string>
+    <string name="settings_enhance_body">Original ಹೊರತುಪಡಿಸಿ ಪ್ರತಿ ಫಿಲ್ಟರ್‌ನಲ್ಲಿ ಬೆಳಕು ಮತ್ತು ನೆರಳನ್ನು ಸಮಗೊಳಿಸುತ್ತದೆ ಮತ್ತು ಬಣ್ಣದ ಛಾಯೆ ತೆಗೆಯುತ್ತದೆ. ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಸ್ವಿಚ್ ಇದೆ.</string>
     <string name="settings_default_filter_subtitle">ಹೊಸ ಸ್ಕ್ಯಾನ್‌ಗಳು ಈ ಲುಕ್‌ನಿಂದ ಆರಂಭವಾಗುತ್ತವೆ; ಪ್ರತಿ ಪುಟಕ್ಕೂ ಬದಲಾಯಿಸಬಹುದು</string>
     <string name="settings_default_filter_automatic">ಸ್ವಯಂಚಾಲಿತ</string>
     <string name="settings_review_mode_title">ಉಳಿಸುವ ಮೊದಲು ಪುಟಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>

@@ -228,6 +228,8 @@
     <string name="settings_default_mode_title">कैमरा इसमें खुलता है</string>
     <string name="settings_default_mode_subtitle">स्कैनर किस मोड में शुरू हो</string>
     <string name="settings_default_filter_title">शुरुआती फ़िल्टर</string>
+    <string name="settings_enhance_title">फ़ोटो अपने-आप बेहतर करें</string>
+    <string name="settings_enhance_body">Original को छोड़कर हर फ़िल्टर में रोशनी और छाया को बराबर करता है और रंग की झलक हटाता है। हर पेज का अपना स्विच है।</string>
     <string name="settings_default_filter_subtitle">नए स्कैन इसी लुक से शुरू होते हैं; आप हर पेज पर इसे बदल सकते हैं</string>
     <string name="settings_default_filter_automatic">अपने-आप</string>
     <string name="settings_review_mode_title">सेव करने से पहले पेज जाँचें</string>
