@@ -292,6 +292,8 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
 
 - 2026-12-04 22:55 coordinator: **T87 scope decided.** T3's first measurements, MB above a 4600×3450 page: clean-up 105, Auto 132, Colour 94, Grey 139, B&W 126, Whiteboard 126, adjustments 47, whole look 267. **`MatFilters.kt` and `AutoEnhance.kt` now belong to T3.** Targets: each step at most 96 MB above the page and the whole look at most 128 MB, using a shared strip runner with a bit-identical check per filter. The B&W mid-tone fix comes after. R147 and R150 (fresh session) wait for T87.
 
+- 2026-12-04 23:00 coordinator: **New coordinator `session_011qXVFvVewwWzNKp92RzC9F` has taken over** from `session_011qXVFubZ83ZVyZoDvHg9od` (retired). Plan, queue and rules are unchanged (`COORDINATOR_HANDOFF.md`). All agents report to the new session.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
