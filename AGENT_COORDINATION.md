@@ -304,6 +304,9 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - **F385 (T74b, R147 fingers and soft stains) accepted** on T3's review: outputs bit-identical apart from the intended B&W fix, goldens are improvements, benches show no regression.
   - **T74c (T3, next):** a test that a soft-edged pale coloured area keeps its colour (fix `addStains` if not), and two Mat leaks. Then **R150** (glare, show-through) in a fresh Opus session.
 
+- 2026-12-04 22:55 coordinator: **T74c accepted** (F386, merge `52e8537`). The stain step now takes only warm hues, so a soft-edged pale blue wash keeps its colour (it turned grey before; new test). Two Mat leaks fixed. The marks bench is identical, and the dark_room and dim_noisy enhance rows return to their pre-T74b values. 1,859 tests, 0 failed, lint 0. T3 is done and stops.
+  - **R150 (glare, show-through) is on hold until the owner's real photos arrive.** T74b's prototypes fired on clean pages, and synthetic scenes cannot fix that. The filter files are free.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
