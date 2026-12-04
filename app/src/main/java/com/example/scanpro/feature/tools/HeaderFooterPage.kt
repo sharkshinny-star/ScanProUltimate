@@ -42,18 +42,18 @@ import kotlin.math.roundToInt
 private val HF_SIZES = listOf(8f, 10f, 13f)
 
 /** One header or footer line on the first page, as the tool will place it (display points, top-left origin). */
-private class PlacedLine(val text: String, val sizePt: Float, val xPt: Float, val baselinePt: Float, val widthPt: Float, val picture: Boolean)
+internal class PlacedLine(val text: String, val sizePt: Float, val xPt: Float, val baselinePt: Float, val widthPt: Float, val picture: Boolean)
 
 /**
  * Where [raw] lands on a page [seenWidth] × [seenHeight] points as shown: the same substitution, font, shrink-to-fit
  * and placement the tool uses ([PdfHeaderFooterTools.edgeStamp] works in this same "as shown" space).
  */
-private fun placeLine(raw: String, top: Boolean, config: PdfHeaderFooterTools.HeaderFooterConfig, seenWidth: Float, seenHeight: Float, page: Int, total: Int): PlacedLine? {
+internal fun placeLine(raw: String, top: Boolean, config: PdfHeaderFooterTools.HeaderFooterConfig, seenWidth: Float, seenHeight: Float, page: Int, total: Int): PlacedLine? {
     if (raw.isBlank()) return null
     val text = PdfHeaderFooterTools.substitute(raw.trim(), page, total)
     val font = PDType1Font.HELVETICA
-    val fontSize = config.fontSizePt.coerceIn(7f, 24f)
-    val margin = config.marginPt.coerceIn(12f, 100f)
+    // Grown with the page as the tool does it (A03), from the same function.
+    val (fontSize, margin) = PdfHeaderFooterTools.sizeAndMargin(config, seenWidth, seenHeight)
     val encodable = PdfTextImage.canEncode(font, text)
     fun widthAt(size: Float) = if (encodable) font.getStringWidth(text) / 1000f * size else PdfTextImage.widthPt(text, size, bold = false)
     val size = PdfHeaderFooterTools.fittedFontSize(fontSize, widthAt(fontSize), seenWidth - 2f * margin)

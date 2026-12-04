@@ -97,4 +97,17 @@ class PageTextSizeTest {
         val size = sizesOf(out).max()
         assertTrue("size $size", size < 120f && 7.444f * size <= 0.9f * 595f + 0.5f)
     }
+
+    /** The Header/footer screen's preview and the tool get the same size on any page (the preview drifted before). */
+    @Test
+    fun headerPreviewMatchesTheWrittenSize() = runBlocking {
+        val config = PdfHeaderFooterTools.HeaderFooterConfig(headerText = "Confidential", fontSizePt = 10f)
+        for ((w, h) in listOf(226f to 600f, 595f to 842f, 3000f to 4000f)) {
+            val src = pdf("p_${w.toInt()}.pdf", w, h)
+            val out = File(dir, "p_${w.toInt()}_hf.pdf")
+            PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(src), config, out)
+            val preview = com.example.scanpro.feature.tools.placeLine(config.headerText, true, config, w, h, 1, 1)!!
+            assertEquals("page $w x $h", sizesOf(out).max(), preview.sizePt, 0.05f)
+        }
+    }
 }

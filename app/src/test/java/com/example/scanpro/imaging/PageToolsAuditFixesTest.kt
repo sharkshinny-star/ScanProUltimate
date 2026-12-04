@@ -90,4 +90,63 @@ class PageToolsAuditFixesTest {
             assertEquals(listOf(90, 90), doc.pages.map { it.rotation }) // 0 + 90, and 270 + 180 = 450 → 90
         }
     }
+
+    /** Two pages; a Helvetica text field on page 1 holding [value], drawn by the viewer (no appearance stream). */
+    private fun formHolding(value: String): File = File(dir, "form_${value.hashCode()}.pdf").also { f ->
+        PDDocument().use { doc ->
+            val pages = List(2) { PDPage(PDRectangle.A4).also(doc::addPage) }
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
+            form.defaultAppearance = "/Helv 0 Tf 0 g"
+            val field = PDTextField(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g" }
+            val widget = field.widgets.first().apply { rectangle = PDRectangle(50f, 700f, 200f, 20f); page = pages[0] }
+            form.fields.add(field)
+            pages[0].annotations = listOf(widget)
+            field.cosObject.setString(COSName.V, value)
+            form.needAppearances = true
+            doc.save(f)
+        }
+    }
+
+    @Test
+    fun nUpRefusesAnAnswerItCannotDrawInsteadOfLosingIt() = runBlocking {
+        com.example.scanpro.core.text.AppStrings.init(context)
+        val out = File(dir, "nup.pdf")
+        try {
+            PdfNupTools.nup(context, Uri.fromFile(formHolding("नमस्ते")), 2, out)
+            org.junit.Assert.fail("N-up saved a sheet without the answer")
+        } catch (expected: com.example.scanpro.core.text.UserFacingException) {
+        }
+        org.junit.Assert.assertFalse(out.exists())
+        // A Latin answer is drawn into the sheet as before.
+        PdfNupTools.nup(context, Uri.fromFile(formHolding("Ada")), 2, out)
+        PDDocument.load(out).use { doc ->
+            org.junit.Assert.assertTrue(com.tom_roush.pdfbox.text.PDFTextStripper().getText(doc).contains("Ada"))
+        }
+    }
+
+    @Test
+    fun headerFooterRunAgainReplacesItsOwnLine() = runBlocking {
+        val src = File(dir, "body.pdf").also { f ->
+            PDDocument().use { doc ->
+                val page = PDPage(PDRectangle.A4).also(doc::addPage)
+                com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page).use { cs ->
+                    cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 400f); cs.showText("Body text"); cs.endText()
+                }
+                doc.save(f)
+            }
+        }
+        fun text(file: File) = PDDocument.load(file).use { com.tom_roush.pdfbox.text.PDFTextStripper().getText(it) }
+        val first = File(dir, "hf1.pdf")
+        PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(src), PdfHeaderFooterTools.HeaderFooterConfig(headerText = "Draft one"), first)
+        val second = File(dir, "hf2.pdf")
+        PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(first), PdfHeaderFooterTools.HeaderFooterConfig(headerText = "Final"), second)
+        val replaced = text(second)
+        org.junit.Assert.assertTrue(replaced, replaced.contains("Final") && !replaced.contains("Draft one") && replaced.contains("Body text"))
+        // Adding only a footer later keeps the header.
+        val third = File(dir, "hf3.pdf")
+        PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(second), PdfHeaderFooterTools.HeaderFooterConfig(footerText = "Footer line"), third)
+        val both = text(third)
+        org.junit.Assert.assertTrue(both, both.contains("Final") && both.contains("Footer line") && both.contains("Body text"))
+    }
 }

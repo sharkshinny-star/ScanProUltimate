@@ -126,7 +126,14 @@ object PdfNupTools {
                 userRequire(total > 1, R.string.tools_nup_err_one_page)
                 // Filled fields, signatures, stamps and highlights are annotations, which a page imported as a form
                 // leaves behind: drawn into the page content of this in-memory copy first, they stay on the sheet.
-                runCatching { PdfCleanupTools.flattenDocument(source) }
+                // A field whose answer cannot be drawn is refused with the reason (B05): left out, the answer vanished
+                // from the sheet. Any other failure keeps the best-effort behaviour.
+                try {
+                    PdfCleanupTools.flattenDocument(source)
+                } catch (refused: com.example.scanpro.core.text.UserFacingException) {
+                    throw refused
+                } catch (_: Exception) {
+                }
                 // The sheet is the first page's paper: the same way up for 4 and 9, turned sideways for 2 and 6, so
                 // two portrait pages sit next to each other on a landscape sheet and two landscape pages one above the
                 // other on a portrait one.
@@ -211,6 +218,14 @@ object PdfHeaderFooterTools {
         val hasAny: Boolean get() = headerText.isNotBlank() || footerText.isNotBlank()
     }
 
+    /**
+     * The text size and margin on a page seen [seenWidth] × [seenHeight] points: the chosen ones (for A4) grown or shrunk
+     * with the page (A03). The tool and the screen's preview both use this, so they cannot show different sizes.
+     */
+    internal fun sizeAndMargin(config: HeaderFooterConfig, seenWidth: Float, seenHeight: Float): Pair<Float, Float> =
+        PageTextSize.scaled(config.fontSizePt.coerceIn(7f, 24f), seenWidth, seenHeight) to
+            PageTextSize.scaled(config.marginPt.coerceIn(12f, 100f), seenWidth, seenHeight)
+
     /** The smallest size a header or footer is shrunk to so that it fits between the page's side margins. */
     internal const val MIN_FONT_SIZE_PT = 5f
 
@@ -262,9 +277,7 @@ object PdfHeaderFooterTools {
                 total = doc.numberOfPages
                 userRequire(total > 0, R.string.tools_err_no_pages)
                 val font = PDType1Font.HELVETICA
-                // Chosen for A4; each page gets them grown or shrunk to its own size, as page numbers are (A03).
-                val baseSize = config.fontSizePt.coerceIn(7f, 24f)
-                val baseMargin = config.marginPt.coerceIn(12f, 100f)
+                // Size and margin are chosen for A4; each page gets them grown or shrunk to its own size (A03).
                 var count = 0
                 var tooLong = 0
                 for (i in 0 until total) {
@@ -274,9 +287,11 @@ object PdfHeaderFooterTools {
                     val page = doc.getPage(i)
                     val box = page.cropBox
                     val (seenWidth, seenHeight) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
-                    val fontSize = PageTextSize.scaled(baseSize, seenWidth, seenHeight)
-                    val margin = PageTextSize.scaled(baseMargin, seenWidth, seenHeight)
+                    val (fontSize, margin) = sizeAndMargin(config, seenWidth, seenHeight)
                     var overflows = false
+                    // A header or footer this tool added before is replaced, not printed over (A07); only the edge
+                    // being written now, so adding a footer later keeps the header.
+                    PdfStampTools.removeEdgeStamps(doc, page, header = config.headerText.isNotBlank(), footer = config.footerText.isNotBlank())
                     PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                         cs.setNonStrokingColor(0.25f, 0.25f, 0.25f)
                         for (top in listOf(true, false)) {
@@ -296,6 +311,7 @@ object PdfHeaderFooterTools {
                             val spot = edgeStamp(top, config.align, textWidth, size, margin, box.width, box.height, page.rotation)
                             val cos = Math.cos(spot.angleRad).toFloat()
                             val sin = Math.sin(spot.angleRad).toFloat()
+                            with(PdfStampTools) { cs.beginEdgeStamp(top) }
                             if (picture == null) {
                                 cs.beginText()
                                 cs.setFont(font, size)
@@ -310,6 +326,7 @@ object PdfHeaderFooterTools {
                                 val cy = box.lowerLeftY + spot.y + (textWidth / 2f * sin) + (halfCap * cos)
                                 cs.drawImage(picture.image, PdfTextImage.placement(picture, cx, cy, spot.angleRad))
                             }
+                            cs.endMarkedContent()
                         }
                     }
                     count++

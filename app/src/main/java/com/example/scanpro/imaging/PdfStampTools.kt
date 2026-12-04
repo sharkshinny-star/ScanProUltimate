@@ -49,6 +49,8 @@ object PdfStampTools {
     private val PAGINATION = COSName.getPDFName("Pagination")
     private val WATERMARK = COSName.getPDFName("Watermark")
     private val PAGE_NUM = COSName.getPDFName("PageNum")
+    private val HEADER = COSName.getPDFName("Header")
+    private val FOOTER = COSName.getPDFName("Footer")
 
     /** Starts marked content around a watermark ([watermark] true) or page number, as the PDF standard labels them. */
     internal fun PDPageContentStream.beginStamp(watermark: Boolean) {
@@ -56,6 +58,27 @@ object PdfStampTools {
         props.setItem(COSName.TYPE, PAGINATION)
         props.setItem(COSName.SUBTYPE, if (watermark) WATERMARK else PAGE_NUM)
         beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(props))
+    }
+
+    /** Starts marked content around a header ([top]) or footer line, as the PDF standard labels them (A07). */
+    internal fun PDPageContentStream.beginEdgeStamp(top: Boolean) {
+        val props = COSDictionary()
+        props.setItem(COSName.TYPE, PAGINATION)
+        props.setItem(COSName.SUBTYPE, if (top) HEADER else FOOTER)
+        beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(props))
+    }
+
+    /**
+     * Takes out of [page] the header ([header]) and/or footer ([footer]) lines a previous Header and footer run labelled,
+     * so running the tool again replaces them instead of printing a second line over the first (A07). Only labelled
+     * lines are touched: text the PDF had before is left alone. Returns whether anything was taken out.
+     */
+    internal fun removeEdgeStamps(doc: PDDocument, page: PDPage, header: Boolean, footer: Boolean): Boolean {
+        val analysis = runCatching { analyse(page) }.getOrNull() ?: return false
+        val drop = analysis.marked.filter { (header && it.kind == Kind.HEADER) || (footer && it.kind == Kind.FOOTER) }.map { it.range }
+        if (drop.isEmpty()) return false
+        rewrite(doc, page, analysis.tokens, drop)
+        return true
     }
 
     // ------------------------------------------------------------------ what was found
@@ -437,7 +460,7 @@ object PdfStampTools {
 
     // ------------------------------------------------------------------ reading a page's drawing
 
-    private enum class Kind { WATERMARK, PAGE_NUMBER, OTHER }
+    private enum class Kind { WATERMARK, PAGE_NUMBER, HEADER, FOOTER, OTHER }
 
     private class Marked(val range: IntRange, val kind: Kind)
     private class TextBlock(val range: IntRange, val key: String, val text: String?, val turned: Boolean, val seeThrough: Boolean, val marking: Kind?)
@@ -518,6 +541,8 @@ object PdfStampTools {
             return when (props.getCOSName(COSName.SUBTYPE)) {
                 WATERMARK -> Kind.WATERMARK
                 PAGE_NUM -> Kind.PAGE_NUMBER
+                HEADER -> Kind.HEADER
+                FOOTER -> Kind.FOOTER
                 else -> Kind.OTHER
             }
         }

@@ -485,7 +485,7 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(R.string.msg_tools_saving_pages, R.string.msg_tools_page_operation_failed) {
             val out = named(uri, when (tool) { "extract" -> "extracted"; "rotate" -> "rotated"; else -> "organised" })
             when (tool) {
-                "extract" -> PdfToolsEngine.extractPages(context, uri, extracted, out, ::report)
+                "extract" -> PdfToolsEngine.extractPages(context, uri, extracted, out, ::report, rotations)
                 "rotate" -> PdfToolsEngine.rotatePages(context, uri, rotations, out, ::report)
                 else -> PdfToolsEngine.organizePages(context, uri, specs, out, ::report)
             }
