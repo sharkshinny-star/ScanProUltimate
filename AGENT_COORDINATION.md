@@ -96,7 +96,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T43 | cloud | **Fix scanner:** D01, D04, D05, D02 | audit D | accepted 05:45; T43b accepted 06:15 |
 | T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | accepted 06:00 (coordinator; full suite re-run at the final gate) |
 | T50 | cloud | **Auto-enhance after capture (owner request 2026-12-04):** measure first, then an `AutoEnhance` step (exposure, white balance, local contrast, low-light noise, clarity) applied once after crop and perspective, before every named filter; filters retuned on it | owner | claimed by T3 agent |
-| T51 | cloud | **ML Kit scanner path and OEM compatibility:** ML Kit results go through the same enhance and filter pipeline; options reviewed; phones without Google Play services (Huawei, some Chinese ROMs) degrade cleanly to the in-app scanner | owner | accepted 17:00 (coordinator); T51b pending T50 setting |
+| T51 | cloud | **ML Kit scanner path and OEM compatibility:** ML Kit results go through the same enhance and filter pipeline; options reviewed; phones without Google Play services (Huawei, some Chinese ROMs) degrade cleanly to the in-app scanner | owner | accepted 17:00; T51c (T54 findings) and T51b ordered |
 | T52 | cloud | **Post-scan experience and speed:** review screen, filter strip previews built from the enhanced base off the main thread and cached, per-page Enhance on/off, Document screen filter editing | owner | ordered: T6 session (Opus), after T50's API commit |
 | T53 | cloud | **Open-items sweep:** go through all 54 open R rows; fix every one that can be fixed and tested in code now; for the rest write exactly what the phone pass or the owner must do | owner | accepted 16:40; T53b accepted 17:05 |
 | T54 | cloud | **Second reviewer for T50-T53:** UX and wording review of each change as it lands (read-only, findings to the coordinator) | coordinator | ordered: T4 session |
@@ -447,6 +447,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 17:10 coordinator: **T59 accepted**: the migration chain from schemas 1-4 to 5 with data, the hostile-file corpus (PDF and Office, including a 120 MB zip bomb and 1,000 pages: no Error, no hang, no half-written output), `DebugStrictMode`, a test for the existing staging sweep, and the R140 test. 1,638 tests, 0 failed; lint 0 errors. These are protection tests: none found a bug, which is fine.
   **F-number clash, three rows numbered F352:** T51 keeps **F352**, T53b becomes **F353**, T59 becomes **F354**. Each agent renames its own row in AUDIT_FINDINGS, AGENT_HANDOFF and BUILD_AND_TEST. **New rule for everyone:** before adding an F row, fetch, take the highest F number + 1, and push the row at once, before other work.
+
+- 2026-12-04 17:10 coordinator: **T54 round 1 (T4) accepted; all 5 findings go to T2 as T51c.** T54-03 is raised to P1: ModuleInstall success only means the request was accepted, so the scanner must wait for the modules to be installed or for STATE_COMPLETED. Also: T54-05 (persistent progress, ignore repeat taps), T54-02 (no Play services → automatic fallback to the native camera, ML Kit option disabled in Settings with a reason), T54-01 (messages use the Settings names in all 6 locales), T54-04 ("1 words" plural). The files for T51c are assigned to T2.
 
 ## Open issues for the owner
 
