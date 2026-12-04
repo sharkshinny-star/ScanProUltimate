@@ -42,7 +42,7 @@ Use a **release** build: a debug build of a Compose app is several times slower 
 
 1. `PENDING_TASKS.md` section 2, items 1–7, in order. Run logcat throughout. Any crash, ANR or stuck spinner is a
    P0 for a cloud agent, reported with the tool name, the screen and the logcat lines.
-2. **Scanning quality on real photos (R81, R56, R25, R64):** photograph a fixed set of about 40 pages and keep it as
+2. **Scanning quality on real photos (R81, R56, R25, R64; guide: `REAL_PHOTO_SET.md`):** photograph a fixed set of about 40 pages and keep it as
    the test set: A4 letter, receipt, book spread, ID card, glossy magazine, whiteboard, handwritten note, dark room,
    hard shadow, page on a white table, page on a patterned table. For each one, record whether edges were found
    without touching them, whether the crop was right, which filter looked best, and the blur, glare and darkness
@@ -82,3 +82,22 @@ a direct 100% release.
 
 R97 ML page detector, new tools (`TOOLS_IMPROVEMENTS.md`), more languages, undo across sessions. Each of these is
 a big change that would reset the device checks above.
+
+## Launch postponed until the app is fully ready (owner, 2026-12-04)
+
+The owner postponed the public launch, by a month or more if needed, until the app is ready end to end. There is no fixed date: **production starts only when every gate below is met and recorded**. Internal testing and the closed test may still start early. They are not public, they give real phone-maker data, and Play's 14-day closed-test clock runs while work continues.
+
+### Definition of ready (all measured and recorded; no item is "ready" on a cloud agent's word alone)
+
+| Area | Gate |
+|---|---|
+| Stability | 0 crashes and 0 ANRs in the phone pass and in Play's pre-launch report; closed-test vitals under 0.5% crash and 0.2% ANR (well under Play's 1.09% / 0.47%) |
+| Page detection, real photos | On the owner's set (40 or more, growing to 100 or more with tester photos): page found ≥ 95%, corner error under 2% on ≥ 90%, ID cards ≥ 95%, no-page false crops ≤ 10% |
+| Scan quality, real photos | For each scene type, the default look is judged good by the owner, or the best filter is one tap away; no filter makes text harder to read than the photo |
+| Speed (OnePlus, release build) | Cold start under 1.5 s; shutter to review under 1.5 s (under 2 s in a dark room); janky frames under 5% on Home, Files and Organise; no frozen frames |
+| Memory | Idle under 250 MB; 10-page scan peak under 400 MB; no leak over 10 camera cycles; a 3-4 GB phone completes a 20-page scan and export |
+| Tools | Every tool passes S40 on the release build; every R row at P0 or P1 is closed; every P2 is closed or accepted in writing by the owner |
+| Phone makers and versions | Pass on Samsung A, Xiaomi/Redmi, Realme/OPPO, Vivo, Motorola, Pixel, one 3-4 GB phone, Android 10/11, and Android 16 or later (closed-test testers or Play's pre-launch devices) |
+| Accessibility | TalkBack and 200% font pass on scan, review, Files, Settings and the 10 most-used tools (S69) |
+| Play and privacy | Policy live and in sync; Data safety, FGS declaration and content rating filed; signed bundle; translations read by a native speaker |
+| Process | CI running and green on the release commit; a fresh independent review (Fable) gives GO with no BLOCKER or MAJOR open |

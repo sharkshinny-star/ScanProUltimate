@@ -178,7 +178,7 @@ hour labels follow the 12/24-hour setting. Closes: R90 (the Play Console health 
 
 **S20. Real-photo scan set (about 40 pages).** Letter, receipt, book spread, ID card, glossy page, whiteboard, handwriting,
 dark room, hard shadow across a page, white page on a white table, patterned table. For each page record: outline found
-untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown. Photos stay on the Mac outside the repo.
+untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown. Photos stay on the Mac outside the repo. What to photograph, how, naming and the commands: `REAL_PHOTO_SET.md`.
 Run `$D bench` before any detector change (S92). Closes: R81, R56, R25, R84 (record the card-in-guide-on-wood case), R59
 (record what happens with a screen showing a document; the owner decides).
 
