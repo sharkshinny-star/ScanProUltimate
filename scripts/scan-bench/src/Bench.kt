@@ -352,6 +352,7 @@ fun main(args: Array<String>) {
     OpenCvRuntime.ensureLoaded()
     benchModelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
     if ("modelcheck" in args) { modelCheck(args); return }
+    if ("look" in args) { AbLook.run(args); return }
     if ("real" in args) { RealBench.run(args); return }
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }

@@ -56,6 +56,24 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - Desktop bench (`marks`, `t74`, `t50`, `enhance`) before and after in `scripts/scan-bench/results/t74b-*.txt` and `t74-*.txt`: T50 table 0 of 110 rows beyond tolerance, enhance step 37 to 65 ms per 12 MP page.
 - One test run ended with a JVM abort (exit 134) while memory was nearly used up by two large daemons; repeated after stopping them and passed.
 
+## Macrobenchmark (T88 / F384): cold start, Files scroll, shutter to review
+
+Module `:macrobenchmark` (`ScanProBenchmarks`), release-like app `com.scanpro.app` (variant `benchmarkRelease`: R8 on, profileable, shipped baseline profile). **It cannot run in a cloud session (no phone); it compiles there.** One command, for the Mac agent, OnePlus connected, app **not** being used by the owner, screen on and unlocked, charged, aimed at a page:
+
+```bash
+./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest
+```
+
+It installs the benchmark-release app (`com.scanpro.app`, its data may be reset; the debug app `com.scanpro.app.debug` is untouched) and runs 5 iterations of each test. Results: `macrobenchmark/build/outputs/connected_android_test_additional_output/.../*.json` and the console. Record the three numbers in the table below with the **commit hash, device and date** (a cloud session never fills this table):
+
+| Metric (test) | Number to take | OnePlus (build, date) | 3-4 GB phone (build, date) |
+|---|---|---|---|
+| Cold start (`coldStart`) | `timeToInitialDisplayMs` median | not run | not run |
+| Files scroll (`filesScroll`) | `frameDurationCpuMs` P50 / P90 / P99 and `frameOverrunMs` P90 | not run | not run |
+| Shutter to review (`shutterToReview`) | trace section `ScanPro.shutterToReview` median ms (also `ScanPro.shutterToPage`) | not run | not run |
+
+Notes: `ScanPro.shutterToReview` runs from the shutter press to the review screen being composed; the journey taps Done straight after the shot, so it includes the photo save and a UiAutomator tap (`ScanPro.shutterToPage`, shutter to page counted, has neither). The Files scroll needs documents in the app; first-run screens are skipped by label ("Skip", "Start scanning", "Got it"), so a changed label needs the test updated. The app code only added `scanner/ShutterTrace.kt` and three trace calls in `CameraScannerScreen.kt` (no behaviour change).
+
 ## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
 
 - Tree `05fe071` merged with the remote tip as of 22:30 (compile `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors after the merge). On `05fe071` before the merge: `:app:testDebugUnitTest` 1,823 tests, 163 skipped, 0 failed; `:app:lintDebug` 0 errors, 75 warnings.

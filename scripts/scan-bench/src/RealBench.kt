@@ -157,7 +157,7 @@ object RealBench {
     /** The photo as OpenCV reads it: BGR with the EXIF orientation applied (the default of imread; no IGNORE_ORIENTATION flag). */
     fun loadUpright(file: File): Mat = Imgcodecs.imread(file.path, Imgcodecs.IMREAD_COLOR)
 
-    private fun scaledForAnalysis(bgr: Mat): Mat {
+    fun scaledForAnalysis(bgr: Mat): Mat {
         val long = max(bgr.cols(), bgr.rows()).toDouble()
         if (long <= ANALYSIS_LONG_SIDE) return bgr.clone()
         val s = ANALYSIS_LONG_SIDE / long
