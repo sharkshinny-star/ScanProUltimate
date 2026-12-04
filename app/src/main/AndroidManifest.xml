@@ -7,8 +7,9 @@
         android:required="false" />
 
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Only for ML Kit Translate, which downloads each language pack once. Documents and OCR text are
-         never uploaded; translation itself runs on the device. -->
+    <!-- For ML Kit Translate language packs, the Google Play services downloads of text-recognition models and
+         the document-scanner component, and ML Kit's diagnostic data. Documents and OCR text are never
+         uploaded; translation itself runs on the device. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Keeps OCR, compression and exports running while the app is in the background (see OperationForegroundService). -->

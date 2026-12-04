@@ -511,13 +511,17 @@ object ImageProcessor {
     /**
      * The longest side a picture of [width] x [height] may keep: [maxDimension], or more for a tall or wide picture when
      * [pixelBudget] is set, so that a 1080 x 8000 screenshot keeps its width instead of being squeezed to 378 px (C02).
-     * Never above [MAX_LONG_SIDE] and never more pixels than the budget.
+     * The extra length only goes as far as keeping the short side at half of [maxDimension]: a picture up to 2:1 (a 4:3
+     * or 16:9 photo) keeps [maxDimension] on its long side as before C02, which had given a 4:3 photo twice the pixels
+     * (T55-06). Never above [MAX_LONG_SIDE] and never more pixels than the budget.
      */
     internal fun longestSideAllowed(width: Int, height: Int, maxDimension: Int, pixelBudget: Long): Int {
         if (pixelBudget <= 0L || width <= 0 || height <= 0) return maxDimension
+        val long = max(width, height)
         val fit = kotlin.math.sqrt(pixelBudget.toDouble() / (width.toDouble() * height)).coerceAtMost(1.0)
-        val byArea = (max(width, height) * fit).toInt()
-        return max(maxDimension, minOf(byArea, MAX_LONG_SIDE))
+        val byArea = (long * fit).toInt()
+        val halfShortSide = (long.toLong() * maxDimension / (2L * min(width, height))).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return max(maxDimension, minOf(byArea, halfShortSide, MAX_LONG_SIDE))
     }
 
     fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {

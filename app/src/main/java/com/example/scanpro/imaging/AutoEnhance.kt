@@ -49,7 +49,11 @@ internal object AutoEnhance {
     private const val LIGHT_SIGMA = 5.0
     /** A pixel counts as paper when it is at least this share of the local paper brightness. */
     private const val PAPER_SHARE = 0.86
-    /** Flat-paper noise (σ of the high-pass, in grey levels) above which the median runs. */
+    /** Rows per strip in [smoothFlatAreas]: about 10 MB of 16-bit copies at 4600 px wide. */
+    internal const val STRIP_ROWS = 128
+    /** Rows a 5 × 5 blur reads beyond the row it writes. */
+    private const val BLUR_REACH = 2
+    /** Full-size noise (σ of the high-pass, in grey levels) above which flat areas are smoothed. */
     internal const val NOISE_LIMIT = 2.2
     /** The ink is stretched only when its darkest tones stay above this grey level after the light is divided out. */
     private const val INK_STRETCH_FROM = 70.0
@@ -214,8 +218,12 @@ internal object AutoEnhance {
     /**
      * A 5 × 5 blur blended in where the page is flat (paper, not strokes): the flat map is made on the estimate copy
      * [smallGray] and enlarged, so letters keep their edges while the grain of a dim, boosted page is smoothed.
+     *
+     * The blend runs in horizontal strips of [stripRows] (T55-01): done on the whole page it kept a blurred copy and three
+     * 16-bit copies alive together, about 400 MB above a 4600 × 3450 page. Each strip is blurred with the two original
+     * rows above and below it, so the result is the same, pixel for pixel, as blurring the whole page at once.
      */
-    private fun smoothFlatAreas(rgb: Mat, smallGray: Mat) {
+    internal fun smoothFlatAreas(rgb: Mat, smallGray: Mat, stripRows: Int = STRIP_ROWS) {
         val f = Mat(); smallGray.convertTo(f, CvType.CV_32F)
         val wide = Mat(); Imgproc.GaussianBlur(f, wide, Size(0.0, 0.0), 2.0)
         val edge = Mat(); Core.absdiff(f, wide, edge)
@@ -224,18 +232,45 @@ internal object AutoEnhance {
         Core.max(weight, Scalar(0.0), weight)
         Imgproc.GaussianBlur(weight, weight, Size(0.0, 0.0), 1.0)
         val weight8 = Mat(); weight.convertTo(weight8, CvType.CV_8U, 255.0)
+        listOf(f, wide, edge, weight).forEach { it.release() }
+        // One 8-bit channel at full size (16 MB at 4600 × 3450); enlarged once so the strips meet without a seam.
         val big = Mat(); Imgproc.resize(weight8, big, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
-        val big3 = Mat(); Imgproc.cvtColor(big, big3, Imgproc.COLOR_GRAY2RGB)
-        val smooth = Mat(); Imgproc.GaussianBlur(rgb, smooth, Size(5.0, 5.0), 0.0)
-        // rgb = rgb + (smooth − rgb) · w, in 16 bits to keep the sign.
-        val a = Mat(); rgb.convertTo(a, CvType.CV_16SC3)
-        val b = Mat(); smooth.convertTo(b, CvType.CV_16SC3)
-        Core.subtract(b, a, b)
-        val w = Mat(); big3.convertTo(w, CvType.CV_16SC3)
-        Core.multiply(b, w, b, 1.0 / 255.0)
-        Core.add(a, b, a)
-        a.convertTo(rgb, CvType.CV_8UC3)
-        listOf(f, wide, edge, weight, weight8, big, big3, smooth, a, b, w).forEach { it.release() }
+        weight8.release()
+
+        val rows = rgb.rows()
+        val step = stripRows.coerceAtLeast(BLUR_REACH)
+        // The original last rows of the strip above, kept before that strip is overwritten.
+        var above: Mat? = null
+        var y0 = 0
+        while (y0 < rows) {
+            val y1 = min(rows, y0 + step)
+            val below = rgb.rowRange(y0, min(rows, y1 + BLUR_REACH))
+            val input = Mat()
+            if (above == null) below.copyTo(input) else Core.vconcat(listOf(above, below), input)
+            below.release()
+            val top = above?.rows() ?: 0
+            val blurred = Mat(); Imgproc.GaussianBlur(input, blurred, Size(5.0, 5.0), 0.0)
+            input.release()
+            above?.release()
+            above = rgb.rowRange(max(y0, y1 - BLUR_REACH), y1).clone()
+
+            val strip = rgb.rowRange(y0, y1)
+            val smooth = blurred.rowRange(top, top + (y1 - y0))
+            val stripWeight = big.rowRange(y0, y1)
+            // rgb = rgb + (smooth − rgb) · w, in 16 bits to keep the sign.
+            val a = Mat(); strip.convertTo(a, CvType.CV_16SC3)
+            val b = Mat(); smooth.convertTo(b, CvType.CV_16SC3)
+            Core.subtract(b, a, b)
+            val w3 = Mat(); Imgproc.cvtColor(stripWeight, w3, Imgproc.COLOR_GRAY2RGB)
+            val w = Mat(); w3.convertTo(w, CvType.CV_16SC3)
+            Core.multiply(b, w, b, 1.0 / 255.0)
+            Core.add(a, b, a)
+            a.convertTo(strip, CvType.CV_8UC3)
+            listOf(strip, smooth, stripWeight, blurred, a, b, w3, w).forEach { it.release() }
+            y0 = y1
+        }
+        above?.release()
+        big.release()
     }
 
     /** σ of the luminance minus its 5 × 5 blur, on the flattest third of the picture (the paper between strokes). */
