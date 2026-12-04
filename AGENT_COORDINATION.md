@@ -115,6 +115,8 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T73 | cloud | **Live preview and auto-capture (after T70):** a steadier outline (OutlineTracker smoothing and hysteresis), auto-capture only when the outline is stable and sharp, no capture on a moving page | owner 2026-12-04 | accepted 21:20 (coordinator) |
 | T74 | cloud | **Filter quality:** an adaptive B&W threshold (Sauvola or Wolf) for uneven light and thin strokes, text-edge sharpening on the enhanced base, colour fidelity on coloured paper; goldens and the T50 numbers must not regress | owner 2026-12-04 | ordered: repair session |
 | T75 | owner + Mac | **Real-photo set (critical path):** about 40 photos taken with ScanPro on the OnePlus, as in RELEASE_PLAN phase 2 item 2 (non-private documents only); the Mac agent runs `$D bench` on them and commits the anonymised numbers, so the cloud agents tune on real photos | owner | **needed by 6 Dec** |
+| T80 | cloud | **Competitive benchmark refresh:** FEATURE_MATRIX.md against Adobe Scan, Microsoft Lens, Genius Scan, vFlat, CamScanner and the Google scanner, from public sources (store listings, help pages, reviews), dated and cited; every gap becomes an R row with value and size; no copying of competitors' names, art or text into the app | owner north star | ordered: T7 session |
+| T81 | cloud | **OCR for Kannada, Malayalam, Tamil and Telugu (feasibility):** an offline engine (for example Tesseract with the official tessdata_fast models, Apache 2.0); measure download size, speed and character error rate on generated text per script against ML Kit's Devanagari baseline; propose an integration as an on-demand download | owner north star | ordered: T2 session, after T76 |
 | T20 | owner | Upload key: `bash scripts/setup-upload-key.sh`, then confirm the bundle is signed | open |
 | T21 | owner | Privacy policy hosted (URL currently 404), then build with `-Pscanpro.privacyPolicyUrl=` | open (R103) |
 | T22 | owner | Decisions: R92 (LGPL audio tags), R95 (Open with ScanPro), R59, R50, R93 (CodeAnt bot); native speaker review (R19, `TRANSLATION_REVIEW.md`) | open |
@@ -595,6 +597,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   3. Bigger quality items that were parked for 1.0 now come back in: **R106 (learned page finder, retrained on real labelled photos)**, **automatic curved-page flattening** (CurvedPage.kt already has the manual Coons-patch geometry), and an **accessibility code pass (R132)**.
   4. A phone pass after each round, not only at the end.
   Same rules: bench before and after, no regression, tests, file ownership, F numbers.
+
+- 2026-12-04 21:50 coordinator: **North star (owner): the best scanner on Google Play: best features, technology, speed, UI and UX. Launch date is not the priority.** ROADMAP.md §0 now has 7 pillars with measurable targets (detection, image quality, on-device intelligence, speed, UI/UX, reliability, store presence) and how work is chosen: real data first, benchmark against the leaders, highest value per risk. The project rules are unchanged: offline-first, private, no accounts, ads or tracking. **New:** T80 (benchmark refresh, T7) and T81 (offline OCR for Kannada, Malayalam, Tamil and Telugu, a unique edge in India; T2 after T76). Current work continues: T71b, T72, T74, T76, T78, T79.
 
 ## Open issues for the owner
 
