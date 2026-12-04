@@ -226,9 +226,21 @@ fun CameraScannerScreen(
     /** QR mode's "Create a QR code" button; null hides it. */
     onOpenQrGenerator: (() -> Unit)? = null,
     onFallbackScanner: () -> Unit,
-    qrScans: com.example.scanpro.feature.qr.QrScanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    qrScans: com.example.scanpro.feature.qr.QrScanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
+    /** Tests: whether new pages are enhanced, instead of Settings › Scanning › Enhance photos automatically. */
+    enhanceNewPages: Boolean? = null,
+    /** Tests: whether the compatibility scanner can run, instead of asking Google Play services (T51, T52). */
+    compatScannerAvailable: Boolean? = null
 ) {
     val context = LocalContext.current
+    // T52: what a new page starts from. Settings › Scanning › "Enhance photos automatically" decides its enhance switch;
+    // a page left without adjustments was imported enhanced whatever the setting said.
+    val settingsStore = remember(context) { com.example.scanpro.data.SettingsStore(context.applicationContext) }
+    val enhanceSetting by settingsStore.enhanceNewPages.collectAsState(initial = true)
+    val newPageAdjustments = PageAdjustments(enhance = enhanceNewPages ?: enhanceSetting)
+    // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
+    // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
+    val showCompatScanner = remember(context, compatScannerAvailable) { compatScannerAvailable ?: playServicesReady(context) }
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
@@ -430,26 +442,14 @@ fun CameraScannerScreen(
             }
         )
     ) { mutableStateMapOf<String, PageFilter>() }
-    // Brightness / contrast / saturation chosen on the review screen, per page (keyed like filters). Saved across
-    // rotation and process death as "b|c|s|shadows|fingers|key" strings.
+    // Brightness / contrast / saturation, the clean-ups and the enhance switch chosen on the review screen, per page
+    // (keyed like filters). Saved across rotation and process death (see [encodeReviewAdjustments]).
     val adjustments = rememberSaveable(
         saver = listSaver(
-            save = { map ->
-                map.map { (k, v) -> "${v.brightness}|${v.contrast}|${v.saturation}|${v.removeShadows}|${v.removeFingers}|$k" }
-            },
+            save = { map -> map.map { (k, v) -> encodeReviewAdjustments(k, v) } },
             restore = { saved ->
                 mutableStateMapOf<String, PageAdjustments>().apply {
-                    saved.forEach { entry ->
-                        val p = entry.split('|', limit = 6)
-                        if (p.size == 6) {
-                            val b = p[0].toFloatOrNull()
-                            val c = p[1].toFloatOrNull()
-                            val s = p[2].toFloatOrNull()
-                            if (b != null && c != null && s != null) {
-                                put(p[5], PageAdjustments(b, c, s, p[3].toBoolean(), p[4].toBoolean()).normalized())
-                            }
-                        }
-                    }
+                    saved.forEach { entry -> decodeReviewAdjustments(entry)?.let { (k, v) -> put(k, v) } }
                 }
             }
         )
@@ -716,7 +716,7 @@ fun CameraScannerScreen(
                 completed = true
                 processing = false
                 onComplete(
-                    inputs.map { it.first }, scanMode, crops, chosen, inputs.map { (uri, _) -> adjustments[uri.toString()] },
+                    inputs.map { it.first }, scanMode, crops, chosen, inputs.map { (uri, _) -> adjustments[uri.toString()] ?: newPageAdjustments },
                     documentName.trim().ifBlank { null },
                     documentFolder.trim().ifBlank { null }
                 )
@@ -1392,7 +1392,7 @@ fun CameraScannerScreen(
         PermissionPanel(
             askable = askable,
             onRequest = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-            onFallback = onFallbackScanner,
+            onFallback = if (showCompatScanner) onFallbackScanner else null,
             onClose = onClose
         )
         return
@@ -1404,6 +1404,7 @@ fun CameraScannerScreen(
             quads = quads,
             filters = filters,
             adjustments = adjustments,
+            newPageAdjustments = newPageAdjustments,
             quality = quality,
             defaultFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
             onDefaultFilterChange = { sessionFilter = it },
@@ -1776,7 +1777,7 @@ fun CameraScannerScreen(
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { cameraError = null; retryTrigger++ }) { Text(stringResource(R.string.common_retry), color = Color.White) }
-                        TextButton(onClick = onFallbackScanner) { Text(stringResource(R.string.scan_compat_scanner), color = scanLine) }
+                        if (showCompatScanner) TextButton(onClick = onFallbackScanner) { Text(stringResource(R.string.scan_compat_scanner), color = scanLine) }
                     }
                 }
             }
@@ -1838,7 +1839,7 @@ fun CameraScannerScreen(
                     }
                 }
                 // Google AI ML Kit Scanner quick-access switch
-                if (!barcodeMode) {
+                if (!barcodeMode && showCompatScanner) {
                     val aiScannerLabel = stringResource(R.string.scan_google_ai_button)
                     Surface(
                         shape = CircleShape,
@@ -1940,7 +1941,7 @@ fun CameraScannerScreen(
                         }
                         SwitchItem(R.string.scan_show_grid, showGrid) { showGrid = !showGrid; prefs.edit { putBoolean("grid", showGrid) } }
                         SwitchItem(R.string.scan_show_level, showLevel) { showLevel = !showLevel; prefs.edit { putBoolean("level", showLevel) } }
-                        DropdownMenuItem(
+                        if (showCompatScanner) DropdownMenuItem(
                             text = { Text(stringResource(R.string.scan_compat_scanner)) },
                             leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
                             onClick = { overflowOpen = false; onFallbackScanner() }
@@ -2581,8 +2582,9 @@ private fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick: 
     }
 }
 
+/** Camera permission missing: ask again, open Settings, or (with Google Play services, [onFallback] not null) the compatibility scanner. */
 @Composable
-private fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback: () -> Unit, onClose: () -> Unit) {
+internal fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback: (() -> Unit)?, onClose: () -> Unit) {
     val context = LocalContext.current
     val openSettings = {
         context.startActivity(
@@ -2604,7 +2606,7 @@ private fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback:
                 if (askable) Button(onClick = onRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_allow)) }
                 else Button(onClick = openSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_open_settings)) }
                 if (askable) TextButton(onClick = openSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_open_settings)) }
-                OutlinedButton(onClick = onFallback, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(stringResource(R.string.scan_permission_use_compat)) }
+                if (onFallback != null) OutlinedButton(onClick = onFallback, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(stringResource(R.string.scan_permission_use_compat)) }
                 TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel)) }
             }
         }
@@ -3216,3 +3218,29 @@ private class CameraStateWatch {
         observer = null
     }
 }
+
+/**
+ * One page's review adjustments as a saved-state string (T52): "v2|b|c|s|shadows|fingers|enhance|key". The key (the
+ * page's address) goes last and may hold "|" itself. Strings from before the enhance switch ("b|c|s|shadows|fingers|key")
+ * are still read, enhance on, as such pages were then.
+ */
+internal fun encodeReviewAdjustments(key: String, v: PageAdjustments): String =
+    "v2|${v.brightness}|${v.contrast}|${v.saturation}|${v.removeShadows}|${v.removeFingers}|${v.enhance}|$key"
+
+internal fun decodeReviewAdjustments(entry: String): Pair<String, PageAdjustments>? {
+    val v2 = entry.startsWith("v2|")
+    val p = (if (v2) entry.removePrefix("v2|") else entry).split('|', limit = if (v2) 7 else 6)
+    if (p.size != (if (v2) 7 else 6)) return null
+    val b = p[0].toFloatOrNull() ?: return null
+    val c = p[1].toFloatOrNull() ?: return null
+    val s = p[2].toFloatOrNull() ?: return null
+    val enhance = if (v2) p[5].toBoolean() else true
+    return p.last() to PageAdjustments(b, c, s, p[3].toBoolean(), p[4].toBoolean(), enhance = enhance).normalized()
+}
+
+/** Whether Google Play services can run here: the same check the compatibility scanner makes before it starts. */
+internal fun playServicesReady(context: android.content.Context): Boolean = runCatching {
+    com.google.android.gms.common.GoogleApiAvailability.getInstance()
+        .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
+}.getOrDefault(false)
+

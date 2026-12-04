@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -56,12 +57,13 @@ fun AdjustmentsDialog(
     onConfirm: (PageAdjustments, Boolean) -> Unit
 ) {
     var allPages by rememberSaveable(page.id) { mutableStateOf(false) }
-    var brightness by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.brightness) }
-    var contrast by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.contrast) }
-    var saturation by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.saturation) }
+    var brightness by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.brightness) }
+    var contrast by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.contrast) }
+    var saturation by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.saturation) }
     var removeShadows by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeShadows) }
     var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
-    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers).normalized()
+    // The page's own enhance switch is kept (T52): Apply here used to turn it back on.
+    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, enhance = page.adjustments.enhance).normalized()
 
     val base by produceState<Bitmap?>(
         initialValue = null,

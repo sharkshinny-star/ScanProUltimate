@@ -210,6 +210,8 @@
     <string name="scan_review_move_later">Move page later</string>
     <string name="scan_review_delete_page">Delete page</string>
     <string name="scan_review_use_on_all">Use %1$s on all pages</string>
+    <string name="scan_review_enhance">Enhance</string>
+    <string name="scan_review_enhance_original">Original always shows the photo as taken.</string>
     <string name="scan_review_previous_page">Previous page</string>
     <string name="scan_review_next_page">Next page</string>
     <string name="scan_review_rotate">Rotate</string>

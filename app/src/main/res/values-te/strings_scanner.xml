@@ -186,6 +186,8 @@
     <string name="scan_review_move_later">పేజీని వెనక్కి జరపండి</string>
     <string name="scan_review_delete_page">పేజీ తొలగించండి</string>
     <string name="scan_review_use_on_all">అన్ని పేజీలకు %1$s వాడండి</string>
+    <string name="scan_review_enhance">మెరుగుపరచు</string>
+    <string name="scan_review_enhance_original">ఒరిజినల్ ఎప్పుడూ తీసిన విధంగానే ఫోటోను చూపిస్తుంది.</string>
     <string name="scan_review_previous_page">మునుపటి పేజీ</string>
     <string name="scan_review_next_page">తర్వాతి పేజీ</string>
     <string name="scan_review_rotate">తిప్పండి</string>

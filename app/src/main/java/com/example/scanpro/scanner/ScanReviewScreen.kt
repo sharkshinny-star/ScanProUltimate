@@ -1,5 +1,10 @@
 package com.example.scanpro.scanner
 
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.Switch
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Folder
 import com.example.scanpro.feature.library.FolderPickerDialog
 import androidx.compose.material.icons.filled.Edit
@@ -209,6 +214,11 @@ fun ScanReviewScreen(
     filters: SnapshotStateMap<String, PageFilter>,
     /** Brightness, contrast and saturation per page, keyed like [filters]; pages without an entry are untouched. */
     adjustments: MutableMap<String, PageAdjustments> = remember { mutableStateMapOf() },
+    /**
+     * What a page without an entry in [adjustments] is (T52): untouched sliders, with the enhance switch as Settings ›
+     * Scanning has it for new pages.
+     */
+    newPageAdjustments: PageAdjustments = PageAdjustments.DEFAULT,
     /** What to point out per page (blurred, glare, too dark), keyed like [filters]; filled in as each check finishes. */
     quality: Map<String, Set<PageIssue>> = emptyMap(),
     defaultFilter: PageFilter,
@@ -270,17 +280,18 @@ fun ScanReviewScreen(
     }
 
     val pageFilter = filters[key] ?: defaultFilter
-    val pageAdjustments = adjustments[key] ?: PageAdjustments.DEFAULT
+    val pageAdjustments = adjustments[key] ?: newPageAdjustments
     val sliders = reviewSliders(pageAdjustments)
     fun updateAdjustments(
         bri: Int = sliders.first,
         con: Int = sliders.second,
         sat: Int = sliders.third,
         removeShadows: Boolean = pageAdjustments.removeShadows,
-        removeFingers: Boolean = pageAdjustments.removeFingers
+        removeFingers: Boolean = pageAdjustments.removeFingers,
+        enhance: Boolean = pageAdjustments.enhance
     ) {
-        val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers)
-        if (next == PageAdjustments.DEFAULT) adjustments.remove(key) else adjustments[key] = next
+        val next = nextReviewAdjustments(bri, con, sat, removeShadows, removeFingers, enhance, newPageAdjustments)
+        if (next == null) adjustments.remove(key) else adjustments[key] = next
     }
 
     // Each of the three previews below renders only while its panel shows it (the filter strip on Filters, the
@@ -292,20 +303,27 @@ fun ScanReviewScreen(
 
     // Filter previews follow the outline and sliders, a moment after the last change so dragging stays smooth.
     // The previous previews stay up meanwhile.
-    var previews by remember(key, rotationTick) { mutableStateOf<Map<PageFilter, Bitmap>>(emptyMap()) }
-    val previewsFrom = remember(key, rotationTick) { PreviewInputs() }
     val previewQuad = quads[key]
+    // T52: previews already made for this page as it is now come back at once (going back a page, or returning to it).
+    fun previewKey(quad: CropQuad?, adjusted: PageAdjustments) = listOf(key, rotationTick, quad, adjusted)
+    var previews by remember(key, rotationTick) {
+        mutableStateOf(com.example.scanpro.core.ui.FilterPreviewMemory.get(previewKey(previewQuad, pageAdjustments)) ?: emptyMap())
+    }
+    val previewsFrom = remember(key, rotationTick) { PreviewInputs() }
     LaunchedEffect(bitmap, previewQuad, pageAdjustments, showsFilters) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
         val inputs = listOf(image, quad, pageAdjustments)
         val changed = previewsFrom.note(inputs)
         if (!showsFilters || inputs == previewsFrom.rendered) return@LaunchedEffect
+        val memoryKey = previewKey(quad, pageAdjustments)
+        com.example.scanpro.core.ui.FilterPreviewMemory.get(memoryKey)?.let { previews = it; previewsFrom.rendered = inputs; return@LaunchedEffect }
         // After a drag or a slider step, a pause so dragging stays smooth. On coming back to Filters with nothing
-        // changed, a short one: the finished page, queued at once on the same thread, still goes first.
+        // changed, a short one: the finished page, queued at once on the same thread, still goes first. A page left
+        // meanwhile cancels this wait, so no work is spent on it.
         delay(if (changed) 350.milliseconds else 50.milliseconds)
         withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
-            ?.let { previews = it; previewsFrom.rendered = inputs }
+            ?.let { previews = it; previewsFrom.rendered = inputs; com.example.scanpro.core.ui.FilterPreviewMemory.put(memoryKey, it) }
     }
     // The large view shows the chosen filter and sliders too (on the whole photo, so the outline still lines up).
     // Until the first render is ready, and if it fails, the plain photo stays up; later renders replace the last one.
@@ -316,7 +334,7 @@ fun ScanReviewScreen(
         val inputs = listOf(image, pageFilter, pageAdjustments)
         val changed = filteredFrom.note(inputs)
         if (!showsCrop || inputs == filteredFrom.rendered) return@LaunchedEffect
-        if (changed && pageAdjustments != PageAdjustments.DEFAULT) delay(150.milliseconds)
+        if (changed && pageAdjustments != newPageAdjustments) delay(150.milliseconds)
         withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterUncropped(image, pageFilter, pageAdjustments) }.getOrNull() }
             ?.let { filteredView = it; filteredFrom.rendered = inputs }
     }
@@ -335,7 +353,7 @@ fun ScanReviewScreen(
         if (showsCrop) return@LaunchedEffect
         if (warpedPreviewBase != null) delay(100.milliseconds)
         withContext(BackgroundWork.previews) {
-            runCatching { ImageProcessor.prepareWarpedPreviewBase(image, quad, maxDimension = 1400) }.getOrNull()
+            runCatching { ImageProcessor.prepareWarpedPreviewBase(image, quad, maxDimension = REVIEW_PREVIEW_MAX_SIDE) }.getOrNull()
         }?.let { warpedPreviewBase = it; warpedBaseQuad = quad }
     }
 
@@ -353,7 +371,7 @@ fun ScanReviewScreen(
             runCatching {
                 // With the cut-out page at hand only the look is applied; the full decode and cut-out is the fallback.
                 if (base != null) ImageProcessor.renderLookPreview(base, pageFilter, pageAdjustments)
-                else ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = 1400)
+                else ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = REVIEW_PREVIEW_MAX_SIDE)
             }.getOrNull()
         }?.let { resultPreview = it; resultFrom.rendered = inputs }
     }
@@ -881,6 +899,14 @@ fun ScanReviewScreen(
                 // One rule: a filter applies to this page only. "Use on all pages" below applies it to the whole scan.
                 onSelect = { filter -> filters[key] = filter },
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp)
+            )
+            // T52: the page's own auto-enhance switch. The strip shows each filter on the enhanced page; Original stays
+            // the photo as taken, which the line beside the switch says when that is the chosen filter.
+            ReviewEnhanceRow(
+                enhance = pageAdjustments.enhance,
+                original = pageFilter == PageFilter.ORIGINAL,
+                enabled = !blocked,
+                onChange = { updateAdjustments(enhance = it) }
             )
             if (pages.size > 1 && pages.any { (filters[it.toString()] ?: defaultFilter) != pageFilter }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -1626,3 +1652,50 @@ private fun detectQuad(image: Bitmap): CropQuad {
 
 /** Memory the review filmstrip may spend on page thumbnails. */
 private const val THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
+
+/** The review's per-page "Enhance" switch (T52), one row of fixed height under the filter strip. */
+@Composable
+internal fun ReviewEnhanceRow(enhance: Boolean, original: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .requiredHeight(48.dp)
+            .padding(horizontal = 16.dp)
+            .toggleable(value = enhance, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .testTag("review_enhance"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.scan_review_enhance), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (original) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.scan_review_enhance_original),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        Switch(checked = enhance, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** Longest side of the review's finished-page preview (T52: previews are made from a copy of at most 1,280 px). */
+internal const val REVIEW_PREVIEW_MAX_SIDE = 1280
+
+/**
+ * A page's adjustments after a review slider, clean-up chip or the Enhance switch (T52), or null when they equal
+ * [newPage] (the page then keeps no entry). The enhance switch is carried through: a slider step used to turn it on.
+ */
+internal fun nextReviewAdjustments(
+    bri: Int, con: Int, sat: Int, removeShadows: Boolean, removeFingers: Boolean, enhance: Boolean, newPage: PageAdjustments
+): PageAdjustments? {
+    val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers).copy(enhance = enhance)
+    return next.takeIf { it != newPage }
+}
+

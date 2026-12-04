@@ -186,6 +186,8 @@
     <string name="scan_review_move_later">पेज बाद में ले जाएं</string>
     <string name="scan_review_delete_page">पेज डिलीट करें</string>
     <string name="scan_review_use_on_all">सभी पेजों पर %1$s लगाएं</string>
+    <string name="scan_review_enhance">बेहतर करें</string>
+    <string name="scan_review_enhance_original">ओरिजिनल हमेशा फ़ोटो को वैसे ही दिखाता है जैसे ली गई थी।</string>
     <string name="scan_review_previous_page">पिछला पेज</string>
     <string name="scan_review_next_page">अगला पेज</string>
     <string name="scan_review_rotate">घुमाएं</string>

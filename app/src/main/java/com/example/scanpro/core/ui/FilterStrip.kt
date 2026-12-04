@@ -195,3 +195,24 @@ fun FilterStrip(
         }
     }
 }
+
+/**
+ * Filter previews already made, by what they were made from (page, outline, turn, adjustments), so going back to a page
+ * in the review or the Document screen shows its strip at once instead of decoding and filtering again (T52). Bounded
+ * by memory; entries are dropped, never recycled, since a strip may still be drawing them.
+ */
+object FilterPreviewMemory {
+    private const val MAX_BYTES = 12 * 1024 * 1024
+    private val cache = object : android.util.LruCache<Any, Map<PageFilter, Bitmap>>(MAX_BYTES) {
+        override fun sizeOf(key: Any, value: Map<PageFilter, Bitmap>): Int = value.values.sumOf { it.allocationByteCount }.coerceAtLeast(1)
+    }
+
+    fun get(key: Any): Map<PageFilter, Bitmap>? = cache.get(key)?.takeIf { previews -> previews.values.none(Bitmap::isRecycled) }
+
+    fun put(key: Any, previews: Map<PageFilter, Bitmap>) {
+        if (previews.isNotEmpty()) cache.put(key, previews)
+    }
+
+    internal fun clear() = cache.evictAll()
+}
+

@@ -186,6 +186,8 @@
     <string name="scan_review_move_later">പേജ് പിന്നോട്ട് നീക്കുക</string>
     <string name="scan_review_delete_page">പേജ് ഡിലീറ്റ് ചെയ്യുക</string>
     <string name="scan_review_use_on_all">എല്ലാ പേജിലും %1$s ഉപയോഗിക്കുക</string>
+    <string name="scan_review_enhance">മെച്ചപ്പെടുത്തുക</string>
+    <string name="scan_review_enhance_original">ഒറിജിനൽ എപ്പോഴും എടുത്തതുപോലെ ഫോട്ടോ കാണിക്കുന്നു.</string>
     <string name="scan_review_previous_page">മുമ്പത്തെ പേജ്</string>
     <string name="scan_review_next_page">അടുത്ത പേജ്</string>
     <string name="scan_review_rotate">തിരിക്കുക</string>

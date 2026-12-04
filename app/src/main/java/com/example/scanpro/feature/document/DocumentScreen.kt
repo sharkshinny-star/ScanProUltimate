@@ -1257,10 +1257,10 @@ internal fun DocumentDetailScreen(
                 val previews by produceState<Map<PageFilter, Bitmap>>(
                     emptyMap(), currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments
                 ) {
-                    // The last page's previews are kept, so opening the sheet again on the same unchanged page shows
-                    // them at once instead of decoding the photo and running every filter again.
-                    val key = listOf(currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments)
-                    FilterPreviewCache.get(key)?.let { value = it; return@produceState }
+                    // Previews already made (this page or one seen before, unchanged) come back at once instead of
+                    // decoding the photo and running every filter again (T52: several pages are kept, not only the last).
+                    val key = listOf("doc", currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments)
+                    com.example.scanpro.core.ui.FilterPreviewMemory.get(key)?.let { value = it; return@produceState }
                     value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
                         runCatching {
                             val photo = ImageProcessor.decodeOrientedScaled(currentPage.sourcePath, 900) ?: return@runCatching emptyMap()
@@ -1270,7 +1270,7 @@ internal fun DocumentDetailScreen(
                                 photo.recycle()
                             }
                         }.getOrDefault(emptyMap())
-                    }.also { if (it.isNotEmpty()) FilterPreviewCache.put(key, it) }
+                    }.also { if (it.isNotEmpty()) com.example.scanpro.core.ui.FilterPreviewMemory.put(key, it) }
                 }
                 FilterStrip(
                     previews = previews,
@@ -1278,6 +1278,13 @@ internal fun DocumentDetailScreen(
                     enabled = !busy,
                     onSelect = { filter -> if (filter != currentPage.filter) onApplyFilter(currentPage.id, filter) },
                     modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                // T52: the page's own auto-enhance switch, as in the scanner's review; the previews above follow it.
+                com.example.scanpro.scanner.ReviewEnhanceRow(
+                    enhance = currentPage.adjustments.enhance,
+                    original = currentPage.filter == PageFilter.ORIGINAL,
+                    enabled = !busy,
+                    onChange = { on -> onAdjustments(currentPage.id, currentPage.adjustments.copy(enhance = on), false) }
                 )
                 if (pages.size > 1 && pages.any { it.filter != currentPage.filter }) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -2089,19 +2096,6 @@ internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text
     val isBill = insights.kind == com.example.scanpro.intelligence.DocumentKind.RECEIPT || insights.kind == com.example.scanpro.intelligence.DocumentKind.INVOICE
     val bill = if (isBill) DocumentIntelligenceEngine.total(text)?.let { ScanHighlight.Bill(insights.kind, it, insights.dates.firstOrNull()) } else null
     return bill ?: card?.let { ScanHighlight.Contact(it.name, it.company ?: it.phones.firstOrNull() ?: it.emails.firstOrNull()) }
-}
-
-/** The filter previews of the page last shown in the page sheet (about 4 MB); see the sheet. Never recycled here: a sheet may still draw them. */
-private object FilterPreviewCache {
-    private var key: Any? = null
-    private var previews: Map<PageFilter, Bitmap>? = null
-
-    @Synchronized fun get(wanted: Any): Map<PageFilter, Bitmap>? = previews?.takeIf { key == wanted && it.values.none(Bitmap::isRecycled) }
-
-    @Synchronized fun put(newKey: Any, value: Map<PageFilter, Bitmap>) {
-        key = newKey
-        previews = value
-    }
 }
 
 /** Test tag on the document screen's row of mark-up chips. */
