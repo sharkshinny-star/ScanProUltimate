@@ -121,6 +121,10 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,689 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors (first run had 2 `LocalContextGetResourceValueCall` errors in my `ScanProApp` change, fixed with `LocalResources`). `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
 
+## Latest results (2026-12-04, T71 / F370 capture quality, Linux cloud container)
+
+- At `ca9ea4f`: `:app:testDebugUnitTest --max-workers=2`: 1,744 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scripts/scan-bench` `extra noml` before (committed `PageQuality.kt`) and after: identical apart from timings. Not run: `bundleRelease`, a phone (R146).
+
 ## Latest results (2026-12-04, full unit suite on `def2699`, Linux cloud container)
 
 - Same app code as `70c4745` (since then only docs and `docs/privacy-policy/index.html`). A first run with `--max-workers=2 --rerun-tasks` was killed for lack of memory before any test ran; re-run with `--max-workers=1` on a clean results folder: 1,729 run, 0 failed, 163 skipped. Not run: lint (last on `70c4745`: 0 errors), `bundleRelease`, a phone.

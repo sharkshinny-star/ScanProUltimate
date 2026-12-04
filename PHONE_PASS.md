@@ -239,6 +239,20 @@ Google ML Kit scanner button in the camera, its overflow menu or the camera perm
 "Try again, or import photos instead." without naming ML Kit. Switch Enhance photos automatically back on afterwards.
 Closes: R144.
 
+**S28c. Capture quality (T71, F370, R146; none of it measured on a phone).** Camera, document mode, release build.
+(1) *Focus on the page:* put a page off-centre with something nearer the lens in the middle (a mug); press the shutter
+with the outline on the page: the page, not the mug, is sharp, and the shutter takes at most about 0.7 s longer than
+before. Take three pages in a row with auto-capture: no added wait after the first. Tap to focus elsewhere, then shoot
+within 3 s: the tapped spot is kept. (2) *Hand shake:* with Flash off, shoot while moving the phone slightly: the pill says
+"Hold steady · the image is blurry" for a moment, at most two more shutter sounds follow within about 1.5 s, and the
+saved page is the sharpest; a steady shot gives one shutter sound only. With Flash on or Auto, never more than one shot.
+(3) *Glare:* a glossy page (magazine, photo paper) under a ceiling light: the pill says "Glare on the page · tilt the phone
+a little" while the reflection is on the page, also when the reflection is not pure white; a plain matt page under the
+same light does not. (4) *Dark room:* lights off except a phone screen or a dim lamp: within about 2 s the preview gets
+brighter on its own (exposure up to +2 EV; the exposure slider moves); "Too dark · tap for flash" still offers the torch;
+turn the lights on: the preview steps back down. Move the exposure slider by hand first: then it stays where you put it.
+Note the time from shutter to review for a normal and a blurred shot (threshold: under 2 s, F360). Closes: R146.
+
 **S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
 anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
 build: record `not run`.) Closes: R43 (part).
@@ -478,6 +492,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
+| S28c capture quality | R146 | | | |
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
