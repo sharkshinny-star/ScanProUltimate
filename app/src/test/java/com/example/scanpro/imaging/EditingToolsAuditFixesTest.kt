@@ -219,5 +219,34 @@ class EditingToolsAuditFixesTest {
             assertEquals("Paid ✓ 500", outlines.asked)
         }
     }
+
+    // ---- A05: removing a page drops its bookmark (or points it at a kept child) ----
+
+    @Test
+    fun removingABlankPageDropsItsBookmark() = runBlocking {
+        val source = File(dir, "chapters.pdf")
+        PDDocument().use { doc ->
+            repeat(3) { doc.addPage(PDPage(PDRectangle.A4)) }
+            val outline = com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline()
+            doc.documentCatalog.documentOutline = outline
+            fun item(title: String, page: Int) = com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem().apply {
+                this.title = title
+                destination = com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination().apply { this.page = doc.getPage(page) }
+            }
+            outline.addLast(item("Chapter 1", 0))
+            outline.addLast(item("Chapter 2", 1))
+            // A part heading on the removed page with a section on a kept one: it now opens the section.
+            outline.addLast(item("Part B", 1).also { it.addLast(item("Section B.1", 2)) })
+            doc.save(source)
+        }
+        val out = File(dir, "kept.pdf")
+        PdfCleanupTools.removePages(context, Uri.fromFile(source), setOf(1), out)
+        PDDocument.load(out).use { doc ->
+            val items = doc.documentCatalog.documentOutline!!.children().toList()
+            assertEquals(listOf("Chapter 1", "Part B"), items.map { it.title })
+            for (item in items) assertNotNull("${item.title} points at a page", item.findDestinationPage(doc))
+            assertEquals(1, doc.pages.indexOf(items[1].findDestinationPage(doc)))
+        }
+    }
 }
 
