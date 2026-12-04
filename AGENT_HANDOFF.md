@@ -16,7 +16,7 @@ Read this first when you pick up the project in a new session or with a differen
 update the affected files in the same commit as the change. `CLAUDE.md` repeats this rule so every agent session sees it.
 
 Last updated: 2026-12-04 (T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
-Also 2026-12-04 (F377, T71b: one shutter sound per page, "Taking a sharper photo…", redact notice wording and live region; 1,756 tests 0 failed, lint 0 errors; not on a phone).
+Also 2026-12-04 (F378, T81: offline OCR feasibility for Kannada, Malayalam, Tamil and Telugu with Tesseract (`OCR_INDIC_FEASIBILITY.md`, `scripts/ocr-indic-bench/`), docs and bench only, nothing on a phone. Also: (F377, T71b: one shutter sound per page, "Taking a sharper photo…", redact notice wording and live region; 1,756 tests 0 failed, lint 0 errors; not on a phone).
 
 
 ## 1. Current state
