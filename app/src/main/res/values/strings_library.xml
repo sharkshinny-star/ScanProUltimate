@@ -11,7 +11,7 @@
     <string name="lib_title_files">My files</string>
     <string name="lib_cd_clear_selection">Clear selection</string>
     <string name="lib_cd_share_selected">Share selected</string>
-    <string name="lib_cd_move_selected_to_trash">Move selected to trash</string>
+    <string name="lib_cd_move_selected_to_trash">Move selected to recycle bin</string>
     <string name="lib_cd_sort">Sort</string>
     <string name="lib_cd_selected">Selected</string>
     <string name="lib_cd_more_options">More options</string>
@@ -66,7 +66,7 @@
 
     <!-- Trash (Recycle Bin) screen -->
     <string name="trash_title">Recycle bin</string>
-    <string name="trash_empty_action">Empty</string>
+    <string name="trash_empty_action">Empty bin</string>
     <string name="trash_sort_expiry">Soonest to expire</string>
     <string name="trash_sort_date">Deletion date</string>
     <string name="trash_sort_name">File name</string>
@@ -80,9 +80,9 @@
     <string name="trash_restore">Restore</string>
     <string name="trash_delete_permanently">Delete permanently</string>
     <string name="trash_delete_dialog_title">Delete permanently?</string>
-    <string name="trash_delete_dialog_message">This file will be permanently deleted and cannot be recovered. Are you sure?</string>
-    <string name="trash_empty_dialog_title">Empty Recycle Bin?</string>
-    <string name="trash_empty_dialog_message">This will permanently delete all files in the Recycle Bin. This action cannot be undone.</string>
+    <string name="trash_delete_dialog_message">This document will be deleted for good. This can\'t be undone.</string>
+    <string name="trash_empty_dialog_title">Empty the recycle bin?</string>
+    <string name="trash_empty_dialog_message">Every document in the recycle bin will be deleted for good. This can\'t be undone.</string>
 
     <!-- Settings screen -->
     <string name="settings_feedback">Give feedback</string>
@@ -170,7 +170,7 @@
     <string name="lib_search_field_placeholder">Titles, tags, folders and text</string>
     <string name="lib_empty_no_favorites_yet">No favourites yet</string>
     <string name="lib_empty_folder_is_empty">This folder is empty</string>
-    <string name="lib_empty_library_is_empty">Your library is empty</string>
+    <string name="lib_empty_library_is_empty">No documents yet</string>
     <string name="lib_empty_favorites_hint">Star a document to keep it one tap away.</string>
     <string name="lib_empty_folder_hint">Select documents on Files and choose Move to folder, or set the folder on a document\'s page.</string>
     <string name="lib_home_search_launcher">Search titles, tags and text</string>

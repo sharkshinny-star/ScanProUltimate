@@ -418,8 +418,10 @@ internal fun ResultDialog(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
+                        // "Save to device", not "Save": the result is already kept in Your results, and a bare "Save"
+                        // made people think it was not (E09). The button exports a copy.
                         Text(
-                            stringResource(R.string.common_save),
+                            stringResource(R.string.tools_results_save),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)

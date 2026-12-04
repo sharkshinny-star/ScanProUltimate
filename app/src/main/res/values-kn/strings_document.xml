@@ -10,7 +10,7 @@
     <string name="doc_details">ವಿವರಗಳು</string>
     <string name="doc_move_to_recycle_bin">ರೀಸೈಕಲ್ ಬಿನ್‌ಗೆ ಸರಿಸಿ</string>
     <string name="doc_crop">ಕ್ರಾಪ್</string>
-    <string name="doc_clean_up">ಕ್ಲೀನ್ ಅಪ್</string>
+    <string name="doc_clean_up">ಹೊಂದಿಸಿ</string>
     <string name="doc_sign">ಸಹಿ</string>
     <string name="doc_share_pdf">PDF ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="doc_share_pdf_pages_all">ಎಲ್ಲಾ ಪುಟಗಳು</string>
@@ -112,9 +112,9 @@
     <string name="doc_details_folder">ಫೋಲ್ಡರ್: %1$s</string>
     <string name="doc_details_tags">ಟ್ಯಾಗ್‌ಗಳು: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">ರೀಸೈಕಲ್ ಬಿನ್‌ಗೆ ಸರಿಸಬೇಕೇ?</string>
-    <string name="doc_move_to_recycle_bin_message">ನಂತರ ರೀಸೈಕಲ್ ಬಿನ್‌ನಿಂದ ಡಾಕ್ಯುಮೆಂಟ್ ಮರುಸ್ಥಾಪಿಸಬಹುದು ಅಥವಾ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬಹುದು.</string>
+    <string name="doc_move_to_recycle_bin_message">ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಿದ ದಿನಗಳವರೆಗೆ ರೀಸೈಕಲ್ ಬಿನ್‌ನಿಂದ ಇದನ್ನು ಮರುಸ್ಥಾಪಿಸಬಹುದು; ನಂತರ ಇದು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ.</string>
     <string name="doc_move">ಸರಿಸಿ</string>
-    <string name="doc_adjustments_title">ಕ್ಲೀನ್ ಅಪ್ &amp; ಫೈನ್ ಟ್ಯೂನ್</string>
+    <string name="doc_adjustments_title">ಪುಟ ಹೊಂದಿಸಿ</string>
     <string name="doc_adjustment_preview">ಹೊಂದಾಣಿಕೆ ಪ್ರಿವ್ಯೂ</string>
     <string name="doc_remove_shadows">ನೆರಳು ತೆಗೆಯಿರಿ</string>
     <string name="doc_remove_shadows_hint">ಕಾಗದದ ಮೇಲಿನ ನೆರಳು ಮತ್ತು ಅಸಮ ಬೆಳಕನ್ನು ಸರಿಮಾಡುತ್ತದೆ</string>

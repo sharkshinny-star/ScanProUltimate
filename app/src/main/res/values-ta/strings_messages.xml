@@ -142,7 +142,7 @@
     <string name="msg_tools_unlocking">PDF அன்லாக் செய்யப்படுகிறது…</string>
     <string name="msg_tools_unlock_failed">PDF-ஐ அன்லாக் செய்ய முடியவில்லை</string>
     <string name="msg_tools_checking_protection">PDF பாதுகாப்பு சரிபார்க்கப்படுகிறது…</string>
-    <string name="msg_tools_read_failed">இந்த PDF-ஐப் படிக்க முடியவில்லை</string>
+    <string name="msg_tools_read_failed">இந்த PDF-ஐப் படிக்க முடியவில்லை. அது சேதமடைந்திருந்தால், கருவிகள் › PDF-ஐ சரிசெய் என்பதை முயலுங்கள்.</string>
     <string name="msg_tools_saving_pages">PDF பக்கங்கள் சேமிக்கப்படுகின்றன…</string>
     <string name="msg_tools_page_operation_failed">பக்கச் செயல் தோல்வியடைந்தது</string>
     <plurals name="msg_tools_merging">

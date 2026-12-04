@@ -175,7 +175,7 @@ class DocumentRepositoryTest : RepositoryTestBase() {
     @Test fun purgeDeletesOnlyExpiredTrashAndItsFiles() = runBlocking {
         val now = System.currentTimeMillis()
         val day = 24L * 60 * 60 * 1000
-        val old = newDocument(1, trashedAt = now - 10 * day)
+        val old = newDocument(1, trashedAt = now - 40 * day)
         val recent = newDocument(1, trashedAt = now - 1 * day)
         val active = newDocument(1)
 
@@ -191,7 +191,7 @@ class DocumentRepositoryTest : RepositoryTestBase() {
     @Test fun aDocumentRestoredDuringAPurgeIsNeverDeleted() {
         val now = System.currentTimeMillis()
         val day = 24L * 60 * 60 * 1000
-        val docs = (1..24).map { newDocument(1, trashedAt = now - 10 * day) }
+        val docs = (1..24).map { newDocument(1, trashedAt = now - 40 * day) }
         val outcome = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
         val start = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)

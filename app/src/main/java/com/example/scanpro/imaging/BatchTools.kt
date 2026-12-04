@@ -152,13 +152,14 @@ class BatchChainStore(context: Context) {
 data class BatchSkip(val fileName: String, val step: BatchStep?, val reason: String)
 
 /** What a batch run made: one finished PDF per file that went through, and the files it skipped. */
-data class BatchOutcome(val outputs: List<File>, val skipped: List<BatchSkip>, val total: Int)
+data class BatchOutcome(val outputs: List<File>, val skipped: List<BatchSkip>, val total: Int, val stopped: Boolean = false)
 
 /**
  * Batch processing (F298): runs one chain of steps on each of several PDFs in turn, each step's output feeding the
  * next. Work files live in a folder of their own in the cache, removed after every file whether it finished, failed
  * or was cancelled. A file that fails is skipped and reported while the others go on; a full phone stops the run and
- * keeps what was finished (the rest is listed as not done); cancelling removes what was finished so far.
+ * keeps what was finished (the rest is listed as not done). A stop asked for through `shouldStop` (Cancel) also keeps the
+ * finished files and starts nothing more; only a cancelled coroutine removes what was finished so far.
  *
  * Password-protected inputs are skipped with a note rather than asked about one by one: a long run then never stops
  * half-way to wait for an answer, and the note tells the user to unlock that file first.
@@ -182,6 +183,7 @@ object BatchTools {
         password: String?,
         outputDir: File,
         nameOf: (Uri) -> String,
+        shouldStop: () -> Boolean = { false },
         onProgress: (file: Int, files: Int, stepIndex: Int, step: BatchStep) -> Unit = { _, _, _, _ -> }
     ): BatchOutcome = withContext(BackgroundWork.tools) {
         val chain = BatchStep.normalise(steps)
@@ -192,9 +194,12 @@ object BatchTools {
         val skipped = ArrayList<BatchSkip>()
         // A full phone stops the run, but what was finished is kept and the rest is listed as not done (C07).
         var phoneFull = false
+        var stopped = false
         try {
             inputs.forEachIndexed { index, uri ->
                 currentCoroutineContext().ensureActive()
+                // Stop asked for (Cancel in the Tools screen): the files already finished stay, the rest is not started (C07).
+                if (stopped || shouldStop()) { stopped = true; return@forEachIndexed }
                 val name = nameOf(uri)
                 if (phoneFull) {
                     skipped += BatchSkip(name, null, AppStrings.get(R.string.tools_batch_skip_full))
@@ -214,6 +219,8 @@ object BatchTools {
                     var input = source
                     chain.forEachIndexed { stepIndex, step ->
                         currentCoroutineContext().ensureActive()
+                        // Between steps: the file in hand is dropped, finished ones are kept.
+                        if (shouldStop()) { stopped = true; return@forEachIndexed }
                         current = step
                         onProgress(index + 1, inputs.size, stepIndex, step)
                         val out = File(work, "step_$stepIndex.pdf")
@@ -221,6 +228,7 @@ object BatchTools {
                         if (input != source) input.delete()
                         input = out
                     }
+                    if (stopped) return@forEachIndexed
                     val finished = PdfToolsEngine.uniqueFile(outputDir, "$name processed.pdf")
                     // A copy that fails half way leaves no part of a file among the finished ones.
                     if (!input.renameTo(finished)) finished.deleteIfFails { input.copyTo(finished, overwrite = true) }
@@ -247,7 +255,7 @@ object BatchTools {
             outputs.forEach { it.delete() }
             throw stopped
         }
-        BatchOutcome(outputs, skipped, inputs.size)
+        BatchOutcome(outputs, skipped, inputs.size, stopped)
     }
 
     /** Why a file was skipped, in the app's language: the tool's own message, or a plain word for an unreadable file. */

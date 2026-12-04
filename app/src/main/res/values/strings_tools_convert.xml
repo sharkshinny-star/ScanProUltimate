@@ -188,7 +188,7 @@
     <string name="cvt_info_not_encrypted">No password or restrictions</string>
     <string name="cvt_info_form_fields">Form fields</string>
     <string name="cvt_info_none">None</string>
-    <string name="cvt_info_save_support">Saves a copy with the new details; the original is not changed.</string>
+    <string name="cvt_info_save_support">Saves a copy with the new details; your original PDF is not changed.</string>
     <string name="cvt_info_change_to_save">Change a detail below to save a copy with it.</string>
 
     <!-- Repair -->

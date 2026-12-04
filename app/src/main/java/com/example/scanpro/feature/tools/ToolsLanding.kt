@@ -222,6 +222,45 @@ internal fun toolSearchMatches(word: String, text: String): Boolean =
 
 private val SPACES_REGEX = Regex("\\s+")
 
+/** One tool's searchable text, lower case: its [name] (title and label) and the [rest] (section and keywords). */
+internal class ToolSearchText(val name: String, val rest: String)
+
+/**
+ * Words that say nothing about the tool. People type phrases ("combine photos into pdf", "how to compress"), and with
+ * every word required one filler word used to leave no result at all (E10). "pdf" counts as filler only next to other
+ * words: almost every tool works on a PDF.
+ */
+private val SEARCH_FILLER = setOf(
+    "a", "an", "the", "to", "into", "in", "on", "of", "for", "from", "with", "and", "or", "my", "me", "i", "it", "this",
+    "that", "how", "do", "can", "want", "make", "file", "files", "pdf", "pdfs", "please"
+)
+
+/**
+ * The indices of [texts] that match the typed [words], best first (E10). Filler words are dropped. Tools whose name holds
+ * every word come first, then tools whose name, section or keywords hold every word. When nothing holds every word,
+ * the tools that match the most words are offered instead of an empty list.
+ */
+internal fun rankToolSearch(words: List<String>, texts: List<ToolSearchText>): List<Int> {
+    val meaningful = words.filter { it !in SEARCH_FILLER }.ifEmpty { words }
+    if (meaningful.isEmpty()) return emptyList()
+    fun inName(word: String, t: ToolSearchText) = toolSearchMatches(word, t.name)
+    fun anywhere(word: String, t: ToolSearchText) = toolSearchMatches(word, t.name) || toolSearchMatches(word, t.rest)
+    val full = texts.indices.mapNotNull { i ->
+        val t = texts[i]
+        when {
+            meaningful.all { inName(it, t) } -> 0 to i
+            meaningful.all { anywhere(it, t) } -> 1 to i
+            else -> null
+        }
+    }.sortedBy { it.first }.map { it.second }
+    if (full.isNotEmpty()) return full
+    return texts.indices
+        .map { i -> i to meaningful.count { anywhere(it, texts[i]) } }
+        .filter { it.second > 0 }
+        .sortedByDescending { it.second }
+        .map { it.first }
+}
+
 /** Every tool whose name, category or keywords contain every word typed; best (name-first) matches first. */
 @Composable
 private fun rememberSearchHits(query: String): List<SearchHit> {
@@ -231,15 +270,13 @@ private fun rememberSearchHits(query: String): List<SearchHit> {
         if (words.isEmpty()) return@remember emptyList()
         val all = TOOL_SECTIONS.flatMap { section -> section.tools.map { SearchHit(it, section.title) } } +
             SearchHit(VIEWER_TOOL, R.string.tools_section_convert)
-        all.mapNotNull { hit ->
-            val name = resources.getString(hit.tool.title).lowercase() + " " + resources.getString(hit.tool.label).lowercase()
-            val rest = resources.getString(hit.sectionTitle).lowercase() + " " + TOOL_KEYWORDS[hit.tool.id].orEmpty()
-            when {
-                words.all { toolSearchMatches(it, name) } -> 0 to hit
-                words.all { toolSearchMatches(it, name) || toolSearchMatches(it, rest) } -> 1 to hit
-                else -> null
-            }
-        }.sortedBy { it.first }.map { it.second }
+        val texts = all.map { hit ->
+            ToolSearchText(
+                name = resources.getString(hit.tool.title).lowercase() + " " + resources.getString(hit.tool.label).lowercase(),
+                rest = resources.getString(hit.sectionTitle).lowercase() + " " + TOOL_KEYWORDS[hit.tool.id].orEmpty()
+            )
+        }
+        rankToolSearch(words, texts).map { all[it] }
     }
 }
 

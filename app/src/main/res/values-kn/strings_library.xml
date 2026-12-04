@@ -60,7 +60,7 @@
     <string name="lib_card_meta_three">%1$s · %2$s · %3$s</string>
     <string name="lib_card_meta_two">%1$s · %2$s</string>
     <string name="trash_title">ರೀಸೈಕಲ್ ಬಿನ್</string>
-    <string name="trash_empty_action">ಖಾಲಿ ಮಾಡಿ</string>
+    <string name="trash_empty_action">ಬಿನ್ ಖಾಲಿ ಮಾಡಿ</string>
     <string name="trash_sort_expiry">ಮೊದಲು ಅವಧಿ ಮುಗಿಯುವವು</string>
     <string name="trash_sort_date">ಅಳಿಸಿದ ದಿನಾಂಕ</string>
     <string name="trash_sort_name">ಫೈಲ್ ಹೆಸರು</string>
@@ -74,9 +74,9 @@
     <string name="trash_restore">ಮರುಸ್ಥಾಪಿಸಿ</string>
     <string name="trash_delete_permanently">ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</string>
     <string name="trash_delete_dialog_title">ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೇ?</string>
-    <string name="trash_delete_dialog_message">ಈ ಫೈಲ್ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ, ಮತ್ತೆ ಪಡೆಯಲು ಆಗುವುದಿಲ್ಲ. ಖಚಿತವೇ?</string>
+    <string name="trash_delete_dialog_message">ಈ ಡಾಕ್ಯುಮೆಂಟ್ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="trash_empty_dialog_title">ರೀಸೈಕಲ್ ಬಿನ್ ಖಾಲಿ ಮಾಡಬೇಕೇ?</string>
-    <string name="trash_empty_dialog_message">ಇದು ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುವ ಎಲ್ಲಾ ಫೈಲ್‌ಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
+    <string name="trash_empty_dialog_message">ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುವ ಎಲ್ಲಾ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="settings_feedback">ಪ್ರತಿಕ್ರಿಯೆ ನೀಡಿ</string>
     <string name="settings_request_features">ಫೀಚರ್ ಸೂಚಿಸಿ</string>
     <string name="settings_pdf_quality_title">ಡೀಫಾಲ್ಟ್ PDF ಗುಣಮಟ್ಟ</string>
@@ -147,7 +147,7 @@
     <string name="lib_search_field_placeholder">ಶೀರ್ಷಿಕೆ, ಟ್ಯಾಗ್, ಫೋಲ್ಡರ್ ಮತ್ತು ಪಠ್ಯ</string>
     <string name="lib_empty_no_favorites_yet">ಇನ್ನೂ ಮೆಚ್ಚಿನವು ಇಲ್ಲ</string>
     <string name="lib_empty_folder_is_empty">ಈ ಫೋಲ್ಡರ್ ಖಾಲಿಯಾಗಿದೆ</string>
-    <string name="lib_empty_library_is_empty">ನಿಮ್ಮ ಲೈಬ್ರರಿ ಖಾಲಿಯಾಗಿದೆ</string>
+    <string name="lib_empty_library_is_empty">ಇನ್ನೂ ಯಾವುದೇ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳಿಲ್ಲ</string>
     <string name="lib_empty_favorites_hint">ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಸಿಗಲು ಡಾಕ್ಯುಮೆಂಟ್‌ಗೆ ಸ್ಟಾರ್ ಹಾಕಿ.</string>
     <string name="lib_empty_folder_hint">ಫೈಲ್‌ಗಳಲ್ಲಿ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ ಫೋಲ್ಡರ್‌ಗೆ ಸರಿಸಿ ಒತ್ತಿ, ಅಥವಾ ಡಾಕ್ಯುಮೆಂಟ್‌ನ ಪುಟದಲ್ಲಿ ಫೋಲ್ಡರ್ ಹೊಂದಿಸಿ.</string>
     <string name="lib_home_search_launcher">ಶೀರ್ಷಿಕೆ, ಟ್ಯಾಗ್ ಮತ್ತು ಪಠ್ಯ ಹುಡುಕಿ</string>

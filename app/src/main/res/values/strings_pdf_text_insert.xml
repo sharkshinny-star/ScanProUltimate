@@ -32,7 +32,7 @@
 
     <string name="tools_organizer_insert_pages">Insert pages from another PDF…</string>
     <string name="tools_insert_title">Insert pages</string>
-    <string name="tools_insert_body">Choose another PDF, then which of its pages to add and where. Your PDF is not changed; the result is saved as a new PDF.</string>
+    <string name="tools_insert_body">Choose another PDF, then which of its pages to add and where. The result is a new PDF; your original PDF is not changed.</string>
     <string name="tools_insert_choose_pdf">Choose a PDF</string>
     <string name="tools_insert_which_pages">Pages to insert</string>
     <string name="tools_insert_all_pages">All pages</string>

@@ -11,7 +11,7 @@
     <string name="lib_title_files">నా ఫైల్స్</string>
     <string name="lib_cd_clear_selection">ఎంపిక తీసేయండి</string>
     <string name="lib_cd_share_selected">ఎంచుకున్నవి షేర్ చేయండి</string>
-    <string name="lib_cd_move_selected_to_trash">ఎంచుకున్నవి ట్రాష్‌కి పంపండి</string>
+    <string name="lib_cd_move_selected_to_trash">ఎంచుకున్నవి రీసైకిల్ బిన్‌కి పంపండి</string>
     <string name="lib_cd_sort">క్రమపరచండి</string>
     <string name="lib_cd_selected">ఎంచుకున్నారు</string>
     <string name="lib_cd_more_options">మరిన్ని ఆప్షన్‌లు</string>
@@ -60,7 +60,7 @@
     <string name="lib_card_meta_three">%1$s · %2$s · %3$s</string>
     <string name="lib_card_meta_two">%1$s · %2$s</string>
     <string name="trash_title">రీసైకిల్ బిన్</string>
-    <string name="trash_empty_action">ఖాళీ చేయండి</string>
+    <string name="trash_empty_action">బిన్ ఖాళీ చేయండి</string>
     <string name="trash_sort_expiry">త్వరగా గడువు ముగిసేవి</string>
     <string name="trash_sort_date">తొలగించిన తేదీ</string>
     <string name="trash_sort_name">ఫైల్ పేరు</string>
@@ -74,9 +74,9 @@
     <string name="trash_restore">రీస్టోర్ చేయండి</string>
     <string name="trash_delete_permanently">శాశ్వతంగా తొలగించండి</string>
     <string name="trash_delete_dialog_title">శాశ్వతంగా తొలగించాలా?</string>
-    <string name="trash_delete_dialog_message">ఈ ఫైల్ శాశ్వతంగా తొలగించబడుతుంది, తిరిగి పొందలేరు. ఖచ్చితంగానా?</string>
+    <string name="trash_delete_dialog_message">ఈ డాక్యుమెంట్ శాశ్వతంగా తొలగించబడుతుంది. దీన్ని అన్‌డూ చేయలేరు.</string>
     <string name="trash_empty_dialog_title">రీసైకిల్ బిన్ ఖాళీ చేయాలా?</string>
-    <string name="trash_empty_dialog_message">రీసైకిల్ బిన్‌లోని అన్ని ఫైల్‌లు శాశ్వతంగా తొలగించబడతాయి. దీన్ని అన్‌డూ చేయలేరు.</string>
+    <string name="trash_empty_dialog_message">రీసైకిల్ బిన్‌లోని అన్ని డాక్యుమెంట్‌లు శాశ్వతంగా తొలగించబడతాయి. దీన్ని అన్‌డూ చేయలేరు.</string>
     <string name="settings_feedback">అభిప్రాయం ఇవ్వండి</string>
     <string name="settings_request_features">ఫీచర్ సూచించండి</string>
     <string name="settings_pdf_quality_title">డిఫాల్ట్ PDF క్వాలిటీ</string>
@@ -147,7 +147,7 @@
     <string name="lib_search_field_placeholder">టైటిల్‌లు, ట్యాగ్‌లు, ఫోల్డర్‌లు, టెక్స్ట్</string>
     <string name="lib_empty_no_favorites_yet">ఇంకా ఇష్టమైనవి లేవు</string>
     <string name="lib_empty_folder_is_empty">ఈ ఫోల్డర్ ఖాళీగా ఉంది</string>
-    <string name="lib_empty_library_is_empty">మీ లైబ్రరీ ఖాళీగా ఉంది</string>
+    <string name="lib_empty_library_is_empty">ఇంకా డాక్యుమెంట్‌లు ఏవీ లేవు</string>
     <string name="lib_empty_favorites_hint">ఒక్క ట్యాప్‌లో అందుబాటులో ఉండేలా డాక్యుమెంట్‌కి స్టార్ ఇవ్వండి.</string>
     <string name="lib_empty_folder_hint">ఫైల్స్‌లో డాక్యుమెంట్‌లను ఎంచుకుని ఫోల్డర్‌కి తరలించండి నొక్కండి, లేదా డాక్యుమెంట్ పేజీలో ఫోల్డర్ సెట్ చేయండి.</string>
     <string name="lib_home_search_launcher">టైటిల్‌లు, ట్యాగ్‌లు, టెక్స్ట్‌లో వెతకండి</string>

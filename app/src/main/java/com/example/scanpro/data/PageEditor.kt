@@ -150,27 +150,14 @@ internal class PageEditor(private val store: DocumentStore) {
         addAnnotation(
             documentId,
             pageId,
-            PageAnnotation(
-                type = AnnotationType.HIGHLIGHT,
-                x = 0.12f,
-                y = 0.40f,
-                width = 0.70f,
-                height = 0.055f,
-                opacity = 0.55f
-            )
+            newHighlight()
         )
 
     suspend fun addRedaction(documentId: String, pageId: String) =
         addAnnotation(
             documentId,
             pageId,
-            PageAnnotation(
-                type = AnnotationType.REDACT,
-                x = 0.12f,
-                y = 0.48f,
-                width = 0.70f,
-                height = 0.07f
-            )
+            newRedaction()
         )
 
     suspend fun removeLastAnnotation(documentId: String, pageId: String) {
@@ -436,4 +423,20 @@ internal class PageEditor(private val store: DocumentStore) {
 
     private fun redactions(list: List<PageAnnotation>) =
         list.filter { it.hidesContent }.map { listOf(it.id, it.x, it.y, it.width, it.height, it.rotationDegrees) }
+}
+
+/**
+ * A new highlight band where the document screen starts one: across the page, a little above the middle. The screen
+ * opens it in the mark-up editor so the user moves it onto the words before it is added (E05).
+ */
+internal fun newHighlight() = PageAnnotation(type = AnnotationType.HIGHLIGHT, x = 0.12f, y = 0.40f, width = 0.70f, height = 0.055f, opacity = 0.55f)
+
+/** A new redaction box where the document screen starts one; placed by the user in the mark-up editor first (E05). */
+internal fun newRedaction() = PageAnnotation(type = AnnotationType.REDACT, x = 0.12f, y = 0.48f, width = 0.70f, height = 0.07f)
+
+/** The new mark-up a document-screen chip starts (E05), or null for any other type. */
+internal fun newMarkup(type: AnnotationType): PageAnnotation? = when (type) {
+    AnnotationType.HIGHLIGHT -> newHighlight()
+    AnnotationType.REDACT -> newRedaction()
+    else -> null
 }

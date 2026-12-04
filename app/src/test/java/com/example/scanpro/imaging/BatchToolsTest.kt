@@ -134,6 +134,23 @@ class BatchToolsTest {
         assertTrue("work files left", BatchTools.workRoot(context).listFiles().orEmpty().isEmpty())
     }
 
+    // C07 / T42b: Cancel (a soft stop) keeps the files already finished and starts nothing more.
+    @Test fun aStopRequestKeepsTheFinishedFilesAndStartsNoMore() = runBlocking {
+        val files = listOf(pdf("one"), pdf("two"), pdf("three"), pdf("four"))
+        var stop = false
+        val outcome = BatchTools.run(
+            context, files, listOf(BatchStep.PageNumbers(), BatchStep.Watermark("DRAFT")), null, out, ::nameOf,
+            onProgress = { file, _, stepIndex, _ -> if (file == 3 && stepIndex == 0) stop = true },
+            shouldStop = { stop }
+        )
+        assertTrue(outcome.stopped)
+        assertEquals("the two finished files stay", 2, outcome.outputs.size)
+        assertTrue(outcome.outputs.all { it.exists() })
+        assertTrue("the file in hand is dropped, not half kept", out.listFiles().orEmpty().size == 2)
+        assertTrue("a stop is not a failure", outcome.skipped.isEmpty())
+        assertTrue("work files left", BatchTools.workRoot(context).listFiles().orEmpty().isEmpty())
+    }
+
     @Test fun protectStepLocksTheOutputWithThePassword() = runBlocking {
         val outcome = BatchTools.run(context, listOf(pdf("secret")), listOf(BatchStep.Protect, BatchStep.PageNumbers()), "correct horse", out, ::nameOf)
         val locked = outcome.outputs.single()

@@ -8,7 +8,7 @@
     <string name="tools_pdf_document">PDF ഡോക്യുമെന്റ്</string>
     <string name="tools_view_pdf">PDF കാണുക</string>
     <string name="tools_saved_to_location">തിരഞ്ഞെടുത്ത സ്ഥലത്ത് സേവ് ചെയ്തു</string>
-    <string name="tools_could_not_save_file">ഫയൽ സേവ് ചെയ്യാനായില്ല</string>
+    <string name="tools_could_not_save_file">ഫയൽ സേവ് ചെയ്യാനായില്ല. ഫോണിൽ സ്ഥലമുണ്ടോ എന്ന് നോക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="tools_recent_pdfs">സമീപകാല PDF-കൾ</string>
     <string name="tools_recent_clear">മായ്ക്കുക</string>
     <string name="tools_recent_open">തുറക്കുക</string>
@@ -100,7 +100,7 @@
     <string name="viewer_compress_pdf">PDF കംപ്രസ് ചെയ്യുക</string>
     <string name="viewer_protect_with_password">പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിക്കുക</string>
     <string name="viewer_print_save_as_pdf">പ്രിന്റ് / PDF ആയി സേവ് ചെയ്യുക</string>
-    <string name="viewer_could_not_open_file">ഫയൽ തുറക്കാനായില്ല</string>
+    <string name="viewer_could_not_open_file">ഫയൽ തുറക്കാനായില്ല. അത് മാറ്റുകയോ ഡിലീറ്റ് ചെയ്യുകയോ ചെയ്തിരിക്കാം.</string>
     <string name="viewer_load_failed">ഡോക്യുമെന്റ് ലോഡ് ചെയ്യാനായില്ല</string>
     <string name="viewer_access_lost">ഈ ഫയൽ ScanPro-യ്ക്ക് ഇനി തുറക്കാനാകില്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം, അല്ലെങ്കിൽ അതിനുള്ള ആക്സസ് കാലഹരണപ്പെട്ടിരിക്കാം. ഫയൽ വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_recent_unavailable">ഈ ഫയൽ ഇനി തുറക്കാനാകില്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം, അതിനാൽ സമീപകാല പട്ടികയിൽ നിന്ന് നീക്കം ചെയ്തു.</string>

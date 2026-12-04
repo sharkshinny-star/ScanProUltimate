@@ -60,7 +60,7 @@
     <string name="lib_card_meta_three">%1$s · %2$s · %3$s</string>
     <string name="lib_card_meta_two">%1$s · %2$s</string>
     <string name="trash_title">റീസൈക്കിൾ ബിൻ</string>
-    <string name="trash_empty_action">ശൂന്യമാക്കുക</string>
+    <string name="trash_empty_action">ബിൻ ശൂന്യമാക്കുക</string>
     <string name="trash_sort_expiry">ആദ്യം കാലാവധി തീരുന്നവ</string>
     <string name="trash_sort_date">ഡിലീറ്റ് ചെയ്ത തീയതി</string>
     <string name="trash_sort_name">ഫയലിന്റെ പേര്</string>
@@ -74,9 +74,9 @@
     <string name="trash_restore">പുനഃസ്ഥാപിക്കുക</string>
     <string name="trash_delete_permanently">എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്യുക</string>
     <string name="trash_delete_dialog_title">എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്യണോ?</string>
-    <string name="trash_delete_dialog_message">ഈ ഫയൽ എന്നേക്കുമായി ഡിലീറ്റ് ആകും, വീണ്ടെടുക്കാനാവില്ല. ഉറപ്പാണോ?</string>
+    <string name="trash_delete_dialog_message">ഈ ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
     <string name="trash_empty_dialog_title">റീസൈക്കിൾ ബിൻ ശൂന്യമാക്കണോ?</string>
-    <string name="trash_empty_dialog_message">റീസൈക്കിൾ ബിന്നിലെ എല്ലാ ഫയലുകളും എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
+    <string name="trash_empty_dialog_message">റീസൈക്കിൾ ബിന്നിലെ എല്ലാ ഡോക്യുമെന്റുകളും എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
     <string name="settings_feedback">അഭിപ്രായം അറിയിക്കുക</string>
     <string name="settings_request_features">ഒരു ഫീച്ചർ നിർദ്ദേശിക്കുക</string>
     <string name="settings_pdf_quality_title">ഡിഫോൾട്ട് PDF ഗുണനിലവാരം</string>
@@ -147,7 +147,7 @@
     <string name="lib_search_field_placeholder">പേരുകൾ, ടാഗുകൾ, ഫോൾഡറുകൾ, ടെക്സ്റ്റ്</string>
     <string name="lib_empty_no_favorites_yet">ഇതുവരെ പ്രിയപ്പെട്ടവ ഒന്നുമില്ല</string>
     <string name="lib_empty_folder_is_empty">ഈ ഫോൾഡർ ശൂന്യമാണ്</string>
-    <string name="lib_empty_library_is_empty">നിങ്ങളുടെ ലൈബ്രറി ശൂന്യമാണ്</string>
+    <string name="lib_empty_library_is_empty">ഇതുവരെ ഡോക്യുമെന്റുകളൊന്നുമില്ല</string>
     <string name="lib_empty_favorites_hint">ഒറ്റ ടാപ്പിൽ കിട്ടാൻ ഡോക്യുമെന്റിന് സ്റ്റാർ നൽകുക.</string>
     <string name="lib_empty_folder_hint">ഫയലുകൾ ടാബിൽ ഡോക്യുമെന്റുകൾ തിരഞ്ഞെടുത്ത് ഫോൾഡറിലേക്ക് നീക്കുക തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ഡോക്യുമെന്റിന്റെ പേജിൽ ഫോൾഡർ സജ്ജമാക്കുക.</string>
     <string name="lib_home_search_launcher">പേരുകൾ, ടാഗുകൾ, ടെക്സ്റ്റ് എന്നിവ തിരയുക</string>
