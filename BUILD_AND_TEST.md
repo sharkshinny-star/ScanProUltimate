@@ -117,7 +117,7 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 ## Latest results (2026-12-04, full unit suite on merge `8c75eb5` (T61 + T62 + T63), Linux cloud container)
 
-- `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,720 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+- `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,720 run, 0 failed, 163 skipped. `:app:lintDebug` (on a detached checkout of `8c75eb5`): 0 errors, 75 warnings (UseKtx 25, TypographyDashes 22, PluralsCandidate 18, GradleDependency 4, UnusedResources 3, NewerVersionAvailable 2, GradleVersion 1), 0 hints. Not run: `bundleRelease`, a phone.
 
 ## Latest results (2026-12-04, T61 / F365 enhance memory and picture sizes, Linux cloud container)
 
