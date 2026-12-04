@@ -103,7 +103,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T86 | cloud | **Indic OCR prototype (from T81):** a second `OcrEngine` (Tesseract, tessdata_fast, Apache-2.0) for Kannada, Malayalam, Tamil and Telugu, routed by the language picker. An on-demand `:ocr_indic` module plus one asset pack per script (Play downloads them; no network code of ScanPro's own). OCR runs on the flattened or filtered page; Malayalam chillu normalised in OCR output and search. Prerequisites: checksums matched against the official tessdata_fast files, a maintained wrapper source chosen (licence and supply-chain check), and phone timing (PHONE_PASS step) | T81 | queued: fresh Opus session after the current wave |
 | T87 | cloud | **Memory ceilings (NUMBER_ONE_PLAN task 6):** for every full-size imaging step (filters, clean-up, perspective, export decode), a test in the style of `EnhanceMemoryTest` that fails above 64 MB over the page; fix any failing step with strips; output bit-identical | plan | ordered: T3, after the T74 review and before T78 |
 | T88 | cloud | **Measurement tooling (tasks 4 and 7):** a `:macrobenchmark` module (cold start, shutter to review, Files scroll) for the Mac agent to run; the blind A/B kit (real set against a folder exported by hand from one other app, shuffled HTML sheet, score file) | plan | ordered: fresh Sonnet session |
-| T89 | cloud | **Store listing kit and closed-test plan (tasks 9 and 10):** title, short and full descriptions in 6 locales, a screenshot script from the release build, a claim-truth checklist; tester list by maker, Android version and language, a one-page tester guide, an email feedback template (no tracking), a consent path for tester photos, the exit figures. Nothing published | plan | ordered: fresh Sonnet session |
+| T89 | cloud | **Store listing kit and closed-test plan (tasks 9 and 10):** title, short and full descriptions in 6 locales, a screenshot script from the release build, a claim-truth checklist; tester list by maker, Android version and language, a one-page tester guide, an email feedback template (no tracking), a consent path for tester photos, the exit figures. Nothing published | plan | accepted 22:25 (coordinator) |
 | T20 | owner | Upload key: `bash scripts/setup-upload-key.sh`, then confirm the bundle is signed | open |
 | T21 | owner | Privacy policy hosted (URL currently 404), then build with `-Pscanpro.privacyPolicyUrl=` | open (R103) |
 | T22 | owner | Decisions: R92 (LGPL audio tags), R95 (Open with ScanPro), R59, R50, R93 (CodeAnt bot); native speaker review (R19, `TRANSLATION_REVIEW.md`) | open |
@@ -261,6 +261,12 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   6. **Not building:** cloud, accounts, servers, analytics, unrelated features.
   **Ordered:** T87 (memory ceilings, T3, before T78), T88 (macrobenchmark and the A/B kit), T89 (store kit and closed-test plan). T86 (Indic OCR) becomes app work only after phone timing: the T81 bench already covers task 8.
   Fable's gate on `2e8ce27` (`20acf9e`): `bundleRelease` built, R8 PASS, 1,764 tests 0 failed, lint 0 errors.
+
+- 2026-12-04 22:25 coordinator: **T89 accepted** (`08ac0ec`).
+  - `store/LISTING_KIT.md` and the 6-locale listing text, all within Play's limits, with no ranking words (checked) and claims limited to the code. Title: "ScanPro: Offline PDF Scanner".
+  - `store/screenshots.sh`, not run without a phone.
+  - `CLOSED_TEST_PLAN.md`.
+  - **Owner:** a native read of the hi/kn/ml/ta/te listing text. Device checks are flagged in the kit (airplane mode, biometric folders, the 45+ tools count).
 
 ## Open issues for the owner
 
