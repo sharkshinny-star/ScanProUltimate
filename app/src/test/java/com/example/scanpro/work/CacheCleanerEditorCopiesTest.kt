@@ -32,4 +32,22 @@ class CacheCleanerEditorCopiesTest {
         assertTrue("an editor still open keeps its copy", open.exists())
         assertTrue("files the editors did not make are left alone", unrelated.exists())
     }
+
+    /** R138: the Images to PDF order screen stages the picked pictures in `img2pdf_order_<uuid>`; a killed process leaves it. */
+    @Test
+    fun `an Images to PDF staging folder a killed process left behind is swept at start-up, a live one is kept`() {
+        val cache = temp.newFolder("cache2")
+        fun staging(name: String, age: Long) = File(cache, name).apply {
+            mkdirs()
+            File(this, "1.jpg").writeText("picture")
+            setLastModified(now - age)
+        }
+        val left = staging("img2pdf_order_5f2c", 2 * hour)
+        val old = staging("img2pdf_order_9a11", 3 * 24 * hour)
+        val live = staging("img2pdf_order_live", 5 * 60 * 1000)
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files2"), now)
+        assertFalse("the leftover folder and its pictures are gone", left.exists())
+        assertFalse(old.exists())
+        assertTrue("an order screen still open keeps its pictures", live.exists() && File(live, "1.jpg").exists())
+    }
 }

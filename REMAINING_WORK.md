@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-62 open items: 1 P0, 20 P1, 30 P2, 11 P3.
+60 open items: 1 P0, 20 P1, 29 P2, 10 P3.
 
 ### P0
 
@@ -98,10 +98,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: S63 now records battery and temperature (pass: under 42.0 °C, about 10 points of battery); the device matrix is still an owner decision.
 - **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `UX_REVIEW.md` D7, …). Code work was done (F40 touch targets, F72 contrast, F94 48 dp move buttons) but no PHONE_PASS step is a screen-by-screen TalkBack, 200% font, contrast AA, 48 dp and dynamic-colour pass (only the colour grid and large-font mentions).
   - Next: PHONE_PASS S69 added (TalkBack, largest font, contrast, targets); still to do: give `MoveButton` a `stateDescription` or hide the buttons on a 1-page document, then run S69.
-- **R137** (Testing gaps (T56 sweep); `app/src/test/.../data/` (only `PageFtsMigrationTest`, `TitleSortMigrationTest`), …). Room migrations 1→2 and 2→3 and a chained 1→5 upgrade have no test (schemas 1–5 exist). The only fuzz test is `ChunkedAeadFuzzTest`: no hostile-file corpus (0-byte, damaged, encrypted, 1,000-page, zip bomb, malformed DOCX/XLSX/PPTX) runs through the importers and tools.
-  - Next: A migration test over every `app/schemas` version; a small generated corpus test; a Robolectric test with the penalty-death policy around the main launch paths, or reword the roadmap item.
-- **R138** (Reliability audit (T56 sweep); `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, …). No audit lists which writes are atomic, which long jobs are cancellable and resumable, and which imports are journaled. `img2pdf_order_*` staging is deleted on finish or cancel but a killed process leaves it behind and the Settings storage card was never rechecked.
-  - Next: Audit all writers and file R rows for the gaps; add a start-up sweep of staging files older than 24 h; document the backup format in `ARCHITECTURE.md` and commit sample backups for a restore test.
+- **R138** (Reliability audit (T56 sweep); `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, …). Writes and cancellation audited (table in `ARCHITECTURE.md`, F354) and the `img2pdf_order_*` leftover is swept at start-up (already by `CacheCleaner`, now tested).
+  - Next: Left: the encrypted backup format (v1 single stream, v2 chunked) is still documented nowhere and no backup fixture from a released build is kept; the Settings storage card is not rechecked after the sweep.
 - **R113** (Device check (T41 UI changes); `feature/tools/RedactBoxesEditor.kt`, `StraightenPagesEditor.kt`, `AnnotatePdfEditor.kt`, …). F341's UI changes were checked only under Robolectric (dialogs, 360 dp bounds, zoom maths): not on a phone.
   - Next: On the OnePlus, release build: Redact text: "Ann" with Whole words on and off, the matched-pages row scrolls and shows the boxes. Redact areas: draw a box, Back → "Discard your boxes?", Keep editing keeps it; pinch-zoom about the fingers up to 5×, pan with two fingers, draw a box at 3× over 8 pt text and check the saved copy covers it exactly. Straighten: change a choice, Back → asks; untouched Back just closes. Annotate: pinch at a corner, the corner stays under the fingers. Sign: drag a stamp to each edge and corner, it stays whole; save and check nothing is cut off.
 - **R109** (Device check (T3 F328 + T4 F331); `scanner/CameraScannerScreen.kt`, `scanner/CameraSetup.kt`, …). Code done: F328 (retry policy, foreground stop) and F331 (the camera screen calls `CameraErrorRecovery`: one retry of the same setup on a camera-state stream error, then a step down; the strip cache is under `MemoryTrim`).
@@ -159,8 +157,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R139** (Release metrics (T56 sweep); `BUILD_AND_TEST.md`, `RELEASE_PLAN.md`, `SCAN_QUALITY_TEST_PLAN.md` (Regression record), …). No per-release record of corner error, IoU, time, OCR CER, size and shutter-to-saved exists and nothing owns it.
   - Next: The table is in `BUILD_AND_TEST.md` (\"Release metrics\"); fill a row at Gate 2 and for every release build.
-- **R140** (Images to PDF single pick (T56 sweep); `feature/tools/PdfToolsScreen.kt`, `ImagesToPdfEditor.kt`). REVIEW_REPORT's "R43" (not the current R43): a single PhotoPicker pick may not open the order dialog; F90 did not touch the picker.
-  - Next: A test or a phone check.
 - **R141** (ML detector kit leftovers (T56 sweep; fold under R97); `scripts/ml-detector/`, `scripts/ml-detector/import_labelstudio.py`, `ML_DETECTION_PLAN.md`, …). (1) The review of `scripts/ml-detector/` (workflow `review-ml-detector-kit`) was stopped unfinished. (2) `import_labelstudio.py` still needs `--draw` previews, `--split` by EXIF time (near-identical shots must not leak across train, validation and test) and URL-decoded file names.
   - Next: After launch, with R97: re-run the review, fix the script, reword the plan (a docs-only fix that can be done any time), add both gaps to R97's acceptance list.
 - **R142** (After launch: ideas not yet in the Parked list (T56 sweep); `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`, `docs/SCANNER_QUALITY_UPGRADE.md`, `ROADMAP.md`, …). Curved-book dewarping, OCR word-box overlays, remember the last export format, a configurable app-lock timeout (currently fixed `LOCK_TIMEOUT_MS = 30_000L`), shutter haptic and sound toggle, auto-capture countdown ring, Roborazzi landscape goldens.

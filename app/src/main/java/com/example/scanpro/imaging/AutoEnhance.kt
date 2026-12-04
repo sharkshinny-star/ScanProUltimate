@@ -1,20 +1,326 @@
 package com.example.scanpro.imaging
 
+import org.opencv.core.Core
+import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.MatOfDouble
+import org.opencv.core.Scalar
+import org.opencv.core.Size
+import org.opencv.imgproc.Imgproc
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 /**
  * Auto-enhance after capture (T50): one step run on every page after crop and perspective, before any named filter
  * (Auto, Colour, Grey, Black and white, Whiteboard). The Original filter never gets it: it stays the photo as taken.
  * The page's own switch is [com.example.scanpro.data.PageAdjustments.enhance]; Settings › Scanning chooses the default
- * for new pages.
+ * for new pages. The design and its measurements are in ARCHITECTURE.md §5 and `scripts/scan-bench` (mode `t50`).
+ *
+ * Everything is estimated on a copy at most [ESTIMATE_SIDE] pixels on its long side; the full-size page is only divided
+ * by an enlarged light map and passed through a lookup table, all in 8 bits, so it costs little time and memory.
+ *
+ * - A page of paper (most of it paper-like, as [MatFilters.paperFraction] judges) has its light divided out: the paper's
+ *   brightness and colour are estimated around the strokes, so a hard shadow, a dim room and a coloured lamp all come
+ *   out as even white paper, while ink, photos and coloured areas keep their tone relative to the paper around them.
+ *   Ink that stayed light (a hazy or low-contrast photo) is then stretched towards black, and a noisy low-light page
+ *   gets a 3 × 3 median, which keeps stroke edges.
+ * - Anything else (a photo, a whiteboard from afar, an object) gets global corrections only: white balance from its
+ *   brightest tones with capped gains, a lift when it is underexposed and a gentle stretch. It is never flattened.
  *
  * Like [MatFilters], it works on 3-channel RGB OpenCV images and takes ownership of its input: it returns the input
  * (nothing to do, or edited in place) or releases it once the result replaces it.
- *
- * This first version is neutral (the page comes back unchanged), so the screens can be built on the API while the
- * measured implementation (exposure, white balance, local contrast, low-light noise, clarity) is written.
  */
 internal object AutoEnhance {
+    /** Long side of the copy every estimate is made on. */
+    internal const val ESTIMATE_SIDE = 600.0
+    /** The paper's level after the light is divided out: just below white, so the named filters decide the rest. */
+    internal const val PAPER_TARGET = 245.0
+    /** The light is never boosted more than this (a page in near darkness would otherwise turn into noise). */
+    private const val MAX_GAIN = 6.0
+    /**
+     * Size of the stroke-removing close, on the estimate copy: wider than a bold heading's strokes at 600 px. A close keeps a
+     * shadow's straight edge where it is (it only fills dark areas narrower than itself), so it can be this wide.
+     */
+    private const val CLOSE_SIZE = 21.0
+    /** Paper is also at least this share of the page's overall paper level, so a large dark area never counts as paper. */
+    private const val PAPER_FLOOR = 0.35
+    /** Gaussian σ (estimate pixels) of the light map, filled in from paper only. */
+    private const val LIGHT_SIGMA = 5.0
+    /** A pixel counts as paper when it is at least this share of the local paper brightness. */
+    private const val PAPER_SHARE = 0.86
+    /** Flat-paper noise (σ of the high-pass, in grey levels) above which the median runs. */
+    internal const val NOISE_LIMIT = 2.2
+    /** The ink is stretched only when its darkest tones stay above this grey level after the light is divided out. */
+    private const val INK_STRETCH_FROM = 70.0
+    /** Where stretched ink ends up. */
+    private const val INK_TARGET = 28.0
+
     /** Enhances [rgb] and returns the result; see the class note for ownership. */
-    fun apply(rgb: Mat): Mat = rgb
+    fun apply(rgb: Mat): Mat {
+        if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return rgb
+        val small = downscaled(rgb)
+        val balanced = balanced(small)
+        try {
+            val page = MatFilters.paperFraction(balanced) >= MatFilters.DOCUMENT_PAPER_FRACTION
+            return if (page) enhancePage(rgb, small, balanced) else enhancePicture(rgb, small)
+        } finally {
+            small.release()
+            balanced.release()
+        }
+    }
+
+    /**
+     * Whether [small] is a page of paper. Judged on a copy whose channels are scaled so their bright end reaches the same
+     * level: paper in a dim room or under a coloured lamp is grey or tinted until then, and was taken for a picture.
+     */
+    internal fun isPage(small: Mat): Boolean {
+        val probe = balanced(small)
+        try {
+            return MatFilters.paperFraction(probe) >= MatFilters.DOCUMENT_PAPER_FRACTION
+        } finally {
+            probe.release()
+        }
+    }
+
+    /** A copy of [small] with each channel scaled so its 95th percentile is 235: the light's level and colour taken out. */
+    private fun balanced(small: Mat): Mat {
+        val probe = small.clone()
+        val channels = ArrayList<Mat>()
+        Core.split(probe, channels)
+        val gains = channels.map { c -> 235.0 / percentile(c, 0.95).coerceAtLeast(16.0) }
+        channels.forEach { it.release() }
+        Core.multiply(probe, Scalar(gains[0], gains[1], gains[2]), probe)
+        return probe
+    }
+
+    private fun downscaled(rgb: Mat): Mat {
+        val scale = min(1.0, ESTIMATE_SIDE / max(rgb.cols(), rgb.rows()))
+        val small = Mat()
+        if (scale >= 1.0) rgb.copyTo(small)
+        else Imgproc.resize(rgb, small, Size(rgb.cols() * scale, rgb.rows() * scale), 0.0, 0.0, Imgproc.INTER_AREA)
+        return small
+    }
+
+    // ------------------------------------------------------------------ pages
+
+    private fun enhancePage(rgb: Mat, small: Mat, balanced: Mat): Mat {
+        val light = paperLight(small, balanced) ?: return enhancePicture(rgb, small)
+        // The estimate copy divided the same way, to read the ink level and the flat areas without a second downscale.
+        val check = Mat()
+        Core.divide(small, light, check, PAPER_TARGET)
+        val gray = Mat()
+        Imgproc.cvtColor(check, gray, Imgproc.COLOR_RGB2GRAY)
+        check.release()
+        val ink = percentile(gray, 0.01)
+        // Divide the full-size page by the enlarged light map: paper → PAPER_TARGET in every channel.
+        val big = Mat()
+        Imgproc.resize(light, big, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+        light.release()
+        Core.divide(rgb, big, rgb, PAPER_TARGET)
+        big.release()
+        // Noise is read at full size: a downscaled copy averages it away.
+        val noise = fullSizeNoise(rgb)
+        if (noise > NOISE_LIMIT) smoothFlatAreas(rgb, gray)
+        gray.release()
+        if (ink > INK_STRETCH_FROM) applyLut(rgb, stretchLut(ink, PAPER_TARGET, INK_TARGET))
+        return rgb
+    }
+
+    /**
+     * The paper's light, per channel, on the estimate copy (8-bit, at least 1), or null when there is too little paper to
+     * tell. Strokes are closed away first; then only pixels near the local paper brightness count, spread over the rest
+     * by normalised blurring, so a coloured area or a photo on the page is lit like the paper around it.
+     */
+    private fun paperLight(small: Mat, balanced: Mat): Mat? {
+        // Smoothed first: a close picks up the brightest specks of sensor noise, which made the light look brighter than
+        // the paper on a dim, grainy page (and the paper came out grey).
+        val closed = Mat()
+        Imgproc.GaussianBlur(small, closed, Size(5.0, 5.0), 0.0)
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(CLOSE_SIZE, CLOSE_SIZE))
+        Imgproc.morphologyEx(closed, closed, Imgproc.MORPH_CLOSE, kernel)
+        kernel.release()
+
+        // Paper: as bright as the closed page around it, and not strongly coloured.
+        val gray = Mat(); Imgproc.cvtColor(small, gray, Imgproc.COLOR_RGB2GRAY)
+        val closedGray = Mat(); Imgproc.cvtColor(closed, closedGray, Imgproc.COLOR_RGB2GRAY)
+        val grayF = Mat(); gray.convertTo(grayF, CvType.CV_32F)
+        val closedF = Mat(); closedGray.convertTo(closedF, CvType.CV_32F, PAPER_SHARE)
+        val bright = Mat(); Core.compare(grayF, closedF, bright, Core.CMP_GE)
+        // Colour is judged with the light's colour taken out: paper under a warm bulb is not "coloured".
+        val hsv = Mat(); Imgproc.cvtColor(balanced, hsv, Imgproc.COLOR_RGB2HSV)
+        val sat = Mat(); Core.extractChannel(hsv, sat, 1)
+        val grey = Mat(); Imgproc.threshold(sat, grey, 70.0, 255.0, Imgproc.THRESH_BINARY_INV)
+        val paper = Mat(); Core.bitwise_and(bright, grey, paper)
+        val notDark = Mat(); Imgproc.threshold(gray, notDark, PAPER_FLOOR * percentile(gray, 0.9), 255.0, Imgproc.THRESH_BINARY)
+        Core.bitwise_and(paper, notDark, paper)
+        listOf(gray, closedGray, grayF, closedF, bright, hsv, sat, grey, notDark).forEach { it.release() }
+
+        val paperPixels = Core.countNonZero(paper)
+        if (paperPixels < small.total() * 0.2) { paper.release(); closed.release(); return null }
+
+        // Normalised blur: Σ(closed · paper) / Σ(paper), per channel.
+        val weight = Mat(); paper.convertTo(weight, CvType.CV_32F, 1.0 / 255.0)
+        val wBlur = Mat(); Imgproc.GaussianBlur(weight, wBlur, Size(0.0, 0.0), LIGHT_SIGMA)
+        val closedF3 = Mat(); closed.convertTo(closedF3, CvType.CV_32FC3)
+        val weight3 = Mat(); Imgproc.cvtColor(weight, weight3, Imgproc.COLOR_GRAY2RGB)
+        Core.multiply(closedF3, weight3, closedF3)
+        Imgproc.GaussianBlur(closedF3, closedF3, Size(0.0, 0.0), LIGHT_SIGMA)
+        val wBlur3 = Mat(); Imgproc.cvtColor(wBlur, wBlur3, Imgproc.COLOR_GRAY2RGB)
+        Core.max(wBlur3, Scalar(1e-3, 1e-3, 1e-3), wBlur3)
+        val light = Mat(); Core.divide(closedF3, wBlur3, light)
+
+        // Far from any paper the estimate is weak: there it falls back to the page's overall paper colour.
+        val overall = Core.mean(closed, paper)
+        val weak = Mat(); Core.compare(wBlur, Scalar(0.02), weak, Core.CMP_LT)
+        light.setTo(overall, weak)
+        // Never boost more than MAX_GAIN, never darken the paper.
+        val floor = PAPER_TARGET / MAX_GAIN
+        Core.max(light, Scalar(floor, floor, floor), light)
+        Core.min(light, Scalar(255.0, 255.0, 255.0), light)
+        val light8 = Mat(); light.convertTo(light8, CvType.CV_8UC3)
+
+        listOf(paper, closed, weight, wBlur, closedF3, weight3, wBlur3, light, weak).forEach { it.release() }
+        return light8
+    }
+
+    /**
+     * Sensor noise at full size, in grey levels: the median absolute deviation of the luminance minus its 5 × 5 blur
+     * (× 1.4826, the σ of Gaussian noise), over the bright pixels of a centre crop up to 512 px square. The median ignores
+     * the few strokes, so a clean page reads about 0 and a dim, boosted one reads its real grain.
+     */
+    internal fun fullSizeNoise(rgb: Mat): Double {
+        val side = min(512, min(rgb.cols(), rgb.rows()))
+        if (side < 32) return 0.0
+        val crop = rgb.submat((rgb.rows() - side) / 2, (rgb.rows() + side) / 2, (rgb.cols() - side) / 2, (rgb.cols() + side) / 2)
+        val gray = Mat(); Imgproc.cvtColor(crop, gray, Imgproc.COLOR_RGB2GRAY)
+        crop.release()
+        val f = Mat(); gray.convertTo(f, CvType.CV_32F)
+        val blur = Mat(); Imgproc.GaussianBlur(f, blur, Size(5.0, 5.0), 0.0)
+        val hp = Mat(); Core.subtract(f, blur, hp)
+        val g = ByteArray(side * side); gray.get(0, 0, g)
+        val h = FloatArray(side * side); hp.get(0, 0, h)
+        listOf(gray, f, blur, hp).forEach { it.release() }
+        // The median of |high-pass| from a histogram in tenths of a grey level (no sorting).
+        val bins = IntArray(1001)
+        var count = 0
+        for (i in h.indices) if ((g[i].toInt() and 0xFF) >= 120) { bins[(kotlin.math.abs(h[i]) * 10f).toInt().coerceAtMost(1000)]++; count++ }
+        if (count < 500) return 0.0
+        var seen = 0
+        for (b in bins.indices) { seen += bins[b]; if (seen * 2 >= count) return 1.4826 * b / 10.0 }
+        return 1.4826 * 100.0
+    }
+
+    /**
+     * A 5 × 5 blur blended in where the page is flat (paper, not strokes): the flat map is made on the estimate copy
+     * [smallGray] and enlarged, so letters keep their edges while the grain of a dim, boosted page is smoothed.
+     */
+    private fun smoothFlatAreas(rgb: Mat, smallGray: Mat) {
+        val f = Mat(); smallGray.convertTo(f, CvType.CV_32F)
+        val wide = Mat(); Imgproc.GaussianBlur(f, wide, Size(0.0, 0.0), 2.0)
+        val edge = Mat(); Core.absdiff(f, wide, edge)
+        // 1 on flat areas, falling to 0 within a few grey levels of difference, softened so no seam shows.
+        val weight = Mat(); edge.convertTo(weight, CvType.CV_32F, -1.0 / 8.0, 1.0)
+        Core.max(weight, Scalar(0.0), weight)
+        Imgproc.GaussianBlur(weight, weight, Size(0.0, 0.0), 1.0)
+        val weight8 = Mat(); weight.convertTo(weight8, CvType.CV_8U, 255.0)
+        val big = Mat(); Imgproc.resize(weight8, big, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+        val big3 = Mat(); Imgproc.cvtColor(big, big3, Imgproc.COLOR_GRAY2RGB)
+        val smooth = Mat(); Imgproc.GaussianBlur(rgb, smooth, Size(5.0, 5.0), 0.0)
+        // rgb = rgb + (smooth − rgb) · w, in 16 bits to keep the sign.
+        val a = Mat(); rgb.convertTo(a, CvType.CV_16SC3)
+        val b = Mat(); smooth.convertTo(b, CvType.CV_16SC3)
+        Core.subtract(b, a, b)
+        val w = Mat(); big3.convertTo(w, CvType.CV_16SC3)
+        Core.multiply(b, w, b, 1.0 / 255.0)
+        Core.add(a, b, a)
+        a.convertTo(rgb, CvType.CV_8UC3)
+        listOf(f, wide, edge, weight, weight8, big, big3, smooth, a, b, w).forEach { it.release() }
+    }
+
+    /** σ of the luminance minus its 5 × 5 blur, on the flattest third of the picture (the paper between strokes). */
+    internal fun flatNoise(gray: Mat): Double {
+        val f = Mat(); gray.convertTo(f, CvType.CV_32F)
+        val blur = Mat(); Imgproc.GaussianBlur(f, blur, Size(5.0, 5.0), 0.0)
+        val hp = Mat(); Core.subtract(f, blur, hp)
+        // Flat: far from strokes, where a wider blur hardly differs from the pixel.
+        val wide = Mat(); Imgproc.GaussianBlur(f, wide, Size(0.0, 0.0), 3.0)
+        val edge = Mat(); Core.absdiff(f, wide, edge)
+        val flat = Mat(); Imgproc.threshold(edge, flat, 6.0, 255.0, Imgproc.THRESH_BINARY_INV)
+        val flat8 = Mat(); flat.convertTo(flat8, CvType.CV_8U)
+        val bright = Mat(); Imgproc.threshold(gray, bright, 150.0, 255.0, Imgproc.THRESH_BINARY)
+        Core.bitwise_and(flat8, bright, flat8)
+        val mean = MatOfDouble(); val std = MatOfDouble()
+        val result = if (Core.countNonZero(flat8) < 200) 0.0 else { Core.meanStdDev(hp, mean, std, flat8); std.toArray()[0] }
+        listOf(f, blur, hp, wide, edge, flat, flat8, bright, mean, std).forEach { it.release() }
+        return result
+    }
+
+    // ------------------------------------------------------------------ pictures
+
+    private fun enhancePicture(rgb: Mat, small: Mat): Mat {
+        val gray = Mat(); Imgproc.cvtColor(small, gray, Imgproc.COLOR_RGB2GRAY)
+        val low = percentile(gray, 0.005)
+        val high = percentile(gray, 0.995)
+        val median = percentile(gray, 0.5)
+        // White balance from the brightest tenth, gains capped so a sunset or a red wall is not turned grey.
+        val brightMask = Mat(); Imgproc.threshold(gray, brightMask, percentile(gray, 0.9), 255.0, Imgproc.THRESH_BINARY)
+        val bright = Core.mean(small, brightMask).`val`
+        gray.release(); brightMask.release()
+        val target = (bright[0] + bright[1] + bright[2]) / 3.0
+        val gains = DoubleArray(3) { c -> if (bright[c] < 1.0) 1.0 else (target / bright[c]).coerceIn(0.85, 1.18) }
+        // A gentle stretch (never more than doubling the range) and a lift for an underexposed picture.
+        val black = min(low, 40.0)
+        val white = max(high, black + 128.0).coerceAtMost(255.0)
+        val gamma = if (median < 90.0) ((median - black) / (white - black)).coerceIn(0.05, 0.95).let { m -> (Math.log(0.42) / Math.log(m)).coerceIn(0.6, 1.0) } else 1.0
+        if (black < 2.0 && white > 253.0 && gamma == 1.0 && gains.all { kotlin.math.abs(it - 1.0) < 0.02 }) return rgb
+        val lut = Mat(1, 256, CvType.CV_8UC3)
+        val data = ByteArray(256 * 3)
+        for (v in 0 until 256) for (c in 0 until 3) {
+            val balanced = (v * gains[c]).coerceIn(0.0, 255.0)
+            val t = ((balanced - black) / (white - black)).coerceIn(0.0, 1.0).pow(gamma)
+            data[v * 3 + c] = (t * 255.0 + 0.5).toInt().coerceIn(0, 255).toByte()
+        }
+        lut.put(0, 0, data)
+        Core.LUT(rgb, lut, rgb)
+        lut.release()
+        return rgb
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /** Maps [ink] to [inkTarget] and [paper] to itself, linearly between; brighter than paper unchanged. */
+    private fun stretchLut(ink: Double, paper: Double, inkTarget: Double): Mat {
+        val lut = Mat(1, 256, CvType.CV_8U)
+        val data = ByteArray(256) { v ->
+            val out = when {
+                v >= paper -> v.toDouble()
+                v <= ink -> v * inkTarget / ink
+                else -> inkTarget + (v - ink) * (paper - inkTarget) / (paper - ink)
+            }
+            (out + 0.5).toInt().coerceIn(0, 255).toByte()
+        }
+        lut.put(0, 0, data)
+        return lut
+    }
+
+    private fun applyLut(rgb: Mat, lut: Mat) {
+        Core.LUT(rgb, lut, rgb)
+        lut.release()
+    }
+
+    /** The grey level below which a share [q] (0..1) of [gray]'s pixels lie. */
+    internal fun percentile(gray: Mat, q: Double): Double {
+        val hist = IntArray(256)
+        val bytes = ByteArray(gray.total().toInt())
+        gray.get(0, 0, bytes)
+        for (b in bytes) hist[b.toInt() and 0xFF]++
+        val wanted = (q * bytes.size).toLong()
+        var seen = 0L
+        for (v in 0 until 256) {
+            seen += hist[v]
+            if (seen > wanted) return v.toDouble()
+        }
+        return 255.0
+    }
 }

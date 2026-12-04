@@ -9,12 +9,18 @@ import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.example.scanpro.R
 import com.example.scanpro.data.OcrScript
 import com.example.scanpro.data.PageFilter
@@ -22,6 +28,7 @@ import com.example.scanpro.data.PdfQuality
 import com.example.scanpro.data.ReviewMode
 import com.example.scanpro.data.ScanMode
 import com.example.scanpro.data.ScannerEngine
+import com.example.scanpro.data.SettingsStore
 
 /** Scanning: how the camera starts, how scans are saved, and (under Advanced) the name pattern. */
 @Composable
@@ -72,6 +79,8 @@ internal fun ScanningPage(
             selected = defaultFilter,
             onSelect = onDefaultFilterChange
         ) { filter -> filter?.let { stringResource(it.labelRes) } ?: automatic }
+        // Auto-enhance for new pages (T50). Read and written here, from the settings store itself.
+        EnhanceNewPagesRow()
         // Fast save (R26): Done in the camera saves straight away unless a page needs a look.
         SettingsChoiceDialogRow(
             title = stringResource(R.string.settings_review_mode_title),
@@ -128,4 +137,23 @@ internal fun ScanningPage(
             }
         }
     }
+}
+
+/**
+ * "Enhance photos automatically" (T50): whether new pages start with auto-enhance on (light, shadows and colour casts
+ * evened out under every filter except Original). Each page keeps its own switch, so this changes no saved page.
+ */
+@Composable
+internal fun EnhanceNewPagesRow(store: SettingsStore? = null) {
+    val context = LocalContext.current
+    val settings = store ?: remember(context) { SettingsStore(context.applicationContext) }
+    val enhance by settings.enhanceNewPages.collectAsStateWithLifecycle(initialValue = true)
+    val scope = rememberCoroutineScope()
+    SettingsSwitchRow(
+        title = stringResource(R.string.settings_enhance_title),
+        icon = Icons.Rounded.WbSunny,
+        summary = stringResource(R.string.settings_enhance_body),
+        checked = enhance,
+        onCheckedChange = { on -> scope.launch { settings.setEnhanceNewPages(on) } }
+    )
 }
