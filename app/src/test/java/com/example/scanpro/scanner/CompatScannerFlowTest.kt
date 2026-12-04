@@ -168,6 +168,76 @@ class CompatScannerFlowTest {
         assertEquals("a new try is allowed", 2, fake.calls.count { it == "install" })
     }
 
+    /**
+     * T55-12: the activity is recreated (rotation, theme or language change) while the component downloads. The new
+     * activity's flow shares the process-wide session: it starts no second download or notice, and the news of the running
+     * one opens the scanner through the NEW activity.
+     */
+    @Test fun aRecreatedActivityReattachesToTheRunningDownload() {
+        val session = CompatScannerSession()
+        val fake1 = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out1 = Outcome()
+        var noticesBegun = 0
+        var noticesEnded = 0
+        val notice = object : DownloadNotice {
+            override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) { noticesBegun++ }
+            override fun end() { noticesEnded++ }
+        }
+        val first = CompatScannerFlow(fake1, say = { out1.said += it }, launch = { out1.launched += it }, notice = notice, session = session)
+        first.start()
+        assertEquals(1, noticesBegun)
+        // Rotation: the old activity goes, a new one is made with its own flow and backend.
+        first.detach()
+        val fake2 = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out2 = Outcome()
+        val second = CompatScannerFlow(fake2, say = { out2.said += it }, launch = { out2.launched += it }, notice = notice, session = session)
+        // The user taps Scan in the new activity: it is seen as the running download, no second request or notice.
+        second.start()
+        assertEquals(listOf(R.string.main_compat_scanner_download_pending), out2.said)
+        assertTrue("no second install request", "install" !in fake2.calls)
+        assertEquals(1, noticesBegun)
+        // The original download finishes: the scanner opens through the new activity, never the old one.
+        fake1.report(ModuleState.COMPLETED)
+        assertEquals(listOf(sender), out2.launched)
+        assertTrue(out1.launched.isEmpty())
+        assertEquals(1, noticesEnded)
+    }
+
+    @Test fun aDownloadThatFinishesWithNoActivityAttachedJustEndsAndTheNextTapOpens() {
+        val session = CompatScannerSession()
+        val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out = Outcome()
+        var ended = 0
+        val flow = CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it },
+            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) = Unit; override fun end() { ended++ } }, session = session)
+        flow.start()
+        flow.detach()
+        fake.report(ModuleState.COMPLETED)
+        assertTrue("nothing opens on a destroyed activity", out.launched.isEmpty())
+        assertEquals(1, ended)
+        assertTrue(!session.downloading)
+        // Back in the app, a new activity: the component is there now, so one tap opens the scanner.
+        val fake2 = Fake(moduleThere = true, intent = sender)
+        val out2 = Outcome()
+        CompatScannerFlow(fake2, say = { out2.said += it }, launch = { out2.launched += it }, session = session).start()
+        assertEquals(listOf(sender), out2.launched)
+    }
+
+    @Test fun aTimeoutAfterRecreationIsToldByTheNewActivity() {
+        val session = CompatScannerSession()
+        val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        var timeOut: () -> Unit = {}
+        val notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) { timeOut = onTimeout }; override fun end() = Unit }
+        val first = CompatScannerFlow(fake, say = {}, launch = {}, notice = notice, session = session)
+        first.start()
+        first.detach()
+        val out2 = Outcome()
+        CompatScannerFlow(Fake(intent = sender), say = { out2.said += it }, launch = {}, session = session)
+        timeOut()
+        assertEquals(R.string.main_compat_scanner_download_failed, out2.said.last())
+        assertTrue(!session.downloading)
+    }
+
     @Test fun whenTheComponentCannotBeCheckedItIsTriedAnyway() {
         val out = run(Fake(moduleThere = null, intent = sender))
         assertEquals(listOf(sender), out.launched)
