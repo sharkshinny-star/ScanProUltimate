@@ -183,7 +183,12 @@ data class PageAdjustments(
     /** Evens out shadows and uneven lighting on the paper. */
     val removeShadows: Boolean = false,
     /** Paints over fingers holding the page at its edges. */
-    val removeFingers: Boolean = false
+    val removeFingers: Boolean = false,
+    /**
+     * Auto-enhance (T50): exposure, white balance, local contrast, noise and clarity, applied once under every named
+     * filter except Original. On for new pages unless Settings › Scanning turns it off.
+     */
+    val enhance: Boolean = true
 ) {
     fun normalized() = copy(
         brightness = brightness.coerceIn(-1f, 1f),
