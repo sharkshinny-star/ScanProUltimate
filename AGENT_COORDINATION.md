@@ -585,6 +585,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
   - 1,747 tests, 0 failed; lint 0 errors.
   - **All of it is unmeasured on a phone.** S28c checks shutter-to-review under 2 s, the burst count, glare on glossy paper, and exposure stepping without visible flicker.
 
+- 2026-12-04 21:30 coordinator: **F375 noted** (`10e0ea8`, by the T55 Fable session): T55-07 adds a redaction notice when whole words is off, T55-09 fixes stale previews after rotate and reopen, T55-10 gives the bookmark spill file a name per PDF. Only the targeted tests ran (33, 0 failed); the full suite, lint and the release build run at the round 4 final gate. **R19:** F375 adds new hi/kn/ml/ta/te strings in `strings_tools_new.xml`, so the owner needs a native read of them before upload. T54 (T4) reviews F375 alongside round 4.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
