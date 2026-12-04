@@ -397,6 +397,9 @@
     <string name="tools_page_numbers_fmt_dash">- 1 -</string>
     <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">మొదటి పేజీని దాటవేయండి</string>
+    <string name="tools_page_numbers_count_cover">కవర్‌ను లెక్కలో చేర్చండి</string>
+    <string name="tools_page_numbers_count_cover_on">రెండో పేజీ సంఖ్య 2</string>
+    <string name="tools_page_numbers_count_cover_off">రెండో పేజీ సంఖ్య 1</string>
     <string name="tools_page_numbers_action">సంఖ్యలను జోడించండి</string>
     <string name="tools_progress_page_numbers">పేజీ సంఖ్యలను జోడిస్తోంది…</string>
     <string name="tools_page_numbers_success">%1$d పేజీలకు సంఖ్యలు జోడించబడ్డాయి</string>

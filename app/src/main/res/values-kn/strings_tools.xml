@@ -397,6 +397,9 @@
     <string name="tools_page_numbers_fmt_dash">- 1 -</string>
     <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">ಮೊದಲ ಪುಟವನ್ನು ಬಿಟ್ಟುಬಿಡಿ</string>
+    <string name="tools_page_numbers_count_cover">ಮುಖಪುಟವನ್ನು ಎಣಿಕೆಯಲ್ಲಿ ಸೇರಿಸಿ</string>
+    <string name="tools_page_numbers_count_cover_on">ಎರಡನೇ ಪುಟ ಸಂಖ್ಯೆ 2</string>
+    <string name="tools_page_numbers_count_cover_off">ಎರಡನೇ ಪುಟ ಸಂಖ್ಯೆ 1</string>
     <string name="tools_page_numbers_action">ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಿ</string>
     <string name="tools_progress_page_numbers">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_page_numbers_success">%1$d ಪುಟಗಳಿಗೆ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ</string>

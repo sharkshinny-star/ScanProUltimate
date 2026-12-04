@@ -397,6 +397,9 @@
     <string name="tools_page_numbers_fmt_dash">- 1 -</string>
     <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">ആദ്യ പേജ് ഒഴിവാക്കുക</string>
+    <string name="tools_page_numbers_count_cover">കവർ എണ്ണത്തിൽ ഉൾപ്പെടുത്തുക</string>
+    <string name="tools_page_numbers_count_cover_on">രണ്ടാം പേജ് നമ്പർ 2 ആണ്</string>
+    <string name="tools_page_numbers_count_cover_off">രണ്ടാം പേജ് നമ്പർ 1 ആണ്</string>
     <string name="tools_page_numbers_action">നമ്പറുകൾ ചേർക്കുക</string>
     <string name="tools_progress_page_numbers">പേജ് നമ്പറുകൾ ചേർക്കുന്നു…</string>
     <string name="tools_page_numbers_success">%1$d പേജുകളിൽ നമ്പറുകൾ ചേർത്തു</string>

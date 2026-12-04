@@ -458,6 +458,7 @@ internal fun PageNumbersPdfDialog(
     var position by rememberSaveable { mutableStateOf(PageNumberPosition.BOTTOM_CENTER) }
     var format by rememberSaveable { mutableStateOf(PageNumberFormat.PAGE_N_OF_M) }
     var skipCover by rememberSaveable { mutableStateOf(false) }
+    var countCover by rememberSaveable { mutableStateOf(true) }
     // Style (F242): font, bold / italic / underline, size and colour, all shown live on the page and in the close-up.
     var font by rememberSaveable { mutableStateOf(PageNumberFont.SANS) }
     var bold by rememberSaveable { mutableStateOf(false) }
@@ -496,7 +497,7 @@ internal fun PageNumbersPdfDialog(
     val batesFirst = batesStart.toIntOrNull()?.takeIf { it >= 0 }
     val bates = if (batesOn) com.example.scanpro.imaging.BatesConfig(batesPrefix, batesFirst ?: 1, batesDigits) else null
     val config = PageNumbersConfig(
-        position = position, format = format, skipFirstPage = skipCover, fontSizePt = sizePt,
+        position = position, format = format, skipFirstPage = skipCover, countCover = countCover, fontSizePt = sizePt,
         colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline,
         replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE,
         bates = bates
@@ -521,8 +522,8 @@ internal fun PageNumbersPdfDialog(
         val second = secondPage
         if (skipCover && second != null) PdfFacts(base.pageCount, base.sizeBytes, second, base.pageWidthPt, base.pageHeightPt) else base
     }
-    val shownPage = if (skipCover) 2 else 1
-    val total = pages ?: 1
+    // The first numbered page's number and total, as the tool writes them (A08: the cover counted or not).
+    val (shownPage, total) = PageNumberGeometry.numberFor(if (skipCover) 1 else 0, pages ?: 1, skipCover, countCover)
     val numbered = if (pages == null) 0 else if (skipCover) pages - 1 else pages
     val measurer = rememberTextMeasurer()
     val ink = Color(colourArgb)
@@ -694,6 +695,27 @@ internal fun PageNumbersPdfDialog(
                     }
                     Spacer(Modifier.width(12.dp))
                     Switch(checked = skipCover, onCheckedChange = null)
+                }
+            }
+            if (skipCover) {
+                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier
+                            .toggleable(value = countCover, role = Role.Switch, onValueChange = { countCover = it })
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.tools_page_numbers_count_cover), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(if (countCover) R.string.tools_page_numbers_count_cover_on else R.string.tools_page_numbers_count_cover_off),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = countCover, onCheckedChange = null)
+                    }
                 }
             }
         }

@@ -223,6 +223,15 @@ internal object PageNumberGeometry {
         return minOf(fontSize, room / widthPerPoint)
     }
 
+    /**
+     * The number and the total written on page [index] (0-based) of [pageCount] (A08). With the cover skipped and not
+     * counted, the second page is "1 of N-1"; counted (the default, as before), it is "2 of N".
+     */
+    fun numberFor(index: Int, pageCount: Int, skipFirst: Boolean, countCover: Boolean): Pair<Int, Int> {
+        val offset = if (skipFirst && !countCover) 1 else 0
+        return (index + 1 - offset) to (pageCount - offset).coerceAtLeast(1)
+    }
+
     /** The text written for page [page] of [total] (both from 1). The words are the same in every language: the PDF font has Latin letters only. */
     fun text(format: PageNumberFormat, page: Int, total: Int): String = when (format) {
         PageNumberFormat.PAGE_N_OF_M -> "Page $page of $total"
@@ -292,6 +301,8 @@ data class PageNumbersConfig(
     val position: PageNumberPosition = PageNumberPosition.BOTTOM_CENTER,
     val format: PageNumberFormat = PageNumberFormat.PAGE_N_OF_M,
     val skipFirstPage: Boolean = false,
+    /** With [skipFirstPage]: whether the cover still counts, so the second page is 2 (true) or 1 (false) (A08). */
+    val countCover: Boolean = true,
     val marginPt: Float = 36f,
     /** On an A4 page; larger pages get it larger (see PageNumberGeometry.sizeScale). */
     val fontSizePt: Float = 11f,
@@ -1292,8 +1303,8 @@ object PdfToolsEngine {
                     // The visible box: it need not start at 0,0 and can be smaller than the media box on cropped PDFs.
                     val box = page.cropBox
 
-                    val pageNum = i + 1
-                    val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, totalPages)
+                    val (pageNum, shownTotal) = PageNumberGeometry.numberFor(i, totalPages, config.skipFirstPage, config.countCover)
+                    val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, shownTotal)
 
                     // Sized to the page as seen (F210), and never wider than the page between its margins.
                     val (seenW, seenH) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)

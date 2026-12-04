@@ -151,6 +151,30 @@ class AdvancedToolPagesLayoutTest {
         button("Add page numbers").performClick()
         assertEquals(BatesConfig("ACME ", 1, 6), asked?.bates)
     }
+
+    /** A08: with the cover skipped, "Count the cover" chooses whether the second page is 2 or 1. */
+    @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun coverCanBeLeftOutOfTheCount() {
+        val uri = pdf(listOf("Body text"))
+        var asked: PageNumbersConfig? = null
+        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }) } }
+        waitForText("More options")
+        rule.onNodeWithText("More options").performScrollTo().performClick()
+        waitForText("Skip first page (cover)")
+        rule.onNodeWithText("Skip first page (cover)").performScrollTo().performClick()
+        waitForText("Count the cover")
+        val count = rule.onNodeWithText("Count the cover")
+        count.performScrollTo().performClick()
+        waitForText("The second page is number 1")
+        val hint = rule.onNodeWithText("The second page is number 1")
+        hint.performScrollTo()
+        assertOnScreen(hint)
+        assertTrue("row ${heightDp(count)} dp", heightDp(count) in 16f..80f)
+        waitUntilEnabled(button("Add page numbers"))
+        assertOnScreen(button("Add page numbers"))
+        button("Add page numbers").performClick()
+        assertEquals(true, asked?.skipFirstPage)
+        assertEquals(false, asked?.countCover)
+    }
 }
 
 /** Robolectric's PdfRenderer reports no pages for any file; the test PDFs have three. */
