@@ -533,6 +533,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 20:35 coordinator: **R103 progress check:** `https://sharkshinny-star.github.io/scanpro-privacy/` now answers HTTP 200, but it serves the repo's README (a page that only says "scanpro-privacy"), **not the policy**: `index.html` was not uploaded to the root of `scanpro-privacy`. Owner: upload `docs/privacy-policy/index.html` from this branch as `index.html` at that repo's root. R103 stays open until the live page's text matches the file. **R145 (CI `startup_failure`, account side):** confirmed by the coordinator. The manual run and the push run on `70c4745` failed at start-up with no jobs, so the owner must read the banner on the failed run in the Actions tab.
 
+- 2026-12-04 20:45 coordinator: **The privacy policy is live and verified.** `https://sharkshinny-star.github.io/scanpro-privacy/` serves the policy, byte-identical to `docs/privacy-policy/index.html` on this branch (sha256 `abc448c5…`; pushed to `scanpro-privacy` main as `f9b7be6`). Before upload, the summary line "Nothing leaves your phone…" was corrected to "Your documents never leave your phone…" to match section 4 (ML Kit diagnostics). **R103's URL part is closed.** Still open in R103: the FGS declaration and the Play Console items (owner). Rule: any later change to `docs/privacy-policy/index.html` must also be copied to `scanpro-privacy`.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
