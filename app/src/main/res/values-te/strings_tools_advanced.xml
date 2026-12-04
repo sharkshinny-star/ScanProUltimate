@@ -17,6 +17,10 @@
     <string name="tools_split_size_label">గరిష్ఠ ఫైల్ పరిమాణం (MB)</string>
     <string name="tools_split_size_hint">దీని కంటే పెద్ద ఒక్క పేజీ పూర్తిగానే ఉంటుంది</string>
     <string name="tools_split_size_email_hint">ఇమెయిల్ కోసం పరిమితిలో సుమారు మూడు వంతులు ఎంచుకోండి: ఇమెయిల్ ఫైల్‌ను సుమారు మూడో వంతు పెద్దదిగా చేస్తుంది (25 MB పరిమితికి 18 MB, 20 MB కి 15 MB).</string>
+    <string name="tools_split_name_page">%1$s పేజీ %2$s</string>
+    <string name="tools_split_name_part">%1$s భాగం %2$d పేజీలు %3$d నుండి %4$d</string>
+    <string name="tools_split_name_range">%1$s పరిధి %2$d పేజీలు %3$d నుండి %4$d</string>
+    <string name="tools_split_name_chapter">%1$s %2$s పేజీలు %3$d నుండి %4$d</string>
     <string name="tools_split_before_first_chapter">మొదటి అధ్యాయానికి ముందు</string>
     <plurals name="tools_split_chapter_pages">
         <item quantity="one">పేజీ %1$s</item>

@@ -17,6 +17,11 @@
     <string name="tools_split_size_label">Largest file size (MB)</string>
     <string name="tools_split_size_hint">A page larger than this on its own stays whole</string>
     <string name="tools_split_size_email_hint">For email, choose about three quarters of the limit: email makes a file about a third larger (18 MB for a 25 MB limit, 15 MB for 20 MB).</string>
+    <!-- File names of Split parts (A09): kept file-safe, no / or : -->
+    <string name="tools_split_name_page">%1$s page %2$s</string>
+    <string name="tools_split_name_part">%1$s part %2$d pages %3$d to %4$d</string>
+    <string name="tools_split_name_range">%1$s range %2$d pages %3$d to %4$d</string>
+    <string name="tools_split_name_chapter">%1$s %2$s pages %3$d to %4$d</string>
     <string name="tools_split_before_first_chapter">Before the first chapter</string>
     <plurals name="tools_split_chapter_pages">
         <item quantity="one">Page %1$s</item>

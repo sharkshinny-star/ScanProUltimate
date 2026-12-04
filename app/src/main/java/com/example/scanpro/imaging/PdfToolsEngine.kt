@@ -529,7 +529,7 @@ object PdfToolsEngine {
                         for (i in 0 until totalPages) {
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             onProgress(i + 1, totalPages, AppStrings.get(R.string.tools_progress_splitting_page, i + 1, totalPages))
-                            val outFile = File(outputDir, "$base page ${(i + 1).toString().padStart(3, '0')}.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_page, base, (i + 1).toString().padStart(3, '0')) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             PDDocument().use { singleDoc ->
                                 singleDoc.addImportedPage(doc.getPage(i))
@@ -549,7 +549,7 @@ object PdfToolsEngine {
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             val end = (pageIndex + chunkSize).coerceAtMost(totalPages)
                             onProgress(chunkIndex, ((totalPages + chunkSize) - 1) / chunkSize, AppStrings.get(R.string.tools_progress_splitting_chunk, chunkIndex))
-                            val outFile = File(outputDir, "$base part $chunkIndex pages ${pageIndex + 1} to $end.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_part, base, chunkIndex, pageIndex + 1, end) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             PDDocument().use { chunkDoc ->
                                 for (i in pageIndex until end) chunkDoc.addImportedPage(doc.getPage(i))
@@ -570,7 +570,7 @@ object PdfToolsEngine {
                             onProgress(idx + 1, parts.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, parts.size))
                             val title = part.title?.let { com.example.scanpro.data.fileSafeName(it).take(60).trim() }
                             val number = (idx + 1).toString().padStart(digits, '0')
-                            val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else "$base $number pages ${part.pages.first} to ${part.pages.last}.pdf")
+                            val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else AppStrings.get(R.string.tools_split_name_chapter, base, number, part.pages.first, part.pages.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             writePart(doc, part.pages, outFile)
                         }
@@ -587,7 +587,7 @@ object PdfToolsEngine {
                             val range = pending.removeFirst()
                             written++
                             onProgress(written, written + pending.size, AppStrings.get(R.string.tools_progress_splitting_chunk, written))
-                            val outFile = File(outputDir, "$base part $written pages ${range.first} to ${range.last}.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_part, base, written, range.first, range.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             writePart(doc, range, outFile)
                             if (outFile.length() > maxPartBytes && range.first < range.last) {
@@ -611,7 +611,7 @@ object PdfToolsEngine {
                             val overlaps = range.any { it in used }
                             used.addAll(range)
                             onProgress(idx + 1, ranges.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, ranges.size))
-                            val outFile = File(outputDir, "$base range ${idx + 1} pages ${range.first} to ${range.last}.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_range, base, idx + 1, range.first, range.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             val source = if (overlaps) loadPdf(tempFile) else doc
                             try {
