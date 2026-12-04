@@ -514,6 +514,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 19:20 coordinator: **T62b accepted** (F367, `e84f08f`). The download state lives in a process-wide `CompatScannerSession`. A recreated activity re-attaches: no second install or notice, and the scanner opens through the new activity. The install client uses the application context, so nothing leaks. 18 flow tests; 1,717 tests, 0 failed; lint 0 errors. **All T55 conditions are met** (T55-01/02/03/04 MAJORs and T55-05/06/08/11/12 fixed; T55-07 kept as decided; the rest after launch). **The final gate is ordered to T6. T4 reviews T62b alongside.**
 
+- 2026-12-04 19:25 coordinator: **T54 round 4 closed.** T62b is clean. T54-11 and T54-12 are already fixed in T63b. **T54-13 (P3: a download that finishes while the app is in the background calls `open()`)** is deferred to after launch, together with T54-10. Since Android 10 a background activity start is blocked, so the next tap opens the installed scanner. On Android 7-9 the scanner could appear over another app: harmless, and it happens once per install. No re-gate for a P3; recorded for the first update (open only when RESUMED, otherwise on the next onResume). The final gate is running (T6).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
