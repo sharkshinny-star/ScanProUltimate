@@ -270,6 +270,7 @@ fun DocumentRoute(
     viewModel: DocumentViewModel = hiltViewModel()
 ) {
     val document by viewModel.document.collectAsStateWithLifecycle()
+    val duplicatePages by viewModel.duplicatePages.collectAsStateWithLifecycle()
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val otherDocuments by viewModel.otherDocuments.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -391,6 +392,7 @@ fun DocumentRoute(
         onUndo = viewModel::undo,
         onRedo = viewModel::redo,
         onDismissScanSaved = viewModel::dismissScanSaved,
+        duplicatePages = duplicatePages,
         onDeleteDocument = {
             // The move is queued, never dropped, so the screen can close straight away.
             viewModel.moveToTrash(); onBack()
@@ -450,6 +452,7 @@ internal fun DocumentDetailScreen(
     onUndoAnnotation: (String) -> Unit,
     onWatermark: (WatermarkStyle) -> Unit,
     onLoadMarkupBase: suspend (String) -> java.io.File,
+    duplicatePages: List<List<Int>> = emptyList(),
     onApplyMarkup: (String, List<PageAnnotation>) -> Unit,
     onAppendImages: (List<Uri>) -> Unit,
     onMergeWith: (String) -> Unit,
@@ -719,6 +722,11 @@ internal fun DocumentDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (duplicatePages.isNotEmpty()) {
+                        item(key = "duplicates", contentType = "duplicates", span = { GridItemSpan(maxLineSpan) }) {
+                            DuplicatePagesBanner(duplicatePages)
+                        }
+                    }
                     item(key = "markup", contentType = "markup", span = { GridItemSpan(maxLineSpan) }) {
                         // Mark-up for the current page; the watermark covers every page, as before.
                         val canMark = !busy && currentPage != null

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="document_duplicate_pages">Pages %1$s look the same. Nothing was removed; delete one yourself if it is a repeat.</string>
+    <string name="document_duplicate_dismiss">Dismiss</string>
+</resources>
