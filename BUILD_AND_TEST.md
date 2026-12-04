@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T43 / F343 scanner audit fixes, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,550 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 200 warnings. Not run: `bundleRelease`, a phone, the quality audit script (no strings changed).
+
 ## Latest results (2026-12-03, GATE 1 on `f0bb700`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on all seven steps.**
