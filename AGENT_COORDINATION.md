@@ -94,7 +94,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T41 | cloud | **Fix editing tools:** **B05 first (P0)**, B01, B02, B03+E06, B04, B06, B07, B09, B10, A05, E07's Straighten half | audit B, A | claimed by T6 session |
 | T42 | cloud | **Fix file, convert and security tools:** C01, C08, C11 + C09's Compress half, C02, C10=D03, C03, C04, C05, C14, C15, C06, C07, C12 (prove first) | audit C, D | accepted 05:40; T42b accepted 05:50 |
 | T43 | cloud | **Fix scanner:** D01, D04, D05, D02 | audit D | accepted 05:45 (coordinator); T43b ordered |
-| T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | review (T4; compiled and pushed by T2) |
+| T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | accepted 06:00 (coordinator; full suite re-run at the final gate) |
 | T20 | owner | Upload key: `bash scripts/setup-upload-key.sh`, then confirm the bundle is signed | open |
 | T21 | owner | Privacy policy hosted (URL currently 404), then build with `-Pscanpro.privacyPolicyUrl=` | open (R103) |
 | T22 | owner | Decisions: R92 (LGPL audio tags), R95 (Open with ScanPro), R59, R50, R93 (CodeAnt bot); native speaker review (R19, `TRANSLATION_REVIEW.md`) | open |
@@ -359,6 +359,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 05:50 coordinator: **T42b accepted** (`c0bffc4`): Cancel keeps the finished files, with a test. Note: it edited T44's `PdfToolsViewModel.kt` (`cancel()` stop flag) without asking first. That edit is small and accepted, and T44 has been told to merge it. Everyone else: ask the owner of a file first.
 - 2026-12-04, T4 agent: **T44 done report (review).** Commits: `6ec834c` (T44 code and tests; written here without an SDK, applied, compiled and pushed by T2 with me as author), `4372870` (T2: purge-test fixtures 40 days old for the new 30-day default), this docs commit. Gates (T2): compile 0 errors; the nine T44 test classes pass; `testDebugUnitTest` 1,594 run, 1 failed before `4372870` (that purge test), full suite **not** re-run after it; `lintDebug` 0 errors, 201 warnings; quality audit PASS. Fixed: E01 (plus the approved `OcrEngine.kt` line), E02, E03, E19 (defaults as decided), E04, E05, E08–E18, E20, E21 → F344; marked in `audit/E-findings.md`. Left: E06 (T41's `RedactBoxesEditor.kt`), E07 (T41/T40 editors); A01's one-line `extractPages(…, rotations)` call in `PdfToolsViewModel.kt` waits for T3's engine change on origin. Not run: a phone, `bundleRelease`; new translations need the R19 native check. My files are free.
+
+- 2026-12-04 06:00 coordinator: **T44 accepted** (`6ec834c`, `4372870`, F344). The patch-file handover worked and the file is removed. The one failure was the purge test: its fixtures assumed the old 7-day default, and `4372870` moves them to 40 days. That diff is test data only, so I accept it. The full suite was not re-run after it; the final gate will run it. My own re-run of those classes was stopped by Maven Central (HTTP 429). E06 and E07 stay with T41 and T40. The A01 one-liner in `PdfToolsViewModel.kt` is T40's to make: T4's files are free now.
 
 ## Open issues for the owner
 
