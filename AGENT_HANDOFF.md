@@ -16,6 +16,7 @@ Read this first when you pick up the project in a new session or with a differen
 update the affected files in the same commit as the change. `CLAUDE.md` repeats this rule so every agent session sees it.
 
 Last updated: 2026-12-04 (T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
+Also 2026-12-04 (F383, T87: every filter under 64 MB above an HD page, output bit-identical; B&W mid-tone block fix; 1,855 tests 0 failed, lint 0 errors; bitmap steps on a phone, R159).
 Also 2026-12-04 (F380, T78: curved pages flattened automatically from their text lines; flat pages untouched; 1,779 tests 0 failed, lint 0 errors; not on a phone, R158).
 Also 2026-12-04 (F378, T81: offline OCR feasibility for Kannada, Malayalam, Tamil and Telugu with Tesseract (`OCR_INDIC_FEASIBILITY.md`, `scripts/ocr-indic-bench/`), docs and bench only, nothing on a phone. Also: (F377, T71b: one shutter sound per page, "Taking a sharper photo…", redact notice wording and live region; 1,756 tests 0 failed, lint 0 errors; not on a phone).
 Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, Organise, kept, trash, viewer and work code; Files scroll journey added to the generator. No other code changed.)
@@ -31,6 +32,7 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 2. Completed work (newest first)
 
+- **F383, T87 (memory ceilings) and the T74 B&W fix** (2026-12-04, `90123de`, `335b63c`): filters in place and in strips, bit-identical; peaks above a 4600 × 3450 page from 94-267 MB to 0-63 MB (`ImagingMemoryCeilingTest`); B&W keeps mid-tone blocks to their edge. Bitmap steps (warp, export decode) are R159 / PHONE_PASS S28e.
 - **F381 / T79 accessibility pass** (2026-12-04, `05fe071`): semantics scans (named controls, 48 dp, headings) of the main screens and five tools in light and dark, AA contrast of every theme pair, contentDescription strings in six locales; fixes for the Home header button, search field name, missing headings, 14 gradient contrast failures, move-button state. Text cut off at 200% is report-only until the phone shows it (R132). 1,823 tests 0 failed, lint 0 errors.
 
 - **F380, T78 (curved pages)** (2026-12-04, `8b2c665`): `CurveDetector` reads the bend from text lines; every camera page that is clearly curved gets bent edges proposed (review opens with Curve on); flat pages untouched. Bench `t78`: straightness 1.7-5.5 → 0.1-0.5 per mille; document bench identical. Not on a phone (R158).
@@ -58,6 +60,7 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R159 (T87 device check):** memory of the perspective warp, curved crop and export decode (Android bitmaps) on a phone, PHONE_PASS S28e.
 - **R158 (T78 device check):** automatic curve flattening measured on synthetic scenes only; PHONE_PASS S28d and real book photos from the T75 set.
 - **R157 (F374):** T72 page-likeness gate and hidden-corner recovery tested on synthetic scenes only; phone photos of covers, laptops and a finger over a corner needed.
 

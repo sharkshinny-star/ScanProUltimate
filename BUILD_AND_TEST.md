@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
+
+- At `335b63c` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,855 run, 0 failed, 163 skipped (`ImagingMemoryCeilingTest` 8/8 on Linux). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t74`: `results/t74-bwfix.txt`. Not run: `bundleRelease`, a phone (R159).
+
 ## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
 
 - Tree `05fe071` merged with the remote tip as of 22:30 (compile `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors after the merge). On `05fe071` before the merge: `:app:testDebugUnitTest` 1,823 tests, 163 skipped, 0 failed; `:app:lintDebug` 0 errors, 75 warnings.

@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-75 open items: 1 P0, 20 P1, 34 P2, 20 P3.
+76 open items: 1 P0, 20 P1, 35 P2, 20 P3.
 
 ### P0
 
@@ -94,6 +94,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R159** (Device check (T87 memory ceilings); `imaging/ImageProcessor.kt` (`perspectiveCrop`, `curvedCrop`, `decodeScaled`), …). The filters are held under 64 MB above a 4600 × 3450 page on the desktop (`ImagingMemoryCeilingTest`), but the perspective warp, the curved crop and the export decode work on Android bitmaps (a Bitmap to Mat copy and back), which the JVM test cannot measure: PHONE_PASS S28e reads the Native Heap… (more in the row)
+  - Next: See the row.
 - **R158** (Device check (T78 curved pages); `imaging/CurveDetector.kt`, `scanner/CameraScannerScreen.kt`, `scanner/ScanReviewScreen.kt`). On the OnePlus, PHONE_PASS S28d: a thick book page and a bent receipt open in review with Curve on and straight text lines in the result; flat sheets, photos and forms are untouched; time to review after the shutter.
   - Next: Measured only on synthetic scenes (scan-bench t78).
 - **R157** (Device check (T72 page detection, F374); `scanner/PageLikeness.kt`, `scanner/DocumentEdgeDetector.kt`). Synthetic scenes only. On the phone, without the ML model: photograph a closed laptop, a keyboard, a notebook cover and a phone on a desk with no page (the photo should not be cropped to them); a printed page with a dark border, a blank white page and a page in dim light (still cropped); a page… (more in the row)

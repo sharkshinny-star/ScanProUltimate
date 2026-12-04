@@ -262,6 +262,14 @@ page at an angle, a page of photos and a form with boxes: Curve is off and the c
 up on its own is left straight (one bend per edge cannot follow it). Note how long the review takes to open after the
 shutter (it reads the page's text lines in the background). Closes: R158.
 
+**S28e. Memory on the largest pages (T87, F383, R159).** Release build, HD capture on if the phone offers it. Scan a
+page in a dim room with Auto, then save the same page as B&W, Grey and Whiteboard, and export a 20-page PDF of HD pages.
+While each save runs: `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Native Heap|Graphics"` (every 2 s).
+Record the highest Native Heap and TOTAL. Pass: no out-of-memory, no "Unsaved scans" left behind, and the Native Heap
+peak stays within about 150 MB above its level before the save (the filters were measured at under 64 MB above the page
+on the desktop; the perspective warp and the export decode use Android bitmaps and were not measured). On a 3 GB or
+32-bit phone if one is available. Closes: R159.
+
 **S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
 anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
 build: record `not run`.) Closes: R43 (part).
@@ -505,6 +513,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
 | S28c capture quality | R146 | | | |
 | S28d curved pages | R158 | | | |
+| S28e memory on the largest pages | R159 | | | |
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
