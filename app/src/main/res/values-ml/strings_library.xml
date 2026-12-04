@@ -45,13 +45,11 @@
     <string name="lib_search_hint">പേരുകൾ, ടാഗുകൾ, സ്കാനുകളിൽ തിരിച്ചറിഞ്ഞ ഓരോ വാക്കും തിരയലിൽ ഉൾപ്പെടും.</string>
     <string name="lib_rename_folder_label">ഫോൾഡറിന്റെ പേര്</string>
     <string name="lib_quick_id_card">ഐഡി കാർഡ്</string>
-    <string name="lib_quick_book">പുസ്തകം</string>
     <string name="lib_quick_pdf_tools">PDF ടൂളുകൾ</string>
     <string name="lib_see_all">എല്ലാം കാണുക</string>
-    <string name="lib_privacy_line">പൂർണ്ണമായും സ്വകാര്യം: അക്കൗണ്ട് ഇല്ല, ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല</string>
+    <string name="lib_privacy_line">പൂർണ്ണമായും സ്വകാര്യം: അക്കൗണ്ട് ഇല്ല, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും</string>
     <string name="lib_hero_eyebrow">സ്മാർട്ട് സ്കാൻ</string>
     <string name="lib_hero_title">ഓരോ വിശദാംശവും.\nകൃത്യമായി പകർത്തുന്നു.</string>
-    <string name="lib_hero_body">ഓട്ടോ ക്രോപ്പ്. വൃത്തിയാക്കൽ. തിരയാവുന്നതാക്കൽ.</string>
     <string name="lib_hero_start_scanning">സ്കാൻ ചെയ്യാൻ തുടങ്ങുക</string>
     <string name="lib_card_open">തുറക്കുക</string>
     <string name="lib_card_select">തിരഞ്ഞെടുക്കുക</string>
@@ -203,7 +201,7 @@
         <item quantity="other">%1$d ദിവസം</item>
     </plurals>
     <string name="settings_privacy_title">സ്വകാര്യത</string>
-    <string name="settings_privacy_subtitle">അക്കൗണ്ട് ഇല്ല, ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല</string>
+    <string name="settings_privacy_subtitle">അക്കൗണ്ട് ഇല്ല, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും</string>
     <string name="settings_rate_title">ScanPro റേറ്റ് ചെയ്യുക</string>
     <string name="settings_rate_subtitle">Google Play-ൽ റേറ്റിംഗ് നൽകുക</string>
     <string name="settings_feedback_subtitle">എന്ത് നന്നായി, എന്ത് ശരിയായില്ല എന്ന് പറയൂ</string>
@@ -216,7 +214,7 @@
     <string name="settings_free_space_action">ഒഴിവാക്കുക</string>
     <string name="settings_free_space_running">സ്ഥലം ഒഴിവാക്കുന്നു…</string>
     <string name="settings_free_space_done">%1$s ഒഴിവായി</string>
-    <string name="settings_footer_privacy">പൂർണ്ണമായും സ്വകാര്യം. അക്കൗണ്ട് ഇല്ല, ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല.</string>
+    <string name="settings_footer_privacy">നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും. Google-ന്റെ ടെക്സ്റ്റ് തിരിച്ചറിയലും സ്കാനറും അജ്ഞാത ഡയഗ്നോസ്റ്റിക്സ് അയച്ചേക്കാം, നിങ്ങളുടെ ചിത്രങ്ങളോ ടെക്സ്റ്റോ ഒരിക്കലും അല്ല.</string>
     <string name="settings_privacy_dialog_title">നിങ്ങളുടെ സ്കാനുകൾ ഈ ഫോണിൽ തന്നെ ഇരിക്കും</string>
     <string name="settings_privacy_dialog_account">ScanPro-യ്ക്ക് അക്കൗണ്ട് വേണ്ട, ഒരു സെർവറിലേക്കും ഒന്നും അയയ്ക്കുന്നില്ല. ഡോക്യുമെന്റുകൾ, ടെക്സ്റ്റ് തിരിച്ചറിയൽ, PDF ടൂളുകൾ എല്ലാം ഡിവൈസിൽ തന്നെ പ്രവർത്തിക്കുന്നു.</string>
     <string name="settings_privacy_dialog_storage">ഫയലുകൾ ആപ്പിന്റെ സ്വകാര്യ സ്റ്റോറേജിൽ സൂക്ഷിക്കുന്നു. നിങ്ങൾ സ്വയം പങ്കിടുകയോ പ്രിന്റ് ചെയ്യുകയോ സേവ് ചെയ്യുകയോ ചെയ്യുമ്പോൾ മാത്രമേ മറ്റ് ആപ്പുകൾ ഡോക്യുമെന്റ് കാണൂ.</string>
@@ -259,7 +257,6 @@
         <item quantity="one">%1$d രേഖ പുനഃസ്ഥാപിച്ചു</item>
         <item quantity="other">%1$d രേഖകൾ പുനഃസ്ഥാപിച്ചു</item>
     </plurals>
-    <string name="home_recent_files">അടുത്തിടെയുള്ള ഫയലുകൾ</string>
     <string name="home_recent_opened">തുറന്നവ</string>
     <string name="home_recent_scans">സ്കാനുകൾ</string>
     <string name="settings_section_about">ScanPro-നെക്കുറിച്ച്</string>

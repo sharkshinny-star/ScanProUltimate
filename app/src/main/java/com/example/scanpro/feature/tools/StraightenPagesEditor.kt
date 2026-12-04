@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -123,7 +124,7 @@ internal fun StraightenPagesEditor(
         session?.let { open -> remember(open) { AnnotatePageImages { page, width -> withContext(BackgroundWork.thumbnails) { open.render(page, width) } } } }
     }
     val rows = remember(uri) { mutableStateListOf<StraightenRow>() }
-    var pageCount by remember(uri) { mutableStateOf(-1) }
+    var pageCount by remember(uri) { mutableIntStateOf(-1) }
     var auto by rememberSaveable(uri) { mutableStateOf(true) }
     var choices by rememberSaveable(uri) { mutableStateOf("") }
     // Back or Close after changing the page choices asks first (E07); with the defaults untouched it just closes.

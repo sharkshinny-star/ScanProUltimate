@@ -7,12 +7,11 @@
     <string name="intro_welcome_files_body">ప్రతి స్కాన్‌ను %1$s ఉంచండి, పేజీలోని పదాలతో మళ్లీ కనుగొనండి.</string>
     <string name="intro_welcome_files_keyword">ఫోల్డర్లలో అమర్చి</string>
     <string name="intro_welcome_tools_title">PDF టూల్స్, పూర్తిగా ప్రైవేట్</string>
-    <string name="intro_welcome_tools_body">PDFలను కలపండి, సంతకం చేయండి, కుదించండి, రక్షించండి. %1$s: ఖాతా లేదు, అప్‌లోడ్ లేదు.</string>
-    <string name="intro_welcome_tools_keyword">ఏదీ మీ ఫోన్ నుండి బయటకు వెళ్లదు</string>
+    <string name="intro_welcome_tools_body">PDFలను కలపండి, సంతకం చేయండి, కుదించండి, రక్షించండి. %1$s: ఖాతా లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి.</string>
+    <string name="intro_welcome_tools_keyword">మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి</string>
     <string name="intro_welcome_page">పేజీ %1$d / %2$d</string>
     <string name="intro_doc_title">స్కాన్ ఎలా చేయాలి</string>
     <string name="intro_doc_body">చేతిలో పత్రం లేదా? మా నమూనా పత్రంతో స్మార్ట్ స్కానింగ్ ప్రయత్నించండి!</string>
-    <string name="intro_doc_tip">లేకపోతే మంచి వెలుతురులో పేజీని చదునుగా ఉంచి కెమెరా చూపండి. ScanPro అంచులను స్వయంగా కనుగొంటుంది.</string>
     <string name="intro_doc_try">ఇప్పుడు ప్రయత్నించండి</string>
     <string name="intro_doc_sample_ready">నమూనా పేజీ జోడించబడింది. క్రాప్ మరియు ఫిల్టర్లను ప్రయత్నించి, ఆపై సేవ్ చేయండి లేదా తీసివేయండి.</string>
     <string name="intro_doc_sample_failed">నమూనా పేజీని తయారు చేయలేకపోయాం. బదులుగా కెమెరాను ఒక పత్రం వైపు చూపండి.</string>

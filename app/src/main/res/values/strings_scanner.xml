@@ -3,6 +3,9 @@
     <string name="main_compat_scanner_no_pages">The compatibility scanner did not return any pages</string>
     <string name="main_screen_lock_removed">This device no longer has a screen lock, so app lock was turned off</string>
     <string name="main_compat_scanner_unavailable">Compatibility scanner is unavailable on this device</string>
+    <string name="main_compat_scanner_no_play_services">This phone doesn\'t have Google Play services, so the compatibility scanner can\'t run. Use the built-in scanner, or import photos instead.</string>
+    <string name="main_compat_scanner_downloading">Getting the scanner component. This needs an internet connection and can take a minute.</string>
+    <string name="main_compat_scanner_download_failed">Could not download the scanner component. Check your connection and try again, or use the built-in scanner.</string>
     <string name="main_set_up_screen_lock">Set up a screen lock on this device to use app lock</string>
     <string name="main_device_auth_unavailable">Device authentication is unavailable right now. Try again shortly.</string>
     <string name="main_unlock_title">Unlock ScanPro</string>
@@ -15,11 +18,6 @@
     <string name="ui_pdf_password_import">Import</string>
 
     <!-- Welcome screen (first launch) -->
-    <string name="ui_welcome_title">Scan, clean, share.</string>
-    <string name="ui_welcome_tagline">Private by design: no account, documents stay on your phone, works offline.</string>
-    <string name="ui_welcome_point_scan">Scan anything</string>
-    <string name="ui_welcome_point_clean">Clean up and make searchable</string>
-    <string name="ui_welcome_point_share">Sign and share</string>
     <string name="ui_welcome_get_started">Get started</string>
     <string name="ui_permissions_title">Allow access</string>
     <string name="ui_permissions_body">ScanPro asks only for what it needs, and your documents stay on your phone. You can change this at any time in your phone\'s settings.</string>
@@ -193,14 +191,8 @@
     <string name="scan_id_passport_page">Photo page</string>
     <string name="scan_id_side_step">%1$s · %2$d of %3$d</string>
     <string name="scan_book_one_page">One page</string>
-    <string name="scan_book_two_pages">Two pages</string>
-    <string name="scan_book_two_pages_rtl">Two pages, right first</string>
     <string name="scan_book_intro_title">Scanning a book</string>
-    <string name="scan_book_intro_body">Scan the left and right pages of an open book as one. ScanPro splits them into two pages: A is saved first, then B. Choose “Two pages, right first” for right-to-left books.</string>
     <string name="scan_idcard_intro_title">Scanning an ID card</string>
-    <string name="scan_idcard_intro_body">Place the card flat on a plain, contrasting surface and fill the frame. Scan the front, then the back. ScanPro puts both sides on one page, front above back. Avoid glare and keep your fingers off the edges.</string>
-    <string name="scan_doc_intro_title">Scanning a document</string>
-    <string name="scan_doc_intro_body">Lay the page flat in good light and keep the phone steady. ScanPro finds the edges, straightens the page and cleans it up. Tap the shutter, or leave auto capture on and hold still. Add more pages, then tap Done.</string>
     <string name="scan_book_intro_start">Start now</string>
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">Spread split into pages %1$d and %2$d</string>
     <string name="scan_take_photo">Take photo</string>

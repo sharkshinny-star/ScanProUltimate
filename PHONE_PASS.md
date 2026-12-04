@@ -352,7 +352,7 @@ files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNE
 **S63. A 50-page document.** Capture or merge 50 pages: scroll, export a PDF, Merge it with another. Peak memory:
 `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Java Heap|Native Heap"` during the export; also capture 10 photos
 in a row and record the peak. Pass: no crash, no out-of-memory message; **peak total PSS under 400 MB during a 10-page scan** (section 1a; for the 50-page
-export only record the number). Closes: R110 (memory), R101.
+export only record the number). **Also record battery and heat** (R131): note `adb shell dumpsys battery | grep -E "level|temperature"` (temperature is in tenths of a degree) before the 50-page document and again at its end, plus the phone's own battery percentage. Pass: no thermal warning, temperature under 42.0 °C (420), and no more than about 10 percentage points of battery for the whole step; record the numbers, a miss becomes a new R row. Closes: R110 (memory), R101, R131.
 
 **S64. Large files.** Open a 100 MB PDF from Downloads and from Drive (the app must not copy the whole file before showing it);
 make an ID copy PDF and check its size and sharpness; outline a page and watch the strip thumbnail redraw; tap Done at once
@@ -378,6 +378,8 @@ the camera in landscape on it. Mark `BLOCKED (no device)` if none is available. 
 **S68. Other phones (OEM).** One Xiaomi-family and one Samsung or OnePlus phone: S21, S27, S40, S60 and the landscape editors
 (a side punch-hole camera must not cover the edge controls of crop, mark-up, page preview, Edit PDF text, Extract images
 picker, camera). Mark `BLOCKED (no device)` if none is available. Closes: R98.
+
+**S69. Accessibility pass.** One pass on the release build, TalkBack on, for these screens: Home, scanner, review, document, Files, Tools list, one tool result, Settings, the app lock screen. TalkBack: every control is announced with a name and a role, swipe order follows the screen, disabled controls say so (the move up and down buttons on a 1-page document, R132). Then Settings > Display > font size and display size at the largest: nothing is cut off or overlaps, every action is still reachable. Then contrast and targets by eye on light and dark themes, and with a dynamic-colour wallpaper: text and icons readable, no meaning carried by colour alone, touch targets at least 48 dp. Record each failure as an R row with the screen. Pass: no unlabelled control, no clipped text at the largest size. Closes: R132.
 
 ### H. The end of the pass
 
@@ -466,12 +468,13 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S60 long export in background | R109, R83 | | | |
 | S61 camera step-down | R109, R98 | | | |
 | S62 frames Home/Files/Organise/viewer | R55, R88, R89 | | | |
-| S63 10-page scan peak PSS (MB), 50-page document | R110, R101 | | | |
+| S63 10-page scan peak PSS (MB), 50-page document, battery and temperature | R110, R101, R131 | | | |
 | S64 large files, backup timing | R110, R101 | | | |
 | S65 rotate, kill, low storage, activities | R55, R88, R107 | | | |
 | S66 backup, restore, app lock | R44, R7, R101 | | | |
 | S67 Android 17 + tablet | R2 | | | |
 | S68 other phones | R98 | | | |
+| S69 accessibility: TalkBack, largest font, contrast | R132 | | | |
 | S92 detector benchmark (debug) | R56, R81 | | | |
 | Crashes / ANRs after each section A–H | all | | | |
 

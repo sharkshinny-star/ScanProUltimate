@@ -45,13 +45,11 @@
     <string name="lib_search_hint">खोज में टाइटल, टैग और आपके स्कैन में पहचाना गया हर शब्द देखा जाता है।</string>
     <string name="lib_rename_folder_label">फ़ोल्डर का नाम</string>
     <string name="lib_quick_id_card">ID कार्ड</string>
-    <string name="lib_quick_book">किताब</string>
     <string name="lib_quick_pdf_tools">PDF टूल</string>
     <string name="lib_see_all">सभी देखें</string>
-    <string name="lib_privacy_line">पूरी तरह प्राइवेट: कोई अकाउंट नहीं, कुछ भी अपलोड नहीं</string>
+    <string name="lib_privacy_line">पूरी तरह प्राइवेट: कोई अकाउंट नहीं, आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं</string>
     <string name="lib_hero_eyebrow">स्मार्ट स्कैन</string>
     <string name="lib_hero_title">हर बारीकी।\nबिल्कुल साफ़।</string>
-    <string name="lib_hero_body">ऑटो-क्रॉप। साफ़ करें। खोजने लायक बनाएं।</string>
     <string name="lib_hero_start_scanning">स्कैन शुरू करें</string>
     <string name="lib_card_open">खोलें</string>
     <string name="lib_card_select">चुनें</string>
@@ -203,7 +201,7 @@
         <item quantity="other">%1$d दिन</item>
     </plurals>
     <string name="settings_privacy_title">प्राइवेसी</string>
-    <string name="settings_privacy_subtitle">कोई अकाउंट नहीं, कुछ भी अपलोड नहीं</string>
+    <string name="settings_privacy_subtitle">कोई अकाउंट नहीं, आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं</string>
     <string name="settings_rate_title">ScanPro को रेट करें</string>
     <string name="settings_rate_subtitle">Google Play पर रेटिंग दें</string>
     <string name="settings_feedback_subtitle">बताएं क्या अच्छा चल रहा है और क्या नहीं</string>
@@ -216,7 +214,7 @@
     <string name="settings_free_space_action">खाली करें</string>
     <string name="settings_free_space_running">जगह खाली की जा रही है…</string>
     <string name="settings_free_space_done">%1$s खाली हुई</string>
-    <string name="settings_footer_privacy">पूरी तरह प्राइवेट। कोई अकाउंट नहीं, कुछ भी अपलोड नहीं।</string>
+    <string name="settings_footer_privacy">आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं। Google का टेक्स्ट पहचान और स्कैनर अनाम डायग्नोस्टिक भेज सकते हैं, आपकी इमेज या टेक्स्ट कभी नहीं।</string>
     <string name="settings_privacy_dialog_title">आपके स्कैन इसी फ़ोन पर रहते हैं</string>
     <string name="settings_privacy_dialog_account">ScanPro को किसी अकाउंट की ज़रूरत नहीं और यह किसी सर्वर पर कुछ नहीं भेजता। डॉक्यूमेंट, टेक्स्ट पहचान और PDF टूल सब डिवाइस पर ही चलते हैं।</string>
     <string name="settings_privacy_dialog_storage">फ़ाइलें ऐप के प्राइवेट स्टोरेज में रखी जाती हैं। दूसरे ऐप किसी डॉक्यूमेंट को तभी देख पाते हैं जब आप खुद उसे शेयर, प्रिंट या सेव करते हैं।</string>
@@ -259,7 +257,6 @@
         <item quantity="one">%1$d दस्तावेज़ वापस आया</item>
         <item quantity="other">%1$d दस्तावेज़ वापस आए</item>
     </plurals>
-    <string name="home_recent_files">हाल की फ़ाइलें</string>
     <string name="home_recent_opened">खोली गईं</string>
     <string name="home_recent_scans">स्कैन</string>
     <string name="settings_section_about">ScanPro के बारे में</string>

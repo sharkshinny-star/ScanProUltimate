@@ -15,8 +15,6 @@
     <string name="edit_flatten_links">Links (kept)</string>
 
     <string name="edit_crop_section_how">How to crop</string>
-    <string name="edit_crop_err_no_margins">Set a margin on at least one side.</string>
-    <string name="edit_crop_err_too_small">These margins leave less than %1$d mm of the first page.</string>
     <string name="edit_crop_mode_manual">By hand</string>
     <string name="edit_crop_apply_to">A drag changes</string>
     <string name="edit_crop_scope_all">All pages</string>
@@ -48,7 +46,6 @@
     <string name="edit_crop_size_change">Page 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">Page 1 looks blank, so it is left as it is. Pages with content are trimmed.</string>
     <string name="edit_crop_auto_hint">The frame shows what auto trim keeps of page 1; every page gets its own frame.</string>
-    <string name="edit_crop_all_sides">All sides</string>
     <string name="edit_crop_not_redaction">Cropping hides the cut-away parts but does not delete them, so anyone can undo it. To remove something for good, use Redact.</string>
 
     <string name="edit_redact_reading">Reading the text of every page…</string>

@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_how_it_works">यह कैसे काम करता है</string>
     <string name="hint_tool_step_pick_pdf">एक PDF चुनें</string>
     <string name="hint_tool_step_pick_pdfs">दो या ज़्यादा PDF चुनें</string>
     <string name="hint_tool_step_pick_image">एक इमेज चुनें</string>
     <string name="hint_tool_step_pick_images">एक या ज़्यादा इमेज चुनें</string>
     <string name="hint_tool_step_pick_office">Word, Excel, PowerPoint, टेक्स्ट या वेब फ़ाइल चुनें</string>
-    <string name="hint_tool_step_options">प्रीव्यू और विकल्प देखें</string>
-    <string name="hint_tool_step_result">परिणाम को सेव या शेयर करें। यह %1$s में भी रखा जाता है।</string>
     <string name="hint_tool_merge">दो या ज़्यादा PDF को अपने चुने हुए क्रम में एक फ़ाइल में जोड़ें।</string>
     <string name="hint_tool_split">PDF को छोटी फ़ाइलों में बाँटें: हर पेज अलग, पेज रेंज के हिसाब से या हर कुछ पेज पर।</string>
     <string name="hint_tool_organize">पेजों को नए क्रम में लगाएँ और जिनकी ज़रूरत नहीं है उन्हें हटाएँ। टेढ़े या उल्टे स्कैन हुए पेजों को घुमाकर सीधा करें। जिन पेजों की ज़रूरत है उन्हें चुनें और नई PDF के रूप में सेव करें।</string>

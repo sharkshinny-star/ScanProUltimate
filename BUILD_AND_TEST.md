@@ -50,11 +50,40 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T51 / F352 ML Kit path and OEM compatibility, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,641 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
+
+## Release metrics (one row per release build; filled at Gate 2, R139)
+
+Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
+
+| Build (version, commit) | Date | Corner error (px, median) | IoU (median) | Page found untouched | Shutter to saved (s) | OCR error (CER, printed) | Cold start (s) | Peak PSS 10-page scan (MB) | Battery and heat, 50 pages | AAB size (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4.2.0 (7), `75584a0` (unsigned) | 2026-12-04 | | | | | | | | | 66.9 |
+
+## Latest results (2026-12-04, F354 / T59 reliability tests (T1), Linux cloud container, Android SDK installed in the session)
+
+- Tree: `050dbd3` plus the docs commit, merged with the remote tip as of 17:00. `:app:testDebugUnitTest`: 1,638 tests, 163 skipped (opt-in), 0 failed. `:app:lintDebug`: 0 errors.
+- New: `MigrationChainTest` (4), `HostileFilesTest` (5), `DebugStrictModeTest` (2), `ImagesToPdfSinglePickTest` (1), one case in `CacheCleanerEditorCopiesTest`. All pass; they found no bug, so none of them failed before a fix (there was nothing to fix).
+- Not run: `bundleRelease`, a phone, the quality audit script. Real StrictMode violations are not raised by Robolectric.
+
+## Latest results (2026-12-04, T58 privacy wording, strings in 6 locales)
+
+- `scanpro-quality-audit.py`: PASS (3,081 translatable default strings, 46 tool tiles). **Not run:** `:app:compileDebugKotlin`, unit tests, lint (the change is string resources and docs only; CI runs them on push).
+
 ## Latest results (2026-12-04, full unit suite on `6f221b5`, the merged tip after T40b, T41b and T43, Linux cloud container, Android SDK installed in the session)
 
 - `:app:testDebugUnitTest`: 1,622 tests, 0 failed, 0 errors, 163 skipped (opt-in).
 - `:app:lintDebug` on the same app code (tip `bbdd849`, docs-only changes since): 0 errors, 203 warnings, 12 hints.
 - Not run in this pass: `bundleRelease`, a phone.
+## Earlier results (2026-12-04, full gates on `73c305f` (morning tip) after T44 and T2's purge-fixture fix `4372870`, Linux cloud container, Android SDK installed in the session)
+
+- Run because the T44 full suite had not been re-run after `4372870`. SDK installed here with the owner's approval (cmdline-tools 13114758, `platforms;android-37.0`, `platforms;android-37.1`, `build-tools;36.0.0`, platform-tools). Maven Central answered HTTP 429 on the first two attempts; the local mirror init script (`~/.gradle/init.d/central-mirror.gradle`, not committed) fixed it.
+- `:app:testDebugUnitTest`: **1,622 tests, 0 failed, 0 errors, 163 skipped** (opt-in), counted from the JUnit XML reports.
+- `:app:lintDebug`: **0 errors**, 203 warnings, 12 hints.
+- Not run: a phone, `bundleRelease`, the quality audit script (no strings changed since T2's PASS).
+
 ## Latest results (2026-12-04, FINAL GATE on `75584a0`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on every step.** No code changed.
@@ -98,6 +127,10 @@ Not run: a phone (release build not installed; R113, R2), a signed bundle (T20),
 
 - `:app:compileDebugKotlin` 0 errors; the nine T44 test classes pass; `:app:testDebugUnitTest` 1,594 tests, 1 failed (`DocumentRepositoryTest.purgeDeletesOnlyExpiredTrashAndItsFiles`: its 10-day-old fixtures assumed the old 7-day default), 163 skipped; fixtures moved to 40 days in `4372870` and `DocumentRepositoryTest` then passed; the full suite was not re-run after that fix. `:app:lintDebug` 0 errors, 201 warnings; quality audit PASS.
 - Not run: a phone, `bundleRelease`, the full suite after `4372870`.
+
+## Latest results (2026-12-04, T53b lint sweep, merge `305f2cb`, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,628 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings, 3 hints (was 200 warnings, 12 hints); quality audit PASS. Not run: release build, phone.
 
 ## Latest results (2026-12-04, T42b Batch Cancel keeps finished files, on `00eb39b` plus the T42b change, Linux cloud container)
 

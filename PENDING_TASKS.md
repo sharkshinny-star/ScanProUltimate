@@ -1,5 +1,7 @@
 # ScanPro: what is left before the Play upload
 
+> **Note (T56 sweep, 2026-12-04):** section 0 (R105) is fixed; every other item is covered by an R row or `REMAINING_WORK.md` (T56 sweep, `audit/pending-sweep.md`). The ordered list is the Task queue in `AGENT_COORDINATION.md`.
+
 Last verified: 2026-12-02, branch `claude/awesome-clarke-ussjo3`. This file is the short list. The full open table
 is in `AUDIT_FINDINGS.md` (source of truth) and `REMAINING_WORK.md` (the same items by priority, written by
 `python3 -I scripts/remaining-work.py`); the ordered work list is the Task queue in `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. The 2026-11-02 version of this file described a working tree and a
@@ -54,7 +56,7 @@ Name the tool and the place when something fails or stutters; a cloud session ca
 - R59: should a document shown on a screen auto-capture?
 - R50: drop the held-back permissions stash on the Mac.
 - R93: the CodeAnt bot's 893 open issues; change its settings or remove it.
-- A native speaker's read of the Hindi, Kannada, Malayalam, Tamil and Telugu strings (R19, `TRANSLATION_REVIEW.md`).
+- ~~A native speaker's read of the Hindi, Kannada, Malayalam, Tamil and Telugu strings (R19, `TRANSLATION_REVIEW.md`).~~ Done, owner confirmed 2026-12-04.
 
 ## 4. Work not started or stopped part-way
 

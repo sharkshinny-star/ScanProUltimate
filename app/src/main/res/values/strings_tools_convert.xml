@@ -155,9 +155,7 @@
     <string name="cvt_ximg_from_page">Page %1$d</string>
     <string name="cvt_ximg_view_larger">View picture larger</string>
     <string name="cvt_ximg_tick">Select this picture</string>
-    <string name="cvt_ximg_untick">Remove from the selection</string>
     <string name="cvt_ximg_in_selection">Selected</string>
-    <string name="cvt_ximg_not_in_selection">Not selected</string>
     <plurals name="cvt_ximg_pick_done">
         <item quantity="one">Done · %1$d selected</item>
         <item quantity="other">Done · %1$d selected</item>
@@ -188,8 +186,6 @@
     <string name="cvt_info_not_encrypted">No password or restrictions</string>
     <string name="cvt_info_form_fields">Form fields</string>
     <string name="cvt_info_none">None</string>
-    <string name="cvt_info_save_support">Saves a copy with the new details; your original PDF is not changed.</string>
-    <string name="cvt_info_change_to_save">Change a detail below to save a copy with it.</string>
 
     <!-- Repair -->
     <string name="cvt_repair_checking">Checking the file…</string>

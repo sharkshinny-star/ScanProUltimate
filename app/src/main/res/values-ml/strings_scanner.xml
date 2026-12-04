@@ -3,6 +3,9 @@
     <string name="main_compat_scanner_no_pages">കോംപാറ്റിബിലിറ്റി സ്കാനർ പേജുകളൊന്നും നൽകിയില്ല</string>
     <string name="main_screen_lock_removed">ഈ ഡിവൈസിൽ ഇപ്പോൾ സ്ക്രീൻ ലോക്ക് ഇല്ലാത്തതിനാൽ ആപ്പ് ലോക്ക് ഓഫാക്കി</string>
     <string name="main_compat_scanner_unavailable">ഈ ഡിവൈസിൽ കോംപാറ്റിബിലിറ്റി സ്കാനർ ലഭ്യമല്ല</string>
+    <string name="main_compat_scanner_no_play_services">ഈ ഫോണിൽ Google Play services ഇല്ല, അതിനാൽ കോംപാറ്റിബിലിറ്റി സ്കാനർ പ്രവർത്തിക്കില്ല. ബിൽറ്റ്-ഇൻ സ്കാനർ ഉപയോഗിക്കുക, അല്ലെങ്കിൽ ഫോട്ടോകൾ ഇമ്പോർട്ട് ചെയ്യുക.</string>
+    <string name="main_compat_scanner_downloading">സ്കാനർ ഘടകം എടുക്കുന്നു. ഇതിന് ഇന്റർനെറ്റ് വേണം, ഒരു മിനിറ്റ് എടുത്തേക്കാം.</string>
+    <string name="main_compat_scanner_download_failed">സ്കാനർ ഘടകം ഡൗൺലോഡ് ചെയ്യാനായില്ല. കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ബിൽറ്റ്-ഇൻ സ്കാനർ ഉപയോഗിക്കുക.</string>
     <string name="main_set_up_screen_lock">ആപ്പ് ലോക്ക് ഉപയോഗിക്കാൻ ഈ ഡിവൈസിൽ സ്ക്രീൻ ലോക്ക് സജ്ജമാക്കുക</string>
     <string name="main_device_auth_unavailable">ഡിവൈസ് ഓതന്റിക്കേഷൻ ഇപ്പോൾ ലഭ്യമല്ല. അൽപ്പസമയത്തിനു ശേഷം ശ്രമിക്കുക.</string>
     <string name="main_unlock_title">ScanPro അൺലോക്ക് ചെയ്യുക</string>
@@ -11,11 +14,6 @@
     <string name="ui_pdf_password_body">ഈ PDF സംരക്ഷിച്ചതാണ്. ഇംപോർട്ട് ചെയ്യാൻ അതിന്റെ പാസ്‌വേഡ് നൽകുക.</string>
     <string name="ui_pdf_password_wrong">ആ പാസ്‌വേഡ് ശരിയായില്ല</string>
     <string name="ui_pdf_password_import">ഇംപോർട്ട്</string>
-    <string name="ui_welcome_title">സ്കാൻ ചെയ്യൂ, വൃത്തിയാക്കൂ, പങ്കിടൂ.</string>
-    <string name="ui_welcome_tagline">പൂർണ്ണമായും സ്വകാര്യം: അക്കൗണ്ട് ഇല്ല, ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല, ഓഫ്‌ലൈനിലും പ്രവർത്തിക്കും.</string>
-    <string name="ui_welcome_point_scan">എന്തും സ്കാൻ ചെയ്യൂ</string>
-    <string name="ui_welcome_point_clean">വൃത്തിയാക്കി തിരയാവുന്നതാക്കൂ</string>
-    <string name="ui_welcome_point_share">ഒപ്പിട്ട് പങ്കിടൂ</string>
     <string name="ui_welcome_get_started">തുടങ്ങാം</string>
     <string name="ui_permissions_title">അനുമതി നൽകുക</string>
     <string name="ui_permissions_body">ScanPro ആവശ്യമുള്ളത് മാത്രമേ ചോദിക്കൂ, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും. ഇത് എപ്പോൾ വേണമെങ്കിലും ഫോണിന്റെ ക്രമീകരണങ്ങളിൽ മാറ്റാം.</string>
@@ -171,14 +169,8 @@
     <string name="scan_id_passport_page">ഫോട്ടോ പേജ്</string>
     <string name="scan_id_side_step">%1$s · %3$d-ൽ %2$d</string>
     <string name="scan_book_one_page">ഒരു പേജ്</string>
-    <string name="scan_book_two_pages">രണ്ട് പേജുകൾ</string>
-    <string name="scan_book_two_pages_rtl">രണ്ട് പേജുകൾ, വലത് ആദ്യം</string>
     <string name="scan_book_intro_title">പുസ്തകം സ്കാൻ ചെയ്യൽ</string>
-    <string name="scan_book_intro_body">തുറന്ന പുസ്തകത്തിന്റെ ഇടത്, വലത് പേജുകൾ ഒരുമിച്ച് സ്കാൻ ചെയ്യുക. ScanPro അവയെ രണ്ട് പേജുകളായി വിഭജിക്കും: ആദ്യം A, പിന്നെ B. വലത്തുനിന്ന് ഇടത്തേക്ക് വായിക്കുന്ന പുസ്തകങ്ങൾക്ക് “രണ്ട് പേജുകൾ, വലത് ആദ്യം” തിരഞ്ഞെടുക്കുക.</string>
     <string name="scan_idcard_intro_title">ഐഡി കാർഡ് സ്കാൻ ചെയ്യൽ</string>
-    <string name="scan_idcard_intro_body">കാർഡ് ലളിതമായ, വ്യത്യസ്ത നിറമുള്ള പ്രതലത്തിൽ പരത്തിവച്ച് ഫ്രെയിം നിറയ്ക്കുക. ആദ്യം മുൻവശം, പിന്നെ പിൻവശം സ്കാൻ ചെയ്യുക. ScanPro രണ്ട് വശങ്ങളും ഒരു പേജിൽ, മുൻവശം മുകളിൽ വയ്ക്കും. തിളക്കം ഒഴിവാക്കുക, അരികുകളിൽ വിരൽ വയ്ക്കരുത്.</string>
-    <string name="scan_doc_intro_title">രേഖ സ്കാൻ ചെയ്യൽ</string>
-    <string name="scan_doc_intro_body">പേജ് നല്ല വെളിച്ചത്തിൽ പരത്തിവച്ച് ഫോൺ ഉറപ്പിച്ചു പിടിക്കുക. ScanPro അരികുകൾ കണ്ടെത്തി പേജ് നേരെയാക്കി വൃത്തിയാക്കും. ഷട്ടർ അമർത്തുക, അല്ലെങ്കിൽ ഓട്ടോ ക്യാപ്ചർ ഓണാക്കി അനങ്ങാതെ നിൽക്കുക. കൂടുതൽ പേജുകൾ ചേർത്ത് പൂർത്തിയായി അമർത്തുക.</string>
     <string name="scan_book_intro_start">ഇപ്പോൾ ആരംഭിക്കുക</string>
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">സ്പ്രെഡ് %1$d, %2$d പേജുകളായി വിഭജിച്ചു</string>
     <string name="scan_take_photo">ഫോട്ടോ എടുക്കുക</string>
