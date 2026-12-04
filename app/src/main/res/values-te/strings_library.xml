@@ -216,9 +216,9 @@
     <string name="settings_free_space_done">%1$s ఖాళీ అయింది</string>
     <string name="settings_footer_privacy">మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. Google టెక్స్ట్ గుర్తింపు మరియు స్కానర్ అనామక డయాగ్నస్టిక్స్ పంపవచ్చు; మీ చిత్రాలు లేదా టెక్స్ట్ ఎప్పుడూ కాదు.</string>
     <string name="settings_privacy_dialog_title">మీ స్కాన్‌లు ఈ ఫోన్‌లోనే ఉంటాయి</string>
-    <string name="settings_privacy_dialog_account">ScanProకి అకౌంట్ అవసరం లేదు, సర్వర్‌కి ఏదీ పంపదు. డాక్యుమెంట్‌లు, టెక్స్ట్ గుర్తింపు, PDF టూల్స్ అన్నీ డివైజ్‌లోనే పనిచేస్తాయి.</string>
+    <string name="settings_privacy_dialog_account">ScanProకి అకౌంట్ అవసరం లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. టెక్స్ట్ గుర్తింపు, PDF టూల్స్ డివైజ్‌లోనే పనిచేస్తాయి. Google టెక్స్ట్ గుర్తింపు మరియు స్కానర్ అనామక డయాగ్నస్టిక్స్ పంపవచ్చు; మీ చిత్రాలు లేదా టెక్స్ట్ ఎప్పుడూ కాదు.</string>
     <string name="settings_privacy_dialog_storage">ఫైల్‌లు యాప్ ప్రైవేట్ స్టోరేజ్‌లో ఉంటాయి. మీరు స్వయంగా షేర్, ప్రింట్ లేదా సేవ్ చేసినప్పుడు మాత్రమే ఇతర యాప్‌లు డాక్యుమెంట్‌ను చూస్తాయి.</string>
-    <string name="settings_privacy_dialog_translation">అనువాదానికి భాషా ప్యాక్‌లు కావాలి; మీరు భాష ఎంచుకున్నప్పుడు మాత్రమే అవి Google నుండి డౌన్‌లోడ్ అవుతాయి, నెట్‌వర్క్ వాడేది అవి మాత్రమే.</string>
+    <string name="settings_privacy_dialog_translation">Google Play సేవలు టెక్స్ట్ గుర్తింపు మరియు స్కానర్ భాగాలను డౌన్‌లోడ్ చేయవచ్చు. అనువాద భాషా ప్యాక్‌లు మీరు భాష ఎంచుకున్నప్పుడు మాత్రమే Google నుండి డౌన్‌లోడ్ అవుతాయి.</string>
     <string name="settings_privacy_dialog_camera">కెమెరా యాక్సెస్ స్కానింగ్ కోసం మాత్రమే. ఫోటో లైబ్రరీ అనుమతి అడగబడదు; మీరు ఇంపోర్ట్ చేసే చిత్రాలు సిస్టమ్ పికర్ ద్వారా వస్తాయి.</string>
     <string name="settings_privacy_dialog_ok">సరే</string>
     <string name="lib_menu_lock_folder">ఫోల్డర్‌ను లాక్ చేయండి</string>

@@ -117,6 +117,10 @@ Record one row for every build that goes to testers or to Play. Source of each n
 - New: `MigrationChainTest` (4), `HostileFilesTest` (5), `DebugStrictModeTest` (2), `ImagesToPdfSinglePickTest` (1), one case in `CacheCleanerEditorCopiesTest`. All pass; they found no bug, so none of them failed before a fix (there was nothing to fix).
 - Not run: `bundleRelease`, a phone, the quality audit script. Real StrictMode violations are not raised by Robolectric.
 
+## Latest results (2026-12-04, T63 privacy dialog and policy wording)
+
+- `scanpro-quality-audit.py`: PASS. All 6 `strings_library.xml` files parse as XML with no unescaped apostrophes. **Not run:** `:app:processDebugResources`, compile, unit tests, lint: the container has no Android SDK, and installing it needs the owner's licence approval, which this task did not carry (CI runs them on push).
+
 ## Latest results (2026-12-04, T58 privacy wording, strings in 6 locales)
 
 - `scanpro-quality-audit.py`: PASS (3,081 translatable default strings, 46 tool tiles). **Not run:** `:app:compileDebugKotlin`, unit tests, lint (the change is string resources and docs only; CI runs them on push).
