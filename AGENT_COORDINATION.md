@@ -97,7 +97,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | accepted 06:00 (coordinator; full suite re-run at the final gate) |
 | T50 | cloud | **Auto-enhance after capture (owner request 2026-12-04):** measure first, then an `AutoEnhance` step (exposure, white balance, local contrast, low-light noise, clarity) applied once after crop and perspective, before every named filter; filters retuned on it | owner | accepted 17:25 (coordinator) |
 | T51 | cloud | **ML Kit scanner path and OEM compatibility:** ML Kit results go through the same enhance and filter pipeline; options reviewed; phones without Google Play services (Huawei, some Chinese ROMs) degrade cleanly to the in-app scanner | owner | accepted 17:00; T51b and T51c accepted 17:30 |
-| T52 | cloud | **Post-scan experience and speed:** review screen, filter strip previews built from the enhanced base off the main thread and cached, per-page Enhance on/off, Document screen filter editing | owner | accepted 17:45; T52b accepted 18:00; T52c ordered |
+| T52 | cloud | **Post-scan experience and speed:** review screen, filter strip previews built from the enhanced base off the main thread and cached, per-page Enhance on/off, Document screen filter editing | owner | accepted 17:45; T52b 18:00; T52c accepted 18:05 |
 | T53 | cloud | **Open-items sweep:** go through all 54 open R rows; fix every one that can be fixed and tested in code now; for the rest write exactly what the phone pass or the owner must do | owner | accepted 16:40; T53b accepted 17:05 |
 | T54 | cloud | **Second reviewer for T50-T53:** UX and wording review of each change as it lands (read-only, findings to the coordinator) | coordinator | ordered: T4 session |
 | T55 | cloud | **Final go/no-go review** of the whole release diff by a separate reviewer model, after T50-T53 and the phone pass | coordinator | later (Fable 5.2) |
@@ -475,6 +475,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 - 2026-12-04 17:52 coordinator: **T54 round 2 (T4)**: the decisions are confirmed in code: Original stays raw, there is a per-page switch, and Settings defaults to on. **T52c (T6):** T54-06 (the Enhance row grows with large fonts; layout test at 360 dp and 2× font), T54-07 (switch disabled while Original is selected), T54-08 (camera errors without the ML Kit suggestion when Play services are missing, 6 locales). T54-09 (a hint in the Adjust dialog) is declined: the switch label and its hint are enough. **Remaining before the final gate:** T52b, T52c, T57.
 
 - 2026-12-04 18:00 coordinator: **T52b accepted** (F362, `6f21c0d`). The Crop view preview is capped at 1,280 px; the crop maths is unchanged (normalised quad, laid out by the photo's ratio). 4 tests; 1,701 tests, 0 failed; lint 0 errors. **Remaining before the final gate:** T52c (T6), T57 (T4).
+
+- 2026-12-04 18:05 coordinator: **T52c accepted** (F363, `a320f12`): the Enhance row grows with large fonts; the switch is disabled while Original is selected; camera errors have no-Play-services variants in 6 locales; `EnhanceRowLargeFontTest` checks review and the Document sheet at 2× font and 360 dp. 1,700 tests, 0 failed; lint 0 errors. **Only T57 is left before the final gate.**
 
 ## Open issues for the owner
 
