@@ -52,8 +52,9 @@ come close: keep total usage under about 1,000 minutes and 0.3 GB.
   commit message.
 - **A push that contains code must not end with a `[skip ci]` commit.** GitHub reads only
   the last commit of a push: if its message has `[skip ci]`, the whole push is skipped,
-  code commits included. From 2026-11-20 to 2026-12-04 Android CI never ran on this branch
-  for that reason, because most pushes ended with a docs commit. So either push the code
+  code commits included. Most pushes here ended with a docs commit, so this skipped many
+  of them (it is not the whole story: a code-only push, `c799013` on 2026-12-04, started
+  no run either; see `AGENT_HANDOFF.md`). So either push the code
   commits first and the docs in a later push, or leave `[skip ci]` off the docs commit
   that ends a push with code in it. After pushing code, check that a run started.
 - If any run fails with a quota, billing, "spending limit" or "storage" message:
