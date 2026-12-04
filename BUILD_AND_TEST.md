@@ -99,6 +99,10 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,689 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors (first run had 2 `LocalContextGetResourceValueCall` errors in my `ScanProApp` change, fixed with `LocalResources`). `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
 
+## Latest results (2026-12-04, full unit suite on `18d4026`, Linux cloud container)
+
+- `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,723 run, 0 failed, 163 skipped. Not run: lint (last run on `8c75eb5`), `bundleRelease`, a phone.
+
 ## Latest results (2026-12-04, full unit suite on merge `8c75eb5` (T61 + T62 + T63), Linux cloud container)
 
 - `:app:testDebugUnitTest --max-workers=2` on a clean results folder: 1,720 run, 0 failed, 163 skipped. `:app:lintDebug` (on a detached checkout of `8c75eb5`): 0 errors, 75 warnings (UseKtx 25, TypographyDashes 22, PluralsCandidate 18, GradleDependency 4, UnusedResources 3, NewerVersionAvailable 2, GradleVersion 1), 0 hints. Not run: `bundleRelease`, a phone.
