@@ -115,6 +115,10 @@ Not run: a phone (release build not installed; R113, R144, R2), a signed bundle 
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,689 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors (first run had 2 `LocalContextGetResourceValueCall` errors in my `ScanProApp` change, fixed with `LocalResources`). `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
 
+## Latest results (2026-12-04, full unit suite on `c213313`, Linux cloud container)
+
+- Same code as `3f96b4c`, `da256a8` and `18d4026` (docs-only commits since). `:app:testDebugUnitTest --max-workers=2 --rerun-tasks` (everything rebuilt, clean results folder): 1,723 run, 0 failed, 163 skipped. Not run: lint (last on `3f96b4c`: 0 errors), `bundleRelease`, a phone.
+
 ## Latest results (2026-12-04, full unit suite on `3f96b4c`, Linux cloud container)
 
 - Same code as `da256a8` and `18d4026` (docs-only commits since). `:app:testDebugUnitTest --max-workers=2 --rerun-tasks` (everything rebuilt, clean results folder): 1,723 run, 0 failed, 163 skipped. `:app:lintDebug` (detached checkout of `3f96b4c`): 0 errors, 75 warnings (same breakdown as `da256a8`), 0 hints. Not run: `bundleRelease`, a phone.
