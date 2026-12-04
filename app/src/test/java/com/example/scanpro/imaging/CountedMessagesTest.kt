@@ -26,7 +26,9 @@ class CountedMessagesTest {
     }
 
     @Test fun textExtractionSaysPageForOne() {
-        assertEquals("Extracted 40 words across 1 page (2 kB)", resources.getQuantityString(R.plurals.tools_pdf2text_success, 1, 40, 1, "2 kB"))
-        assertEquals("Extracted 400 words across 5 pages (9 kB)", resources.getQuantityString(R.plurals.tools_pdf2text_success, 5, 400, 5, "9 kB"))
+        // The word count is its own plural now (T54-04), so one word is never "1 words".
+        fun words(n: Int) = resources.getQuantityString(R.plurals.tools_pdf2text_words, n, n)
+        assertEquals("Extracted 40 words across 1 page (2 kB)", resources.getQuantityString(R.plurals.tools_pdf2text_success, 1, words(40), 1, "2 kB"))
+        assertEquals("Extracted 400 words across 5 pages (9 kB)", resources.getQuantityString(R.plurals.tools_pdf2text_success, 5, words(400), 5, "9 kB"))
     }
 }

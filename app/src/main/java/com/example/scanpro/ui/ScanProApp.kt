@@ -249,6 +249,7 @@ fun ScanProApp(
                     val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
                     // One "native camera is used" notice per run, whichever Scan button (rail or screens) triggers it.
                     val railNoPlayNotice = com.example.scanpro.scanner.sharedNoPlayNotice
+                    val appResources = androidx.compose.ui.platform.LocalResources.current
                     androidx.compose.foundation.layout.Row(
                         Modifier
                             .fillMaxSize()
@@ -264,7 +265,7 @@ fun ScanProApp(
                                         engine = scannerEngine,
                                         playServicesAvailable = com.example.scanpro.scanner.googlePlayServicesAvailable(context),
                                         notice = railNoPlayNotice,
-                                        explainNativeUsed = { viewModel.showMessage(context.getString(R.string.scan_native_used_no_play)) },
+                                        explainNativeUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
                                         openCamera = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
                                         openMlKit = onFallbackScanner
                                     )
@@ -289,7 +290,7 @@ fun ScanProApp(
                                 reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
                                 scannerEngine = scannerEngine,
                                 playServicesAvailable = { com.example.scanpro.scanner.googlePlayServicesAvailable(context) },
-                                onNativeCameraUsed = { viewModel.showMessage(context.getString(R.string.scan_native_used_no_play)) }
+                                onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) }
                             )
                         }
                     }
