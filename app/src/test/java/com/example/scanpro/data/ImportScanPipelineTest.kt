@@ -21,6 +21,13 @@ class ImportScanPipelineTest : RepositoryTestBase() {
         assertTrue("every page was drawn with that look", renders.filter { it.file.name.startsWith("page_") }.all { it.filter == PageFilter.AUTO })
     }
 
+    /** Auto-enhance runs inside the page renderer for every page whose `enhance` is on (T50), so these pages get it like camera pages. */
+    @Test fun pagesCarryTheEnhanceSwitchOnLikeCameraPages() = runBlocking {
+        val doc = repository.importScan(null, delivered("g.jpg"), PdfQuality.BALANCED, autoTitle = false, filters = listOf(PageFilter.AUTO))
+        assertTrue(doc.pages.single().adjustments.enhance)
+        assertTrue(renders.filter { it.file.name.startsWith("page_") }.all { it.adjustments.enhance })
+    }
+
     @Test fun withNoLookGivenPagesStayAsDelivered() = runBlocking {
         val doc = repository.importScan(null, delivered("c.jpg"), PdfQuality.BALANCED, autoTitle = false)
         assertEquals(PageFilter.ORIGINAL, doc.pages.single().filter)
