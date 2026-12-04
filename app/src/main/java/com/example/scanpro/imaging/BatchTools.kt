@@ -157,8 +157,8 @@ data class BatchOutcome(val outputs: List<File>, val skipped: List<BatchSkip>, v
 /**
  * Batch processing (F298): runs one chain of steps on each of several PDFs in turn, each step's output feeding the
  * next. Work files live in a folder of their own in the cache, removed after every file whether it finished, failed
- * or was cancelled. A file that fails is skipped and reported while the others go on; a full phone stops the run, and
- * cancelling removes what was finished so far.
+ * or was cancelled. A file that fails is skipped and reported while the others go on; a full phone stops the run and
+ * keeps what was finished (the rest is listed as not done); cancelling removes what was finished so far.
  *
  * Password-protected inputs are skipped with a note rather than asked about one by one: a long run then never stops
  * half-way to wait for an answer, and the note tells the user to unlock that file first.
@@ -190,10 +190,16 @@ object BatchTools {
         outputDir.mkdirs()
         val outputs = ArrayList<File>()
         val skipped = ArrayList<BatchSkip>()
+        // A full phone stops the run, but what was finished is kept and the rest is listed as not done (C07).
+        var phoneFull = false
         try {
             inputs.forEachIndexed { index, uri ->
                 currentCoroutineContext().ensureActive()
                 val name = nameOf(uri)
+                if (phoneFull) {
+                    skipped += BatchSkip(name, null, AppStrings.get(R.string.tools_batch_skip_full))
+                    return@forEachIndexed
+                }
                 val work = File(workRoot(context), UUID.randomUUID().toString()).apply { mkdirs() }
                 var current: BatchStep? = null
                 try {
@@ -224,7 +230,11 @@ object BatchTools {
                 } catch (interrupted: InterruptedException) {
                     throw CancellationException("Batch cancelled").apply { initCause(interrupted) }
                 } catch (error: Exception) {
-                    if (isOutOfSpace(error)) throw error
+                    if (isOutOfSpace(error)) {
+                        phoneFull = true
+                        skipped += BatchSkip(name, current, AppStrings.get(R.string.tools_batch_skip_full))
+                        return@forEachIndexed
+                    }
                     skipped += BatchSkip(name, current, reasonFor(error))
                 } catch (_: OutOfMemoryError) {
                     skipped += BatchSkip(name, current, AppStrings.get(R.string.msg_tools_out_of_memory))
@@ -233,7 +243,7 @@ object BatchTools {
                 }
             }
         } catch (stopped: Throwable) {
-            // Cancelled, or the phone is full: nothing half-done is left, and the finished files are not kept either.
+            // Cancelled: nothing half-done is left, and the finished files are not kept either (the user chose to stop).
             outputs.forEach { it.delete() }
             throw stopped
         }

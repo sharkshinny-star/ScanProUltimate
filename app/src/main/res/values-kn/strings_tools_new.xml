@@ -289,7 +289,7 @@
     <string name="tools_batch_sum_watermark">“%s”, ಕರ್ಣೀಯ, ಬೂದು</string>
     <string name="tools_batch_sum_remove_watermark">PDFನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯುತ್ತದೆ</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">ಬಣ್ಣಗಳು ಬೂದು ಛಾಯೆಗಳಾಗುತ್ತವೆ</string>
+    <string name="tools_batch_sum_greyscale">ಪ್ರತಿ ಪುಟವೂ ಬೂದು ಚಿತ್ರವಾಗುತ್ತದೆ; ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ</string>
     <string name="tools_batch_sum_flatten">ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು ಪುಟದ ಭಾಗವಾಗುತ್ತವೆ</string>
     <string name="tools_batch_sum_rotate">%d° ಪ್ರದಕ್ಷಿಣಾಕಾರವಾಗಿ</string>
     <string name="tools_batch_sum_protect">ಪಾಸ್‌ವರ್ಡ್ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ; ಅದನ್ನು ಎಂದಿಗೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ</string>
@@ -314,6 +314,7 @@
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">ಇದನ್ನು ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಬೇಕು. ಮೊದಲು Unlock PDF ಮೂಲಕ ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಬ್ಯಾಚ್‌ಗೆ ಸೇರಿಸಿ.</string>
     <string name="tools_batch_skip_unreadable">ಇದನ್ನು ಓದಲಾಗಲಿಲ್ಲ; ಇದು ಹಾನಿಗೊಂಡಿರಬಹುದು ಅಥವಾ PDF ಅಲ್ಲದಿರಬಹುದು.</string>
+    <string name="tools_batch_skip_full">ಆಗಿಲ್ಲ: ಫೋನಿನ ಸ್ಥಳ ತೀರಿತು.</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF ಆರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%d PDFಗಳನ್ನು ಆರಿಸಲಾಗಿದೆ</item>

@@ -299,7 +299,7 @@
     <string name="tools_batch_sum_watermark">“%s”, diagonal, grey</string>
     <string name="tools_batch_sum_remove_watermark">Takes out a watermark the PDF already has</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">Colours become shades of grey</string>
+    <string name="tools_batch_sum_greyscale">Every page becomes a grey picture; the text can no longer be selected</string>
     <string name="tools_batch_sum_flatten">Form fields and comments become part of the page</string>
     <string name="tools_batch_sum_rotate">%d° clockwise</string>
     <string name="tools_batch_sum_protect">Password typed below; never saved</string>
@@ -324,6 +324,7 @@
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">It needs a password to open. Unlock it first with Unlock PDF, then add it to a batch.</string>
     <string name="tools_batch_skip_unreadable">It could not be read; it may be damaged or not a PDF.</string>
+    <string name="tools_batch_skip_full">Not done: the phone ran out of space.</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF picked</item>
         <item quantity="other">%d PDFs picked</item>
