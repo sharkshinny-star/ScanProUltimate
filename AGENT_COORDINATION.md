@@ -242,6 +242,8 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - Still open: a tablet with a page, a silver laptop, and white on white when tilted (2.23%), for T82 and the real photos.
   - Cloud sessions should run Gradle with `-Dorg.gradle.jvmargs=-Xmx3g`.
 
+- 2026-12-04 22:00 coordinator: **T71b accepted** (F377, `29fd8bb`). ScanPro and CameraX play no shutter sound, so bursts were already silent. Where the law requires a sound (`mustPlayShutterSound`, e.g. Japan and Korea) there is now one click per page and no burst. The pill says "Taking a sharper photo…" (6 locales). T54-14 wording and the T54-15 polite live region are tested; the test fails without the modifier. 1,756 tests, 0 failed. **T3 reviews T74 next, then T78.** U2 (T83, auto-capture default) is now unblocked: T71b has landed.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
