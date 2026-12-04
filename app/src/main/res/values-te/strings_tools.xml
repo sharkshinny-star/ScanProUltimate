@@ -659,4 +659,5 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="tools_preview_swipe_hint">ఇతరాల కోసం స్వైప్ చేయండి</string>
+    <string name="doc_move_unavailable">కదపడానికి చోటు లేదు</string>
 </resources>

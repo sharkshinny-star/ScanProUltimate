@@ -145,7 +145,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T3 agent (cloud, session_011qXVFuaoDzyvEE8qkomzBQ) | T50: auto-enhance after capture | `imaging/MatFilters.kt`, `imaging/ImageProcessor.kt`, new `imaging/AutoEnhance.kt`, `data/Models.kt` (`PageAdjustments.enhance`), `scripts/scan-bench/**`, the toggle's lines in `SettingsStore.kt` and `SettingsScanningPage.kt`, their tests and goldens, the four reference files (own rows) | 2026-12-04 | done, in review: files released |
 | T1 agent (cloud, session_011qXVFsrTm4ro9cMFKBFxP1) | T59: R137, R138, R140 reliability and test gaps | new tests under `src/test/.../data/`, `src/test/.../imaging/` and `src/test/.../feature/tools/`, `ScanProApplication.kt` (StrictMode, start-up staging sweep), `work/` or `data/` helper for the sweep, `ImagesToPdfEditor.kt` and `PdfToolsScreen.kt` only if R140's test shows a bug, `ARCHITECTURE.md` (atomic-writes table), `AUDIT_FINDINGS.md` (R137, R138, R140 rows and one F row), `BUILD_AND_TEST.md`, `AGENT_HANDOFF.md`; stays out of T50, T51, T52 files | 2026-12-04 | review |
 | T6 session (cloud, session_011qXVFtJCK6DXo3n3au4Lxs) | T52: post-scan experience and speed | `scanner/ScanReviewScreen.kt`, `core/ui/FilterStrip.kt`, `scanner/CameraScannerScreen.kt` (strip thumbnails, saved adjustments, compat-scanner button), `feature/document/DocumentScreen.kt`, `data/PageEditor.kt` (filter and enhance UI), `feature/document/AdjustmentsDialog.kt` (lint), their tests, new strings | 2026-12-04 | done, in review; no files held |
-| T1 agent (cloud, session_011qXVFsrTm4ro9cMFKBFxP1) | T79: R132 accessibility code pass | new `src/test/.../a11y/` (checker + screen tests); fixes only where a test finds a defect, in `scanner/`, `feature/library/`, `feature/settings/`, `feature/document/`, `feature/tools/` UI files and `core/designsystem/` colour tokens, plus the 6 `strings*.xml` sets for labels; stays out of `DocumentEdgeDetector.kt` (T72) and `MatFilters.kt`/`AutoEnhance.kt` (T74); the four reference files (own rows) | 2026-12-04 | in progress |
+| T1 agent (cloud, session_011qXVFsrTm4ro9cMFKBFxP1) | T79: R132 accessibility code pass | new `src/test/.../a11y/` (checker + screen tests); fixes only where a test finds a defect, in `scanner/`, `feature/library/`, `feature/settings/`, `feature/document/`, `feature/tools/` UI files and `core/designsystem/` colour tokens, plus the 6 `strings*.xml` sets for labels; stays out of `DocumentEdgeDetector.kt` (T72) and `MatFilters.kt`/`AutoEnhance.kt` (T74); the four reference files (own rows) | 2026-12-04 | review |
 | T82 ML engineer (cloud, session_011qXVFrnrgbDAkj7gtYydoE) | T82: learned page finder v2 (R106) | `scripts/ml-detector/**`, `scanner/DocumentMlScorer.kt`, `scanner/DocumentSegmenter.kt` (asset name), `scripts/scan-bench/src/{Bench,CandidateScorerTrainer,TfliteFormat}.kt` (model loading only), new `assets/scanpro_doc_seg_v2.tflite`, `assets/licences`, `THIRD_PARTY_NOTICES.md` (model lines). Not `DocumentEdgeDetector.kt` (T6/T72) | 2026-12-04 | in progress |
 
 ## Messages
@@ -267,6 +267,20 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - `store/screenshots.sh`, not run without a phone.
   - `CLOSED_TEST_PLAN.md`.
   - **Owner:** a native read of the hi/kn/ml/ta/te listing text. Device checks are flagged in the kit (airplane mode, biometric folders, the 45+ tools count).
+- 2026-12-04, T1 agent: **T79 done (review).** `05fe071`, F381, R132 updated. New tests scan the semantics of 13 screens and 5 tools (light, dark, 200%): unnamed controls, 48 dp, headings, AA contrast from the theme tokens, contentDescription strings in six locales. Fixed: Home header button announced unnamed, empty search field unnamed, headings missing on 8 screens, 14 contrast failures on the brand gradient, move buttons now say why disabled. Gates: 1,823 tests 0 failed, lint 0 errors (before the merge; compile only after). **Left:** text cut off at 200% (84 nodes, top-bar titles, chips, fixed-height buttons) is reported in `app/build/a11y/*-200.txt`, not failing, because Robolectric font metrics are not a phone's; needs S69. Not run: TalkBack, phone, `bundleRelease`.
+
+- 2026-12-04 22:35 coordinator: **T78 accepted** (F380, `8b2c665`; device check R158 / S28d).
+  - `CurveDetector` finds the bend from text lines. Straightness on book and receipt scenes goes from 2.9-5.5 to 0.08-0.48 per mille.
+  - Flat pages are left untouched with identical output, and the document bench is identical.
+  - Cost is 25-35 ms per page on the desktop (budget 60), in the background crop job and not on the UI thread.
+  - 1,779 tests, 0 failed. A curl at one corner is not handled (it stays FLAT).
+  - Next for T3: the T74 review, then T87.
+
+- 2026-12-04 22:40 coordinator: **T79 accepted** (F381, `05fe071`).
+  - Semantics scans of 18 screens and tools, in light and dark and at 200% font, now fail the build on unnamed controls, targets under 48 dp or missing headings. AA contrast is checked for every theme pair, and content descriptions in all 6 locales.
+  - Fixed: an unnamed header animation, an unnamed search field, 8 missing headings, and 14 contrast failures (dark gradients up to 9% darker; T4 checks the look in its review).
+  - 1,823 tests, 0 failed. Text clipped at 200% (84 nodes) is reported but does not fail the build until PHONE_PASS S69 confirms it on a phone.
+  - **Gradle tip for cloud sessions:** `--no-build-cache` after overlapping builds. T1 is retired. **T88 starts** in a fresh Sonnet session.
 
 ## Open issues for the owner
 

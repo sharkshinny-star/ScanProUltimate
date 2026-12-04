@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.heading
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.data.CropQuad
@@ -448,7 +449,7 @@ internal fun ImagesToPdfEditor(
                     TopAppBar(
                         title = {
                             Column {
-                                Text(stringResource(R.string.tools_order_pages_title), style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.tools_order_pages_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                                 Text(
                                     stringResource(R.string.tools_img2pdf_pages_count, order.size),
                                     style = MaterialTheme.typography.bodySmall,

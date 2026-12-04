@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
+
+- Tree `05fe071` merged with the remote tip as of 22:30 (compile `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors after the merge). On `05fe071` before the merge: `:app:testDebugUnitTest` 1,823 tests, 163 skipped, 0 failed; `:app:lintDebug` 0 errors, 75 warnings.
+- New: `A11yScreensTest` (4 variants x 13 screens), `A11yToolsTest` (5), `ThemeContrastTest`, `ContentDescriptionLocalesTest`. Run with `--no-build-cache`: Gradle's build cache restored an incomplete Kotlin output after overlapping builds and gave "cannot find symbol AppViewModel" in generated Hilt code; removing `app/build` and a cache-free run fixed it.
+- Not run: `bundleRelease`, TalkBack, a phone, the full suite after the merge.
+
 ## Latest results (2026-12-04, T78 / F380 curved pages, Linux cloud container)
 
 - At `8b2c665` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,779 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t78`: see `results/t78.txt`; `extra noml hard` identical to `results/t72-after.txt` apart from timings. Not run: `bundleRelease`, a phone, real book photos.
@@ -79,7 +85,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - Not run: release bundle and R8 check (no keep-rule or dependency change), any phone (R157).
 ## Latest results (2026-12-04, T84 batch 1, Linux cloud container, SDK installed in the session)
 
-- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Not run: unit suite, lint, any phone, the after-size.
+- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Not run: unit suite, lint, any phone, the phone. After the profile change: arm64-v8a 17.117, armeabi-v7a 15.869, x86_64 19.863 MB.
 
 ## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
 

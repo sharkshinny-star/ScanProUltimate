@@ -257,9 +257,11 @@ fun HeaderSceneStrip(
     Canvas(
         modifier
             .clipToBounds()
+            // Outside the clickable: clearAndSetSemantics only clears what is inside it, so after it the tap was still
+            // announced as an unnamed control (R132).
+            .clearAndSetSemantics { }
             // A tap moves on to another scene. No ripple and nothing announced: it is a toy, not a control.
             .clickable(interactionSource = interaction, indication = null, enabled = animated) { skip.value = true }
-            .clearAndSetSemantics { }
             // Drawn into a layer of its own, so the edges can be faded out below.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     ) {

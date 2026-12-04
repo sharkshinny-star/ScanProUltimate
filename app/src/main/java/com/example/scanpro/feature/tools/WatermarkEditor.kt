@@ -77,6 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.heading
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.WatermarkConfig
@@ -202,7 +203,7 @@ internal fun WatermarkEditor(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.tools_watermark_title), style = MaterialTheme.typography.titleLarge) },
+                        title = { Text(stringResource(R.string.tools_watermark_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }) },
                         navigationIcon = { IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = { ToolDemoHelpButton("watermark") }
                     )
