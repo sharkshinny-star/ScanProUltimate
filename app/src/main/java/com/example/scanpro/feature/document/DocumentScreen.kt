@@ -87,6 +87,8 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -837,6 +839,27 @@ internal fun DocumentDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ActionChip(Icons.Default.ContentCopy, stringResource(R.string.doc_copy), hasText) { copyText(context, document.ocrText) }
+                        // R154: reads the recognised text with the phone's own speech engine (on device; starts only on this tap).
+                        var readState by remember { mutableStateOf(com.example.scanpro.core.speech.ReadAloudState.IDLE) }
+                        val reader = remember { com.example.scanpro.core.speech.ReadAloudController(context) { readState = it } }
+                        androidx.compose.runtime.DisposableEffect(reader) { onDispose { reader.shutdown() } }
+                        val listening = readState == com.example.scanpro.core.speech.ReadAloudState.SPEAKING ||
+                            readState == com.example.scanpro.core.speech.ReadAloudState.STARTING
+                        ActionChip(
+                            if (listening) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                            stringResource(if (listening) R.string.doc_read_aloud_stop else R.string.doc_read_aloud),
+                            hasText
+                        ) { if (listening) reader.stop() else reader.speak(document.ocrText) }
+                        if (readState == com.example.scanpro.core.speech.ReadAloudState.UNAVAILABLE || readState == com.example.scanpro.core.speech.ReadAloudState.LANGUAGE_MISSING) {
+                            androidx.compose.runtime.LaunchedEffect(readState) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    resources.getString(if (readState == com.example.scanpro.core.speech.ReadAloudState.LANGUAGE_MISSING) R.string.doc_read_aloud_language else R.string.doc_read_aloud_unavailable),
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                                readState = com.example.scanpro.core.speech.ReadAloudState.IDLE
+                            }
+                        }
                         var exportMenuOpen by remember { mutableStateOf(false) }
                         Box {
                             ActionChip(Icons.Default.IosShare, stringResource(R.string.doc_export_txt), true, trailing = Icons.Default.ArrowDropDown) { exportMenuOpen = true }
