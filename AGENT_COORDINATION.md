@@ -91,7 +91,7 @@ the tool, the screen and the logcat lines. The coordinator then queues a cloud f
 | T33 | cloud | **Audit D, scanner and after-scan:** capture, auto-capture, crop quad and perspective maths, ID card, filters and their values, review, retake, reorder, page size, export | owner request 2026-12-04 | claimed by T2 agent (read-only audit) |
 | T34 | cloud | **Audit E, UX across the app:** tools landing, catalogue and search, intro, progress, cancel, result dialogs, errors, empty states, viewer, library, document, settings, trash; terms consistent between tools | owner request 2026-12-04 | ordered: T4 session |
 | T40 | cloud | **Fix page tools:** A01, A02, A03+B08 (one shared page-size text helper), A04 + C09's Split half, A06, A07, A08, A09, A10, E07's Watermark half | audit A, B | ordered: T3 session |
-| T41 | cloud | **Fix editing tools:** **B05 first (P0)**, B01, B02, B03+E06, B04, B06, B07, B09, B10, A05, E07's Straighten half | audit B, A | ordered: T6 session |
+| T41 | cloud | **Fix editing tools:** **B05 first (P0)**, B01, B02, B03+E06, B04, B06, B07, B09, B10, A05, E07's Straighten half | audit B, A | claimed by T6 session |
 | T42 | cloud | **Fix file, convert and security tools:** C01, C08, C11 + C09's Compress half, C02, C10=D03, C03, C04, C05, C14, C15, C06, C07, C12 (prove first) | audit C, D | ordered: repair session |
 | T43 | cloud | **Fix scanner:** D01, D04, D05, D02 | audit D | ordered: T2 session |
 | T44 | cloud | **Fix UX and wording:** E01, E08, E09, E10, E05+E20, E04, E11-E18, E21, and the coordinator's decisions on E02, E03, E19 | audit E | ordered: T4 session |
@@ -127,6 +127,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | cloud-session (T5, R100) | Compare PDFs asks for a protected file's password (one per file, in memory only) and locks the result again | `imaging/PdfCompareTools.kt`, `feature/tools/PdfToolsViewModel.kt` (`compare`, a shared re-protect helper split out of `restoreProtection`), `src/test/.../imaging/PdfCompareTools*Test.kt`; `AUDIT_FINDINGS.md` (R100 row only) | 2026-12-03 21:00 | done 2026-12-03 21:10, released |
 | cloud-session (T14) | Phone-pass runbook `PHONE_PASS.md` (docs only, no Gradle) | `PHONE_PASS.md` (new), `PENDING_TASKS.md` (section 2 only), `AGENT_COORDINATION.md` (T10–T13 lines and my rows only), `AGENT_HANDOFF.md` (one line) | 2026-12-03 21:12 | done 2026-12-03 21:40, released |
 | cloud-session (T14b) | Driver reads `PKG` from the environment; `PHONE_PASS.md` drops the release-copy steps and uses the coordinator's thresholds | `.claude/skills/run-scanproultimate/driver.sh`, `.claude/skills/run-scanproultimate/SKILL.md`, `PHONE_PASS.md` | 2026-12-03 21:16 | done 2026-12-03 21:30, released |
+| T6 session (cloud, session_011qXVFtJCK6DXo3n3au4Lxs) | T41: fix editing tools (B05, B01, B02, B03+E06, B04, B06, B07, B09, B10, A05, E07 Straighten) | `PdfCleanupTools.kt`, `PdfFormEngine.kt`, `PdfCropRedactTools.kt`, `AddImagePage.kt`, `PdfAddImageTools.kt`, `RedactBoxesEditor.kt`, `PdfToolsScreen.kt` (B03 only), `PdfFillScanTools.kt`, `SignPdfViewModel.kt`, `AnnotatePdfEditor.kt`, `StraightenPagesEditor.kt`, their tests, new strings next to the tools' own | 2026-12-04 | in progress |
 
 ## Messages
 
