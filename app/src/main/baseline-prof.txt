@@ -34,6 +34,25 @@ HSPLcom/example/scanpro/data/**;->**(**)**
 Lcom/example/scanpro/feature/library/**;
 Lcom/example/scanpro/data/**;
 
+# Files list and Organise grid: thumbnails and page previews are drawn from these on every scroll; phone PDFs, kept
+# scans, trash and the viewer are the other screens reached from Files; background work and the widget run at start.
+HSPLcom/example/scanpro/imaging/ThumbnailStore**;->**(**)**
+HSPLcom/example/scanpro/imaging/PdfPreviewSession**;->**(**)**
+HSPLcom/example/scanpro/imaging/OpenCvRuntime**;->**(**)**
+HSPLcom/example/scanpro/imaging/ScanTitle**;->**(**)**
+HSPLcom/example/scanpro/imaging/SmartTitle**;->**(**)**
+HSPLcom/example/scanpro/imaging/PaperColors**;->**(**)**
+HSPLcom/example/scanpro/imaging/PageArea**;->**(**)**
+HSPLcom/example/scanpro/imaging/CropMapping**;->**(**)**
+HSPLcom/example/scanpro/feature/phonepdfs/**;->**(**)**
+HSPLcom/example/scanpro/feature/kept/**;->**(**)**
+HSPLcom/example/scanpro/feature/trash/**;->**(**)**
+HSPLcom/example/scanpro/feature/viewer/**;->**(**)**
+HSPLcom/example/scanpro/work/**;->**(**)**
+Lcom/example/scanpro/feature/phonepdfs/**;
+Lcom/example/scanpro/feature/kept/**;
+Lcom/example/scanpro/imaging/ThumbnailStore**;
+
 # Camera: preview, page detection, QR mode and the review step.
 HSPLcom/example/scanpro/scanner/**;->**(**)**
 Lcom/example/scanpro/scanner/**;

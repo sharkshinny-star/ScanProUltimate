@@ -53,6 +53,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-04, T78 / F380 curved pages, Linux cloud container)
 
 - At `8b2c665` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,779 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t78`: see `results/t78.txt`; `extra noml hard` identical to `results/t72-after.txt` apart from timings. Not run: `bundleRelease`, a phone, real book photos.
+## Latest results (2026-12-04, release build, R8 check, full unit suite and lint on `2e8ce27`, Linux cloud container, `--max-workers=1`, local Maven mirror)
+
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8; `app-release.aab` 67,421,399 bytes (64.3 MiB), unsigned (no key here); the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (13,178 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+- `:app:testDebugUnitTest` (full, clean results folder): 1,764 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 75 warnings.
+- Not run: the sideload build, the 16 KB alignment check, the size report, a signed bundle, any phone.
+- The branch has app changes after `2e8ce27` (23 files by the time this was recorded); they are not covered by this run.
 
 ## Latest results (2026-12-04, T81 / F378 Indic OCR feasibility, Linux cloud container)
 
@@ -70,6 +77,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - CodeQL (GitHub default setup) "Analyze (java-kotlin)" succeeded on `5415fcf` with the 6 GB heap (F373); it had failed with OutOfMemoryError at 4 GB.
 - After merging the tip (T71, T73, T76, F375): bench numbers identical, scanner tests 284 run, 0 failed.
 - Not run: release bundle and R8 check (no keep-rule or dependency change), any phone (R157).
+## Latest results (2026-12-04, T84 batch 1, Linux cloud container, SDK installed in the session)
+
+- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Not run: unit suite, lint, any phone, the after-size.
 
 ## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
 
