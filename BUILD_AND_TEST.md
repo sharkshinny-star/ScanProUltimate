@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T42 audit C fixes `84cbb56` merged with `3484af4`, Linux cloud container, `--max-workers=2`)
+
+- `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,554 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 200 warnings, 12 hints.
+- Before the fixes `AuditCFixesTest` had 5 failures (C01-C05); after, all 13 pass; `BatchToolsTest` passes with the new full-phone test.
+- `scripts/ci/scanpro-quality-audit.py` PASS. Not run: release build, anything on a phone.
+
 ## Latest results (2026-12-03, GATE 1 on `f0bb700`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on all seven steps.**
