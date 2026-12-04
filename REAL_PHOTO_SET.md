@@ -81,8 +81,7 @@ a third of them (the finder must ignore clutter).
       scene, for example `mv raw_ab12.jpg 07_receipt_scanpro_a.jpg`.
    2. Open `scripts/scan-bench/labeller.html` in a browser (double-click; offline, uploads nothing), choose the
       photos, click the four corners of each page (top left, top right, bottom right, bottom left), set the scene tag
-      (`document`, `receipt`, `book`, `whiteboard`, `id_card`, or `nopage` for a photo with no page, which is the
-      case for none of the 41 unless a cut-off photo has lost the page), press **Save labels.json** and move the file
+      (`document`, `receipt`, `book`, `whiteboard`, `id_card`, or `nopage` for a photo with no page in it), press **Save labels.json** and move the file
       into `~/ScanProRealPhotos/`. Tags: letter, glossy, coloured, dark, shadow, whitetable, pattern, finger, cutoff,
       glare and handwriting are all `document`; `receipt`, `book`, `whiteboard` keep their own; `id` is `id_card`.
    3. Score:
