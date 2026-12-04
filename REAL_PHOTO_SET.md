@@ -68,7 +68,7 @@ a third of them (the finder must ignore clutter).
    install it as in S92 (`driver.sh build-start :app:installDebug :app:installDebugAndroidTest`, then `build-wait 75`).
 2. Pull the photos into `~/ScanProRealPhotos/` and check the names with `ls`. The phone camera's JPEGs come with
    `adb pull` from `/sdcard/DCIM/Camera/`. ScanPro's raw source pages are in the debug app's private storage and are read
-   with `run-as`; **T2 is adding a `pull-raw` driver command for this, and its exact command goes here when T2 sends it.**
+   with `run-as`: `.claude/skills/run-scanproultimate/driver.sh pull-raw 40` copies the raw source JPEGs of the newest 40 pages (the capture as saved, before crop, filter or rotation; debug build only) into `~/ScanProRealPhotos/` as `raw_<page id>.jpg`, skipping any already there; a second argument gives another folder. Same thing by hand: `adb exec-out run-as com.scanpro.app.debug sh -c 'ls -t files/documents/*/source/*.jpg | head -n 40'` lists them and `adb exec-out run-as com.scanpro.app.debug cat <path> > raw.jpg` copies one. EXIF rotation, if any, is kept and the bench applies it.
 3. Detector on the real photos, on the desktop (no phone needed):
    ```bash
    cd scripts/scan-bench
