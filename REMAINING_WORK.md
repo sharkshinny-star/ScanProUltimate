@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-74 open items: 1 P0, 21 P1, 33 P2, 19 P3.
+75 open items: 1 P0, 21 P1, 34 P2, 19 P3.
 
 ### P0
 
@@ -96,6 +96,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R158** (Device check (T78 curved pages); `imaging/CurveDetector.kt`, `scanner/CameraScannerScreen.kt`, `scanner/ScanReviewScreen.kt`). On the OnePlus, PHONE_PASS S28d: a thick book page and a bent receipt open in review with Curve on and straight text lines in the result; flat sheets, photos and forms are untouched; time to review after the shutter.
+  - Next: Measured only on synthetic scenes (scan-bench t78).
 - **R157** (Device check (T72 page detection, F374); `scanner/PageLikeness.kt`, `scanner/DocumentEdgeDetector.kt`). Synthetic scenes only. On the phone, without the ML model: photograph a closed laptop, a keyboard, a notebook cover and a phone on a desk with no page (the photo should not be cropped to them); a printed page with a dark border, a blank white page and a page in dim light (still cropped); a page… (more in the row)
   - Next: Owner or a session with a device
 - **R147** (Competitive gap, value H, size M (T80); `imaging/ImageProcessor.kt`, `imaging/MatFilters.kt`, `feature/document/DocumentEditor.kt`, new tool). No stain, finger or thumb removal. Adobe Scan removes thumbs, stains and creases, Google's Clean tool removes stains and fingers, vFlat removes fingers (`FEATURE_MATRIX.md`, A6, C2, C6, G12).
@@ -165,7 +167,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R148** (Competitive gap, value H, size L (T80; parked with R142); `scanner/`, `imaging/` (new dewarp stage), `ScanMode.BOOK`). No flattening of curved book pages: Book mode splits a spread but the text lines stay bent. vFlat flattens curved pages and calls it its strength, CamScanner has a book mode, a Genius Scan reviewer found curved pages hard (A5, G12, G2, C1).
+- **R148** (Competitive gap, value H, size L (T80); first step done in F380 (T78), real book photos pending; `scanner/`, `imaging/` (new dewarp stage), `ScanMode.BOOK`). No flattening of curved book pages: Book mode splits a spread but the text lines stay bent. vFlat flattens curved pages and calls it its strength, CamScanner has a book mode, a Genius Scan reviewer found curved pages hard (A5, G12, G2, C1).
   - Next: Estimate the page surface from the text lines and edges and warp it flat; measure with book photos from the real-photo set (T75) before and after. Large and risky: after launch unless the set shows many failures.
 - **R149** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt`, `scanner/` auto-capture). No best-frame pick: the shutter keeps the frame it fires on. Google's scanner swaps a blurry capture for a sharper recent one (C5).
   - Next: Keep the last 5 live frames with their sharpness score and use the sharpest one when auto-capture fires; unit test on scores; phone check of shutter delay (target under 1.0 s, ROADMAP section 0).

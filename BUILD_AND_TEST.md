@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T78 / F380 curved pages, Linux cloud container)
+
+- At `8b2c665` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,779 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t78`: see `results/t78.txt`; `extra noml hard` identical to `results/t72-after.txt` apart from timings. Not run: `bundleRelease`, a phone, real book photos.
+
 ## Latest results (2026-12-04, T81 / F378 Indic OCR feasibility, Linux cloud container)
 
 - `python3 scripts/ocr-indic-bench/bench.py --out ...`: 153 pages, Tesseract 5.3.4; results in `scripts/ocr-indic-bench/results/ocr-indic-2026-12-04.txt` (summary in `OCR_INDIC_FEASIBILITY.md`). Docs and bench only: the app's tests, lint and builds were not run; nothing on a phone.

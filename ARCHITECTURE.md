@@ -151,6 +151,20 @@ Additional modes include enhanced greyscale, local adaptive B&W thresholding, an
 
 The adjustment dialog runs the same pipeline at a limited preview resolution and only applies full-resolution processing after confirmation.
 
+### Curved pages flattened automatically (T78, F380)
+
+`imaging/CurveDetector` reads a page's bend from its text lines. The page inside its corners is straightened with a plain
+perspective warp (1,000 px wide); an adaptive threshold and a horizontal smear turn each text line into a band, and a
+parabola is fitted through every band at least 22 % of the width. Each line's sag at mid-width is fitted as a straight
+function of height (weighted by the line's width), which is exactly how `CurvedPage`'s Coons patch blends the top and
+bottom edges, so the values at the top and bottom become the bent midpoints, mapped back into the photo through the
+inverse warp. Verdicts: CURVED; FLAT (both bends under 0.6 % of the page height); UNKNOWN (fewer than 4 lines, or lines
+that disagree with one smooth bend). Only CURVED changes anything: `ImageProcessor.proposeCurve` bends the outline of every
+camera page (not ID cards, not with edge detection off; a book spread's halves each on their own), and the review opens
+such a page with its curve handles showing. The Curve button uses the text-line bend for the top and bottom when there is
+one, else the page's edges as before. Bench `scan-bench t78` (`results/t78.txt`): flat pages untouched, text-line
+straightness on curved scenes from 1.7-5.5 to 0.1-0.5 per mille of the height; a curled corner is left alone.
+
 ### Auto-enhance after capture (T50, design note, 2026-12-04)
 
 **Where it runs.** `imaging/AutoEnhance.apply` runs once per page after crop and perspective, inside `MatFilters.style`,

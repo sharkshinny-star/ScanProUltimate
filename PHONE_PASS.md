@@ -254,6 +254,14 @@ brighter on its own (exposure up to +2 EV; the exposure slider moves); "Too dark
 turn the lights on: the preview steps back down. Move the exposure slider by hand first: then it stays where you put it.
 Note the time from shutter to review for a normal and a blurred shot (threshold: under 2 s, F360). Closes: R146.
 
+**S28d. Curved pages flattened automatically (T78, F380, R158; unmeasured on a phone).** Document mode: photograph
+an open thick book page (one page, lines bending towards the spine) and a receipt bent across your hand. Review: the page
+opens with Curve ✓ and its orange curve handles already bent; the finished page shows straight text lines (compare with
+Curve off). Move a handle: it still bends by hand. Book mode, two pages: each half opens curved. A flat sheet, a flat
+page at an angle, a page of photos and a form with boxes: Curve is off and the crop is exactly as before. A corner curled
+up on its own is left straight (one bend per edge cannot follow it). Note how long the review takes to open after the
+shutter (it reads the page's text lines in the background). Closes: R158.
+
 **S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
 anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
 build: record `not run`.) Closes: R43 (part).
@@ -496,6 +504,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
 | S28c capture quality | R146 | | | |
+| S28d curved pages | R158 | | | |
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
