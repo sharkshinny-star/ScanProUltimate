@@ -42,9 +42,13 @@ internal object MatFilters {
         return page
     }
 
-    /** The named filter followed by the user's tonal adjustments. */
+    /**
+     * The named filter followed by the user's tonal adjustments. Every named filter except Original starts from the
+     * auto-enhanced page when the page's [PageAdjustments.enhance] is on (T50); Original stays the photo as taken.
+     */
     fun style(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments): Mat {
-        var page = rgb.then { applyNamedFilter(it, filter) }
+        var page = if (adjustments.enhance && filter != PageFilter.ORIGINAL) rgb.then { AutoEnhance.apply(it) } else rgb
+        page = page.then { applyNamedFilter(it, filter) }
         if (!adjustments.isTonallyNeutral()) page = page.then { applyUserAdjustments(it, adjustments.normalized()) }
         return page
     }

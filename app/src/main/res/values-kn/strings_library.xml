@@ -47,7 +47,7 @@
     <string name="lib_quick_id_card">ID ಕಾರ್ಡ್</string>
     <string name="lib_quick_pdf_tools">PDF ಟೂಲ್‌ಗಳು</string>
     <string name="lib_see_all">ಎಲ್ಲಾ ನೋಡಿ</string>
-    <string name="lib_privacy_line">ಸಂಪೂರ್ಣ ಖಾಸಗಿ: ಖಾತೆ ಬೇಕಿಲ್ಲ, ಏನೂ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ</string>
+    <string name="lib_privacy_line">ಸಂಪೂರ್ಣ ಖಾಸಗಿ: ಖಾತೆ ಬೇಕಿಲ್ಲ, ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ</string>
     <string name="lib_hero_eyebrow">ಸ್ಮಾರ್ಟ್ ಸ್ಕ್ಯಾನ್</string>
     <string name="lib_hero_title">ಪ್ರತಿ ವಿವರ.\nಪರಿಪೂರ್ಣವಾಗಿ ಸೆರೆಹಿಡಿಯಲಾಗಿದೆ.</string>
     <string name="lib_hero_start_scanning">ಸ್ಕ್ಯಾನ್ ಶುರು ಮಾಡಿ</string>
@@ -201,7 +201,7 @@
         <item quantity="other">%1$d ದಿನಗಳು</item>
     </plurals>
     <string name="settings_privacy_title">ಗೌಪ್ಯತೆ</string>
-    <string name="settings_privacy_subtitle">ಖಾತೆ ಬೇಕಿಲ್ಲ, ಏನೂ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ</string>
+    <string name="settings_privacy_subtitle">ಖಾತೆ ಬೇಕಿಲ್ಲ, ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ</string>
     <string name="settings_rate_title">ScanPro ರೇಟ್ ಮಾಡಿ</string>
     <string name="settings_rate_subtitle">Google Play ನಲ್ಲಿ ರೇಟಿಂಗ್ ನೀಡಿ</string>
     <string name="settings_feedback_subtitle">ಯಾವುದು ಕೆಲಸ ಮಾಡುತ್ತದೆ, ಯಾವುದು ಇಲ್ಲ ಎಂದು ತಿಳಿಸಿ</string>
@@ -214,7 +214,7 @@
     <string name="settings_free_space_action">ಖಾಲಿ ಮಾಡಿ</string>
     <string name="settings_free_space_running">ಜಾಗ ಖಾಲಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="settings_free_space_done">%1$s ಖಾಲಿಯಾಯಿತು</string>
-    <string name="settings_footer_privacy">ಸಂಪೂರ್ಣ ಖಾಸಗಿ. ಖಾತೆ ಬೇಕಿಲ್ಲ, ಏನೂ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ.</string>
+    <string name="settings_footer_privacy">ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. Google ನ ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆ ಮತ್ತು ಸ್ಕ್ಯಾನರ್ ಅನಾಮಧೇಯ ಡಯಾಗ್ನಾಸ್ಟಿಕ್ಸ್ ಕಳುಹಿಸಬಹುದು, ನಿಮ್ಮ ಚಿತ್ರ ಅಥವಾ ಪಠ್ಯವನ್ನು ಎಂದಿಗೂ ಅಲ್ಲ.</string>
     <string name="settings_privacy_dialog_title">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ</string>
     <string name="settings_privacy_dialog_account">ScanPro ಗೆ ಖಾತೆ ಬೇಕಿಲ್ಲ ಮತ್ತು ಸರ್ವರ್‌ಗೆ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು, ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆ ಮತ್ತು PDF ಟೂಲ್‌ಗಳು ಎಲ್ಲವೂ ಸಾಧನದಲ್ಲೇ ಕೆಲಸ ಮಾಡುತ್ತವೆ.</string>
     <string name="settings_privacy_dialog_storage">ಫೈಲ್‌ಗಳನ್ನು ಆ್ಯಪ್‌ನ ಖಾಸಗಿ ಸ್ಟೋರೇಜ್‌ನಲ್ಲಿ ಇಡಲಾಗುತ್ತದೆ. ನೀವೇ ಹಂಚಿಕೊಂಡಾಗ, ಪ್ರಿಂಟ್ ಮಾಡಿದಾಗ ಅಥವಾ ಉಳಿಸಿದಾಗ ಮಾತ್ರ ಬೇರೆ ಆ್ಯಪ್‌ಗಳು ಡಾಕ್ಯುಮೆಂಟ್ ನೋಡುತ್ತವೆ.</string>

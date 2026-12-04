@@ -7,8 +7,8 @@
     <string name="intro_welcome_files_body">ഓരോ സ്കാനും %1$s സൂക്ഷിക്കുക, പേജിലെ വാക്കുകൾ കൊണ്ട് വീണ്ടും കണ്ടെത്തുക.</string>
     <string name="intro_welcome_files_keyword">ഫോൾഡറുകളിൽ ക്രമീകരിച്ച്</string>
     <string name="intro_welcome_tools_title">PDF ടൂളുകൾ, പൂർണ്ണമായും സ്വകാര്യം</string>
-    <string name="intro_welcome_tools_body">PDF-കൾ ലയിപ്പിക്കുക, ഒപ്പിടുക, ചുരുക്കുക, സംരക്ഷിക്കുക. %1$s: അക്കൗണ്ടില്ല, അപ്‌ലോഡില്ല.</string>
-    <string name="intro_welcome_tools_keyword">ഒന്നും നിങ്ങളുടെ ഫോണിൽ നിന്ന് പുറത്തുപോകില്ല</string>
+    <string name="intro_welcome_tools_body">PDF-കൾ ലയിപ്പിക്കുക, ഒപ്പിടുക, ചുരുക്കുക, സംരക്ഷിക്കുക. %1$s: അക്കൗണ്ടില്ല, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും.</string>
+    <string name="intro_welcome_tools_keyword">നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും</string>
     <string name="intro_welcome_page">പേജ് %1$d / %2$d</string>
     <string name="intro_doc_title">എങ്ങനെ സ്കാൻ ചെയ്യാം</string>
     <string name="intro_doc_body">കൈയിൽ രേഖയില്ലേ? ഞങ്ങളുടെ സാമ്പിൾ രേഖ ഉപയോഗിച്ച് സ്മാർട്ട് സ്കാനിംഗ് പരീക്ഷിക്കുക!</string>

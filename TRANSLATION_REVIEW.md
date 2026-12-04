@@ -1,5 +1,7 @@
 # Translation review of the draft strings (2026-11-08)
 
+> **Historical (checked 2026-12-04):** every item here is done or tracked (R19, phone pass); see `audit/pending-sweep.md`. Not updated since.
+
 Scope: the 105 strings added since F64 (`values`, `values-hi`, `values-ta`, `values-te`, `values-kn`, `values-ml`),
 read side by side with the English and with the words the rest of the app already uses. This is a model's pass, not a
 native speaker's: it catches wrong terms, inconsistencies, ambiguity and length, not tone. The mechanical check

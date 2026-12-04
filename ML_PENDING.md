@@ -1,5 +1,7 @@
 # ML page detector: pending work (paused 2026-12-02)
 
+> **Note (T56 sweep, 2026-12-04):** folded into R97 and R141 on 2026-12-04 (T56); keep this file for the detail, but track the work in those rows.
+
 Status: the training kit is in `scripts/ml-detector/` (F307, commits `f5f3b22`, `86f9c58`). No usable model yet (R97).
 How to collect and label photos: see `scripts/ml-detector/README.md` and the header of `import_labelstudio.py`.
 
