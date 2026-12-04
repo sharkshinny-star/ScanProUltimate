@@ -73,4 +73,9 @@
     <string name="err_translation_unknown_language">टेक्स्ट की भाषा पहचानी नहीं जा सकी</string>
     <string name="err_translation_language_unsupported">पहचानी गई भाषा (%1$s) के लिए अनुवाद उपलब्ध नहीं है</string>
     <string name="err_translation_target_unsupported">इस भाषा में अनुवाद उपलब्ध नहीं है</string>
+    <string name="err_file_too_large_to_open">यह फ़ाइल खोलने के लिए बहुत बड़ी है (सीमा %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">साझा की गई %2$d फ़ाइलों में से केवल पहली %1$d इंपोर्ट की जाएँगी</item>
+        <item quantity="other">साझा की गई %2$d फ़ाइलों में से केवल पहली %1$d इंपोर्ट की जाएँगी</item>
+    </plurals>
 </resources>

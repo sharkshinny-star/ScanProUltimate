@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T63 / F368 code-scanning fixes on `9b0e40b`, Linux cloud container, `--max-workers=2`)
+
+- `:app:testDebugUnitTest` (full; compiles the app): 1,729 tests, 0 failed, 163 skipped (opt-in); includes the new `CodeScanningFixesTest` (6).
+- `:app:lintDebug`: 0 errors, 75 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS.
+- Not run: `bundleRelease` and the R8 check (no keep-rule or dependency change), nothing on a phone. CI on PR #18 is the first run since Actions was switched back on.
+
 ## Latest results (2026-12-04, FINAL GATE after the T55 conditions on `0f65870`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on every step.** No code changed.

@@ -73,4 +73,9 @@
     <string name="err_translation_unknown_language">உரையின் மொழியைக் கண்டறிய முடியவில்லை</string>
     <string name="err_translation_language_unsupported">கண்டறியப்பட்ட மொழிக்கு (%1$s) மொழிபெயர்ப்பு கிடைக்கவில்லை</string>
     <string name="err_translation_target_unsupported">இந்த மொழிக்கு மொழிபெயர்ப்பு கிடைக்கவில்லை</string>
+    <string name="err_file_too_large_to_open">இந்த ஃபைல் திறக்க மிகப் பெரியது (வரம்பு %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">பகிரப்பட்ட %2$d ஃபைல்களில் முதல் %1$d மட்டுமே இறக்குமதி செய்யப்படும்</item>
+        <item quantity="other">பகிரப்பட்ட %2$d ஃபைல்களில் முதல் %1$d மட்டுமே இறக்குமதி செய்யப்படும்</item>
+    </plurals>
 </resources>

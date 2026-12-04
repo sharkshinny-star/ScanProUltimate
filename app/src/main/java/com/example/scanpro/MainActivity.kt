@@ -1,6 +1,5 @@
 package com.example.scanpro
 
-import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -470,7 +469,14 @@ class MainActivity : FragmentActivity() {
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                val uris = com.example.scanpro.core.ui.sharedStreams(intent).filter(::isAllowedExternalUri)
+                val shared = com.example.scanpro.core.ui.sharedStreams(intent).filter(::isAllowedExternalUri)
+                // Another app can share any number of files; only the first ones are queued, and the user is told.
+                val uris = shared.take(com.example.scanpro.core.ui.MAX_SHARED_IMPORTS)
+                if (shared.size > uris.size) {
+                    appViewModel.showMessage(
+                        resources.getQuantityString(R.plurals.err_share_too_many_files, uris.size, uris.size, shared.size)
+                    )
+                }
                 // Several PDFs arrive as one document each; images become the pages of one document. A sender that says
                 // all are images (or all PDFs) is trusted; otherwise each file's type is asked of its provider once, on
                 // the main thread here, so sharing 100 photos no longer made 200 calls into another app.
@@ -504,9 +510,7 @@ class MainActivity : FragmentActivity() {
      * Only content:// URIs from other apps are imported. file:// URIs and URIs served by ScanPro's own
      * providers are refused, so another app can't point the importer at ScanPro's private files.
      */
-    private fun isAllowedExternalUri(uri: Uri): Boolean =
-        uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority != packageName &&
-            uri.authority?.startsWith("$packageName.") != true
+    private fun isAllowedExternalUri(uri: Uri): Boolean = com.example.scanpro.core.ui.isForeignContentUri(uri, packageName)
 
     /**
      * Launcher shortcuts, published at runtime: a static shortcuts.xml cannot name the package, which differs
