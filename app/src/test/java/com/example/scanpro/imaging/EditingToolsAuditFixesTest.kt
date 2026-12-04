@@ -8,6 +8,7 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
@@ -98,6 +99,52 @@ class EditingToolsAuditFixesTest {
         } catch (expected: UserFacingException) {
         }
         assertTrue(!out.exists() || out.length() == 0L)
+    }
+
+    // ---- B01: text redaction matches whole words ----
+
+    private fun onePage(doc: PDDocument, text: String) {
+        val page = PDPage(PDRectangle.A4).also { doc.addPage(it) }
+        PDPageContentStream(doc, page).use {
+            it.beginText(); it.setFont(PDType1Font.HELVETICA, 12f); it.newLineAtOffset(50f, 700f); it.showText(text); it.endText()
+        }
+    }
+
+    @Test
+    fun redactMatchesWholeWordsByDefault() {
+        PDDocument().use { doc ->
+            onePage(doc, "Ann sent the Annual planning report to ann")
+            assertEquals(2, PdfRedactTools.findMatches(doc, listOf("Ann"), matchCase = false).size)
+            assertEquals(1, PdfRedactTools.findMatches(doc, listOf("Ann"), matchCase = true).size)
+            // The old behaviour stays available when asked for.
+            assertEquals(4, PdfRedactTools.findMatches(doc, listOf("Ann"), matchCase = false, wholeWords = false).size)
+        }
+    }
+
+    @Test
+    fun wordBoundariesFollowTheNeedlesOwnEdges() {
+        assertEquals(listOf(0), PdfRedactTools.occurrences("ann annual", "ann", wholeWords = true))
+        assertEquals(listOf(3), PdfRedactTools.occurrences("a1 #12 #123", "#12", wholeWords = true))
+        assertEquals(listOf(2), PdfRedactTools.occurrences("x (ann) y", "(ann)", wholeWords = true))
+        // A Hindi vowel sign belongs to the word before it: "राम" is not found inside "रामा".
+        assertEquals(emptyList<Int>(), PdfRedactTools.occurrences("रामा", "राम", wholeWords = true))
+        assertEquals(listOf(0), PdfRedactTools.occurrences("राम जी", "राम", wholeWords = true))
+    }
+
+    @Test
+    fun theWrittenFileCheckUsesTheSameWordRule() {
+        val file = File(dir, "annual.pdf")
+        PDDocument().use { doc -> onePage(doc, "The Annual report"); doc.save(file) }
+        // A copied page that only says "Annual" is not a leak of the name "Ann"...
+        PdfRedactTools.verifyRedacted(file, listOf("Ann"), wholeWords = true)
+        // ...but a page that still says "Ann" on its own is.
+        val leaked = File(dir, "ann.pdf")
+        PDDocument().use { doc -> onePage(doc, "Signed: Ann"); doc.save(leaked) }
+        try {
+            PdfRedactTools.verifyRedacted(leaked, listOf("Ann"), wholeWords = true)
+            fail("a whole-word leak passed the check")
+        } catch (expected: UserFacingException) {
+        }
     }
 }
 
