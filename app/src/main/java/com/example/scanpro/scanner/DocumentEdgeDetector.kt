@@ -42,7 +42,12 @@ data class DocumentDetection(
      * Trained ML probability (`0..1`) that the selected outline is an actual scannable document rather than clutter
      * (silver/dark laptop, tablet screen, keyboard, notebook cover, or bare desk). `-1f` when ML scoring was not run.
      */
-    val mlPageScore: Float = -1f
+    val mlPageScore: Float = -1f,
+    /**
+     * T72: with no ML score, document mode only: the inside does not look like a written page ([PageLikeness]), so a
+     * photo is not cropped to it (a laptop, a keyboard, a notebook cover).
+     */
+    val looksLikeObject: Boolean = false
 ) {
     val isBlurry: Boolean get() = blurScore < PageQuality.BLUR_LIMIT
     val isDark: Boolean get() = brightness < PageQuality.DARK_LIMIT
@@ -75,7 +80,7 @@ data class DocumentDetection(
      */
     fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
         quad != null && confidence >= MIN_OUTLINE_CONFIDENCE && areaRatio >= minArea && !fillsFrame &&
-            (if (mlPageScore >= 0f) mlPageScore >= 0.42f && (!isFramedObject || mlPageScore >= 0.72f) else true)
+            (if (mlPageScore >= 0f) mlPageScore >= 0.42f && (!isFramedObject || mlPageScore >= 0.72f) else !looksLikeObject)
 
     companion object {
         const val MIN_READY_AREA = 0.2f
@@ -149,6 +154,9 @@ object DocumentEdgeDetector {
     private const val FAINT_CANNY_HIGH = 7.0
     /** Weight of an outline rebuilt from straight edges ([LineQuadFinder]), before its edge support. */
     private const val LINE_WEIGHT = 0.95
+    /** T72: how much more of their length the recovered corner's sides must follow edges than the old sides did, and at least. */
+    private const val HIDDEN_CORNER_GAIN = 0.15
+    private const val HIDDEN_CORNER_MIN_SUPPORT = 0.35
     /** How far a snapped side may slide (px at the analysis scale), the samples per side, and the least mean step. */
     private const val SNAP_RANGE = 5
     private const val SNAP_RANGE_ML = 8
@@ -549,6 +557,19 @@ object DocumentEdgeDetector {
             // outline encloses the winner, shares three of its sides and scores nearly as well, it is the object.
             best = preferEnclosing(best, candidates, tuning.partTolerance * max(frameWidth, frameHeight), tuning.partMinScore)
 
+            // T72: a finger (or another object) over one corner, reaching the frame edge, pulls that corner of the outline out
+            // to the frame border. The page's other three corners and its visible edges are still right, so the hidden corner
+            // is proposed from them and kept only when its two sides follow real edges clearly better than the old ones did.
+            if (mode == com.example.scanpro.data.ScanMode.DOCUMENT) best?.let { chosen ->
+                recoverHiddenCorner(chosen.points, edgesCanny, faintEdges, frameWidth, frameHeight)?.let { (points, support) ->
+                    scoreOf(points.toTypedArray(), LINE_WEIGHT * support)?.let { spec ->
+                        if (spec.score > chosen.score) best = chosen.copy(points = spec.ordered, score = spec.score, heuristicScore = spec.score,
+                            precise = false, areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
+                            edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
+                    }
+                }
+            }
+
             // F170: a winner from a half-size / ML source is up to a few px off at the analysis scale.
             // Each side is slid along its normal onto the strongest subpixel brightness + neural boundary peak;
             // a side with no clear step nearby stays where it was.
@@ -586,6 +607,8 @@ object DocumentEdgeDetector {
                 PageQuality.glareShare(working, withinFrame(pageBox, working.cols(), working.rows()), candidate.points.toList())
             }.getOrDefault(0.0)
             val framed = if (candidate == null) 0 else runCatching { PageFraming.framedSides(candidate.points, processed) }.getOrDefault(0)
+            val looksLikeObject = candidate != null && mlPageScore < 0f && mode == com.example.scanpro.data.ScanMode.DOCUMENT &&
+                runCatching { PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {
@@ -611,7 +634,8 @@ object DocumentEdgeDetector {
                 guidance = guidance,
                 glareShare = glare,
                 framedSides = framed,
-                mlPageScore = mlPageScore
+                mlPageScore = mlPageScore,
+                looksLikeObject = looksLikeObject
             ) to emptyList()
         } finally {
             if (working !== grayInput) working.release()
@@ -1053,6 +1077,50 @@ object DocumentEdgeDetector {
         val features: FloatArray? = null,
         val mlPageScore: Float = -1f
     )
+
+    /**
+     * T72: when exactly one corner of [points] (ordered) lies on the frame border and the other three are well inside,
+     * the corner the other three imply (parallelogram completion) replaces it if that point is inside the frame and the
+     * two sides through it are supported by edges ([edgesCanny] or [faintEdges]) on clearly more of their length than the
+     * old two sides. Returns the new corners and the share of their whole perimeter with an edge, or null. A page really cut off by the frame
+     * completes outside it and is left alone.
+     */
+    private fun recoverHiddenCorner(points: List<Point>, edgesCanny: Mat, faintEdges: Mat, frameWidth: Double, frameHeight: Double): Pair<List<Point>, Double>? {
+        val margin = 0.012 * max(frameWidth, frameHeight)
+        fun onBorder(p: Point) = p.x < margin || p.y < margin || p.x > frameWidth - margin || p.y > frameHeight - margin
+        val border = points.indices.filter { onBorder(points[it]) }
+        if (border.size != 1) return null
+        val k = border[0]
+        val prev = points[(k + 3) % 4]; val next = points[(k + 1) % 4]; val opposite = points[(k + 2) % 4]
+        if (listOf(prev, next, opposite).any { it.x < 3 * margin || it.y < 3 * margin || it.x > frameWidth - 3 * margin || it.y > frameHeight - 3 * margin }) return null
+        val guess = Point(prev.x + next.x - opposite.x, prev.y + next.y - opposite.y)
+        if (guess.x < 2 * margin || guess.y < 2 * margin || guess.x > frameWidth - 2 * margin || guess.y > frameHeight - 2 * margin) return null
+        val cols = edgesCanny.cols(); val rows = edgesCanny.rows()
+        val canny = ByteArray(cols * rows); edgesCanny.get(0, 0, canny)
+        val faint = ByteArray(cols * rows); faintEdges.get(0, 0, faint)
+        fun edgeNear(x: Double, y: Double): Boolean {
+            val xi = x.toInt(); val yi = y.toInt()
+            for (dy in -2..2) for (dx in -2..2) {
+                val px = xi + dx; val py = yi + dy
+                if (px < 0 || py < 0 || px >= cols || py >= rows) continue
+                val i = py * cols + px
+                if (canny[i].toInt() != 0 || faint[i].toInt() != 0) return true
+            }
+            return false
+        }
+        // Share of the side, away from its ends, with an edge within 2 px.
+        fun support(a: Point, b: Point): Double = (0 until 40).count { s ->
+            val t = 0.1 + 0.8 * s / 39.0
+            edgeNear(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+        } / 40.0
+        val old = (support(prev, points[k]) + support(points[k], next)) / 2
+        val new = (support(prev, guess) + support(guess, next)) / 2
+        if (new < old + HIDDEN_CORNER_GAIN || new < HIDDEN_CORNER_MIN_SUPPORT) return null
+        val recovered = points.toMutableList().also { it[k] = guess }
+        // Weighted like a LineQuadFinder outline: by the share of the whole perimeter that has an edge.
+        val perimeter = (0 until 4).sumOf { support(recovered[it], recovered[(it + 1) % 4]) } / 4
+        return recovered to perimeter
+    }
 
     private fun quadArea(points: List<Point>): Double {
         var sum = 0.0

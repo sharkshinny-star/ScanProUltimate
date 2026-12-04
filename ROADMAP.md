@@ -26,6 +26,16 @@ The owner's goal is not a launch date: it is **the best scanning and PDF app on 
 | 6. Reliability and trust | Crash-free users ≥ 99.9%, ANR under 0.1%; zero data loss; privacy policy and Data safety exactly true | Play vitals, PHONE_PASS, audits |
 | 7. Store presence | Rating ≥ 4.7; listing, screenshots and video show the real advantages (offline, private, Indian languages, 45+ PDF tools) | Play Console |
 
+### End goal (owner, 2026-12-04)
+**The number 1 scanner on Google Play, with every benchmark met.** "Every benchmark" means all three of these:
+1. every pillar target in the table above is met and recorded with evidence;
+2. every row of the competitive benchmark in `FEATURE_MATRIX.md` reads **lead** or **equal** against Adobe Scan, Genius Scan, vFlat, CamScanner and Google's scanner;
+3. the RELEASE_PLAN "Definition of ready" holds for each release.
+The coordinator reports progress against all three after each round.
+
+### The plan of action
+`NUMBER_ONE_PLAN.md` (independent Fable review, 2026-12-04, adopted by the coordinator) is the working plan: three phases (prove it, lead on quality, stay ahead), 13 areas each with value, size, dependency and target, and the first 10 tasks.
+
 ### How work is chosen
 1. **Real-data first:** the owner's real-photo set (T75) and the bench (T76) decide detection and quality work; synthetic scenes only guard against regressions.
 2. **Benchmark against the leaders:** `FEATURE_MATRIX.md` is refreshed against Adobe Scan, Microsoft Lens, Genius Scan, vFlat, CamScanner and Google's scanner (T80). Every gap becomes an R row with a size and a value.

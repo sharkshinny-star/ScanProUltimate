@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-73 open items: 1 P0, 21 P1, 32 P2, 19 P3.
+75 open items: 1 P0, 20 P1, 34 P2, 20 P3.
 
 ### P0
 
@@ -51,8 +51,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
-- **R145** (CI does not start (owner; GitHub account); `.github/workflows/android.yml`, GitHub Settings › Actions and Billing). Every workflow run on 2026-12-04 ended with `startup_failure` and no jobs: a manual Android CI run on `c213313` (20:25 UTC), the push and pull-request runs on `e3c7a78`, and GitHub's own `github-advanced-security` dynamic workflow, which the repository's files do not control.
-  - Next: Owner: open the failed run under the Actions tab and read the banner at the top (it names the cause: billing or spending limit, Actions disabled, or an action not allowed), then check Settings › Actions › General and Settings › Billing. Send the banner text if it is unclear. Do not push retries (`AGENTS.md` budget rule 1). Once runs start, run Android CI by hand on the branch tip before merging pull request 18.
 - **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
   - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
@@ -96,14 +94,18 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R158** (Device check (T78 curved pages); `imaging/CurveDetector.kt`, `scanner/CameraScannerScreen.kt`, `scanner/ScanReviewScreen.kt`). On the OnePlus, PHONE_PASS S28d: a thick book page and a bent receipt open in review with Curve on and straight text lines in the result; flat sheets, photos and forms are untouched; time to review after the shutter.
+  - Next: Measured only on synthetic scenes (scan-bench t78).
+- **R157** (Device check (T72 page detection, F374); `scanner/PageLikeness.kt`, `scanner/DocumentEdgeDetector.kt`). Synthetic scenes only. On the phone, without the ML model: photograph a closed laptop, a keyboard, a notebook cover and a phone on a desk with no page (the photo should not be cropped to them); a printed page with a dark border, a blank white page and a page in dim light (still cropped); a page… (more in the row)
+  - Next: Owner or a session with a device
 - **R147** (Competitive gap, value H, size M (T80); `imaging/ImageProcessor.kt`, `imaging/MatFilters.kt`, `feature/document/DocumentEditor.kt`, new tool). No stain, finger or thumb removal. Adobe Scan removes thumbs, stains and creases, Google's Clean tool removes stains and fingers, vFlat removes fingers (`FEATURE_MATRIX.md`, A6, C2, C6, G12).
   - Next: Add an "Erase marks" tool in the page editor: the user paints over a mark, the area is filled from the surrounding paper (OpenCV inpainting on a 1,600 px copy, applied to the full-size page); layout test plus a unit test on a known stain; phone check on the real-photo set.
 - **R146** (Device check (T71 capture quality); `scanner/CameraScannerScreen.kt`, `scanner/CaptureAssist.kt`, `scanner/PageQuality.kt`). On the OnePlus, release build, PHONE_PASS S28c: focus and metering on the page before the shutter (≤ 0.7 s wait, reused for shots in a row, a tap is kept); best of up to 3 shots when the first is blurred (Flash off or Torch only, ≤ 1.5 s); glare hint for reflections short of full white; dark-room… (more in the row)
   - Next: None of it was measured on a phone; time shutter to review (under 2 s).
 - **R131** (Test matrix and thermals (T56 sweep); `PHONE_PASS.md` (S63, S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,143,155`). No step or owner covers Android 12–16, minSdk 24, or a low or mid-range 4–6 GB phone, and `connectedAndroidTest` has none either (PHONE_PASS rule 4 forbids running it on the owner's phone).
   - Next: S63 now records battery and temperature (pass: under 42.0 °C, about 10 points of battery); the device matrix is still an owner decision.
-- **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `UX_REVIEW.md` D7, …). Code work was done (F40 touch targets, F72 contrast, F94 48 dp move buttons) but no PHONE_PASS step is a screen-by-screen TalkBack, 200% font, contrast AA, 48 dp and dynamic-colour pass (only the colour grid and large-font mentions).
-  - Next: PHONE_PASS S69 added (TalkBack, largest font, contrast, targets); still to do: give `MoveButton` a `stateDescription` or hide the buttons on a 1-page document, then run S69.
+- **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `UX_REVIEW.md` D7, …). Code pass done in F381 (`05fe071`): the real screens and five tools are scanned for unnamed controls, 48 dp targets, headings and contrast, light and dark, and every contentDescription string exists in all six locales; the move buttons now say why they cannot act.
+  - Next: Left: (1) text that does not fit at 200% font is reported in `app/build/a11y/*-200.txt` (84 nodes: top-bar titles, tab chips, fixed-height buttons, settings rows) but not failed, because Robolectric's font metrics are not a phone's; (2) the Settings and Tools top-bar titles, nav labels and fixed-height buttons need `cappedFontScale` or a taller box once the phone shows which are really cut; (3) TalkBack order and announcements are not testable here.
 - **R138** (Reliability audit (T56 sweep); `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, …). Writes and cancellation audited (table in `ARCHITECTURE.md`, F354) and the `img2pdf_order_*` leftover is swept at start-up (already by `CacheCleaner`, now tested).
   - Next: Left: the encrypted backup format (v1 single stream, v2 chunked) is still documented nowhere and no backup fixture from a released build is kept; the Settings storage card is not rechecked after the sweep.
 - **R144** (Device check (T52 post-scan changes); `scanner/ScanReviewScreen.kt`, `scanner/CameraScannerScreen.kt`, …). F361 was checked under Robolectric only (switch rows, 360 dp bounds, saved state). Speed was not measured on a phone.
@@ -163,7 +165,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R148** (Competitive gap, value H, size L (T80; parked with R142); `scanner/`, `imaging/` (new dewarp stage), `ScanMode.BOOK`). No flattening of curved book pages: Book mode splits a spread but the text lines stay bent. vFlat flattens curved pages and calls it its strength, CamScanner has a book mode, a Genius Scan reviewer found curved pages hard (A5, G12, G2, C1).
+- **R148** (Competitive gap, value H, size L (T80); first step done in F380 (T78), real book photos pending; `scanner/`, `imaging/` (new dewarp stage), `ScanMode.BOOK`). No flattening of curved book pages: Book mode splits a spread but the text lines stay bent. vFlat flattens curved pages and calls it its strength, CamScanner has a book mode, a Genius Scan reviewer found curved pages hard (A5, G12, G2, C1).
   - Next: Estimate the page surface from the text lines and edges and warp it flat; measure with book photos from the real-photo set (T75) before and after. Large and risky: after launch unless the set shows many failures.
 - **R149** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt`, `scanner/` auto-capture). No best-frame pick: the shutter keeps the frame it fires on. Google's scanner swaps a blurry capture for a sharper recent one (C5).
   - Next: Keep the last 5 live frames with their sharpness score and use the sharpest one when auto-capture fires; unit test on scores; phone check of shutter delay (target under 1.0 s, ROADMAP section 0).
@@ -181,6 +183,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Check which ML Kit scripts exist offline and which models are small enough; the biggest opportunity is an offline engine for the four south-Indian scripts (ROADMAP section 0, pillar 3). Size and licence study first.
 - **R156** (Competitive gap, value M, size L (T80); `imaging/PdfToTextEngine.kt`, new exporters). PDF export covers text and Word; Excel and PowerPoint were not checked. Adobe Scan (premium) and CamScanner export to Office formats (A6, C1).
   - Next: Check which Office exports exist; add Excel for table-like pages only if the real-photo set shows a need; after launch.
+- **R145** (CI does not start (owner; GitHub account), **deferred by the owner on 2026-12-04**: releases use the clean-room check in RELEASE_PLAN instead; `.github/workflows/android.yml`, GitHub Settings › Actions and Billing). Every workflow run on 2026-12-04 ended with `startup_failure` and no jobs: a manual Android CI run on `c213313` (20:25 UTC), the push and pull-request runs on `e3c7a78`, and GitHub's own `github-advanced-security` dynamic workflow, which the repository's files do not control.
+  - Next: Owner: open the failed run under the Actions tab and read the banner at the top (it names the cause: billing or spending limit, Actions disabled, or an action not allowed), then check Settings › Actions › General and Settings › Billing. Send the banner text if it is unclear. Do not push retries (`AGENTS.md` budget rule 1). Once runs start, run Android CI by hand on the branch tip before merging pull request 18.
 - **R139** (Release metrics (T56 sweep); `BUILD_AND_TEST.md`, `RELEASE_PLAN.md`, `SCAN_QUALITY_TEST_PLAN.md` (Regression record), …). No per-release record of corner error, IoU, time, OCR CER, size and shutter-to-saved exists and nothing owns it.
   - Next: The table is in `BUILD_AND_TEST.md` (\"Release metrics\"); fill a row at Gate 2 and for every release build.
 - **R141** (ML detector kit leftovers (T56 sweep; fold under R97); `scripts/ml-detector/`, `scripts/ml-detector/import_labelstudio.py`, `ML_DETECTION_PLAN.md`, …). (1) The review of `scripts/ml-detector/` (workflow `review-ml-detector-kit`) was stopped unfinished. (2) `import_labelstudio.py` still needs `--draw` previews, `--split` by EXIF time (near-identical shots must not leak across train, validation and test) and URL-decoded file names.

@@ -119,10 +119,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.core.designsystem.BrandLockup
@@ -148,6 +151,7 @@ import com.example.scanpro.data.LibrarySort
 import com.example.scanpro.data.ScanMode
 import com.example.scanpro.navigation.ScanProBottomBar
 import com.example.scanpro.navigation.ScanProDestinations
+import com.example.scanpro.core.designsystem.cappedFontScale
 
 @Composable
 fun LibraryRoute(
@@ -524,7 +528,7 @@ internal fun LibraryScreen(
                                 BrandLockup(subtitle = stringResource(com.example.scanpro.core.designsystem.greetingRes()))
                                 com.example.scanpro.core.designsystem.HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
                             }
-                            isSearch -> Text(stringResource(R.string.common_search))
+                            isSearch -> Text(stringResource(R.string.common_search), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() })
                             // Never taller than the bar (F294): the On this phone search beside the title once stretched it to
                             // the whole screen on a phone.
                             else -> Row(Modifier.requiredHeightIn(max = 56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1051,10 +1055,14 @@ private fun LibraryChip(selected: Boolean, label: String, icon: ImageVector? = n
 
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSubmit: (String) -> Unit, focusRequester: FocusRequester, modifier: Modifier = Modifier) {
+    // An empty field is announced by its placeholder's words (R132: a screen reader said only "edit box"); once something
+    // is typed, the typed text is what it reads.
+    val fieldName = stringResource(R.string.lib_search_field_placeholder)
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth().focusRequester(focusRequester),
+        modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
+            .semantics { if (query.isEmpty()) contentDescription = fieldName },
         singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { if (query.isNotBlank()) onSubmit(query) }),
@@ -1120,7 +1128,8 @@ private fun EmptyLibrary(
                     else -> stringResource(R.string.lib_empty_library_is_empty)
                 },
                 style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
             // A tag alone has no hint of its own; the library's "scan something" hint would be wrong for it.
             val hint = when {

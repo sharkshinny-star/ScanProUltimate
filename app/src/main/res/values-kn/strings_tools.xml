@@ -659,4 +659,5 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="tools_preview_swipe_hint">ಇತರವುಗಳಿಗಾಗಿ ಸ್ವೈಪ್ ಮಾಡಿ</string>
+    <string name="doc_move_unavailable">ಸರಿಸಲು ಜಾಗವಿಲ್ಲ</string>
 </resources>

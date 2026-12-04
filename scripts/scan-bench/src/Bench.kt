@@ -308,10 +308,34 @@ fun iou(a: List<P>, b: List<P>): Double {
     return Core.countNonZero(i).toDouble() / max(1, Core.countNonZero(u))
 }
 
+/** T82: `model=<file>` picks the segmentation model; by default the app's v2 asset, or v1 when v2 is absent. */
+var benchModelPath: String? = null
+
 fun loadBenchTflite(noml: Boolean): TfliteFormat.ParsedModel? {
     if (noml) return null
-    val f = java.io.File("../../app/src/main/assets/scanpro_doc_seg_v1.tflite")
-    return if (f.exists()) TfliteFormat.ParsedModel(f.readBytes()) else null
+    val f = benchModelPath?.let { java.io.File(it) }
+        ?: java.io.File("../../app/src/main/assets/scanpro_doc_seg_v2.tflite").takeIf { it.exists() }
+        ?: java.io.File("../../app/src/main/assets/scanpro_doc_seg_v1.tflite")
+    return if (f.exists()) TfliteFormat.ParsedModel(f.readBytes()).also { System.err.println("segmentation model: ${f.name}") } else null
+}
+
+/**
+ * T82: `modelcheck image=<photo> out=<prefix>` writes MlPreprocess's input (`<prefix>.in`, float32 LE) for the photo
+ * (grey plus colour planes at a quarter size, as the live camera) and the model's output (`<prefix>.out`), so
+ * `scripts/ml-detector/train_seg.py check` can compare them with its own preprocessing and TensorFlow Lite.
+ */
+fun modelCheck(args: Array<String>) {
+    val img = org.opencv.imgcodecs.Imgcodecs.imread(args.first { it.startsWith("image=") }.removePrefix("image="))
+    val prefix = args.first { it.startsWith("out=") }.removePrefix("out=")
+    val gray = Mat(); Imgproc.cvtColor(img, gray, Imgproc.COLOR_BGR2GRAY)
+    val small = Mat(); Imgproc.resize(img, small, org.opencv.core.Size(img.cols() / 4.0, img.rows() / 4.0), 0.0, 0.0, Imgproc.INTER_AREA)
+    val rgba = Mat(); Imgproc.cvtColor(small, rgba, Imgproc.COLOR_BGR2RGBA)
+    val planes = DocumentEdgeDetector.colourPlanes(rgba)
+    val inp = com.example.scanpro.scanner.MlPreprocess.buildInput(gray, planes)
+    val out = loadBenchTflite(false)!!.run(inp)
+    fun write(name: String, a: FloatArray) = java.io.File(name).writeBytes(java.nio.ByteBuffer.allocate(a.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).also { b -> a.forEach { b.putFloat(it) } }.array())
+    write("$prefix.in", inp); write("$prefix.out", out)
+    println("modelcheck: ${inp.size} input floats, ${out.size} output floats -> $prefix.in/.out")
 }
 
 fun inferBenchSeg(model: TfliteFormat.ParsedModel?, gray: Mat, planes: Mat? = null): com.example.scanpro.scanner.MlSegmentation? {
@@ -326,11 +350,14 @@ fun inferBenchSeg(model: TfliteFormat.ParsedModel?, gray: Mat, planes: Mat? = nu
 
 fun main(args: Array<String>) {
     OpenCvRuntime.ensureLoaded()
+    benchModelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
+    if ("modelcheck" in args) { modelCheck(args); return }
     if ("real" in args) { RealBench.run(args); return }
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }
     if ("marks" in args) { marksBench(); return }
     if ("t74" in args) { t74Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
+    if ("t78" in args) { t78Bench(args.firstOrNull { it.startsWith("only=") }?.removePrefix("only="), "time" in args); return }
     if ("t50" in args) { t50Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
     val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { java.io.File(it).apply { parentFile?.mkdirs(); writeText("") } }
     fun log(s: String) {
@@ -410,10 +437,10 @@ fun main(args: Array<String>) {
             val planes = planesOf(rgba); val chroma = chromaOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
             val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
-            log("    colour: NEG conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
+            log("    colour: NEG usable ${c.isUsableOutline()} conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
         if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
-        log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}")
+        log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}${if (det.looksLikeObject) " | OBJECT" else ""}")
         var colourFound: List<P>? = null
         if (colour) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
@@ -430,7 +457,7 @@ fun main(args: Array<String>) {
                 val co = iou(s.truth, cf)
                 colourFound = cf
                 colourRows += Triple(s.name, cerr, co)
-                log("    colour: err ${"%.2f".format(cerr)} | IoU ${"%.3f".format(co)} | ${"%.1f".format(ctimes[3])} ms | conf ${"%.2f".format(cdet.confidence)} | framed ${cdet.framedSides} | mlPage ${"%.2f".format(cdet.mlPageScore)}")
+                log("    colour: err ${"%.2f".format(cerr)} | IoU ${"%.3f".format(co)} | ${"%.1f".format(ctimes[3])} ms | conf ${"%.2f".format(cdet.confidence)} | framed ${cdet.framedSides} | mlPage ${"%.2f".format(cdet.mlPageScore)}${if (cdet.looksLikeObject) " | OBJECT" else ""}")
             }
         }
         if (dump != null) {

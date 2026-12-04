@@ -693,4 +693,5 @@
         <item quantity="one">%d line drawn as shapes so its letters join properly.</item>
         <item quantity="other">%d lines drawn as shapes so their letters join properly.</item>
     </plurals>
+    <string name="doc_move_unavailable">Nowhere to move it</string>
 </resources>

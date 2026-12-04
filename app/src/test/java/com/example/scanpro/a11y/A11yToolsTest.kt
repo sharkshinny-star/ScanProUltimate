@@ -1,0 +1,86 @@
+package com.example.scanpro.a11y
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.feature.tools.BatchDialog
+import com.example.scanpro.feature.tools.ImagesToPdfEditor
+import com.example.scanpro.feature.tools.MergeEditor
+import com.example.scanpro.feature.tools.PdfAExportPage
+import com.example.scanpro.feature.tools.SanitisePdfContent
+import com.example.scanpro.feature.tools.SanitiseScan
+import com.example.scanpro.imaging.PdfSanitiseTools
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * R132: five of the most used tool screens (Merge, Images to PDF, Remove hidden data, PDF/A, Batch) in light and dark,
+ * scanned by [A11yChecks]: every control named, 48 dp targets, a heading on the screen.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h800dp-xxhdpi")
+class A11yToolsTest {
+    @get:Rule val rule = createComposeRule()
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+
+    private fun check(name: String, content: @Composable () -> Unit) {
+        val dark = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent { ScanProTheme(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT) { content() } }
+        for (isDark in listOf(false, true)) {
+            rule.runOnIdle { dark.value = isDark }
+            rule.waitForIdle()
+            val found = A11yChecks.findings(rule, requireHeading = true)
+            File(File("build/a11y").apply { mkdirs() }, "tool-$name-${if (isDark) "dark" else "light"}.txt").writeText(found.joinToString("\n"))
+            val fresh = found.filterNot { A11yBaseline.allows(name, it) }
+            assertTrue("$name (${if (isDark) "dark" else "light"}) has ${fresh.size} findings:\n" + fresh.joinToString("\n"), fresh.isEmpty())
+        }
+    }
+
+    private fun pdf(name: String): Uri {
+        PDFBoxResourceLoader.init(context)
+        val file = File(context.cacheDir, name)
+        PDDocument().use { doc -> repeat(3) { doc.addPage(PDPage()) }; doc.save(file) }
+        return Uri.fromFile(file)
+    }
+
+    @Test fun merge() = check("merge") {
+        MergeEditor(initialUris = listOf(pdf("a11y_a.pdf"), pdf("a11y_b.pdf")), displayName = { it.lastPathSegment.orEmpty() }, onDismiss = {}, onConfirm = { _, _ -> })
+    }
+
+    @Test fun imagesToPdf() {
+        val file = File(context.cacheDir, "a11y_pic.jpg")
+        file.outputStream().use { Bitmap.createBitmap(64, 48, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        check("images-to-pdf") {
+            ImagesToPdfEditor(initialUris = listOf(Uri.fromFile(file)), displayName = { "a11y_pic.jpg" }, onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @Test fun removeHiddenData() = check("sanitise") {
+        val findings = PdfSanitiseTools.Findings(
+            counts = mapOf(PdfSanitiseTools.Category.METADATA to 3, PdfSanitiseTools.Category.COMMENTS to 2),
+            earlierVersions = 0, pageCount = 4
+        )
+        SanitisePdfContent(Uri.parse("file:///nowhere/report.pdf"), SanitiseScan.Found(findings), onDismiss = {}, onConfirm = {})
+    }
+
+    @Test fun pdfA() = check("pdfa") { PdfAExportPage(fileName = "Minutes 2026.pdf", onDismiss = {}, onConfirm = {}) }
+
+    @Test fun batch() = check("batch") {
+        BatchDialog(fileNames = listOf("Invoice March", "Invoice April", "Receipt"), onDismiss = {}, onConfirm = { _, _ -> })
+    }
+}

@@ -1796,7 +1796,13 @@ private fun PageCell(
 @Composable
 private fun MoveButton(icon: ImageVector, label: String, enabled: Boolean, onClick: (() -> Unit)?) {
     val active = enabled && onClick != null
-    IconButton(onClick = onClick ?: {}, enabled = active, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+    // A button that cannot act says why (R132: it was announced as dimmed with no reason, e.g. on a 1-page document).
+    val unavailable = stringResource(R.string.doc_move_unavailable)
+    IconButton(
+        onClick = onClick ?: {},
+        enabled = active,
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { if (!active) stateDescription = unavailable }
+    ) {
         // An explicit tint overrides the button's disabled colour, so the dimming is applied here.
         val tint = MaterialTheme.colorScheme.onSurfaceVariant.let { if (active) it else it.copy(alpha = 0.3f) }
         Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp), tint = tint)

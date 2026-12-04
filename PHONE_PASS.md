@@ -244,14 +244,23 @@ Closes: R144.
 with the outline on the page: the page, not the mug, is sharp, and the shutter takes at most about 0.7 s longer than
 before. Take three pages in a row with auto-capture: no added wait after the first. Tap to focus elsewhere, then shoot
 within 3 s: the tapped spot is kept. (2) *Hand shake:* with Flash off, shoot while moving the phone slightly: the pill says
-"Hold steady · the image is blurry" for a moment, at most two more shutter sounds follow within about 1.5 s, and the
-saved page is the sharpest; a steady shot gives one shutter sound only. With Flash on or Auto, never more than one shot.
+"Taking a sharper photo…" for a moment (at most about 1.5 s; ScanPro makes no shutter sound, so there is no extra click),
+and the saved page is the sharpest; a steady shot goes straight on. With Flash on or Auto, never more than one shot. On a
+phone set up for Japan or Korea (where a shutter sound is required): one click per page and never a burst (F377).
 (3) *Glare:* a glossy page (magazine, photo paper) under a ceiling light: the pill says "Glare on the page · tilt the phone
 a little" while the reflection is on the page, also when the reflection is not pure white; a plain matt page under the
 same light does not. (4) *Dark room:* lights off except a phone screen or a dim lamp: within about 2 s the preview gets
 brighter on its own (exposure up to +2 EV; the exposure slider moves); "Too dark · tap for flash" still offers the torch;
 turn the lights on: the preview steps back down. Move the exposure slider by hand first: then it stays where you put it.
 Note the time from shutter to review for a normal and a blurred shot (threshold: under 2 s, F360). Closes: R146.
+
+**S28d. Curved pages flattened automatically (T78, F380, R158; unmeasured on a phone).** Document mode: photograph
+an open thick book page (one page, lines bending towards the spine) and a receipt bent across your hand. Review: the page
+opens with Curve ✓ and its orange curve handles already bent; the finished page shows straight text lines (compare with
+Curve off). Move a handle: it still bends by hand. Book mode, two pages: each half opens curved. A flat sheet, a flat
+page at an angle, a page of photos and a form with boxes: Curve is off and the crop is exactly as before. A corner curled
+up on its own is left straight (one bend per edge cannot follow it). Note how long the review takes to open after the
+shutter (it reads the page's text lines in the background). Closes: R158.
 
 **S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
 anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
@@ -495,6 +504,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
 | S28c capture quality | R146 | | | |
+| S28d curved pages | R158 | | | |
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |

@@ -58,6 +58,7 @@ import com.example.scanpro.imaging.ThumbnailStore
 import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
 
 // Decoded thumbnails keyed by path, file version and decode size, so scrolling back
 // through the library reuses bitmaps instead of hitting the disk again.
@@ -391,7 +392,7 @@ internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier 
 @Composable
 fun TitleWithStatus(title: String, status: String?) {
     androidx.compose.foundation.layout.Column {
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
         if (!status.isNullOrBlank()) {
             Text(
                 status,
