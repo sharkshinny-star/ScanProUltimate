@@ -23,7 +23,7 @@ class OpenCvDocumentAnalyzer(
     private var lastFrameSize = 0L
     private var failedFrames = 0
     private val main = Handler(Looper.getMainLooper())
-    private var previousQuad: CropQuad? = null
+    private val quadStability = QuadStability()
     private val steadiness = Steadiness()
     private var lastAutoCaptureAt = 0L
     // Re-armed only when the page has really gone (lost for several frames) or a clearly different page
@@ -255,14 +255,13 @@ class OpenCvDocumentAnalyzer(
 
     private fun updateStability(result: DocumentDetection, now: Long): Boolean {
         val quad = result.quad
-        val previous = previousQuad
-        previousQuad = quad
-        if (quad == null || previous == null || !result.isReady) {
+        if (quad == null || !result.isReady) {
+            quadStability.reset()
             steadiness.reset()
             return false
         }
-        // 1.8% of frame dimension accommodates normal handheld micro-tremors without breaking steadiness hold.
-        return steadiness.onFrame(still = averageCornerMovement(previous, quad) < 0.018f, now = now)
+        // The outline must lie still in steps and over the whole run (a slow drift is movement), see [QuadStability].
+        return steadiness.onFrame(still = quadStability.onFrame(quad), now = now)
     }
 
     private fun averageCornerMovement(a: CropQuad, b: CropQuad): Float {
