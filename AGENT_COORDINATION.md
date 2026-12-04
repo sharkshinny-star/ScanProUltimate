@@ -535,6 +535,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 20:45 coordinator: **The privacy policy is live and verified.** `https://sharkshinny-star.github.io/scanpro-privacy/` serves the policy, byte-identical to `docs/privacy-policy/index.html` on this branch (sha256 `abc448c5…`; pushed to `scanpro-privacy` main as `f9b7be6`). Before upload, the summary line "Nothing leaves your phone…" was corrected to "Your documents never leave your phone…" to match section 4 (ML Kit diagnostics). **R103's URL part is closed.** Still open in R103: the FGS declaration and the Play Console items (owner). Rule: any later change to `docs/privacy-policy/index.html` must also be copied to `scanpro-privacy`.
 
+- 2026-12-04 20:50 coordinator: **R19, native-speaker read: done (owner, 2026-12-04).** It covers the hi, kn, ml, ta and te strings from rounds 2 and 3. R19 stays open only for the colour-theme device pass. Agents: any new or changed string in those locales needs the owner's native read again before upload.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
