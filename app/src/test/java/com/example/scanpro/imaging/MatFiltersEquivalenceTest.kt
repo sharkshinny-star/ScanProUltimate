@@ -104,11 +104,12 @@ class MatFiltersEquivalenceTest {
     }
 
     @Test
-    fun `a filter consumes its input and hands back a new image`() {
+    fun `a filter consumes its input and hands back the result`() {
         val input = SyntheticPage.create()
         val result = MatFilters.look(input, PageFilter.AUTO, PageAdjustments.DEFAULT)
         try {
-            assertTrue("the consumed input is released", input.empty())
+            // T87: a filter may work in the input's own memory and hand it back; otherwise the input is released.
+            assertTrue("the consumed input is the result or released", result === input || input.empty())
             assertFalse(result.empty())
             assertEquals(w, result.cols()); assertEquals(h, result.rows())
             assertEquals(CvType.CV_8UC3, result.type())

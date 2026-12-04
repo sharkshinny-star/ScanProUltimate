@@ -50,6 +50,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
+
+- At `335b63c` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,855 run, 0 failed, 163 skipped (`ImagingMemoryCeilingTest` 8/8 on Linux). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t74`: `results/t74-bwfix.txt`. Not run: `bundleRelease`, a phone (R159).
 ## Latest results (2026-12-04, FULL GATE on `cf7154a`, Linux cloud container, Android SDK installed in the session, `--max-workers=1`, local Maven mirror; CI's steps in CI's order)
 
 - 2026-12-04, T90 R152 (commit after `6eb3b40`): `:app:testDebugUnitTest --tests '*ScheduledBackup*' --tests '*BackupAllTest*'` PASS (3 + 2 + BackupAllTest). Full suite and lintDebug not run yet (T90 runs them once before pushing).
@@ -134,7 +137,7 @@ Notes: `ScanPro.shutterToReview` runs from the shutter press to the review scree
 - Not run: release bundle and R8 check (no keep-rule or dependency change), any phone (R157).
 ## Latest results (2026-12-04, T84 batch 1, Linux cloud container, SDK installed in the session)
 
-- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Unit suite and lint: attempted twice (7 tries in all), none ran: Maven Central answered HTTP 429 for `org.robolectric:nativeruntime-dist-compat:1.0.20`, so no tests executed and nothing is recorded as passing. Not run: any phone, the phone. After the profile change: arm64-v8a 17.117, armeabi-v7a 15.869, x86_64 19.863 MB.
+- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Unit suite and lint: attempted three times (15 tries in all, the last 8 spaced 150 s apart), none ran: Maven Central answered HTTP 429 for `org.robolectric:nativeruntime-dist-compat:1.0.20`, so no tests executed and nothing is recorded as passing. Not run: any phone, the phone. After the profile change: arm64-v8a 17.117, armeabi-v7a 15.869, x86_64 19.863 MB.
 
 ## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
 
