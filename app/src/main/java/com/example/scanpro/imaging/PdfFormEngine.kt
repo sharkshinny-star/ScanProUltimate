@@ -133,8 +133,9 @@ object PdfFormEngine {
                 // draw; flattening would bake in the old, empty look and lose it, so that is refused with the reason.
                 if (flatten && needAppearances) userError(R.string.tools_form_err_flatten_font)
                 if (flatten) {
-                    // Flattening draws each field's appearance into the page, so every appearance must be current.
-                    runCatching { form.refreshAppearances() }
+                    // Flattening draws each field's appearance into the page, so every appearance must be current, and
+                    // a value already in the file that cannot be drawn stops it rather than being lost (B05).
+                    PdfCleanupTools.prepareFormForFlatten(form)
                     try {
                         form.flatten()
                     } catch (error: Exception) {
