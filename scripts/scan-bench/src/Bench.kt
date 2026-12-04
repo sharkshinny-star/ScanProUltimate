@@ -352,9 +352,11 @@ fun main(args: Array<String>) {
     OpenCvRuntime.ensureLoaded()
     benchModelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
     if ("modelcheck" in args) { modelCheck(args); return }
+    if ("look" in args) { AbLook.run(args); return }
     if ("real" in args) { RealBench.run(args); return }
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }
+    if ("marks" in args) { marksBench(); return }
     if ("t74" in args) { t74Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
     if ("t78" in args) { t78Bench(args.firstOrNull { it.startsWith("only=") }?.removePrefix("only="), "time" in args); return }
     if ("t50" in args) { t50Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }

@@ -432,6 +432,7 @@ All dependency coordinates live in `gradle/libs.versions.toml` (F71, 2026-11-08)
 | `:opencv` | Trimmed OpenCV build (Java wrappers + native libs), built by `scripts/opencv` |
 | `:translate` | Play Feature Delivery on-demand module for ML Kit translation (built into the APK when `scanpro.sideload=true`) |
 | `:baselineprofile` | Baseline profile generator |
+| `:macrobenchmark` | Device benchmarks of the release app: cold start, Files scroll, shutter to review (T88; `scanner/ShutterTrace.kt` marks the trace sections) |
 
 Main libraries: Jetpack Compose (BOM 2026.09.00) + Material3, Navigation Compose 2.10.2, Hilt 2.60.1, Room 2.8.5 (FTS4,
 schema v3, schemas in `app/schemas`), DataStore 1.3.0, WorkManager 2.12.0, CameraX, ML Kit (text recognition 19.0.2 / scripts 16.0.2, barcode,

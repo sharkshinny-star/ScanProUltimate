@@ -904,6 +904,8 @@ fun CameraScannerScreen(
         // as an extra page, and the index alone can point at another page by the time the photo arrives.
         val retakeTarget: Uri? = if (retaking) pages[retakeIndex] else null
         capturing = true
+        ShutterTrace.begin(ShutterTrace.TO_REVIEW)
+        ShutterTrace.begin(ShutterTrace.TO_PAGE)
         status = resources.getString(R.string.scan_status_capturing)
         val previewQuadAtCapture = shownQuad?.copy()
         scope.launch {
@@ -918,6 +920,7 @@ fun CameraScannerScreen(
         sessionDir.mkdirs()
         // The photo in raw is final (the sharpest of a burst, T71): the page is added as before.
         fun onPhotoSaved() {
+                    ShutterTrace.end(ShutterTrace.TO_PAGE)
                     // The screen was closed while the shutter was running; launching on its cancelled
                     // scope would skip the cleanup below, so drop the raw file here.
                     if (disposed.get()) {
@@ -1468,6 +1471,8 @@ fun CameraScannerScreen(
     }
 
     if ((reviewing || !permissionGranted) && pages.isNotEmpty()) {
+        // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
+        LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
         ScanReviewScreen(
             pages = pages,
             quads = quads,

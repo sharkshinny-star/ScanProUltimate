@@ -53,6 +53,50 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
 
 - At `335b63c` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,855 run, 0 failed, 163 skipped (`ImagingMemoryCeilingTest` 8/8 on Linux). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t74`: `results/t74-bwfix.txt`. Not run: `bundleRelease`, a phone (R159).
+## Latest results (2026-12-04, FULL GATE on `cf7154a`, Linux cloud container, Android SDK installed in the session, `--max-workers=1`, local Maven mirror; CI's steps in CI's order)
+
+1. `scripts/ci/scanpro-quality-audit.py`: PASS.
+2. `scripts/ci/check-room-schema.sh`: schema files 1 to 5 present.
+3. `:app:testDebugUnitTest` (full, clean results folder): 1,773 tests, 0 failed, 163 skipped (opt-in).
+4. `:app:lintDebug`: 0 errors, 75 warnings.
+5. `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8; `app-release.aab` 67,429,479 bytes (64.3 MiB), unsigned; the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+6. `scripts/ci/r8-keep-check.py`: PASS (13,182 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+7. `check-room-schema.sh --after-build`: the exported schemas match the committed files (version 5).
+8. `-Pscanpro.sideload=true :app:assembleRelease`: built; arm64-v8a 47.2 MB, armeabi-v7a 36.3 MB, x86_64 55.8 MB, universal 114.1 MB (unsigned).
+9. `scripts/ci/size-report.sh`: **FAILED**: the arm64 sideload APK is 47.2 MB, over the script's 40 MB budget (R159). It was 34.2 MB on `d2dfded` (2026-11-12); when it passed 40 MB was not traced. CI runs this step, so a CI run on this commit would fail here.
+10. 16 KB pages: all 22 64-bit `.so` files in the bundle have LOAD alignment 0x4000 or more (ELF program headers read with a short Python script; no NDK here, so `release-check.sh` itself was not run).
+
+Not run: a signed bundle, `bundletool get-size` (the Play download size), `zipalign -c -P 16` on the APKs, the opt-in tests, any phone. The branch has app or build changes after `cf7154a` (38 files by the time this was recorded); they are not covered.
+
+## Latest results (2026-12-04, T74b / F385 marks on the page, Linux cloud container, `--max-workers=2`)
+
+- Merged tree: compile 0 errors; `:app:testDebugUnitTest` 1,857 tests, 0 failed, 171 skipped (new `MarksOnThePageTest`, 3; goldens `fingers` and `chain` regenerated, see F385); `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS.
+- Desktop bench (`marks`, `t74`, `t50`, `enhance`) before and after in `scripts/scan-bench/results/t74b-*.txt` and `t74-*.txt`: T50 table 0 of 110 rows beyond tolerance, enhance step 37 to 65 ms per 12 MP page.
+- One test run ended with a JVM abort (exit 134) while memory was nearly used up by two large daemons; repeated after stopping them and passed.
+
+## Latest results (2026-12-04, T88 / F384 macrobenchmark and A/B kit, Linux cloud container)
+
+- `:macrobenchmark:compileBenchmarkReleaseKotlin`, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` and `:app:lintDebug`: passed (exit 0) on the tree before the rebase onto `3f01e83`; not re-run after it (the merge touched only docs and bench files). Maven Central returned 429 for one Robolectric jar; the run used the Google mirror of Central through a temporary init script (not committed).
+- `python3 -I scripts/ab-kit/ab_kit.py selftest` ok; `gradle -q run --args="look selftest"` ok; `prepare` end to end on one synthetic photo ok.
+- **Not run:** `:macrobenchmark` on a phone (no device here: the three numbers are `not run` in the table above), a release build, the A/B kit on real photos.
+
+## Macrobenchmark (T88 / F384): cold start, Files scroll, shutter to review
+
+Module `:macrobenchmark` (`ScanProBenchmarks`), release-like app `com.scanpro.app` (variant `benchmarkRelease`: R8 on, profileable, shipped baseline profile). **It cannot run in a cloud session (no phone); it compiles there.** One command, for the Mac agent, OnePlus connected, app **not** being used by the owner, screen on and unlocked, charged, aimed at a page:
+
+```bash
+./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest
+```
+
+It installs the benchmark-release app (`com.scanpro.app`, its data may be reset; the debug app `com.scanpro.app.debug` is untouched) and runs 5 iterations of each test. Results: `macrobenchmark/build/outputs/connected_android_test_additional_output/.../*.json` and the console. Record the three numbers in the table below with the **commit hash, device and date** (a cloud session never fills this table):
+
+| Metric (test) | Number to take | OnePlus (build, date) | 3-4 GB phone (build, date) |
+|---|---|---|---|
+| Cold start (`coldStart`) | `timeToInitialDisplayMs` median | not run | not run |
+| Files scroll (`filesScroll`) | `frameDurationCpuMs` P50 / P90 / P99 and `frameOverrunMs` P90 | not run | not run |
+| Shutter to review (`shutterToReview`) | trace section `ScanPro.shutterToReview` median ms (also `ScanPro.shutterToPage`) | not run | not run |
+
+Notes: `ScanPro.shutterToReview` runs from the shutter press to the review screen being composed; the journey taps Done straight after the shot, so it includes the photo save and a UiAutomator tap (`ScanPro.shutterToPage`, shutter to page counted, has neither). The Files scroll needs documents in the app; first-run screens are skipped by label ("Skip", "Start scanning", "Got it"), so a changed label needs the test updated. The app code only added `scanner/ShutterTrace.kt` and three trace calls in `CameraScannerScreen.kt` (no behaviour change).
 
 ## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
 

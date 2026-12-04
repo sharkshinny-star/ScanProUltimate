@@ -547,7 +547,7 @@ internal object MatFilters {
             if (!found) return rgb
             // Grow the mask to cover the finger's soft edge and shadow, then fill it from the paper around it.
             Imgproc.dilate(keep, keep, close)
-            org.opencv.photo.Photo.inpaint(small, keep, filled, 7.0, org.opencv.photo.Photo.INPAINT_TELEA)
+            paperFill(small, keep, filled)
             Imgproc.resize(filled, filledFull, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
             Imgproc.resize(keep, maskFull, rgb.size(), 0.0, 0.0, Imgproc.INTER_NEAREST)
             filledFull.copyTo(rgb, maskFull)
@@ -555,6 +555,54 @@ internal object MatFilters {
         } finally {
             listOf(small, ycc, skin, labels, stats, centroids, keep, part, filled, filledFull, maskFull, open, close)
                 .forEach(Mat::release)
+        }
+    }
+
+    /**
+     * [out] is [image] with the pixels under [mask] replaced by the paper around them (T74b): a normalised blur of the
+     * bright, unmasked pixels (strokes and the mask itself weigh nothing), wide where the hole is deep. Inpainting
+     * (TELEA) smeared the edge of a large hole, a finger 100 px across, into grey streaks; text under the mask is lost
+     * either way, but the paper stays paper.
+     */
+    private fun paperFill(image: Mat, mask: Mat, out: Mat) {
+        val gray = Mat(); val keepMask = Mat(); val weight = Mat(); val weightF = Mat(); val imageF = Mat(); val weighted = Mat()
+        val narrow = Mat(); val narrowW = Mat(); val wide = Mat(); val wideW = Mat(); val fill = Mat(); val w3 = Mat(); val ww3 = Mat(); val alpha = Mat()
+        try {
+            Imgproc.cvtColor(image, gray, Imgproc.COLOR_RGB2GRAY)
+            val bright = percentileOfGray(image, 0.9)
+            Core.bitwise_not(mask, keepMask)
+            // 1 for paper-bright pixels, falling to 0 for ink, and 0 under the mask.
+            gray.convertTo(weightF, CvType.CV_32F, 1.0 / max(1.0, 0.45 * bright), -0.55 / 0.45)
+            Core.max(weightF, Scalar(0.0), weightF); Core.min(weightF, Scalar(1.0), weightF)
+            keepMask.convertTo(weight, CvType.CV_32F, 1.0 / 255.0)
+            Core.multiply(weightF, weight, weightF)
+            image.convertTo(imageF, CvType.CV_32FC3)
+            Core.merge(listOf(weightF, weightF, weightF), w3)
+            Core.multiply(imageF, w3, weighted)
+            for ((sigma, color, weightOut) in listOf(Triple(18.0, narrow, narrowW), Triple(70.0, wide, wideW))) {
+                Imgproc.GaussianBlur(weighted, color, Size(0.0, 0.0), sigma)
+                Imgproc.GaussianBlur(weightF, weightOut, Size(0.0, 0.0), sigma)
+            }
+            // The narrow estimate where it has enough paper behind it, the wide one elsewhere, blended between.
+            val share = Mat(); Core.multiply(narrowW, Scalar(1.0 / 0.25), share)
+            Core.min(share, Scalar(1.0), share); Core.max(share, Scalar(0.0), share)
+            val share3 = Mat(); Core.merge(listOf(share, share, share), share3)
+            Core.max(narrowW, Scalar(1e-4), narrowW); Core.max(wideW, Scalar(1e-4), wideW)
+            Core.merge(listOf(narrowW, narrowW, narrowW), w3); Core.merge(listOf(wideW, wideW, wideW), ww3)
+            Core.divide(narrow, w3, narrow); Core.divide(wide, ww3, wide)
+            val inv = Mat(); Core.subtract(Mat.ones(share3.size(), share3.type()).also { it.setTo(Scalar(1.0, 1.0, 1.0)) }, share3, inv)
+            Core.multiply(narrow, share3, narrow); Core.multiply(wide, inv, wide); Core.add(narrow, wide, fill)
+            fill.convertTo(fill, CvType.CV_8UC3)
+            // Feathered edge: the fill fades in over a few pixels at the mask's border.
+            mask.convertTo(alpha, CvType.CV_32F, 1.0 / 255.0)
+            Imgproc.GaussianBlur(alpha, alpha, Size(0.0, 0.0), 3.0)
+            val a3 = Mat(); Core.merge(listOf(alpha, alpha, alpha), a3)
+            val fillF = Mat(); fill.convertTo(fillF, CvType.CV_32FC3)
+            val diff = Mat(); Core.subtract(fillF, imageF, diff); Core.multiply(diff, a3, diff); Core.add(imageF, diff, diff)
+            diff.convertTo(out, CvType.CV_8UC3)
+            listOf(share, share3, inv, a3, fillF, diff).forEach(Mat::release)
+        } finally {
+            listOf(gray, keepMask, weight, weightF, imageF, weighted, narrow, narrowW, wide, wideW, fill, w3, ww3, alpha).forEach(Mat::release)
         }
     }
 
