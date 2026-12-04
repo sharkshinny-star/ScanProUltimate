@@ -27,7 +27,7 @@ Last updated: 2026-12-04 (F365, T61: T55-01 enhance smoothing in strips, extra m
 
 ## 2. Completed work (newest first)
 
-- **CI push rule** (2026-12-04): `AGENTS.md` now says a push with code must not end with a `[skip ci]` commit; Android CI had not run on the branch since 2026-11-20 because pushes ended with docs commits. The owner deleted the `CI_PAUSED` repository variable the same day.
+- **CI push rule** (2026-12-04): `AGENTS.md` now says a push with code must not end with a `[skip ci]` commit. Android CI has not run on the branch since 2026-11-20. `[skip ci]` heads explain many of those pushes but not all: `c799013` (one code commit, no `[skip ci]`) created no run at all, and a paused job would still have left a skipped run. So the workflow is not being started; check Settings › Actions › General (Actions permissions, and whether workflows from this account are allowed). The owner deleted the `CI_PAUSED` variable the same day. Not resolved.
 - **Phone checklist** (2026-12-04): `PHONE_CHECKLIST.md` lists the open phone checks for R2, R113, R144 and T52c (F363), mapped to `PHONE_PASS.md` S51 and S67. Docs only.
 - **F367, T62b (T55-12)** (2026-12-04, `e84f08f`): the scanner component download lives in a process-wide session, so a recreated activity re-attaches to it (no second request or notice) and the finished download opens the scanner through the new activity. Gates: compile 0 errors, 1,717 tests 0 failed, lint 0 errors. Not tried on a phone.
 
