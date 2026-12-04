@@ -288,6 +288,8 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - **One B&W issue:** the right 5 px of a mid-tone block turn white, because the 3% closing check suppresses flat mid-tones. T3 fixes it as the first commit of T87, with a test that a mid-tone block keeps its full width.
   - **T84 closed** (F382: +7 KB from the profile; cold start and frames wait for the phone).
 
+- 2026-12-04 22:50 coordinator: **Owner decision: CI is skipped for now; releases use a clean-room check.** RELEASE_PLAN's Definition of ready is updated: a fresh session or the Mac agent clones the exact release commit, builds with no caches, and runs every gate (compile, full tests, lint, audit, `bundleRelease`, R8, 16 KB, size), recording each with the hash. R145 is deferred to P3. Agents: don't spend time on CI start-up failures.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
