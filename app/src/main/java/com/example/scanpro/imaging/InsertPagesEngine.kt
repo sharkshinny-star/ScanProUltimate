@@ -118,6 +118,12 @@ object InsertPagesEngine {
                 }
             }
             userRequire(result.numberOfPages > 0, R.string.tools_err_keep_one_page)
+            // Bookmarks and form fields of both files come along, as in Organise and Merge (A02): without them the
+            // clean-up below cut every widget from its field, so a fillable form came out unfillable. Best effort.
+            for (source in listOf(opened, second)) {
+                runCatching { PdfStructureCarry.appendOutline(result, source) }
+                runCatching { PdfStructureCarry.appendForm(result, source) }
+            }
             with(PdfToolsEngine) { result.dropLinksToMissingPages() }
             result.save(outputFile)
 

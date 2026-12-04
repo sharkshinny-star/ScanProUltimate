@@ -1,0 +1,93 @@
+package com.example.scanpro.imaging
+
+import android.app.Application
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** Fixes from audit A (T40): Insert pages keeps bookmarks and fields (A02); Extract keeps the chosen turns (A01). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class PageToolsAuditFixesTest {
+    private val context: Application = ApplicationProvider.getApplicationContext()
+    private lateinit var dir: File
+
+    @Before fun setUp() {
+        PDFBoxResourceLoader.init(context)
+        dir = File(context.cacheDir, "page-tools-audit").apply { deleteRecursively(); mkdirs() }
+    }
+
+    /** Three pages; a bookmark to page 2; a text field on page 1. */
+    private fun formWithBookmark(): File = File(dir, "base.pdf").also { f ->
+        PDDocument().use { doc ->
+            val pages = List(3) { PDPage(PDRectangle.A4).also(doc::addPage) }
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
+            form.defaultAppearance = "/Helv 0 Tf 0 g"
+            val field = PDTextField(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g" }
+            val widget = field.widgets.first().apply { rectangle = PDRectangle(50f, 700f, 200f, 20f); page = pages[0] }
+            form.fields.add(field)
+            pages[0].annotations = listOf(widget)
+            val outline = PDDocumentOutline()
+            outline.addLast(PDOutlineItem().apply { title = "Chapter 2"; destination = PDPageFitDestination().apply { page = pages[1] } })
+            doc.documentCatalog.documentOutline = outline
+            doc.save(f)
+        }
+    }
+
+    @Test
+    fun insertingPagesKeepsBookmarksAndFormFields() = runBlocking {
+        val base = formWithBookmark()
+        val extra = File(dir, "extra.pdf").also { f -> PDDocument().use { it.addPage(PDPage()); it.save(f) } }
+        val out = File(dir, "inserted.pdf")
+        val specs = listOf(PageSpec(0), PageSpec(1), PageSpec(2))
+        InsertPagesEngine.insertPages(context, Uri.fromFile(base), specs, PageInsertion(Uri.fromFile(extra), null, 3), out)
+        PDDocument.load(out).use { doc ->
+            assertEquals(4, doc.numberOfPages)
+            val item = doc.documentCatalog.documentOutline?.firstChild
+            assertEquals("Chapter 2", item?.title)
+            assertEquals(1, doc.pages.indexOf(item!!.findDestinationPage(doc)))
+            val fields = doc.documentCatalog.acroForm?.fields.orEmpty()
+            assertEquals(listOf("name"), fields.map { it.partialName })
+            // The widget on page 1 is still the field's widget, so the form can be filled.
+            val widget = doc.getPage(0).annotations.single()
+            assertNotNull(widget.cosObject.getDictionaryObject(COSName.PARENT) ?: widget.cosObject.getDictionaryObject(COSName.T))
+        }
+    }
+
+    @Test
+    fun extractKeepsTheTurnsChosenOnScreen() = runBlocking {
+        val src = File(dir, "plain.pdf").also { f ->
+            PDDocument().use { doc ->
+                repeat(3) { doc.addPage(PDPage(PDRectangle.A4)) }
+                doc.getPage(2).rotation = 270
+                doc.save(f)
+            }
+        }
+        val out = File(dir, "extracted.pdf")
+        PdfToolsEngine.extractPages(context, Uri.fromFile(src), listOf(1, 2), out, rotations = mapOf(0 to 90, 1 to 90, 2 to 180))
+        PDDocument.load(out).use { doc ->
+            assertEquals(listOf(90, 90), doc.pages.map { it.rotation }) // 0 + 90, and 270 + 180 = 450 → 90
+        }
+    }
+}

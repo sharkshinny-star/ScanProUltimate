@@ -619,7 +619,9 @@ object PdfToolsEngine {
         inputUri: Uri,
         selectedPageIndices: List<Int>,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /** Quarter turns chosen on the Extract screen, by 0-based page index (A01: "Rotate all" turned only the thumbnails). */
+        rotations: Map<Int, Int> = emptyMap()
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         userRequire(selectedPageIndices.isNotEmpty(), R.string.tools_err_extract_none)
         outputFile.parentFile?.mkdirs()
@@ -634,7 +636,10 @@ object PdfToolsEngine {
                     if (!coroutineContext.isActive) throw InterruptedException("Extract operation cancelled")
                     onProgress(index + 1, selectedPageIndices.size, AppStrings.get(R.string.tools_progress_extracting_page, index + 1, selectedPageIndices.size))
                     if (pageIdx in 0 until doc.numberOfPages) {
-                        extractedDoc.addImportedPage(doc.getPage(pageIdx))
+                        val page = doc.getPage(pageIdx)
+                        val turn = rotations[pageIdx] ?: 0
+                        if (turn != 0) page.rotation = Math.floorMod(page.rotation + turn, 360)
+                        extractedDoc.addImportedPage(page)
                         added++
                     }
                 }
