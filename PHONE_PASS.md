@@ -188,7 +188,8 @@ stays off), R64 (1).
 **S23. ID card and book.** An ID card on wood, on a dark desk and in the hand, in Document mode and ID card mode (outline
 on the whole card, not below its header band; the card alone is saved when outlined); an open book (one steady outline, no
 flipping between page and spread; Book A | B order in saved pages); ID card Both sides with a quick Done. Closes: R81 (1)
-(2), R53 (Book A | B, ID card art), R101 (ID card quick Done).
+(2), R53 (Book A | B, ID card art), R101 (ID card quick Done), R112 (ID card on wood and on a dark desk, 9 cards, 3 frames each: count
+how many give the whole-card outline; the bench has 6 of 9 so 6 or more is a pass, fewer means a new R row with the photos).
 
 **S24. Steadiness and speed of the live outline.** A page lying still for 20 s: no trembling, no blinking off on a blurred
 frame, follows a moved phone without lag; the camera over one minute: frame rate and heat. Measure:
@@ -323,6 +324,11 @@ an emulator image without a document-picker app if one exists; otherwise record 
 
 ### E. Background work and Android 15 (R109, R83)
 
+**S51. Editors changed by the tools audit fixes (R113).** Redact areas: draw a box, Back asks "Discard your boxes?", Keep editing keeps it; pinch-zoom
+about the fingers to 5x, pan with two fingers, draw a box at 3x over 8 pt text, check the saved copy covers it exactly. Straighten pages: change a
+choice, Back asks; untouched Back closes. Add image or stamp and Annotate: place, drag and save once each. On a 360 dp-wide screen (Display size
+largest) no button or field is cut off. Closes: R113.
+
 **S60. Long export, then the app to the background.** Start a long Merge or Compress (the 150-page file), then
 `adb shell input keyevent KEYCODE_HOME`, wait 60 s, reopen with `$D launch`. Check the foreground service while it runs:
 `adb shell dumpsys activity services com.scanpro.app | grep -i -E "foreground|OperationForegroundService"`. Pass: the
@@ -346,7 +352,7 @@ files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNE
 **S63. A 50-page document.** Capture or merge 50 pages: scroll, export a PDF, Merge it with another. Peak memory:
 `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Java Heap|Native Heap"` during the export; also capture 10 photos
 in a row and record the peak. Pass: no crash, no out-of-memory message; **peak total PSS under 400 MB during a 10-page scan** (section 1a; for the 50-page
-export only record the number). Closes: R110 (memory), R101.
+export only record the number). **Also record battery and heat** (R131): note `adb shell dumpsys battery | grep -E "level|temperature"` (temperature is in tenths of a degree) before the 50-page document and again at its end, plus the phone's own battery percentage. Pass: no thermal warning, temperature under 42.0 °C (420), and no more than about 10 percentage points of battery for the whole step; record the numbers, a miss becomes a new R row. Closes: R110 (memory), R101, R131.
 
 **S64. Large files.** Open a 100 MB PDF from Downloads and from Drive (the app must not copy the whole file before showing it);
 make an ID copy PDF and check its size and sharpness; outline a page and watch the strip thumbnail redraw; tap Done at once
@@ -372,6 +378,8 @@ the camera in landscape on it. Mark `BLOCKED (no device)` if none is available. 
 **S68. Other phones (OEM).** One Xiaomi-family and one Samsung or OnePlus phone: S21, S27, S40, S60 and the landscape editors
 (a side punch-hole camera must not cover the edge controls of crop, mark-up, page preview, Edit PDF text, Extract images
 picker, camera). Mark `BLOCKED (no device)` if none is available. Closes: R98.
+
+**S69. Accessibility pass.** One pass on the release build, TalkBack on, for these screens: Home, scanner, review, document, Files, Tools list, one tool result, Settings, the app lock screen. TalkBack: every control is announced with a name and a role, swipe order follows the screen, disabled controls say so (the move up and down buttons on a 1-page document, R132). Then Settings > Display > font size and display size at the largest: nothing is cut off or overlaps, every action is still reachable. Then contrast and targets by eye on light and dark themes, and with a dynamic-colour wallpaper: text and icons readable, no meaning carried by colour alone, touch targets at least 48 dp. Record each failure as an R row with the screen. Pass: no unlabelled control, no clipped text at the largest size. Closes: R132.
 
 ### H. The end of the pass
 
@@ -405,7 +413,7 @@ numbers on the board (T2 changes the detector: record the numbers before and aft
 
 ## 4. R rows without a device step here
 
-R50, R93, R97 (parked until after launch, then compare both detectors on the S20 set), R103 (owner only: privacy-policy
+R120 (page-number wording, kept for 1.0 by decision), R50, R93, R97 (parked until after launch, then compare both detectors on the S20 set), R103 (owner only: privacy-policy
 page, Play Console declarations) and R95 (1) (owner decision) are not phone checks. R59 and R84 are recorded in S20 for the
 owner's decision. R61 is recorded as seen in S21; its fixes are separate tasks.
 
@@ -432,7 +440,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S20 real-photo scan set (40 pages) | R81, R56, R25, R84, R59 | | | |
 | S21 camera open/close, leak check (PSS before / after 10 cycles, MB) | R55, R60, R61 | | | |
 | S22 shadow, clutter, finder off | R56, R106, R64 | | | |
-| S23 ID card and book | R81, R53, R101 | | | |
+| S23 ID card and book | R81, R53, R101, R112 | | | |
 | S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
 | S25 capture modes and QR | R60, R52, R44, R101 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
@@ -452,6 +460,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S44 image tools | R69, R101 | | | |
 | S45 nine newest tools + Compare | R96, R99, R100, R104 | | | |
 | S46 multi-page render tools | R104, R52 | | | |
+| S51 audit-fix editors | R113 | | | |
 | S47 merge, split, R99, Protect | R99, R68, R80 | | | |
 | S48 file info | R92 | | | |
 | S49 sign PDF and colours | R65, R60, R83, R44 | | | |
@@ -459,12 +468,13 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S60 long export in background | R109, R83 | | | |
 | S61 camera step-down | R109, R98 | | | |
 | S62 frames Home/Files/Organise/viewer | R55, R88, R89 | | | |
-| S63 10-page scan peak PSS (MB), 50-page document | R110, R101 | | | |
+| S63 10-page scan peak PSS (MB), 50-page document, battery and temperature | R110, R101, R131 | | | |
 | S64 large files, backup timing | R110, R101 | | | |
 | S65 rotate, kill, low storage, activities | R55, R88, R107 | | | |
 | S66 backup, restore, app lock | R44, R7, R101 | | | |
 | S67 Android 17 + tablet | R2 | | | |
 | S68 other phones | R98 | | | |
+| S69 accessibility: TalkBack, largest font, contrast | R132 | | | |
 | S92 detector benchmark (debug) | R56, R81 | | | |
 | Crashes / ANRs after each section A–H | all | | | |
 

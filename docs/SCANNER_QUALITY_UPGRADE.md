@@ -1,5 +1,7 @@
 # Scanner UI and quality validation contribution
 
+> **Historical (checked 2026-12-04):** everything here is tracked (R25, R7, R64) or parked (R142). See `audit/pending-sweep.md`.
+
 ## Scope
 
 This patch targets the current ScanPro camera/review flow without changing the crop or PDF export pipeline:

@@ -22,7 +22,7 @@ Left for you, in order:
 - [ ] Decide `R92` (`jaudiotagger` 3.0.1 LGPL-2.1 source offer / notice in-app vs dropping audio tag writing)
 - [ ] Run `scripts/setup-upload-key.sh` and build the signed bundle (`./gradlew :app:bundleRelease`)
 - [ ] Upload the bundle to internal testing and install it on your phone
-- [ ] Do the phone pass (including `R94` LiteRT GPU/CPU scanner check & `R95` TalkBack/security checks) and report anything that fails
+- [ ] Do the phone pass (including the `R95` TalkBack/security checks, S69; the learned page finder is off for 1.0, R106, so there is no LiteRT GPU/CPU check) and report anything that fails
 - [ ] Record the foreground service video and capture one real camera screenshot
 - [ ] Fill in the Play Console forms
 - [ ] Enter the store listing text and upload the graphics

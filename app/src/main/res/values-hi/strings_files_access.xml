@@ -3,13 +3,13 @@
 <resources>
     <string name="phone_pdfs_title">इस फ़ोन की फ़ाइलें</string>
     <string name="phone_files_card_title">अपनी सभी फ़ाइलें यहाँ देखें</string>
-    <string name="phone_pdfs_card_body">डाउनलोड, चैट ऐप और दूसरे फ़ोल्डर से PDF, फ़ोटो और Office फ़ाइलें ढूँढें। कुछ भी आपके फ़ोन से बाहर नहीं जाता, और यह वैकल्पिक है।</string>
+    <string name="phone_pdfs_card_body">डाउनलोड, चैट ऐप और दूसरे फ़ोल्डर से PDF, फ़ोटो और Office फ़ाइलें ढूँढें। आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं, और यह वैकल्पिक है।</string>
     <string name="phone_pdfs_card_hide">यह कार्ड छिपाएँ</string>
     <string name="phone_files_tab_mine">मेरे दस्तावेज़</string>
     <string name="phone_files_tab_phone">इस फ़ोन पर</string>
     <string name="phone_pdfs_explainer_title">अपने फ़ोन की हर फ़ाइल देखें</string>
     <string name="phone_pdfs_explainer_why">आपके फ़ोन में कहीं भी, जैसे डाउनलोड या चैट ऐप में मिली फ़ाइलों में, PDF, फ़ोटो और Office फ़ाइलें ढूँढने और खोलने के लिए ScanPro को सभी फ़ाइलों का ऐक्सेस चाहिए।</string>
-    <string name="phone_pdfs_explainer_private">कुछ भी आपके फ़ोन से बाहर नहीं जाता। ScanPro आपकी फ़ाइलें सिर्फ़ पढ़ता है और आपके कहे बिना उन्हें कभी नहीं बदलता या मिटाता।</string>
+    <string name="phone_pdfs_explainer_private">आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं। ScanPro आपकी फ़ाइलें सिर्फ़ पढ़ता है और आपके कहे बिना उन्हें कभी नहीं बदलता या मिटाता।</string>
     <string name="phone_pdfs_explainer_optional">यह वैकल्पिक है। स्कैन करना, आपके दस्तावेज़ और सभी टूल इसके बिना भी काम करते हैं।</string>
     <string name="phone_pdfs_explainer_steps">अगली स्क्रीन पर ScanPro के लिए \"सभी फ़ाइलें मैनेज करने का ऐक्सेस दें\" चालू करें, फिर वापस आएँ।</string>
     <string name="phone_pdfs_explainer_steps_dialog">Android पूछेगा कि क्या ScanPro आपकी फ़ाइलें पढ़ सकता है।</string>

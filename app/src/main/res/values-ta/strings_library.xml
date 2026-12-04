@@ -48,7 +48,7 @@
     <string name="lib_quick_book">புத்தகம்</string>
     <string name="lib_quick_pdf_tools">PDF கருவிகள்</string>
     <string name="lib_see_all">அனைத்தையும் பார்</string>
-    <string name="lib_privacy_line">முழுமையான தனியுரிமை: அக்கவுண்ட் இல்லை, எதுவும் அப்லோடு ஆகாது</string>
+    <string name="lib_privacy_line">முழுமையான தனியுரிமை: அக்கவுண்ட் இல்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்</string>
     <string name="lib_hero_eyebrow">ஸ்மார்ட் ஸ்கேன்</string>
     <string name="lib_hero_title">ஒவ்வொரு விவரமும்.\nதுல்லியமாகப் பதிவு.</string>
     <string name="lib_hero_body">தானாக க்ராப். சுத்தம். தேடக்கூடியதாக்கு.</string>
@@ -203,7 +203,7 @@
         <item quantity="other">%1$d நாட்கள்</item>
     </plurals>
     <string name="settings_privacy_title">தனியுரிமை</string>
-    <string name="settings_privacy_subtitle">அக்கவுண்ட் இல்லை, எதுவும் அப்லோடு ஆகாது</string>
+    <string name="settings_privacy_subtitle">அக்கவுண்ட் இல்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்</string>
     <string name="settings_rate_title">ScanPro-வை மதிப்பிடு</string>
     <string name="settings_rate_subtitle">Google Play-இல் மதிப்பீடு அளியுங்கள்</string>
     <string name="settings_feedback_subtitle">எது வேலை செய்கிறது, எது இல்லை என்று சொல்லுங்கள்</string>
@@ -216,7 +216,7 @@
     <string name="settings_free_space_action">விடுவி</string>
     <string name="settings_free_space_running">இடம் விடுவிக்கப்படுகிறது…</string>
     <string name="settings_free_space_done">%1$s விடுவிக்கப்பட்டது</string>
-    <string name="settings_footer_privacy">முழுமையான தனியுரிமை. அக்கவுண்ட் இல்லை, எதுவும் அப்லோடு ஆகாது.</string>
+    <string name="settings_footer_privacy">உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். Google இன் உரை அடையாளம் மற்றும் ஸ்கேனர் பெயரற்ற கண்டறிதல் தகவலை அனுப்பலாம்; உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
     <string name="settings_privacy_dialog_title">உங்கள் ஸ்கேன்கள் இந்த ஃபோனிலேயே இருக்கும்</string>
     <string name="settings_privacy_dialog_account">ScanPro-க்கு அக்கவுண்ட் தேவையில்லை, எந்த சர்வருக்கும் எதையும் அனுப்பாது. ஆவணங்கள், உரை அறிதல், PDF கருவிகள் அனைத்தும் சாதனத்திலேயே இயங்கும்.</string>
     <string name="settings_privacy_dialog_storage">ஃபைல்கள் ஆப்பின் தனிப்பட்ட ஸ்டோரேஜில் வைக்கப்படும். நீங்களே பகிர்ந்தால், பிரிண்ட் செய்தால் அல்லது சேமித்தால் மட்டுமே மற்ற ஆப்கள் ஆவணத்தைப் பார்க்கும்.</string>
