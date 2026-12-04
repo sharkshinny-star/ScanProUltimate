@@ -89,6 +89,7 @@ import com.example.scanpro.core.designsystem.ScanProTheme
 import androidx.compose.ui.text.font.FontWeight
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.DocumentMlRuntime
+import com.example.scanpro.scanner.QuadGeometry
 import com.example.scanpro.scanner.translateEdge
 import com.example.scanpro.scanner.turnQuad
 import kotlinx.coroutines.launch
@@ -342,6 +343,14 @@ fun CropEditorDialog(
                                             points[first] = a
                                             points[second] = b
                                         }
+                                        // D01 / T43b: an outline never crosses itself or folds inward (a page saved from such an
+                                        // outline came out as the whole photo): the move stops where it would.
+                                        val settled = QuadGeometry.limitMoveKeepingConvex(
+                                            listOf(currentCrop.topLeft, currentCrop.topRight, currentCrop.bottomRight, currentCrop.bottomLeft)
+                                                .map { QuadGeometry.P(it.x.toDouble(), it.y.toDouble()) },
+                                            points.map { QuadGeometry.P(it.x.toDouble(), it.y.toDouble()) }
+                                        )
+                                        settled.forEachIndexed { i, q -> points[i] = NormalizedPoint(q.x.toFloat(), q.y.toFloat()) }
                                         // copy() keeps any bend: it is stored relative to the corners, so it follows them.
                                         currentCrop = currentCrop.copy(topLeft = points[0], topRight = points[1], bottomRight = points[2], bottomLeft = points[3])
                                         crop = currentCrop

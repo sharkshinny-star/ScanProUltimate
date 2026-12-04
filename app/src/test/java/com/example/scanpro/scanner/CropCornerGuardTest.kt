@@ -74,6 +74,23 @@ class CropCornerGuardTest {
     }
 
     @Test
+    fun anEdgeDraggedPastTheOppositeEdgeStopsBeforeTheOutlineFolds() {
+        val before = square
+        // Top edge (corners 0 and 1) moved down to y = 0.95, below the bottom edge at 0.9.
+        val after = listOf(p(0.1, 0.95), p(0.9, 0.95), square[2], square[3])
+        val limited = QuadGeometry.limitMoveKeepingConvex(before, after)
+        assertTrue(QuadGeometry.isConvex(limited))
+        assertTrue("it moved as far as it could: ${limited[0]}", limited[0].y > 0.1 && limited[0].y < 0.9)
+        assertEquals(after.size, limited.size)
+    }
+
+    @Test
+    fun aMoveThatStaysValidIsLeftExactlyAsAsked() {
+        val after = listOf(p(0.2, 0.2), p(0.8, 0.2), square[2], square[3])
+        assertEquals(after, QuadGeometry.limitMoveKeepingConvex(square, after))
+    }
+
+    @Test
     fun anOutlineThatIsAlreadyBrokenCanBeRepaired() {
         val bowTie = listOf(p(0.9, 0.1), p(0.1, 0.1), p(0.9, 0.9), p(0.1, 0.9))
         assertEquals(p(0.5, 0.5), QuadGeometry.cornerKeepingConvex(bowTie, 0, p(0.5, 0.5)))

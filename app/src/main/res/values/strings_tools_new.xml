@@ -184,6 +184,10 @@
         <item quantity="one">Added the text to %1$d page</item>
         <item quantity="other">Added the text to %1$d pages</item>
     </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">On %1$d page the text is too long to fit and runs past the edge: shorten it or use a smaller size.</item>
+        <item quantity="other">On %1$d pages the text is too long to fit and runs past the edge: shorten it or use a smaller size.</item>
+    </plurals>
     <!-- Redact by drawing boxes (F174). -->
     <string name="tools_card_redact_box">Redact areas</string>
     <string name="tools_tile_redact_box">Redact areas</string>

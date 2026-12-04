@@ -173,6 +173,10 @@
         <item quantity="one">%1$d പേജിൽ ടെക്സ്റ്റ് ചേർത്തു</item>
         <item quantity="other">%1$d പേജുകളിൽ ടെക്സ്റ്റ് ചേർത്തു</item>
     </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d പേജിൽ ടെക്സ്റ്റ് വളരെ നീളമുള്ളതിനാൽ അരികിനപ്പുറം പോകുന്നു: ചുരുക്കുക അല്ലെങ്കിൽ ചെറിയ വലുപ്പം തിരഞ്ഞെടുക്കുക.</item>
+        <item quantity="other">%1$d പേജുകളിൽ ടെക്സ്റ്റ് വളരെ നീളമുള്ളതിനാൽ അരികിനപ്പുറം പോകുന്നു: ചുരുക്കുക അല്ലെങ്കിൽ ചെറിയ വലുപ്പം തിരഞ്ഞെടുക്കുക.</item>
+    </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_redact_box">ഭാഗങ്ങൾ മറയ്ക്കുക</string>

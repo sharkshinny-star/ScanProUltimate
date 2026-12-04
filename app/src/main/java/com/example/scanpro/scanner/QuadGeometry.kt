@@ -62,6 +62,28 @@ internal object QuadGeometry {
     }
 
     /**
+     * [after] when the outline stays convex and big enough to cut out, else the furthest point on the way from [before]
+     * towards [after] that does (an edge or corner dragged past the opposite side stops where the outline would fold).
+     * A [before] that is already invalid is not held back. The outline also keeps its winding, so it is never flipped to a mirrored page.
+     */
+    fun limitMoveKeepingConvex(before: List<P>, after: List<P>): List<P> {
+        fun signedArea(q: List<P>) = q.indices.sumOf { i -> q[i].x * q[(i + 1) % q.size].y - q[(i + 1) % q.size].x * q[i].y }
+        fun valid(q: List<P>) = isConvex(q) && normalisedArea(q) >= MIN_OUTLINE_AREA
+        // The same winding as before too: an edge dragged right through the opposite one gives a convex but mirrored page.
+        val turn = signedArea(before)
+        fun allowed(q: List<P>) = valid(q) && signedArea(q) * turn > 0.0
+        if (!valid(before) || allowed(after)) return after
+        fun between(t: Double) = before.indices.map { i -> P(before[i].x + (after[i].x - before[i].x) * t, before[i].y + (after[i].y - before[i].y) * t) }
+        var low = 0.0
+        var high = 1.0
+        repeat(10) {
+            val mid = (low + high) / 2.0
+            if (allowed(between(mid))) low = mid else high = mid
+        }
+        return between(low)
+    }
+
+    /**
      * Where corner [index] ends up when the finger asks for [target] (D01): [target] when the outline stays a convex,
      * non-crossing quad of a size that can be cut out, else a slide along one axis, else the corner stays where it was.
      * An outline that is already invalid (saved by an older build) is not held back, so the user can repair it.

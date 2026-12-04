@@ -152,6 +152,12 @@ class SplitPlansTest {
         assertNull(splitSizeLimit("."))
         assertEquals("20", defaultSplitSize(24_000_000L))
         assertEquals("1", defaultSplitSize(800_000L))
+        // C09: Android 7 writes sizes with 1,048,576 bytes to the megabyte, so the field counts the same way there.
+        assertEquals(1_000_000L, com.example.scanpro.feature.tools.phoneMegabyte(26))
+        assertEquals(1_048_576L, com.example.scanpro.feature.tools.phoneMegabyte(25))
+        assertEquals(10_485_760L, splitSizeLimit("10", megabyte = 1_048_576L))
+        assertEquals("20", defaultSplitSize(24_000_000L, megabyte = 1_048_576L))
+        assertEquals("10", defaultSplitSize(20_500_000L, megabyte = 1_048_576L))
     }
 
     /** A page whose contents are [bytes] long (letters and digits only: nothing a parser could take for a keyword). */

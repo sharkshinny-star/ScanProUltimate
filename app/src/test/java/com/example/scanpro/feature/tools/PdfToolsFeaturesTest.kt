@@ -290,6 +290,8 @@ class PdfToolsFeaturesTest {
 
     @Test
     fun splitPdfNamesFilesWithSourceBaseNamePrefix() = kotlinx.coroutines.runBlocking {
+        // The name words come from the app's strings (A09), as they do in the app.
+        com.example.scanpro.core.text.AppStrings.init(app)
         val dir = File(app.cacheDir, "test_split_names_${System.currentTimeMillis()}").apply { mkdirs() }
         val invoicePdf = File(dir, "Invoice.pdf")
         val doc = com.tom_roush.pdfbox.pdmodel.PDDocument()

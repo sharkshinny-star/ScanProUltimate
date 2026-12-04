@@ -173,6 +173,10 @@
         <item quantity="one">%1$d పేజీకి టెక్స్ట్ జోడించబడింది</item>
         <item quantity="other">%1$d పేజీలకు టెక్స్ట్ జోడించబడింది</item>
     </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d పేజీలో టెక్స్ట్ చాలా పొడవుగా ఉండి అంచు దాటుతుంది: దాన్ని తగ్గించండి లేదా చిన్న పరిమాణం ఎంచుకోండి.</item>
+        <item quantity="other">%1$d పేజీలలో టెక్స్ట్ చాలా పొడవుగా ఉండి అంచు దాటుతుంది: దాన్ని తగ్గించండి లేదా చిన్న పరిమాణం ఎంచుకోండి.</item>
+    </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_redact_box">ప్రాంతాలను దాచండి</string>

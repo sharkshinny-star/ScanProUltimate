@@ -437,6 +437,9 @@
     <string name="tools_page_numbers_fmt_dash">- 1 -</string>
     <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">Skip first page (cover)</string>
+    <string name="tools_page_numbers_count_cover">Count the cover</string>
+    <string name="tools_page_numbers_count_cover_on">The second page is number 2</string>
+    <string name="tools_page_numbers_count_cover_off">The second page is number 1</string>
     <string name="tools_page_numbers_action">Add page numbers</string>
     <string name="tools_progress_page_numbers">Adding page numbers to PDF…</string>
     <string name="tools_page_numbers_success">Page numbers added to %1$d pages</string>

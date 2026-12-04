@@ -98,6 +98,10 @@ class AdvancedToolPagesLayoutTest {
         field.performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue("size field ${heightDp(field)} dp", heightDp(field) in 48f..96f)
+        // A04: the email advice sits under the field, wrapped inside the screen.
+        val email = rule.onNodeWithText("For email, choose about three quarters of the limit", substring = true)
+        email.performScrollTo()
+        assertOnScreen(email)
         assertOnScreen(button("Split PDF"))
         // A limit far under the file's size: the page then promises several parts and the button runs it.
         field.performTextReplacement("0.0005")
@@ -168,6 +172,30 @@ class AdvancedToolPagesLayoutTest {
         assertOnScreen(button("Add page numbers"))
         button("Add page numbers").performClick()
         assertEquals(BatesConfig("ACME ", 1, 6), asked?.bates)
+    }
+
+    /** A08: with the cover skipped, "Count the cover" chooses whether the second page is 2 or 1. */
+    @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun coverCanBeLeftOutOfTheCount() {
+        val uri = pdf(listOf("Body text"))
+        var asked: PageNumbersConfig? = null
+        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }) } }
+        waitForText("More options")
+        rule.onNodeWithText("More options").performScrollTo().performClick()
+        waitForText("Skip first page (cover)")
+        rule.onNodeWithText("Skip first page (cover)").performScrollTo().performClick()
+        waitForText("Count the cover")
+        val count = rule.onNodeWithText("Count the cover")
+        count.performScrollTo().performClick()
+        waitForText("The second page is number 1")
+        val hint = rule.onNodeWithText("The second page is number 1")
+        hint.performScrollTo()
+        assertOnScreen(hint)
+        assertTrue("row ${heightDp(count)} dp", heightDp(count) in 16f..80f)
+        waitUntilEnabled(button("Add page numbers"))
+        assertOnScreen(button("Add page numbers"))
+        button("Add page numbers").performClick()
+        assertEquals(true, asked?.skipFirstPage)
+        assertEquals(false, asked?.countCover)
     }
 }
 

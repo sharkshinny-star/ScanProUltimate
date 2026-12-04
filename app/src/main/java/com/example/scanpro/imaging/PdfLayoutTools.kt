@@ -257,19 +257,26 @@ object PdfHeaderFooterTools {
         try {
             val stamped: Int
             val total: Int
+            val longPages: Int
             PdfToolsEngine.openPdf(temp, password).use { doc ->
                 total = doc.numberOfPages
                 userRequire(total > 0, R.string.tools_err_no_pages)
                 val font = PDType1Font.HELVETICA
-                val fontSize = config.fontSizePt.coerceIn(7f, 24f)
-                val margin = config.marginPt.coerceIn(12f, 100f)
+                // Chosen for A4; each page gets them grown or shrunk to its own size, as page numbers are (A03).
+                val baseSize = config.fontSizePt.coerceIn(7f, 24f)
+                val baseMargin = config.marginPt.coerceIn(12f, 100f)
                 var count = 0
+                var tooLong = 0
                 for (i in 0 until total) {
                     if (!coroutineContext.isActive) throw InterruptedException("Header and footer cancelled")
                     onProgress(i + 1, total, AppStrings.get(R.string.tools_new_progress_page, i + 1, total))
                     if (config.skipFirstPage && i == 0) continue
                     val page = doc.getPage(i)
                     val box = page.cropBox
+                    val (seenWidth, seenHeight) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
+                    val fontSize = PageTextSize.scaled(baseSize, seenWidth, seenHeight)
+                    val margin = PageTextSize.scaled(baseMargin, seenWidth, seenHeight)
+                    var overflows = false
                     PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                         cs.setNonStrokingColor(0.25f, 0.25f, 0.25f)
                         for (top in listOf(true, false)) {
@@ -281,8 +288,9 @@ object PdfHeaderFooterTools {
                             val encodable = PdfTextImage.canEncode(font, text)
                             val widthAtSize = if (encodable) (font.getStringWidth(text) / 1000f) * fontSize else PdfTextImage.widthPt(text, fontSize, bold = false)
                             // A line longer than the page is between its margins gets smaller rather than running off the edge.
-                            val seenWidth = WatermarkGeometry.seenSize(box.width, box.height, page.rotation).first
                             val size = fittedFontSize(fontSize, widthAtSize, seenWidth - 2f * margin)
+                            // Still too long at the smallest size: said in the result (A06).
+                            if (widthAtSize * size / fontSize > seenWidth - 2f * margin + 0.5f) overflows = true
                             val picture = if (encodable) null else PdfTextImage.create(doc, text, size, PICTURE_COLOUR, bold = false)
                             val textWidth = picture?.width ?: ((font.getStringWidth(text) / 1000f) * size)
                             val spot = edgeStamp(top, config.align, textWidth, size, margin, box.width, box.height, page.rotation)
@@ -305,8 +313,10 @@ object PdfHeaderFooterTools {
                         }
                     }
                     count++
+                    if (overflows) tooLong++
                 }
                 stamped = count
+                longPages = tooLong
                 outputFile.parentFile?.mkdirs()
                 doc.save(outputFile)
             }
@@ -315,7 +325,8 @@ object PdfHeaderFooterTools {
                 pageCount = total,
                 originalSizeBytes = temp.length(),
                 outputSizeBytes = outputFile.length(),
-                message = AppStrings.plural(R.plurals.tools_hf_done, stamped, stamped)
+                message = AppStrings.plural(R.plurals.tools_hf_done, stamped, stamped) +
+                    if (longPages > 0) " " + AppStrings.plural(R.plurals.tools_hf_too_long, longPages, longPages) else ""
             )
         } catch (error: Throwable) {
             outputFile.delete()
