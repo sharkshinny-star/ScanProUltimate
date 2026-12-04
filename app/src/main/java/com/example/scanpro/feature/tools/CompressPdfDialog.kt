@@ -114,8 +114,7 @@ internal fun CompressPdfDialog(
     }
     val noGain = !isCustomTarget && est != null && presetBytes != null && presetBytes >= est.originalBytes * 0.98
     val unreachable = isCustomTarget && est != null && customBytes != null && !isTargetTooLarge && est.smallestBytes > customBytes
-    val textMayGo = isCustomTarget && est != null && est.hasText && customBytes != null && !isTargetTooLarge &&
-        customBytes < (est.bytes[CompressionPreset.MAXIMUM] ?: est.originalBytes)
+    val textMayGo = isCustomTarget && est != null && customBytes != null && !isTargetTooLarge && compressTextMayGo(est, customBytes)
 
     val problem = when {
         locked -> failure?.message
@@ -234,8 +233,7 @@ internal fun CompressPdfDialog(
                     )
                 }
                 // Sizes a person can pick without typing: the levels' own estimates, below the file's size.
-                val suggestions = listOf(100, 200, 500, 1000, 2000, 5000)
-                    .map { (it * displayedKiloByte()).toLong() }
+                val suggestions = compressSizeSuggestions(displayedKiloByte())
                     .filter { originalSize <= 0 || it < originalSize * 0.9 }
                     .filter { est == null || it >= est.smallestBytes }
                     .takeLast(4)
@@ -243,10 +241,12 @@ internal fun CompressPdfDialog(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         suggestions.forEach { bytes ->
                             val kb = (bytes / displayedKiloByte()).roundToInt()
+                            // 1000 or 1024 per MB, as the phone shows sizes (C09): Android 7 counts in 1024s.
+                            val perMb = displayedKiloByte().roundToInt()
                             FilterChip(
                                 selected = customBytes == bytes,
                                 onClick = {
-                                    if (kb >= 1000 && kb % 1000 == 0) { targetUnit = "MB"; targetInput = (kb / 1000).toString() }
+                                    if (kb >= perMb && kb % perMb == 0) { targetUnit = "MB"; targetInput = (kb / perMb).toString() }
                                     else { targetUnit = "KB"; targetInput = kb.toString() }
                                 },
                                 label = { Text(formatBytes(context, bytes)) }
@@ -296,3 +296,15 @@ private val CompressionPreset.descriptionRes: Int
         CompressionPreset.BALANCED -> R.string.tools_compress_preset_balanced_desc
         CompressionPreset.MAXIMUM -> R.string.tools_compress_preset_maximum_desc
     }
+
+/**
+ * Whether a custom target of [target] bytes makes the engine rebuild the pages from pictures, so the text stops being
+ * text (C08). A file with pictures keeps its text down to the smallest the picture pass can reach; a file with no
+ * pictures to shrink loses it for any target below its size.
+ */
+internal fun compressTextMayGo(estimate: CompressPdfEngine.CompressEstimate, target: Long): Boolean =
+    estimate.hasText && target < estimate.originalBytes && (estimate.imageBytes <= 0L || target < estimate.smallestBytes)
+
+/** The target sizes offered as chips: 100, 200, 500 kB and 1, 2, 5 MB, counted [kiloByte] (1000 or 1024) per kB (C09). */
+internal fun compressSizeSuggestions(kiloByte: Double): List<Long> =
+    listOf(100.0, 200.0, 500.0).map { (it * kiloByte).toLong() } + listOf(1.0, 2.0, 5.0).map { (it * kiloByte * kiloByte).toLong() }

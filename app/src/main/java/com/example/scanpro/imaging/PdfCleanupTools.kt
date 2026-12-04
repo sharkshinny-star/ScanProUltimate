@@ -11,6 +11,7 @@ import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.scanner.BlankPage
@@ -29,6 +30,10 @@ import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDButton
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.util.Matrix
 import kotlinx.coroutines.currentCoroutineContext
@@ -417,8 +422,9 @@ object PdfCleanupTools {
         val form = doc.documentCatalog.acroForm
         if (form != null) {
             fields = runCatching { form.fieldTree.count { it.widgets.isNotEmpty() } }.getOrDefault(0)
-            // Flattening draws each field's appearance, so every appearance must be current first.
-            runCatching { form.refreshAppearances() }
+            // Flattening draws each field's appearance, so every appearance must be current first, and a value that
+            // cannot be drawn stops the flatten before anything is removed (B05).
+            prepareFormForFlatten(form)
             form.flatten()
             // No fields are left: drop the form (and any XFA with it), so readers do not offer to fill it.
             if (form.fields.isEmpty()) doc.documentCatalog.acroForm = null
@@ -456,6 +462,40 @@ object PdfCleanupTools {
             page.annotations = keep
         }
         return FlattenCount(fields, annotations)
+    }
+
+    /**
+     * Rebuilds each form field's look on its own before a flatten, and stops with a message when a field that holds a
+     * value cannot be drawn (B05). PDFBox's flatten draws whatever look a field has and then removes the field: with
+     * the look missing or half-built (a value in letters the form's font lacks, from a form another app filled with
+     * NeedAppearances set) the answer vanished from the copy while the tool reported success. Rebuilding all fields in
+     * one call also let the first failure leave every later field with a stale look. Nothing is flattened or removed
+     * here; only the looks of fields that could be rebuilt are renewed.
+     */
+    internal fun prepareFormForFlatten(form: PDAcroForm) {
+        var lost = false
+        for (field in form.fieldTree) {
+            if (field !is PDTerminalField || field.widgets.isEmpty()) continue
+            val rebuilt = try {
+                form.refreshAppearances(listOf<PDField>(field))
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (holdsValue(field) && (!rebuilt || !hasVisibleLook(field))) lost = true
+        }
+        if (lost) userError(R.string.tools_form_err_flatten_font)
+    }
+
+    private fun holdsValue(field: PDTerminalField): Boolean {
+        val value = runCatching { field.valueAsString }.getOrNull().orEmpty()
+        return if (field is PDButton) value.isNotEmpty() && value != COSName.Off.name else value.isNotBlank()
+    }
+
+    /** True when a widget the reader can see has a look to draw (a field with every widget hidden shows nothing anyway). */
+    private fun hasVisibleLook(field: PDTerminalField): Boolean {
+        val visible = field.widgets.filter { !it.isHidden && !it.isNoView }
+        return visible.isEmpty() || visible.any { runCatching { it.normalAppearanceStream }.getOrNull() != null }
     }
 
     /**
@@ -540,6 +580,8 @@ object PdfCleanupTools {
                 onProgress(0, 0, AppStrings.get(R.string.tools_flatten_progress))
                 val count = try {
                     flattenDocument(doc)
+                } catch (refused: UserFacingException) {
+                    throw refused
                 } catch (error: Exception) {
                     userError(R.string.tools_flatten_err_failed, cause = error)
                 }

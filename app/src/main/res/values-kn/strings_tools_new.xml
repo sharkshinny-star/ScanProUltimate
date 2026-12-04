@@ -176,6 +176,8 @@
     <string name="tools_redact_box_hint">ಹೋಗಬೇಕಾದದ್ದರ ಮೇಲೆ ಎಳೆದು ಬಾಕ್ಸ್ ಮಾಡಿ. ಬಾಕ್ಸ್ ಆಯ್ಕೆಗೆ ಅದನ್ನು ಮುಟ್ಟಿ, ಕಸದ ಬುಟ್ಟಿ ಅದನ್ನು ತೆಗೆಯುತ್ತದೆ.</string>
     <string name="tools_redact_box_remove">ಈ ಬಾಕ್ಸ್ ತೆಗೆಯಿರಿ</string>
     <string name="tools_redact_box_undo">ಕೊನೆಯ ಬಾಕ್ಸ್ ತೆಗೆಯಿರಿ</string>
+    <string name="tools_redact_box_discard_title">ನೀವು ಬರೆದ ಪೆಟ್ಟಿಗೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
+    <string name="tools_redact_box_discard_body">ನೀವು ಬರೆದ ಪೆಟ್ಟಿಗೆಗಳನ್ನು ಇನ್ನೂ ಅನ್ವಯಿಸಿಲ್ಲ.</string>
     <string name="tools_redact_box_previous">ಹಿಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_next">ಮುಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_apply_empty">ಮೊದಲು ಒಂದು ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ</string>
@@ -287,7 +289,7 @@
     <string name="tools_batch_sum_watermark">“%s”, ಕರ್ಣೀಯ, ಬೂದು</string>
     <string name="tools_batch_sum_remove_watermark">PDFನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯುತ್ತದೆ</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">ಬಣ್ಣಗಳು ಬೂದು ಛಾಯೆಗಳಾಗುತ್ತವೆ</string>
+    <string name="tools_batch_sum_greyscale">ಪ್ರತಿ ಪುಟವೂ ಬೂದು ಚಿತ್ರವಾಗುತ್ತದೆ; ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ</string>
     <string name="tools_batch_sum_flatten">ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು ಪುಟದ ಭಾಗವಾಗುತ್ತವೆ</string>
     <string name="tools_batch_sum_rotate">%d° ಪ್ರದಕ್ಷಿಣಾಕಾರವಾಗಿ</string>
     <string name="tools_batch_sum_protect">ಪಾಸ್‌ವರ್ಡ್ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ; ಅದನ್ನು ಎಂದಿಗೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ</string>
@@ -312,6 +314,7 @@
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">ಇದನ್ನು ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಬೇಕು. ಮೊದಲು Unlock PDF ಮೂಲಕ ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಬ್ಯಾಚ್‌ಗೆ ಸೇರಿಸಿ.</string>
     <string name="tools_batch_skip_unreadable">ಇದನ್ನು ಓದಲಾಗಲಿಲ್ಲ; ಇದು ಹಾನಿಗೊಂಡಿರಬಹುದು ಅಥವಾ PDF ಅಲ್ಲದಿರಬಹುದು.</string>
+    <string name="tools_batch_skip_full">ಆಗಿಲ್ಲ: ಫೋನಿನ ಸ್ಥಳ ತೀರಿತು.</string>
     <plurals name="tools_batch_files_count">
         <item quantity="one">%d PDF ಆರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%d PDFಗಳನ್ನು ಆರಿಸಲಾಗಿದೆ</item>
@@ -386,6 +389,8 @@
     <string name="tools_tile_straighten">ನೇರಗೊಳಿಸಿ</string>
     <string name="tools_desc_straighten">ಓರೆಯಾದ ಸ್ಕ್ಯಾನ್ ಪುಟಗಳನ್ನು ಸರಿಪಡಿಸಿ</string>
     <string name="hint_tool_straighten">ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಪುಟ ಎಷ್ಟು ಓರೆಯಾಗಿದೆ ಎಂದು ಅಳೆದು ಅದನ್ನು ನೇರಗೊಳಿಸುತ್ತದೆ. ನಿಜವಾದ ಪಠ್ಯವಿರುವ ಪುಟಗಳು ಈಗಾಗಲೇ ನೇರವಾಗಿವೆ ಮತ್ತು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ. ಸ್ಕ್ಯಾನ್ ಅನ್ನು ಮತ್ತೆ ಸಂಕುಚಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="straighten_discard_title">ಪುಟಗಳ ನಿಮ್ಮ ಆಯ್ಕೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
+    <string name="straighten_discard_body">ನೀವು ಆರಿಸಿದ ಪುಟಗಳನ್ನು ಇನ್ನೂ ನೇರಗೊಳಿಸಿಲ್ಲ.</string>
     <string name="straighten_progress">ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="straighten_err_failed">ಈ PDF ಅನ್ನು ನೇರಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
     <string name="straighten_err_none">ನೇರಗೊಳಿಸಲು ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಆಯ್ಕೆಮಾಡಿ</string>

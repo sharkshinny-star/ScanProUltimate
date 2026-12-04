@@ -86,7 +86,8 @@ object PdfSanitiseTools {
     private val LINK = COSName.getPDFName("Link")
     private val POPUP = COSName.getPDFName("Popup")
     private val LINK_ACTIONS = setOf("URI", "GoToR", "GoToE", "SubmitForm", "ImportData").map(COSName::getPDFName).toSet()
-    private val SCRIPT_ACTIONS = setOf(JAVASCRIPT, LAUNCH)
+    // JavaScript and Launch, plus the media actions that can run scripts or programs (C14).
+    private val SCRIPT_ACTIONS = setOf(JAVASCRIPT, LAUNCH, COSName.getPDFName("Rendition"), COSName.getPDFName("RichMediaExecute"))
 
     /** Annotation kinds that are comments (mark-up a reviewer adds), not links, form widgets or attachments. */
     private val COMMENT_SUBTYPES = setOf(
@@ -125,15 +126,19 @@ object PdfSanitiseTools {
         counts[Category.METADATA] = info.keySet().count { key -> info.getDictionaryObject(key).let { it != null && !(it is COSString && it.string.isBlank()) } } +
             (if (catalog.containsKey(COSName.METADATA)) 1 else 0) +
             doc.pages.count { it.cosObject.containsKey(COSName.METADATA) } +
-            xObjectsWithMetadata(doc).size
+            xObjectsWithMetadata(doc).size +
+            jpegsWithPersonalData(doc).size
         val names = catalog.getCOSDictionary(COSName.NAMES)
         counts[Category.ATTACHMENTS] = nameTreeSize(names?.getCOSDictionary(EMBEDDED_FILES)) +
-            doc.pages.sumOf { page -> annotations(page).count { it.getCOSName(COSName.SUBTYPE)?.name == "FileAttachment" } }
+            doc.pages.sumOf { page -> annotations(page).count { it.getCOSName(COSName.SUBTYPE)?.name == "FileAttachment" } } +
+            associatedFileHolders(doc).size
         var scripts = nameTreeSize(names?.getCOSDictionary(JAVASCRIPT))
         var links = 0
         forEachAction(doc) { action ->
             if (holds(action, SCRIPT_ACTIONS)) scripts++ else if (holds(action, LINK_ACTIONS)) links++
         }
+        // An XFA form carries its own scripts (C03).
+        if (catalog.getCOSDictionary(COSName.ACRO_FORM)?.containsKey(XFA) == true) scripts++
         counts[Category.SCRIPTS] = scripts
         counts[Category.LINKS] = links
         counts[Category.HIDDEN_LAYERS] = hiddenGroups(doc).size
@@ -356,22 +361,22 @@ object PdfSanitiseTools {
         val before = scan(doc)
         val catalog = doc.documentCatalog.cosObject
         val names = catalog.getCOSDictionary(COSName.NAMES)
-        if (Category.METADATA in chosen) {
-            doc.documentInformation = PDDocumentInformation()
-            catalog.removeItem(COSName.METADATA)
-            doc.pages.forEach { it.cosObject.removeItem(COSName.METADATA) }
-            xObjectsWithMetadata(doc).forEach { it.removeItem(COSName.METADATA) }
-        }
+        if (Category.METADATA in chosen) removeMetadata(doc)
         if (Category.ATTACHMENTS in chosen) {
             names?.removeItem(EMBEDDED_FILES)
             catalog.removeItem(AF)
+            associatedFileHolders(doc).forEach { it.removeItem(AF) }
             catalog.removeItem(COLLECTION)
             removeAnnotations(doc) { it.getCOSName(COSName.SUBTYPE)?.name == "FileAttachment" }
         }
         // Hidden layers before scripts and comments: their annotations are looked at by layer, not by kind.
         if (Category.HIDDEN_LAYERS in chosen) removeHiddenLayers(doc)
         if (Category.SCRIPTS in chosen || Category.LINKS in chosen) {
-            if (Category.SCRIPTS in chosen) names?.removeItem(JAVASCRIPT)
+            if (Category.SCRIPTS in chosen) {
+                names?.removeItem(JAVASCRIPT)
+                // The XFA form's scripts live in its XML; the plain form underneath stays (C03).
+                catalog.getCOSDictionary(COSName.ACRO_FORM)?.removeItem(XFA)
+            }
             val kinds = (if (Category.SCRIPTS in chosen) SCRIPT_ACTIONS else emptySet()) + (if (Category.LINKS in chosen) LINK_ACTIONS else emptySet())
             val deadLinks = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
             for (slot in actionSlots(doc)) {
@@ -435,6 +440,58 @@ object PdfSanitiseTools {
                 i++
             }
         }
+    }
+
+    /**
+     * Everything "remove metadata" means, in one place so File info and this tool agree (C04, C15): the information
+     * dictionary, the XMP packets of the document, pages, pictures and forms, and the Exif / IPTC / comment segments
+     * inside embedded JPEG pictures (camera, date and GPS of the photo).
+     */
+    internal fun removeMetadata(doc: PDDocument) {
+        doc.documentInformation = PDDocumentInformation()
+        doc.documentCatalog.cosObject.removeItem(COSName.METADATA)
+        doc.pages.forEach { it.cosObject.removeItem(COSName.METADATA) }
+        xObjectsWithMetadata(doc).forEach { it.removeItem(COSName.METADATA) }
+        for (image in jpegsWithPersonalData(doc)) {
+            val stripped = runCatching { JpegSegments.strip(image.createRawInputStream().use { it.readBytes() }) }.getOrNull() ?: continue
+            // Written back with the same filter: the dictionary (size, colour space, mask) is not touched.
+            runCatching { image.createRawOutputStream().use { it.write(stripped) } }
+        }
+    }
+
+    /** Pictures stored as plain JPEG whose file holds Exif, IPTC or comment segments. */
+    private fun jpegsWithPersonalData(doc: PDDocument): List<COSStream> =
+        placedObjects(doc).filterIsInstance<COSStream>().filter { stream ->
+            stream.getCOSName(COSName.SUBTYPE)?.name == "Image" && isPlainJpeg(stream) &&
+                runCatching { JpegSegments.hasPersonalData(stream.createRawInputStream().use(::readHead)) }.getOrDefault(false)
+        }
+
+    /** The first 256 KB of [input]: every segment before the picture data is in there; a scan need not read it all. */
+    private fun readHead(input: java.io.InputStream): ByteArray {
+        val buffer = ByteArray(256 * 1024)
+        var filled = 0
+        while (filled < buffer.size) {
+            val n = input.read(buffer, filled, buffer.size - filled)
+            if (n < 0) break
+            filled += n
+        }
+        return buffer.copyOf(filled)
+    }
+
+    private fun isPlainJpeg(stream: COSStream): Boolean {
+        val filter = stream.getDictionaryObject(COSName.FILTER)
+        return filter == COSName.DCT_DECODE || (filter is COSArray && filter.size() == 1 && filter.getObject(0) == COSName.DCT_DECODE)
+    }
+
+    /** Pages, annotations, pictures and forms that hold a PDF 2.0 associated file (/AF), each once. */
+    private fun associatedFileHolders(doc: PDDocument): List<COSDictionary> {
+        val holders = ArrayList<COSDictionary>()
+        for (page in doc.pages) {
+            if (page.cosObject.containsKey(AF)) holders += page.cosObject
+            annotations(page).filterTo(holders) { it.containsKey(AF) }
+        }
+        placedObjects(doc).filterTo(holders) { it.containsKey(AF) }
+        return holders
     }
 
     /** Empties typed answers, ticks and choices, and drops an XFA form's data; signatures are left alone. */

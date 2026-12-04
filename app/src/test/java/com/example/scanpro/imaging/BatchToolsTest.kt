@@ -121,6 +121,19 @@ class BatchToolsTest {
         assertEquals("new files in the cache", emptySet<String>(), allFiles(context.cacheDir) - before)
     }
 
+    // C07: a full phone stops the run, but the files already finished are kept and the rest is listed as not done.
+    @Test fun aFullPhoneKeepsTheFinishedFilesAndListsTheRest() = runBlocking {
+        val files = listOf(pdf("one"), pdf("two"), pdf("three"), pdf("four"))
+        val outcome = BatchTools.run(context, files, listOf(BatchStep.PageNumbers()), null, out, ::nameOf) { file, _, _, _ ->
+            if (file == 3) throw java.io.IOException("write failed: ENOSPC (No space left on device)")
+        }
+        assertEquals("the two finished files stay", 2, outcome.outputs.size)
+        assertTrue(outcome.outputs.all { it.exists() })
+        assertEquals(listOf("three", "four"), outcome.skipped.map { it.fileName })
+        assertEquals(context.getString(com.example.scanpro.R.string.tools_batch_skip_full), outcome.skipped.first().reason)
+        assertTrue("work files left", BatchTools.workRoot(context).listFiles().orEmpty().isEmpty())
+    }
+
     @Test fun protectStepLocksTheOutputWithThePassword() = runBlocking {
         val outcome = BatchTools.run(context, listOf(pdf("secret")), listOf(BatchStep.Protect, BatchStep.PageNumbers()), "correct horse", out, ::nameOf)
         val locked = outcome.outputs.single()
