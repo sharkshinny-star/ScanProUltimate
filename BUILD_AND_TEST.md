@@ -118,6 +118,10 @@ Not run: a phone (release build not installed; R113, R2), a signed bundle (T20),
 - `:app:compileDebugKotlin` 0 errors; the nine T44 test classes pass; `:app:testDebugUnitTest` 1,594 tests, 1 failed (`DocumentRepositoryTest.purgeDeletesOnlyExpiredTrashAndItsFiles`: its 10-day-old fixtures assumed the old 7-day default), 163 skipped; fixtures moved to 40 days in `4372870` and `DocumentRepositoryTest` then passed; the full suite was not re-run after that fix. `:app:lintDebug` 0 errors, 201 warnings; quality audit PASS.
 - Not run: a phone, `bundleRelease`, the full suite after `4372870`.
 
+## Latest results (2026-12-04, T53b lint sweep, merge `305f2cb`, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,628 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings, 3 hints (was 200 warnings, 12 hints); quality audit PASS. Not run: release build, phone.
+
 ## Latest results (2026-12-04, T42b Batch Cancel keeps finished files, on `00eb39b` plus the T42b change, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,555 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 201 warnings, 12 hints; quality audit PASS. Not run: release build, phone.
