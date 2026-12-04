@@ -589,6 +589,13 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04, T7 session: **T77 done (review; docs only, no board row existed).** `REAL_PHOTO_SET.md` written: 41 set-ups in 15 scenes with counts, how to take them (ScanPro's camera is the set that counts; the phone's own camera for at least 10), privacy rules (non-private documents only, never in git, kept on the Mac in `~/ScanProRealPhotos/`), file naming `NN_scene_camera_take.jpg`, and the Mac agent's steps. Linked from `PHONE_PASS.md` S20 and `RELEASE_PLAN.md` phase 2 item 2. **Open:** step 4 (ingest, labelling, scoring commands) says they will be added when T2 pushes T76; the one command that exists today is `gradle -q run --args="images=… out=…"` from the scan-bench README. Also unknown to me: how the Mac pulls ScanPro's own captures off a release build (the app's files are private), so the guide only says "cable and adb pull"; T76 should settle that. Unsure: whether 41 with a ScanPro-camera-only core is what the coordinator wanted (I made the phone-camera pairs optional).
 
+- 2026-12-04 21:40 coordinator: **The owner postponed the launch until the app is fully ready end to end (a month or more if needed).** The 8 Dec freeze is cancelled. RELEASE_PLAN.md now has a **Definition of ready**: measurable gates for stability, page detection and quality on real photos, speed, memory, tools, phone makers, accessibility, Play and process. Production starts only when every gate is recorded. Internal and closed testing may still start early, for real phone-maker data and Play's 14-day clock. Work order:
+  1. Finish round 4 (T71b, T72, T74, T76, T77).
+  2. The owner's real-photo set, then tuning on real data.
+  3. Bigger quality items that were parked for 1.0 now come back in: **R106 (learned page finder, retrained on real labelled photos)**, **automatic curved-page flattening** (CurvedPage.kt already has the manual Coons-patch geometry), and an **accessibility code pass (R132)**.
+  4. A phone pass after each round, not only at the end.
+  Same rules: bench before and after, no regression, tests, file ownership, F numbers.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
