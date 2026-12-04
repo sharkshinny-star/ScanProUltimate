@@ -33,6 +33,8 @@ internal object MatFilters {
     /** Radius (on the statistics copy) of the closing that finds the paper around a stroke, and how much darker than it ink must be. */
     private const val CLOSE_RADIUS = 2
     private const val INK_BELOW_PAPER = 0.03
+    /** The closing check above applies only where the closed level is at least this bright, i.e. paper (T74 review). */
+    private const val CLOSE_CHECK_MIN_PAPER = 140.0
     /** A tint on the brightest tones is taken for the light's colour between these saturations (0..255). */
     private const val CAST_MIN_SATURATION = 12.0
     private const val CAST_MAX_SATURATION = 80.0
@@ -281,6 +283,15 @@ internal object MatFilters {
             try {
                 Imgproc.morphologyEx(small, closed, Imgproc.MORPH_CLOSE, kernel)
                 Core.multiply(closed, Scalar(1.0 - INK_BELOW_PAPER), closedLimit)
+                // Only against paper: inside a flat mid-tone block (a red stamp, a coloured header) the "paper around it"
+                // is the block itself, which can never be 3 % darker than itself, so its edge went white (T74 review).
+                val notPaper = Mat()
+                try {
+                    Core.compare(closed, Scalar(CLOSE_CHECK_MIN_PAPER), notPaper, Core.CMP_LT)
+                    closedLimit.setTo(Scalar(255.0), notPaper)
+                } finally {
+                    notPaper.release()
+                }
                 Core.min(threshold8, closedLimit, threshold8)
             } finally {
                 kernel.release(); closed.release(); closedLimit.release()
