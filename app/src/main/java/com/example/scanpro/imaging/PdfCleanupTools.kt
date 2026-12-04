@@ -30,6 +30,11 @@ import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
+import java.util.Collections
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDButton
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDField
@@ -189,6 +194,7 @@ object PdfCleanupTools {
                 // A link on a kept page that pointed at a removed one still held it (and through its /Parent the old
                 // page tree) in the file, so removing pages hardly made it smaller (F210). Cut such links, as Split does.
                 with(PdfToolsEngine) { doc.dropLinksToMissingPages() }
+                pruneOutline(doc)
                 outputFile.parentFile?.mkdirs()
                 doc.save(outputFile)
                 PdfToolResult(
@@ -205,6 +211,40 @@ object PdfCleanupTools {
         } finally {
             temp.delete()
         }
+    }
+
+    /**
+     * Bookmarks after pages were removed (A05): a bookmark whose page is gone is dropped, or, when bookmarks under it
+     * still lead to kept pages, opens the first of those (the rule Split and Organise follow). It was left pointing at
+     * nothing, so tapping it did nothing.
+     */
+    internal fun pruneOutline(doc: PDDocument) {
+        val outline = runCatching { doc.documentCatalog.documentOutline }.getOrNull() ?: return
+        val kept: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())
+        doc.pages.forEach { kept += it.cosObject }
+        fun copy(src: PDOutlineItem, depth: Int): PDOutlineItem? {
+            if (depth > 32) return null
+            val children = runCatching { src.children().toList() }.getOrDefault(emptyList()).mapNotNull { copy(it, depth + 1) }
+            val page = runCatching { src.findDestinationPage(doc) }.getOrNull()?.takeIf { it.cosObject in kept }
+            if (page == null && children.isEmpty()) return null
+            val item = PDOutlineItem()
+            item.title = src.title ?: ""
+            runCatching { item.textColor = src.textColor }
+            item.isBold = src.isBold
+            item.isItalic = src.isItalic
+            if (page != null) {
+                // The bookmark's own place on its page is kept; only the page slot is checked.
+                val own = runCatching { src.destination as? PDPageDestination }.getOrNull()
+                item.destination = own ?: PDPageFitDestination().apply { this.page = page }
+            } else {
+                item.destination = children.first().destination
+            }
+            children.forEach(item::addLast)
+            if (src.isNodeOpen) item.openNode()
+            return item
+        }
+        val items = runCatching { outline.children().toList() }.getOrDefault(emptyList()).mapNotNull { copy(it, 0) }
+        doc.documentCatalog.documentOutline = if (items.isEmpty()) null else PDDocumentOutline().also { fresh -> items.forEach(fresh::addLast) }
     }
 
     // ---- Greyscale ------------------------------------------------------------------------------------------------

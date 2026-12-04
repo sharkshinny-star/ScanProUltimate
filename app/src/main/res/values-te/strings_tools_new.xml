@@ -602,4 +602,12 @@
         <item quantity="one">%d స్థలం నింపబడింది</item>
         <item quantity="other">%d స్థలాలు నింపబడ్డాయి</item>
     </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d జవాబు దాని పెట్టె దాటి వెళ్తోంది, కాపీలో చూసుకోండి.</item>
+        <item quantity="other">%d జవాబులు వాటి పెట్టెలు దాటి వెళ్తున్నాయి, కాపీలో చూసుకోండి.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d అక్షరాన్ని ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, దాన్ని వదిలేశాం.</item>
+        <item quantity="other">%d అక్షరాలను ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, వాటిని వదిలేశాం.</item>
+    </plurals>
 </resources>

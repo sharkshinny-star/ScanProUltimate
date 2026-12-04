@@ -602,4 +602,12 @@
         <item quantity="one">%d ഇടം പൂരിപ്പിച്ചു</item>
         <item quantity="other">%d ഇടങ്ങൾ പൂരിപ്പിച്ചു</item>
     </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d ഉത്തരം അതിന്റെ ബോക്സിന് പുറത്തേക്ക് പോകുന്നു, പകർപ്പിൽ പരിശോധിക്കുക.</item>
+        <item quantity="other">%d ഉത്തരങ്ങൾ അവയുടെ ബോക്സുകൾക്ക് പുറത്തേക്ക് പോകുന്നു, പകർപ്പിൽ പരിശോധിക്കുക.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d അക്ഷരം ഈ ഫോണിലെ ഫോണ്ടുകൾ കൊണ്ട് എഴുതാനായില്ല, അത് ഒഴിവാക്കി.</item>
+        <item quantity="other">%d അക്ഷരങ്ങൾ ഈ ഫോണിലെ ഫോണ്ടുകൾ കൊണ്ട് എഴുതാനായില്ല, അവ ഒഴിവാക്കി.</item>
+    </plurals>
 </resources>
