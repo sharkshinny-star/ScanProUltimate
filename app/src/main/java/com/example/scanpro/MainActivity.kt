@@ -67,6 +67,7 @@ import com.example.scanpro.scanner.CompatScannerBackend
 import com.example.scanpro.scanner.CompatScannerFlow
 import com.example.scanpro.scanner.DownloadNotice
 import com.example.scanpro.scanner.ModuleState
+import com.example.scanpro.scanner.compatScannerSession
 import com.example.scanpro.scanner.googlePlayServicesAvailable
 import com.example.scanpro.scanner.importScannerResult
 import com.example.scanpro.scanner.compatScannerOptions
@@ -526,6 +527,12 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        // This activity no longer receives the scanner download's news; a recreated one takes over (T55-12).
+        compatibilityFlow.detach()
+        super.onDestroy()
+    }
+
     override fun onStop() {
         super.onStop()
         viewModel.onAppStopped(SystemClock.elapsedRealtime())
@@ -540,21 +547,25 @@ class MainActivity : FragmentActivity() {
         notifications.clearTaskNotices()
     }
 
-    /** One flow for the activity's life, so a second tap while the scanner component downloads is seen as such (T54-05). */
-    private val compatibilityFlow by lazy {
+    /**
+     * The activity's flow, made with the activity so a recreated one takes over a running download at once (T55-12); the
+     * download itself lives in the process-wide session, so a second tap, or a recreated activity, starts no second one.
+     */
+    private val compatibilityFlow: CompatScannerFlow = run {
         CompatScannerFlow(
             backend = object : CompatScannerBackend {
                 override fun playServicesAvailable() = googlePlayServicesAvailable(this@MainActivity)
 
                 override fun checkModule(onResult: (Boolean?) -> Unit) {
-                    com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(this@MainActivity)
+                    com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(applicationContext)
                         .areModulesAvailable(compatibilityScanner)
                         .addOnSuccessListener { onResult(it.areModulesAvailable()) }
                         .addOnFailureListener { onResult(null) }
                 }
 
                 override fun installModule(onState: (ModuleState) -> Unit) {
-                    val client = com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(this@MainActivity)
+                    // The application context, so the install listener does not keep a recreated activity alive (T55-12).
+                    val client = com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(applicationContext)
                     lateinit var listener: com.google.android.gms.common.moduleinstall.InstallStatusListener
                     fun unregister() { runCatching { client.unregisterListener(listener) } }
                     // The request being accepted is not the component being installed (T54-03): the scanner opens only on
@@ -582,6 +593,7 @@ class MainActivity : FragmentActivity() {
             },
             say = { viewModel.showMessage(getString(it)) },
             launch = { scannerLauncher.launch(IntentSenderRequest.Builder(it).build()) },
+            session = compatScannerSession,
             notice = object : DownloadNotice {
                 @Volatile private var finish: (() -> Unit)? = null
                 override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) {

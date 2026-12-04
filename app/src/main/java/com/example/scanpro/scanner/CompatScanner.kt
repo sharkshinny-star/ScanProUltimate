@@ -45,10 +45,51 @@ internal interface DownloadNotice {
 internal const val DOWNLOAD_TIME_LIMIT_MS = 120_000L
 
 /**
+ * The download that may be running, kept for the whole process rather than in an activity (T55-12): a rotation, a theme or
+ * language change recreates the activity, and the new one must re-attach to the running download, not start another.
+ * The [receiver] is the newest activity's flow; it speaks and opens the scanner when the news comes.
+ */
+internal class CompatScannerSession {
+    @Volatile var downloading = false
+    @Volatile var attempt = 0
+    @Volatile var receiver: CompatScannerFlow? = null
+    /** The notice the download started, so whichever activity is current can end it. */
+    @Volatile var notice: DownloadNotice? = null
+
+    /** News of download number [mine] from the install listener. */
+    fun deliver(mine: Int, state: ModuleState) {
+        if (attempt != mine) return
+        val to = receiver
+        if (to != null) { to.report(mine, state); return }
+        // No activity is attached (the app is in the background): a finished download just ends; the next tap finds it installed.
+        if (state != ModuleState.DOWNLOADING) finish()
+    }
+
+    /** The user stopped download [mine]: later news of it is ignored. */
+    fun stopped(mine: Int) { if (attempt == mine) { attempt++; downloading = false; notice = null } }
+
+    /** Download [mine] ran out of time: given up on, and the newest activity says to check the connection. */
+    fun timedOut(mine: Int) {
+        if (attempt != mine) return
+        attempt++; downloading = false; notice = null
+        receiver?.tell(R.string.main_compat_scanner_download_failed)
+    }
+
+    fun finish() {
+        downloading = false
+        notice?.end()
+        notice = null
+    }
+}
+
+/** The one session of the process; tests make their own. */
+internal val compatScannerSession = CompatScannerSession()
+
+/**
  * Starting Google ML Kit AI Scanner without ever crashing or leaving the user stuck: no Play services, a missing or
  * still-downloading scanner component and a failing launch each end in a plain message that names ScanPro Native Camera
  * as the other choice. The scanner is opened only once its component is really installed, a download in progress shows
- * a notice, and tapping again meanwhile does not start a second one.
+ * a notice, and tapping again meanwhile (or in a recreated activity) does not start a second one.
  */
 internal class CompatScannerFlow(
     private val backend: CompatScannerBackend,
@@ -57,13 +98,20 @@ internal class CompatScannerFlow(
     private val notice: DownloadNotice = object : DownloadNotice {
         override fun begin(onStopped: () -> Unit, onTimeout: () -> Unit) = Unit
         override fun end() = Unit
-    }
+    },
+    /** The process-wide [compatScannerSession] in the app; a fresh one by default, so tests do not share state. */
+    private val session: CompatScannerSession = CompatScannerSession()
 ) {
-    @Volatile private var downloading = false
-    @Volatile private var attempt = 0
+    /** A flow made while a download runs takes over from the one of the activity that was recreated. */
+    init { session.receiver = this }
+
+    /** The activity is going away: it no longer receives the download's news. */
+    fun detach() { if (session.receiver === this) session.receiver = null }
+
+    internal fun tell(message: Int) = say(message)
 
     fun start() {
-        if (downloading) { say(R.string.main_compat_scanner_download_pending); return }
+        if (session.downloading) { say(R.string.main_compat_scanner_download_pending); return }
         val ready = runCatching { backend.playServicesAvailable() }.getOrDefault(false)
         if (!ready) { say(R.string.main_compat_scanner_no_play_services); return }
         val asked = runCatching {
@@ -75,32 +123,24 @@ internal class CompatScannerFlow(
     }
 
     private fun download() {
-        if (downloading) { say(R.string.main_compat_scanner_download_pending); return }
-        val mine = ++attempt
-        downloading = true
+        if (session.downloading) { say(R.string.main_compat_scanner_download_pending); return }
+        val mine = ++session.attempt
+        session.downloading = true
+        session.notice = notice
         say(R.string.main_compat_scanner_downloading)
-        notice.begin(
-            // The user stopped it: later reports of this download are ignored.
-            onStopped = { if (attempt == mine) { attempt++; downloading = false } },
-            // Gave up waiting: the same, and the user is told to check the connection.
-            onTimeout = { if (attempt == mine) { attempt++; downloading = false; say(R.string.main_compat_scanner_download_failed) } }
-        )
-        val asked = runCatching {
-            backend.installModule { state ->
-                if (attempt != mine) return@installModule
-                when (state) {
-                    ModuleState.ALREADY_INSTALLED, ModuleState.COMPLETED -> { finishDownload(); open() }
-                    ModuleState.FAILED, ModuleState.CANCELED -> { finishDownload(); say(R.string.main_compat_scanner_download_failed) }
-                    ModuleState.DOWNLOADING -> Unit
-                }
-            }
-        }
-        if (asked.isFailure && attempt == mine) { finishDownload(); say(R.string.main_compat_scanner_download_failed) }
+        notice.begin(onStopped = { session.stopped(mine) }, onTimeout = { session.timedOut(mine) })
+        val asked = runCatching { backend.installModule { state -> session.deliver(mine, state) } }
+        if (asked.isFailure && session.attempt == mine) { session.finish(); say(R.string.main_compat_scanner_download_failed) }
     }
 
-    private fun finishDownload() {
-        downloading = false
-        notice.end()
+    /** News of download [mine], delivered by the session to the newest activity's flow. */
+    internal fun report(mine: Int, state: ModuleState) {
+        if (session.attempt != mine) return
+        when (state) {
+            ModuleState.ALREADY_INSTALLED, ModuleState.COMPLETED -> { session.finish(); open() }
+            ModuleState.FAILED, ModuleState.CANCELED -> { session.finish(); say(R.string.main_compat_scanner_download_failed) }
+            ModuleState.DOWNLOADING -> Unit
+        }
     }
 
     private fun open() {
