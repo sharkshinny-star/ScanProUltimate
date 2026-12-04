@@ -61,7 +61,7 @@ The gap to "world's best" is **reliability and proof**, then **scan quality**, t
 - [ ] Process-death testing ("Don't keep activities" and `adb shell am kill`) on every screen with user input.
 
 ### 2.5 Release discipline
-- [ ] Tracks: internal → closed beta (12 testers for 14 days, owner decision 2026-12-04) → staged 10% → 50% → 100%; halt on vitals regression.
+- [ ] Tracks: internal → closed beta (12 testers minimum for 14 days, aim for about 20; owner decision 2026-12-04) → staged 10% → 50% → 100%; halt on vitals regression.
 - [ ] Semantic versions, changelog per release, signed only by CI with keys outside the repo.
 - [ ] Release checklist (`PLAY_STORE_CHECKLIST.md`) gated on: green CI, device pass, translations reviewed.
 
