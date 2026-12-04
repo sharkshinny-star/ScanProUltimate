@@ -209,6 +209,22 @@ class FilterQualityT74Test {
     }
 
     @Test
+    fun theFilterStripShowsTheSamePixelsAsTheSavedPageForColouredPaper() {
+        // The strip runs the enhance step once and every filter after it (eachLook); saving runs the whole look per filter.
+        for ((name, paper) in listOf("yellow" to yellow, "pink" to pink, "blue" to blue, "white" to white)) {
+            val source = page(paper, ink = 40)
+            val strip = ImageProcessor.eachLook(source, PageAdjustments(enhance = true)) { m -> ByteArray((m.total() * m.channels()).toInt()).also { m.get(0, 0, it) } }
+            for (filter in PageFilter.entries) {
+                val saved = MatFilters.look(source.clone(), filter, PageAdjustments(enhance = true))
+                val bytes = ByteArray((saved.total() * saved.channels()).toInt()).also { saved.get(0, 0, it) }
+                saved.release()
+                assertTrue("$name under $filter: the strip and the saved page agree", bytes.contentEquals(strip.getValue(filter)))
+            }
+            source.release()
+        }
+    }
+
+    @Test
     fun theTintRuleSeparatesPaperFromLight() {
         // (paper colour / its brightest channel, brightness): what the photo says about the paper.
         fun ratio(r: Int, g: Int, b: Int) = doubleArrayOf(r / 255.0, g / 255.0, b / 255.0).let { v -> val m = v.max(); doubleArrayOf(v[0] / m, v[1] / m, v[2] / m) }
