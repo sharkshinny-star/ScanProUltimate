@@ -71,6 +71,17 @@ scenario table; its "under 16.6 ms is smooth" remark is the 60 Hz rule of thumb,
 
 Pass: lists the phone (`dc6b0551`). Fail or "no devices": wait 15 s, retry; USB drops now and then.
 
+**S01b. Record the baseline profile on the phone (coordinator, 2026-12-04).** It cannot be recorded in the cloud (no
+KVM; Macrobenchmark's launch wait runs out on a software emulator). With the round 3 code merged, before S02:
+
+```bash
+./gradlew :app:generateReleaseBaselineProfile -Pscanpro.allowMissingPolicy=true
+```
+
+Pass: the task succeeds and `app/src/release/generated/baselineProfiles/baseline-prof.txt` (or the path the task prints)
+changes; commit it alone with explicit pathspecs. Then build S02 from that commit. Fail: record the error and keep the
+checked-in profile; the pass still continues.
+
 **S02. Build and install the release build.** Release builds need the upload key from `bash scripts/setup-upload-key.sh`
 (owner, once; it sets `SCANPRO_*` in `~/.gradle/gradle.properties`). Without it the APK is unsigned and Android refuses it:
 then sign the universal APK with a throw-away key (`apksigner sign --ks <throw-away keystore> <apk>`, key kept outside the

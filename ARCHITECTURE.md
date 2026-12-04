@@ -143,18 +143,21 @@ Camera, gallery and ML Kit pages all go through `MatFilters`, so they all get it
 (`PageAdjustments.enhance`, non-destructive: the raw photo is kept and the look is recomputed). Settings › Scanning
 chooses it for new pages ("Enhance photos automatically", on by default).
 
-**What it does** (all estimated on a copy at most 600 px on the long side, applied at full size as per-pixel gains or
-lookup tables, so the cost is mostly two resizes and one multiply):
-1. *Page or picture.* `MatFilters.paperFraction` decides whether the page is mostly paper. Only a page gets the local
-   steps (2); a photo, a whiteboard from afar or an object gets the global steps only, so it is never flattened.
-2. *Illumination (pages only).* The paper's light is estimated per channel with a small morphological close (removing
-   the strokes) and a light blur. The page is divided by it, which evens out a hard shadow's edge (the filters' own
-   600 px, σ 30 estimate is too soft for it), sets the exposure, and removes the light's colour in one step.
-3. *Exposure and white balance (pictures).* Grey-world on the brightest tones, with capped gains, and a gamma lift when
-   the picture is underexposed.
-4. *Local contrast.* A black-point stretch on luminance, so the ink of a hazy or low-contrast photo reaches dark grey.
-5. *Low-light noise.* Measured on the flat paper after step 2. Above a threshold, a light blur is blended in on the flat
-   areas only, so strokes keep their edges.
+**What it does** (estimated on a copy at most 600 px on the long side, applied at full size as a divide or a lookup
+table; final algorithm, F360):
+1. *Page or picture.* The small copy is first balanced (each channel scaled so its p95 is 235); a page is one where
+   `MatFilters.paperFraction` of that copy is at least 0.45. Judging the balanced copy keeps a dim, tinted room a page.
+   Only a page gets the local steps (2, 4, 5); a photo or object gets step 3 only, so it is never flattened.
+2. *Illumination (pages only).* Gaussian 5×5, then a 21×21 morphological close removes the strokes. Paper pixels
+   (bright against the close, unsaturated on the balanced copy, above 0.35 of p90) spread their values with a
+   normalised blur (σ 5); weak areas take the mean paper colour. The light is clamped to [245/6, 255] (gain at most 6)
+   and the full page is divided by it to a paper of 245, which evens a hard shadow's edge, sets the exposure and removes
+   the light's colour in one step.
+3. *Exposure and white balance (pictures).* Grey-world on the brightest 10 %, gains capped to 0.85–1.18, a gentle stretch
+   and a gamma lift when underexposed, as one LUT.
+4. *Local contrast (pages).* If the ink percentile (p1 of the divided small copy) is above 70, a LUT maps it to 28.
+5. *Low-light noise (pages).* Measured at full size (MAD of the high-pass on a 512 px centre crop, bright pixels only).
+   Above 2.2, a 5×5 blur is blended in on flat areas only, so thin strokes keep their edges (a median lightened them).
 6. *Clarity.* None in the step itself: the named filters already sharpen, and doing it twice made halos.
 
 **Evidence.** `scripts/scan-bench` mode `t50` (`gradle -q run --args="t50 time"`) measures, per scene and filter, with
@@ -165,6 +168,10 @@ the dark room (contrast about 51 against 97–100 elsewhere, noise 3.5 against 2
 AUTO and COLOR), the hard shadow (paper σL* 7–9), and low contrast (COLOR and GRAY reach only 47). Clean and colour-cast
 pages are already fully corrected and must stay so. Budget: enhance plus filter at most 1.3 times today's time (about
 150–450 ms per 12 MP page on the desktop bench).
+**Result** (`results/t50-after.txt`): dark-room contrast 51 → 99 and cast 11 → 1 under AUTO; hard-shadow paper σL* 8.8 →
+2.0; low-contrast COLOR and GRAY 47 → 98; clean and colour-cast pages unchanged. The step alone costs 59–73 ms per 12 MP
+page. No filter retune was needed; the 14 filter goldens run with enhance off and are unchanged, and five enhanced goldens
+were added. Filter-strip previews (`ImageProcessor.eachLook`) enhance the base once and style each look from it.
 
 ## 6. OCR and indexing
 
