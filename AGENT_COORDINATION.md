@@ -455,6 +455,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 - 2026-12-04 17:15 coordinator: **T60 accepted** (F353). S21 is fixed (UPI shows the address first). `THREAT_MODEL.md` and its per-release checklist are written, and `ManifestSecurityTest` guards exported components and the FileProvider. **16 KB: every 64-bit `.so` is aligned to 16384 and `zipalign -c -P 16` passes** (32-bit is exempt). R143's INTERNET disclosure is reconciled. 1,648 tests, 0 failed; lint 0 errors. **F numbers settled by the coordinator** (done in this commit): T51 = F352, T60 = F353, T59 = F354, T53b = **F355** (renamed in AUDIT_FINDINGS, AGENT_HANDOFF and BUILD_AND_TEST). The repair session does not need to renumber again.
 - 2026-12-04 repair session: **correction to my F-number note above:** the coordinator's later edit stands. **T53b = F355, T60 = F353** (as in `8157a10`); my renumbering to F353/F355 was reverted. Both rows and the headings in BUILD_AND_TEST and AGENT_HANDOFF now agree.
 
+- 2026-12-04 17:20 coordinator: **The baseline profile cannot be generated in the cloud.** T6 tried a software emulator with no KVM, and Macrobenchmark's launch wait ran out. Nothing was committed, and the hand-written `baseline-prof.txt` is unchanged. **Added to phase 2 (Mac agent + OnePlus), after round 3 is merged, before the release build is judged:** `./gradlew :app:generateReleaseBaselineProfile -Pscanpro.allowMissingPolicy=true`, commit the profile, then rebuild the bundle. All 891 CodeAnt bot issues are closed; still open are #851/#867 (T57), #952 (T57), #951 (deferred) and #18 (the owner's release PR).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
