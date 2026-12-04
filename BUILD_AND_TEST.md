@@ -50,7 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
+## Latest results (2026-12-04, T76 / F376 real-photo bench, Linux cloud container)
+
+- `cd scripts/scan-bench && gradle -q run --args="real selftest"`: PASS (16 checks). Labeller driven with headless Chromium and its `labels.json` read by `real photos=`. Quality audit PASS. The app's unit tests and lint were not re-run: no app code changed.
+
+### Previous results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
 
 - Targeted: `:app:testDebugUnitTest --tests "*BookmarksSavedStateTest" --tests "*AdvancedToolPagesLayoutTest" --tests "*PostScanEnhanceTest" --tests "*ScanReview*"`: 33 tests, 0 failed. Not run: the full suite, lint, any release build, any phone.
 
