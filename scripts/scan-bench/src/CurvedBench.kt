@@ -164,7 +164,7 @@ private fun straightCrop(image: Mat, c: Array<CurvedPage.Pt>): Mat {
     return out
 }
 
-fun t78Bench(only: String?) {
+fun t78Bench(only: String?, time: Boolean = false) {
     println("# T78 curved pages: straight = text-line RMS from a straight line (per mille of height), aspect = |w/h ÷ true − 1| %")
     println("scene                 | verdict  | lines | bend top/bottom found (true)         | straight before → after | aspect before → after")
     var flatTouched = 0
@@ -172,6 +172,16 @@ fun t78Bench(only: String?) {
     for (s in curvedScenes().filter { only == null || only in it.name }) {
         val r = render(s)
         val estimate = CurveDetector.detect(r.image, r.corners)
+        if (time) {
+            // As the app runs it: on a copy of at most 1,600 px on the long side (ImageProcessor.proposeCurve).
+            val scale = 1600.0 / max(r.image.cols(), r.image.rows())
+            val small = Mat(); Imgproc.resize(r.image, small, Size(r.image.cols() * scale, r.image.rows() * scale), 0.0, 0.0, Imgproc.INTER_AREA)
+            val c = r.corners.map { CurvedPage.Pt((it.x * scale).toFloat(), (it.y * scale).toFloat()) }.toTypedArray()
+            repeat(3) { CurveDetector.detect(small, c) }
+            val runs = (1..5).map { val t0 = System.nanoTime(); CurveDetector.detect(small, c); (System.nanoTime() - t0) / 1e6 }.sorted()
+            println("  ${s.name}: detect ${"%.0f".format(runs[2])} ms at ${small.cols()}x${small.rows()} (median of 5)")
+            small.release()
+        }
         val before = straightCrop(r.image, r.corners)
         val after = if (estimate.verdict == CurveDetector.Verdict.CURVED) CurveDetector.flatten(r.image, r.corners, estimate.topBow, estimate.bottomBow) else before
         val trueAspect = r.trueAspect
@@ -186,6 +196,21 @@ fun t78Bench(only: String?) {
         if (s.curved) { curvedTotal++; if (sb != null && sa != null && sa < sb * 0.7) curvedImproved++ }
         if (after !== before) after.release()
         before.release(); r.image.release()
+    }
+    if (time) {
+        // The extra decode proposeCurve needs: a 12 MP JPEG read at half size (as BitmapFactory's inSampleSize 2) and
+        // shrunk to 1,600 px. Desktop libjpeg; a phone's decoder differs.
+        val big = Mat(); Imgproc.resize(render(curvedScenes()[3]).image, big, Size(4096.0, 3072.0))
+        val file = java.io.File.createTempFile("t78", ".jpg"); org.opencv.imgcodecs.Imgcodecs.imwrite(file.path, big); big.release()
+        val runs = (1..7).map {
+            val t0 = System.nanoTime()
+            val half = org.opencv.imgcodecs.Imgcodecs.imread(file.path, org.opencv.imgcodecs.Imgcodecs.IMREAD_REDUCED_GRAYSCALE_2)
+            val small = Mat(); Imgproc.resize(half, small, Size(1600.0, 1200.0), 0.0, 0.0, Imgproc.INTER_AREA)
+            half.release(); small.release()
+            (System.nanoTime() - t0) / 1e6
+        }.sorted()
+        println("  decode 12 MP JPEG to 1,600 px: ${"%.0f".format(runs[3])} ms (median of 7)")
+        file.delete()
     }
     println("flat pages changed: $flatTouched (must be 0); curved pages straightened by 30 % or more: $curvedImproved/$curvedTotal")
 }

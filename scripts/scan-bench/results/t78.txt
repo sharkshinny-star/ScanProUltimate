@@ -13,3 +13,16 @@ c_corner_curl         | FLAT     |    38 | -0.0057/+0.0027 (-0.0187/+0.0000) |  
 flat pages changed: 0 (must be 0); curved pages straightened by 30 % or more: 5/6
 
 # Document bench: gradle -q run --args="extra noml hard" with T78 synced in: identical to results/t72-after.txt apart from timings.
+
+# Cost, gradle -q run --args="t78 time" (desktop): CurveDetector.detect on the app's 1,600 px copy, then the extra 12 MP decode
+  c_bent_receipt: detect 19 ms at 1263x1600 (median of 5)
+  c_book_page_bulge: detect 18 ms at 1263x1600 (median of 5)
+  c_book_page_bulge: detect 9 ms at 1263x1600 (median of 5)
+  c_book_page_tilted: detect 10 ms at 1263x1600 (median of 5)
+  c_book_spine_side: detect 11 ms at 1263x1600 (median of 5)
+  c_corner_curl: detect 10 ms at 1263x1600 (median of 5)
+  c_flat_page: detect 13 ms at 1263x1600 (median of 5)
+  c_flat_perspective: detect 14 ms at 1263x1600 (median of 5)
+  c_flat_two_columns: detect 9 ms at 1263x1600 (median of 5)
+  c_mild_bend: detect 14 ms at 1263x1600 (median of 5)
+  decode 12 MP JPEG to 1,600 px: 16 ms (median of 7)
