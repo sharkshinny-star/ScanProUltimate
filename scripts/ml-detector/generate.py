@@ -29,6 +29,10 @@ FONTS = [cv2.FONT_HERSHEY_SIMPLEX, cv2.FONT_HERSHEY_DUPLEX, cv2.FONT_HERSHEY_COM
 CLASS_WEIGHTS = {"none": 0.22, "page": 0.50, "book": 0.14, "id_card": 0.14}
 
 _BACKGROUNDS = []
+# T82: "--v2" broadens the scenes towards the hard cases of scripts/scan-bench (busy desks, white on white, hard
+# shadow edges, glare, a page cut off by the frame, a finger on a corner, printed dark frames, thin-bezel tablets,
+# low light with sensor noise) and uses camera aspect ratios. Set per worker by _init_worker.
+_V2 = [False]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -73,7 +77,27 @@ def draw_desk(rng, h, w):
     base = _desk_colour(rng)
     img = np.empty((h, w, 3), np.float32)
     img[:] = base
-    kind = rng.integers(6)
+    kind = rng.integers(8) if _V2[0] else rng.integers(6)
+    if kind == 6:  # newsprint / printed matter under the page: text everywhere, edges in every direction
+        img = np.clip(img * 0 + rng.uniform(200, 240), 0, 255).astype(np.uint8)
+        _fill_text(img, rng, 0, 0, w, h, rng.uniform(0.3, 0.5))
+        if rng.random() < 0.5:
+            for _ in range(int(rng.integers(2, 6))):
+                x0, y0 = int(rng.uniform(0, w)), int(rng.uniform(0, h))
+                cv2.rectangle(img, (x0, y0), (x0 + int(rng.uniform(30, w / 2)), y0 + int(rng.uniform(20, h / 3))),
+                              tuple(float(c) for c in rng.uniform(20, 230, 3)), -1)
+        return img.astype(np.float32)
+    if kind == 7:  # coloured blocks, stripes or a checked tablecloth
+        step = int(rng.uniform(12, 90))
+        col = np.clip(base + rng.uniform(-120, 120, 3), 0, 255)
+        yy, xx = np.mgrid[0:h, 0:w]
+        if rng.random() < 0.5:
+            sel = ((xx // step + yy // step) % 2) == 0
+        else:
+            t = math.radians(rng.uniform(0, 180))
+            sel = ((xx * math.cos(t) + yy * math.sin(t)) // step % 2) == 0
+        img[sel] = col
+        return img
     if kind == 0:  # wood grain
         n = _noise(rng, h, w, 64)
         yy = np.arange(h, dtype=np.float32)[:, None] * rng.uniform(0.05, 0.25)
@@ -198,7 +222,7 @@ def draw_page(rng, receipt=False):
     img = np.clip(img, 0, 255).astype(np.uint8)  # OpenCV 5 draws text on 8-bit images only
     m = pw * rng.uniform(0.05, 0.12)
     _fill_text(img, rng, m, m, pw - m, ph - m, rng.uniform(0.35, 0.6) if not receipt else rng.uniform(0.35, 0.45))
-    if rng.random() < 0.08:  # printed dark frame inside the page
+    if rng.random() < (0.2 if _V2[0] else 0.08):  # printed dark frame inside the page
         inset = int(rng.uniform(4, m))
         cv2.rectangle(img, (inset, inset), (pw - inset, ph - inset), _ink(rng), int(rng.integers(2, 10)))
     img = img.astype(np.float32)
@@ -321,9 +345,11 @@ def draw_clutter(img, rng, count):
             for yy in range(y + 8, y + int(s), 14):
                 cv2.circle(layer, (x + 6, yy), 5, (170, 170, 170), 2, cv2.LINE_AA)
         elif kind == 5:  # tablet showing a page (screen, not paper)
-            _rr(layer, x, y, int(s * 0.75), int(s), int(s * 0.06), (14, 14, 16))
-            cv2.rectangle(layer, (x + int(s * .05), y + int(s * .05)), (x + int(s * .7), y + int(s * .95)),
-                          (244, 246, 246), -1)
+            bez = rng.uniform(0.015, 0.05) if _V2[0] else 0.05
+            body = (14, 14, 16) if (not _V2[0] or rng.random() < 0.7) else (190, 190, 194)
+            _rr(layer, x, y, int(s * 0.75), int(s), int(s * 0.06), body)
+            cv2.rectangle(layer, (x + int(s * bez), y + int(s * bez)), (x + int(s * (.75 - bez)), y + int(s * (1 - bez))),
+                          tuple(float(c) for c in rng.uniform(225, 250, 3)), -1)
             for yy in range(y + int(s * .12), y + int(s * .9), 12):
                 cv2.line(layer, (x + int(s * .1), yy), (x + int(s * .6), yy), (60, 60, 60), 2)
         elif kind == 6:  # wallet / card holder (dark leather rectangle)
@@ -342,7 +368,7 @@ def draw_hand(img, rng, quad):
     """A finger or thumb over one edge of the document: corners stay visible, edges are interrupted."""
     i = int(rng.integers(4))
     a, b = np.array(quad[i]), np.array(quad[(i + 1) % 4])
-    p = a + (b - a) * rng.uniform(0.25, 0.75)
+    p = a + (b - a) * (rng.uniform(0.25, 0.75) if not _V2[0] or rng.random() < 0.5 else rng.uniform(-0.03, 0.06))
     centre = np.array(quad).mean(axis=0)
     out = p - centre
     out /= np.linalg.norm(out) + 1e-6
@@ -420,6 +446,8 @@ def place_quad(rng, h, w, aspect):
         low = np.array([margin, margin], float) - lo
         high = np.maximum(low, np.array([w - 1 - margin, h - 1 - margin], float) - hi)
         shift = np.array([rng.uniform(low[0], high[0]), rng.uniform(low[1], high[1])])
+        if _V2[0] and rng.random() < 0.12:  # the page cut off by the frame (held too close)
+            shift += rng.uniform(0.08, 0.3) * span * rng.choice([-1, 1], 2) * (rng.random(2) < 0.6)
         q = [tuple(map(float, p)) for p in q + shift]
         if _convex(q):
             return q
@@ -476,8 +504,16 @@ def degrade(img, rng, quad):
         cv2.fillPoly(m, [np.int32(pts)], 1.0, cv2.LINE_AA)
         m = cv2.GaussianBlur(m, (0, 0), rng.uniform(1, 25))
         img *= (1 - rng.uniform(0.25, 0.6) * m)[..., None]
+    # v2: a hard, straight-edged shadow (a phone, a lamp arm or the photographer's arm)
+    if _V2[0] and rng.random() < 0.3:
+        t = math.radians(rng.uniform(0, 360))
+        d = (xx - rng.uniform(0, w)) * math.cos(t) + (yy - rng.uniform(0, h)) * math.sin(t)
+        m = np.clip(d / rng.uniform(0.5, 4) + 0.5, 0, 1)
+        if rng.random() < 0.4:  # a band rather than a half-plane
+            m = m * np.clip((rng.uniform(40, 300) - d) / rng.uniform(0.5, 4) + 0.5, 0, 1)
+        img *= (1 - rng.uniform(0.3, 0.65) * m)[..., None]
     # glare on the page
-    if quad is not None and rng.random() < 0.15:
+    if quad is not None and rng.random() < (0.25 if _V2[0] else 0.15):
         q = np.array(quad)
         gx, gy = q[:, 0].mean() + rng.normal(0, 30), q[:, 1].mean() + rng.normal(0, 30)
         d = ((xx - gx) ** 2 / rng.uniform(200, 4000) + (yy - gy) ** 2 / rng.uniform(200, 4000))
@@ -500,6 +536,10 @@ def degrade(img, rng, quad):
         ker = cv2.warpAffine(ker, rot, (k, k))
         img = cv2.filter2D(img, -1, ker / max(ker.sum(), 1e-6))
     img += rng.normal(0, rng.uniform(0, 6), img.shape).astype(np.float32)
+    if _V2[0] and rng.random() < 0.5:  # sensor noise: shot noise grows with brightness, chroma noise in the dark
+        img = np.clip(img, 0, 255)
+        img += rng.normal(0, 1, img.shape).astype(np.float32) * np.sqrt(img) * rng.uniform(0.2, 0.9)
+        img += cv2.GaussianBlur(rng.normal(0, rng.uniform(1, 6), img.shape).astype(np.float32), (0, 0), 1.2)
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
@@ -507,7 +547,11 @@ def degrade(img, rng, quad):
 
 def make_scene(index, seed, size):
     rng = np.random.default_rng([seed, index])
-    aspect = [4 / 3, 16 / 9, 3 / 4, 9 / 16, 1.0][rng.integers(5)]
+    if _V2[0]:  # camera frames: 4:3 landscape (the analysis frame) most of the time
+        aspect = [4 / 3] * 6 + [3 / 4] * 3 + [16 / 9][:1]
+        aspect = aspect[rng.integers(len(aspect))]
+    else:
+        aspect = [4 / 3, 16 / 9, 3 / 4, 9 / 16, 1.0][rng.integers(5)]
     w, h = (size, int(size / aspect)) if aspect >= 1 else (int(size * aspect), size)
     scene = draw_desk(rng, h, w)
     classes, weights = zip(*CLASS_WEIGHTS.items())
@@ -528,8 +572,11 @@ def make_scene(index, seed, size):
             row["cls"] = "none"
         else:
             hmat = paste(scene, doc, alpha, quad, rng)
-            if rng.random() < 0.12:
+            if rng.random() < (0.2 if _V2[0] else 0.12):
                 draw_hand(scene, rng, quad)
+            if _V2[0]:
+                row["cut"] = bool(min(min(x, y) for x, y in quad) < 0 or max(x for x, _ in quad) > w - 1
+                                  or max(y for _, y in quad) > h - 1)
             row["corners"] = canonical_order([[round(x, 2), round(y, 2)] for x, y in quad])
             if spine is not None:
                 pts = cv2.perspectiveTransform(np.float32([spine]), hmat)[0]
@@ -538,9 +585,10 @@ def make_scene(index, seed, size):
     return img, row
 
 
-def _init_worker(backgrounds):
+def _init_worker(backgrounds, v2=False):
     # passed explicitly: workers started by "spawn" or "forkserver" do not inherit the parent's module state
     _BACKGROUNDS[:] = backgrounds
+    _V2[0] = v2
 
 
 def _work(job):
@@ -571,6 +619,7 @@ def main():
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--backgrounds", help="folder of desk photos without documents")
     ap.add_argument("--preview", action="store_true", help="draw the true outline on each image (not for training)")
+    ap.add_argument("--v2", action="store_true", help="T82 hard scenes and camera aspects (for train_seg.py)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     backgrounds = []
@@ -581,7 +630,7 @@ def main():
         print(f"{len(backgrounds)} desk photos from {args.backgrounds}")
     jobs = [(i, args.seed, args.size, args.out, (35, 96), args.preview)
             for i in range(args.start, args.start + args.count)]
-    with Pool(args.workers, initializer=_init_worker, initargs=(backgrounds,)) as pool:
+    with Pool(args.workers, initializer=_init_worker, initargs=(backgrounds, args.v2)) as pool:
         rows = pool.map(_work, jobs, chunksize=16)
     path = os.path.join(args.out, "labels.jsonl")
     if args.start and os.path.exists(path):

@@ -690,17 +690,20 @@ object TfliteFormat {
                         val newSize = tensors[op.inputs[1]].bufferInt!!
                         val hIn = inS[1]; val wIn = inS[2]; val c = inS[3]
                         val hOut = newSize[0]; val wOut = newSize[1]
-                        val scaleH = hIn.toFloat() / hOut.toFloat()
-                        val scaleW = wIn.toFloat() / wOut.toFloat()
+                        // T82: honour align_corners and half_pixel_centers (Keras UpSampling2D exports half-pixel).
+                        val ro = op.options as? OpOptions.ResizeBilinear
+                        val half = ro?.halfPixelCenters == true
+                        val scaleH = if (ro?.alignCorners == true && hOut > 1) (hIn - 1).toFloat() / (hOut - 1) else hIn.toFloat() / hOut.toFloat()
+                        val scaleW = if (ro?.alignCorners == true && wOut > 1) (wIn - 1).toFloat() / (wOut - 1) else wIn.toFloat() / wOut.toFloat()
                         val y = FloatArray(hOut * wOut * c)
                         for (oh in 0 until hOut) {
-                            val fy = oh * scaleH
+                            val fy = if (half) max(0f, (oh + 0.5f) * scaleH - 0.5f) else oh * scaleH
                             val y0 = floor(fy).toInt()
                             val y1 = min(y0 + 1, hIn - 1)
                             val dy = fy - y0
                             val idy = 1f - dy
                             for (ow in 0 until wOut) {
-                                val fx = ow * scaleW
+                                val fx = if (half) max(0f, (ow + 0.5f) * scaleW - 0.5f) else ow * scaleW
                                 val x0 = floor(fx).toInt()
                                 val x1 = min(x0 + 1, wIn - 1)
                                 val dx = fx - x0

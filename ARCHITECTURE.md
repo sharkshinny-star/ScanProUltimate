@@ -141,9 +141,29 @@ Auto enhancement uses:
 - bilateral filtering
 - restrained unsharp masking
 
-Additional modes include enhanced greyscale, local adaptive B&W thresholding, and whiteboard cleanup. Manual tonal controls use a bounded colour matrix after the named filter.
+Additional modes include enhanced greyscale, local adaptive B&W thresholding, and whiteboard cleanup.
+
+**Filter quality (T74, F371).** Three changes in `MatFilters` and `AutoEnhance`, each measured in `scripts/scan-bench` (`t74`):
+
+- **Black and white** thresholds the shadow-flattened page with Sauvola's rule (k 0.07, statistics read on a copy of at most 1,000 px, the 8-bit threshold map enlarged, so the full-size cost is one comparison). A pixel is also required to be 3 % darker than the paper just around it (a closing of the statistics copy), so a wide band left by the light estimate is not ink. Solid blocks keep the old "below 128" rule. `adaptiveBlackWhite` (mean minus 14) stays as the reference rule of the equivalence tests.
+- **Text-edge sharpening** (`sharpenText`) is an unsharp mask of the luminance only, added equally to the three channels, held between the smallest and largest luminance of the original within about 2 sigma, so it cannot ring: overshoot 0.0 against 2.0 grey levels for the plain mask. Amounts: Auto 0.80, Colour and Grey 0.70, Whiteboard 0.60.
+- **Coloured paper** keeps its tint under Auto and Colour. `AutoEnhance.paperTint` decides from the paper's hue, saturation and brightness whether a tint is paper or light: warm hues (below 46 degrees), green or cyan up to 20 % saturation, tints under 8 %, and tints in a dim photo (paper brightness under 45 %) count as light and are removed as before; a yellow-green, pink or blue paper is kept, held to a saturation of 0.28 so the filters still recognise a page. `AutoEnhance` puts the tint back on the white paper last; `cleanPage` does the same for Auto and Colour on the enhanced base. Grey, Black and white and Whiteboard keep white paper. Manual tonal controls use a bounded colour matrix after the named filter.
 
 The adjustment dialog runs the same pipeline at a limited preview resolution and only applies full-resolution processing after confirmation.
+
+### Curved pages flattened automatically (T78, F380)
+
+`imaging/CurveDetector` reads a page's bend from its text lines. The page inside its corners is straightened with a plain
+perspective warp (1,000 px wide); an adaptive threshold and a horizontal smear turn each text line into a band, and a
+parabola is fitted through every band at least 22 % of the width. Each line's sag at mid-width is fitted as a straight
+function of height (weighted by the line's width), which is exactly how `CurvedPage`'s Coons patch blends the top and
+bottom edges, so the values at the top and bottom become the bent midpoints, mapped back into the photo through the
+inverse warp. Verdicts: CURVED; FLAT (both bends under 0.6 % of the page height); UNKNOWN (fewer than 4 lines, or lines
+that disagree with one smooth bend). Only CURVED changes anything: `ImageProcessor.proposeCurve` bends the outline of every
+camera page (not ID cards, not with edge detection off; a book spread's halves each on their own), and the review opens
+such a page with its curve handles showing. The Curve button uses the text-line bend for the top and bottom when there is
+one, else the page's edges as before. Bench `scan-bench t78` (`results/t78.txt`): flat pages untouched, text-line
+straightness on curved scenes from 1.7-5.5 to 0.1-0.5 per mille of the height; a curled corner is left alone.
 
 ### Auto-enhance after capture (T50, design note, 2026-12-04)
 
@@ -520,6 +540,7 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Colour edges and outline choice (F213): `DocumentEdgeDetector.detect(gray, chroma, colourPlanes)` takes the Cb and Cr planes as one 2-channel Mat (`colourPlanes(rgba)` for a photo, `LiveChroma.planes` for a camera frame) and adds their Canny edges to the brightness edges; `preferEnclosing` then swaps the winning outline for one that encloses it, shares three sides and scores at least 85% of it (a card's face against the card, one page against the book spread).
 - `scanner/OutlineTracker.kt` (F213): `OutlineTracker` turns the detector's per-frame outline into the one drawn (400 ms hold over missed frames, three agreeing frames before a far outline is taken, distance-scaled following); `IdCardOutline` decides whether a detected outline is the card in ID card mode's guide (used for the live outline and for the saved crop). Plain Kotlin, JVM-tested; the analyser's steadiness and auto-capture still read the raw outline.
 - `scanner/DocumentSegmenter.kt`, `scanner/MlPreprocess.kt`, `scanner/DocumentMlScorer.kt`, `app/src/main/assets/scanpro_doc_seg_v1.tflite` (F292): two-stage on-device ML document scanning stack running completely offline via bundled LiteRT 2.3.0 (`litert` + `litert-gpu`). Stage 1 (`scanpro_doc_seg_v1.tflite`, 44,118-param residual U-Net, 186 KB) consumes `[96, 128, 4]` `[luma, Cb, Cr, 2x2-pooled Sobel]` from `MlPreprocess` and predicts `[96, 128, 2]` `[pageProb, boundaryProb]` masks on a single thread-confined GPU-to-XNNPACK-CPU executor (`DocumentMlRuntime`, warmed off Main thread at startup in `ScanProApplication`, staged into `noBackupFilesDir` with XNNPACK `0x23` weight cache in `codeCacheDir`). `DocumentEdgeDetector` injects predicted page & boundary masks as candidate search sources and feeds them with 18 geometric, shadow-invariant inner/outer bezel (`deepBezelSides`, `outerBezelSides`), and mask-agreement features into `DocumentMlScorer` (v6 dual MLPs: 18-feature hybrid + 14-feature fallback, gated strictly to `segmentation != null`) to rank quads and reject laptops, keyboards, tablets displaying documents, and bare desks across `OpenCvDocumentAnalyzer` (`segmentIfReady`), `OpenCvScanProcessor`, `ScanReviewScreen`, and `CropEditorDialog`.
+- `scanner/PageLikeness.kt` (F374, T72): text-like ink and paper level inside an outline; with no ML score, document mode, the photo crop gate refuses a dark-rimmed outline with no writing inside or a blank inside no brighter than its surroundings. `DocumentEdgeDetector.recoverHiddenCorner` rebuilds a corner hidden by a finger at the frame edge from the other three.
 - `scanner/PageFraming.kt` (F177): `framedSides` counts an outline's sides whose inside edge is clearly darker than both the surface outside and the outline's middle; `DocumentDetection.isFramedObject` (3+ sides) keeps laptops and keyboards out of `isConvincingPage` and unrescued `isUsableOutline` (`mlPageScore < 0.72f`). A separate object so JVM tests run it without the Android OpenCV loader.
 - `scanner/DocumentEdgeDetector.kt` colour source (F175): `chromaMap(rgba)` makes an 8-bit map of each pixel's chromaticity (channel share of r + g + b) distance from neutral, which a shadow does not change (F176; near-black pixels fade to neutral); `detect(gray, chroma)` splits it at its Otsu level and searches both halves as page candidates (weight 0.96), only when the halves' mean strengths differ by 24 and each covers 8% of the frame, so a page whose edge a shadow hides from the brightness is still outlined against a coloured surface. `detect(bitmap)` supplies it; the live analyser, which only has the brightness plane, does not (R57).
 - `scanner/DocumentEdgeDetector.kt`: a sixth candidate source for faint page edges (Canny with low limits on a widely blurred copy). Measured by `androidTest/.../scanner/ScanDetectionBenchmarkTest.kt`: 12 generated scenes with exact corners, run on a phone with `am instrument` (never Gradle's connected tests, which uninstall the app).

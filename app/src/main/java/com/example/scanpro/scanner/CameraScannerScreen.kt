@@ -347,6 +347,9 @@ fun CameraScannerScreen(
     // T71: the last focus on the page before a shutter, and when the user last tapped to focus (that choice is kept).
     val lastShutterFocus = remember { arrayOfNulls<PreShutterFocus.Done>(1) }
     val lastTapFocusAt = remember { longArrayOf(Long.MIN_VALUE / 2) }
+    // T54-16: a shutter click only where the law asks for one, and then one per page (no burst there).
+    val shutterSound = remember { RegionalShutterSound() }
+    DisposableEffect(shutterSound) { onDispose { shutterSound.release() } }
     var capturing by remember { mutableStateOf(false) }
     // `status` holds short-lived feedback (captured, errors); live detection guidance is kept separately
     // so the per-frame analyser callback cannot overwrite it.
@@ -984,7 +987,11 @@ fun CameraScannerScreen(
                             detectsEdges -> IdCardOutline.choose(guideCrop, effectiveDetected)
                             else -> guideCrop
                         }
-                        if (quad != null && quads[captured.toString()] == null && pages.contains(captured)) quads[captured.toString()] = quad
+                        // T78: a curved page (a book page, a bent receipt) gets its bend from its text lines; a flat page or one
+                        // without readable lines stays as it is. Not for ID cards, nor a two-page spread (its halves get it below).
+                        val splitsSpread = scanMode == ScanMode.BOOK && bookLayout != 0 && !replacing
+                        val shown = if (quad != null && !idMode && detectsEdges && !splitsSpread) proposedCurve(raw, quad) else quad
+                        if (shown != null && quads[captured.toString()] == null && pages.contains(captured)) quads[captured.toString()] = shown
                         // Book mode, two pages: the spread is cut out and split at the spine into two pages (R29).
                         if (scanMode == ScanMode.BOOK && bookLayout != 0 && !replacing && quad != null && pages.contains(captured)) {
                             val leftFile = File(sessionDir, "raw_${id}_left.jpg")
@@ -1000,6 +1007,11 @@ fun CameraScannerScreen(
                                 pages.addAll(at, halves)
                                 quads.remove(captured.toString())
                                 halves.forEach { quads[it.toString()] = CropQuad.DEFAULT }
+                                // T78: each half's bend from its own text lines (near the spine the lines curve most).
+                                halves.forEach { half ->
+                                    val proposed = proposedCurve(File(half.path.orEmpty()), CropQuad.DEFAULT)
+                                    if (proposed.isCurved && quads[half.toString()] == CropQuad.DEFAULT) quads[half.toString()] = proposed
+                                }
                                 bookHalves = bookHalves + halves.map { it.toString() }
                                 deleteInBackground(raw)
                                 status = resources.getString(R.string.scan_status_spread_split, at + 1, at + 2)
@@ -1055,16 +1067,17 @@ fun CameraScannerScreen(
                 }
             }
             val shotStart = android.os.SystemClock.uptimeMillis()
+            shutterSound.play()
             capture.shootInto(raw, mainExecutor)?.let { onPhotoFailed(it); return@launch }
             var lastShotMs = android.os.SystemClock.uptimeMillis() - shotStart
             val savedAt = android.os.SystemClock.uptimeMillis()
             val shots = mutableListOf(raw)
             val scores = mutableListOf<Double?>()
             // Only scored when a burst could follow: with the flash on, no time is spent reading the photo.
-            val firstBlurry = !flashMayFire && !disposed.get() &&
+            val firstBlurry = !flashMayFire && !shutterSound.required && !disposed.get() &&
                 (photoSharpness(raw, previewQuadAtCapture).also { scores += it } ?: Double.MAX_VALUE) < PageQuality.BLUR_LIMIT
-            if (firstBlurry) status = resources.getString(R.string.scan_guidance_hold_steady)
-            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, android.os.SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire)) {
+            if (firstBlurry) status = resources.getString(R.string.scan_status_sharper_photo)
+            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, android.os.SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire, shutterSound.required)) {
                 val extra = File(sessionDir, "raw_${id}_burst${shots.size}.jpg")
                 val started = android.os.SystemClock.uptimeMillis()
                 if (capture.shootInto(extra, mainExecutor) != null) { deleteInBackground(extra); break }

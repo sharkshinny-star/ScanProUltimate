@@ -124,6 +124,7 @@
     </plurals>
     <string name="scan_status_select_document">ஸ்கேன் செய்ய ஒரு ஆவணத்தைத் தேர்ந்தெடுங்கள்</string>
     <string name="scan_status_capturing">படம் எடுக்கப்படுகிறது…</string>
+    <string name="scan_status_sharper_photo">இன்னும் தெளிவான புகைப்படம் எடுக்கப்படுகிறது…</string>
     <string name="scan_status_front_saved">முன்பக்கம் சேமிக்கப்பட்டது · இப்போது பின்பக்கத்தை எடுங்கள்</string>
     <string name="scan_status_id_ready">ID தயார் · முடிந்தது என்பதைத் தட்டவும்</string>
     <string name="scan_status_page_removed" tools:ignore="PluralsCandidate">பக்கம் %1$d நீக்கப்பட்டது</string>

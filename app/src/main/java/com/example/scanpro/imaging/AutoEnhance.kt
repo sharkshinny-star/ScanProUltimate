@@ -60,6 +60,43 @@ internal object AutoEnhance {
     /** Where stretched ink ends up. */
     private const val INK_TARGET = 28.0
 
+    /** The most saturation a kept paper tint may have, below [MatFilters]' cast limit so the filters still see a page. */
+    private const val MAX_KEPT_SATURATION = 0.28
+
+    /**
+     * Coloured paper (T74). Light and paper are indistinguishable in one photo, so the tint of the paper is kept only
+     * where it does not look like light: a warm cast (hue below 46 degrees: tungsten, candle, a lamp), a green or
+     * cyan one up to 20 % saturation (an office tube) and anything under 8 % are taken for the light and neutralised, as
+     * before; a tint in a dim photo (the paper's brightness below 45 %, a room in the evening) too. A yellow-green
+     * paper, a pink one and a blue one are kept, never past [MAX_KEPT_SATURATION].
+     *
+     * [ratio] is the paper's colour divided by its brightest channel (R, G, B); [brightness] that channel over 255.
+     * Returns the per-channel factors that put the kept tint back on white paper, or null for none.
+     */
+    internal fun paperTint(ratio: DoubleArray, brightness: Double): DoubleArray? {
+        val low = ratio.min()
+        val high = ratio.max()
+        val saturation = if (high <= 0.0) 0.0 else 1.0 - low / high
+        if (saturation < 0.08) return null
+        val r = ratio[0] / high; val g = ratio[1] / high; val b = ratio[2] / high
+        val chroma = 1.0 - min(r, min(g, b))
+        val hue = when {
+            r >= g && r >= b -> 60.0 * (((g - b) / chroma) % 6.0)
+            g >= r && g >= b -> 60.0 * (((b - r) / chroma) + 2.0)
+            else -> 60.0 * (((r - g) / chroma) + 4.0)
+        }.let { if (it < 0.0) it + 360.0 else it }
+        fun ramp(x: Double, from: Double, to: Double) = ((x - from) / (to - from)).coerceIn(0.0, 1.0)
+        val keep = when {
+            hue < 46.0 -> 0.0
+            hue in 80.0..195.0 && saturation < 0.20 -> 0.0
+            hue in 195.0..250.0 -> ramp(saturation, 0.15, 0.22)
+            else -> ramp(saturation, 0.08, 0.14)
+        } * ramp(brightness, 0.45, 0.65)
+        val k = min(keep, MAX_KEPT_SATURATION / saturation)
+        if (k <= 0.01) return null
+        return DoubleArray(3) { c -> 1.0 + k * (ratio[c] / high - 1.0) }
+    }
+
     /** Enhances [rgb] and returns the result; see the class note for ownership. */
     fun apply(rgb: Mat): Mat {
         if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return rgb
@@ -110,6 +147,9 @@ internal object AutoEnhance {
 
     private fun enhancePage(rgb: Mat, small: Mat, balanced: Mat): Mat {
         val light = paperLight(small, balanced) ?: return enhancePicture(rgb, small)
+        // The paper's colour and brightness before the light is divided out: a tint that is not the light's is put back at the end.
+        val paperColour = Core.mean(light).`val`
+        val tint = paperTint(doubleArrayOf(paperColour[0], paperColour[1], paperColour[2]), paperColour.take(3).max() / 255.0)
         // The estimate copy divided the same way, to read the ink level and the flat areas without a second downscale.
         val check = Mat()
         Core.divide(small, light, check, PAPER_TARGET)
@@ -128,6 +168,7 @@ internal object AutoEnhance {
         if (noise > NOISE_LIMIT) smoothFlatAreas(rgb, gray)
         gray.release()
         if (ink > INK_STRETCH_FROM) applyLut(rgb, stretchLut(ink, PAPER_TARGET, INK_TARGET))
+        if (tint != null) Core.multiply(rgb, Scalar(tint[0], tint[1], tint[2]), rgb)
         return rgb
     }
 
