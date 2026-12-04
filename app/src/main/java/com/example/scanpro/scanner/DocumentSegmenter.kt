@@ -223,9 +223,9 @@ object DocumentMlRuntime {
     }
 
     /** Convenience helper running neural segmentation + OpenCV hybrid detection on [bitmap]. */
-    fun detect(bitmap: Bitmap): DocumentDetection {
+    fun detect(bitmap: Bitmap, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): DocumentDetection {
         val seg = runCatching { segmentBitmap(bitmap) }.getOrNull()
-        return DocumentEdgeDetector.detect(bitmap, seg)
+        return DocumentEdgeDetector.detect(bitmap, seg, mode)
     }
 
     /** Releases the native LiteRT model & buffers strictly on the owning executor thread. */

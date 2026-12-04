@@ -50,7 +50,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-04, T63 / F368 code-scanning fixes on `9b0e40b`, Linux cloud container, `--max-workers=2`)
+## Latest results (2026-12-04, T70 / F369 ID-card finder mode on `e7c34aa` plus uncommitted changes, Linux cloud container, `--max-workers=2`)
+
+- `:app:testDebugUnitTest` (full): 1,732 tests, 0 failed; includes the new `ScanModeFinderTest` (3). `:app:lintDebug`: 0 errors. Quality audit: PASS.
+- Desktop bench `cd scripts/scan-bench && gradle -q run --args="extra noml"` (switches `docmode`, `idall`, `area0`): see F369. Not run: release build, any phone.
+
+Earlier results:
+
+### Previous results (2026-12-04, T63 / F368 code-scanning fixes on `9b0e40b`, Linux cloud container, `--max-workers=2`)
 
 - `:app:testDebugUnitTest` (full; compiles the app): 1,729 tests, 0 failed, 163 skipped (opt-in); includes the new `CodeScanningFixesTest` (6).
 - `:app:lintDebug`: 0 errors, 75 warnings. `scripts/ci/scanpro-quality-audit.py`: PASS.

@@ -253,7 +253,9 @@ fun CameraScannerScreen(
     val inspectingCards = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val inspector = remember(scope) {
         PageInspector(scope, inspect = { file ->
-            OpenCvScanProcessor.inspect(file, if (inspectingCards.get()) 0f else DocumentDetection.MIN_PAGE_AREA)
+            // The same finder mode as the live preview, so the outline the user saw is the one that is cropped (T70).
+            val cards = inspectingCards.get()
+            OpenCvScanProcessor.inspect(file, if (cards) 0f else DocumentDetection.MIN_PAGE_AREA, if (cards) ScanMode.ID_CARD else ScanMode.DOCUMENT)
         })
     }
     val haptic = LocalHapticFeedback.current
@@ -691,6 +693,7 @@ fun CameraScannerScreen(
         // Nothing reads the result in No-detect mode or during review, so the frames are not analysed at all.
         analyzer.enabled = detectMode != DetectMode.NO_DETECT && !reviewing && !barcodeMode
         analyzer.autoCaptureEnabled = autoCaptureActive
+        analyzer.mode = scanMode
     }
 
     /** Opens the review step on the newest page. */
