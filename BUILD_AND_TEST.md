@@ -54,7 +54,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - 2026-12-04, T90 R152 (commit after `6eb3b40`): `:app:testDebugUnitTest --tests '*ScheduledBackup*' --tests '*BackupAllTest*'` PASS (3 + 2 + BackupAllTest). Full suite and lintDebug not run yet (T90 runs them once before pushing).
 - 2026-12-04, T90 R153: `:app:testDebugUnitTest --tests '*DuplicatePages*'` PASS (4 + 1 layout). Full suite and lintDebug not run yet.
-- 2026-12-04, T90 R154: `:app:testDebugUnitTest --tests '*ReadAloud*'` PASS (5). Full suite and lintDebug: see the next line.
+- 2026-12-04, T90 R154: `:app:testDebugUnitTest --tests '*ReadAloud*'` PASS (5). Full `:app:testDebugUnitTest` on `533314d`: 1,872 tests, 171 skipped, 0 failed; `:app:lintDebug`: 0 errors (80 warnings). Not run: release build, R8, connected tests, any phone check.
 
 1. `scripts/ci/scanpro-quality-audit.py`: PASS.
 2. `scripts/ci/check-room-schema.sh`: schema files 1 to 5 present.
