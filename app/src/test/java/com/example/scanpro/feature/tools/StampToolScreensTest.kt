@@ -21,6 +21,11 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -74,6 +79,30 @@ class StampToolScreensTest {
         save("watermark_remove_mode")
         rule.onNodeWithText("Remove watermark").performClick()
         assertTrue(removed)
+    }
+
+    /** E07: Close after changing a setting asks first; an untouched editor just closes. */
+    @Test fun closingAfterAChangeAsksFirst() {
+        val uri = Uri.fromFile(plain())
+        var closed = 0
+        rule.setContent { MaterialTheme { WatermarkEditor(uri, onDismiss = { closed++ }, onConfirm = {}) } }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.waitForIdle()
+        assertEquals(1, closed)
+        rule.onNode(hasSetTextAction() and hasText("CONFIDENTIAL")).performTextReplacement("DRAFT")
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Close").performClick()
+        waitForText("Discard your edits?")
+        assertEquals(1, closed)
+        rule.onNodeWithText("Keep editing").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction() and hasText("DRAFT")).assertExists()
+        rule.onNodeWithContentDescription("Close").performClick()
+        waitForText("Discard your edits?")
+        rule.onNodeWithText("Discard").performClick()
+        rule.waitForIdle()
+        assertEquals(2, closed)
     }
 
     @Test fun numberedPdfShowsTheNoticeWithReplaceChosen() {

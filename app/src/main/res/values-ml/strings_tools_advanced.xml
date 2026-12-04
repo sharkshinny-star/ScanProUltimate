@@ -16,6 +16,11 @@
     <string name="tools_split_size_chip">%1$d MB</string>
     <string name="tools_split_size_label">പരമാവധി ഫയൽ വലുപ്പം (MB)</string>
     <string name="tools_split_size_hint">ഇതിലും വലിയ ഒരു പേജ് മുഴുവനായി തന്നെ നിലനിൽക്കും</string>
+    <string name="tools_split_size_email_hint">ഇമെയിലിനായി പരിധിയുടെ ഏകദേശം മുക്കാൽ ഭാഗം തിരഞ്ഞെടുക്കുക: ഇമെയിൽ ഫയലിനെ ഏകദേശം മൂന്നിലൊന്ന് വലുതാക്കുന്നു (25 MB പരിധിക്ക് 18 MB, 20 MB-ക്ക് 15 MB).</string>
+    <string name="tools_split_name_page">%1$s പേജ് %2$s</string>
+    <string name="tools_split_name_part">%1$s ഭാഗം %2$d പേജുകൾ %3$d മുതൽ %4$d</string>
+    <string name="tools_split_name_range">%1$s ശ്രേണി %2$d പേജുകൾ %3$d മുതൽ %4$d</string>
+    <string name="tools_split_name_chapter">%1$s %2$s പേജുകൾ %3$d മുതൽ %4$d</string>
     <string name="tools_split_before_first_chapter">ആദ്യ അധ്യായത്തിന് മുമ്പ്</string>
     <plurals name="tools_split_chapter_pages">
         <item quantity="one">പേജ് %1$s</item>

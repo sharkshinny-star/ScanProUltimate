@@ -98,6 +98,10 @@ class AdvancedToolPagesLayoutTest {
         field.performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue("size field ${heightDp(field)} dp", heightDp(field) in 48f..96f)
+        // A04: the email advice sits under the field, wrapped inside the screen.
+        val email = rule.onNodeWithText("For email, choose about three quarters of the limit", substring = true)
+        email.performScrollTo()
+        assertOnScreen(email)
         assertOnScreen(button("Split PDF"))
         // A limit far under the file's size: the page then promises several parts and the button runs it.
         field.performTextReplacement("0.0005")
@@ -110,7 +114,7 @@ class AdvancedToolPagesLayoutTest {
     @Test fun redactFindsPersonalDetailsAndAddsTheTickedOnes() {
         val uri = pdf(listOf("Call 9876543210 today", "Mail jane@example.com"), pages = 1)
         var terms: List<String>? = null
-        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, _ -> terms = words }) } }
+        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, _, _ -> terms = words }) } }
         waitForText("Find personal details")
         rule.onNodeWithText("Find personal details").performScrollTo().performClick()
         waitForText("Phone numbers")
@@ -125,6 +129,28 @@ class AdvancedToolPagesLayoutTest {
         assertOnScreen(button("Redact"))
         button("Redact").performClick()
         assertEquals(listOf("jane@example.com", "9876543210").sorted(), terms?.sorted())
+    }
+
+    /** B01: whole words by default, with a switch; the pages with matches are listed in a row of fixed height. */
+    @Test fun redactCountsWholeWordsAndListsTheMatchedPages() {
+        val uri = pdf(listOf("Ann sent the Annual report"), pages = 2)
+        var asked: Triple<List<String>, Boolean, Boolean>? = null
+        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, case, whole -> asked = Triple(words, case, whole) }) } }
+        waitForText("Words to black out")
+        val field = rule.onNode(hasSetTextAction())
+        field.performScrollTo().performTextReplacement("Ann")
+        // One whole-word "Ann" on each of the two pages, not the "Ann" of "Annual".
+        waitForText("Ann · 2")
+        val strip = rule.onNodeWithTag("redact_matched_pages")
+        strip.performScrollTo()
+        assertEquals(130f, heightDp(strip), 0.5f)
+        rule.onNodeWithText("2 pages with matches").assertExists()
+        rule.onNodeWithTag("redact_whole_words").performScrollTo().performClick()
+        waitForText("Ann · 4")
+        rule.onNodeWithText("Annual", substring = true).assertExists()
+        rule.waitUntil(15_000) { runCatching { button("Redact").assertIsEnabled() }.isSuccess }
+        button("Redact").performClick()
+        assertEquals(Triple(listOf("Ann"), false, false), asked)
     }
 
     @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun batesFieldsStayOneLineAndReachTheConfig() {
@@ -146,6 +172,30 @@ class AdvancedToolPagesLayoutTest {
         assertOnScreen(button("Add page numbers"))
         button("Add page numbers").performClick()
         assertEquals(BatesConfig("ACME ", 1, 6), asked?.bates)
+    }
+
+    /** A08: with the cover skipped, "Count the cover" chooses whether the second page is 2 or 1. */
+    @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun coverCanBeLeftOutOfTheCount() {
+        val uri = pdf(listOf("Body text"))
+        var asked: PageNumbersConfig? = null
+        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }) } }
+        waitForText("More options")
+        rule.onNodeWithText("More options").performScrollTo().performClick()
+        waitForText("Skip first page (cover)")
+        rule.onNodeWithText("Skip first page (cover)").performScrollTo().performClick()
+        waitForText("Count the cover")
+        val count = rule.onNodeWithText("Count the cover")
+        count.performScrollTo().performClick()
+        waitForText("The second page is number 1")
+        val hint = rule.onNodeWithText("The second page is number 1")
+        hint.performScrollTo()
+        assertOnScreen(hint)
+        assertTrue("row ${heightDp(count)} dp", heightDp(count) in 16f..80f)
+        waitUntilEnabled(button("Add page numbers"))
+        assertOnScreen(button("Add page numbers"))
+        button("Add page numbers").performClick()
+        assertEquals(true, asked?.skipFirstPage)
+        assertEquals(false, asked?.countCover)
     }
 }
 

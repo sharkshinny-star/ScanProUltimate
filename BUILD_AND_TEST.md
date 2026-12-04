@@ -50,6 +50,24 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T40 page-tool fixes F350, merge `a4b1ce1`, Linux cloud container, Android SDK installed in the session)
+
+- `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,580 tests, 0 failed, 163 skipped (opt-in); `:app:lintDebug` 0 errors, 202 warnings, 12 hints; quality audit PASS.
+- After merging `523b62e` (other workers' fixes): compile 0 errors; the T40 test classes pass; the full suite and lint were not repeated.
+- Not run: a phone, `bundleRelease`.
+
+## Latest results (2026-12-04, F341 tools audit B fixes (T41), Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
+
+- Tree `9e06b5d` (T41 commits merged with the tip). `:app:compileDebugKotlin`: 0 errors.
+- `:app:testDebugUnitTest`: 1,583 tests, 0 failed, 163 skipped (opt-in).
+- `:app:lintDebug`: 0 errors, 200 warnings, 12 hints. `scanpro-quality-audit.py`: PASS.
+- New tests: `EditingToolsAuditFixesTest` (12), `RedactBoxesBackAndZoomTest` (3), `EditorFitAndZoomTest` (3), `StraightenPagesEditorTest.closeAfterChangingChoicesAsks`.
+- Not run: a phone (R113), `bundleRelease`, the opt-in tests.
+## Latest results (2026-12-04, T44 / F344 audit E UX fixes, compiled by T2 on the tip after `929e4c5`, Linux cloud container)
+
+- `:app:compileDebugKotlin` 0 errors; the nine T44 test classes pass; `:app:testDebugUnitTest` 1,594 tests, 1 failed (`DocumentRepositoryTest.purgeDeletesOnlyExpiredTrashAndItsFiles`: its 10-day-old fixtures assumed the old 7-day default), 163 skipped; fixtures moved to 40 days in `4372870` and `DocumentRepositoryTest` then passed; the full suite was not re-run after that fix. `:app:lintDebug` 0 errors, 201 warnings; quality audit PASS.
+- Not run: a phone, `bundleRelease`, the full suite after `4372870`.
+
 ## Latest results (2026-12-04, T42b Batch Cancel keeps finished files, on `00eb39b` plus the T42b change, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,555 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 201 warnings, 12 hints; quality audit PASS. Not run: release build, phone.

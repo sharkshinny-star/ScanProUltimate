@@ -397,6 +397,9 @@
     <string name="tools_page_numbers_fmt_dash">- 1 -</string>
     <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">முதல் பக்கத்தைத் தவிர்க்கவும்</string>
+    <string name="tools_page_numbers_count_cover">அட்டையை எண்ணிக்கையில் சேர்க்கவும்</string>
+    <string name="tools_page_numbers_count_cover_on">இரண்டாம் பக்கம் எண் 2</string>
+    <string name="tools_page_numbers_count_cover_off">இரண்டாம் பக்கம் எண் 1</string>
     <string name="tools_page_numbers_action">எண்களைச் சேர்க்கவும்</string>
     <string name="tools_progress_page_numbers">பக்க எண்கள் சேர்க்கப்படுகின்றன…</string>
     <string name="tools_page_numbers_success">%1$d பக்கங்களில் எண்கள் சேர்க்கப்பட்டன</string>

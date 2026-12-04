@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">काले करने वाले शब्द</string>
     <string name="tools_redact_terms_hint">एक प्रति पंक्ति, या अल्पविराम से अलग</string>
     <string name="tools_redact_match_case">बड़े-छोटे अक्षर मिलाएँ</string>
+    <string name="tools_redact_whole_words">सिर्फ़ पूरे शब्द</string>
+    <string name="tools_redact_whole_words_off">बंद होने पर शब्द लंबे शब्दों के अंदर भी छिपेगा (Annual में Ann)।</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">मिलान वाला %d पेज</item>
+        <item quantity="other">मिलान वाले %d पेज</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d शब्द खोजा जाएगा</item>
         <item quantity="other">%1$d शब्द खोजे जाएँगे</item>
@@ -166,6 +172,10 @@
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d पेज पर टेक्स्ट जोड़ा</item>
         <item quantity="other">%1$d पेजों पर टेक्स्ट जोड़ा</item>
+    </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d पेज पर टेक्स्ट बहुत लंबा है और किनारे से बाहर जाता है: इसे छोटा करें या छोटा आकार चुनें।</item>
+        <item quantity="other">%1$d पेजों पर टेक्स्ट बहुत लंबा है और किनारे से बाहर जाता है: इसे छोटा करें या छोटा आकार चुनें।</item>
     </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
@@ -601,5 +611,13 @@
     <plurals name="fill_scan_done">
         <item quantity="one">%d जगह भरी गई</item>
         <item quantity="other">%d जगहें भरी गईं</item>
+    </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d जवाब अपने बॉक्स से बाहर जा रहा है, कॉपी में जाँच लें।</item>
+        <item quantity="other">%d जवाब अपने बॉक्स से बाहर जा रहे हैं, कॉपी में जाँच लें।</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d अक्षर इस फ़ोन के फ़ॉन्ट से नहीं लिखा जा सका और छोड़ दिया गया।</item>
+        <item quantity="other">%d अक्षर इस फ़ोन के फ़ॉन्ट से नहीं लिखे जा सके और छोड़ दिए गए।</item>
     </plurals>
 </resources>

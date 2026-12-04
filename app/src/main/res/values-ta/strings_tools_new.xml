@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">கறுப்பாக்க வேண்டிய சொற்கள்</string>
     <string name="tools_redact_terms_hint">வரிக்கு ஒன்று, அல்லது காற்புள்ளியால் பிரித்து</string>
     <string name="tools_redact_match_case">பெரிய, சிறிய எழுத்துகளைப் பொருத்து</string>
+    <string name="tools_redact_whole_words">முழுச் சொற்கள் மட்டும்</string>
+    <string name="tools_redact_whole_words_off">அணைத்தால்: நீண்ட சொற்களுக்குள்ளும் சொல் கருப்பாக்கப்படும் (Annual-இல் Ann).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">பொருத்தம் உள்ள %d பக்கம்</item>
+        <item quantity="other">பொருத்தம் உள்ள %d பக்கங்கள்</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d சொல் தேடப்படும்</item>
         <item quantity="other">%1$d சொற்கள் தேடப்படும்</item>
@@ -166,6 +172,10 @@
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d பக்கத்தில் உரை சேர்க்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்களில் உரை சேர்க்கப்பட்டது</item>
+    </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d பக்கத்தில் உரை மிக நீளமாக உள்ளதால் ஓரத்தைத் தாண்டுகிறது: சுருக்கவும் அல்லது சிறிய அளவைத் தேர்ந்தெடுக்கவும்.</item>
+        <item quantity="other">%1$d பக்கங்களில் உரை மிக நீளமாக உள்ளதால் ஓரத்தைத் தாண்டுகிறது: சுருக்கவும் அல்லது சிறிய அளவைத் தேர்ந்தெடுக்கவும்.</item>
     </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
@@ -601,5 +611,13 @@
     <plurals name="fill_scan_done">
         <item quantity="one">%d இடம் நிரப்பப்பட்டது</item>
         <item quantity="other">%d இடங்கள் நிரப்பப்பட்டன</item>
+    </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d பதில் அதன் பெட்டிக்கு வெளியே செல்கிறது, நகலில் சரிபார்க்கவும்.</item>
+        <item quantity="other">%d பதில்கள் அவற்றின் பெட்டிகளுக்கு வெளியே செல்கின்றன, நகலில் சரிபார்க்கவும்.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d எழுத்தை இந்த ஃபோனின் எழுத்துருக்களால் எழுத முடியவில்லை, அது விடப்பட்டது.</item>
+        <item quantity="other">%d எழுத்துகளை இந்த ஃபோனின் எழுத்துருக்களால் எழுத முடியவில்லை, அவை விடப்பட்டன.</item>
     </plurals>
 </resources>

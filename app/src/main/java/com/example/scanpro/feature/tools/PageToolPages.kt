@@ -139,13 +139,19 @@ internal fun splitParts(mode: SplitMode, pages: Int?, everyN: Int?, ranges: List
 /** Attachment limits people meet most (in MB), offered as one-tap choices for Split by size. */
 private val SPLIT_SIZE_CHOICES = listOf(1, 2, 5, 10, 20, 25)
 
+/**
+ * Bytes in a megabyte as this phone writes sizes (C09): Android 8 and later count 1,000,000, Android 7 counted 1,048,576.
+ * Split by size takes and shows megabytes the way the phone's own size labels do, so "10 MB" means the same everywhere.
+ */
+internal fun phoneMegabyte(sdk: Int = android.os.Build.VERSION.SDK_INT): Long = if (sdk >= 26) 1_000_000L else 1_048_576L
+
 /** The size typed for Split by size, in bytes; null when it is not a positive number of megabytes. */
-internal fun splitSizeLimit(typed: String): Long? =
-    typed.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 && it <= 100_000.0 }?.let(com.example.scanpro.imaging.PdfSplitPlans::megabytesToBytes)
+internal fun splitSizeLimit(typed: String, megabyte: Long = phoneMegabyte()): Long? =
+    typed.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 && it <= 100_000.0 }?.let { (it * megabyte).toLong() }
 
 /** A first guess for the size field: the largest common limit below the file's size, so the file is cut at least once. */
-internal fun defaultSplitSize(fileBytes: Long): String {
-    val megabytes = fileBytes / 1_000_000.0
+internal fun defaultSplitSize(fileBytes: Long, megabyte: Long = phoneMegabyte()): String {
+    val megabytes = fileBytes / megabyte.toDouble()
     return (SPLIT_SIZE_CHOICES.lastOrNull { it < megabytes } ?: SPLIT_SIZE_CHOICES.first()).toString()
 }
 
@@ -282,7 +288,7 @@ internal fun SplitDialog(
                     )
                 }
                 SplitMode.BY_SIZE -> {
-                    val fileMegabytes = (loaded?.sizeBytes ?: 0L) / 1_000_000.0
+                    val fileMegabytes = (loaded?.sizeBytes ?: 0L) / phoneMegabyte().toDouble()
                     val suggestions = SPLIT_SIZE_CHOICES.filter { it < fileMegabytes }
                     if (suggestions.isNotEmpty()) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -303,6 +309,13 @@ internal fun SplitDialog(
                         isError = sizeLimit == null && sizeText.isNotEmpty(),
                         supportingText = { Text(stringResource(R.string.tools_split_size_hint)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // Email makes an attachment about a third larger, and its limit counts that (A04).
+                    Text(
+                        stringResource(R.string.tools_split_size_email_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -445,6 +458,7 @@ internal fun PageNumbersPdfDialog(
     var position by rememberSaveable { mutableStateOf(PageNumberPosition.BOTTOM_CENTER) }
     var format by rememberSaveable { mutableStateOf(PageNumberFormat.PAGE_N_OF_M) }
     var skipCover by rememberSaveable { mutableStateOf(false) }
+    var countCover by rememberSaveable { mutableStateOf(true) }
     // Style (F242): font, bold / italic / underline, size and colour, all shown live on the page and in the close-up.
     var font by rememberSaveable { mutableStateOf(PageNumberFont.SANS) }
     var bold by rememberSaveable { mutableStateOf(false) }
@@ -483,7 +497,7 @@ internal fun PageNumbersPdfDialog(
     val batesFirst = batesStart.toIntOrNull()?.takeIf { it >= 0 }
     val bates = if (batesOn) com.example.scanpro.imaging.BatesConfig(batesPrefix, batesFirst ?: 1, batesDigits) else null
     val config = PageNumbersConfig(
-        position = position, format = format, skipFirstPage = skipCover, fontSizePt = sizePt,
+        position = position, format = format, skipFirstPage = skipCover, countCover = countCover, fontSizePt = sizePt,
         colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline,
         replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE,
         bates = bates
@@ -508,8 +522,8 @@ internal fun PageNumbersPdfDialog(
         val second = secondPage
         if (skipCover && second != null) PdfFacts(base.pageCount, base.sizeBytes, second, base.pageWidthPt, base.pageHeightPt) else base
     }
-    val shownPage = if (skipCover) 2 else 1
-    val total = pages ?: 1
+    // The first numbered page's number and total, as the tool writes them (A08: the cover counted or not).
+    val (shownPage, total) = PageNumberGeometry.numberFor(if (skipCover) 1 else 0, pages ?: 1, skipCover, countCover)
     val numbered = if (pages == null) 0 else if (skipCover) pages - 1 else pages
     val measurer = rememberTextMeasurer()
     val ink = Color(colourArgb)
@@ -681,6 +695,27 @@ internal fun PageNumbersPdfDialog(
                     }
                     Spacer(Modifier.width(12.dp))
                     Switch(checked = skipCover, onCheckedChange = null)
+                }
+            }
+            if (skipCover) {
+                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier
+                            .toggleable(value = countCover, role = Role.Switch, onValueChange = { countCover = it })
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.tools_page_numbers_count_cover), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(if (countCover) R.string.tools_page_numbers_count_cover_on else R.string.tools_page_numbers_count_cover_off),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = countCover, onCheckedChange = null)
+                    }
                 }
             }
         }

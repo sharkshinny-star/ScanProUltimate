@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">ಕಪ್ಪಾಗಿಸಬೇಕಾದ ಪದಗಳು</string>
     <string name="tools_redact_terms_hint">ಸಾಲಿಗೆ ಒಂದು, ಅಥವಾ ಅಲ್ಪವಿರಾಮದಿಂದ ಬೇರ್ಪಡಿಸಿ</string>
     <string name="tools_redact_match_case">ದೊಡ್ಡ ಮತ್ತು ಸಣ್ಣ ಅಕ್ಷರ ಹೊಂದಿಸಿ</string>
+    <string name="tools_redact_whole_words">ಪೂರ್ಣ ಪದಗಳು ಮಾತ್ರ</string>
+    <string name="tools_redact_whole_words_off">ಆಫ್: ಉದ್ದ ಪದಗಳ ಒಳಗೂ ಪದವನ್ನು ಕಪ್ಪಾಗಿಸಲಾಗುತ್ತದೆ (Annual ನಲ್ಲಿ Ann).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟ</item>
+        <item quantity="other">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟಗಳು</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d ಪದವನ್ನು ಹುಡುಕಲಾಗುವುದು</item>
         <item quantity="other">%1$d ಪದಗಳನ್ನು ಹುಡುಕಲಾಗುವುದು</item>
@@ -166,6 +172,10 @@
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d ಪುಟಕ್ಕೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳಿಗೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
+    </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d ಪುಟದಲ್ಲಿ ಪಠ್ಯ ತುಂಬಾ ಉದ್ದವಾಗಿದ್ದು ಅಂಚಿನಿಂದ ಹೊರಹೋಗುತ್ತದೆ: ಅದನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಅಥವಾ ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.</item>
+        <item quantity="other">%1$d ಪುಟಗಳಲ್ಲಿ ಪಠ್ಯ ತುಂಬಾ ಉದ್ದವಾಗಿದ್ದು ಅಂಚಿನಿಂದ ಹೊರಹೋಗುತ್ತದೆ: ಅದನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಅಥವಾ ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.</item>
     </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
@@ -601,5 +611,13 @@
     <plurals name="fill_scan_done">
         <item quantity="one">%d ಸ್ಥಳ ಭರ್ತಿಯಾಗಿದೆ</item>
         <item quantity="other">%d ಸ್ಥಳಗಳು ಭರ್ತಿಯಾಗಿವೆ</item>
+    </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d ಉತ್ತರ ತನ್ನ ಪೆಟ್ಟಿಗೆಯಿಂದ ಹೊರಗೆ ಹೋಗುತ್ತದೆ, ಪ್ರತಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</item>
+        <item quantity="other">%d ಉತ್ತರಗಳು ತಮ್ಮ ಪೆಟ್ಟಿಗೆಗಳಿಂದ ಹೊರಗೆ ಹೋಗುತ್ತವೆ, ಪ್ರತಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d ಅಕ್ಷರವನ್ನು ಈ ಫೋನ್‌ನ ಫಾಂಟ್‌ಗಳಿಂದ ಬರೆಯಲು ಆಗಲಿಲ್ಲ, ಅದನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
+        <item quantity="other">%d ಅಕ್ಷರಗಳನ್ನು ಈ ಫೋನ್‌ನ ಫಾಂಟ್‌ಗಳಿಂದ ಬರೆಯಲು ಆಗಲಿಲ್ಲ, ಅವುಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
     </plurals>
 </resources>

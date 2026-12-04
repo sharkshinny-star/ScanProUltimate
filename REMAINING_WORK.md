@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-52 open items: 1 P0, 20 P1, 25 P2, 6 P3.
+54 open items: 1 P0, 20 P1, 26 P2, 7 P3.
 
 ### P0
 
@@ -94,6 +94,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R113** (Device check (T41 UI changes); `feature/tools/RedactBoxesEditor.kt`, `StraightenPagesEditor.kt`, `AnnotatePdfEditor.kt`, …). F341's UI changes were checked only under Robolectric (dialogs, 360 dp bounds, zoom maths): not on a phone.
+  - Next: On the OnePlus, release build: Redact text: "Ann" with Whole words on and off, the matched-pages row scrolls and shows the boxes. Redact areas: draw a box, Back → "Discard your boxes?", Keep editing keeps it; pinch-zoom about the fingers up to 5×, pan with two fingers, draw a box at 3× over 8 pt text and check the saved copy covers it exactly. Straighten: change a choice, Back → asks; untouched Back just closes. Annotate: pinch at a corner, the corner stays under the fingers. Sign: drag a stamp to each edge and corner, it stays whole; save and check nothing is cut off.
 - **R109** (Device check (T3 F328 + T4 F331); `scanner/CameraScannerScreen.kt`, `scanner/CameraSetup.kt`, …). Code done: F328 (retry policy, foreground stop) and F331 (the camera screen calls `CameraErrorRecovery`: one retry of the same setup on a camera-state stream error, then a step down; the strip cache is under `MemoryTrim`).
   - Next: Phone (T10/T13): open the camera 10 times and lock and unlock it while open; logcat `ScanProCamera` should show at most one `RetrySame` per setup and no step-down after a single passing error; the live outline and auto-capture stay on. Run "Don't keep activities" with 50 pages in the strip and send the app to the background: no OOM, and the strip redraws.
 - **R110** (Device check / measure; F329). None of the F329 scan-path speed changes was tried on a phone or timed (no device in the cloud): detector maps from a 900 px copy, review preview from the cut-out page, PDF preview from the provider's descriptor, ID copy as JPEG, Files typing, single-side ID crop wait, strip thumbnails.
@@ -147,6 +149,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R120** (Page tools leftovers (T40); `imaging/PdfStampTools.kt`, `feature/tools/HeaderFooterPage.kt`, …). (1) A07: running Header/footer twice stacks the texts (no stamp tag, no Replace). (2) A01 is only complete once `PdfToolsViewModel.organize` passes `rotations` to `extractPages`.
+  - Next: (1) Tag header/footer like page numbers in `PdfStampTools` and offer Replace. (2) T44: add `rotations` to the extract call. (3) Use `PageTextSize.scaled` in `HeaderFooterPage.placeLine` (asked the coordinator for the file). (4) Owner decision: a localised page number would be a picture that "Replace page numbers" cannot find.
 - **R91** (Device check (F234); `feature/library/LibraryScreen.kt`, `feature/phonepdfs/PhonePdfsScreen.kt`). The search pill in Files' top bar and the lower bar were not rendered or seen on a phone.
   - Next: On a phone, Files > On this phone: the pill sits beside "My files" and is not cramped at large font sizes or in the longer translations of the title; typing filters the list and the cursor behaves; the clear button works; the pill hides while files are selected; My documents and Search still look right with the 56 dp bar.
 - **R89** (Device check (F227, F233); `core/designsystem/HeaderScenes.kt`). The header scenes were looked at as still frames only. Their motion, speed, size in the real top bar (about 52 dp high) and cost in frames and battery were not measured: the strip redraws every frame while Home is open and a scene plays.

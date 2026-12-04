@@ -71,6 +71,23 @@ class SignPdfViewModel @Inject constructor(
     private val saved: androidx.lifecycle.SavedStateHandle
 ) : ViewModel() {
     private val _state = MutableStateFlow(restore() ?: SignUiState())
+
+    // B09: what a stamp is kept inside. Page shapes (height / width) are noted as pages are drawn; stamp shapes are
+    // read from each picture's header once. Until both are known a stamp is only kept centred on the page, as before.
+    private val pageAspects = java.util.concurrent.ConcurrentHashMap<Int, Float>()
+    private val stampAspects = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+    private fun stampAspect(file: File): Float? = stampAspects[file.absolutePath] ?: run {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth > 0 && bounds.outHeight > 0) (bounds.outHeight.toFloat() / bounds.outWidth).also { stampAspects[file.absolutePath] = it } else null
+    }
+
+    private fun fitted(p: SignPlacement): SignPlacement {
+        val page = pageAspects[p.pageIndex] ?: return p
+        val stamp = stampAspect(p.imageFile) ?: return p
+        return fitStamp(p, stamp, page)
+    }
     val state: StateFlow<SignUiState> = _state.asStateFlow()
 
     init {
@@ -293,11 +310,11 @@ class SignPdfViewModel @Inject constructor(
 
     /** Moves a stamp by a fraction of the page's width and height. */
     fun move(index: Int, dx: Float, dy: Float) = edit(index) {
-        it.copy(centerX = (it.centerX + dx).coerceIn(0f, 1f), centerY = (it.centerY + dy).coerceIn(0f, 1f))
+        fitted(it.copy(centerX = (it.centerX + dx).coerceIn(0f, 1f), centerY = (it.centerY + dy).coerceIn(0f, 1f)))
     }
 
     fun resize(index: Int, widthFraction: Float) = edit(index) {
-        it.copy(widthFraction = widthFraction.coerceIn(MIN_WIDTH, MAX_WIDTH))
+        fitted(it.copy(widthFraction = widthFraction.coerceIn(MIN_WIDTH, MAX_WIDTH)))
     }
 
     fun rotate(index: Int, degrees: Float) = edit(index) { it.copy(rotationDegrees = degrees) }
@@ -323,6 +340,7 @@ class SignPdfViewModel @Inject constructor(
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                 PdfRenderer(pfd).use { renderer ->
                     renderer.openPage(index).use { page ->
+                        if (page.width > 0) pageAspects[index] = page.height.toFloat() / page.width
                         val height = (width * page.height.toFloat() / page.width.toFloat()).toInt().coerceIn(1, MAX_PAGE_HEIGHT)
                         val bitmap = createBitmap(width, height)
                         bitmap.eraseColor(Color.WHITE)
@@ -365,6 +383,23 @@ class SignPdfViewModel @Inject constructor(
     companion object {
         const val MIN_WIDTH = 0.05f
         const val MAX_WIDTH = 0.9f
+
+        /**
+         * [p] kept whole on its page (B09): no wider than the page and no taller than it for a stamp shaped
+         * [stampAspect] (height / width) on a page shaped [pageAspect], and its centre far enough in that no edge hangs
+         * off. Before, the centre alone was kept on the page, so half a stamp dragged to an edge was cut off in the copy.
+         */
+        internal fun fitStamp(p: SignPlacement, stampAspect: Float, pageAspect: Float): SignPlacement {
+            if (stampAspect <= 0f || pageAspect <= 0f) return p
+            val width = p.widthFraction.coerceIn(MIN_WIDTH, minOf(MAX_WIDTH, pageAspect / stampAspect).coerceAtLeast(MIN_WIDTH))
+            val halfW = width / 2f
+            val halfH = width * stampAspect / pageAspect / 2f
+            return p.copy(
+                widthFraction = width,
+                centerX = p.centerX.coerceIn(halfW.coerceAtMost(0.5f), (1f - halfW).coerceAtLeast(0.5f)),
+                centerY = p.centerY.coerceIn(halfH.coerceAtMost(0.5f), (1f - halfH).coerceAtLeast(0.5f))
+            )
+        }
         private const val SIGNATURE_WIDTH = 0.35f
         private const val TEXT_WIDTH = 0.3f
         private const val MAX_TEXT_LENGTH = 80

@@ -1233,7 +1233,7 @@ fun PdfToolsScreen(
                     RedactDialog(
                         uri = uri,
                         onDismiss = { showRedactDialog = false },
-                        onConfirm = { terms, matchCase -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase) }
+                        onConfirm = { terms, matchCase, wholeWords -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords) }
                     )
                 }
             }

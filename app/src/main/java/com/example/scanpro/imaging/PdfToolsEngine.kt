@@ -31,6 +31,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -222,6 +223,15 @@ internal object PageNumberGeometry {
         return minOf(fontSize, room / widthPerPoint)
     }
 
+    /**
+     * The number and the total written on page [index] (0-based) of [pageCount] (A08). With the cover skipped and not
+     * counted, the second page is "1 of N-1"; counted (the default, as before), it is "2 of N".
+     */
+    fun numberFor(index: Int, pageCount: Int, skipFirst: Boolean, countCover: Boolean): Pair<Int, Int> {
+        val offset = if (skipFirst && !countCover) 1 else 0
+        return (index + 1 - offset) to (pageCount - offset).coerceAtLeast(1)
+    }
+
     /** The text written for page [page] of [total] (both from 1). The words are the same in every language: the PDF font has Latin letters only. */
     fun text(format: PageNumberFormat, page: Int, total: Int): String = when (format) {
         PageNumberFormat.PAGE_N_OF_M -> "Page $page of $total"
@@ -231,6 +241,30 @@ internal object PageNumberGeometry {
     }
 
     private const val A4_SHORT_SIDE_PT = 595f
+}
+
+/**
+ * Text that is sized for an A4 page (watermark, header and footer; page numbers since F210): grown or shrunk with the
+ * page as seen, then kept inside it (A03, B08). A 60 pt watermark was a speck on a page made from a phone photo (3000 pt
+ * wide) and "CONFIDENTIAL" at 120 pt ran off both sides of A4. One helper, so the screens' previews and the PDF agree.
+ */
+internal object PageTextSize {
+    /** [basePt], chosen for A4, on a page seen [seenWidth] × [seenHeight] points (the page-number scale, 0.5 to 5 times). */
+    fun scaled(basePt: Float, seenWidth: Float, seenHeight: Float): Float = basePt * PageNumberGeometry.sizeScale(seenWidth, seenHeight)
+
+    /**
+     * [size], or smaller, so that one line [widthPerPoint] wide per point of size (and about one size tall), turned
+     * [angleDegrees], fits inside [share] of the page seen [seenWidth] × [seenHeight].
+     */
+    fun fitted(size: Float, widthPerPoint: Float, angleDegrees: Float, seenWidth: Float, seenHeight: Float, share: Float = 0.9f): Float {
+        if (widthPerPoint <= 0f || seenWidth <= 0f || seenHeight <= 0f) return size
+        val r = Math.toRadians(angleDegrees.toDouble())
+        val c = Math.abs(Math.cos(r)).toFloat()
+        val s = Math.abs(Math.sin(r)).toFloat()
+        val perWidth = widthPerPoint * c + s
+        val perHeight = widthPerPoint * s + c
+        return minOf(size, share * seenWidth / perWidth, share * seenHeight / perHeight)
+    }
 }
 
 enum class PageNumberPosition {
@@ -267,6 +301,8 @@ data class PageNumbersConfig(
     val position: PageNumberPosition = PageNumberPosition.BOTTOM_CENTER,
     val format: PageNumberFormat = PageNumberFormat.PAGE_N_OF_M,
     val skipFirstPage: Boolean = false,
+    /** With [skipFirstPage]: whether the cover still counts, so the second page is 2 (true) or 1 (false) (A08). */
+    val countCover: Boolean = true,
     val marginPt: Float = 36f,
     /** On an A4 page; larger pages get it larger (see PageNumberGeometry.sizeScale). */
     val fontSizePt: Float = 11f,
@@ -493,7 +529,7 @@ object PdfToolsEngine {
                         for (i in 0 until totalPages) {
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             onProgress(i + 1, totalPages, AppStrings.get(R.string.tools_progress_splitting_page, i + 1, totalPages))
-                            val outFile = File(outputDir, "$base page ${(i + 1).toString().padStart(3, '0')}.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_page, base, (i + 1).toString().padStart(3, '0')) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             PDDocument().use { singleDoc ->
                                 singleDoc.addImportedPage(doc.getPage(i))
@@ -513,7 +549,7 @@ object PdfToolsEngine {
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             val end = (pageIndex + chunkSize).coerceAtMost(totalPages)
                             onProgress(chunkIndex, ((totalPages + chunkSize) - 1) / chunkSize, AppStrings.get(R.string.tools_progress_splitting_chunk, chunkIndex))
-                            val outFile = File(outputDir, "$base part $chunkIndex pages ${pageIndex + 1} to $end.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_part, base, chunkIndex, pageIndex + 1, end) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             PDDocument().use { chunkDoc ->
                                 for (i in pageIndex until end) chunkDoc.addImportedPage(doc.getPage(i))
@@ -534,7 +570,7 @@ object PdfToolsEngine {
                             onProgress(idx + 1, parts.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, parts.size))
                             val title = part.title?.let { com.example.scanpro.data.fileSafeName(it).take(60).trim() }
                             val number = (idx + 1).toString().padStart(digits, '0')
-                            val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else "$base $number pages ${part.pages.first} to ${part.pages.last}.pdf")
+                            val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else AppStrings.get(R.string.tools_split_name_chapter, base, number, part.pages.first, part.pages.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             writePart(doc, part.pages, outFile)
                         }
@@ -551,7 +587,7 @@ object PdfToolsEngine {
                             val range = pending.removeFirst()
                             written++
                             onProgress(written, written + pending.size, AppStrings.get(R.string.tools_progress_splitting_chunk, written))
-                            val outFile = File(outputDir, "$base part $written pages ${range.first} to ${range.last}.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_part, base, written, range.first, range.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             writePart(doc, range, outFile)
                             if (outFile.length() > maxPartBytes && range.first < range.last) {
@@ -575,7 +611,7 @@ object PdfToolsEngine {
                             val overlaps = range.any { it in used }
                             used.addAll(range)
                             onProgress(idx + 1, ranges.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, ranges.size))
-                            val outFile = File(outputDir, "$base range ${idx + 1} pages ${range.first} to ${range.last}.pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_range, base, idx + 1, range.first, range.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             val source = if (overlaps) loadPdf(tempFile) else doc
                             try {
@@ -619,7 +655,9 @@ object PdfToolsEngine {
         inputUri: Uri,
         selectedPageIndices: List<Int>,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /** Quarter turns chosen on the Extract screen, by 0-based page index (A01: "Rotate all" turned only the thumbnails). */
+        rotations: Map<Int, Int> = emptyMap()
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         userRequire(selectedPageIndices.isNotEmpty(), R.string.tools_err_extract_none)
         outputFile.parentFile?.mkdirs()
@@ -634,7 +672,10 @@ object PdfToolsEngine {
                     if (!coroutineContext.isActive) throw InterruptedException("Extract operation cancelled")
                     onProgress(index + 1, selectedPageIndices.size, AppStrings.get(R.string.tools_progress_extracting_page, index + 1, selectedPageIndices.size))
                     if (pageIdx in 0 until doc.numberOfPages) {
-                        extractedDoc.addImportedPage(doc.getPage(pageIdx))
+                        val page = doc.getPage(pageIdx)
+                        val turn = rotations[pageIdx] ?: 0
+                        if (turn != 0) page.rotation = Math.floorMod(page.rotation + turn, 360)
+                        extractedDoc.addImportedPage(page)
                         added++
                     }
                 }
@@ -1104,11 +1145,17 @@ object PdfToolsEngine {
                 val targetPages = targetRanges.flatMap { it.toList() }.map { it - 1 }.toSet()
 
                 val font = PDType1Font.HELVETICA_BOLD
-                val fontSize = config.fontSizePt.coerceIn(12f, 120f)
-                // Helvetica writes Latin text only; anything else (an Indian script, emoji) is drawn as a picture (F139).
-                val pictureStamp = if (PdfTextImage.canEncode(font, config.text)) null else PdfTextImage.create(
-                    doc, config.text, fontSize, (config.colorRgb and 0xFFFFFF) or (0xFF shl 24)
-                )
+                // The size chosen for A4; each page gets it grown or shrunk to its own size (B08).
+                val baseSize = config.fontSizePt.coerceIn(12f, 120f)
+                // Helvetica writes Latin text only; anything else (an Indian script, emoji) is drawn as a picture (F139),
+                // made once per size used, so a large page gets a sharp picture rather than a stretched one.
+                val picturesNeeded = !PdfTextImage.canEncode(font, config.text)
+                val pictures = HashMap<Int, PdfTextImage.Stamp>()
+                fun pictureAt(size: Float) = pictures.getOrPut(size.roundToInt().coerceAtLeast(1)) {
+                    PdfTextImage.create(doc, config.text, size.roundToInt().coerceAtLeast(1).toFloat(), (config.colorRgb and 0xFFFFFF) or (0xFF shl 24))
+                }
+                val widthPerPoint = if (picturesNeeded) pictureAt(baseSize).width / baseSize.roundToInt().coerceAtLeast(1)
+                else font.getStringWidth(config.text) / 1000f
                 val alpha = (config.opacityPercent.coerceIn(5, 100) / 100f)
                 val r = Color.red(config.colorRgb) / 255f
                 val g = Color.green(config.colorRgb) / 255f
@@ -1126,11 +1173,15 @@ object PdfToolsEngine {
 
                     if (i in targetPages) {
                         val page = doc.getPage(i)
-                        val textWidth = pictureStamp?.width ?: ((font.getStringWidth(config.text) / 1000f) * fontSize)
-
                         val rotation = page.rotation
                         // The visible box (crop box) is what the reader sees; it need not start at 0,0 on scanned PDFs.
                         val visible = page.cropBox
+                        val (seenW, seenH) = WatermarkGeometry.seenSize(visible.width, visible.height, rotation)
+                        // Grown with the page, and a single mark kept on it; a tiled mark runs over the edges by design.
+                        val grown = PageTextSize.scaled(baseSize, seenW, seenH)
+                        val fontSize = if (config.tiled) grown else PageTextSize.fitted(grown, widthPerPoint, config.effectiveAngle, seenW, seenH)
+                        val pictureStamp = if (picturesNeeded) pictureAt(fontSize) else null
+                        val textWidth = pictureStamp?.width ?: (widthPerPoint * fontSize)
                         val stamps = WatermarkGeometry.stamps(config, textWidth, fontSize, visible.width, visible.height, rotation)
                         PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                             // Labelled as a watermark (F295), so Remove watermark can take it out exactly later.
@@ -1252,8 +1303,8 @@ object PdfToolsEngine {
                     // The visible box: it need not start at 0,0 and can be smaller than the media box on cropped PDFs.
                     val box = page.cropBox
 
-                    val pageNum = i + 1
-                    val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, totalPages)
+                    val (pageNum, shownTotal) = PageNumberGeometry.numberFor(i, totalPages, config.skipFirstPage, config.countCover)
+                    val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, shownTotal)
 
                     // Sized to the page as seen (F210), and never wider than the page between its margins.
                     val (seenW, seenH) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)

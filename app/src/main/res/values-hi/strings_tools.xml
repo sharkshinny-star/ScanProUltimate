@@ -397,6 +397,9 @@
     <string name="tools_page_numbers_fmt_dash">- 1 -</string>
     <string name="tools_page_numbers_fmt_simple">1</string>
     <string name="tools_page_numbers_skip_cover">पहला पेज (कवर) छोड़ें</string>
+    <string name="tools_page_numbers_count_cover">कवर को गिनती में शामिल करें</string>
+    <string name="tools_page_numbers_count_cover_on">दूसरा पेज संख्या 2 है</string>
+    <string name="tools_page_numbers_count_cover_off">दूसरा पेज संख्या 1 है</string>
     <string name="tools_page_numbers_action">पेज नंबर जोड़ें</string>
     <string name="tools_progress_page_numbers">पेज नंबर जोड़े जा रहे हैं…</string>
     <string name="tools_page_numbers_success">%1$d पेजों पर नंबर जोड़े गए</string>

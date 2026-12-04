@@ -135,6 +135,12 @@
     <string name="tools_redact_terms_label">Words to black out</string>
     <string name="tools_redact_terms_hint">One per line, or separated by commas</string>
     <string name="tools_redact_match_case">Match upper and lower case</string>
+    <string name="tools_redact_whole_words">Whole words only</string>
+    <string name="tools_redact_whole_words_off">Off: a word is also blacked out inside longer words (Ann in Annual).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">%d page with matches</item>
+        <item quantity="other">%d pages with matches</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d word will be searched for</item>
         <item quantity="other">%1$d words will be searched for</item>
@@ -177,6 +183,10 @@
     <plurals name="tools_hf_done">
         <item quantity="one">Added the text to %1$d page</item>
         <item quantity="other">Added the text to %1$d pages</item>
+    </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">On %1$d page the text is too long to fit and runs past the edge: shorten it or use a smaller size.</item>
+        <item quantity="other">On %1$d pages the text is too long to fit and runs past the edge: shorten it or use a smaller size.</item>
     </plurals>
     <!-- Redact by drawing boxes (F174). -->
     <string name="tools_card_redact_box">Redact areas</string>
@@ -611,5 +621,13 @@
     <plurals name="fill_scan_done">
         <item quantity="one">Filled in %d place</item>
         <item quantity="other">Filled in %d places</item>
+    </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d answer runs past its box, so check it in the copy.</item>
+        <item quantity="other">%d answers run past their boxes, so check them in the copy.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d character could not be written with the fonts on this phone and was left out.</item>
+        <item quantity="other">%d characters could not be written with the fonts on this phone and were left out.</item>
     </plurals>
 </resources>

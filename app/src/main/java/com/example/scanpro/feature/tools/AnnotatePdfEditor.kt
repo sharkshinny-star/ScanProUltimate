@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
@@ -553,8 +554,11 @@ private fun AnnotatePage(
                             if (pressed.size >= 2) {
                                 pinched = true
                                 draft.clear()
-                                zoom = (zoom * event.calculateZoom()).coerceIn(1f, MAX_ZOOM)
-                                pan += event.calculatePan()
+                                // About the fingers (B10): the point of the page under the pinch stays under it.
+                                val centroid = event.calculateCentroid()
+                                val newZoom = (zoom * event.calculateZoom()).coerceIn(1f, MAX_ZOOM)
+                                pan = annotatePanAfterZoom(centroid, norm(centroid), newZoom, areaW, areaH, fitW, fitH) + event.calculatePan()
+                                zoom = newZoom
                                 clampPan()
                                 event.changes.forEach { it.consume() }
                                 continue
@@ -671,3 +675,15 @@ private fun DrawScope.drawAnnotation(a: PageAnnotation, o: Offset, w: Float, h: 
         }
     }
 }
+
+/**
+ * The pan that keeps the page point [underFingers] (normalised, 0..1 across the page) at [centroid] once the page is
+ * shown at [zoom] (B10): the page is laid out centred in the [areaW] x [areaH] view at [fitW] x [fitH] times the zoom.
+ */
+internal fun annotatePanAfterZoom(
+    centroid: Offset, underFingers: Offset, zoom: Float, areaW: Float, areaH: Float, fitW: Float, fitH: Float
+): Offset = Offset(
+    centroid.x - underFingers.x * fitW * zoom - (areaW - fitW * zoom) / 2f,
+    centroid.y - underFingers.y * fitH * zoom - (areaH - fitH * zoom) / 2f
+)
+

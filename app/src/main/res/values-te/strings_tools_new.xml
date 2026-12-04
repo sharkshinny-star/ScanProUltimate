@@ -124,6 +124,12 @@
     <string name="tools_redact_terms_label">నల్లగా చేయాల్సిన పదాలు</string>
     <string name="tools_redact_terms_hint">లైన్‌కు ఒకటి, లేదా కామాలతో వేరు చేసి</string>
     <string name="tools_redact_match_case">పెద్ద, చిన్న అక్షరాలను సరిపోల్చండి</string>
+    <string name="tools_redact_whole_words">పూర్తి పదాలు మాత్రమే</string>
+    <string name="tools_redact_whole_words_off">ఆఫ్: పొడవైన పదాల లోపల కూడా పదం నల్లగా అవుతుంది (Annual లో Ann).</string>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">సరిపోలిన %d పేజీ</item>
+        <item quantity="other">సరిపోలిన %d పేజీలు</item>
+    </plurals>
     <plurals name="tools_redact_terms_count">
         <item quantity="one">%1$d పదం శోధించబడుతుంది</item>
         <item quantity="other">%1$d పదాలు శోధించబడతాయి</item>
@@ -166,6 +172,10 @@
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d పేజీకి టెక్స్ట్ జోడించబడింది</item>
         <item quantity="other">%1$d పేజీలకు టెక్స్ట్ జోడించబడింది</item>
+    </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d పేజీలో టెక్స్ట్ చాలా పొడవుగా ఉండి అంచు దాటుతుంది: దాన్ని తగ్గించండి లేదా చిన్న పరిమాణం ఎంచుకోండి.</item>
+        <item quantity="other">%1$d పేజీలలో టెక్స్ట్ చాలా పొడవుగా ఉండి అంచు దాటుతుంది: దాన్ని తగ్గించండి లేదా చిన్న పరిమాణం ఎంచుకోండి.</item>
     </plurals>
 
     <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
@@ -601,5 +611,13 @@
     <plurals name="fill_scan_done">
         <item quantity="one">%d స్థలం నింపబడింది</item>
         <item quantity="other">%d స్థలాలు నింపబడ్డాయి</item>
+    </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d జవాబు దాని పెట్టె దాటి వెళ్తోంది, కాపీలో చూసుకోండి.</item>
+        <item quantity="other">%d జవాబులు వాటి పెట్టెలు దాటి వెళ్తున్నాయి, కాపీలో చూసుకోండి.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d అక్షరాన్ని ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, దాన్ని వదిలేశాం.</item>
+        <item quantity="other">%d అక్షరాలను ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, వాటిని వదిలేశాం.</item>
     </plurals>
 </resources>
