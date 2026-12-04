@@ -24,14 +24,21 @@ class CompatScannerFlowTest {
     private class Fake(
         var playServices: Boolean = true,
         var moduleThere: Boolean? = true,
-        var installWorks: Boolean = true,
+        var installStates: List<ModuleState> = listOf(ModuleState.COMPLETED),
         var intent: IntentSender? = null,
         var throwOn: String? = null
     ) : CompatScannerBackend {
         val calls = mutableListOf<String>()
         override fun playServicesAvailable(): Boolean { calls += "play"; if (throwOn == "play") error("boom"); return playServices }
         override fun checkModule(onResult: (Boolean?) -> Unit) { calls += "check"; if (throwOn == "check") error("boom"); onResult(moduleThere) }
-        override fun installModule(onResult: (Boolean) -> Unit) { calls += "install"; if (throwOn == "install") error("boom"); onResult(installWorks) }
+        var pendingInstall: ((ModuleState) -> Unit)? = null
+        /** When true the install reports nothing until the test calls [report]. */
+        var asynchronous = false
+        override fun installModule(onState: (ModuleState) -> Unit) {
+            calls += "install"; if (throwOn == "install") error("boom")
+            if (asynchronous) pendingInstall = onState else installStates.forEach(onState)
+        }
+        fun report(state: ModuleState) = pendingInstall!!.invoke(state)
         override fun startIntent(onResult: (IntentSender?) -> Unit) { calls += "start"; if (throwOn == "start") error("boom"); onResult(intent) }
     }
 
@@ -73,11 +80,75 @@ class CompatScannerFlowTest {
     }
 
     @Test fun aFailedDownloadSaysWhatToDoAndDoesNotOpenAnything() {
-        val fake = Fake(moduleThere = false, installWorks = false, intent = sender)
+        val fake = Fake(moduleThere = false, installStates = listOf(ModuleState.FAILED), intent = sender)
         val out = run(fake)
         assertEquals(listOf(R.string.main_compat_scanner_downloading, R.string.main_compat_scanner_download_failed), out.said)
         assertTrue(out.launched.isEmpty())
         assertTrue("start" !in fake.calls)
+    }
+
+    /** T54-03: an accepted install request is not an installed component. */
+    @Test fun theScannerOpensOnlyWhenTheDownloadReportsCompletedNotWhenItIsMerelyUnderway() {
+        val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out = Outcome()
+        CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it }).start()
+        assertTrue("nothing opens while the install is only requested", out.launched.isEmpty())
+        fake.report(ModuleState.DOWNLOADING)
+        fake.report(ModuleState.DOWNLOADING)
+        assertTrue("nor while it is downloading", out.launched.isEmpty())
+        assertTrue("start" !in fake.calls)
+        fake.report(ModuleState.COMPLETED)
+        assertEquals(listOf(sender), out.launched)
+    }
+
+    @Test fun alreadyInstalledOpensAtOnce() {
+        val fake = Fake(moduleThere = false, installStates = listOf(ModuleState.ALREADY_INSTALLED), intent = sender)
+        assertEquals(listOf(sender), run(fake).launched)
+    }
+
+    @Test fun aCanceledOrFailedDownloadOpensNothingAndSaysSo() {
+        for (state in listOf(ModuleState.CANCELED, ModuleState.FAILED)) {
+            val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+            val out = Outcome()
+            CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it }).start()
+            fake.report(state)
+            assertTrue(out.launched.isEmpty())
+            assertEquals(R.string.main_compat_scanner_download_failed, out.said.last())
+        }
+    }
+
+    /** T54-05: a persistent notice while downloading, and a second tap does not start a second download. */
+    @Test fun aDownloadShowsANoticeUntilItEndsAndRepeatTapsAreIgnored() {
+        val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out = Outcome()
+        var began = 0
+        var ended = 0
+        val flow = CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it },
+            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit) { began++ }; override fun end() { ended++ } })
+        flow.start()
+        flow.start()
+        flow.start()
+        assertEquals(1, began)
+        assertEquals("one install request only", 1, fake.calls.count { it == "install" })
+        assertEquals(2, out.said.count { it == R.string.main_compat_scanner_download_pending })
+        fake.report(ModuleState.COMPLETED)
+        assertEquals(1, ended)
+        assertEquals(1, out.launched.size)
+    }
+
+    @Test fun stoppingTheNoticeIgnoresTheDownloadAndAllowsANewTry() {
+        val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out = Outcome()
+        var stop: () -> Unit = {}
+        val flow = CompatScannerFlow(fake, say = { out.said += it }, launch = { out.launched += it },
+            notice = object : DownloadNotice { override fun begin(onStopped: () -> Unit) { stop = onStopped }; override fun end() = Unit })
+        flow.start()
+        val first = fake.pendingInstall!!
+        stop()
+        first(ModuleState.COMPLETED) // a late report of the stopped download
+        assertTrue("a stopped download does not open the scanner", out.launched.isEmpty())
+        flow.start()
+        assertEquals("a new try is allowed", 2, fake.calls.count { it == "install" })
     }
 
     @Test fun whenTheComponentCannotBeCheckedItIsTriedAnyway() {
@@ -128,5 +199,36 @@ class CompatScannerOptionsTest {
             .setScannerMode(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_FULL)
             .build()
         org.junit.Assert.assertNotEquals(before, compatScannerOptions())
+    }
+}
+
+
+/** T54-02: Scan never dead-ends on a phone without Google Play services. */
+class ScanRoutingTest {
+    private class Taps { var camera = 0; var mlKit = 0; var said = 0 }
+
+    private fun tap(engine: com.example.scanpro.data.ScannerEngine, play: Boolean, notice: OnceNotice, taps: Taps) =
+        startScan(engine, play, notice, explainNativeUsed = { taps.said++ }, openCamera = { taps.camera++ }, openMlKit = { taps.mlKit++ })
+
+    @org.junit.Test fun noPlayServicesWithMlKitOpensTheCameraAndSaysSoOnlyOnce() {
+        val taps = Taps(); val notice = OnceNotice()
+        repeat(3) { tap(com.example.scanpro.data.ScannerEngine.GOOGLE_ML_KIT, false, notice, taps) }
+        assertEquals("Scan reaches the camera every time", 3, taps.camera)
+        assertEquals(0, taps.mlKit)
+        assertEquals("said once", 1, taps.said)
+    }
+
+    @org.junit.Test fun withPlayServicesMlKitStaysMlKit() {
+        val taps = Taps()
+        tap(com.example.scanpro.data.ScannerEngine.GOOGLE_ML_KIT, true, OnceNotice(), taps)
+        assertEquals(1, taps.mlKit); assertEquals(0, taps.camera); assertEquals(0, taps.said)
+    }
+
+    @org.junit.Test fun theNativeEngineAlwaysOpensTheCameraWithoutAnyNotice() {
+        for (play in listOf(true, false)) {
+            val taps = Taps()
+            tap(com.example.scanpro.data.ScannerEngine.SCANPRO_NATIVE, play, OnceNotice(), taps)
+            assertEquals(1, taps.camera); assertEquals(0, taps.said); assertEquals(0, taps.mlKit)
+        }
     }
 }

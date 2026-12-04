@@ -216,13 +216,27 @@ class AppViewModel @Inject constructor(
         ready.forEach { it() }
     }
 
+    /**
+     * A persistent progress notice with a Stop button (the app-wide busy banner and its foreground service) that lasts
+     * until the returned function is called; [onStopped] runs if the user stops it first (T54-05).
+     */
+    fun beginProgressNotice(label: String, onStopped: () -> Unit): () -> Unit {
+        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        operations.run(label, null) {
+            try { done.await() } catch (cancelled: kotlinx.coroutines.CancellationException) { onStopped(); throw cancelled }
+        }
+        return { done.complete(Unit) }
+    }
+
     fun importScan(pdfUri: Uri?, imageUris: List<Uri>) {
         operations.enqueue(context.getString(R.string.msg_import_scan_progress), null) {
             // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51).
             val look = settings.defaultFilter.first() ?: com.example.scanpro.data.ScanMode.DOCUMENT.defaultFilter
             val document = repository.importScan(
                 pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
-                filters = List(imageUris.size) { look }
+                filters = List(imageUris.size) { look },
+                // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
+                adjustments = settings.newPageAdjustments().let { start -> List(imageUris.size) { start } }
             )
             com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(context)
             operations.offerScanSaved(document.id)

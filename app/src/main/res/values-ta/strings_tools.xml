@@ -342,8 +342,12 @@
 
     <string name="tools_progress_extracting_text">PDF இலிருந்து உரை பிரித்தெடுக்கப்படுகிறது…</string>
     <plurals name="tools_pdf2text_success">
-        <item quantity="one">%2$d பக்கத்திலிருந்து %1$d சொற்கள் பிரித்தெடுக்கப்பட்டன (%3$s)</item>
-        <item quantity="other">%2$d பக்கங்களிலிருந்து %1$d சொற்கள் பிரித்தெடுக்கப்பட்டன (%3$s)</item>
+        <item quantity="one">%2$d பக்கத்திலிருந்து %1$s பிரித்தெடுக்கப்பட்டன (%3$s)</item>
+        <item quantity="other">%2$d பக்கங்களிலிருந்து %1$s பிரித்தெடுக்கப்பட்டன (%3$s)</item>
+    </plurals>
+    <plurals name="tools_pdf2text_words">
+        <item quantity="one">%d சொல்</item>
+        <item quantity="other">%d சொற்கள்</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">உரை எதுவும் காணப்படவில்லை. முதலில் OCR செய்யவும்.</string>
     <string name="tools_err_pdf2text">உரையைப் பிரித்தெடுக்க முடியவில்லை</string>

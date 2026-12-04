@@ -342,8 +342,12 @@
 
     <string name="tools_progress_extracting_text">PDF-ൽ നിന്ന് ടെക്സ്റ്റ് വേർതിരിച്ചെടുക്കുന്നു…</string>
     <plurals name="tools_pdf2text_success">
-        <item quantity="one">%2$d പേജിൽ നിന്ന് %1$d വാക്കുകൾ വേർതിരിച്ചെടുത്തു (%3$s)</item>
-        <item quantity="other">%2$d പേജുകളിൽ നിന്ന് %1$d വാക്കുകൾ വേർതിരിച്ചെടുത്തു (%3$s)</item>
+        <item quantity="one">%2$d പേജിൽ നിന്ന് %1$s വേർതിരിച്ചെടുത്തു (%3$s)</item>
+        <item quantity="other">%2$d പേജുകളിൽ നിന്ന് %1$s വേർതിരിച്ചെടുത്തു (%3$s)</item>
+    </plurals>
+    <plurals name="tools_pdf2text_words">
+        <item quantity="one">%d വാക്ക്</item>
+        <item quantity="other">%d വാക്കുകൾ</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">ടെക്സ്റ്റ് കണ്ടെത്താനായില്ല. ആദ്യം OCR പ്രവർത്തിപ്പിക്കുക.</string>
     <string name="tools_err_pdf2text">ടെക്സ്റ്റ് വേർതിരിച്ചെടുക്കാനായില്ല</string>

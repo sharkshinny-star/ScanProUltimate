@@ -342,8 +342,12 @@
 
     <string name="tools_progress_extracting_text">PDF ನಿಂದ ಪಠ್ಯ ಹೊರತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
     <plurals name="tools_pdf2text_success">
-        <item quantity="one">%2$d ಪುಟದಿಂದ %1$d ಪದಗಳನ್ನು ಹೊರತೆಗೆಯಲಾಗಿದೆ (%3$s)</item>
-        <item quantity="other">%2$d ಪುಟಗಳಿಂದ %1$d ಪದಗಳನ್ನು ಹೊರತೆಗೆಯಲಾಗಿದೆ (%3$s)</item>
+        <item quantity="one">%2$d ಪುಟದಿಂದ %1$s ಹೊರತೆಗೆಯಲಾಗಿದೆ (%3$s)</item>
+        <item quantity="other">%2$d ಪುಟಗಳಿಂದ %1$s ಹೊರತೆಗೆಯಲಾಗಿದೆ (%3$s)</item>
+    </plurals>
+    <plurals name="tools_pdf2text_words">
+        <item quantity="one">%d ಪದ</item>
+        <item quantity="other">%d ಪದಗಳು</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">ಯಾವುದೇ ಪಠ್ಯ ಕಂಡುಬಂದಿಲ್ಲ. ಮೊದಲು OCR ರನ್ ಮಾಡಿ.</string>
     <string name="tools_err_pdf2text">ಪಠ್ಯ ಹೊರತೆಗೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>

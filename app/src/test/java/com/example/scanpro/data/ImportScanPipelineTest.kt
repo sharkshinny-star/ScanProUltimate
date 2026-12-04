@@ -28,6 +28,17 @@ class ImportScanPipelineTest : RepositoryTestBase() {
         assertTrue(renders.filter { it.file.name.startsWith("page_") }.all { it.adjustments.enhance })
     }
 
+    /** T51b: Settings' "Enhance photos automatically" reaches pages from the Google ML Kit AI Scanner. */
+    @Test fun theEnhanceSettingIsTheStartingSwitchOfEveryPage() = runBlocking {
+        val off = repository.importScan(null, delivered("h.jpg", "i.jpg"), PdfQuality.BALANCED, autoTitle = false,
+            filters = listOf(PageFilter.AUTO, PageFilter.AUTO), adjustments = List(2) { PageAdjustments(enhance = false) })
+        assertTrue(off.pages.all { !it.adjustments.enhance })
+        assertTrue(renders.filter { it.file.name.startsWith("page_") }.takeLast(2).all { !it.adjustments.enhance })
+        val on = repository.importScan(null, delivered("j.jpg"), PdfQuality.BALANCED, autoTitle = false,
+            filters = listOf(PageFilter.AUTO), adjustments = listOf(PageAdjustments(enhance = true)))
+        assertTrue(on.pages.single().adjustments.enhance)
+    }
+
     @Test fun withNoLookGivenPagesStayAsDelivered() = runBlocking {
         val doc = repository.importScan(null, delivered("c.jpg"), PdfQuality.BALANCED, autoTitle = false)
         assertEquals(PageFilter.ORIGINAL, doc.pages.single().filter)

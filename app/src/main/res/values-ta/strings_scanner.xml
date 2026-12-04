@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="main_compat_scanner_no_pages">இணக்க ஸ்கேனர் எந்தப் பக்கத்தையும் தரவில்லை</string>
+    <string name="main_compat_scanner_no_pages">Google ML Kit AI ஸ்கேனர் எந்தப் பக்கங்களையும் தரவில்லை</string>
     <string name="main_screen_lock_removed">இந்தச் சாதனத்தில் இப்போது ஸ்கிரீன் லாக் இல்லை, எனவே ஆப் லாக் ஆஃப் செய்யப்பட்டது</string>
-    <string name="main_compat_scanner_unavailable">இந்தச் சாதனத்தில் இணக்க ஸ்கேனர் கிடைக்கவில்லை</string>
-    <string name="main_compat_scanner_no_play_services">இந்த ஃபோனில் Google Play services இல்லை, அதனால் இணக்க ஸ்கேனர் இயங்காது. உள்ளமைந்த ஸ்கேனரைப் பயன்படுத்தவும் அல்லது புகைப்படங்களை இறக்குமதி செய்யவும்.</string>
-    <string name="main_compat_scanner_downloading">ஸ்கேனர் கூறு பெறப்படுகிறது. இதற்கு இணையம் தேவை, ஒரு நிமிடம் ஆகலாம்.</string>
-    <string name="main_compat_scanner_download_failed">ஸ்கேனர் கூறைப் பதிவிறக்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும், அல்லது உள்ளமைந்த ஸ்கேனரைப் பயன்படுத்தவும்.</string>
+    <string name="main_compat_scanner_unavailable">இந்தச் சாதனத்தில் Google ML Kit AI ஸ்கேனர் கிடைக்கவில்லை. அதற்குப் பதிலாக ScanPro நேட்டிவ் கேமரா பயன்படுத்தவும்.</string>
+    <string name="settings_scanner_engine_mlkit_unavailable">Google Play services தேவை, அது இந்த ஃபோனில் இல்லை.</string>
+    <string name="scan_native_used_no_play">இந்த ஃபோனில் Google Play services இல்லை, அதனால் ScanPro நேட்டிவ் கேமரா பயன்படுத்தப்படுகிறது.</string>
+    <string name="main_compat_scanner_progress_label">Google ML Kit AI ஸ்கேனர் பெறப்படுகிறது…</string>
+    <string name="main_compat_scanner_download_pending">Google ML Kit AI ஸ்கேனர் இன்னும் பதிவிறக்கப்படுகிறது. தயாரானதும் திறக்கும்.</string>
+    <string name="main_compat_scanner_no_play_services">இந்த ஃபோனில் Google Play services இல்லை, அதனால் Google ML Kit AI ஸ்கேனர் இயங்காது. ScanPro நேட்டிவ் கேமரா பயன்படுத்தவும் அல்லது புகைப்படங்களை இறக்குமதி செய்யவும்.</string>
+    <string name="main_compat_scanner_downloading">Google ML Kit AI ஸ்கேனர் பெறப்படுகிறது. இதற்கு இணையம் தேவை, ஒரு நிமிடம் ஆகலாம்.</string>
+    <string name="main_compat_scanner_download_failed">Google ML Kit AI ஸ்கேனர் ஐப் பதிவிறக்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும், அல்லது ScanPro நேட்டிவ் கேமரா பயன்படுத்தவும்.</string>
     <string name="main_set_up_screen_lock">ஆப் லாக்கைப் பயன்படுத்த, இந்தச் சாதனத்தில் ஸ்கிரீன் லாக்கை அமையுங்கள்</string>
     <string name="main_device_auth_unavailable">சாதன அங்கீகாரம் இப்போது கிடைக்கவில்லை. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.</string>
     <string name="main_unlock_title">ScanPro-வை அன்லாக் செய்</string>
@@ -152,7 +156,7 @@
     <string name="scan_more_options">மேலும் விருப்பங்கள்</string>
     <string name="scan_hide_zoom_exposure">எக்ஸ்போஷரை மறை</string>
     <string name="scan_zoom_exposure">எக்ஸ்போஷர்</string>
-    <string name="scan_compat_scanner">Google AI ஸ்கேனர்</string>
+    <string name="scan_compat_scanner">Google ML Kit AI ஸ்கேனர்</string>
     <string name="scan_google_ai_button">Google AI</string>
     <string name="settings_scanner_engine_title">ஸ்கேனர் என்ஜின்</string>
     <string name="settings_scanner_engine_subtitle">AI-இயங்கும் ஸ்கேனர் அல்லது நேட்டிவ் கேமரா</string>
@@ -179,7 +183,7 @@
     <string name="scan_permission_body">Pro ஸ்கேனருக்கு ஸ்கேன் செய்யும்போது மட்டுமே கேமரா அணுகல் தேவை. இயல்பாக உங்கள் ஆவணங்கள் இந்தச் சாதனத்திலேயே இருக்கும்.</string>
     <string name="scan_permission_allow">கேமராவை அனுமதி</string>
     <string name="scan_permission_open_settings">ஆப் அமைப்புகளைத் திற</string>
-    <string name="scan_permission_use_compat">இணக்க ஸ்கேனரைப் பயன்படுத்து</string>
+    <string name="scan_permission_use_compat">Google ML Kit AI ஸ்கேனர் பயன்படுத்தவும்</string>
     <string name="scan_review_rotate_failed">இந்தப் பக்கத்தைச் சுழற்ற முடியவில்லை</string>
     <string name="scan_review_back_to_camera">கேமராவுக்குத் திரும்பு</string>
     <string name="scan_review_move_earlier">பக்கத்தை முன்னே நகர்த்து</string>
@@ -210,13 +214,13 @@
     <string name="scan_error_save_photo">ஃபோட்டோவைச் சேமிக்க முடியவில்லை. இடவசதியைச் சரிபார்த்து மீண்டும் முயலுங்கள்.</string>
     <string name="scan_error_camera_closed">ஃபோட்டோ எடுக்கும் முன் கேமரா மூடிவிட்டது. மீண்டும் முயலுங்கள்.</string>
     <string name="scan_error_capture_retry">பக்கத்தைப் படம் எடுக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
-    <string name="scan_error_camera_open">கேமராவைத் திறக்க முடியவில்லை. மீண்டும் முயலுங்கள் அல்லது இணக்க ஸ்கேனரைப் பயன்படுத்துங்கள்.</string>
-    <string name="scan_error_detector_unavailable">இந்தச் சாதனத்தில் ஆவணக் கண்டறிதல் தொடங்கவில்லை. இணக்க ஸ்கேனர் இன்னும் வேலை செய்யும்.</string>
+    <string name="scan_error_camera_open">கேமராவைத் திறக்க முடியவில்லை. மீண்டும் முயலவும் அல்லது Google ML Kit AI ஸ்கேனர் பயன்படுத்தவும்.</string>
+    <string name="scan_error_detector_unavailable">இந்தச் சாதனத்தில் ஆவணக் கண்டறிப்பான் தொடங்கவில்லை. Google ML Kit AI ஸ்கேனர் இன்னும் வேலை செய்யும்.</string>
     <string name="scan_error_camera_in_use">வேறொரு ஆப் கேமராவைப் பயன்படுத்துகிறது. அதை மூடிவிட்டு மீண்டும் முயலுங்கள்.</string>
     <string name="scan_error_camera_disabled">இந்தச் சாதனத்தில் கேமரா முடக்கப்பட்டுள்ளது.</string>
     <string name="scan_error_camera_dnd">இந்தச் சாதனத்தில் தொந்தரவு செய்ய வேண்டாம் பயன்முறை கேமராவைத் தடுக்கிறது.</string>
     <string name="scan_error_camera_stream">இந்தச் சாதனத்தில் கேமரா முன்னோட்டத்தைத் தொடங்க முடியவில்லை.</string>
-    <string name="scan_error_camera_stopped">கேமரா வேலை செய்வதை நிறுத்திவிட்டது. மீண்டும் முயலுங்கள் அல்லது இணக்க ஸ்கேனரைப் பயன்படுத்துங்கள்.</string>
+    <string name="scan_error_camera_stopped">கேமரா வேலை செய்வதை நிறுத்தியது. மீண்டும் முயலவும் அல்லது Google ML Kit AI ஸ்கேனர் பயன்படுத்தவும்.</string>
     <string name="scan_flash_state">ஃபிளாஷ்: %1$s</string>
     <string name="scan_zoom_level">ஜூம் %1$s</string>
     <string name="scan_flash_off">ஆஃப்</string>

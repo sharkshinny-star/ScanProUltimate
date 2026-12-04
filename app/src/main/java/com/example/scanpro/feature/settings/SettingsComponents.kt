@@ -217,6 +217,9 @@ internal fun <T> SettingsChoiceDialogRow(
     selected: T,
     onSelect: (T) -> Unit,
     explanation: String? = null,
+    /** Options that cannot be chosen here, shown greyed out with [disabledReason] under them (T54-02). */
+    disabledOptions: Set<T> = emptySet(),
+    disabledReason: String? = null,
     label: @Composable (T) -> String
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -233,16 +236,25 @@ internal fun <T> SettingsChoiceDialogRow(
                     }
                     Column(Modifier.selectableGroup()) {
                         options.forEach { option ->
+                            val disabled = option in disabledOptions
                             Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
-                                    .selectable(selected = option == selected, role = Role.RadioButton, onClick = { open = false; onSelect(option) }),
+                                    .selectable(selected = option == selected, enabled = !disabled, role = Role.RadioButton, onClick = { open = false; onSelect(option) }),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(selected = option == selected, onClick = null)
+                                RadioButton(selected = option == selected, onClick = null, enabled = !disabled)
                                 Spacer(Modifier.width(12.dp))
-                                Text(label(option), style = MaterialTheme.typography.bodyLarge)
+                                Column {
+                                    Text(
+                                        label(option), style = MaterialTheme.typography.bodyLarge,
+                                        color = if (disabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (disabled && disabledReason != null) {
+                                        Text(disabledReason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
                             }
                         }
                     }

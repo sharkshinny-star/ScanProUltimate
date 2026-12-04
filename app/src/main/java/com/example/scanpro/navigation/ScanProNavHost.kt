@@ -75,16 +75,22 @@ fun ScanProNavHost(
     /** Copies a PDF from shared storage into the library (Files on this phone > Add to ScanPro). */
     onImportPdfUri: (android.net.Uri) -> Unit = {},
     scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
+    /** Whether Google ML Kit AI Scanner can run here (Google Play services present); asked at every tap on Scan. */
+    playServicesAvailable: () -> Boolean = { true },
+    /** Said once when Scan opens ScanPro Native Camera because ML Kit cannot run here. */
+    onNativeCameraUsed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val pdfDocumentTitle = stringResource(R.string.nav_pdf_document)
     val onTab: (String) -> Unit = { route -> navController.navigateToTopLevel(route) }
+    val noPlayNotice = com.example.scanpro.scanner.sharedNoPlayNotice
+    // Without Google Play services the ML Kit engine cannot run: Scan opens the native camera instead (T54-02).
+    fun scanWith(openCamera: () -> Unit) = com.example.scanpro.scanner.startScan(
+        engine = scannerEngine, playServicesAvailable = playServicesAvailable(), notice = noPlayNotice,
+        explainNativeUsed = onNativeCameraUsed, openCamera = openCamera, openMlKit = onFallbackScanner
+    )
     val onScan: () -> Unit = {
-        if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
-            onFallbackScanner()
-        } else {
-            navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
-        }
+        scanWith { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
     }
     val onOpenPdfViewer: (android.net.Uri, String) -> Unit = { uri, title ->
         navController.navigate(ScanProDestinations.pdfViewer(uri, title))
@@ -118,11 +124,7 @@ fun ScanProNavHost(
                     snackbarHostState = snackbarHostState,
                     onOpenDocument = { navController.navigate(ScanProDestinations.document(it)) },
                     onStartScan = { folder ->
-                        if (scannerEngine == ScannerEngine.GOOGLE_ML_KIT) {
-                            onFallbackScanner()
-                        } else {
-                            navController.navigate(ScanProDestinations.cameraInFolder(folder))
-                        }
+                        scanWith { navController.navigate(ScanProDestinations.cameraInFolder(folder)) }
                     },
                     onQuickScan = { mode -> navController.navigate(ScanProDestinations.camera(mode)) },
                     onOpenTools = { onTab(ScanProDestinations.TOOLS) },
