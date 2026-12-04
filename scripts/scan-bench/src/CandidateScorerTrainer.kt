@@ -150,10 +150,13 @@ object CandidateScorerTrainer {
     fun run(args: Array<String>) {
         val reportPath = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=") ?: "build/scorer_training_report.txt"
         val modelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
-            ?: "../../app/src/main/assets/scanpro_doc_seg_v1.tflite"
+            ?: "../../app/src/main/assets/scanpro_doc_seg_v2.tflite"
         val scorerFile = File(args.firstOrNull { it.startsWith("scorer=") }?.removePrefix("scorer=")
             ?: "../../app/src/main/java/com/example/scanpro/scanner/DocumentMlScorer.kt")
 
+        enable = "enable=true" in args
+        rankByFit = "rankbyfit=false" !in args
+        scorerDoc = "    /** Trained by `gradle run --args=\"train-scorer model=${File(modelPath).name}${if (rankByFit) "" else " rankbyfit=false"}\"` (T82). */\n"
         val reportFile = File(reportPath).apply { parentFile?.mkdirs(); writeText("") }
         fun log(s: String) {
             println(s)
@@ -304,6 +307,12 @@ object CandidateScorerTrainer {
         }
     }
 
+    /** T82: `enable=true` writes IS_TRAINED = true (default false: turning the finder on is the bench gate's call). */
+    private var enable = false
+    /** T82: `rankbyfit=false` makes the scorer a page-or-clutter classifier only (see DocumentMlScorer.predict). */
+    private var rankByFit = true
+    private var scorerDoc = ""
+
     private fun patchScorerFile(file: File, hyb: Mlp, fb: Mlp) {
         val text = file.readText()
         val startTag = "    // <TRAINED_WEIGHTS_START>"
@@ -327,7 +336,9 @@ object CandidateScorerTrainer {
 
         val block = buildString {
             append(startTag).append("\n")
-            append("    internal const val IS_TRAINED = true\n")
+            append(scorerDoc)
+            append("    internal const val IS_TRAINED = $enable\n")
+            append("    private const val RANK_BY_FIT = $rankByFit\n")
             append("    private const val HYB_HIDDEN = ${hyb.nHidden}\n")
             append(fmtArray("HYB_W1", hyb.w1))
             append(fmtArray("HYB_B1", hyb.b1))
