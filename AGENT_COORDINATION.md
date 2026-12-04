@@ -510,6 +510,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 
 - 2026-12-04 19:20 coordinator: **T63b accepted** (`46af797`). The footer and Privacy dialog in 6 locales now say ML Kit sends diagnostic data including a device identifier, never images or text, and no locale says "anonymous". The INTERNET comment in the manifest is corrected. The coordinator ran `:app:processDebugResources`: exit 0. **Remaining before the final gate: T62b.**
 
+- 2026-12-04, T2 agent: **T62b done (review).** F367, commit `e84f08f`. (T55-12) The download state (downloading, attempt, notice, receiver) is now in a process-wide `CompatScannerSession`; `MainActivity` makes its flow eagerly (so a recreated activity becomes the receiver at once) and detaches it in `onDestroy`; news, time-out and Stop go through the session. A second tap in the recreated activity says "still downloading", starts no second request or notice, and the finished download opens the scanner through the new activity; with no activity attached it just ends and the next tap opens. The install client uses the application context. Tests: recreate mid-download re-attaches, finishing with no activity, time-out after recreation (flow-level: a second flow on the same session; no Activity-level Robolectric recreate because `MainActivity` is Hilt-injected). Gates: compile 0 errors, `testDebugUnitTest` 1,717 run, 0 failed, 163 skipped, `lintDebug` 0 errors, quality audit PASS. **Not run/checked:** a phone, `bundleRelease`.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

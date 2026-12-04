@@ -27,6 +27,8 @@ Last updated: 2026-12-04 (F365, T61: T55-01 enhance smoothing in strips, extra m
 
 ## 2. Completed work (newest first)
 
+- **F367, T62b (T55-12)** (2026-12-04, `e84f08f`): the scanner component download lives in a process-wide session, so a recreated activity re-attaches to it (no second request or notice) and the finished download opens the scanner through the new activity. Gates: compile 0 errors, 1,717 tests 0 failed, lint 0 errors. Not tried on a phone.
+
 - **F365, T61 (T55-01, T55-06)** (2026-12-04, `09df93a`): `AutoEnhance.smoothFlatAreas` blends in 128-row strips (bit-identical; extra native peak 391 → 49 MB for a dim HD page, `EnhanceMemoryTest`); `longestSideAllowed` keeps 4:3 and 16:9 photos at the preset's long side, tall screenshots keep their width (`PictureSizeBudgetTest`). Not on a phone.
 - **F366, T62 (T55-02, T55-05, T55-08)** (2026-12-04, `6532f5b`): the scanner download notice no longer holds the operation queue and gives up after two minutes; gallery, share, replaced and reset pages take Settings' enhance value; the ML Kit scan import goes through the app-lock queue. Gates: compile 0 errors, 1,714 tests 0 failed, lint 0 errors. Not tried on a phone.
 
