@@ -136,7 +136,7 @@ Not run: a phone (release build not installed; R113, R2), a signed bundle (T20),
 - Gates after the T60 changes: compile 0 errors, 1,648 tests 0 failed (163 skipped), lint 0 errors (75 warnings, 3 hints), quality audit PASS.
 - Not run: signed bundle, a bundletool-built APK set (the library jar has no launcher offline), a device with 16 KB pages.
 
-## Latest results (2026-12-04, T53b lint sweep, merge `305f2cb`, Linux cloud container)
+## Latest results (2026-12-04, T53b / F355 lint sweep, merge `305f2cb`, Linux cloud container)
 
 - `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,628 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings, 3 hints (was 200 warnings, 12 hints); quality audit PASS. Not run: release build, phone.
 
