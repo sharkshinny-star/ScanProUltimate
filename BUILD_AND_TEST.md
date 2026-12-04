@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-04, T74b / F385 marks on the page, Linux cloud container, `--max-workers=2`)
+
+- Merged tree: compile 0 errors; `:app:testDebugUnitTest` 1,857 tests, 0 failed, 171 skipped (new `MarksOnThePageTest`, 3; goldens `fingers` and `chain` regenerated, see F385); `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS.
+- Desktop bench (`marks`, `t74`, `t50`, `enhance`) before and after in `scripts/scan-bench/results/t74b-*.txt` and `t74-*.txt`: T50 table 0 of 110 rows beyond tolerance, enhance step 37 to 65 ms per 12 MP page.
+- One test run ended with a JVM abort (exit 134) while memory was nearly used up by two large daemons; repeated after stopping them and passed.
+
 ## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
 
 - Tree `05fe071` merged with the remote tip as of 22:30 (compile `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors after the merge). On `05fe071` before the merge: `:app:testDebugUnitTest` 1,823 tests, 163 skipped, 0 failed; `:app:lintDebug` 0 errors, 75 warnings.
