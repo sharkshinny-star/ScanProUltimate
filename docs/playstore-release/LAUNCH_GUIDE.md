@@ -18,7 +18,7 @@ Done in the project (branch `claude/awesome-clarke-ussjo3`):
 
 Left for you, in order:
 
-- [ ] Host `docs/privacy-policy/index.html` on GitHub Pages (if `https://sharkshinny-star.github.io/scanpro-privacy/` is not already live)
+- [x] Host `docs/privacy-policy/index.html` on GitHub Pages: live at `https://sharkshinny-star.github.io/scanpro-privacy/`, verified 2026-12-04 (HTTP 200, same bytes as the repo copy at `0a4db48`). Upload the file again whenever it changes
 - [ ] Decide `R92` (`jaudiotagger` 3.0.1 LGPL-2.1 source offer / notice in-app vs dropping audio tag writing)
 - [ ] Run `scripts/setup-upload-key.sh` and build the signed bundle (`./gradlew :app:bundleRelease`)
 - [ ] Upload the bundle to internal testing and install it on your phone
