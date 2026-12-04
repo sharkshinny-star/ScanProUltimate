@@ -188,7 +188,8 @@ stays off), R64 (1).
 **S23. ID card and book.** An ID card on wood, on a dark desk and in the hand, in Document mode and ID card mode (outline
 on the whole card, not below its header band; the card alone is saved when outlined); an open book (one steady outline, no
 flipping between page and spread; Book A | B order in saved pages); ID card Both sides with a quick Done. Closes: R81 (1)
-(2), R53 (Book A | B, ID card art), R101 (ID card quick Done).
+(2), R53 (Book A | B, ID card art), R101 (ID card quick Done), R112 (ID card on wood and on a dark desk, 9 cards, 3 frames each: count
+how many give the whole-card outline; the bench has 6 of 9 so 6 or more is a pass, fewer means a new R row with the photos).
 
 **S24. Steadiness and speed of the live outline.** A page lying still for 20 s: no trembling, no blinking off on a blurred
 frame, follows a moved phone without lag; the camera over one minute: frame rate and heat. Measure:
@@ -323,6 +324,11 @@ an emulator image without a document-picker app if one exists; otherwise record 
 
 ### E. Background work and Android 15 (R109, R83)
 
+**S51. Editors changed by the tools audit fixes (R113).** Redact areas: draw a box, Back asks "Discard your boxes?", Keep editing keeps it; pinch-zoom
+about the fingers to 5x, pan with two fingers, draw a box at 3x over 8 pt text, check the saved copy covers it exactly. Straighten pages: change a
+choice, Back asks; untouched Back closes. Add image or stamp and Annotate: place, drag and save once each. On a 360 dp-wide screen (Display size
+largest) no button or field is cut off. Closes: R113.
+
 **S60. Long export, then the app to the background.** Start a long Merge or Compress (the 150-page file), then
 `adb shell input keyevent KEYCODE_HOME`, wait 60 s, reopen with `$D launch`. Check the foreground service while it runs:
 `adb shell dumpsys activity services com.scanpro.app | grep -i -E "foreground|OperationForegroundService"`. Pass: the
@@ -405,7 +411,7 @@ numbers on the board (T2 changes the detector: record the numbers before and aft
 
 ## 4. R rows without a device step here
 
-R50, R93, R97 (parked until after launch, then compare both detectors on the S20 set), R103 (owner only: privacy-policy
+R120 (page-number wording, kept for 1.0 by decision), R50, R93, R97 (parked until after launch, then compare both detectors on the S20 set), R103 (owner only: privacy-policy
 page, Play Console declarations) and R95 (1) (owner decision) are not phone checks. R59 and R84 are recorded in S20 for the
 owner's decision. R61 is recorded as seen in S21; its fixes are separate tasks.
 
@@ -432,7 +438,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S20 real-photo scan set (40 pages) | R81, R56, R25, R84, R59 | | | |
 | S21 camera open/close, leak check (PSS before / after 10 cycles, MB) | R55, R60, R61 | | | |
 | S22 shadow, clutter, finder off | R56, R106, R64 | | | |
-| S23 ID card and book | R81, R53, R101 | | | |
+| S23 ID card and book | R81, R53, R101, R112 | | | |
 | S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
 | S25 capture modes and QR | R60, R52, R44, R101 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
@@ -452,6 +458,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S44 image tools | R69, R101 | | | |
 | S45 nine newest tools + Compare | R96, R99, R100, R104 | | | |
 | S46 multi-page render tools | R104, R52 | | | |
+| S51 audit-fix editors | R113 | | | |
 | S47 merge, split, R99, Protect | R99, R68, R80 | | | |
 | S48 file info | R92 | | | |
 | S49 sign PDF and colours | R65, R60, R83, R44 | | | |
