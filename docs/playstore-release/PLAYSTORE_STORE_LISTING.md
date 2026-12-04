@@ -122,11 +122,11 @@ Robolectric screenshots (`ScreenScreenshotTest`, `-Pscanpro.screenshots=true`) a
 ## 7. Release notes for 4.2.0 (under 500 characters)
 
 ```
-• Enhanced camera scanner: real-time edge detection, HD capture, and instant scan review
-• Advanced PDF redaction checks to guarantee private data is securely removed
-• Rebuilt PDF page, image, and conversion tools with real-time result previews
-• 100% offline-first design with biometric app lock and secure encrypted backups
-• Performance optimizations, smooth UI animations, and stability fixes
+• Camera scanner with live edge detection, auto-enhance and instant scan review
+• Redaction checks that the hidden text is removed from the PDF
+• Rebuilt PDF page, image and conversion tools with result previews
+• Works offline, with app lock and encrypted backups
+• Speed and stability improvements
 ```
 
 ## 8. Translations of the listing
