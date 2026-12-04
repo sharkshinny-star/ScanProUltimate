@@ -3,13 +3,13 @@
 <resources>
     <string name="phone_pdfs_title">ഈ ഫോണിലെ ഫയലുകൾ</string>
     <string name="phone_files_card_title">നിങ്ങളുടെ എല്ലാ ഫയലുകളും ഇവിടെ കാണുക</string>
-    <string name="phone_pdfs_card_body">ഡൗൺലോഡുകൾ, ചാറ്റ് ആപ്പുകൾ, മറ്റ് ഫോൾഡറുകൾ എന്നിവയിൽ നിന്ന് PDF, ഫോട്ടോ, Office ഫയലുകൾ കണ്ടെത്തുക. ഒന്നും നിങ്ങളുടെ ഫോണിൽ നിന്ന് പുറത്തുപോകില്ല, ഇത് ഓപ്ഷണലുമാണ്.</string>
+    <string name="phone_pdfs_card_body">ഡൗൺലോഡുകൾ, ചാറ്റ് ആപ്പുകൾ, മറ്റ് ഫോൾഡറുകൾ എന്നിവയിൽ നിന്ന് PDF, ഫോട്ടോ, Office ഫയലുകൾ കണ്ടെത്തുക. നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും, ഇത് ഓപ്ഷണലുമാണ്.</string>
     <string name="phone_pdfs_card_hide">ഈ കാർഡ് മറയ്ക്കുക</string>
     <string name="phone_files_tab_mine">എന്റെ ഡോക്യുമെന്റുകൾ</string>
     <string name="phone_files_tab_phone">ഈ ഫോണിൽ</string>
     <string name="phone_pdfs_explainer_title">നിങ്ങളുടെ ഫോണിലെ എല്ലാ ഫയലുകളും കാണുക</string>
     <string name="phone_pdfs_explainer_why">നിങ്ങളുടെ ഫോണിൽ എവിടെയുമുള്ള, ഉദാഹരണത്തിന് ഡൗൺലോഡുകളിലോ ചാറ്റ് ആപ്പുകളിൽ ലഭിച്ച ഫയലുകളിലോ ഉള്ള, PDF, ഫോട്ടോ, Office ഫയലുകൾ കണ്ടെത്താനും തുറക്കാനും ScanPro-യ്ക്ക് എല്ലാ ഫയലുകളിലേക്കുമുള്ള ആക്സസ് വേണം.</string>
-    <string name="phone_pdfs_explainer_private">ഒന്നും നിങ്ങളുടെ ഫോണിൽ നിന്ന് പുറത്തുപോകില്ല. ScanPro നിങ്ങളുടെ ഫയലുകൾ വായിക്കുക മാത്രം ചെയ്യുന്നു; നിങ്ങൾ ആവശ്യപ്പെടാതെ അവ ഒരിക്കലും മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്യില്ല.</string>
+    <string name="phone_pdfs_explainer_private">നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും. ScanPro നിങ്ങളുടെ ഫയലുകൾ വായിക്കുക മാത്രം ചെയ്യുന്നു; നിങ്ങൾ ആവശ്യപ്പെടാതെ അവ ഒരിക്കലും മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്യില്ല.</string>
     <string name="phone_pdfs_explainer_optional">ഇത് ഓപ്ഷണലാണ്. സ്കാനിംഗും നിങ്ങളുടെ ഡോക്യുമെന്റുകളും എല്ലാ ടൂളുകളും ഇതില്ലാതെയും പ്രവർത്തിക്കും.</string>
     <string name="phone_pdfs_explainer_steps">അടുത്ത സ്ക്രീനിൽ ScanPro-യ്ക്കായി \"എല്ലാ ഫയലുകളും മാനേജ് ചെയ്യാൻ ആക്സസ് അനുവദിക്കുക\" ഓണാക്കുക, തുടർന്ന് തിരികെ വരിക.</string>
     <string name="phone_pdfs_explainer_steps_dialog">ScanPro-യ്ക്ക് നിങ്ങളുടെ ഫയലുകൾ വായിക്കാമോ എന്ന് Android ചോദിക്കും.</string>

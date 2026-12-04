@@ -54,11 +54,30 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - `:app:compileDebugKotlin` 0 errors. `:app:testDebugUnitTest` (`--max-workers=2`): 1,641 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors. `scripts/ci/scanpro-quality-audit.py`: PASS. Not run: `bundleRelease`, a phone, a phone without Google Play services.
 
+## Release metrics (one row per release build; filled at Gate 2, R139)
+
+Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
+
+| Build (version, commit) | Date | Corner error (px, median) | IoU (median) | Page found untouched | Shutter to saved (s) | OCR error (CER, printed) | Cold start (s) | Peak PSS 10-page scan (MB) | Battery and heat, 50 pages | AAB size (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4.2.0 (7), `75584a0` (unsigned) | 2026-12-04 | | | | | | | | | 66.9 |
+
+## Latest results (2026-12-04, T58 privacy wording, strings in 6 locales)
+
+- `scanpro-quality-audit.py`: PASS (3,081 translatable default strings, 46 tool tiles). **Not run:** `:app:compileDebugKotlin`, unit tests, lint (the change is string resources and docs only; CI runs them on push).
+
 ## Latest results (2026-12-04, full unit suite on `6f221b5`, the merged tip after T40b, T41b and T43, Linux cloud container, Android SDK installed in the session)
 
 - `:app:testDebugUnitTest`: 1,622 tests, 0 failed, 0 errors, 163 skipped (opt-in).
 - `:app:lintDebug` on the same app code (tip `bbdd849`, docs-only changes since): 0 errors, 203 warnings, 12 hints.
 - Not run in this pass: `bundleRelease`, a phone.
+## Earlier results (2026-12-04, full gates on `73c305f` (morning tip) after T44 and T2's purge-fixture fix `4372870`, Linux cloud container, Android SDK installed in the session)
+
+- Run because the T44 full suite had not been re-run after `4372870`. SDK installed here with the owner's approval (cmdline-tools 13114758, `platforms;android-37.0`, `platforms;android-37.1`, `build-tools;36.0.0`, platform-tools). Maven Central answered HTTP 429 on the first two attempts; the local mirror init script (`~/.gradle/init.d/central-mirror.gradle`, not committed) fixed it.
+- `:app:testDebugUnitTest`: **1,622 tests, 0 failed, 0 errors, 163 skipped** (opt-in), counted from the JUnit XML reports.
+- `:app:lintDebug`: **0 errors**, 203 warnings, 12 hints.
+- Not run: a phone, `bundleRelease`, the quality audit script (no strings changed since T2's PASS).
+
 ## Latest results (2026-12-04, FINAL GATE on `75584a0`, Linux cloud container, Android SDK installed in the session, `--max-workers=2`)
 
 **PASS on every step.** No code changed.

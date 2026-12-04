@@ -15,7 +15,7 @@
     <string name="ui_pdf_password_wrong">यह पासवर्ड सही नहीं है</string>
     <string name="ui_pdf_password_import">इंपोर्ट करें</string>
     <string name="ui_welcome_title">स्कैन करें, साफ़ करें, शेयर करें।</string>
-    <string name="ui_welcome_tagline">पूरी तरह प्राइवेट: कोई अकाउंट नहीं, कुछ भी अपलोड नहीं, बिना इंटरनेट के चलता है।</string>
+    <string name="ui_welcome_tagline">पूरी तरह प्राइवेट: कोई अकाउंट नहीं, आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं, बिना इंटरनेट के चलता है।</string>
     <string name="ui_welcome_point_scan">कुछ भी स्कैन करें</string>
     <string name="ui_welcome_point_clean">साफ़ करें और खोजने लायक बनाएं</string>
     <string name="ui_welcome_point_share">साइन करें और शेयर करें</string>

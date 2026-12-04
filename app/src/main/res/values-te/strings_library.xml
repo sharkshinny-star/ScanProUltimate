@@ -48,7 +48,7 @@
     <string name="lib_quick_book">పుస్తకం</string>
     <string name="lib_quick_pdf_tools">PDF టూల్స్</string>
     <string name="lib_see_all">అన్నీ చూడండి</string>
-    <string name="lib_privacy_line">పూర్తిగా ప్రైవేట్: అకౌంట్ లేదు, ఏదీ అప్‌లోడ్ కాదు</string>
+    <string name="lib_privacy_line">పూర్తిగా ప్రైవేట్: అకౌంట్ లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి</string>
     <string name="lib_hero_eyebrow">స్మార్ట్ స్కాన్</string>
     <string name="lib_hero_title">ప్రతి వివరం.\nపర్ఫెక్ట్‌గా క్యాప్చర్.</string>
     <string name="lib_hero_body">ఆటో-క్రాప్. క్లీన్ చేయండి. సెర్చ్ చేయగలిగేలా చేయండి.</string>
@@ -203,7 +203,7 @@
         <item quantity="other">%1$d రోజులు</item>
     </plurals>
     <string name="settings_privacy_title">ప్రైవసీ</string>
-    <string name="settings_privacy_subtitle">అకౌంట్ లేదు, ఏదీ అప్‌లోడ్ కాదు</string>
+    <string name="settings_privacy_subtitle">అకౌంట్ లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి</string>
     <string name="settings_rate_title">ScanProని రేట్ చేయండి</string>
     <string name="settings_rate_subtitle">Google Playలో రేటింగ్ ఇవ్వండి</string>
     <string name="settings_feedback_subtitle">ఏది పనిచేస్తోంది, ఏది పనిచేయట్లేదో మాకు చెప్పండి</string>
@@ -216,7 +216,7 @@
     <string name="settings_free_space_action">ఖాళీ చేయండి</string>
     <string name="settings_free_space_running">స్థలం ఖాళీ చేస్తోంది…</string>
     <string name="settings_free_space_done">%1$s ఖాళీ అయింది</string>
-    <string name="settings_footer_privacy">పూర్తిగా ప్రైవేట్. అకౌంట్ లేదు, ఏదీ అప్‌లోడ్ కాదు.</string>
+    <string name="settings_footer_privacy">మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. Google టెక్స్ట్ గుర్తింపు మరియు స్కానర్ అనామక డయాగ్నస్టిక్స్ పంపవచ్చు; మీ చిత్రాలు లేదా టెక్స్ట్ ఎప్పుడూ కాదు.</string>
     <string name="settings_privacy_dialog_title">మీ స్కాన్‌లు ఈ ఫోన్‌లోనే ఉంటాయి</string>
     <string name="settings_privacy_dialog_account">ScanProకి అకౌంట్ అవసరం లేదు, సర్వర్‌కి ఏదీ పంపదు. డాక్యుమెంట్‌లు, టెక్స్ట్ గుర్తింపు, PDF టూల్స్ అన్నీ డివైజ్‌లోనే పనిచేస్తాయి.</string>
     <string name="settings_privacy_dialog_storage">ఫైల్‌లు యాప్ ప్రైవేట్ స్టోరేజ్‌లో ఉంటాయి. మీరు స్వయంగా షేర్, ప్రింట్ లేదా సేవ్ చేసినప్పుడు మాత్రమే ఇతర యాప్‌లు డాక్యుమెంట్‌ను చూస్తాయి.</string>

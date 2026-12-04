@@ -24,7 +24,7 @@ This checklist is intentionally conservative. Complete it against the Play Conso
 
 Current intended permissions are deliberately narrow. Re-check the merged release manifest.
 
-- [ ] Camera permission is explained contextually and only requested when entering the custom scanner.
+- [ ] Camera permission is explained on the welcome page, which is where it is requested together with notifications (`docs/playstore-release/LAUNCH_GUIDE.md`); nothing asks for access to all files. Checked against the code on the phone pass (S21).
 - [x] `MANAGE_EXTERNAL_STORAGE` stripped for Play (F225, F294): `gradle.properties` now defaults `scanpro.allFilesAccess=false`, merging `src/noAllFilesAccess/AndroidManifest.xml` so the Play bundle declares only `READ_EXTERNAL_STORAGE` (maxSdkVersion 29), `CAMERA`, `INTERNET`, `USE_BIOMETRIC`, `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS` (verified in merged release manifest 2026-11-27).
 - [x] `docs/privacy-policy/index.html` completed (F264): developer identity set to `SharkShinny`, contact `sharkshinny@gmail.com`, effective date 22 November 2026, 0 placeholders remaining, matching `scanpro.allFilesAccess=false` (`The Google Play version does not ask for access to all your files`).
 - [ ] Gallery import uses Android Photo Picker/SAF instead of broad storage access.
