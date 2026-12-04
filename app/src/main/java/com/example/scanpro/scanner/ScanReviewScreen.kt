@@ -417,6 +417,9 @@ fun ScanReviewScreen(
                 quads[key]?.let { quads[key] = rotateQuad(it, clockwise) }
                 // The starting outline turns too, so Undo after a rotation still fits the page.
                 snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
+                // Previews made before the turn are of the photo as it was: a full-frame outline is the same after a
+                // turn, so a review opened again would have shown them (T55-09).
+                com.example.scanpro.core.ui.FilterPreviewMemory.clear()
                 rotationTick++
                 onRotated(listOf(uri))
             }.onFailure { message = resources.getString(R.string.scan_review_rotate_failed) }
@@ -441,6 +444,7 @@ fun ScanReviewScreen(
             if (turned.isNotEmpty()) onRotated(turned)
             if (uri in turned) snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, true)) }
             if (turned.size < all.size) message = resources.getString(R.string.scan_review_rotate_failed)
+            if (turned.isNotEmpty()) com.example.scanpro.core.ui.FilterPreviewMemory.clear()
             rotationTick++
             working = false
         }

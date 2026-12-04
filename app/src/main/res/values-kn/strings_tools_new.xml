@@ -111,6 +111,10 @@
     <string name="tools_redact_match_case">ದೊಡ್ಡ ಮತ್ತು ಸಣ್ಣ ಅಕ್ಷರ ಹೊಂದಿಸಿ</string>
     <string name="tools_redact_whole_words">ಪೂರ್ಣ ಪದಗಳು ಮಾತ್ರ</string>
     <string name="tools_redact_whole_words_off">ಆಫ್: ಉದ್ದ ಪದಗಳ ಒಳಗೂ ಪದವನ್ನು ಕಪ್ಪಾಗಿಸಲಾಗುತ್ತದೆ (Annual ನಲ್ಲಿ Ann).</string>
+    <plurals name="tools_redact_inside_longer_words">
+        <item quantity="one">ಉದ್ದ ಪದದ ಒಳಗಿನ ಇನ್ನೂ %1$d ಹೊಂದಿಕೆ ಓದಲು ಕಾಣುತ್ತದೆ. ಅದನ್ನೂ ಕಪ್ಪಾಗಿಸಲು ಇದನ್ನು ಆಫ್ ಮಾಡಿ.</item>
+        <item quantity="other">ಉದ್ದ ಪದಗಳ ಒಳಗಿನ ಇನ್ನೂ %1$d ಹೊಂದಿಕೆಗಳು ಓದಲು ಕಾಣುತ್ತವೆ. ಅವುಗಳನ್ನೂ ಕಪ್ಪಾಗಿಸಲು ಇದನ್ನು ಆಫ್ ಮಾಡಿ.</item>
+    </plurals>
     <plurals name="tools_redact_matched_pages">
         <item quantity="one">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟ</item>
         <item quantity="other">ಹೊಂದಾಣಿಕೆ ಇರುವ %d ಪುಟಗಳು</item>
