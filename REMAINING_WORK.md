@@ -46,8 +46,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P0
 
-- **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; Play needs a working privacy policy link (the app uses the camera).
-  - Next: Owner: create the public `scanpro-privacy` repo with GitHub Pages serving `docs/privacy-policy/index.html` and open it from Settings on a phone; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
+- **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) **Done 2026-12-04:** `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; the owner created the public `scanpro-privacy` repository with GitHub Pages, and a cloud session fetched the live page: HTTP 200, title "ScanPro Privacy Policy", 12,254 bytes… (more in the row)
+  - Next: Owner: open the policy from Settings on a phone (release build) and paste the URL into Play Console; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
 
 ### P1
 
@@ -147,7 +147,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R52** (Device check; F165–F167). Settings, QR and PDF tools changes of 2026-11-16 were checked with Robolectric renders and unit tests. Native speaker review of strings completed (2026-11-21).
   - Next: On a phone: pin widget and shortcut, Open by default; QR batch mode, beep, gallery save, CSV share, date picker; each new PDF tool on a real and a protected PDF (blank pages and greyscale use PdfRenderer, not covered by tests); the PDF info dialog.
 - **R19** (UX; `core/designsystem/Palettes.kt`, `core/designsystem/PalettePicker.kt`, …). Colour themes, Home tips and the What's new sheet are verified by JVM renders (`ColourThemeScreenshotTest`) and tests. Native-speaker translation review of `strings_themes_tips.xml` completed (2026-11-21).
-  - Next: Device pass through each colour theme in light and dark. Added 2026-12-03 (T5b): `tools_compare_locked_with_changed` in hi, kn, ml, ta, te (`strings_tools_new.xml`) is machine-written; a native speaker should read it with the rest.
+  - Next: Device pass through each colour theme in light and dark (the only open part).
 - **R24** (UX; `ui/LaunchIntro.kt`, `res/drawable/ic_launch_icon.xml`, `MainActivity.kt`). The new launch animation is verified by JVM renders compared frame by frame with the Figma render, `LaunchIntroTest` (timing, tap to skip) and `LaunchSmokeTest` (56 launches, Android 7-17), not on a device.
   - Next: On a device: cold start from the launcher (Android 12+ and 11), app lock on, rotation during the animation, a share into the app (no animation).
 - **R25** (UX; `scanner/PageQuality.kt`). The blur, glare and darkness limits come from the live detector and synthetic tests, not from real photos. Glossy covers, white-on-white pages and IDs with holograms may be flagged too often or too rarely.
