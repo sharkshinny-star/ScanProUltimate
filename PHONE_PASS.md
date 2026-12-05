@@ -613,3 +613,12 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 How to paste into `AUDIT_FINDINGS.md`: for each R row you touched, add one sentence to its Problem cell, for example
 `Phone pass 2026-12-05 (release, <commit>): S21 PASS (5 cold + 5 warm opens, no gap), S24 FAIL (janky 14 %, see R1xx).`
 Do not move rows to *Fixed*; the coordinator does that after review.
+
+## 7. T117 code-structure tidy-up: owner's manual device check (2026-12-05)
+
+Not a runbook step and not part of the section 6 table: the owner ran this by hand after the package moves and file splits of T117 (`docs/CODE_STRUCTURE_AUDIT_2026-12-05.md`) were built and tested locally, tree `a1297e9` plus the docs commit `98e8c69`.
+
+- **What was to be looked at:** camera (start, capture, flash, zoom, ID card mode, QR mode, import from the gallery), review with crop, and the tool, library and document screens.
+- **Result as reported by the owner:** done; no failure or crash was reported to the agent.
+- **Not recorded:** which phone and Android version, the release or debug build, the per-item results and any numbers, screenshots or logcat lines. The agent did not see the device and cannot add evidence; if a P1 limit from section 1a mattered, it was not measured here.
+- **Rule:** the owner's report is recorded as stated. Add a line here, or an R row in `AUDIT_FINDINGS.md`, if any item is found to have failed.
