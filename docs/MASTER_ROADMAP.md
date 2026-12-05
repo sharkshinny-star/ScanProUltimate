@@ -100,3 +100,5 @@ Start each item when a session slot frees (at most about 5 to 6 sessions); every
 12. Tools reliability: every PDF and image tool end to end with large, encrypted, corrupt and 500-page inputs; time per tool; clear errors, no half-written files.
 13. Tool gaps: R150 glare and bleed-through, R156 Office export check, R155 more OCR scripts (owner decision: bundled packs cost app size; downloads would break offline-first).
 
+
+**Bugs first (owner, 2026-12-05):** any P0/P1 bug (phone results BUG-n, reviews, crashes) jumps ahead of items 1-13; P2/P3 bugs are fixed in the batch that owns those files.
