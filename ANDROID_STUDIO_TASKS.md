@@ -203,6 +203,86 @@ Run from Claude Code in Terminal on the Mac (adb needed). Protocol: `docs/COMPET
 
 ---
 
+### AS-9 · P1 device checks (22 P1 rows) · P1 · Status: OPEN
+
+Written 2026-12-05 by the coordinator from the P1 rows of the Open table in `AUDIT_FINDINGS.md`, after R50 was closed
+(dropped, not in the code). Covers 18 phone checks. R167 is AS-2, R168 is the `OcrAccuracyBenchmarkTest` steps in
+`BUILD_AND_TEST.md` ("OCR benchmark (R168)"), R184 is a build blocker (below), and R106 is a coordinator decision, not a
+phone check.
+
+Before the phone: pull, and claim the phone in the board. **R184 first:** `:app:assembleRelease` fails in R8 on the
+branch tip (`Missing class ...NoNullnessRewrite`). Your local `-dontwarn` workaround is not to be committed; the
+coordinator is queuing the fix. Until it lands, record the release build as `not run: R184` and skip the release steps
+below. Then run the release build on the OnePlus (`dc6b0551`) with `scripts/phone-release.sh`, with logcat running.
+**Clear data** (R88) and any uninstall need the owner's yes on the board (stop rule 7).
+
+Run order (one install, grouped by screen):
+
+1. **Camera and scan (R60, R81, R64, R88):** Home then camera: no blank flash. Cold-start Home: hero stays, beam stops.
+   QR mode in landscape: outlines on codes. Capture, delete, capture again: no Undo beside "captured". ID card on wood,
+   dark desk and in hand, Document and ID-card modes: outline covers the whole card. Open book: one steady outline.
+   Still page: no tremble, no blink on a blurred frame. Shadowed wooden desk: outline holds the whole page. Before and
+   after a save: small print sharper. Each filter on text, logo and warm-lamp pages. Shutter delay in quality mode; frame
+   rate and heat over one minute. Review of a 3-page scan: Crop, Filters, Adjust, Reorder (no jump), portrait and
+   landscape; each filter without a cut border.
+2. **Home, rating, app shell (R88, R70, R98):** rate 5 stars (thanks at once); Settings › Rate with 2 stars (problem form,
+   email with rating line). Fresh-install welcome lists Files; Allow asks camera and notifications, then All files access.
+   Widget at 2 cells, one row, two rows: buttons open the right place. Tool demos and their still frame with animations
+   off. Cards tilt without blocking scroll or long press. Result screen shows Original → Result and page count. R98 dark
+   mode check needs a Xiaomi-family phone: BLOCKED on this one.
+3. **Image tools (R69):** Compress, Convert, Resize, Crop with a 12 MP JPG, a transparent PNG and a screenshot. Presets
+   only below file size; Result preview updates within about half a second; a missed target says so; "already a PNG"
+   disables Convert; PNG keeps transparency. Compare "About" estimates with the real results.
+4. **Page, convert and edit tools (R80, R96):** one tool of each group end to end on a real PDF; estimate against result.
+   Open each of Compare, Annotate, Batch, Straighten, Add image or stamp, Remove hidden data, Bookmarks, PDF/A and Fill
+   scanned forms; keyboard up; open outputs in another PDF reader. PDF/A through veraPDF on a computer.
+5. **PDF text, redaction, merge (R71, R73, R104, R99):** Edit PDF text: tap, change a word, Apply; bold, size, colour;
+   Add text on upright and turned pages; Save and search for the old word (not found); Find and replace across pages;
+   Undo and Redo; Hindi, Kannada, Malayalam, Tamil, Telugu joined. Greyscale, Invert, Crop (auto), Redact text, Redact
+   areas and PDF/A on a PDF of 3+ pages (page 2 used to fail). Merge front and back scans (Alternate pages on and off);
+   split by chapter and 5 MB; Find personal details with OCR; Bates numbers; cancel a Save in Annotate, Bookmarks and
+   Fill scanned form and see the work come back. Hindi strings need a native speaker (R19).
+6. **QR, File info, Files (R44, R92, R101):** several codes in one frame, history, generator round trip, Sign PDF on a
+   rotated PDF, PDF to text on a scanned PDF, insert pages from a protected PDF. File info on a photo with location
+   (Remove location; map app shows none), DOCX, MP3, MP4, ZIP, HEIC, RAW; Export JSON and CSV. Files with a big library:
+   rename, move 50 documents, recycle bin; viewer pinch and scroll on tablet or landscape; Compress at Maximum on a photo
+   PDF; ID card Both sides; language change stays on Settings; a receipt shows "Copy total". The LGPL decision (R92) is
+   the owner's: test, but do not decide it.
+7. **Speed (R101, R98, R7):** Back up all (time it); Compress of a large PDF and Merge of 10 PDFs (time them); 100-page
+   viewer, switch to camera and a game, come back. `dumpsys gfxinfo` before and after on the same build. R7: whole-app
+   sweep, note anything else that breaks.
+8. **Android 17 (R2):** the OnePlus runs Android 15 (API 35), so this is BLOCKED until an Android 17 device is available.
+
+Bugs: write each as **BUG-n** under the result, with severity, steps, logcat (15 lines max) and screenshot path.
+Do not fix app code here.
+
+**Result:** not started. Fill the table as each row is checked.
+
+| R id | PASS/FAIL/BLOCKED | note |
+|---|---|---|
+| R184 | — | release build blocker; not a phone check; coordinator queues the fix |
+| R168 | — | OCR; run `OcrAccuracyBenchmarkTest` (BUILD_AND_TEST.md, "OCR benchmark (R168)") |
+| R167 | — | performance; covered by AS-2 |
+| R106 | — | coordinator decision (finder off for 1.0); not a phone check |
+| R104 | — | redaction, PDF/A, Batch, Edit PDF text leftovers (step 5) |
+| R101 | — | unit run, lint, bundle first; then Files, Back up all, viewer timings (steps 6, 7) |
+| R99 | — | merge, split, Bates, OCR, Hindi strings (step 5) |
+| R98 | BLOCKED | dark-mode check needs a Xiaomi-family phone; timings in step 7 |
+| R96 | — | nine tools added 2026-11-29/30 (step 4) |
+| R92 | — | File info (step 6); owner's LGPL decision needed first |
+| R88 | — | tabs, review, rating (step 1 and 2); Clear data needs owner's yes |
+| R81 | — | outline on ID card, book, still page (step 1) |
+| R80 | — | page, convert and edit tools (step 4) |
+| R73 | — | line reflow and Indian scripts (step 5) |
+| R71 | — | Edit PDF text (step 5) |
+| R70 | — | welcome, widget, demos, cards (step 2); Play Console part is the owner's |
+| R69 | — | image tools (step 3) |
+| R64 | — | scan outline, filters, Invert, shutter (step 1) |
+| R60 | — | camera, cold start, QR landscape, capture and delete (step 1) |
+| R44 | — | QR, Sign PDF, PDF to text, Insert pages (step 6) |
+| R7 | — | whole-app device pass (step 7) |
+| R2 | BLOCKED | needs an Android 17 device; phone is Android 15 |
+
 ## Answered tasks (the coordinator moves tasks here after review)
 
 _(none yet)_
@@ -216,3 +296,4 @@ _(none yet)_
 - 2026-12-05 07:15 UTC, coordinator: Studio agent (no shell) reported a broken local build and could not run AS-1 to AS-5. Cause: stale uncommitted Mac edits; branch is clean. Added the clean-tree step; tasks stay OPEN for a terminal agent.
 - 2026-12-05 09:01 UTC (Mac terminal agent, Claude Code in Android Studio): AS-1 partly done (steps 1, 2, 5, 6 pass; 4 partly; 3 not achieved), AS-2 partly measured (cold start 626 ms median n=5, idle PSS 105.8 MB, Home jank 1.42 %), AS-3 and AS-4 blocked on physical scenes, AS-5 not run. New: R184 (release build fails in R8, P1), R185, R186. Statuses above are left as PARTLY DONE / BLOCKED for the coordinator to review. Phone left with the release build `com.scanpro.app` (throw-away signature) installed and 3 test documents in it.
 - 2026-12-05, T110: **AS-8 (P2, phone check list from `docs/REGRESSION_AUDIT_2026-12-05.md`):** (1) File info on an MP3: tags show and the read-only notice appears, no edit field. (2) Scan 5 pages in Document mode on the slowest phone; segmentation is CPU only (F413), note any lag. (3) Camera menu on a phone without Play services: AI Scanner entry hidden, no error. (4) Upgrade-install over the 2026-11-30 build: camera permission and notification prompts still arrive, old pages open unchanged.
+- 2026-12-05, T114 (cloud docs agent): **AS-9 added** (P1 device checks, 22 P1 rows: 18 phone checks, R167 to AS-2, R168 to the OCR benchmark steps, R184 build blocker, R106 coordinator decision). R50 closed as dropped and not in the code.

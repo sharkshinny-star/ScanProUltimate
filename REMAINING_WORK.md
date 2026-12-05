@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-101 open items: 1 P0, 23 P1, 42 P2, 35 P3.
+100 open items: 1 P0, 22 P1, 42 P2, 35 P3.
 
 ### P0
 
@@ -95,8 +95,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Device pass; Compose UI tests in CI on an emulator; golden comparison for the screenshots.
 - **R44** (Testing / Release; QR scanner (`scanner/ScannedCode.kt`, `QrOverlay.kt`, `feature/qr/*`, `data/ScanHistoryStore.kt`), …). F134 to F136 compiled and passed their unit tests and lint in CI run 120 (`35bbe79`), but nothing has been tried on a device, and the new screens have no UI test.
   - Next: Try on a phone: several codes in one frame, history, generator round trip with another scanner, signing a rotated PDF, text and OCR conversion of a scanned PDF, insert pages with a protected second PDF.
-- **R50** (Privacy / Owner decision; `AndroidManifest.xml`, `AppViewModel.kt`, …). An uncommitted change added `READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED` and `READ_EXTERNAL_STORAGE`, and ran document recovery at every launch over external storage.
-  - Next: Held back on 2026-11-15: the permissions are never requested, contradict the no-storage-permission design and the Data safety form, and launch-time recovery can race an unfinished import. Owner decides: drop it, or say what it was meant to recover.
 
 ### P2
 
