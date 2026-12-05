@@ -731,8 +731,10 @@ object DocumentEdgeDetector {
                 }
             }
 
-            // F415: an open book's outline that runs along its outer edge on the binding side is cut at the gutter.
-            if (mode != com.example.scanpro.data.ScanMode.ID_CARD) best?.let { chosen ->
+            // F415: an open book's outline that runs along its outer edge on the binding side is cut at the gutter. Book mode
+            // only (T96 final review): on a flat page a shadow over the edge or a tinted margin band next to a printed margin
+            // rule looks like a shaded facing page, and the cut would drop real content.
+            if (mode == com.example.scanpro.data.ScanMode.BOOK) best?.let { chosen ->
                 val cannyBytes = ByteArray(edgesCanny.cols() * edgesCanny.rows()).also { edgesCanny.get(0, 0, it) }
                 // The grey picture is copied only when a fold line is found, for the facing-page check (T96 review).
                 val grayBytes = { ByteArray(processed.cols() * processed.rows()).also { processed.get(0, 0, it) } }

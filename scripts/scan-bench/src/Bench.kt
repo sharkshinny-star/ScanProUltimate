@@ -244,7 +244,26 @@ fun ruledPage(inset: Double, rule: Color, text: Boolean, width: Float = 2f): (Gr
     g.color = rule; g.stroke = BasicStroke(width); g.drawLine(top.x.toInt(), top.y.toInt(), bottom.x.toInt(), bottom.y.toInt())
     if (text) { g.color = Color(50, 50, 55); for (r in 0 until 18) g.fillRect(480, 170 + r * 36, 250 + (r * 47 % 140), 8) }
 }
+/** T96 final review of F415: a shadow over the page's left edge (a hand or a phone), [alpha] its darkness, [soft] a blurred edge. */
+fun edgeShadow(alpha: Int, soft: Boolean): (Graphics2D) -> Unit = { g ->
+    val x0 = A4[0].x.toInt() - 60; val x1 = A4[0].x.toInt() + 70
+    if (soft) for (k in 0 until 20) { g.color = Color(0, 0, 0, alpha / 20); g.fillRect(x0, 0, x1 - x0 + k * 4, H) }
+    else { g.color = Color(0, 0, 0, alpha); g.fillRect(x0, 0, x1 - x0, H) }
+}
+/** A printed tinted band between the page's left edge and its margin rule at [inset]. */
+fun tintedMargin(inset: Double): (Graphics2D) -> Unit = { g ->
+    fun along(a: P, b: P, t: Double) = P(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    val t0 = along(A4[0], A4[1], inset); val b0 = along(A4[3], A4[2], inset)
+    g.color = Color(214, 226, 240)
+    g.fillPolygon(intArrayOf(A4[0].x.toInt(), t0.x.toInt(), b0.x.toInt(), A4[3].x.toInt()), intArrayOf(A4[0].y.toInt(), t0.y.toInt(), b0.y.toInt(), A4[3].y.toInt()), 4)
+    g.color = Color(60, 60, 64); g.stroke = BasicStroke(2f); g.drawLine(t0.x.toInt(), t0.y.toInt(), b0.x.toInt(), b0.y.toInt())
+}
 fun marginRuleScenes(): List<Scene> = listOf(
+    scene("m_hard_shadow_rule_8pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(60, 60, 64), true), edgeShadow(90, false))),
+    scene("m_hard_shadow_rule_14pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), true), edgeShadow(90, false))),
+    scene("m_soft_shadow_rule_14pct_wood", Desk.WOOD, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), true), edgeShadow(40, true))),
+    scene("m_tinted_margin_8pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(60, 60, 64), true), tintedMargin(0.08))),
+    scene("m_tinted_margin_14pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), true), tintedMargin(0.14))),
     scene("m_blank_rule_8pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(60, 60, 64), false))),
     scene("m_blank_rule_14pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), false))),
     scene("m_blank_red_rule_8pct_wood", Desk.WOOD, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(200, 60, 60), false))),

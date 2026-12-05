@@ -663,6 +663,8 @@ Follow-ups, not blocking:
 1. The new rule (strip beyond the fold at least 12 levels darker) fixes my plain case, but a throwaway test (not committed, Document mode, flat A4, 2 px margin rule at 8 or 14 %) still cuts the margin strip off in 5 of 6 variants: a hard shadow over the left edge (both insets), a soft 40-level shadow (14 %), and a printed tinted margin band (both insets). Shadows from a hand or phone at the page edge are common.
 2. The gain stays 1 DocScanner photo and 0 owner photos, against a content-loss risk on flat pages. Final: run the gutter cut **only in Book mode**, and add the shadowed and tinted variants to the `marginrule` group. Bench numbers in `6b5d24a` were not re-run by me.
 
+- 2026-12-05 T97: **F415 final (T96 RETURN applied):** the gutter cut runs in Book mode only. `marginrule` +5 scenes (hard and soft edge shadow, tinted margin band). Document val 93/112, Book val 94/112; synthetic gates unchanged. The two hard-shadow m_ pages are 16 % off with the pre-T97 detector too (old limit, not the cut). Scanner tests 340/340; full suite 1,987 run, 0 failed; lint 0 errors. T97 stops.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
