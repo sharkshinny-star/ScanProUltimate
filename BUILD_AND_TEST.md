@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T117 code-structure tidy-up, tree `a1297e9`, run locally by the owner)
+
+Steps 1 to 11 of `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md` (step 12 not started; steps 8 to 10 partial). Each step was re-applied one at a time and the owner ran the checks after it; the final tip `a1297e9` was checked as a whole. Reported by the owner (the agent has no working Gradle in the cloud container): `:app:compileDebugKotlin`, the full unit suite, `lintDebug` and the screenshot tests PASS. Intermediate steps also passed compile and the unit suite, with scan-bench after steps 2b, 3, 6 and 10, layout tests after steps 4, 7, 8 and 9. Test and warning totals were not reported to the agent, so none are recorded here. NOT run: a phone pass of camera, review, tools, library and document screens (the camera and review checks for step 6 and step 10 are still owed, see `PHONE_PASS.md`), `bundleRelease`. A first attempt of steps 2 to 11 in one batch failed to compile (step 8 lacked an `android.net.Uri` import) and was reverted before this series.
+
 ## Latest results (2026-12-05, T113 / F421, on `1857c89` plus the T113 test and docs, Linux cloud container, SDK 37 installed in the session, Google Maven Central mirror)
 
 - `:app:testDebugUnitTest` (run alone; with lint in parallel a test worker was killed for memory): 2,028 tests, 0 failed. `:app:lintDebug`: exit 0. New: `BackupFixtureTest` (v1 and v2 samples). Not run: device checks, release build.
