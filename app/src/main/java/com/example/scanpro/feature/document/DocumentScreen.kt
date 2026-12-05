@@ -165,6 +165,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.scanpro.core.designsystem.sharedDocumentTitle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.graphicsLayer
@@ -669,7 +670,7 @@ internal fun DocumentDetailScreen(
         topBar = {
             TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
                 Column {
-                    DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack) {
+                    DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack, documentId = document.id) {
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
                         IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
                             Icon(
@@ -1694,7 +1695,7 @@ internal fun DocumentDetailScreen(
 
 /** The 52 dp bar from the design: back, the title (with the running task under it while busy) and the actions. */
 @Composable
-private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, documentId: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1716,7 +1717,8 @@ private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, a
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
+                // The title arrives from the Files card it was tapped on (U7, F397).
+                modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).semantics { heading() }
             )
             if (!status.isNullOrBlank()) {
                 Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

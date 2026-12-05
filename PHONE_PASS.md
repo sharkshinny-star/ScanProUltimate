@@ -315,6 +315,11 @@ library is back and the search, Favourites and tag are cleared; do the same with
 with a tag that has no documents. Tools: search "qqq", tap "Show all tools": the tools are back. Repeat at the largest
 font size: the buttons are whole and on screen. Closes: R163.
 
+**S31a. Motion (U7, F397; release build).** Open five documents from Files and two from Home: the title moves from the
+card into the title bar, and back on Back and on the predictive back gesture, with no flash, double title or jump;
+`adb shell dumpsys gfxinfo com.scanpro.app framestats` before and after shows no new janky frames. With Settings >
+Accessibility > Remove animations on, screens change at once. Closes: R167.
+
 **S32. Files tab.** Files on a big library (rename, move 50 documents, recycle bin); the storage overview, Folders in and out
 (and Back), grid and list; the **search pill** beside "My files" keeps its size (not cramped at large font sizes), typing
 filters and the cursor behaves, clear works, the pill hides while files are selected; Files › On this phone with real
@@ -556,6 +561,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
+| S31a motion | R167 | | | |
 | S32a empty results | R163 | | | |
 | S32 Files | R67, R91, R101, R87, R95, R110 | | | |
 | S33 Settings, themes, language | R85, R19, R72 | | | |
