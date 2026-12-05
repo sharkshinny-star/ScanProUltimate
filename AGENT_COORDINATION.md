@@ -460,6 +460,11 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 
 - Owner approved dropping LiteRT GPU. **T99** (Sonnet, session_011qXVFtBDdScwn8cWHgtPuH): measure the sideload APK, remove litert-gpu, CPU-only DocumentSegmenter, re-measure. Owns app/build.gradle.kts, libs.versions.toml, DocumentSegmenter.kt. If still over 40 MB, it reports the biggest contributors; the coordinator decides on the budget.
 
+### Coordinator, 2026-12-05 07:44 UTC: R171 competitor benchmark started
+
+- **T100** (Sonnet, session_011qXVFuo9P6fqMAb485LhAL): protocol docs/COMPETITOR_BENCHMARK.md, scoring kit with self-test, sourced published-claims matrix (separate from measured numbers), AS-6 for the owner's Mac agent. Docs and scripts only; no app sources.
+- T96 is reviewing T97's F411; T97 round 2 (receipts, textbook pages) queued in T97.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
