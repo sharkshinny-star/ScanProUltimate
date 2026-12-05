@@ -856,7 +856,7 @@ private fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turn
         if (turnedCount > 0) append(" · ").append(androidx.compose.ui.res.pluralStringResource(R.plurals.pages_org_turned, turnedCount, turnedCount))
         // Pages kept carry about their share of the file; turning a page changes nothing in its size.
         val bytes = shareOf(fileSize, after, totalPages)
-        if (bytes != null) append(" · ").append(stringResource(R.string.img_tool_about, com.example.scanpro.core.ui.formatBytes(context, bytes)))
+        if (bytes != null) append(" · ").append(stringResource(R.string.img_tool_about, com.example.scanpro.core.util.formatBytes(context, bytes)))
     }
     Text(
         text,

@@ -24,7 +24,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.isOutOfSpace
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
-import com.example.scanpro.core.ui.COPY_BUFFER
+import com.example.scanpro.core.util.COPY_BUFFER
 
 object PdfExporter {
     private const val AUTO_MIN_SIDE = 36

@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.data.PdfPageSize
 import com.example.scanpro.data.PdfQuality
 import com.example.scanpro.imaging.ImageExportFormat

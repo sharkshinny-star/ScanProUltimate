@@ -207,7 +207,7 @@ import com.example.scanpro.core.designsystem.TopBarWithProgress
 import com.example.scanpro.core.ui.ContactDraft
 import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.core.ui.copyText
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.openNewContactForm
 import com.example.scanpro.core.ui.openPdf
 import com.example.scanpro.core.ui.printPdf

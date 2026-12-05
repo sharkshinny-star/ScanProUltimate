@@ -6,7 +6,7 @@ import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.UserFacingPluralException
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.core.text.AppStrings
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
