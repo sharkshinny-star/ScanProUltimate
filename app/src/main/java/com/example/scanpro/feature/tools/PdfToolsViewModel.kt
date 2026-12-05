@@ -76,62 +76,7 @@ import androidx.annotation.PluralsRes
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.notifications.AppNotifications
 
-/** A form being filled in: its fields as read from the file, and what the user has typed or picked so far. */
-data class FormSession(val uri: Uri, val fields: List<FormField>, val values: Map<String, String>) {
-    val changes: Map<String, String> get() = FormFieldRules.changes(fields, values)
-}
-
-/** What the Tools screen shows while and after a tool runs. */
 private const val REPORT_INTERVAL_MS = 66L
-
-data class ToolProgress(
-    val title: String,
-    val subtitle: String? = null,
-    val current: Int = 0,
-    val total: Int = 0,
-    /** 0 while the tool works. Once it has finished: how long, in milliseconds, the card stays to play its finish. */
-    val finishMillis: Int = 0
-)
-
-/**
- * How long the progress card stays once a tool has finished. Many tools take a fraction of a second, and the card
- * used to flash by; the owner asked that the animation be seen. So the card is on screen for at least
- * [MIN_VISIBLE_MS] in all, and even a long task keeps it for [FINISH_MS] at the end, while the ring closes and the tick
- * is drawn. Nothing is held when the phone's animations are turned off.
- */
-internal object ToolFinish {
-    const val MIN_VISIBLE_MS = com.example.scanpro.core.designsystem.PROCESSING_LOOP_MS
-    const val FINISH_MS = 700L
-
-    fun holdMillis(visibleForMillis: Long, animationsOn: Boolean): Long =
-        if (!animationsOn) 0L else maxOf(MIN_VISIBLE_MS - visibleForMillis.coerceAtLeast(0L), FINISH_MS)
-}
-
-/**
- * A PDF in a merge that needs its password: file [index] of [uris], shown as [fileName]. [wrongPassword] is true when
- * the last password typed for it did not work. [attempt] numbers the questions, so each one opens a fresh dialog.
- */
-data class MergePasswordRequest(
-    val uris: List<Uri>,
-    val index: Int,
-    val fileName: String,
-    val wrongPassword: Boolean,
-    val attempt: Int,
-    /** The page order chosen for the merge, so the run after the password keeps it. */
-    val options: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions(),
-)
-
-/** A single-file tool ready to open [uri]: the screen shows that tool's options. */
-data class ToolTarget(val tool: String, val uri: Uri)
-
-/** Remove blank pages: the 0-based [blankPages] of [uri]'s [pageCount] pages, waiting for the user's yes. */
-data class BlankPagesFound(val uri: Uri, val pageCount: Int, val blankPages: List<Int>)
-
-/** A file open in File info and metadata, with what was read from it. */
-data class FileInfoSession(val uri: Uri, val meta: com.example.scanpro.imaging.metadata.FileMetadata)
-
-/** Where unlocked working copies of protected PDFs live while a tool uses them; swept at start-up. */
-const val WORKING_COPY_DIR = "tool_input"
 
 /**
  * Runs the PDF tools outside the screen, so rotating the device, resizing a split-screen window or unfolding a
@@ -1411,45 +1356,3 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 }
-
-/**
- * Compare PDFs asks for one password per protected file. The one just typed goes to the file that asked, and to both when
- * the same file was picked twice (it would otherwise be asked about again for ever); the other keeps what it had.
- */
-internal fun comparePasswordsAfterAnswer(
-    asked: Uri,
-    original: Uri,
-    changed: Uri,
-    typed: String,
-    originalPassword: String?,
-    changedPassword: String?
-): Pair<String?, String?> =
-    (if (asked == original) typed else originalPassword) to (if (asked == changed) typed else changedPassword)
-
-/**
- * Compare PDFs locks its result with the changed file's password. When both files were protected with different
- * passwords the result holds text from both but only one password can open it: this is the one-line notice that says so
- * (R100, T5b). Null when there is nothing to say: one file or none protected, or the same password for both.
- */
-@androidx.annotation.StringRes
-internal fun compareLockNoticeRes(originalPassword: String?, changedPassword: String?): Int? =
-    if (originalPassword != null && changedPassword != null && originalPassword != changedPassword) {
-        R.string.tools_compare_locked_with_changed
-    } else null
-
-/** Whether [error] carries a message the app wrote for people, not a library's internal text (E01). */
-internal fun isAppMessage(error: Throwable): Boolean =
-    error is com.example.scanpro.core.text.UserFacingException ||
-        error is com.example.scanpro.core.text.UserFacingPluralException ||
-        error is com.example.scanpro.imaging.OfficeConversionException
-
-/**
- * The text a failed tool shows (E01): [outOfSpace] when the disk was full, the app's own message when [error] has one,
- * and otherwise [fallback], the tool's "Could not …" line. Exceptions from libraries never reach the user as text.
- */
-internal fun toolFailureText(error: Throwable, fallback: String, outOfSpace: String? = null): String =
-    outOfSpace ?: error.message?.takeIf { isAppMessage(error) && it.isNotBlank() } ?: fallback
-
-/** The message after Save in a result (E08): the copy's own name when the picker's provider gives one, else [generic]. */
-internal fun savedCopyMessage(displayName: String?, named: (String) -> String, generic: String): String =
-    displayName?.trim()?.takeIf { it.isNotEmpty() }?.let(named) ?: generic
