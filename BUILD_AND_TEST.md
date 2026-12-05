@@ -50,6 +50,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, branch tips `114c561`, `ef087f1` and `1a5ee0f`, run one after another by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB, idle daemons stopped before each run. `:app:testDebugUnitTest` / `:app:lintDebug`:
+  - `114c561` (T104 R185/R184/R186 first round, F415 shade check): 1,987 tests in 334 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+  - `ef087f1` (adds T105 F417, Jaudiotagger removed, licences screen): 1,992 tests in 335 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+  - `1a5ee0f` (adds T104's correction-race fix and R188, F415 in Book mode only): 2,000 tests in 336 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+- Not run: release builds, device tests, CI.
+
 ## Latest results (2026-12-05, T104 T96 fix and R188, tree `5ca3459` on `f1dddc3`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first: full `:app:testDebugUnitTest` **1,995 tests in 335 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**. This full run was on the tree before the last rebase onto `f1dddc3` (F417, Jaudiotagger removal, other files); after the rebase the `Repository*`, `DocumentRepositoryRedrawTest`, `MigrationChainTest` and `EditHistoryTest` classes were run again: 86 tests, 0 failed. The full suite was then run on the pushed tip `6647468` (clean tree, idle daemons stopped first): **2,000 tests in 336 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**. Not run: release builds, a phone, CI.
