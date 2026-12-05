@@ -64,8 +64,30 @@ def _clip(subject, clipper):
     return np.array(out) if len(out) >= 3 else None
 
 
+def _convex(poly):
+    n = len(poly)
+    cross = [(poly[(i + 1) % n][0] - poly[i][0]) * (poly[(i + 2) % n][1] - poly[(i + 1) % n][1])
+             - (poly[(i + 1) % n][1] - poly[i][1]) * (poly[(i + 2) % n][0] - poly[(i + 1) % n][0]) for i in range(n)]
+    return all(c >= 0 for c in cross) or all(c <= 0 for c in cross)
+
+
+def _iou_raster(a, b, scale=4.0):
+    """IoU by filling both outlines on a grid (for outlines the clipper cannot handle: bent or self-crossing)."""
+    import cv2
+    allp = np.vstack([a, b])
+    lo = allp.min(0)
+    size = np.ceil((allp.max(0) - lo) * scale).astype(int) + 2
+    ma, mb = (np.zeros(size[::-1], np.uint8) for _ in range(2))
+    cv2.fillPoly(ma, [np.round((a - lo) * scale).astype(np.int32)], 1)
+    cv2.fillPoly(mb, [np.round((b - lo) * scale).astype(np.int32)], 1)
+    union = np.logical_or(ma, mb).sum()
+    return float(np.logical_and(ma, mb).sum() / union) if union else 0.0
+
+
 def iou(a, b):
     a, b = np.asarray(a, float), np.asarray(b, float)
+    if not (_convex(a) and _convex(b)):
+        return _iou_raster(a, b)
     inter = _clip(a, b)
     ia = _area(inter) if inter is not None else 0.0
     union = _area(a) + _area(b) - ia
@@ -82,7 +104,7 @@ def corner_error(truth, pred, side):
 def score(labels, preds, min_area=0.0):
     by = {p["file"]: p for p in preds}
     found = docs = false = empties = cls_ok = small = 0
-    corner, ious, spine, ms, missing = [], [], [], [], 0
+    corner, ious, ious_all, spine, ms, missing = [], [], [], [], [], 0
     for lab in labels:
         p = by.get(lab["file"])
         if p is None:
@@ -95,16 +117,18 @@ def score(labels, preds, min_area=0.0):
             empties += 1
             false += bool(p.get("corners"))
             continue
-        if min_area and _area(np.asarray(lab["corners"], float)) < min_area * lab["w"] * lab["h"]:
+        if min_area and _area(np.asarray(lab["corners"], float)) < min_area * (lab.get("w") or p.get("w") or 1) * (lab.get("h") or p.get("h") or 1):
             small += 1
             continue
         docs += 1
         if not p.get("corners"):
+            ious_all.append(0.0)
             continue
         found += 1
         cls_ok += p.get("cls") == lab["cls"]
         corner.append(corner_error(lab["corners"], p["corners"], side))
         ious.append(iou(lab["corners"], p["corners"]))
+        ious_all.append(ious[-1])
         if lab.get("spine") and p.get("spine"):
             t, q = np.asarray(lab["spine"]), np.asarray(p["spine"])
             spine.append(100 * min(np.linalg.norm(q - t, axis=1).max(), np.linalg.norm(q[::-1] - t, axis=1).max()) / side)
@@ -114,7 +138,7 @@ def score(labels, preds, min_area=0.0):
         "found": found / docs if docs else float("nan"),
         "false": false / empties if empties else float("nan"),
         "corner_median": pct(corner, 50), "corner_p95": pct(corner, 95),
-        "iou_median": pct(ious, 50), "iou_p05": pct(ious, 5),
+        "iou_median": pct(ious, 50), "iou_p05": pct(ious, 5), "iou_median_all": pct(ious_all, 50),
         "class": cls_ok / found if found else float("nan"),
         "spine_median": pct(spine, 50),
         "ms_median": pct(ms, 50),
@@ -161,6 +185,7 @@ def report(name, s):
         f"  corner err p95   {s['corner_p95']:6.2f} %   target < 2 %     {ok('corner_p95', False)}",
         f"  IoU median       {s['iou_median']:6.3f}     target >= 0.98   {ok('iou_median', True)}",
         f"  IoU 5th pct      {s['iou_p05']:6.3f}",
+        f"  IoU median, a miss counts 0 {s['iou_median_all']:6.3f}",
         f"  class correct    {s['class'] * 100:6.1f} %",
         f"  spine err med    {s['spine_median']:6.2f} %",
         f"  time median      {s['ms_median']:6.1f} ms (this computer, not a phone)",

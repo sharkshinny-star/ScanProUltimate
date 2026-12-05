@@ -177,3 +177,23 @@ class ScoreNoEmptyScenesTest(unittest.TestCase):
             passed = report("x", score(labels, preds))
         self.assertTrue(passed)
         self.assertIn("n/a", out.getvalue())
+
+
+class IouEdgeCasesTest(unittest.TestCase):
+    def test_a_bent_outline_is_scored_by_area(self):
+        square = [[0, 0], [100, 0], [100, 100], [0, 100]]
+        bent = [[0, 0], [100, 0], [50, 50], [100, 100], [0, 100]]  # an arrow head, not convex
+        self.assertAlmostEqual(iou(square, bent), 0.75, delta=0.03)
+
+    def test_convex_overlap_is_unchanged(self):
+        a = [[0, 0], [100, 0], [100, 100], [0, 100]]
+        b = [[50, 0], [150, 0], [150, 100], [50, 100]]
+        self.assertAlmostEqual(iou(a, b), 1 / 3, places=6)
+
+    def test_a_miss_counts_as_zero_in_the_all_median(self):
+        q = [[10, 10], [90, 10], [90, 90], [10, 90]]
+        labels = [{"file": f"{k}.jpg", "cls": "page", "corners": q, "w": 100, "h": 100} for k in range(3)]
+        preds = [{"file": "0.jpg", "corners": q}, {"file": "1.jpg", "corners": None}, {"file": "2.jpg", "corners": None}]
+        s = score(labels, preds)
+        self.assertAlmostEqual(s["iou_median"], 1.0)
+        self.assertEqual(s["iou_median_all"], 0.0)
