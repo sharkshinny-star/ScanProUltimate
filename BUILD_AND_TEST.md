@@ -57,6 +57,8 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
   picture looped forever and kept Robolectric's `recreate()` from going idle. Fixed in `a4a700b` (no endless intro-art loop when animations are
   off; the smoke test turns animations off): 70 cases in 130 s. An earlier run was killed by the container's memory limit (a stale Gradle daemon
   and an orphaned test JVM; both stopped).
+- After merging the branch (merge `199ef34`, `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB): compile PASS; `:app:testDebugUnitTest`
+  1,871 tests in 308 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 104 warnings.
 - Not run: release builds, device tests, CI. The U1 change was not checked on a phone (R160).
 
 ## Latest results (2026-12-04, T74c / F386, Linux cloud container)
