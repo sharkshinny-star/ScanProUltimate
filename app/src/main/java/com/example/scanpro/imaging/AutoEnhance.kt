@@ -55,6 +55,9 @@ internal object AutoEnhance {
     private const val STAIN_HUE_TO = 32.0
     /** Gaussian σ (estimate pixels) of the light map, filled in from paper only. */
     private const val LIGHT_SIGMA = 5.0
+    /** σ (estimate pixels) of the wide light map used deep inside large coloured areas, and its blend weight (T98). */
+    private const val LIGHT_WIDE_SIGMA = 30.0
+    private const val LIGHT_BLEND = 0.02
     /** A pixel counts as paper when it is at least this share of the local paper brightness. */
     private const val PAPER_SHARE = 0.86
     /** Rows per strip in [smoothFlatAreas]: about 10 MB of 16-bit copies at 4600 px wide. */
@@ -67,6 +70,8 @@ internal object AutoEnhance {
     private const val INK_STRETCH_FROM = 70.0
     /** Where stretched ink ends up. */
     private const val INK_TARGET = 28.0
+    /** Share of the page's darkest pixels whose level is read as the ink's (T98). */
+    private const val INK_QUANTILE = 0.003
 
     /** The most saturation a kept paper tint may have, below [MatFilters]' cast limit so the filters still see a page. */
     private const val MAX_KEPT_SATURATION = 0.28
@@ -175,7 +180,7 @@ internal object AutoEnhance {
         val noise = fullSizeNoise(rgb)
         if (noise > NOISE_LIMIT) smoothFlatAreas(rgb, gray)
         gray.release()
-        if (ink > INK_STRETCH_FROM) applyLut(rgb, stretchLut(ink, PAPER_TARGET, INK_TARGET))
+        if (ink > INK_STRETCH_FROM) stretchInk(rgb, ink)
         if (tint != null) Core.multiply(rgb, Scalar(tint[0], tint[1], tint[2]), rgb)
         return rgb
     }
@@ -272,15 +277,28 @@ internal object AutoEnhance {
         val closedF3 = Mat(); closed.convertTo(closedF3, CvType.CV_32FC3)
         val weight3 = Mat(); Imgproc.cvtColor(weight, weight3, Imgproc.COLOR_GRAY2RGB)
         Core.multiply(closedF3, weight3, closedF3)
+        // T98: inside a large coloured area (a chart, a photo, a logo wider than a few σ) the near estimate fades out. It is
+        // blended, by its own weight, into a wide one (σ [LIGHT_WIDE_SIGMA]) instead of being switched to the page's overall
+        // paper colour: under a hard shadow the overall colour left a block in the shade too dark and one in the light too
+        // bright (13-20 CIE76 units off, `scan-bench enhance`), and the switch drew a rectangle inside the block.
+        // The wide blurs run on a quarter-size copy (σ / 4) and are enlarged again: a σ of 30 at full estimate size is slow.
+        val wideNum = wideBlur(closedF3)
         Imgproc.GaussianBlur(closedF3, closedF3, Size(0.0, 0.0), LIGHT_SIGMA)
+        val wideW = wideBlur(weight)
+        val wideW3 = Mat(); Imgproc.cvtColor(wideW, wideW3, Imgproc.COLOR_GRAY2RGB)
+        Core.max(wideW3, Scalar(1e-3, 1e-3, 1e-3), wideW3)
+        val wide = Mat(); Core.divide(wideNum, wideW3, wide)
+        // light = (Σnear + c · wide) / (Σweight near + c): the near estimate wherever paper is close, the wide one deep inside.
         val wBlur3 = Mat(); Imgproc.cvtColor(wBlur, wBlur3, Imgproc.COLOR_GRAY2RGB)
-        Core.max(wBlur3, Scalar(1e-3, 1e-3, 1e-3), wBlur3)
+        Core.scaleAdd(wide, LIGHT_BLEND, closedF3, closedF3)
+        Core.add(wBlur3, Scalar(LIGHT_BLEND, LIGHT_BLEND, LIGHT_BLEND), wBlur3)
         val light = Mat(); Core.divide(closedF3, wBlur3, light)
 
-        // Far from any paper the estimate is weak: there it falls back to the page's overall paper colour.
+        // Far from any paper even the wide estimate is weak: there it falls back to the page's overall paper colour.
         val overall = Core.mean(closed, paper)
-        val weak = Mat(); Core.compare(wBlur, Scalar(0.02), weak, Core.CMP_LT)
+        val weak = Mat(); Core.compare(wideW, Scalar(0.02), weak, Core.CMP_LT)
         light.setTo(overall, weak)
+        listOf(wideNum, wideW, wideW3, wide).forEach { it.release() }
         // Never boost more than MAX_GAIN, never darken the paper.
         val floor = PAPER_TARGET / MAX_GAIN
         Core.max(light, Scalar(floor, floor, floor), light)
@@ -427,6 +445,50 @@ internal object AutoEnhance {
 
     // ------------------------------------------------------------------ helpers
 
+    /**
+     * Ink that stayed light (a hazy page) is stretched towards black. T98: in two parts, so colours are not thrown off.
+     * The ink's level read on the averaged estimate copy ([ink], as before) blurs thin strokes into grey and reads them
+     * lighter than they are; stretched per channel from there, a coloured area went 10-25 CIE76 units dark and too strong
+     * (`scan-bench enhance`). So the per-channel stretch, which also gives a hazy colour its strength back, uses the
+     * level of the solid stroke cores ([inkLevel]), and only near-neutral pixels (ink, pencil, paper) get the rest of
+     * the old stretch ([MatFilters.onNeutralPixels]): ink ends where it did before.
+     */
+    private fun stretchInk(rgb: Mat, ink: Double) {
+        val cores = inkLevel(rgb)
+        var neutralInk = ink
+        if (cores > INK_STRETCH_FROM) {
+            applyLut(rgb, stretchLut(cores, PAPER_TARGET, INK_TARGET))
+            neutralInk = stretched(ink, cores, PAPER_TARGET, INK_TARGET)
+        }
+        if (neutralInk <= INK_TARGET + 1.0) return
+        val neutral = stretchLut(neutralInk, PAPER_TARGET, INK_TARGET)
+        try {
+            MatFilters.onNeutralPixels(rgb, neutral)
+        } finally {
+            neutral.release()
+        }
+    }
+
+    /** A Gaussian blur of σ [LIGHT_WIDE_SIGMA] of [image] (float, estimate size), made on a quarter-size copy (T98). */
+    private fun wideBlur(image: Mat): Mat {
+        val small = Mat(); val out = Mat()
+        try {
+            Imgproc.resize(image, small, Size(max(1.0, image.cols() / 4.0), max(1.0, image.rows() / 4.0)), 0.0, 0.0, Imgproc.INTER_AREA)
+            Imgproc.GaussianBlur(small, small, Size(0.0, 0.0), LIGHT_WIDE_SIGMA / 4.0)
+            Imgproc.resize(small, out, image.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            return out
+        } finally {
+            small.release()
+        }
+    }
+
+    /** Where [stretchLut] sends the level [v]. */
+    private fun stretched(v: Double, ink: Double, paper: Double, inkTarget: Double): Double = when {
+        v >= paper -> v
+        v <= ink -> v * inkTarget / ink
+        else -> inkTarget + (v - ink) * (paper - inkTarget) / (paper - ink)
+    }
+
     /** Maps [ink] to [inkTarget] and [paper] to itself, linearly between; brighter than paper unchanged. */
     private fun stretchLut(ink: Double, paper: Double, inkTarget: Double): Mat {
         val lut = Mat(1, 256, CvType.CV_8U)
@@ -445,6 +507,22 @@ internal object AutoEnhance {
     private fun applyLut(rgb: Mat, lut: Mat) {
         Core.LUT(rgb, lut, rgb)
         lut.release()
+    }
+
+    /**
+     * The ink's grey level: the [INK_QUANTILE] level of [rgb], read on a copy at most [ESTIMATE_SIDE] long sampled with
+     * nearest neighbours (T98). Solid stroke cores, not blurred edges: a soft but unhazed page no longer reads as hazy.
+     */
+    private fun inkLevel(rgb: Mat): Double {
+        val scale = min(1.0, ESTIMATE_SIDE / max(rgb.cols(), rgb.rows()))
+        val sampled = Mat(); val gray = Mat()
+        try {
+            Imgproc.resize(rgb, sampled, Size(rgb.cols() * scale, rgb.rows() * scale), 0.0, 0.0, Imgproc.INTER_NEAREST)
+            Imgproc.cvtColor(sampled, gray, Imgproc.COLOR_RGB2GRAY)
+            return percentile(gray, INK_QUANTILE)
+        } finally {
+            sampled.release(); gray.release()
+        }
     }
 
     /** The grey level below which a share [q] (0..1) of [gray]'s pixels lie. */

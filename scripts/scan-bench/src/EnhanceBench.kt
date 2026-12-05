@@ -237,23 +237,84 @@ private fun score(rgb: Mat, truth: PageTruth, faintTruth: Double = 1.0): Scores 
     return Scores(paperMean - inkMean, bgStd, blown, crushed, halo, dE, faint)
 }
 
+/*
+ * R183 (T98): the old `enhance` table printed blown 100% / crushed ~100% / bgStd 0.0 for every filter. Those numbers were
+ * true, not a fault in the masks: since T50 the default look runs Enhance first and every document filter maps the paper
+ * to pure white and the ink to pure black (the T50 table shows the same, paper L* 100 / ink L* 0), so "paper at 252 and
+ * up" and "ink at 3 and down", measured on the paper and ink masks, counted the filters' purpose as harm and saturated.
+ * The table now measures what can go wrong instead:
+ *
+ *   contrast  text contrast, paper L* minus ink L* (0..100) on the original's masks; dC is the change from the
+ *             unfiltered page (Original). Target: no filter lowers it (dC >= -0.5)
+ *   dE        colour fidelity: CIE76 Lab distance (L* 0..100) of each colour patch's inner area from its true colour,
+ *             mean of the five patches (dEmax the worst one). Target under 6 for the colour filters (Auto, Colour);
+ *             Grey and B&W drop colour by design, Whiteboard deliberately strengthens marker colours (reported only)
+ *   clip%     share of patch and faint-mark pixels pushed to L* >= 99 or <= 1 (tones that should survive)
+ *   faint%    the pencil line's and highlighter's Lab distinctness from the paper, as a share of the original's
+ *
+ * Then the same filters on the DocScanner dev split (real photos, bench only, never the test split), each page cut out
+ * flat along its labelled corners: local text contrast against the page as photographed (strokes are pixels 12 L* darker
+ * than the paper around them, so a shadow does not count as ink; contrast is that local paper L* minus the stroke's), and an
+ * approximate colour fidelity: per-pixel Lab distance, after a 5 x 5 blur, on the clearly coloured pixels, against the
+ * photo with its paper white-balanced to white (no ground truth exists for real photos; read it with the synthetic dE).
+ */
+private val ENHANCE_SCENES = listOf("clean", "warm_cast", "side_ramp", "corner_shadow", "dim_noisy", "glare_sheen", "dark_room", "hard_shadow", "colour_cast", "low_contrast")
+private val ENHANCE_FILTERS = listOf(PageFilter.AUTO, PageFilter.COLOR, PageFilter.GRAY, PageFilter.BW, PageFilter.WHITEBOARD)
+
+private class FidelityScores(val contrast: Double, val dE: Double, val dEmax: Double, val clip: Double, val faint: Double)
+
+private fun labOf(image: Mat): Mat {
+    val rgb = Mat()
+    if (image.channels() == 3) image.copyTo(rgb) else Imgproc.cvtColor(image, rgb, Imgproc.COLOR_GRAY2RGB)
+    val f = Mat(); rgb.convertTo(f, CvType.CV_32FC3, 1 / 255.0)
+    val lab = Mat(); Imgproc.cvtColor(f, lab, Imgproc.COLOR_RGB2Lab) // float: L* 0..100, a*, b* unscaled
+    rgb.release(); f.release()
+    return lab
+}
+
+private fun dist(a: DoubleArray, b: DoubleArray) = Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]))
+
+private fun fidelity(image: Mat, truth: PageTruth, truthLab: Mat, faintTruth: Double): FidelityScores {
+    val lab = labOf(image)
+    val l = Mat(); Core.extractChannel(lab, l, 0)
+    val contrast = Core.mean(l, truth.paperMask).`val`[0] - Core.mean(l, truth.inkMask).`val`[0]
+    val dEs = truth.patches.map { p ->
+        val inner = Rect(p.rect.x + 12, p.rect.y + 12, p.rect.width - 24, p.rect.height - 24)
+        dist(Core.mean(lab.submat(inner)).`val`, Core.mean(truthLab.submat(inner)).`val`)
+    }
+    val content = Mat.zeros(truth.paperMask.size(), CvType.CV_8U)
+    truth.patches.forEach { Imgproc.rectangle(content, it.rect, Scalar(255.0), -1) }
+    truth.faint.forEach { Imgproc.rectangle(content, it.rect, Scalar(255.0), -1) }
+    val hi = Mat(); Core.compare(l, Scalar(99.0), hi, Core.CMP_GE)
+    val lo = Mat(); Core.compare(l, Scalar(1.0), lo, Core.CMP_LE)
+    Core.bitwise_or(hi, lo, hi); Core.bitwise_and(hi, content, hi)
+    val clip = 100.0 * Core.countNonZero(hi) / max(1, Core.countNonZero(content))
+    val paper = Core.mean(lab, truth.paperMask).`val`
+    val faint = truth.faint.map { dist(Core.mean(lab.submat(it.rect)).`val`, paper) }.average()
+    listOf(lab, l, content, hi, lo).forEach(Mat::release)
+    return FidelityScores(contrast, dEs.average(), dEs.max(), clip, 100.0 * faint / faintTruth)
+}
+
 fun enhanceBench(dump: String?) {
     val truth = renderTruth()
-    val degradations = listOf("warm_cast", "side_ramp", "corner_shadow", "dim_noisy", "glare_sheen")
-    val filters = listOf(PageFilter.ORIGINAL, PageFilter.AUTO, PageFilter.COLOR, PageFilter.GRAY, PageFilter.BW, PageFilter.WHITEBOARD)
-    val faintTruth = faintDistinctness(truth.rgb, truth)
-    val clean = score(truth.rgb, truth, faintTruth)
-    println("clean original: contrast %.0f bgStd %.1f blown %.1f%% halo %.1f faint %.0f%%".format(clean.contrast, clean.bgStd, clean.blown * 100, clean.halo, clean.faint))
-    degradations.forEach { name ->
-        val input = degrade(truth.rgb, name)
+    val truthLab = labOf(truth.rgb)
+    val faintTruth = run { val lab = labOf(truth.rgb); val paper = Core.mean(lab, truth.paperMask).`val`; truth.faint.map { dist(Core.mean(lab.submat(it.rect)).`val`, paper) }.average().also { lab.release() } }
+    println("enhance bench (R183/T98): synthetic page, default look (Enhance on), desktop JVM")
+    val clean = fidelity(truth.rgb, truth, truthLab, faintTruth)
+    println("true page: contrast %.1f dE %.1f".format(clean.contrast, clean.dE))
+    class Row(val scene: String, val filter: PageFilter, val s: FidelityScores, val input: FidelityScores)
+    val rows = ArrayList<Row>()
+    ENHANCE_SCENES.forEach { name ->
+        val input = t50Degrade(truth.rgb, name)
         println("\n== $name")
-        println("%-10s | %8s | %5s | %6s | %8s | %4s | %5s | %6s".format("filter", "contrast", "bgStd", "blown%", "crushed%", "halo", "dE", "faint%"))
-        val base = score(input, truth, faintTruth)
-        println("%-10s | %8.0f | %5.1f | %6.2f | %8.2f | %4.1f | %5.1f | %6.0f".format("input", base.contrast, base.bgStd, base.blown * 100, base.crushed * 100, base.halo, base.dE, base.faint))
-        filters.forEach { filter ->
+        println("%-10s | %8s | %6s | %5s | %6s | %6s | %6s".format("filter", "contrast", "dC", "dE", "dEmax", "clip%", "faint%"))
+        val base = fidelity(input, truth, truthLab, faintTruth)
+        println("%-10s | %8.1f | %6s | %5.1f | %6.1f | %6.2f | %6.0f".format("ORIGINAL", base.contrast, "", base.dE, base.dEmax, base.clip, base.faint))
+        ENHANCE_FILTERS.forEach { filter ->
             val out = MatFilters.look(input.clone(), filter, PageAdjustments.DEFAULT)
-            val s = score(out, truth, faintTruth)
-            println("%-10s | %8.0f | %5.1f | %6.2f | %8.2f | %4.1f | %5.1f | %6.0f".format(filter.name, s.contrast, s.bgStd, s.blown * 100, s.crushed * 100, s.halo, s.dE, s.faint))
+            val s = fidelity(out, truth, truthLab, faintTruth)
+            rows += Row(name, filter, s, base)
+            println("%-10s | %8.1f | %+6.1f | %5.1f | %6.1f | %6.2f | %6.0f".format(filter.name, s.contrast, s.contrast - base.contrast, s.dE, s.dEmax, s.clip, s.faint))
             if (dump != null) {
                 val bgr = Mat()
                 if (out.channels() == 3) Imgproc.cvtColor(out, bgr, Imgproc.COLOR_RGB2BGR) else out.copyTo(bgr)
@@ -264,6 +325,111 @@ fun enhanceBench(dump: String?) {
         }
         if (dump != null) { val bgr = Mat(); Imgproc.cvtColor(input, bgr, Imgproc.COLOR_RGB2BGR); Imgcodecs.imwrite("$dump/enh_${name}_input.png", bgr); bgr.release() }
         input.release()
+    }
+    println("\nsynthetic summary (${ENHANCE_SCENES.size} scenes): filter | dE mean | dE worst (scene) | contrast mean | dC min | scenes with lower contrast")
+    ENHANCE_FILTERS.forEach { f ->
+        val r = rows.filter { it.filter == f }
+        val worst = r.maxBy { it.s.dE }
+        println("%-10s | %5.1f | %5.1f (%s) | %5.1f | %+5.1f | %d/%d".format(f.name, r.map { it.s.dE }.average(), worst.s.dE, worst.scene,
+            r.map { it.s.contrast }.average(), r.minOf { it.s.contrast - it.input.contrast }, r.count { it.s.contrast < it.input.contrast - 0.5 }, r.size))
+    }
+    truthLab.release()
+    docScannerFilters()
+}
+
+/** L* (0..100, float) of an RGB or grey image. */
+private fun lightness(image: Mat): Mat { val lab = labOf(image); val l = Mat(); Core.extractChannel(lab, l, 0); lab.release(); return l }
+
+/** The paper's L* around every pixel: a 15 x 15 maximum (strokes removed) smoothed by a 5 sigma blur. */
+private fun localPaper(l: Mat): Mat {
+    val p = Mat(); Imgproc.dilate(l, p, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(15.0, 15.0)))
+    Imgproc.GaussianBlur(p, p, Size(0.0, 0.0), 5.0); return p
+}
+
+/** Text strokes of the unfiltered page: at least 12 L* darker than the paper around them (a shadow is not a stroke). */
+private fun localInkMask(l: Mat): Mat {
+    val p = localPaper(l); Core.subtract(p, Scalar(12.0), p)
+    val m = Mat(); Core.compare(l, p, m, Core.CMP_LT); p.release(); return m
+}
+
+/** Local text contrast: mean, over [ink], of the paper L* around each stroke pixel minus its own L*. */
+private fun localContrast(image: Mat, ink: Mat): Double {
+    val l = lightness(image); val p = localPaper(l)
+    Core.subtract(p, l, p)
+    return Core.mean(p, ink).`val`[0].also { l.release(); p.release() }
+}
+
+/** The filters on the DocScanner dev split (val), read-only: never the test split, nothing written next to the photos. */
+private fun docScannerFilters() {
+    val manifest = DatasetManifest.check(DatasetManifest.defaultFile().readText())
+    val rows = manifest.rows.filter { it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == "val" }
+    val present = rows.filter { java.io.File("datasets", it.file).isFile }
+    if (manifest.problems.isNotEmpty() || present.size < rows.size || rows.isEmpty()) {
+        println("\nDocScanner dev: skipped (${present.size}/${rows.size} photos present, ${manifest.problems.size} manifest problems; run python3 -I fetch-docscanner.py)")
+        return
+    }
+    class R(val id: String, val contrast: Double, val dC: Double, val dE: Double)
+    val results = ENHANCE_FILTERS.associateWith { ArrayList<R>() }
+    var colourPhotos = 0
+    present.forEach { row ->
+        val f = java.io.File("datasets", row.file)
+        require(DatasetManifest.sha256(f) == row.sha256) { "${row.id}: file differs from the manifest" }
+        val bgr = RealBench.loadUpright(f)
+        val page = RealBench.cutOut(bgr, requireNotNull(row.polygon).map { P(it.x, it.y) })
+        bgr.release()
+        val masks = RealBench.masksOf(page)
+        val ink = run { val l = lightness(page); localInkMask(l).also { l.release() } }
+        val hasInk = Core.countNonZero(ink) >= 0.002 * ink.total()
+        val base = if (hasInk) localContrast(page, ink) else Double.NaN
+        // Reference colours: the photo with its paper balanced to white, blurred like the outputs.
+        val paperRgb = Core.mean(page, masks.paper).`val`
+        val ref = Mat(); Core.multiply(page, Scalar(255.0 / max(1.0, paperRgb[0]), 255.0 / max(1.0, paperRgb[1]), 255.0 / max(1.0, paperRgb[2])), ref)
+        Imgproc.GaussianBlur(ref, ref, Size(5.0, 5.0), 0.0)
+        val refLab = labOf(ref)
+        val chroma = Mat(); run {
+            val ch = ArrayList<Mat>(); Core.split(refLab, ch)
+            val c = Mat(); Core.magnitude(ch[1], ch[2], c)
+            val m1 = Mat(); Core.compare(c, Scalar(20.0), m1, Core.CMP_GT)
+            val m2 = Mat(); Core.inRange(ch[0], Scalar(20.0), Scalar(92.0), m2)
+            Core.bitwise_and(m1, m2, chroma)
+            Imgproc.erode(chroma, chroma, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0)))
+            (ch + listOf(c, m1, m2)).forEach(Mat::release)
+        }
+        val hasColour = Core.countNonZero(chroma) >= 0.005 * chroma.total()
+        if (hasColour) colourPhotos++
+        ENHANCE_FILTERS.forEach { filter ->
+            val out = MatFilters.look(page.clone(), filter, PageAdjustments.DEFAULT)
+            val c = if (hasInk) localContrast(out, ink) else Double.NaN
+            val dE = if (!hasColour) Double.NaN else {
+                val blurred = Mat()
+                if (out.channels() == 3) out.copyTo(blurred) else Imgproc.cvtColor(out, blurred, Imgproc.COLOR_GRAY2RGB)
+                Imgproc.GaussianBlur(blurred, blurred, Size(5.0, 5.0), 0.0)
+                val lab = labOf(blurred)
+                val diff = Mat(); Core.subtract(lab, refLab, diff)
+                val sq = Mat(); Core.multiply(diff, diff, sq)
+                val ch = ArrayList<Mat>(); Core.split(sq, ch)
+                val sum = Mat(); Core.add(ch[0], ch[1], sum); Core.add(sum, ch[2], sum); Core.sqrt(sum, sum)
+                Core.mean(sum, chroma).`val`[0].also { (ch + listOf(blurred, lab, diff, sq, sum)).forEach(Mat::release) }
+            }
+            results.getValue(filter) += R(row.id, c, c - base, dE)
+            out.release()
+        }
+        listOf(page, ref, refLab, chroma, ink).forEach(Mat::release)
+        masks.release()
+    }
+    fun med(xs: List<Double>) = xs.filter { !it.isNaN() }.sorted().let { if (it.isEmpty()) Double.NaN else it[it.size / 2] }
+    println("\nDocScanner dev split (${present.size} photos, ${colourPhotos} with coloured areas >= 0.5%), labelled corners, default look")
+    println("filter | local contrast median | dC median | dC min | photos with lower contrast (dC < -0.5) | approx dE median | approx dE p90")
+    ENHANCE_FILTERS.forEach { f ->
+        val r = results.getValue(f)
+        val dEs = r.map { it.dE }.filter { !it.isNaN() }.sorted()
+        val valid = r.filter { !it.contrast.isNaN() }
+        println("%-10s | %5.1f | %+5.1f | %+5.1f | %d/%d | %5.1f | %5.1f".format(f.name, med(valid.map { it.contrast }), med(valid.map { it.dC }),
+            valid.minOf { it.dC }, valid.count { it.dC < -0.5 }, valid.size, med(dEs), if (dEs.isEmpty()) Double.NaN else dEs[(dEs.size * 9) / 10]))
+    }
+    ENHANCE_FILTERS.forEach { f ->
+        val lower = results.getValue(f).filter { it.dC < -0.5 }
+        if (lower.isNotEmpty()) println("lower contrast with ${f.name}: " + lower.joinToString { "%s (%+.1f)".format(it.id, it.dC) })
     }
 }
 

@@ -22,6 +22,17 @@ import org.opencv.imgproc.Imgproc
 internal object MatFilters {
     private const val SHADOW_ESTIMATE_SIZE = 600.0
     private const val SHADOW_SIGMA = 30.0
+    /** Channel spread (0..255) under which a pixel counts as neutral (ink or paper) for the black point (T98). */
+    private const val INK_MAX_SPREAD = 48
+    /** [documentLevels]: channel spread at which a pixel stops counting as fully neutral, and the range over which it fades (T98). */
+    private const val NEUTRAL_SPREAD_FROM = 24.0
+    private const val NEUTRAL_SPREAD_RANGE = 48.0
+    /** [whiteboard]: the most a light pixel is raised, and the darkest-channel level below which nothing is (T98). */
+    private const val BOARD_LIFT = 42.0
+    private const val BOARD_LIFT_FROM = 120.0
+    private const val BOARD_LIFT_RANGE = 30.0
+    /** [whiteboard]'s brightness with its contrast: below 0, so grey print up to about 156 gets darker, not lighter. */
+    private const val BOARD_BRIGHTNESS = -8f
     private const val PAPER_MAX_SATURATION = 59.0
     private const val FINGER_ESTIMATE_SIZE = 800.0
     /** Black and white: with the lighting divided out (paper at 255), anything darker than this is solid ink. */
@@ -175,13 +186,8 @@ internal object MatFilters {
     ): Mat {
         if (gains != null) Core.multiply(rgb, Scalar(gains[0], gains[1], gains[2]), rgb)
         val flat = removeShadows(rgb, inPlace = true)
-        val ink = min(percentileOfGray(flat, inkQuantile), inkCap)
-        val lut = levelsLut(black = ink, white = white, gains = doubleArrayOf(1.0, 1.0, 1.0), gamma = 1.0)
-        try {
-            Core.LUT(flat, lut, flat)
-        } finally {
-            lut.release()
-        }
+        val ink = min(percentileOfInk(flat, inkQuantile), inkCap)
+        documentLevels(flat, black = ink, white = white)
         if (saturation != 1f) colorMatrixInPlace(flat, saturation = saturation, contrast = 1f, brightness = 0f)
         val sharpened = sharpenText(flat, sharpen)
         // Coloured paper (T74): the tint the page had, kept by [AutoEnhance.paperTint]'s rule, goes back on the white paper.
@@ -200,7 +206,7 @@ internal object MatFilters {
     internal fun colourDocument(rgb: Mat, keepTint: Boolean = true): Mat {
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.08f, sharpen = 0.70, tint = if (keepTint) paperTintOf(paper) else null)
+            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.0f, sharpen = 0.70, tint = if (keepTint) paperTintOf(paper) else null)
         } else autoPhoto(rgb)
     }
 
@@ -365,6 +371,75 @@ internal object MatFilters {
         return Mat(1, 256, org.opencv.core.CvType.CV_8UC3).also { it.put(0, 0, table) }
     }
 
+    /**
+     * T98: the document levels (the ink's level to black, [white] and up to white), as before, but only on near-neutral
+     * pixels (ink, pencil, paper); clearly coloured pixels, which are never paper or ink, keep their values, and between
+     * the two the change is blended by [neutralWeight]. Applied to every pixel, the per-channel stretch had pushed
+     * coloured areas 15-38 CIE76 units off their colour (`scan-bench enhance`). In place on [rgb].
+     */
+    private fun documentLevels(rgb: Mat, black: Double, white: Double) {
+        val lut = levelsLut(black, white, doubleArrayOf(1.0, 1.0, 1.0), 1.0)
+        try {
+            onNeutralPixels(rgb, lut)
+        } finally {
+            lut.release()
+        }
+    }
+
+    /**
+     * Pointwise, in strips, in place on [rgb] (T98): [lut] (a 256-entry table, one channel or three) applied in full to
+     * the near-neutral pixels, not at all to the clearly coloured ones, and in proportion to [neutralWeight] between.
+     */
+    internal fun onNeutralPixels(rgb: Mat, lut: Mat) {
+        val weight = neutralWeight(rgb)
+        val mapped = Mat(); val up = Mat(); val down = Mat(); val w3 = Mat()
+        try {
+            forEachStrip(rgb.rows()) { from, to ->
+                val part = rgb.rowRange(from, to)
+                val w = weight.rowRange(from, to)
+                val range = Core.minMaxLoc(w)
+                // A strip of only neutral pixels (most of a text page) takes the table directly; one of only coloured ones is left.
+                if (range.minVal >= 255.0) { Core.LUT(part, lut, part); part.release(); w.release(); return@forEachStrip }
+                if (range.maxVal <= 0.0) { part.release(); w.release(); return@forEachStrip }
+                Core.LUT(part, lut, mapped)
+                // The change as two non-negative halves, each scaled by the weight, then added to and taken from the pixel.
+                Core.subtract(mapped, part, up)
+                Core.subtract(part, mapped, down)
+                Imgproc.cvtColor(w, w3, Imgproc.COLOR_GRAY2RGB)
+                Core.multiply(up, w3, up, 1.0 / 255.0)
+                Core.multiply(down, w3, down, 1.0 / 255.0)
+                Core.add(part, up, part)
+                Core.subtract(part, down, part)
+                part.release(); w.release()
+            }
+        } finally {
+            listOf(weight, mapped, up, down, w3).forEach(Mat::release)
+        }
+    }
+
+    /**
+     * How neutral each pixel is, 255 (channel spread up to [NEUTRAL_SPREAD_FROM]) to 0, full size, one channel. The
+     * spread is read on a copy a third of the size, averaged, then enlarged: boosted sensor noise has colourful speckles
+     * that would otherwise count as colour and stay on the paper, while a coloured area keeps its spread.
+     */
+    private fun neutralWeight(rgb: Mat): Mat {
+        val small = Mat(); val c = Mat(); val hi = Mat(); val lo = Mat(); val weight = Mat()
+        try {
+            Imgproc.resize(rgb, small, Size(max(1.0, rgb.cols() / 3.0), max(1.0, rgb.rows() / 3.0)), 0.0, 0.0, Imgproc.INTER_AREA)
+            Core.extractChannel(small, hi, 0); hi.copyTo(lo)
+            for (k in 1..2) { Core.extractChannel(small, c, k); Core.max(hi, c, hi); Core.min(lo, c, lo) }
+            Core.subtract(hi, lo, hi)
+            hi.convertTo(hi, CvType.CV_8U, -255.0 / NEUTRAL_SPREAD_RANGE, 255.0 + NEUTRAL_SPREAD_FROM * 255.0 / NEUTRAL_SPREAD_RANGE)
+            Imgproc.resize(hi, weight, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            return weight
+        } catch (error: Throwable) {
+            weight.release()
+            throw error
+        } finally {
+            listOf(small, c, hi, lo).forEach(Mat::release)
+        }
+    }
+
     /** Unsharp mask scaled to the picture's size, in place on [rgb]; returns it. */
     private fun unsharp(rgb: Mat, amount: Double): Mat {
         val blurred = Mat()
@@ -423,6 +498,48 @@ internal object MatFilters {
             return rgb
         } finally {
             listOf(gray, blurred, sharp, strip3).forEach(Mat::release)
+        }
+    }
+
+    /**
+     * T98: the [q] quantile of the luminance of the near-neutral pixels (channel spread under [INK_MAX_SPREAD]), the
+     * ink's level, read on the same averaged copy as before. Taken over every pixel, a page with a coloured logo or chart put its black point on the colour, and
+     * the levels then darkened every colour (`scan-bench enhance`). With too few neutral pixels, all pixels count.
+     */
+    private fun percentileOfInk(rgb: Mat, q: Double): Double {
+        val small = Mat()
+        try {
+            val scale = min(1.0, 512.0 / max(rgb.cols(), rgb.rows()))
+            Imgproc.resize(rgb, small, Size(), scale, scale, Imgproc.INTER_AREA)
+            val bytes = ByteArray((small.total() * 3).toInt())
+            small.get(0, 0, bytes)
+            val n = bytes.size / 3
+            val all = IntArray(n)
+            val neutral = IntArray(n)
+            var count = 0
+            for (i in 0 until n) {
+                val r = bytes[i * 3].toInt() and 0xFF; val g = bytes[i * 3 + 1].toInt() and 0xFF; val b = bytes[i * 3 + 2].toInt() and 0xFF
+                val y = ((r * 299 + g * 587 + b * 114) / 1000)
+                all[i] = y
+                if (max(r, max(g, b)) - min(r, min(g, b)) < INK_MAX_SPREAD) neutral[count++] = y
+            }
+            return if (count >= n / 4) percentile(neutral.copyOf(count), q) else percentile(all, q)
+        } finally {
+            small.release()
+        }
+    }
+
+    /** The [q] quantile of a one-channel 8-bit image, read on a copy at most 512 pixels long. */
+    private fun percentileOfChannel(gray: Mat, q: Double): Double {
+        val small = Mat()
+        try {
+            val scale = min(1.0, 512.0 / max(gray.cols(), gray.rows()))
+            Imgproc.resize(gray, small, Size(), scale, scale, Imgproc.INTER_AREA)
+            val bytes = ByteArray(small.total().toInt())
+            small.get(0, 0, bytes)
+            return percentile(IntArray(bytes.size) { bytes[it].toInt() and 0xFF }, q)
+        } finally {
+            small.release()
         }
     }
 
@@ -678,12 +795,21 @@ internal object MatFilters {
         }
     }
 
-    /** Lifts the paper towards white while keeping pen strokes: a small boost everywhere, a larger one on bright pixels. */
+    /**
+     * Lifts the paper towards white while keeping pen strokes: each pixel is raised by up to [BOARD_LIFT], by how light
+     * its darkest channel is (none at [BOARD_LIFT_FROM] and below, or lower for a tinted or dim board, the full lift
+     * [BOARD_LIFT_RANGE] above that, smoothly between; a coloured marker's darkest channel is low, so it is not washed out), then the
+     * contrast is raised, with [BOARD_BRIGHTNESS]. T98: the old rule added 16 to every pixel, ink included, 26 more
+     * above 150, and a brightness of +6 with the contrast, which made weak or small print lighter than in the photo
+     * (`scan-bench enhance`, DocScanner dev); light paper still ends white.
+     */
     internal fun whiteboard(rgb: Mat): Mat {
         // T87: in place on [rgb], one channel at a time instead of a split into three full-size planes.
         val darkest = Mat()
         val channel = Mat()
-        val bright = Mat()
+        val lift = Mat()
+        val lut = Mat(1, 256, CvType.CV_8U)
+        val strip3 = Mat()
         try {
             Core.extractChannel(rgb, darkest, 0)
             Core.extractChannel(rgb, channel, 1)
@@ -691,13 +817,25 @@ internal object MatFilters {
             Core.extractChannel(rgb, channel, 2)
             Core.min(darkest, channel, darkest)
             channel.release()
-            Imgproc.threshold(darkest, bright, 150.0, 255.0, Imgproc.THRESH_BINARY)
+            // The lift starts below the paper's own darkest-channel level (its 90th percentile) when that is low: a tinted
+            // or dim board whose paper never reaches [BOARD_LIFT_FROM] is still lifted.
+            val from = min(BOARD_LIFT_FROM, percentileOfChannel(darkest, 0.9) - BOARD_LIFT_RANGE - 10.0).coerceAtLeast(40.0)
+            lut.put(0, 0, ByteArray(256) { v ->
+                val x = ((v - from) / BOARD_LIFT_RANGE).coerceIn(0.0, 1.0)
+                (BOARD_LIFT * x * x * (3 - 2 * x) + 0.5).toInt().toByte()
+            })
+            Core.LUT(darkest, lut, lift)
             darkest.release()
-            Core.add(rgb, org.opencv.core.Scalar(16.0, 16.0, 16.0), rgb)
-            Core.add(rgb, org.opencv.core.Scalar(26.0, 26.0, 26.0), rgb, bright)
-            return colorMatrixInPlace(rgb, saturation = 1.08f, contrast = 1.28f, brightness = 6f)
+            forEachStrip(rgb.rows()) { from, to ->
+                val target = rgb.rowRange(from, to)
+                val part = lift.rowRange(from, to)
+                Imgproc.cvtColor(part, strip3, Imgproc.COLOR_GRAY2RGB)
+                Core.add(target, strip3, target)
+                target.release(); part.release()
+            }
+            return colorMatrixInPlace(rgb, saturation = 1.08f, contrast = 1.28f, brightness = BOARD_BRIGHTNESS)
         } finally {
-            darkest.release(); channel.release(); bright.release()
+            darkest.release(); channel.release(); lift.release(); lut.release(); strip3.release()
         }
     }
 

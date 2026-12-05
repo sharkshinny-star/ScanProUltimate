@@ -29,21 +29,6 @@ internal object ReferenceFilters {
         return out
     }
 
-    /** Lifts the paper towards white: +16 everywhere, +42 where the darkest channel is above 150; then a colour matrix. */
-    fun whiteboard(rgb: ByteArray): ByteArray {
-        val boosted = ByteArray(rgb.size)
-        var i = 0
-        while (i < rgb.size) {
-            val r = rgb[i].u(); val g = rgb[i + 1].u(); val b = rgb[i + 2].u()
-            val boost = if (min(r, min(g, b)) > 150) 42 else 16
-            boosted[i] = (r + boost).coerceAtMost(255).toByte()
-            boosted[i + 1] = (g + boost).coerceAtMost(255).toByte()
-            boosted[i + 2] = (b + boost).coerceAtMost(255).toByte()
-            i += 3
-        }
-        return colorMatrix(boosted, saturation = 1.08f, contrast = 1.28f, brightness = 6f)
-    }
-
     /** Integral-image adaptive threshold: true where the pixel stays white (not darker than its surroundings by the bias). */
     fun adaptiveBlackWhite(rgb: ByteArray, width: Int, height: Int, margins: IntArray? = null): BooleanArray {
         val gray = IntArray(width * height) { p ->

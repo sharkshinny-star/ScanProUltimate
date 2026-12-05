@@ -53,11 +53,12 @@ class RealPhotoEquivalenceTest {
     }
 
     @Test
-    fun `colour matrix, whiteboard and black and white match the old filters on real photos`() {
+    fun `colour matrix and black and white match the old filters on real photos`() {
         val list = photos()
         assertTrue("no usable photos in ${photoDir()}", list.isNotEmpty())
         val adjustments = PageAdjustments(brightness = 0.25f, contrast = 1.2f, saturation = 1.4f).normalized()
-        println("%-26s %9s %7s %7s %8s %8s".format("photo", "size", "colour", "board", "bw-in%", "bw-all%"))
+        // The whiteboard boost was changed on purpose by T98 (F412); its behaviour is checked in FilterFidelityT98Test.
+        println("%-26s %9s %7s %8s %8s".format("photo", "size", "colour", "bw-in%", "bw-all%"))
         var worstBwAll = 0.0
 
         for (photo in list) {
@@ -65,9 +66,6 @@ class RealPhotoEquivalenceTest {
                 try {
                     maxDifference(ReferenceFilters.colorMatrix(photo.rgb, adjustments.saturation, adjustments.contrast, adjustments.brightness * 92f), out.toBytes())
                 } finally { out.release() }
-            }
-            val board = MatFilters.whiteboard(photo.mat()).let { out ->
-                try { maxDifference(ReferenceFilters.whiteboard(photo.rgb), out.toBytes()) } finally { out.release() }
             }
             val margins = IntArray(photo.width * photo.height)
             val expected = ReferenceFilters.adaptiveBlackWhite(photo.rgb, photo.width, photo.height, margins)
@@ -89,9 +87,8 @@ class RealPhotoEquivalenceTest {
                 }
             }
             val bwAll = 100.0 * wrong / (photo.width * photo.height)
-            println("%-26s %4dx%-4d %7d %7d %8.2f %8.2f".format(photo.name, photo.width, photo.height, colour, board, 100.0 * innerWrong / maxOf(1, inner), bwAll))
+            println("%-26s %4dx%-4d %7d %8.2f %8.2f".format(photo.name, photo.width, photo.height, colour, 100.0 * innerWrong / maxOf(1, inner), bwAll))
             assertTrue("${photo.name}: colour matrix differs by $colour", colour <= 1)
-            assertTrue("${photo.name}: whiteboard differs by $board", board <= 1)
             worstBwAll = maxOf(worstBwAll, bwAll)
         }
         assertTrue("black and white differs from the old filter on up to $worstBwAll% of a photo", worstBwAll <= 2.0)

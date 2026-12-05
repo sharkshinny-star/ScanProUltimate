@@ -66,19 +66,6 @@ class MatFiltersEquivalenceTest {
     }
 
     @Test
-    fun `whiteboard matches the old per-pixel boost`() {
-        val input = SyntheticPage.createBytes()
-        val expected = ReferenceFilters.whiteboard(input)
-        val actual = MatFilters.whiteboard(bytesToMat(input, w, h))
-        try {
-            val worst = maxDifference(expected, actual.toBytes())
-            assertTrue("whiteboard differs by $worst", worst <= 1)
-        } finally {
-            actual.release()
-        }
-    }
-
-    @Test
     fun `black and white agrees with the old integral-image threshold`() {
         val input = SyntheticPage.createBytes()
         val expected = ReferenceFilters.adaptiveBlackWhite(input, w, h)
