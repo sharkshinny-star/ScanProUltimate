@@ -581,6 +581,19 @@ Follow-ups, not blocking:
 1. **Blocking: F414 widens F411's rules from Document mode to every mode but ID card** (`ranksBySupport`, the far-page `clearPage` gate, snapping precise winners). `OpenCvDocumentAnalyzer` passes the live mode, so Receipt, Whiteboard, Book and Text scans change too, but every bench (scenes, DocScanner, timing) runs only Document or ID-card mode. The scope is also now mixed: `looksLikeObject` (laptop, tablet, bezel refusals) and the hidden-corner recovery stay Document-only, so in the other modes a small outline that passes `clearPage` has no object check behind it. Either keep F414's new rules in Document mode as F411 did, or add a `mode=` option to the bench, run the scenes and DocScanner in Receipt, Book and Whiteboard modes, show no regression, and apply `looksLikeObject` wherever `clearPage` applies.
 2. Process: the held-out split has now been scored four times (F411 rounds 1, 2, 3 and F414's "second look", 32/48). Stop scoring it until the next detector release.
 
+- 2026-12-05 T95: **owner photos labelled and scored** (`9f83189`; results `scripts/scan-bench/results/t95-owner-{classical,finder}.txt`, tip `5b8d9de` incl. F415). Held out, nothing tuned.
+  - **Labels** (manifest `category` and polygon; checked corner by corner on overlays): brochure 4 (03, 04, 05, 12), multi_page_stack 3 (01, 06, 13: the top sheet is labelled), curved_page 2 (02, 15), handwritten 2 (08, 10), poster_notice 2 (07, 11), printed_a4 1 (09: a pale notice next to a second sheet, the least certain label). No receipt, business card or no-page photo.
+  - **owner-14 is byte-identical to owner-13** (same SHA-256). `dataset check` refused it, so I removed the owner-14 row; the image file is untouched. The set has 14 photos.
+  - **Checker:** `owner-test` is a valid split and held out. `dataset check train=` and `dataset_guard.py` refuse owner photos in a training folder even though training is allowed; the bench needs `heldout` and refuses diag/dump/only. `dataset check` 174 rows 0 problems; `dataset selftest` PASS; guard selftest ok.
+
+    | 14 owner photos | found | under 2% err | median err | IoU (miss = 0) |
+    |---|---|---|---|---|
+    | Classical (tip) | 13 | 5 | 2.71% | 0.705 |
+    | Classical + T95 finder (experiment build) | 14 | **8** | 1.45% | **0.810** |
+
+  - Per photo, classical → finder (err%): better 02 curved 11.05→0.94, 05 3.74→1.00, 06 stack 27.72→1.35, 10 4.02→1.53, 08 missed→12.11 (found, but wrong); worse **04 brochure held in a hand 0.36→9.41**, 15 curved 0.29→1.38; about the same elsewhere. 01 (stack, about 12%) and 09 (about 17%) are wrong both ways.
+  - Read: same direction as the DocScanner test (finder helps), with one clear new regression (04) and only 14 photos. Recommendation unchanged: **needs more data**. T95 stops.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
