@@ -329,6 +329,11 @@ The owner's "Global #1" brief has been mapped onto the existing plan, with no ne
 ### 2026-12-05, coordinator
 The owner has decided not to use the Hugging Face dataset `Prj2-DocScanner/DocScanner`. It is CC BY-NC 4.0 (non-commercial) and has only 160 photos. No agent may download it or use it for training or the bench. Training and bench data come from the owner's real photos and the generated scenes only.
 
+### 2026-12-05, coordinator: DocScanner dataset, update
+The owner says the author has agreed in private to ScanPro using `Prj2-DocScanner/DocScanner` (160 photos, hand-labelled corners; the public licence is CC BY-NC 4.0).
+- **Allowed now, for the bench only:** tune on the `dev` split and keep `test` for final measurement, never for tuning. The images stay out of the repo and the APK. Fetch them in a script; record the source, licence and "permission per owner, 2026-12-05" in the R169 manifest.
+- **Training** waits until the owner saves the author's permission in writing (a message or email that names commercial use). The project is a group project, so that permission should cover every image author.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
