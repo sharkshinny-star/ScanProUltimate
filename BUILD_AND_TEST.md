@@ -60,7 +60,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - Merged tree `2116b55` (T109 on top of T108 `ddbc6bd`): `:app:testDebugUnitTest` 2,015 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. One earlier run of the same tree aborted the test JVM (SIGABRT, `Class not found: java/nio/ShortBuffer`, native, after 83 tests); the identical re-run passed, cause not found.
 ## Latest results (2026-12-05, T108 F418, on `4d4ef95` plus the T108 code commit, Linux cloud container, Android SDK 37.1 installed in the session)
 
-- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, daemons stopped first, tests and lint as separate runs: `:app:testDebugUnitTest` 2,012 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. `pdftotext -bbox` (poppler) read the exported PDF's words and positions. Not run: release builds, a phone, other PDF viewers, CI.
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, daemons stopped first, tests and lint as separate runs: `:app:testDebugUnitTest` 2,012 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Re-run on the pushed tip `2c623ef` (after the review fix for an unmappable redaction mark, clean tree): `:app:testDebugUnitTest` 2,016 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. `pdftotext -bbox` (poppler) read the exported PDF's words and positions. Not run: release builds, a phone, other PDF viewers, CI.
 
 ## Latest results (2026-12-05, Android Studio agent, Mac, `e5c7f145` (code as `2ee8d594`), `scripts/phone-release.sh`)
 
