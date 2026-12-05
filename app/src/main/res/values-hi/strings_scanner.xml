@@ -19,6 +19,7 @@
     <string name="ui_pdf_password_wrong">यह पासवर्ड सही नहीं है</string>
     <string name="ui_pdf_password_import">इंपोर्ट करें</string>
     <string name="ui_welcome_get_started">शुरू करें</string>
+    <string name="welcome_scan_first">अपना पहला पेज स्कैन करें</string>
     <string name="ui_permissions_title">अनुमति दें</string>
     <string name="ui_permissions_body">ScanPro सिर्फ़ ज़रूरी अनुमतियां मांगता है, और आपके डॉक्यूमेंट आपके फ़ोन पर ही रहते हैं। आप इसे कभी भी फ़ोन की सेटिंग्स में बदल सकते हैं।</string>
     <string name="ui_permission_camera_title">कैमरा</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_backup_auto_title">स्वचालित बैकअप</string>
-    <string name="settings_backup_auto_off">बंद। आपके चुने फ़ोल्डर में एन्क्रिप्टेड कॉपी सहेजता है।</string>
+    <string name="settings_backup_auto_off">बंद। आपके चुने फ़ोल्डर में एन्क्रिप्टेड कॉपी सहेजता है। ScanPro अपने बनाए पुराने बैकअप फ़ोल्डर, नवीनतम 3 के अलावा, हटा देता है।</string>
     <string name="settings_backup_auto_on">चालू: %1$s</string>
     <string name="settings_backup_auto_every">कितनी बार</string>
     <string name="settings_backup_auto_day">हर दिन</string>

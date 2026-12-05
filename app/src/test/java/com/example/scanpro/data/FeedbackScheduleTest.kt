@@ -6,58 +6,48 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** U3 (F391): the rating ask waits for the third scan and the day after install, then comes at most every 30 days. */
 class FeedbackScheduleTest {
     private val t0 = 1_760_000_000_000L
     private val day = MIN_GAP_MS
+    private val installed = t0 - 2 * day
+
+    private fun scans(n: Int) = (1..n).fold(FeedbackSchedule()) { s, _ -> s.withCompletedScan() }
 
     @Test
-    fun notDueBeforeAnyScan() {
-        assertFalse(FeedbackSchedule().due(t0))
+    fun notBeforeTheThirdScan() {
+        assertFalse(FeedbackSchedule().due(t0, installed))
+        assertFalse(scans(1).due(t0, installed))
+        assertFalse(scans(2).due(t0, installed))
+        assertTrue(scans(3).due(t0, installed))
     }
 
     @Test
-    fun dueAfterTheFirstScan() {
-        assertTrue(FeedbackSchedule().withCompletedScan().due(t0))
+    fun notOnTheDayOfInstall() {
+        assertFalse(scans(3).due(t0, installedAt = t0 - day + 1))
+        assertTrue(scans(3).due(t0, installedAt = t0 - day))
+        // A clock set before the install counts as the first day.
+        assertFalse(scans(3).due(t0, installedAt = t0 + day))
+        // Unknown install time: only the scan count decides.
+        assertTrue(scans(3).due(t0, installedAt = 0L))
     }
 
     @Test
-    fun dueAgainAfterTheSecondScanOnALaterDay() {
-        val afterFirst = FeedbackSchedule().withCompletedScan().withShown(t0)
-        assertFalse("no new scan yet", afterFirst.due(t0 + 2 * day))
-        val second = afterFirst.withCompletedScan()
-        assertTrue(second.due(t0 + day))
+    fun onceThenOnlyEveryThirtyDays() {
+        val shown = scans(3).withShown(t0)
+        assertFalse(shown.withCompletedScan().due(t0 + 2 * day, installed))
+        assertFalse(shown.withCompletedScan().due(t0 + REPEAT_AFTER_MS - 1, installed))
+        assertTrue(shown.withCompletedScan().due(t0 + REPEAT_AFTER_MS, installed))
     }
 
     @Test
     fun neverTwiceInOneDay() {
-        val second = FeedbackSchedule().withCompletedScan().withShown(t0).withCompletedScan()
-        assertFalse(second.due(t0 + day - 1))
-        assertTrue("the next scan on another day asks", second.due(t0 + day))
-    }
-
-    @Test
-    fun afterTwoPromptsOnlyEveryThirtyDays() {
-        val shownTwice = FeedbackSchedule().withCompletedScan().withShown(t0).withCompletedScan().withShown(t0 + day)
-        val later = shownTwice.withCompletedScan()
-        assertFalse(later.due(t0 + day + 2 * day))
-        assertFalse(later.due(t0 + day + REPEAT_AFTER_MS - 1))
-        assertTrue(later.due(t0 + day + REPEAT_AFTER_MS))
-        val third = later.withShown(t0 + day + REPEAT_AFTER_MS)
-        assertFalse(third.withCompletedScan().due(t0 + day + REPEAT_AFTER_MS + 5 * day))
+        val shown = scans(5).withShown(t0)
+        assertFalse(shown.due(t0 + day - 1, installed))
     }
 
     @Test
     fun aClockSetBackwardsDoesNotAskAgain() {
-        val second = FeedbackSchedule().withCompletedScan().withShown(t0).withCompletedScan()
-        assertFalse(second.due(t0 - 10 * day))
-    }
-
-    @Test
-    fun scansCountedBeforeThePromptsStillGetBothEarlyPrompts() {
-        // Three text scans finished before any "Scan saved" sheet: the next two chances still ask, a day apart.
-        val many = FeedbackSchedule(completedScans = 3)
-        assertTrue(many.due(t0))
-        assertTrue(many.withShown(t0).due(t0 + day))
-        assertFalse(many.withShown(t0).withShown(t0 + day).due(t0 + 3 * day))
+        assertFalse(scans(4).withShown(t0).due(t0 - 10 * day, installed))
     }
 }

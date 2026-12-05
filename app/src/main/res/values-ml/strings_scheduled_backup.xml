@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_backup_auto_title">ഓട്ടോമാറ്റിക് ബാക്കപ്പ്</string>
-    <string name="settings_backup_auto_off">ഓഫ്. നിങ്ങൾ തിരഞ്ഞെടുത്ത ഫോൾഡറിൽ എൻക്രിപ്റ്റ് ചെയ്ത പകർപ്പ് സേവ് ചെയ്യുന്നു.</string>
+    <string name="settings_backup_auto_off">ഓഫ്. നിങ്ങൾ തിരഞ്ഞെടുത്ത ഫോൾഡറിൽ എൻക്രിപ്റ്റ് ചെയ്ത പകർപ്പ് സേവ് ചെയ്യുന്നു. ScanPro ഉണ്ടാക്കിയ പഴയ ബാക്കപ്പ് ഫോൾഡറുകൾ, ഏറ്റവും പുതിയ 3 ഒഴികെ, നീക്കം ചെയ്യുന്നു.</string>
     <string name="settings_backup_auto_on">ഓൺ: %1$s</string>
     <string name="settings_backup_auto_every">എത്ര തവണ</string>
     <string name="settings_backup_auto_day">എല്ലാ ദിവസവും</string>

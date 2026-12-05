@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_backup_auto_title">Automatic backup</string>
-    <string name="settings_backup_auto_off">Off. Saves an encrypted copy to a folder you choose.</string>
+    <string name="settings_backup_auto_off">Off. Saves an encrypted copy to a folder you choose. ScanPro removes its own older backup folders beyond the newest 3.</string>
     <string name="settings_backup_auto_on">On: %1$s</string>
     <string name="settings_backup_auto_every">How often</string>
     <string name="settings_backup_auto_day">Every day</string>

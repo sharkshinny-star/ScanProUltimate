@@ -21,6 +21,7 @@ Also 2026-12-04 (F383, T87: every filter under 64 MB above an HD page, output bi
 Last updated: 2026-12-04 (T82 learned page finder v2 benched, kept off, F390; T88 measurement tooling; T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
 Also 2026-12-04 (F385, T74b: finger holes filled with paper (residual 1.2 to 4.6 L -> 0), soft stains divided out by the enhance step (10.8 -> 0.03 L); glare and show-through prototypes not shipped (fired on clean pages, +22 to 29 ms); manual Erase-marks brush (R147) still open; 1,857 tests 0 failed, lint 0 errors).
 Also 2026-12-04 (F380, T78: curved pages flattened automatically from their text lines; flat pages untouched; 1,779 tests 0 failed, lint 0 errors; not on a phone, R158).
+Also 2026-12-05 (F379, U1 camera-first first run; device check R160).
 Also 2026-12-04 (F378, T81: offline OCR feasibility for Kannada, Malayalam, Tamil and Telugu with Tesseract (`OCR_INDIC_FEASIBILITY.md`, `scripts/ocr-indic-bench/`), docs and bench only, nothing on a phone. Also: (F377, T71b: one shutter sound per page, "Taking a sharper photo…", redact notice wording and live region; 1,756 tests 0 failed, lint 0 errors; not on a phone).
 Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, Organise, kept, trash, viewer and work code; Files scroll journey added to the generator. No other code changed.)
 
@@ -36,6 +37,7 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 ## 2. Completed work (newest first)
 - 2026-12-04 T82 (F390, R106): learned page finder v2 trained (`scripts/ml-detector/train_seg.py`, `generate.py --v2`, model in `scripts/ml-detector/models`, not shipped); bench gate failed (pages 48/50, patterned-mat and dark-border regressions; no-page false crops 6/12 to 0/12, hard 10/12 to 11/12); `IS_TRAINED` stays false. Real-photo fine-tune is one command (`train_seg.py finetune`).
 
+- **F379, U1 camera first (T83)** (2026-12-04): picker only for unsupported phone languages, one welcome page with "Scan your first page" (camera in 1 tap from the welcome), no permission page or Home tour, notifications asked once after the first saved scan. Robolectric and renders only; device check R160.
 - **F386, T74c** (2026-12-04, `9d83236`): stain step limited to warm hues (pale blue/green washes kept), two native leaks released; marks bench unchanged. Not on a phone.
 - 2026-12-04 T90 (F387, R152): scheduled encrypted backup (Settings › Backup › Automatic backup): SAF folder + sealed password, WorkManager, dated folders, newest 3 kept. Unit and layout tests pass (`ScheduledBackup*`, `BackupAllTest`); scheduled run, picker and cloud folder not measured (PHONE_PASS). New hi/kn/ml/ta/te strings for the owner's native read (R19).
 - 2026-12-04 T90 (F388, R153): duplicate-page warning banner on the Document Pages tab (`DuplicatePages` hash, background); not in the review screen (T4's file). Unit and layout tests pass; hashing time and false positives on real forms not measured. New hi/kn/ml/ta/te strings for native read (R19).
@@ -70,6 +72,10 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 *Older Completed work entries were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md` (T85).*
 
 ## 3. Unresolved issues
+
+- **R162 (F391):** U4+U3 haptic, tick and the asks over three scans need a phone and a Play build; PHONE_PASS S26a.
+
+- **R160 (F379):** U1 camera-first first run tested in Robolectric only; PHONE_PASS S10a on a cleared phone.
 
 - **R106 / F390 (T82):** v2 finder off until real photos: fix the patterned-mat mask candidate (`busy_patterned_mat`, `x_shadow_mat` 12-13% error) and the rejected dark-bordered pages, then fine-tune on the owner's set and re-gate.
 

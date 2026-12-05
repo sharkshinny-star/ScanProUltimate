@@ -4,8 +4,9 @@ import android.content.Context
 import androidx.core.content.edit
 
 /**
- * When the "Rate your experience" sheet may ask: after the first and the second completed scan, then at most once
- * every [REPEAT_AFTER_MS] (at a scan completion), and never twice within [MIN_GAP_MS]. Pure, so it is unit-tested;
+ * When the app may ask for a rating (Google Play's in-app review since U3, F391): not before the
+ * [FIRST_ASK_AFTER_SCANS]th completed scan and not on the day of install, then at most once every [REPEAT_AFTER_MS]
+ * (at a scan completion), and never twice within [MIN_GAP_MS]. Pure, so it is unit-tested;
  * [FeedbackPrompts] keeps it in SharedPreferences.
  *
  * @param completedScans scans saved as documents, in any camera mode.
@@ -15,11 +16,13 @@ import androidx.core.content.edit
 data class FeedbackSchedule(val completedScans: Int = 0, val promptsShown: Int = 0, val lastShownAt: Long = 0L) {
 
     /** Whether the sheet should show now, right after a scan was completed and its "Scan saved" sheet closed. */
-    fun due(now: Long): Boolean {
-        if (completedScans <= 0) return false
+    fun due(now: Long, installedAt: Long = 0L): Boolean {
+        if (completedScans < FIRST_ASK_AFTER_SCANS) return false
+        // Not on the first day; a clock set before the install counts as the first day too.
+        if (installedAt > 0L && now - installedAt < MIN_GAP_MS) return false
         // A clock set backwards counts as "just shown", so the user is never asked twice in a row.
         if (lastShownAt != 0L && now - lastShownAt < MIN_GAP_MS) return false
-        return if (promptsShown < EARLY_PROMPTS) completedScans > promptsShown else now - lastShownAt >= REPEAT_AFTER_MS
+        return promptsShown == 0 || now - lastShownAt >= REPEAT_AFTER_MS
     }
 
     fun withCompletedScan(): FeedbackSchedule = copy(completedScans = completedScans + 1)
@@ -27,10 +30,12 @@ data class FeedbackSchedule(val completedScans: Int = 0, val promptsShown: Int =
     fun withShown(now: Long): FeedbackSchedule = copy(promptsShown = promptsShown + 1, lastShownAt = now)
 
     companion object {
-        /** The first and the second completed scan each get one prompt. */
-        const val EARLY_PROMPTS = 2
+        /** The first ask comes after this many completed scans (U3: once the app has proved useful). */
+        const val FIRST_ASK_AFTER_SCANS = 3
         const val MIN_GAP_MS = 24L * 60 * 60 * 1000
         const val REPEAT_AFTER_MS = 30L * MIN_GAP_MS
+        /** The rating ask never comes within a minute of a "Scan saved" sheet closing (U3). */
+        const val AFTER_SCAN_SAVED_MS = 60_000L
     }
 }
 
@@ -58,7 +63,12 @@ object FeedbackPrompts {
     @Synchronized
     fun recordCompletedScan(context: Context) = save(context, load(context).withCompletedScan())
 
-    fun isDue(context: Context, now: Long = System.currentTimeMillis()): Boolean = load(context).due(now)
+    fun isDue(context: Context, now: Long = System.currentTimeMillis()): Boolean = load(context).due(now, installedAt(context))
+
+    /** When the app was first installed on this phone; 0 if unknown. */
+    private fun installedAt(context: Context): Long = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+    }.getOrDefault(0L)
 
     /** The sheet is on screen: whatever the user does with it now, it counts as shown. */
     @Synchronized

@@ -48,3 +48,9 @@ Lint and the string XML were checked after the edits (see `BUILD_AND_TEST.md`).
 Strings added after this review are the new drafts: `git diff <this commit> -- app/src/main/res/values/strings*.xml`
 lists their names; print them in the six languages and read them against the glossary above (page, document, Done,
 Small, compress, import, remove).
+
+## Awaiting the owner's native read (added after the 2026-12-04 read)
+
+| String | Languages | Added | Draft |
+|---|---|---|---|
+| `welcome_scan_first` ("Scan your first page", the welcome's main button) | hi, kn, ml, ta, te | F379 (U1), `df1a40e` | hi अपना पहला पेज स्कैन करें; kn ನಿಮ್ಮ ಮೊದಲ ಪುಟವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ; ml നിങ്ങളുടെ ആദ്യ പേജ് സ്കാൻ ചെയ്യുക; ta உங்கள் முதல் பக்கத்தை ஸ்கேன் செய்யுங்கள்; te మీ మొదటి పేజీని స్కాన్ చేయండి |

@@ -16,6 +16,9 @@ object FirstRunHints {
     /** The tour of Home, Files and Tools, shown on Home after the welcome. */
     const val HOME_TOUR = "home_tour"
 
+    /** Android 13+'s notification permission, asked once after the first scan is saved (U1, camera first). */
+    const val NOTIFICATIONS_AFTER_FIRST_SAVE = "notify_after_first_save"
+
     /** The introduction a tool shows the first time it is opened. */
     fun toolKey(toolId: String) = "tool_$toolId"
 

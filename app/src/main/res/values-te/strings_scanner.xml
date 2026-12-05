@@ -19,6 +19,7 @@
     <string name="ui_pdf_password_wrong">ఆ పాస్‌వర్డ్ పనిచేయలేదు</string>
     <string name="ui_pdf_password_import">ఇంపోర్ట్ చేయండి</string>
     <string name="ui_welcome_get_started">మొదలుపెట్టండి</string>
+    <string name="welcome_scan_first">మీ మొదటి పేజీని స్కాన్ చేయండి</string>
     <string name="ui_permissions_title">అనుమతి ఇవ్వండి</string>
     <string name="ui_permissions_body">ScanPro అవసరమైనవి మాత్రమే అడుగుతుంది, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. దీన్ని ఎప్పుడైనా ఫోన్ సెట్టింగ్‌లలో మార్చవచ్చు.</string>
     <string name="ui_permission_camera_title">కెమెరా</string>

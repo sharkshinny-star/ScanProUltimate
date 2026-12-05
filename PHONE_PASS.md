@@ -157,11 +157,18 @@ early, because it needs hours to prove itself.
 
 **S10. Clear the app's data once and open it.** **Only after the owner's yes from stop rule 7.** Then
 `adb shell pm clear com.scanpro.app` (release data only; the debug app is untouched) and `$D launch`. Without the yes: mark
-`BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: language picker, welcome pages, permission page, launch animation; app lock off.
-Pass: every page can be dismissed; the permission page asks for camera and notifications only. For the **Play build there
+`BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: launch animation, the single welcome page (since U1, F379: no permission page and no Home tour); app lock off.
+Pass: the welcome can be dismissed ("Not now" or Back) and asks for nothing. For the **Play build there
 must be no "All files access" question** (R70 (1) and R53 apply to a build made with `-Pscanpro.allFilesAccess=true`, which
 is not the Play build: record "not asked, as intended"). Closes: R70 (1) as intended, R53 (part), R24 (cold start, launch
 animation, tap to skip); R7 (part).
+
+**S10a. Camera first (U1, F379).** After S10's clear, with the phone in English: no language picker; the welcome is one
+page; tap "Scan your first page": the camera opens and shows its own camera-permission panel (one more tap: Allow), so the
+viewfinder is live after **3 taps or fewer** from the launcher icon. Scan one page and save it; close the "Scan saved" sheet:
+on Android 13+ Android asks for notifications once, and no rating sheet or "default PDF viewer" sheet follows in that
+session. Then clear data again with the phone language set to French: the language picker shows first. Set the phone
+language back. Pass: all of the above, and no Home tour on Home. Closes: R160.
 
 **S11. Launch animation with app lock on and a rotation.** Settings > Security: switch app lock on, `$D stop`, `$D launch`,
 authenticate; rotate the phone during the launch animation (first note the originals:
@@ -215,6 +222,14 @@ R60 (QR in landscape), R52 (QR items), R44 (QR items), R101 (QR from a large pho
 **S26. After capture: save sheet and quality messages.** Scan a receipt, a business card and a letter: check the *Scan saved*
 sheet and the page-quality messages (blur, glare, dark). Pass: the messages fit the page (a clear page is not flagged);
 record any false flag on glossy covers or white-on-white pages. Closes: R36, R25.
+
+**S26a. Scan saved and the asks (U4+U3, F391).** Play build, cleared data (after S10). Scan and save one page: one short
+haptic as "Scan saved" opens; the tick pops in (with Developer options > Animator duration scale off it is simply there);
+Share as PDF is the full-width first button; at the largest font size the actions and Done / Scan another are stacked and
+nothing is cut off. Over three scans, count the sheets: no rating ask before the third scan nor on the install day (set
+the date a day ahead for the check, then back); after that Google Play's own review card may appear on a main tab at least
+a minute after "Scan saved" (Play may show nothing: its quota); never two asks in one session; the default-PDF-viewer
+sheet only on Files in a later session. Note the haptic's strength. Closes: R162.
 
 **S27. Review panels.** A 3-page scan: switch Crop, Filters, Adjust and Reorder in portrait and landscape (the page glides,
 no jump); pick each filter (no cut border); drag the sliders on a 12 MP photo; delete a captured page then capture (no Undo
@@ -499,6 +514,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S05 cold start (5 runs, ms) | R88, R24 | | | |
 | S06 test material | | | | |
 | S10 first run | R70, R53, R24 | | | |
+| S10a camera first | R160 | | | |
 | S11 launch + app lock + rotation | R24 | | | |
 | S12 / S80 reminder | R90 | | | |
 | S20 real-photo scan set (40 pages) | R81, R56, R25, R84, R59 | | | |
@@ -508,6 +524,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
 | S25 capture modes and QR | R60, R52, R44, R101 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
+| S26a scan saved and the asks | R162 | | | |
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |

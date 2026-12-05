@@ -19,6 +19,7 @@
     <string name="ui_pdf_password_wrong">ആ പാസ്‌വേഡ് ശരിയായില്ല</string>
     <string name="ui_pdf_password_import">ഇംപോർട്ട്</string>
     <string name="ui_welcome_get_started">തുടങ്ങാം</string>
+    <string name="welcome_scan_first">നിങ്ങളുടെ ആദ്യ പേജ് സ്കാൻ ചെയ്യുക</string>
     <string name="ui_permissions_title">അനുമതി നൽകുക</string>
     <string name="ui_permissions_body">ScanPro ആവശ്യമുള്ളത് മാത്രമേ ചോദിക്കൂ, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും. ഇത് എപ്പോൾ വേണമെങ്കിലും ഫോണിന്റെ ക്രമീകരണങ്ങളിൽ മാറ്റാം.</string>
     <string name="ui_permission_camera_title">ക്യാമറ</string>
