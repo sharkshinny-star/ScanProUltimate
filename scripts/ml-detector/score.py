@@ -147,6 +147,8 @@ def worst(labels, preds, n):
 def report(name, s):
     def ok(key, higher):
         v, t = s[key], TARGETS[key]
+        if v != v:  # nan: nothing to measure (e.g. no empty scenes in this set), not a miss
+            return "n/a"
         return "pass" if (v >= t if higher else v <= t) else "MISS"
 
     lines = [
@@ -164,7 +166,7 @@ def report(name, s):
         f"  time median      {s['ms_median']:6.1f} ms (this computer, not a phone)",
     ]
     print("\n".join(lines))
-    return all(w == "pass" for w in (ok("found", True), ok("false", False), ok("corner_median", False),
+    return all(w in ("pass", "n/a") for w in (ok("found", True), ok("false", False), ok("corner_median", False),
                                      ok("corner_p95", False), ok("iou_median", True)))
 
 

@@ -6,7 +6,8 @@ import numpy as np
 
 from labels import canonical_order, spine_order
 from score import corner_error, iou, score
-from import_labelstudio import assign_parts, convert, time_groups
+from import_labelstudio import convert
+from labels import assign_parts, time_groups
 
 
 class LabelsTest(unittest.TestCase):
@@ -162,3 +163,17 @@ class ImportLabelStudioTest(unittest.TestCase):
         for g in time_groups(rows, 60):
             self.assertEqual(len({where[i] for i in g}), 1)
         self.assertGreaterEqual(len(parts["test"]), int(len(rows) * 0.3))
+
+
+class ScoreNoEmptyScenesTest(unittest.TestCase):
+    def test_a_set_without_empty_scenes_does_not_miss_the_false_outline_target(self):
+        import io
+        from contextlib import redirect_stdout
+        from score import report
+        q = [[10, 10], [90, 10], [90, 90], [10, 90]]
+        labels = [{"file": "a.jpg", "cls": "page", "corners": q, "spine": None, "w": 100, "h": 100}]
+        preds = [{"file": "a.jpg", "cls": "page", "corners": q, "w": 100, "h": 100}]
+        with redirect_stdout(io.StringIO()) as out:
+            passed = report("x", score(labels, preds))
+        self.assertTrue(passed)
+        self.assertIn("n/a", out.getvalue())

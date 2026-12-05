@@ -16,7 +16,7 @@ import numpy as np
 import tensorflow as tf
 
 import model as M
-from labels import CLASSES, read_jsonl
+from labels import CLASSES, assign_parts, read_jsonl
 
 AUTOTUNE = tf.data.AUTOTUNE
 
@@ -175,10 +175,12 @@ def main():
     if args.val:
         val = load_rows(args.val)
     else:
-        order = np.random.default_rng(args.seed).permutation(len(rows))
-        cut = max(1, len(rows) // 20)
-        val = [rows[i] for i in order[:cut]]
-        rows = [rows[i] for i in order[cut:]]
+        # 5 % held out, in whole groups of photos taken within a minute of each other (labels.assign_parts), so
+        # near-identical shots are never on both sides; rows without a "time" (synthetic scenes) are single groups.
+        parts = assign_parts(rows, 0.05, 0.0, args.seed, 60.0)
+        held = parts["test"] or parts["train"][:1]  # at least one row, as before, for sets under 20 rows
+        val = [rows[i] for i in held]
+        rows = [rows[i] for i in parts["train"] + parts["val"] if i not in held]
     counts = {c: sum(r["cls"] == c for r in rows) for c in CLASSES}
     print(f"train {len(rows)} {counts}, validation {len(val)}")
 

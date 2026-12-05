@@ -34,7 +34,7 @@ import urllib.parse
 
 import numpy as np
 
-from labels import CLASSES, canonical_order, read_jsonl, spine_order, write_jsonl
+from labels import CLASSES, assign_parts, canonical_order, read_jsonl, spine_order, time_groups, write_jsonl  # noqa: F401
 
 
 def convert(task, images):
@@ -90,37 +90,6 @@ def exif_time(path):
             tzinfo=datetime.timezone.utc).timestamp()
     except Exception:
         return None
-
-
-def time_groups(rows, gap):
-    """Lists of row indexes: photos whose capture times chain with gaps of at most `gap` seconds share a group.
-    A photo without a time is a group of one."""
-    timed = sorted((i for i, r in enumerate(rows) if r.get("time") is not None), key=lambda i: rows[i]["time"])
-    groups, cur = [], []
-    for i in timed:
-        if cur and rows[i]["time"] - rows[cur[-1]]["time"] > gap:
-            groups.append(cur)
-            cur = []
-        cur.append(i)
-    if cur:
-        groups.append(cur)
-    return groups + [[i] for i, r in enumerate(rows) if r.get("time") is None]
-
-
-def assign_parts(rows, test, val, seed, gap):
-    """Whole time groups go to one part. Returns {"test": [idx], "val": [...], "train": [...]}."""
-    groups = time_groups(rows, gap)
-    order = np.random.default_rng(seed).permutation(len(groups))
-    want = {"test": int(len(rows) * test), "val": int(len(rows) * val)}
-    parts = {"test": [], "val": [], "train": []}
-    for g in order:
-        for name in ("test", "val"):
-            if len(parts[name]) < want[name]:
-                parts[name] += groups[g]
-                break
-        else:
-            parts["train"] += groups[g]
-    return parts
 
 
 def draw_preview(img, row, out_path):
