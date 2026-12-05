@@ -153,6 +153,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`dc4cfea`); files free |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 3: F415 open-book gutter (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, new gutter helper in `scanner/`, `scripts/scan-bench/**` | 2026-12-05 | active |
 | T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | done, in review; files released |
+| Mac terminal agent (Claude Code in Android Studio, 2026-12-05) | `ANDROID_STUDIO_TASKS.md` AS-1 to AS-5 on the OnePlus (`dc6b0551`); phone was claimed; one Gradle build (`:app:assembleRelease` of `eb12f1e0` in a separate clean worktree outside the repo) | phone; `ANDROID_STUDIO_TASKS.md`, `PHONE_PASS.md` (results only), new R rows in `AUDIT_FINDINGS.md`, results in `BUILD_AND_TEST.md` and `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` | 2026-12-05 07:48 UTC | done: installed `eb12f1e0` release signed with a throwaway key whose password was not kept (see `scripts/phone-release.sh`); phone free |
 
 ## Messages
 
