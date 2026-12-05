@@ -1540,6 +1540,7 @@ fun CameraScannerScreen(
             adjustments = adjustments,
             newPageAdjustments = newPageAdjustments,
             quality = quality,
+            onCropEdited = { key -> quality[key]?.let { if (PageIssue.CHECK_EDGES in it) quality[key] = it - PageIssue.CHECK_EDGES } },
             defaultFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
             onDefaultFilterChange = { sessionFilter = it },
             index = reviewIndex,

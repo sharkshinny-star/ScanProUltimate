@@ -53,13 +53,16 @@ class ScanReviewCheckEdgesLayoutTest {
         return Uri.fromFile(file)
     }
 
-    private fun show(pages: List<Uri>, flagged: List<Uri>) = compose.setContent {
+    private val quality = mutableStateMapOf<String, Set<PageIssue>>()
+
+    private fun show(pages: List<Uri>, flagged: List<Uri>) = compose.also { flagged.forEach { quality[it.toString()] = setOf(PageIssue.CHECK_EDGES) } }.setContent {
         ScanProTheme(themeMode = ThemeMode.LIGHT) {
             ScanReviewScreen(
                 pages = remember { mutableStateListOf(*pages.toTypedArray()) },
                 quads = remember { mutableStateMapOf<String, CropQuad>().apply { pages.forEach { put(it.toString(), CropQuad.DEFAULT) } } },
                 filters = remember { mutableStateMapOf<String, PageFilter>() },
-                quality = flagged.associate { it.toString() to setOf(PageIssue.CHECK_EDGES) },
+                quality = quality,
+                onCropEdited = { key -> quality[key]?.let { quality[key] = it - PageIssue.CHECK_EDGES } },
                 defaultFilter = PageFilter.ORIGINAL, onDefaultFilterChange = {},
                 index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = {}, onRetake = {}
             )
@@ -96,5 +99,18 @@ class ScanReviewCheckEdgesLayoutTest {
         compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).assertCountEquals(1)
         // Already in the editor: no second route into it.
         compose.onAllNodesWithText(app.getString(R.string.scan_quality_adjust_crop)).assertCountEquals(0)
+    }
+
+    /** Setting the crop by hand settles the note: it goes, and the strip badge with it. */
+    @Test
+    fun editingTheCropClearsTheNoticeAndTheBadge() {
+        val a = photo("a"); val b = photo("b")
+        show(listOf(a, b), listOf(a))
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(app.getString(R.string.scan_quality_adjust_crop)) and hasClickAction()).performClick()
+        compose.waitUntil(5_000) { cropPanelOpen() }
+        compose.onNode(hasText(app.getString(R.string.scan_review_no_crop), substring = true) and hasClickAction()).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).fetchSemanticsNodes().isEmpty() }
+        compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(0)
     }
 }

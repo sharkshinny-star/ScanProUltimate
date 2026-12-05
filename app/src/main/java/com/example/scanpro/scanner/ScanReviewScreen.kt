@@ -232,6 +232,8 @@ fun ScanReviewScreen(
     onDone: () -> Unit,
     /** Returns to the camera to shoot this page again; the next capture replaces it in place. */
     onRetake: (() -> Unit)? = null,
+    /** T107: called with the page's key when the user sets its crop by hand (handles, Auto-detect, No crop, straighten), which settles a [PageIssue.CHECK_EDGES] note. */
+    onCropEdited: ((String) -> Unit)? = null,
     /** The name typed for the new document; blank leaves it to the automatic title. */
     name: String = "",
     /** Shows the Name row when set; null where a name means nothing (a page shot again for a saved document). */
@@ -657,7 +659,7 @@ fun ScanReviewScreen(
                     curveMode = curveMode,
                     enabled = !blocked,
                     accent = primary,
-                    onCropChange = { quads[key] = it }
+                    onCropChange = { quads[key] = it; onCropEdited?.invoke(key) }
                 )
             } else {
                 // The finished page (R27); pinch to zoom, double tap to zoom, pan when zoomed, and press/tap to compare Original.
@@ -832,7 +834,7 @@ fun ScanReviewScreen(
                             val turned = rotationTick
                             val found = withContext(Dispatchers.Default) { detectQuad(image) }
                             // Found on the photo as it was: if it was turned meanwhile, the outline no longer fits it.
-                            if (rotationTick == turned) quads[key] = found
+                            if (rotationTick == turned) { quads[key] = found; onCropEdited?.invoke(key) }
                         }
                     }
                 ) {
@@ -849,7 +851,7 @@ fun ScanReviewScreen(
                     enabled = !blocked && bitmap != null,
                     modifier = Modifier.weight(1f).heightIn(min = 38.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                    onClick = { quads[key] = CropQuad.DEFAULT }
+                    onClick = { quads[key] = CropQuad.DEFAULT; onCropEdited?.invoke(key) }
                 ) {
                     Icon(Icons.Default.Fullscreen, contentDescription = null, Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
@@ -874,7 +876,7 @@ fun ScanReviewScreen(
                         val start = quads[key] ?: return@OutlinedButton
                         if (curveMode) {
                             curveMode = false
-                            quads[key] = start.straightened()
+                            quads[key] = start.straightened(); onCropEdited?.invoke(key)
                         } else {
                             curveMode = true
                             scope.launch {
