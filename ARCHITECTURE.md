@@ -281,6 +281,18 @@ Security controls:
   6 characters) still restore and older versions can read new backups.
 - ZIP-slip/path traversal defence during backup restore, plus caps: 2 GB unpacked, 20,000 entries, 64 MB manifest, and
   the picked file copied with a size limit
+- **Backup file format** (`backup/EncryptedDocumentPackage.kt`, `ChunkedAead.kt`; F421). Header, big-endian, then the encrypted body:
+  - v1, magic `SPK1`: `int32 iterations` (100k–1M), 16-byte salt, 12-byte GCM IV, then ONE AES-256-GCM stream (128-bit tag).
+    Android buffers a single GCM stream whole, so v1 is refused above `legacyPackageLimit()` (a third of the heap, 32–512 MB).
+    Only read now; kept so old backups restore.
+  - v2, magic `SPK2` (written today): `int32 iterations`, 16-byte salt, 7-byte nonce prefix, then records of at most
+    64 KiB of plaintext (`ChunkedAead.CHUNK_BYTES`) each sealed with AES-256-GCM (128-bit tag); a wrong key or a changed
+    byte fails a tag check. Key = PBKDF2-HMAC-SHA256(password, salt, iterations, 256 bits).
+  - Plaintext of both is a ZIP: `manifest.json` (UTF-8 JSON: `version` 1, `title`, `folder`, `tags`, `quality`, `pageSize`,
+    `searchablePdf`, `pageNumbers`, `scanMode`, `ocrScript`, `createdAt`, `updatedAt`, `favorite`, `pages[]` with `file`,
+    `ocr`, `ocrEdited`, `words`, `source`, `filter`, `rotation`, `crop`, `adjustments`, `annotations`), `pages/NNNN.jpg`,
+    `sources/NNNN`, `assets/NNNN_K.png` (signature images). Every manifest field except `pages[].file` is optional on
+    restore; unknown enum names fall back to defaults.
 - PDF password protection needs at least 8 characters
 - Android cloud backup disabled for private scan files
 - `MainActivity` has `android:taskAffinity=""`, so other apps cannot claim ScanPro's task affinity to insert screens into
