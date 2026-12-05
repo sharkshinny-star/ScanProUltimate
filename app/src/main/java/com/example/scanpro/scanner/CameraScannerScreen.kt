@@ -176,12 +176,12 @@ import androidx.lifecycle.withResumed
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.util.findActivity
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.ScanMode
-import com.example.scanpro.data.defaultFilter
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.defaultFilter
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import java.util.UUID
@@ -231,7 +231,7 @@ fun CameraScannerScreen(
     /** Filter new scans start with, from Settings; null keeps each mode's own. */
     defaultFilter: PageFilter? = null,
     /** Check pages before saving (Settings, R26): ALWAYS opens the review on Done; the others save at once when nothing needs a look. */
-    reviewMode: com.example.scanpro.data.ReviewMode = com.example.scanpro.data.ReviewMode.ALWAYS,
+    reviewMode: com.example.scanpro.model.ReviewMode = com.example.scanpro.model.ReviewMode.ALWAYS,
     /** Position of the saved page this session replaces; the session then takes exactly one photo. */
     retakeOfPage: Int? = null,
     onClose: () -> Unit,

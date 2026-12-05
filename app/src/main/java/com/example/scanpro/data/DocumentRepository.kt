@@ -1,5 +1,17 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
+import com.example.scanpro.model.WatermarkStyle
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri

@@ -9,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.DocumentSummary
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

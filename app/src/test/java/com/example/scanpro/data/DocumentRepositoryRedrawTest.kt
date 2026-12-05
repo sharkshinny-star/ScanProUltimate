@@ -1,5 +1,12 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.hasCurrentPdf
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.WatermarkStyle
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

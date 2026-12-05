@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.ThemeMode
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,7 +1,7 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

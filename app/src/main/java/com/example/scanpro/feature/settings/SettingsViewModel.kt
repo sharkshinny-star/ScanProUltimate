@@ -12,14 +12,14 @@ import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
-import com.example.scanpro.data.OcrScript
+import com.example.scanpro.model.OcrScript
 import com.example.scanpro.data.OversizedPdfs
 import com.example.scanpro.core.util.formatBytes
 import kotlinx.coroutines.flow.MutableStateFlow
-import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.data.SettingsStore
-import com.example.scanpro.data.AccentPalette
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -159,14 +159,14 @@ class SettingsViewModel @Inject constructor(
     fun setTrashRetentionDays(value: Int) { viewModelScope.launch { settings.setTrashRetentionDays(value) } }
     fun setDefaultOcrScript(value: OcrScript) { viewModelScope.launch { settings.setDefaultOcrScript(value) } }
 
-    val defaultScanMode = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.data.ScanMode.DOCUMENT.name)
+    val defaultScanMode = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.model.ScanMode.DOCUMENT.name)
     fun setDefaultScanMode(value: String) { viewModelScope.launch { settings.setDefaultScanMode(value) } }
     val defaultFilter = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    fun setDefaultFilter(value: com.example.scanpro.data.PageFilter?) { viewModelScope.launch { settings.setDefaultFilter(value) } }
-    val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.data.ScannerEngine.SCANPRO_NATIVE)
-    fun setScannerEngine(value: com.example.scanpro.data.ScannerEngine) { viewModelScope.launch { settings.setScannerEngine(value) } }
-    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.data.ReviewMode.WHEN_NEEDED)
-    fun setReviewMode(value: com.example.scanpro.data.ReviewMode) { viewModelScope.launch { settings.setReviewMode(value) } }
+    fun setDefaultFilter(value: com.example.scanpro.model.PageFilter?) { viewModelScope.launch { settings.setDefaultFilter(value) } }
+    val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE)
+    fun setScannerEngine(value: com.example.scanpro.model.ScannerEngine) { viewModelScope.launch { settings.setScannerEngine(value) } }
+    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.model.ReviewMode.WHEN_NEEDED)
+    fun setReviewMode(value: com.example.scanpro.model.ReviewMode) { viewModelScope.launch { settings.setReviewMode(value) } }
 
     val notifyFinished = settings.notifyFinished.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val notifyFailures = settings.notifyFailures.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

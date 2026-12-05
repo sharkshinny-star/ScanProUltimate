@@ -1,5 +1,8 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.OcrWord
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -16,7 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.ThemeMode
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

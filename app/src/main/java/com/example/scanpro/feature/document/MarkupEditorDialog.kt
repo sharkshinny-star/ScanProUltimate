@@ -55,9 +55,9 @@ import com.example.scanpro.core.designsystem.GlassIconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.text.font.FontWeight
-import com.example.scanpro.data.AnnotationType
+import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.data.JsonCodec
-import com.example.scanpro.data.PageAnnotation
+import com.example.scanpro.model.PageAnnotation
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

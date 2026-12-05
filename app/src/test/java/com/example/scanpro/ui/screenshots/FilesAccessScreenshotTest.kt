@@ -18,7 +18,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.feature.phonepdfs.AccessExplainer
 import com.example.scanpro.feature.phonepdfs.DefaultViewerSheet
 import com.example.scanpro.feature.phonepdfs.ImportTipSheet

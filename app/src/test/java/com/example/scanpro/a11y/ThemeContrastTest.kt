@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.example.scanpro.core.designsystem.paletteBrand
 import com.example.scanpro.core.designsystem.paletteScheme
-import com.example.scanpro.data.AccentPalette
+import com.example.scanpro.model.AccentPalette
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

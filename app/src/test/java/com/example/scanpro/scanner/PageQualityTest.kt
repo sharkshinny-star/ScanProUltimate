@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.imaging.NativeOpenCv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,9 +72,9 @@ class PageQualityTest {
         }
         val shaken = Mat()
         Imgproc.GaussianBlur(sharp, shaken, Size(0.0, 0.0), 5.0)
-        val page = com.example.scanpro.data.CropQuad(
-            com.example.scanpro.data.NormalizedPoint(0.05f, 0.05f), com.example.scanpro.data.NormalizedPoint(0.95f, 0.05f),
-            com.example.scanpro.data.NormalizedPoint(0.95f, 0.95f), com.example.scanpro.data.NormalizedPoint(0.05f, 0.95f)
+        val page = com.example.scanpro.model.CropQuad(
+            com.example.scanpro.model.NormalizedPoint(0.05f, 0.05f), com.example.scanpro.model.NormalizedPoint(0.95f, 0.05f),
+            com.example.scanpro.model.NormalizedPoint(0.95f, 0.95f), com.example.scanpro.model.NormalizedPoint(0.05f, 0.95f)
         )
         val sharpScore = PageQuality.photoSharpness(sharp, page)
         val shakenScore = PageQuality.photoSharpness(shaken, page)

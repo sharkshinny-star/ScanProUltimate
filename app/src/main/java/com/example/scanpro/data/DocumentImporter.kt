@@ -1,5 +1,16 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri

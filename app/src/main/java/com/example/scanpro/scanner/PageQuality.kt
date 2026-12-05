@@ -142,7 +142,7 @@ object PageQuality {
      * any size) is shrunk to the detector's 900 px and blurred 5 × 5 as [DocumentEdgeDetector] does, then [sharpness]
      * is read on [page]'s bounding box (0..1 coordinates), or on the middle 60 % of the photo without a page.
      */
-    fun photoSharpness(gray: Mat, page: com.example.scanpro.data.CropQuad?): Double {
+    fun photoSharpness(gray: Mat, page: com.example.scanpro.model.CropQuad?): Double {
         require(gray.type() == CvType.CV_8UC1) { "photoSharpness expects an 8-bit grayscale Mat" }
         if (gray.empty()) return 0.0
         val long = maxOf(gray.cols(), gray.rows()).toDouble()

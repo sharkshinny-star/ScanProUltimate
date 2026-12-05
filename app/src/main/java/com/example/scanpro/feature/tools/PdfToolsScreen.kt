@@ -54,11 +54,11 @@ import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.FirstRunHints
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.imaging.ImageExportFormat
 import com.example.scanpro.imaging.ImageToolsEngine
 import com.example.scanpro.imaging.PageSpec

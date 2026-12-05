@@ -22,8 +22,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PalettePicker
 import com.example.scanpro.core.text.AppLocale
 import com.example.scanpro.core.util.findActivity
-import com.example.scanpro.data.AccentPalette
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.ui.LanguagePickerDialog
 
 /** Appearance: theme, colour theme, wallpaper colours, app language and the tips on Home. */

@@ -1,5 +1,10 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.hasCurrentPdf
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userRequire
 import java.io.File

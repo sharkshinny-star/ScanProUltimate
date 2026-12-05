@@ -1,5 +1,7 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
 import androidx.annotation.StringRes
 import com.example.scanpro.R
 

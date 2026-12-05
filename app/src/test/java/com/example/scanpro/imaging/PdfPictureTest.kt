@@ -106,7 +106,7 @@ class PdfPictureTest {
     fun aTransparentPngCroppedAsAPageGetsAWhiteBackground() {
         // Gallery picks and Add page keep a PNG's bytes; the page crop used to save its transparent parts as black.
         val page = File(dir, "page.jpg")
-        ImageProcessor.cropSourceToNewFile(logoPng(), page, com.example.scanpro.data.CropQuad.DEFAULT)
+        ImageProcessor.cropSourceToNewFile(logoPng(), page, com.example.scanpro.model.CropQuad.DEFAULT)
         val reread = requireNotNull(ImageProcessor.decodeScaled(page.absolutePath, 400))
 
         val corner = reread.getPixel(2, 2)

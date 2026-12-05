@@ -14,7 +14,7 @@ import kotlin.math.pow
 /**
  * Auto-enhance after capture (T50): one step run on every page after crop and perspective, before any named filter
  * (Auto, Colour, Grey, Black and white, Whiteboard). The Original filter never gets it: it stays the photo as taken.
- * The page's own switch is [com.example.scanpro.data.PageAdjustments.enhance]; Settings › Scanning chooses the default
+ * The page's own switch is [com.example.scanpro.model.PageAdjustments.enhance]; Settings › Scanning chooses the default
  * for new pages. The design and its measurements are in ARCHITECTURE.md §5 and `scripts/scan-bench` (mode `t50`).
  *
  * Everything is estimated on a copy at most [ESTIMATE_SIDE] pixels on its long side; the full-size page is only divided

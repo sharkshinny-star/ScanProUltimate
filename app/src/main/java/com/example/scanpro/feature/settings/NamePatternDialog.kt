@@ -35,7 +35,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.imaging.ScanTitle
 
 /** The tokens offered as chips, with the plain words they are shown as. */

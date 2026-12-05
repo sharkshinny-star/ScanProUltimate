@@ -1,5 +1,5 @@
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
 import com.example.scanpro.imaging.MatFilters
 import org.opencv.core.Core
 import org.opencv.core.CvType

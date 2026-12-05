@@ -17,8 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.core.designsystem.bookHalfLetters
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
 
 /**
  * Book mode, two pages (R29): where the spread will be split. With a page outline from the edge detector, a dashed line

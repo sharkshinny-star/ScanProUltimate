@@ -10,10 +10,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ReviewMode
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.ocr.OcrTier
 import org.junit.Assert.assertTrue
 import org.junit.Rule

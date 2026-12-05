@@ -1,6 +1,6 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.ScanPage
 import java.util.Locale
 
 /*

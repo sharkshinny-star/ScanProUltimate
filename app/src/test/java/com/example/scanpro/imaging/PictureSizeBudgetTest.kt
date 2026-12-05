@@ -1,6 +1,6 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.model.PdfQuality
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

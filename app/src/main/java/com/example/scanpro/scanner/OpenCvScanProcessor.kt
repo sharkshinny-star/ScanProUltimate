@@ -1,7 +1,7 @@
 package com.example.scanpro.scanner
 
 import android.graphics.Bitmap
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 
@@ -16,7 +16,7 @@ object OpenCvScanProcessor {
      * Multi-scale page detection: runs primary detection at 1600px, and if confidence is marginal or null,
      * performs a secondary pyramid pass at 1000px where fine noise is filtered out and macro page edges stand out.
      */
-    private fun detectMultiScale(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): Pair<DocumentDetection?, Bitmap?> {
+    private fun detectMultiScale(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT): Pair<DocumentDetection?, Bitmap?> {
         val primary = ImageProcessor.decodeOrientedScaled(source.absolutePath, 1600) ?: return null to null
         val primaryDetection = runCatching { DocumentMlRuntime.detect(primary, mode) }.getOrNull()
         if (primaryDetection != null && primaryDetection.quad != null &&
@@ -45,7 +45,7 @@ object OpenCvScanProcessor {
      * Detects the document again on a much larger image after capture. This avoids using
      * low-resolution preview coordinates for the final PDF.
      */
-    fun correctCapturedPage(source: File, destination: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): Result {
+    fun correctCapturedPage(source: File, destination: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT): Result {
         destination.parentFile?.mkdirs()
         val (detection, bitmap) = detectMultiScale(source, minArea, mode)
         try {
@@ -80,7 +80,7 @@ object OpenCvScanProcessor {
     }
 
     /** [detectCrop] and [assessQuality] from one decode and one detection, for when both are still missing. */
-    fun inspect(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): Pair<CropQuad, Set<PageIssue>> {
+    fun inspect(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT): Pair<CropQuad, Set<PageIssue>> {
         val (detection, bitmap) = detectMultiScale(source, minArea, mode)
         if (bitmap == null) return CropQuad.DEFAULT to setOf(PageIssue.NOT_CHECKED)
         return try {
@@ -136,11 +136,11 @@ object OpenCvScanProcessor {
     private const val SAMPLE_LONG_SIDE = 640
 
     /** The smallest outline used as a crop in [mode]: an ID card is small by nature, every other subject is a page. */
-    fun minAreaFor(mode: com.example.scanpro.data.ScanMode): Float =
-        if (mode == com.example.scanpro.data.ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
+    fun minAreaFor(mode: com.example.scanpro.model.ScanMode): Float =
+        if (mode == com.example.scanpro.model.ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
 
     /** The page outline of a photo, or the whole frame when none is usable (see [DocumentDetection.isUsableOutline]). */
-    fun detectCrop(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): CropQuad {
+    fun detectCrop(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT): CropQuad {
         val (detection, bitmap) = detectMultiScale(source, minArea, mode)
         try {
             val quad = detection?.quad

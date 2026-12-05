@@ -57,8 +57,8 @@ import com.example.scanpro.core.ui.SupportTopic
 import com.example.scanpro.core.ui.contactSupport
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.openPlayStoreListing
-import com.example.scanpro.data.AccentPalette
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.scanner.HardwareShutter
 import com.example.scanpro.ui.ScanProApp

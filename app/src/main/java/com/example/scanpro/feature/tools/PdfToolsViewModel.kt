@@ -35,10 +35,10 @@ import com.example.scanpro.imaging.TextExportFormat
 import com.example.scanpro.imaging.OcrEngine
 import com.example.scanpro.imaging.PdfFormEngine
 import com.example.scanpro.imaging.PdfOcrEngine
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.imaging.PageNumbersConfig
 import com.example.scanpro.imaging.WatermarkConfig
-import com.example.scanpro.data.OcrScript
+import com.example.scanpro.model.OcrScript
 import com.example.scanpro.imaging.PageSpec
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfToolResult
@@ -47,8 +47,8 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.SignPlacement
 import com.example.scanpro.imaging.SplitMode
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.RecentPdfStore
 import dagger.hilt.android.lifecycle.HiltViewModel

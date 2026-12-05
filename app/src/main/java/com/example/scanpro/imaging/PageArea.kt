@@ -1,8 +1,8 @@
 package com.example.scanpro.imaging
 
 import android.graphics.Rect
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
 import kotlin.math.ceil
 import kotlin.math.floor
 

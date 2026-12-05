@@ -1,5 +1,11 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrWord
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
 import org.json.JSONArray
 import org.json.JSONObject
 

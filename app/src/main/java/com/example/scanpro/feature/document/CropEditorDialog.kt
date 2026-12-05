@@ -77,9 +77,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.JsonCodec
-import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.core.designsystem.AccentButton
 import com.example.scanpro.core.designsystem.DarkChrome
