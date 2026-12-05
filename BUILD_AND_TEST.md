@@ -59,6 +59,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Competitor benchmark kit (2026-12-05, T100, R171)
 
 `python3 -I scripts/competitor-bench/compare.py selftest`: 14 checks, SELFTEST OK (synthetic inputs, no network). Not run: any competitor app or real export (BLOCKED (phone), AS-6). No Gradle build or app test run for this change (docs and Python only).
+## Latest results (2026-12-05, T97 / F414 detector round 2, tree `dc4cfea`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Scanner tests + `MatFiltersGoldenTest` 336 run, 0 failed (one intermediate run failed `ScanModeFinderTest` when the new steps were keyed to document mode only; fixed before the push). Full `:app:testDebugUnitTest` 1,965 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- `scan-bench`: `docscanner split=val` 93/112; `extra noml hard smallobj`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7; held-out second look 32/48; `timing` p50 13.27 / 14.04 ms (desktop JVM, not a device claim).
+- Not run: release builds, any device test.
+
 ## Latest results (2026-12-05, T97 / F411 classical detector on real photos, tree `9041b5b`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
 
 - Targeted scanner tests (`RealPhotoRankingTest`, `PageLikenessTest`, `ScanModeFinderTest`, `DetectorMapSizeTest`, `LiveChromaTest`, `PageQualityTest`, `MlScannerModelTest`, `MatFiltersGoldenTest`) 63 run, 0 failed. Full `:app:testDebugUnitTest` 1,964 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS. One earlier full run was killed by the container's memory limit; re-run after stopping the Gradle daemons.

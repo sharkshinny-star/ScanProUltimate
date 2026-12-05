@@ -150,7 +150,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T90 (cloud, session_011qXVFwLqePWASUDktMugJs) | T90: R152 scheduled encrypted backup, R153 duplicate-page warning, R154 read-aloud | new `backup/ScheduledBackup*.kt`, `work/ScheduledBackupWorker.kt`, `feature/settings/SettingsBackupPage.kt`, `data/DocumentExporter.kt` (`backupAll` subfolder param) + `DocumentRepository.kt` pass-through, `ScanProApplication.kt` (one schedule line), new backup strings in 6 locales, `docs/privacy-policy/index.html`; `imaging/DuplicatePages.kt`, `feature/document/DuplicatePagesBanner.kt`, `DocumentViewModel`/`DocumentScreen` (banner, read-aloud chip), `core/speech/ReadAloud.kt`. NOT `ScanReviewScreen.kt`/camera (T4) without asking | 2026-12-04 | done, in review; no files held |
 | T91 (cloud, session_011qXVFuinCHpGn3sb1L7Fyj) | T91: R151 / F399 page-turn capture in Book mode | `scanner/CameraScannerScreen.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, new `scanner/PageTurnDetector.kt`, `scanner/PageSignature.kt` (if needed), their tests | 2026-12-05 | done, pushed 383535b9 |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97: F411 classical detector on real photos (DocScanner val); widened: no-page crops, hard scenes | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt` (bezel checks), `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`9041b5b`); files free |
-| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt`, `scripts/scan-bench/**` | 2026-12-05 | active |
+| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`dc4cfea`); files free |
 | T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | done, in review; files released |
 
 ## Messages
@@ -549,6 +549,24 @@ Follow-ups, not blocking:
 1. Stale text: `THIRD_PARTY_NOTICES.md:14` still lists "LiteRT GPU 2.3.0" (notices should match what ships); `ARCHITECTURE.md:555` still says "(`litert` + `litert-gpu`)" before saying it was removed; `PLAY_STORE_CHECKLIST.md:174` asks for "LiteRT GPU/CPU segmentation" on the phone.
 2. `DocumentSegmenter.kt:191,207,249` pass the throwable to release `Log.w`, so its message (LiteRT's can include the staged model path) is printed. This predates F413, but it is what F400 removed elsewhere; use `SafeLog`.
 3. CPU-only inference time on the phone is unmeasured; the learned finder is off for 1.0 (R106), so this only matters when it is turned on.
+
+### T97 round 2 report (F414)
+
+- Commit `dc4cfea` (code, tests, results; full suite 1,965 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings). Steps: `scripts/scan-bench/results/t97-steps.txt`.
+- Diagnosis (val only): receipts 7 failures, all S4 poor light (5 an edged receipt inside a desk region closed by the frame, 2 never proposed). Textbook 11: 8 near misses 2-3.5 % (curled gutter or spine on the binding side, frame-filling pages), 1 printed table chosen, 2 large.
+- Changes: a frame-clipped winner yields to an enclosed, edged, lighter outline; a printed block yields to the enclosing lighter page; every winner snapped (every mode but ID card, as `ScanModeFinderTest` requires).
+
+  | Category (under 2 %) | val before → after | test before → second look |
+  |---|---|---|
+  | all | 91 → 93 /112 (IoU 0.889 → 0.896) | 32 → 32 /48 (IoU 0.823 → 0.824) |
+  | receipts | 21 → 21 /28 | 8 → 7 /12 |
+  | textbook pages | 17 → 18 /28 | 4 → 4 /12 |
+  | handwritten | 27 → 28 /28 | 11 → 11 /12 |
+  | printed A4 | 26 → 26 /28 | 10 → 10 /12 |
+  | synthetic | pages 50/50 (IoU 0.986 → 0.991), extra 21/21, ID 9/9, hard 12/12, no-page 0/12, small light objects 1/7 → 0/7 | |
+  | frame p50 (desktop) | 13.27 / 14.04 ms (T94 baseline 13.65; +20 % cap 16.4) | |
+
+- Honest result: the val gain did not carry to the held-out split. Three dim receipts now get no crop instead of a wrong 22-39 % crop (their outlines score 0.25-0.34, under the 0.34 floor, which I did not lower because it guards small desk objects). What remains is open-book gutter detection and dim receipts' confidence. T97 stops.
 
 ## Open issues for the owner
 
