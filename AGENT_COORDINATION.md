@@ -315,6 +315,8 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - **T90 accepted on conditions** (F387-F389: scheduled encrypted backup, duplicate-page banner, read-aloud). Still owed: the privacy policy §7 edit (reported but not on the branch), layout tests for the read-aloud chip and the duplicate banner, and Backup text saying that older ScanPro backup folders beyond 3 are removed.
   - **T83 U4+U3 accepted** (F391, `d9f144b`): Scan saved sheet, Play in-app review timing, one optional prompt per session. R161 = sideload size budget. **Ordered:** remove the review gating in the Settings star sheet (Play policy), then U8.
 
+- 2026-12-05 05:30 coordinator: **T83 F392 and F393 accepted** (`e5e1642`). The Settings rating sheet offers Google Play after every rating, 1-5 (review gating removed; test). The empty Files and Tools screens get a "Clear filters" and a "Show all tools" way out (layout test at 360 dp and 2× text). 1,882 tests, 0 failed, lint 0. Device check R163 / S32a. T4 goes on with U5, U2, U6, U7 and U9.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
