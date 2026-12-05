@@ -1,0 +1,216 @@
+// R169 / F404: the dataset manifest, its guard, and the DocScanner bench. See README.md ("Datasets").
+import com.example.scanpro.data.ScanMode
+import java.io.File
+import java.security.MessageDigest
+
+
+/** One manifest row. [polygon] is TL, TR, BR, BL as shares of the width and height; null only when the row says NOPAGE. */
+class ManifestRow(
+    val id: String, val source: String, val licence: String, val permission: String, val device: String,
+    val condition: String, val category: String, val polygon: List<P>?, val split: String, val group: String,
+    val trainingAllowed: Boolean, val file: String, val sha256: String,
+)
+
+object DatasetManifest {
+    val REQUIRED = listOf("id", "source", "licence", "consent_permission", "device", "capture_condition", "category",
+        "ground_truth_polygon", "split", "group", "training_allowed", "file", "sha256")
+    val SPLITS = setOf("train", "val", "test")
+    private val IMAGE = Regex(".*\\.(jpe?g|png|webp|bmp|heic)$", RegexOption.IGNORE_CASE)
+
+    fun defaultFile(): File = File("datasets/manifest.csv")
+
+    /** RFC 4180 CSV: quoted fields may hold commas, quotes ("") and newlines. */
+    fun parseCsv(text: String): List<List<String>> {
+        val rows = mutableListOf<List<String>>(); var row = mutableListOf<String>(); val f = StringBuilder()
+        var i = 0; var quoted = false
+        while (i < text.length) {
+            val c = text[i]
+            if (quoted) {
+                if (c == '"' && i + 1 < text.length && text[i + 1] == '"') { f.append('"'); i++ }
+                else if (c == '"') quoted = false else f.append(c)
+            } else when (c) {
+                '"' -> quoted = true
+                ',' -> { row.add(f.toString()); f.clear() }
+                '\r' -> {}
+                '\n' -> { row.add(f.toString()); f.clear(); rows.add(row); row = mutableListOf() }
+                else -> f.append(c)
+            }
+            i++
+        }
+        if (f.isNotEmpty() || row.isNotEmpty()) { row.add(f.toString()); rows.add(row) }
+        return rows.filter { r -> r.any { it.isNotBlank() } }
+    }
+
+    /** Problems that make the manifest unusable; empty means it may be used. */
+    class Checked(val rows: List<ManifestRow>, val problems: List<String>)
+
+    /**
+     * Reads and checks [text]: every row needs an id, a source, a licence, a permission note, a split in train/val/test
+     * and a polygon (4 corners within the image, or the explicit word NOPAGE); ids and hashes are unique; a group (the
+     * photos of one physical sheet) never spans two splits; no row a licence keeps out of training is in `train`.
+     */
+    fun check(text: String): Checked {
+        val table = parseCsv(text)
+        if (table.isEmpty()) return Checked(emptyList(), listOf("manifest is empty"))
+        val header = table[0].map { it.trim() }
+        val missing = REQUIRED.filter { it !in header }
+        if (missing.isNotEmpty()) return Checked(emptyList(), listOf("manifest lacks columns: ${missing.joinToString()}"))
+        val col = header.withIndex().associate { it.value to it.index }
+        val problems = mutableListOf<String>(); val rows = mutableListOf<ManifestRow>()
+        table.drop(1).forEachIndexed { n, cells ->
+            val line = n + 2
+            fun v(name: String) = cells.getOrNull(col.getValue(name))?.trim().orEmpty()
+            val id = v("id").ifEmpty { "line $line" }
+            listOf("id", "source", "licence", "consent_permission", "file", "sha256").forEach { if (v(it).isEmpty()) problems += "$id: no $it" }
+            val split = v("split")
+            if (split !in SPLITS) problems += "$id: split must be train, val or test (is \"$split\")"
+            val polyText = v("ground_truth_polygon")
+            var polygon: List<P>? = null
+            when {
+                polyText.isEmpty() -> problems += "$id: no ground-truth polygon (write NOPAGE for a photo with no page)"
+                polyText.equals("NOPAGE", ignoreCase = true) -> {}
+                else -> runCatching {
+                    polyText.split(';').map { pt -> pt.trim().split(Regex("\\s+")).map { it.toDouble() }.let { P(it[0], it[1]) } }
+                }.onSuccess { pts ->
+                    if (pts.size != 4) problems += "$id: polygon needs 4 corners, has ${pts.size}"
+                    else if (pts.any { it.x !in -0.5..1.5 || it.y !in -0.5..1.5 }) problems += "$id: polygon corners must be shares of the width and height"
+                    else polygon = pts
+                }.onFailure { problems += "$id: polygon unreadable (\"$polyText\")" }
+            }
+            val allowed = when (v("training_allowed").lowercase()) { "yes" -> true; "no" -> false; else -> { problems += "$id: training_allowed must be yes or no"; false } }
+            if (split == "train" && !allowed) problems += "$id: in train, but its licence or permission does not allow training"
+            rows += ManifestRow(id, v("source"), v("licence"), v("consent_permission"), v("device"), v("capture_condition"),
+                v("category"), polygon, split, v("group").ifEmpty { id }, allowed, v("file"), v("sha256").lowercase())
+        }
+        rows.groupBy { it.id }.filter { it.value.size > 1 }.keys.forEach { problems += "duplicate id: $it" }
+        rows.groupBy { it.sha256 }.filter { it.key.isNotEmpty() && it.value.size > 1 }.values.forEach { dup ->
+            problems += "the same image is listed more than once: ${dup.joinToString { it.id }}"
+        }
+        rows.groupBy { it.group }.forEach { (g, list) ->
+            val splits = list.map { it.split }.toSet()
+            if (splits.size > 1) problems += "group $g spans splits ${splits.sorted().joinToString("/")}: photos of one sheet must stay in one split"
+        }
+        return Checked(rows, problems)
+    }
+
+    fun sha256(file: File): String = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+
+    /**
+     * Images in the training folder [trainDir] (searched recursively) that must not be trained on: a manifest image in
+     * `test` (a leak) or `val`, or one whose licence keeps it out of training. Matched by content (SHA-256), so a renamed
+     * copy is still caught.
+     */
+    fun trainingLeaks(rows: List<ManifestRow>, trainDir: File): List<String> {
+        val bySha = rows.associateBy { it.sha256 }
+        return trainDir.walkTopDown().filter { it.isFile && IMAGE.matches(it.name) }.mapNotNull { f ->
+            val r = bySha[sha256(f)] ?: return@mapNotNull null
+            when {
+                r.split == "test" -> "${f.name} is held-out test image ${r.id}"
+                r.split == "val" -> "${f.name} is validation image ${r.id}"
+                !r.trainingAllowed -> "${f.name} is ${r.id}, whose licence does not allow training"
+                else -> null
+            }
+        }.toList()
+    }
+
+    /** `dataset check [manifest=<csv>] [train=<folder>]`, `dataset selftest`. Exits non-zero on any problem. */
+    fun run(args: Array<String>) {
+        if ("selftest" in args) { DatasetSelfTest.run(); return }
+        val file = args.firstOrNull { it.startsWith("manifest=") }?.removePrefix("manifest=")?.let(::File) ?: defaultFile()
+        val checked = check(file.readText())
+        val train = args.firstOrNull { it.startsWith("train=") }?.removePrefix("train=")?.let(::File)
+        val leaks = if (train != null && checked.problems.isEmpty()) trainingLeaks(checked.rows, train) else emptyList()
+        (checked.problems + leaks).forEach { println("REFUSED: $it") }
+        val bySplit = checked.rows.groupingBy { it.split }.eachCount()
+        println("dataset check: ${checked.rows.size} rows (${SPLITS.joinToString { "$it ${bySplit[it] ?: 0}" }}), " +
+            "${checked.problems.size} manifest problems${if (train != null) ", ${leaks.size} training leaks in ${train.path}" else ""}")
+        if (checked.problems.isNotEmpty() || leaks.isNotEmpty()) kotlin.system.exitProcess(1)
+    }
+}
+
+/**
+ * `docscanner split=val` (the dataset's dev split: develop and tune here) or `docscanner split=test heldout` (the held-out
+ * score: run once, report it, never tune on it). The current classical detector, document mode, no learned finder (as the
+ * app treats a captured photo); corner error (% of the diagonal) and IoU per category and per level (S1-S4).
+ */
+object DocScannerBench {
+    fun run(args: Array<String>) {
+        val split = args.firstOrNull { it.startsWith("split=") }?.removePrefix("split=") ?: error("usage: docscanner split=val | docscanner split=test heldout [out=<file>]")
+        require(split == "val" || split == "test") { "split must be val or test" }
+        require(split != "test" || "heldout" in args) { "the test split is the held-out score: add `heldout`, run it once, and never tune on it" }
+        val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { File(it).apply { absoluteFile.parentFile?.mkdirs(); writeText("") } }
+        val log: (String) -> Unit = { println(it); outFile?.appendText(it + "\n") }
+        val checked = DatasetManifest.check(DatasetManifest.defaultFile().readText())
+        if (checked.problems.isNotEmpty()) { checked.problems.forEach { log("REFUSED: $it") }; error("manifest check failed; nothing measured") }
+        val rows = checked.rows.filter { it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == split }
+        require(rows.isNotEmpty()) { "no DocScanner rows in split $split" }
+        val root = File("datasets")
+        class R(val row: ManifestRow, val found: Boolean, val err: Double, val iou: Double, val ms: Double)
+        val results = rows.map { row ->
+            val f = File(root, row.file)
+            require(f.isFile) { "${row.id}: not downloaded; run python3 -I fetch-docscanner.py" }
+            require(DatasetManifest.sha256(f) == row.sha256) { "${row.id}: file differs from the manifest (SHA-256); refusing to measure it" }
+            val truthShares = requireNotNull(row.polygon) { "${row.id}: no polygon" }
+            val bgr = RealBench.loadUpright(f); val analysed = RealBench.scaledForAnalysis(bgr)
+            val det = RealBench.detect(analysed, ScanMode.DOCUMENT)
+            val w = analysed.cols(); val h = analysed.rows()
+            val truth = truthShares.map { P(it.x * w, it.y * h) }
+            bgr.release(); analysed.release()
+            if (!det.usable || det.corners == null) R(row, false, Double.NaN, 0.0, det.ms)
+            else R(row, true, RealBench.cornerErrorPct(truth, det.corners, w, h), RealBench.quadIou(truth, det.corners, w, h), det.ms)
+        }
+        log("DocScanner $split split (${rows.size} photos, ${rows.map { it.group }.distinct().size} sheets), classical detector, document mode, no learned finder")
+        log("source ${rows.first().source}; licence: ${rows.first().licence}")
+        log("desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)")
+        log("err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0")
+        log("\n%-28s | %5s | %9s | %8s | %8s | %8s | %8s | %6s".format("group", "n", "found", "err% med", "err% mean", "<2% err", "IoU all", "IoU>.9"))
+        fun med(xs: List<Double>) = xs.sorted().let { if (it.isEmpty()) Double.NaN else if (it.size % 2 == 1) it[it.size / 2] else (it[it.size / 2 - 1] + it[it.size / 2]) / 2 }
+        fun line(name: String, list: List<R>) {
+            val errs = list.filter { it.found }.map { it.err }
+            log("%-28s | %5d | %4d/%-4d | %8.2f | %8.2f | %4d/%-3d | %8.3f | %3d/%-3d".format(name, list.size, list.count { it.found }, list.size,
+                med(errs), if (errs.isEmpty()) Double.NaN else errs.average(), errs.count { it < 2.0 }, list.size,
+                list.map { it.iou }.average(), list.count { it.iou > 0.9 }, list.size))
+        }
+        line("all", results)
+        results.groupBy { it.row.category }.toSortedMap().forEach { (k, v) -> line("category $k", v) }
+        results.groupBy { it.row.id.substringAfterLast('-') }.toSortedMap().forEach { (k, v) -> line("level $k", v) }
+        log("\nper photo: id | found | err% | IoU | ms")
+        results.forEach { r -> log("%s | %s | %s | %.3f | %.1f".format(r.row.id, r.found, if (r.found) "%.2f".format(r.err) else "-", r.iou, r.ms)) }
+        val ms = results.map { it.ms }.sorted()
+        log("\ndetect time (second call per photo, 1280 px long side): median %.1f ms, max %.1f ms; desktop JVM, not a device claim".format(ms[ms.size / 2], ms.last()))
+    }
+}
+
+/** `dataset selftest`: the guard refuses what it must and accepts a good manifest. */
+object DatasetSelfTest {
+    private fun check(ok: Boolean, what: String) { if (!ok) throw AssertionError("selftest failed: $what") else println("ok: $what") }
+    private const val HEAD = "id,source,licence,consent_permission,device,capture_condition,category,ground_truth_polygon,split,group,training_allowed,file,sha256\n"
+    private fun row(id: String, poly: String = "0.1 0.1;0.9 0.1;0.9 0.9;0.1 0.9", split: String = "val", group: String = id, train: String = "no", sha: String = id + "sha") =
+        "$id,src,\"CC BY-NC 4.0; x\",owner,phone,\"S1 near, straight on\",receipts,$poly,$split,$group,$train,f/$id.jpg,$sha\n"
+
+    fun run() {
+        val good = DatasetManifest.check(HEAD + row("a") + row("b", split = "test") + row("c", poly = "NOPAGE", split = "train", train = "yes"))
+        check(good.problems.isEmpty() && good.rows.size == 3, "a good manifest passes (quoted commas, NOPAGE, all splits)")
+        check(good.rows[0].condition == "S1 near, straight on" && good.rows[0].polygon!![2].let { it.x == 0.9 && it.y == 0.9 }, "quoted fields and polygons are read")
+        check(DatasetManifest.check(HEAD + row("a", poly = "")).problems.any { "polygon" in it }, "an image with no polygon is refused")
+        check(DatasetManifest.check(HEAD + row("a", split = "")).problems.any { "split" in it }, "an image with no split is refused")
+        check(DatasetManifest.check(HEAD + row("a", poly = "0.1 0.1;0.9 0.1;0.9 0.9")).problems.any { "4 corners" in it }, "a polygon with 3 corners is refused")
+        check(DatasetManifest.check(HEAD + row("a", group = "g") + row("b", group = "g", split = "test")).problems.any { "spans splits" in it }, "one sheet in val and test is refused")
+        check(DatasetManifest.check(HEAD + row("a", split = "train", train = "no")).problems.any { "does not allow training" in it }, "a no-training image in train is refused")
+        check(DatasetManifest.check(HEAD + row("a") + row("b", sha = "asha")).problems.any { "more than once" in it }, "the same image twice is refused")
+        check(DatasetManifest.check("id,source\nx,y\n").problems.any { "lacks columns" in it }, "a manifest without the required columns is refused")
+        val dir = File(System.getProperty("java.io.tmpdir"), "scanpro-dataset-selftest").apply { deleteRecursively(); mkdirs() }
+        try {
+            val test = File(dir, "renamed_copy.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+            val ok = File(dir, "mine.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+            val m = DatasetManifest.check(HEAD + row("t", split = "test", sha = DatasetManifest.sha256(test)) +
+                row("o", split = "train", train = "yes", sha = DatasetManifest.sha256(ok)))
+            check(m.problems.isEmpty(), "manifest with a test and a train image passes")
+            val leaks = DatasetManifest.trainingLeaks(m.rows, dir)
+            check(leaks.size == 1 && "held-out test image t" in leaks[0], "a test image in the training folder is caught, even renamed")
+            test.delete()
+            check(DatasetManifest.trainingLeaks(m.rows, dir).isEmpty(), "a training folder with only train images passes")
+        } finally { dir.deleteRecursively() }
+        println("dataset selftest: PASS")
+    }
+}

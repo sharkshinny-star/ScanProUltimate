@@ -402,6 +402,11 @@ def cmd_finetune(a):
     Each photo gives several samples (colour planes on or off, live or full size). A fifth of the photos is held out
     and reported; ship only after the bench gate (scripts/scan-bench `real photos=` and `extra hard`) passes."""
     import tensorflow as tf
+    # R169: refuse photos the dataset manifest keeps out of training (val/test images, DocScanner) before anything loads.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("dataset_guard", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scan-bench", "dataset_guard.py"))
+    guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
+    guard.require_clean(a.photos)
     photos = load_photos(a.photos, a.labels)
     rng = np.random.default_rng(1)
     order = rng.permutation(len(photos))

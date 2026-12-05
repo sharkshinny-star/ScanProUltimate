@@ -1,0 +1,67 @@
+DocScanner test split (48 photos, 12 sheets), classical detector, document mode, no learned finder
+source huggingface:Prj2-DocScanner/DocScanner@7144ca19d790; licence: CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |    48 |   45/48   |     2.08 |     8.82 |   22/48  |    0.692 |  24/48 
+category handwritten         |    12 |   12/12   |    11.47 |    15.33 |    4/12  |    0.574 |   4/12 
+category printed_a4          |    12 |   12/12   |     0.42 |     2.90 |    8/12  |    0.907 |  10/12 
+category receipts            |    12 |    9/12   |     0.49 |    10.70 |    6/12  |    0.522 |   6/12 
+category textbook_pages      |    12 |   12/12   |     4.59 |     6.82 |    4/12  |    0.764 |   4/12 
+level S1                     |    12 |   12/12   |     0.86 |     4.51 |    7/12  |    0.852 |   8/12 
+level S2                     |    12 |   12/12   |     2.10 |     7.64 |    6/12  |    0.787 |   6/12 
+level S3                     |    12 |    9/12   |    21.14 |    15.78 |    2/12  |    0.386 |   3/12 
+level S4                     |    12 |   12/12   |     0.64 |     9.09 |    7/12  |    0.743 |   7/12 
+
+per photo: id | found | err% | IoU | ms
+docscanner-D02-S1 | true | 10.92 | 0.636 | 33.3
+docscanner-D02-S2 | true | 40.98 | 0.304 | 66.8
+docscanner-D02-S3 | true | 34.26 | 0.077 | 31.8
+docscanner-D02-S4 | true | 0.23 | 0.989 | 25.3
+docscanner-D07-S1 | true | 0.31 | 0.981 | 21.7
+docscanner-D07-S2 | true | 16.08 | 0.467 | 22.4
+docscanner-D07-S3 | true | 29.16 | 0.135 | 22.8
+docscanner-D07-S4 | true | 0.50 | 0.978 | 21.0
+docscanner-D10-S1 | true | 0.46 | 0.979 | 19.3
+docscanner-D10-S2 | true | 12.02 | 0.539 | 33.5
+docscanner-D10-S3 | true | 28.86 | 0.149 | 22.3
+docscanner-D10-S4 | true | 10.21 | 0.656 | 18.2
+docscanner-D35-S1 | true | 0.18 | 0.993 | 15.8
+docscanner-D35-S2 | true | 0.22 | 0.991 | 16.6
+docscanner-D35-S3 | true | 0.20 | 0.992 | 16.2
+docscanner-D35-S4 | true | 0.17 | 0.995 | 25.5
+docscanner-D37-S1 | true | 2.08 | 0.923 | 16.3
+docscanner-D37-S2 | true | 0.44 | 0.981 | 16.5
+docscanner-D37-S3 | true | 2.97 | 0.886 | 23.9
+docscanner-D37-S4 | true | 0.31 | 0.976 | 16.7
+docscanner-D38-S1 | true | 0.40 | 0.983 | 15.9
+docscanner-D38-S2 | true | 0.46 | 0.981 | 16.7
+docscanner-D38-S3 | true | 2.55 | 0.907 | 21.3
+docscanner-D38-S4 | true | 24.80 | 0.280 | 19.0
+docscanner-D17-S1 | true | 0.25 | 0.985 | 14.2
+docscanner-D17-S2 | true | 0.41 | 0.966 | 19.9
+docscanner-D17-S3 | false | - | 0.000 | 12.7
+docscanner-D17-S4 | true | 0.54 | 0.960 | 15.5
+docscanner-D18-S1 | true | 28.12 | 0.194 | 14.1
+docscanner-D18-S2 | true | 0.40 | 0.965 | 14.8
+docscanner-D18-S3 | false | - | 0.000 | 17.4
+docscanner-D18-S4 | true | 28.28 | 0.192 | 14.1
+docscanner-D20-S1 | true | 0.49 | 0.968 | 18.6
+docscanner-D20-S2 | true | 0.45 | 0.957 | 17.4
+docscanner-D20-S3 | false | - | 0.000 | 16.6
+docscanner-D20-S4 | true | 37.33 | 0.074 | 13.7
+docscanner-D24-S1 | true | 3.54 | 0.851 | 17.2
+docscanner-D24-S2 | true | 6.74 | 0.774 | 20.3
+docscanner-D24-S3 | true | 21.14 | 0.292 | 27.0
+docscanner-D24-S4 | true | 0.49 | 0.988 | 15.0
+docscanner-D25-S1 | true | 1.23 | 0.969 | 16.4
+docscanner-D25-S2 | true | 9.73 | 0.671 | 22.3
+docscanner-D25-S3 | true | 0.69 | 0.959 | 21.7
+docscanner-D25-S4 | true | 5.44 | 0.852 | 15.3
+docscanner-D30-S1 | true | 6.18 | 0.758 | 16.2
+docscanner-D30-S2 | true | 3.74 | 0.847 | 26.1
+docscanner-D30-S3 | true | 22.19 | 0.231 | 16.7
+docscanner-D30-S4 | true | 0.74 | 0.971 | 12.7
+
+detect time (second call per photo, 1280 px long side): median 17.4 ms, max 66.8 ms; desktop JVM, not a device claim

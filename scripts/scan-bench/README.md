@@ -45,3 +45,34 @@ Needs a JDK 17+ and Gradle 8; the first run downloads about 100 MB of OpenCV.
 `gradle -q run --args="t74 time"` measures the T74 filter work on the page filters: black and white on weak ink (normal, pencil, a very light pencil, a nearly empty toner cartridge, the same blurred) in six lighting scenes and with the enhance step on and off (ink kept, black specks on paper, fragmentation); text-edge sharpening candidates on a copy with headroom (overshoot, gain, noise); coloured paper (yellow, pink, blue) under Auto, Colour, Grey and Whiteboard (share of the paper's chroma kept, hue shift, paper lightness); and the time per 12 MP page. `only=` filters scenes by name (`only=none` runs just the timing). Results before and after T74 are in `results/t74-baseline.txt` and `results/t74-after.txt`; the T50 table before and after is in `results/t74-t50-baseline.txt` and `results/t74-t50-after.txt`.
 
 `gradle -q run --args="look photos=<folder> dir=<out>"` writes ScanPro's default look of every labelled photo (detector outline, perspective cut, the scene's default filter, Enhance on) as `<out>/<name>.jpg` plus `look.json`; `scripts/ab-kit/ab_kit.py` uses it for the blind A/B sheet (T88). `look selftest` checks it.
+
+## Timing harness (R167a, T94)
+
+`gradle -q run --args="timing out=results/<name>.txt"` times, on fixed fixtures, (1) frame analysis: `DocumentEdgeDetector.detect`
+as the live analyser calls it (1280 × 960 grey, quarter-size colour maps, no learned finder) on the 12 standard scenes,
+p50/p95; (2) page enhancement: `MatFilters.look` per filter, enhance on and off, on one fixed 3000 × 4000 page, p50/p95.
+Defaults: 5 warm-up and 30 samples per item (`samples=`, `warmup=`; at least 30). It prints the machine. The 10-page
+export is timed in the app module, because it needs Android graphics: `SCANPRO_TIMING=1 ./gradlew :app:testDebugUnitTest
+--tests '*ExportTimingTest*'` (skipped without the variable; result in `app/build/reports/timing/export-timing.txt`).
+**Every number is "desktop JVM, not a device claim".** Run on an idle machine; expect 5-20% between runs. The phone
+procedure (R167b) and the scorecard are in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`.
+
+## Datasets: manifest and leak guard (R169, T94)
+
+`datasets/manifest.csv` lists every real photo the bench or training may use: `id, source, licence, consent_permission,
+device, capture_condition, category, ground_truth_polygon` (TL;TR;BR;BL as shares of width and height, or `NOPAGE`),
+`split` (train/val/test), `group` (photos of one sheet; a group never spans splits), `training_allowed`, `file`, `sha256`.
+Only the manifest is committed; images live in ignored folders under `datasets/`.
+
+- `gradle -q run --args="dataset check"` refuses a row with no polygon or split, a duplicate image, a sheet split across
+  sets, or a no-training row in `train`; `dataset check train=<folder>` also fails if the folder holds a val or test
+  image or one whose licence forbids training (matched by SHA-256, so renamed copies are caught). `dataset selftest`
+  tests the guard. `python3 -I dataset_guard.py <folder>` is the same training check; `scripts/ml-detector/train_seg.py
+  finetune` runs it before loading photos.
+- **DocScanner** (`Prj2-DocScanner/DocScanner`, 160 phone photos of 40 sheets, hand-labelled corners, categories
+  handwritten / receipts / textbook pages / printed A4, levels S1 near, S2 tilt, S3 far, S4 poor conditions). Licence:
+  CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission. **Bench only:** never
+  commit the images, never put them in the APK, never train on them (every row is `training_allowed=no`).
+  `python3 -I fetch-docscanner.py` downloads the pinned revision into `datasets/docscanner/` and checks each SHA-256.
+  `gradle -q run --args="docscanner split=val"` scores the classical detector on the dataset's dev split (develop and
+  tune here); `docscanner split=test heldout` is the held-out score: run it once per detector release and never tune on it.

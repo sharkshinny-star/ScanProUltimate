@@ -48,6 +48,8 @@ __pycache__/
 scripts/scan-bench/photos/
 scripts/scan-bench/real-photos/
 scripts/scan-bench/**/labels.json
+# R169 datasets (DocScanner and later sets): only datasets/manifest.csv is committed, never the images.
+scripts/scan-bench/datasets/*/
 
 # Blind A/B kit (T88): real photos, the other app's exports, the sheet and the choices are never committed.
 scripts/ab-kit/photos/
