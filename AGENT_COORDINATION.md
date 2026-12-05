@@ -420,6 +420,19 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 
 - 2026-12-05 T94: bench stub `scan_quality_not_checked=13` added for F407 (`39276d1`); `dataset selftest` PASS and `extra noml hard` unchanged on the tip (pages 50/50, extra 21/21, cards 9/9, hard 11/12). T94's numbers were measured on `485f0ed`, before F407; F407 does not touch the detector or filters.
 
+### T96 done report (R168, F410)
+
+- Commits: code `f145118` (OCR benchmark, scorer, JVM rescoring, tier plumbing), docs `b9a26c9` [skip ci]; F410 reserved in `111be7c`.
+- Built: `ocr/OcrScoring.kt` (CER and WER by Levenshtein after NFC, Malayalam chillu mapping and ZWJ/ZWNJ removal, over code points; reading order), `ocr/OcrBenchReport.kt` (run format, per-script summary, p50/p95), `ocr/OcrLanguageTier.kt` (tiers: full ≤2 % clean / ≤5 % degraded CER, experimental ≤10 % / ≤20 %, else unsupported); instrumented `OcrAccuracyBenchmarkTest` with `OcrBenchCorpus` (10 scripts, no copyrighted text; 3 pages × clean/blur/perspective/low light/JPEG + a two-column page; prepare, cold and warm latency); `OcrSavedOutputScoringTest` rescores pulled runs (`-Pscanpro.ocrBenchDir`). Settings › Scanning's OCR picker labels a language with its tier only when `OcrLanguageTiers.measured` lists it (empty, so nothing changes in the app yet); layout test `OcrLanguageTierLayoutTest`.
+- Gates (`-Xmx3g --no-build-cache --max-workers=2`): targeted OCR tests 22 pass + 1 skip; `:app:compileDebugAndroidTestKotlin` PASS; full suite 1,957 run, 0 failed, 164 skipped; `:app:lintDebug` 0 errors, 106 warnings. After rebasing onto T94: OCR tests + `ExportTimingTest` pass (full suite not re-run).
+- Numbers: none. Every CER, WER, reading-order and latency cell is BLOCKED (phone) in the OCR table and in the scorecard's OCR rows.
+- Phone run (owner's Mac agent; also in `BUILD_AND_TEST.md`, "OCR benchmark (R168)"):
+  1. `./gradlew :app:installDebug :app:installDebugAndroidTest` (phone on Wi-Fi so Play services can fetch the models).
+  2. `adb shell am instrument -w -e class com.example.scanpro.ocr.OcrAccuracyBenchmarkTest com.scanpro.app.debug.test/androidx.test.runner.AndroidJUnitRunner` (about 5–10 min), then run it again for latency with the models already on the phone.
+  3. `adb logcat -d -s OCRBENCH:I` and `adb pull /sdcard/Android/data/com.scanpro.app.debug/files/ocr-bench ./ocr-bench`.
+  4. Paste the second run's `summary.md` into the OCR table with the device and date; only then fill `OcrLanguageTiers.measured` and update `OcrBenchReportTest.noTierIsShownBeforeAPhoneRun`.
+- Open: photographed OCR pages from the owner (a second fixture set); native read of the new tier strings in hi/kn/ml/ta/te (R19); T86 can score Tesseract on the saved Indic fixtures with the same scorer.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
