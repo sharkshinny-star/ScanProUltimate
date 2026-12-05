@@ -42,15 +42,21 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-95 open items: 1 P0, 22 P1, 41 P2, 31 P3.
+98 open items: 2 P0, 24 P1, 41 P2, 31 P3.
 
 ### P0
 
+- **R185** (Edit, OCR and save run on a stale document snapshot (T102); `data/PageEditor.kt:411-424`, `data/DocumentStore.kt:159`). `editSinglePage` loads the document, waits for OCR, then saves the whole document; no lock, no revision. A rename, favourite, other-page edit or a second edit on the same page during those seconds is overwritten.
+  - Next: Per-document mutex or compare-and-save on a revision; re-read before commit (Phase 2)
 - **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) **Done 2026-12-04:** `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; the owner created the public `scanpro-privacy` repository with GitHub Pages, and a cloud session fetched the live page: HTTP 200, title "ScanPro Privacy Policy", 12,254 bytes… (more in the row)
   - Next: Owner: open the policy from Settings on a phone (release build) and paste the URL into Play Console; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
 
 ### P1
 
+- **R184** (Stale OCR kept after a failed re-read or a hand-corrected page is cropped or rotated (T102); `data/DocumentStore.kt:173,190`). When recognition fails on a page without redaction, or the page is hand-corrected, old text and old word boxes stay after crop, rotate or dewarp; the boxes no longer match the image.
+  - Next: Record the image revision the words belong to; mark words stale (unpositioned) when it changes; show "text out of date" (Phase 2)
+- **R186** (Manual OCR correction discards word geometry (T102); `data/PageEditor.kt:310`, `imaging/PdfExporter.kt:212`). Saving corrected text keeps only a page-level string; the searchable PDF then puts all of it in the edge strip, so selection and search hits no longer sit under the printed words.
+  - Next: Token-level corrections that keep boxes; unpositioned only when unknown (Phase 2/6)
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
