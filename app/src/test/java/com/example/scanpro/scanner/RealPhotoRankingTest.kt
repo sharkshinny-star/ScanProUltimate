@@ -64,6 +64,57 @@ class RealPhotoRankingTest {
         }
     }
 
+    private fun quad(vararg xy: Double) = listOf(Point(xy[0], xy[1]), Point(xy[2], xy[3]), Point(xy[4], xy[5]), Point(xy[6], xy[7]))
+
+    private fun lines(m: Mat, x0: Int, y0: Int, x1: Int, y1: Int) {
+        var y = y0
+        while (y < y1) { Imgproc.rectangle(m, Point(x0.toDouble(), y.toDouble()), Point(x1 - (y % 70).toDouble(), y + 5.0), Scalar(40.0), -1); y += 18 }
+    }
+
+    @Test
+    fun aScreenInsideADarkBezelIsAnObject() {
+        // Wood-grey desk, a tablet: a near-black bezel 22 px wide round a white screen showing lines of text.
+        val m = Mat(675, 900, CvType.CV_8UC1, Scalar(130.0))
+        Imgproc.rectangle(m, Point(250.0, 80.0), Point(650.0, 600.0), Scalar(12.0), -1)
+        Imgproc.rectangle(m, Point(272.0, 102.0), Point(628.0, 578.0), Scalar(245.0), -1)
+        lines(m, 300, 130, 600, 560)
+        try {
+            assertTrue(PageLikeness.screenInBezel(quad(272.0, 102.0, 628.0, 102.0, 628.0, 578.0, 272.0, 578.0), m))
+            assertTrue(PageLikeness.looksLikeObject(quad(272.0, 102.0, 628.0, 102.0, 628.0, 578.0, 272.0, 578.0), m, 0))
+        } finally { m.release() }
+    }
+
+    @Test
+    fun aLaptopLidRoundADarkBezelIsAnObject() {
+        // Dark desk, a silver lid (rim 20 px), a near-black bezel 28 px, a blank pale screen.
+        val m = Mat(675, 900, CvType.CV_8UC1, Scalar(34.0))
+        Imgproc.rectangle(m, Point(180.0, 120.0), Point(710.0, 490.0), Scalar(178.0), -1)
+        Imgproc.rectangle(m, Point(200.0, 140.0), Point(690.0, 470.0), Scalar(34.0), -1)
+        Imgproc.rectangle(m, Point(228.0, 168.0), Point(662.0, 442.0), Scalar(208.0), -1)
+        try {
+            assertTrue(PageLikeness.blankInsideBezel(quad(180.0, 120.0, 710.0, 120.0, 710.0, 490.0, 180.0, 490.0), m))
+            assertTrue(PageLikeness.looksLikeObject(quad(180.0, 120.0, 710.0, 120.0, 710.0, 490.0, 180.0, 490.0), m, 0))
+        } finally { m.release() }
+    }
+
+    @Test
+    fun pagesOnDarkDesksAndPagesWithAPrintedBorderAreNotObjects() {
+        // A written page on a dark desk: dark all the way out, so no bezel.
+        val dark = Mat(675, 900, CvType.CV_8UC1, Scalar(30.0))
+        Imgproc.rectangle(dark, Point(250.0, 80.0), Point(650.0, 600.0), Scalar(235.0), -1)
+        lines(dark, 290, 120, 610, 560)
+        // A written page on a grey desk with a thick printed border inset from its edge.
+        val bordered = Mat(675, 900, CvType.CV_8UC1, Scalar(120.0))
+        Imgproc.rectangle(bordered, Point(250.0, 80.0), Point(650.0, 600.0), Scalar(240.0), -1)
+        Imgproc.rectangle(bordered, Point(266.0, 96.0), Point(634.0, 584.0), Scalar(25.0), 18)
+        lines(bordered, 300, 130, 600, 550)
+        val page = quad(250.0, 80.0, 650.0, 80.0, 650.0, 600.0, 250.0, 600.0)
+        try {
+            assertFalse(PageLikeness.looksLikeObject(page, dark, 0))
+            assertFalse(PageLikeness.looksLikeObject(page, bordered, 0))
+        } finally { dark.release(); bordered.release() }
+    }
+
     private fun detection(area: Float, clear: Boolean): DocumentDetection {
         val s = kotlin.math.sqrt(area)
         val quad = CropQuad(NormalizedPoint(0.1f, 0.1f), NormalizedPoint(0.1f + s, 0.1f), NormalizedPoint(0.1f + s, 0.1f + s), NormalizedPoint(0.1f, 0.1f + s))

@@ -673,7 +673,9 @@ object DocumentEdgeDetector {
             if (mode == com.example.scanpro.data.ScanMode.DOCUMENT) best?.let { chosen ->
                 recoverHiddenCorner(chosen.points, edgesCanny, faintEdges, frameWidth, frameHeight)?.let { (points, support) ->
                     scoreOf(points.toTypedArray(), LINE_WEIGHT * support)?.let { spec ->
-                        if (spec.score > chosen.score) best = chosen.copy(points = spec.ordered, score = spec.score, heuristicScore = spec.score,
+                        // T97: compared like the winners, by score times side support.
+                        val rank = (spec.score * (SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * sideSupports(spec.ordered).average())).toFloat()
+                        if (rank > chosen.rank) best = chosen.copy(points = spec.ordered, score = spec.score, rank = rank, heuristicScore = spec.score,
                             precise = false, areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
                             edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
                     }
@@ -1212,8 +1214,22 @@ object DocumentEdgeDetector {
         val k = border[0]
         val prev = points[(k + 3) % 4]; val next = points[(k + 1) % 4]; val opposite = points[(k + 2) % 4]
         if (listOf(prev, next, opposite).any { it.x < 3 * margin || it.y < 3 * margin || it.x > frameWidth - 3 * margin || it.y > frameHeight - 3 * margin }) return null
-        val guess = Point(prev.x + next.x - opposite.x, prev.y + next.y - opposite.y)
-        if (guess.x < 2 * margin || guess.y < 2 * margin || guess.x > frameWidth - 2 * margin || guess.y > frameHeight - 2 * margin) return null
+        // Parallelogram completion, and (T97/F411) two guesses that keep one of the corner's sides as a line and draw the
+        // other through its far corner parallel to the side opposite it: under strong perspective the parallelogram lands
+        // far off (r_white_on_white_tilted), while one of the two sides through the hidden corner is usually still right.
+        fun cross(a: Point, da: Point, b: Point, db: Point): Point? {
+            val det = da.x * db.y - da.y * db.x
+            if (abs(det) < 1e-9) return null
+            val t = ((b.x - a.x) * db.y - (b.y - a.y) * db.x) / det
+            return Point(a.x + da.x * t, a.y + da.y * t)
+        }
+        val hidden = points[k]
+        val guesses = listOfNotNull(
+            Point(prev.x + next.x - opposite.x, prev.y + next.y - opposite.y),
+            cross(next, Point(hidden.x - next.x, hidden.y - next.y), prev, Point(next.x - opposite.x, next.y - opposite.y)),
+            cross(prev, Point(hidden.x - prev.x, hidden.y - prev.y), next, Point(prev.x - opposite.x, prev.y - opposite.y))
+        ).filter { !(it.x < 2 * margin || it.y < 2 * margin || it.x > frameWidth - 2 * margin || it.y > frameHeight - 2 * margin) }
+        if (guesses.isEmpty()) return null
         val cols = edgesCanny.cols(); val rows = edgesCanny.rows()
         val canny = ByteArray(cols * rows); edgesCanny.get(0, 0, canny)
         val faint = ByteArray(cols * rows); faintEdges.get(0, 0, faint)
@@ -1233,6 +1249,7 @@ object DocumentEdgeDetector {
             edgeNear(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
         } / 40.0
         val old = (support(prev, points[k]) + support(points[k], next)) / 2
+        val guess = guesses.maxByOrNull { (support(prev, it) + support(it, next)) / 2 }!!
         val new = (support(prev, guess) + support(guess, next)) / 2
         if (new < old + HIDDEN_CORNER_GAIN || new < HIDDEN_CORNER_MIN_SUPPORT) return null
         val recovered = points.toMutableList().also { it[k] = guess }

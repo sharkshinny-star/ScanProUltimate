@@ -151,3 +151,23 @@ step 2 notes: v3 restored c_photo_on_page_white (colour 16/17 -> 17/17) but reve
   tm-base: all scenes: n=360, p50 14.26 ms, p95 17.55 ms, max 32.31 ms
   tm-v7: all scenes: n=360, p50 14.43 ms, p95 17.84 ms, max 32.62 ms
   (tm-base and tm-v7 were run alternately base, v7, base, v7; the files hold the second of each: 14.26 / 14.43 ms p50, first pair 13.63 / 14.38)
+
+== round 2 (coordinator widened the scope: no-page false crops to 0, hard scenes to 12/12), from the pushed 4bed6fd
+step 7 hidden corner: two perspective guesses (keep one side's line, other side through its far corner parallel to the opposite side), compared by rank
+  before: r_white_on_white_tilted | true | 2.23 | 0.916 | 17.2 | 0.45 | framed 0 | mlPage -1.00
+  after:  r_white_on_white_tilted | true | 0.65 | 0.968 | 24.1 | 0.41 | framed 0 | mlPage -1.00
+  syn: hard cases (T72): mean IoU 0.981, under 2% err: 12/12, cropped 12/12
+  val: all                          |   112 |  109/112  |     0.43 |     2.56 |   91/112 |    0.889 |  93/112
+step 8 device bezel in PageLikeness (screen in a dark bezel; blank-ish inside a dark band inside a lighter rim)
+  first try (blank inside required): no-page crops 1/12 (silver laptop still cropped: ink share 0.094 from its bezel, spread 0.00); then 'not text-like'
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.984, under 2% err: 17/17
+  syn: extra: mean IoU 0.986, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.981, under 2% err: 12/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 0/12 (7)
+  val: all                          |   112 |  109/112  |     0.43 |     2.56 |   91/112 |    0.889 |  93/112
+  timing, alternately pre-T97 base / final:  p50 14.25 ms (2nd base run; 1st 14.94) /  p50 14.38 ms (2nd final run; 1st 14.50)
+
+== DocScanner test split (held out, never tuned on): run 1 on 4bed6fd (t97-docscanner-test-heldout.txt); the detector then changed for
+   round 2, so run 2 on the final code (t97-docscanner-test-heldout-final.txt); nothing was changed after either run. Both: 33/48 under 2%.
