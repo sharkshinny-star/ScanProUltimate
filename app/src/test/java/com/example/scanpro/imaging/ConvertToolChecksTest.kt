@@ -388,8 +388,8 @@ class ConvertToolChecksTest {
                 3 to CropFraction(0.05f, 0.1f, 0.95f, 0.9f)
             )
         )
-        val restored = com.example.scanpro.feature.tools.decodeCropPlan(
-            com.example.scanpro.feature.tools.encodeCropPlan(plan)
+        val restored = com.example.scanpro.feature.tools.redact.decodeCropPlan(
+            com.example.scanpro.feature.tools.redact.encodeCropPlan(plan)
         )
         assertEquals(plan, restored)
     }

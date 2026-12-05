@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.convert.SanitisePdfContent
+import com.example.scanpro.feature.tools.convert.SanitiseScan
+import com.example.scanpro.feature.tools.edit.kind
+import com.example.scanpro.feature.tools.pages.actions
 import android.app.Application
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme

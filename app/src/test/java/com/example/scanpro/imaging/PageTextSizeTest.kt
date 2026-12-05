@@ -106,7 +106,7 @@ class PageTextSizeTest {
             val src = pdf("p_${w.toInt()}.pdf", w, h)
             val out = File(dir, "p_${w.toInt()}_hf.pdf")
             PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(src), config, out)
-            val preview = com.example.scanpro.feature.tools.placeLine(config.headerText, true, config, w, h, 1, 1)!!
+            val preview = com.example.scanpro.feature.tools.edit.placeLine(config.headerText, true, config, w, h, 1, 1)!!
             assertEquals("page $w x $h", sizesOf(out).max(), preview.sizePt, 0.05f)
         }
     }

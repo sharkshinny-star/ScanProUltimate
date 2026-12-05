@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.edit.AnnotatePageImages
+import com.example.scanpro.feature.tools.edit.FillScanEditor
+import com.example.scanpro.feature.tools.edit.FillScanViewModel
+import com.example.scanpro.feature.tools.edit.kind
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri

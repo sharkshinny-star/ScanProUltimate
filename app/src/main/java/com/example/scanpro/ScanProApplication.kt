@@ -11,7 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.scanpro.core.crash.CrashReporter
 import com.example.scanpro.core.notifications.AppNotifications
-import com.example.scanpro.feature.tools.PdfStandardFonts
+import com.example.scanpro.feature.tools.edit.PdfStandardFonts
 import com.example.scanpro.imaging.OpenCvRuntime
 import com.example.scanpro.work.CacheCleaner
 import com.example.scanpro.work.CleanupWorker

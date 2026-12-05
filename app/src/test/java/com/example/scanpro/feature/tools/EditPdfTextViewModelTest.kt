@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.edit.EditPdfTextViewModel
+import com.example.scanpro.feature.tools.edit.EditTarget
+import com.example.scanpro.feature.tools.edit.PageBox
+import com.example.scanpro.feature.tools.edit.runsPastPageEdge
+import com.example.scanpro.feature.tools.edit.target
 import android.app.Application
 import android.os.Bundle
 import android.os.Parcel
