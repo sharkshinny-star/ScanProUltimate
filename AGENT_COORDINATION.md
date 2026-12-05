@@ -707,6 +707,12 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - T96, T97, T103, T104, T105 archived. T103: UVDoc finder not shipped (DTD terms).
 - 1.1 work started (tip must stay releasable): **T106** (Opus, session_011qXVFs2bgdSAxch2v1euPi) licence-clean finder + gated hybrid, experiment only; **T107** (Sonnet, session_011qXVFvJ7fNxNk5hY7gyuE6) low-confidence crop safety net; **T108** (Sonnet, session_011qXVFtohbMn6n9sHgD2Gc4) invisible positioned PDF text, owns PdfExporter.kt.
 
+### Coordinator, 2026-12-05 16:40 UTC: all cloud work reviewed; no sessions running
+
+- Accepted (T111): T109 F419, T107 F420, T108 F418, T113 F421, T112 F422. T115 repaired the tip after merge adf938a (144 paths; verified: nothing from `80b12bc0` deleted). T106: licence-clean finder + hybrid not shipped (val 97/112, owner-test 5/14, 1 no-page crop). All sessions archived.
+- **Build choices for the owner:** safest `80b12bc0` (1.0 as reviewed before the additions); or tip `127541be` (last app-code commit `3c9c78e8`: adds F418 PDF text, F419 HD rule, F420 check-edges, F422 hint pill; 2,027 tests, lint 0 errors, assembleDebug OK; release bundle and phone not run on it).
+- Waiting on the owner's Mac: AS-1 to AS-9, the Mac agent's two unpushed commits (renumber first), about 30 more owner photos.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
