@@ -1406,7 +1406,7 @@ fun PdfToolsScreen(
                 if (query.isBlank()) {
                     item(key = "categories") { Box(Modifier.padding(top = 12.dp)) { ToolCategoryChips(category, onSelect = { category = it }) } }
                 }
-                toolsLanding(query, category, toolsMemory, perRow = toolColumns, onLaunch = onLaunchTool)
+                toolsLanding(query, category, toolsMemory, perRow = toolColumns, onClearSearch = { query = "" }, onLaunch = onLaunchTool)
                 // Everything the tools made, kept until deleted (iLovePDF's "Processed files"); hidden while searching tools.
                 if (toolResults.isNotEmpty() && query.isBlank()) {
                     item(key = "results-header") {

@@ -358,6 +358,7 @@
     <string name="tools_unpin_action">పిన్ తొలగించండి</string>
     <string name="tools_no_match">“%1$s”కి సరిపోయే టూల్ లేదు</string>
     <string name="tools_no_match_hint">merge, shrink, password లేదా JPG లాంటి పదాన్ని ప్రయత్నించండి.</string>
+    <string name="tools_no_match_show_all">అన్ని టూల్స్ చూపించు</string>
     <string name="tools_pinned">పిన్ చేసినవి</string>
     <string name="tools_recent_tools">ఇటీవల వాడినవి</string>
     <string name="tools_pin_hint">టూల్‌ను ఇక్కడ పిన్ చేయడానికి దాన్ని నొక్కి ఉంచండి.</string>

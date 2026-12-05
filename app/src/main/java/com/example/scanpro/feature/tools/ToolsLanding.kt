@@ -744,6 +744,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
     category: String,
     memory: ToolsMemory,
     perRow: Int = 2,
+    /** Empties the search, back to every tool (U8, F393); null hides the button. */
+    onClearSearch: (() -> Unit)? = null,
     onLaunch: (PdfToolCard) -> Unit
 ) {
     if (query.isNotBlank()) {
@@ -758,6 +760,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
                         Text(stringResource(R.string.tools_no_match, query.trim()), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(4.dp))
                         Text(stringResource(R.string.tools_no_match_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        if (onClearSearch != null) {
+                            Spacer(Modifier.height(12.dp))
+                            androidx.compose.material3.OutlinedButton(onClick = onClearSearch, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.tools_no_match_show_all), textAlign = TextAlign.Center)
+                            }
+                        }
                     }
                 } else {
                     hits.forEach { hit ->

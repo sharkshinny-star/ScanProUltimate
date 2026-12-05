@@ -89,6 +89,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -866,7 +867,8 @@ internal fun LibraryScreen(
                             busy = busy,
                             onStartScan = onStartScan,
                             onImportImages = onImportImages,
-                            onImportPdf = onImportPdf
+                            onImportPdf = onImportPdf,
+                            onClearFilters = { onQueryChange(""); onFavoritesOnlyChange(false); onTagChange("") }
                         )
                         gridMode -> LazyVerticalGrid(
                             columns = GridCells.Adaptive(156.dp),
@@ -1095,7 +1097,9 @@ private fun EmptyLibrary(
     busy: Boolean,
     onStartScan: () -> Unit,
     onImportImages: () -> Unit,
-    onImportPdf: () -> Unit
+    onImportPdf: () -> Unit,
+    /** Clears the search, Favourites and the tag (not the folder, which is a place, not a filter). */
+    onClearFilters: () -> Unit = {}
 ) {
     // A tag is a filter like the others: with one chosen, "nothing here" means nothing matches, not an empty library.
     val fresh = query.isBlank() && !favoritesOnly && folder.isBlank() && tag.isBlank()
@@ -1163,6 +1167,13 @@ private fun EmptyLibrary(
                     FilledTonalButton(onClick = onImportPdf, enabled = !busy) { Text(stringResource(R.string.lib_pdf)) }
                 }
                 PrivacyLine(Modifier.padding(top = 20.dp))
+            }
+            // A search or filter that matches nothing gets a way out (U8, F393), not just a message.
+            if (query.isNotBlank() || favoritesOnly || tag.isNotBlank()) {
+                Spacer(Modifier.height(16.dp))
+                OutlinedButton(onClick = onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.lib_empty_clear_filters), textAlign = TextAlign.Center)
+                }
             }
         }
     }

@@ -399,6 +399,7 @@
     <string name="tools_unpin_action">Unpin</string>
     <string name="tools_no_match">No tool matches “%1$s”</string>
     <string name="tools_no_match_hint">Try a word like merge, shrink, password or JPG.</string>
+    <string name="tools_no_match_show_all">Show all tools</string>
     <string name="tools_pinned">Pinned</string>
     <string name="tools_recent_tools">Recently used</string>
     <string name="tools_pin_hint">Long-press a tool to pin it here.</string>

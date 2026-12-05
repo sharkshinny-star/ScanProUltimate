@@ -358,6 +358,7 @@
     <string name="tools_unpin_action">पिन हटाएँ</string>
     <string name="tools_no_match">“%1$s” से मेल खाता कोई टूल नहीं</string>
     <string name="tools_no_match_hint">merge, shrink, password या JPG जैसा शब्द आज़माएँ।</string>
+    <string name="tools_no_match_show_all">सभी टूल दिखाएं</string>
     <string name="tools_pinned">पिन किए गए</string>
     <string name="tools_recent_tools">हाल में इस्तेमाल किए</string>
     <string name="tools_pin_hint">किसी टूल को यहाँ पिन करने के लिए उसे देर तक दबाएँ।</string>

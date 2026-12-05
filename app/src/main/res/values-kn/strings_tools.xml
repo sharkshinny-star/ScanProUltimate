@@ -358,6 +358,7 @@
     <string name="tools_unpin_action">ಪಿನ್ ತೆಗೆಯಿರಿ</string>
     <string name="tools_no_match">“%1$s” ಗೆ ಹೊಂದುವ ಟೂಲ್ ಇಲ್ಲ</string>
     <string name="tools_no_match_hint">merge, shrink, password ಅಥವಾ JPG ಮುಂತಾದ ಪದವನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_no_match_show_all">ಎಲ್ಲಾ ಟೂಲ್‌ಗಳನ್ನು ತೋರಿಸಿ</string>
     <string name="tools_pinned">ಪಿನ್ ಮಾಡಿದವು</string>
     <string name="tools_recent_tools">ಇತ್ತೀಚೆಗೆ ಬಳಸಿದವು</string>
     <string name="tools_pin_hint">ಟೂಲ್ ಅನ್ನು ಇಲ್ಲಿ ಪಿನ್ ಮಾಡಲು ಅದನ್ನು ದೀರ್ಘವಾಗಿ ಒತ್ತಿರಿ.</string>

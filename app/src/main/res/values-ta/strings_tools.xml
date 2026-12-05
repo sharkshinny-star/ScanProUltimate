@@ -358,6 +358,7 @@
     <string name="tools_unpin_action">பின்னை நீக்கு</string>
     <string name="tools_no_match">“%1$s” உடன் பொருந்தும் கருவி இல்லை</string>
     <string name="tools_no_match_hint">merge, shrink, password அல்லது JPG போன்ற சொல்லை முயலவும்.</string>
+    <string name="tools_no_match_show_all">எல்லா கருவிகளையும் காட்டு</string>
     <string name="tools_pinned">பின் செய்தவை</string>
     <string name="tools_recent_tools">சமீபத்தில் பயன்படுத்தியவை</string>
     <string name="tools_pin_hint">ஒரு கருவியை இங்கே பின் செய்ய அதை அழுத்திப் பிடிக்கவும்.</string>

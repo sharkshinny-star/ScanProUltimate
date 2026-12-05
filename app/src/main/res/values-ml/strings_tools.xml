@@ -358,6 +358,7 @@
     <string name="tools_unpin_action">പിൻ ഒഴിവാക്കുക</string>
     <string name="tools_no_match">“%1$s” ന് യോജിക്കുന്ന ടൂൾ ഇല്ല</string>
     <string name="tools_no_match_hint">merge, shrink, password അല്ലെങ്കിൽ JPG പോലുള്ള വാക്ക് പരീക്ഷിക്കുക.</string>
+    <string name="tools_no_match_show_all">എല്ലാ ടൂളുകളും കാണിക്കുക</string>
     <string name="tools_pinned">പിൻ ചെയ്തവ</string>
     <string name="tools_recent_tools">അടുത്തിടെ ഉപയോഗിച്ചവ</string>
     <string name="tools_pin_hint">ഒരു ടൂൾ ഇവിടെ പിൻ ചെയ്യാൻ അതിൽ ദീർഘനേരം അമർത്തുക.</string>
