@@ -345,6 +345,19 @@ internal class DocumentStore(
     /** Copies an imported file into app storage, refusing anything over [MAX_IMPORT_BYTES] so a huge share can't fill the device. */
     internal fun copyUri(source: Uri, destination: File) {
         destination.parentFile?.mkdirs()
+        // Refuse up front when the declared size of the file will not fit (R170); an unknown size is checked as it is copied.
+        val declared = runCatching { context.contentResolver.openAssetFileDescriptor(source, "r")?.use { it.length } }.getOrNull() ?: -1L
+        if (declared > 0) StorageSpace.requireFree(destination.parentFile, declared)
+        try {
+            copyUriBytes(source, destination)
+        } catch (error: Throwable) {
+            // Never leave a half-copied file behind: a full disk part-way through must not look like a finished import.
+            destination.delete()
+            throw error
+        }
+    }
+
+    private fun copyUriBytes(source: Uri, destination: File) {
         context.contentResolver.openInputStream(source).use { input ->
             if (input == null) userError(R.string.err_could_not_open_selected_file)
             destination.outputStream().use { output ->

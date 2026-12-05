@@ -96,6 +96,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
         val unlockedPdf = File(context.cacheDir, "pdf_unlocked_${UUID.randomUUID()}.pdf")
         try {
             copyUri(pdfUri, tempPdf)
+            // The pages drawn from the PDF need room beside the copy (R170).
+            StorageSpace.requireFree(rootDir, StorageSpace.importNeed(tempPdf.length()))
             // The system PDF renderer cannot open protected files, so decrypt a copy with the password first.
             val readable = if (password != null) {
                 try {

@@ -161,7 +161,6 @@ internal class UnicodeTextFont {
  * searched and copied while it looks exactly as before. The page's own content is left untouched.
  */
 internal object PdfTextLayer {
-    private const val MAX_WORDS_PER_PAGE = 6000
     private val SYSTEM_FONTS = listOf(
         "/system/fonts/Roboto-Regular.ttf",
         "/system/fonts/NotoSans-Regular.ttf",
@@ -199,7 +198,8 @@ internal object PdfTextLayer {
         PDPageContentStream(document, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
             stream.beginText()
             stream.setRenderingMode(RenderingMode.NEITHER)
-            words.asSequence().take(MAX_WORDS_PER_PAGE).forEach { word ->
+            // No ceiling on the words (R175): the text goes straight into the content stream, so none of it is dropped.
+            words.forEach { word ->
                 val placed = WordPlacementMath.place(word, 0f, 0f, shownWidth, shownHeight) ?: return@forEach
                 val text = word.text.replace('\u0000', ' ').trim()
                 if (text.isEmpty()) return@forEach
