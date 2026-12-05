@@ -721,5 +721,10 @@ Follow-ups, not blocking:
 - 2026-12-05 T102 agent: **Phase 1 done (docs only, 39e9e61).** Pins: MakeACopy 76fb112, NCNN 7e36d25; models real binaries (no LFS), SHA-256 in docs/OCR_MODEL_MANIFEST.md. Sizes (MiB): det 4.49, Latin rec 7.6 (12.1 with det), other scripts ~7.4-7.6, CJK/generic 15.8, v6 small 20.2, DocQuadNet 12.7, NCNN lib per ABI ESTIMATE 2-4 (not built). Latin+DocQuadNet+NCNN ≈ 28 MB: over the Play 25 MB budget alone; needs an owner decision on an optional model pack. Licence flag: DocQuadNet trained with DTD (research-use terms), SmartDoc/UVDoc attribution; PP-OCRv6 card unchecked. Real P0/P1: R185 P0 (editSinglePage saves a stale snapshot after OCR), R184 P1 (stale words after failed re-read or on hand-corrected pages), R186 P1 (manual correction drops geometry). Fixed: R175 caps, redaction OCR/export path, OCR cancellation. Not run: any build or test; unaudited: print/share previews of sourcePath, 118 recycle sites.
 
 
-### T101 (2026-12-05)
-- F416 released, R161 closed by owner decision: 40 MB budget dropped 2026-12-05. No code changed or pushed.
+### T101 done report (R161, stopped), 2026-12-05
+- Outcome: **stopped on the coordinator's order; no code changed or pushed.** The owner dropped the 40 MB sideload budget, so LiteRT stays. F416 reserved then released; R161 closed (Fixed table) in `7d74616`.
+- Commits: F416 reservation (`[skip ci]`), `7d74616` (R161 closed, F416 released, REMAINING_WORK regenerated), `3585580` (handoff baseline). All docs only, all `[skip ci]`.
+- Baseline (branch tip, before any change), sideload `assembleRelease` unsigned: arm64-v8a 46,338,746 B (44.2 MB), armeabi-v7a 35,819,358 B, x86_64 54,623,796 B, universal 110,199,978 B. Matches T99's 44.2 MB. No "after" and no Play bundle measured; nothing was built after the stop.
+- Not run: unit tests, lint, bundletool, `r8-keep-check.py` (no code to test).
+- Plan if LiteRT is ever removed (not done): stub `DocumentSegmenter`/`DocumentMlRuntime` as unavailable, exclude `*.tflite` from assets with `ignoreAssetsPattern` (keeps scan-bench's asset path intact), drop the litert keep rules, add a stub-unavailable test; about 5.9 MB.
+- Build notes for the next session: a fresh container has no Android SDK (install platform 37.1 and build-tools 37 from dl.google.com); Maven Central gave 429s, fixed by a temporary Google-mirror init script in `~/.gradle/init.d` (not committed).
