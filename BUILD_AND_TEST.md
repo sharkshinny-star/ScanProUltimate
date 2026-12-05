@@ -68,7 +68,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - Build notes: the baseline release build first failed in R8 on `com.google.android.gms.common.annotation.NoNullnessRewrite` (fixed with a `-dontwarn`). Maven Central answered 429 for the 165 MB Robolectric `nativeruntime-dist-compat` jar; an init script adding `maven-central.storage-download.googleapis.com` as a repository fixed it (not committed).
 - Not run: `r8-keep-check.py`, `release-check.sh`, any device test.
 
-## Latest results (2026-12-05, T96 / F410 OCR benchmark (R168), gates on `0607583`, rebased unchanged as `f145118`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+## Latest results (2026-12-05, F411 code (`4bed6fd`, T97), run by T96 for the F411 review, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- Tree: `eb12f1e`, whose app and build files are identical to `4bed6fd` (only board commits on top).
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:testDebugUnitTest` 1,960 tests in 331 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- Not run: release builds, device tests, CI.
+
+### Previous results (2026-12-05, T96 / F410 OCR benchmark (R168), gates on `0607583`, rebased unchanged as `f145118`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:compileDebugUnitTestKotlin` and `:app:compileDebugAndroidTestKotlin` PASS; targeted `OcrScoringTest` 10, `OcrBenchReportTest` 10, `OcrLanguageTierLayoutTest` 2 PASS, `OcrSavedOutputScoringTest` skipped (no run folder; it was run once by hand on a made-up folder and wrote its table). Full `:app:testDebugUnitTest` 1,957 tests, 0 failed, 164 skipped; `:app:lintDebug` 0 errors, 106 warnings.
 - On the rebased tree (adds T94's `ExportTimingTest`): the OCR tests above plus `ExportTimingTest` (1, skipped by its own switch) PASS.
