@@ -50,9 +50,9 @@ import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import com.example.scanpro.core.designsystem.FileLoadingAnimation
-import com.example.scanpro.core.designsystem.LoadingShimmer
-import com.example.scanpro.core.designsystem.ProcessingAnimation
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
+import com.example.scanpro.core.designsystem.scenes.ProcessingAnimation
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api

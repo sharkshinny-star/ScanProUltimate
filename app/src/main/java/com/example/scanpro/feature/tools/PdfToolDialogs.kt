@@ -129,7 +129,7 @@ internal fun PasswordDialog(
                 }
                 if (alreadyProtected == null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                        com.example.scanpro.core.designsystem.ProcessingDots(MaterialTheme.colorScheme.primary)
+                        com.example.scanpro.core.designsystem.scenes.ProcessingDots(MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             stringResource(R.string.msg_tools_checking_protection),

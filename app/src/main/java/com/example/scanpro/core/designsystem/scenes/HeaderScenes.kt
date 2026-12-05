@@ -1,5 +1,6 @@
-package com.example.scanpro.core.designsystem
+package com.example.scanpro.core.designsystem.scenes
 
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
@@ -44,22 +45,22 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import android.content.Context
 import com.example.scanpro.R
-import com.scanpro.ui.header.drawSnakeBoatRace
-import com.scanpro.ui.header.drawRoyalProcession
-import com.scanpro.ui.header.drawArmyMarch
-import com.scanpro.ui.header.drawKathakali
-import com.scanpro.ui.header.drawKiteDuel
-import com.scanpro.ui.header.drawDabbawala
-import com.scanpro.ui.header.drawCamelCaravan
-import com.scanpro.ui.header.drawPostman
-import com.scanpro.ui.header.drawTigerProwl
-import com.scanpro.ui.header.drawKambala
-import com.scanpro.ui.header.drawBullockCart
-import com.scanpro.ui.header.drawIndianBus
-import com.scanpro.ui.header.drawTractorTrolley
-import com.scanpro.ui.header.sceneTravelX
-import com.scanpro.ui.header.HeaderScene as BoatChariotHeaderScene
-import com.scanpro.ui.header.ScenePalette as BoatChariotScenePalette
+import com.example.scanpro.core.designsystem.scenes.header.drawSnakeBoatRace
+import com.example.scanpro.core.designsystem.scenes.header.drawRoyalProcession
+import com.example.scanpro.core.designsystem.scenes.header.drawArmyMarch
+import com.example.scanpro.core.designsystem.scenes.header.drawKathakali
+import com.example.scanpro.core.designsystem.scenes.header.drawKiteDuel
+import com.example.scanpro.core.designsystem.scenes.header.drawDabbawala
+import com.example.scanpro.core.designsystem.scenes.header.drawCamelCaravan
+import com.example.scanpro.core.designsystem.scenes.header.drawPostman
+import com.example.scanpro.core.designsystem.scenes.header.drawTigerProwl
+import com.example.scanpro.core.designsystem.scenes.header.drawKambala
+import com.example.scanpro.core.designsystem.scenes.header.drawBullockCart
+import com.example.scanpro.core.designsystem.scenes.header.drawIndianBus
+import com.example.scanpro.core.designsystem.scenes.header.drawTractorTrolley
+import com.example.scanpro.core.designsystem.scenes.header.sceneTravelX
+import com.example.scanpro.core.designsystem.scenes.header.HeaderScene as BoatChariotHeaderScene
+import com.example.scanpro.core.designsystem.scenes.header.ScenePalette as BoatChariotScenePalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext

@@ -64,7 +64,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
-import com.example.scanpro.core.designsystem.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.imaging.ImageCropSpec
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.ImageToolsEngine

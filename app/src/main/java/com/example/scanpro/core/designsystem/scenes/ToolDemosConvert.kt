@@ -1,4 +1,4 @@
-package com.example.scanpro.core.designsystem
+package com.example.scanpro.core.designsystem.scenes
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset

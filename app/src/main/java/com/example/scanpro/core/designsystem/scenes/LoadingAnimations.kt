@@ -1,5 +1,8 @@
-package com.example.scanpro.core.designsystem
+package com.example.scanpro.core.designsystem.scenes
 
+import com.example.scanpro.core.designsystem.DarkChrome
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis

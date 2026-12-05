@@ -1,6 +1,6 @@
 @file:Suppress("unused")
 
-package com.scanpro.ui.header
+package com.example.scanpro.core.designsystem.scenes.header
 
 /*
  * SCANPRO - SNAKE BOAT REGATTA & ROYAL CHARIOT

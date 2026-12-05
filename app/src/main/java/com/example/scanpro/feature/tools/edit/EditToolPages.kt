@@ -52,8 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
-import com.example.scanpro.core.designsystem.ToolDemo
-import com.example.scanpro.core.designsystem.toolDemoScene
+import com.example.scanpro.core.designsystem.scenes.ToolDemo
+import com.example.scanpro.core.designsystem.scenes.toolDemoScene
 import com.example.scanpro.imaging.PdfCleanupTools
 import java.io.ByteArrayOutputStream
 import kotlin.math.max

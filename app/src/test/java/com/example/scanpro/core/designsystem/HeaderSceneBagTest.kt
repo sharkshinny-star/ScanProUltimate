@@ -1,5 +1,7 @@
 package com.example.scanpro.core.designsystem
 
+import com.example.scanpro.core.designsystem.scenes.HeaderScene
+import com.example.scanpro.core.designsystem.scenes.HeaderSceneBag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

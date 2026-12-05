@@ -456,7 +456,7 @@ fun CropEditorDialog(
                         }
                     }
                 } else {
-                    com.example.scanpro.core.designsystem.FileLoadingAnimation(onDark = true)
+                    com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(onDark = true)
                 }
             }
 

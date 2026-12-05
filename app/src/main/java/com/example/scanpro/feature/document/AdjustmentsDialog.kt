@@ -128,7 +128,7 @@ fun AdjustmentsDialog(
                             modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                             contentScale = ContentScale.Fit
                         )
-                    } ?: com.example.scanpro.core.designsystem.FileLoadingAnimation(Modifier.padding(24.dp))
+                    } ?: com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(Modifier.padding(24.dp))
                 }
 
                 Spacer(Modifier.height(8.dp))
