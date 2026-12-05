@@ -715,6 +715,12 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - **Build choices for the owner:** safest `80b12bc0` (1.0 as reviewed before the additions); or tip `127541be` (last app-code commit `3c9c78e8`: adds F418 PDF text, F419 HD rule, F420 check-edges, F422 hint pill; 2,027 tests, lint 0 errors, assembleDebug OK; release bundle and phone not run on it).
 - Waiting on the owner's Mac: AS-1 to AS-9, the Mac agent's two unpushed commits (renumber first), about 30 more owner photos.
 
+### Coordinator, 2026-12-05 18:18 UTC: build commit for the Play upload = `c8b595e6`
+
+- T118 (archived): T117 tidy-up steps 1-11 verified (2,029 tests, lint, scan-bench gates, bundleRelease + R8 keep check); F424 applicationId `com.scanpro.android` (debug `.debug`), namespace unchanged. Coordinator check: no `com.scanpro.app` left in code or scripts.
+- **Owner builds from `c8b595e6`** (`git checkout c8b595e6`), not from a later tip: T120 (detector), T121 (finder experiment), T122 (filters) are 1.1 work and will push unreviewed code after it.
+- Phone smoke test on that build before upload; the new ID installs beside the old `com.scanpro.app` test install.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
