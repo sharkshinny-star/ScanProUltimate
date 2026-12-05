@@ -317,6 +317,10 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
 
 - 2026-12-05 05:30 coordinator: **T83 F392 and F393 accepted** (`e5e1642`). The Settings rating sheet offers Google Play after every rating, 1-5 (review gating removed; test). The empty Files and Tools screens get a "Clear filters" and a "Show all tools" way out (layout test at 360 dp and 2× text). 1,882 tests, 0 failed, lint 0. Device check R163 / S32a. T4 goes on with U5, U2, U6, U7 and U9.
 
+- 2026-12-05 05:50 coordinator: **T83 F394 and F395 accepted** (`6d853d4`). Sharing a document takes 3 taps (it was 5). New installs open the camera in Auto capture, and updates keep their saved choice. 1,890 tests, 0 failed, lint 0. Device checks R164/S33a and R165/S25a. U6 plan approved, with More staying in the top bar.
+  - **T91 starts** (Sonnet, `session_011qXVFuinCHpGn3sb1L7Fyj`): R151 page-turn capture in Book mode. It now owns `CameraScannerScreen.kt` and the auto-capture code.
+  - T90's conditions are still open; its session is waiting on a permission prompt.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
