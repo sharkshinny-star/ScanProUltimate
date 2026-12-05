@@ -128,4 +128,3 @@ mlkit-common = { group = "com.google.mlkit", name = "common", version.ref = "mlk
 translate = { group = "com.google.mlkit", name = "translate", version.ref = "translate" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
-litert-gpu = { group = "com.google.ai.edge.litert", name = "litert-gpu", version.ref = "litert" }
