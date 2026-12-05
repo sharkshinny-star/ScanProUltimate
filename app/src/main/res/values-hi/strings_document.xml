@@ -13,6 +13,7 @@
     <string name="doc_clean_up">समायोजित करें</string>
     <string name="doc_sign">साइन करें</string>
     <string name="doc_share_pdf">PDF शेयर करें</string>
+    <string name="doc_share_pdf_options">पेज और क्वालिटी चुनें…</string>
     <string name="doc_share_pdf_pages_all">सभी पेज</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d में से %1$d पेज</string>
     <string name="doc_share_pdf_select_all">सभी</string>

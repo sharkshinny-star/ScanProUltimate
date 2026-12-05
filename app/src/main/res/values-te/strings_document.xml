@@ -13,6 +13,7 @@
     <string name="doc_clean_up">సర్దుబాటు</string>
     <string name="doc_sign">సంతకం</string>
     <string name="doc_share_pdf">PDF షేర్ చేయండి</string>
+    <string name="doc_share_pdf_options">పేజీలు, క్వాలిటీ ఎంచుకోండి…</string>
     <string name="doc_share_pdf_pages_all">అన్ని పేజీలు</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d లో %1$d పేజీలు</string>
     <string name="doc_share_pdf_select_all">అన్నీ</string>

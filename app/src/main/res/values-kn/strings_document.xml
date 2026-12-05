@@ -13,6 +13,7 @@
     <string name="doc_clean_up">ಹೊಂದಿಸಿ</string>
     <string name="doc_sign">ಸಹಿ</string>
     <string name="doc_share_pdf">PDF ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="doc_share_pdf_options">ಪುಟಗಳು ಮತ್ತು ಗುಣಮಟ್ಟ ಆಯ್ಕೆಮಾಡಿ…</string>
     <string name="doc_share_pdf_pages_all">ಎಲ್ಲಾ ಪುಟಗಳು</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d ರಲ್ಲಿ %1$d ಪುಟಗಳು</string>
     <string name="doc_share_pdf_select_all">ಎಲ್ಲಾ</string>

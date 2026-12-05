@@ -311,6 +311,10 @@ phone-made files (use the test folder). Open from Google Drive with a PDF, a pho
 account: `BLOCKED` if not signed in). Pass: no layout glitch; Files with 100+ documents scrolls with janky frames under **5 %** and no frozen frame
 (`gfxinfo`, section 1a). Closes: R67, R91, R101 (Files), R87 (Files bar), R95 (7) device pass, R110 (Files › On this phone typing).
 
+**S33a. Share in 3 taps (U5, F394).** Open a saved document, tap the share icon, then Share PDF, then a messaging
+app: the PDF arrives with the quality and page size shown under Share PDF. "Choose pages and quality…" opens the pages and
+quality card. Closes: R164.
+
 **S33. Settings and About, themes.** Settings main page, About, each colour theme in light and dark, one Indian language
 (Settings > Language: record the language and set it back). Closes: R85, R19 (device pass; the native-speaker read is the
 owner's), R72 (Tools in light and dark, large text with two wide cards per row, the other four languages).
@@ -542,6 +546,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S32a empty results | R163 | | | |
 | S32 Files | R67, R91, R101, R87, R95, R110 | | | |
 | S33 Settings, themes, language | R85, R19, R72 | | | |
+| S33a share in 3 taps | R164 | | | |
 | S34 Tools tab, tool pages | R82, R88, R72 | | | |
 | S35 widget and shortcuts | R70, R83, R52 | | | |
 | S40 one tool per group, every tool on release | R80, R52, R44, R104, R2 | | | |

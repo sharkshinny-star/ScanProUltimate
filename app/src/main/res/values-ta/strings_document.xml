@@ -13,6 +13,7 @@
     <string name="doc_clean_up">சரிசெய்</string>
     <string name="doc_sign">கையொப்பம்</string>
     <string name="doc_share_pdf">PDF பகிர்</string>
+    <string name="doc_share_pdf_options">பக்கங்களையும் தரத்தையும் தேர்வுசெய்…</string>
     <string name="doc_share_pdf_pages_all">அனைத்துப் பக்கங்களும்</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d இல் %1$d பக்கங்கள்</string>
     <string name="doc_share_pdf_select_all">அனைத்தும்</string>

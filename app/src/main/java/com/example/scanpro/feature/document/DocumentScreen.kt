@@ -1224,13 +1224,16 @@ internal fun DocumentDetailScreen(
                 )
                 val quality = stringResource(document.pdfQuality.labelRes)
                 val pageSize = stringResource(document.pdfPageSize.labelRes)
+                // U5 (F394): Share PDF first, sharing at once with the document's own settings (shown underneath), so a
+                // saved document is shared in three taps: share icon, Share PDF, the app. Pages and quality one row down.
                 ExportRow(
                     Icons.Default.PictureAsPdf,
-                    stringResource(R.string.doc_export_pdf),
+                    stringResource(R.string.doc_share_pdf),
                     if (document.searchablePdf) stringResource(R.string.doc_export_pdf_hint_searchable, quality, pageSize) else stringResource(R.string.doc_export_pdf_hint, quality, pageSize),
                     !busy,
-                    run { sharePdfOpen = true }
+                    run { sharePdfNow() }
                 )
+                ExportRow(Icons.Default.Tune, stringResource(R.string.doc_share_pdf_options), null, !busy, run { sharePdfOpen = true })
                 ExportRow(Icons.Default.Lock, stringResource(R.string.doc_protected_pdf), stringResource(R.string.doc_protected_pdf_hint), !busy, run { passwordOpen = true })
                 ExportRow(Icons.Default.Image, stringResource(R.string.doc_share_as_images), stringResource(R.string.doc_share_as_images_hint), !busy, run { shareImages(context, document) })
                 ExportRow(Icons.Default.ViewDay, stringResource(R.string.doc_long_image), stringResource(R.string.doc_long_image_hint), !busy, run(onExportLongImage))
@@ -1834,7 +1837,7 @@ private fun ActionChip(icon: ImageVector, label: String, enabled: Boolean, trail
 
 /** One way out of the app in the export sheet: what it makes and, under it, what that is. */
 @Composable
-private fun ExportRow(icon: ImageVector, title: String, subtitle: String, enabled: Boolean, onClick: () -> Unit) {
+private fun ExportRow(icon: ImageVector, title: String, subtitle: String?, enabled: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1847,7 +1850,7 @@ private fun ExportRow(icon: ImageVector, title: String, subtitle: String, enable
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

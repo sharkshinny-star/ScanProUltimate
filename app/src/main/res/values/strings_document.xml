@@ -13,6 +13,7 @@
     <string name="doc_clean_up">Adjust</string>
     <string name="doc_sign">Sign</string>
     <string name="doc_share_pdf">Share PDF</string>
+    <string name="doc_share_pdf_options">Choose pages and quality…</string>
     <string name="doc_share_pdf_pages_all">All pages</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%1$d of %2$d pages</string>
     <string name="doc_share_pdf_select_all">All</string>

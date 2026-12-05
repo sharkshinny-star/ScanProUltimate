@@ -13,6 +13,7 @@
     <string name="doc_clean_up">ക്രമീകരിക്കുക</string>
     <string name="doc_sign">ഒപ്പിടുക</string>
     <string name="doc_share_pdf">PDF പങ്കിടുക</string>
+    <string name="doc_share_pdf_options">പേജുകളും ഗുണനിലവാരവും തിരഞ്ഞെടുക്കുക…</string>
     <string name="doc_share_pdf_pages_all">എല്ലാ പേജുകളും</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d ൽ %1$d പേജുകൾ</string>
     <string name="doc_share_pdf_select_all">എല്ലാം</string>
