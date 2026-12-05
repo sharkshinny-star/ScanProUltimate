@@ -502,6 +502,8 @@ Issues:
 - Held-out split: run three times, once per round, because the code changed after the first run on synthetic and review findings; nothing was tuned on it. The third run (final code) is the score: 32/48.
 - Gates (`-Xmx3g --no-build-cache --max-workers=2`): targeted scanner tests 63/63; full suite 1,964 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings. Not run: release build, phone. Session setup: Android SDK and a Maven Central mirror init script (not committed). T97 stops.
 
+- 2026-12-05 T97: **F411 review fixes pushed** (`d95159c`). Issue 1 was already fixed in `9041b5b` (far-page gate needs page shape or text; `smallobj` scenes); added the coordinator's light phone: small light objects cropped 1/7 (only the envelope, at 12.1 % through the old floor; 1/6 before F411). Issue 2: lighter-than-surround is now relative (≥ 6 % of the surround, at least 3 levels). DocScanner val 91/112, all rows unchanged; synthetic unchanged (pages 50/50, extra 21/21, ID 9/9, hard 12/12, no-page 0/12). Scanner tests + goldens 335/335. Starting round 2 (receipts, textbook pages) on val only.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
