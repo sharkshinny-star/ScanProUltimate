@@ -372,6 +372,12 @@ Gates: ran on `9370ccc` before its rebase to `2455180`. 1,894 tests in 315 class
 - R174 (cooldown) goes with the F399 follow-up.
 - The full gate gets re-run on the tip with the next code batch, because F400's gates ran before its rebase.
 
+### 2026-12-05 06:40 UTC, coordinator
+`docs/MASTER_ROADMAP.md` is now the single plan (Waves 1-5). New sessions:
+- **T93** (Sonnet): R170 low storage and large-document stress, plus R175. Owns `pdf/PdfExporter.kt`, the free-space helper, and the storage pre-checks in `data/DocumentRepository.kt` and the import/export callers.
+- **T94** (Opus): R167a desktop timing harness, R166 scorecard and R169 dataset manifest with the DocScanner dev split (bench-only, test split held out, images never committed). Owns `scripts/bench*`, the bench fixtures and `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`.
+- **T4**, after its F399 review: R177, R176 and R174 (camera files).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
