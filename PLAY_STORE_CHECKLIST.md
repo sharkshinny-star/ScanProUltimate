@@ -6,7 +6,7 @@ This checklist is intentionally conservative. Complete it against the Play Conso
 
 - [ ] Replace `com.example.scanpro` with the final reverse-DNS application ID **before** first production upload.
 - [ ] Replace the temporary product name/branding where desired; do not use CamScanner trademarks, screenshots, icons, or copied store text.
-- [ ] Create and protect the upload keystore. Prefer Play App Signing for the production signing key.
+- [ ] Create and protect the upload keystore (`bash scripts/setup-upload-key.sh` on your own computer, F220). Prefer Play App Signing for the production signing key.
 - [ ] Set production `versionCode` / `versionName` and keep them monotonically increasing.
 - [ ] Build an Android App Bundle (`.aab`) from the release variant.
 - [ ] Verify R8/minification release build on physical devices.
@@ -14,7 +14,7 @@ This checklist is intentionally conservative. Complete it against the Play Conso
 ## 2. SDK and device compatibility
 
 - [ ] Install the Android SDK/API level required by `compileSdk` in `app/build.gradle.kts`.
-- [ ] Verify the current Play target-API requirement again immediately before release. The project currently targets API 36.
+- [ ] Verify the current Play target-API requirement again immediately before release. The project targets API 37 (`targetSdk = 37`, `compileSdk = 37`), above the API 36 minimum for new apps (checked in the build file 2026-11-19; not run on an Android 17 device, R2).
 - [ ] Test minimum supported Android version (minSdk 24).
 - [ ] Test Android 12, 13, 14, 15, and 16/API 36 where devices/emulators are available.
 - [ ] Test at least one low/mid-range physical phone with 4–6 GB RAM and one recent flagship.
@@ -24,15 +24,17 @@ This checklist is intentionally conservative. Complete it against the Play Conso
 
 Current intended permissions are deliberately narrow. Re-check the merged release manifest.
 
-- [ ] Camera permission is explained contextually and only requested when entering the custom scanner.
-- [ ] No `MANAGE_EXTERNAL_STORAGE`, broad media permission, contacts, location, microphone, phone, or SMS permission has been introduced.
+- [ ] Camera permission is explained on the welcome page, which is where it is requested together with notifications (`docs/playstore-release/LAUNCH_GUIDE.md`); nothing asks for access to all files. Checked against the code on the phone pass (S21).
+- [x] `MANAGE_EXTERNAL_STORAGE` stripped for Play (F225, F294): `gradle.properties` now defaults `scanpro.allFilesAccess=false`, merging `src/noAllFilesAccess/AndroidManifest.xml` so the Play bundle declares only `READ_EXTERNAL_STORAGE` (maxSdkVersion 29), `CAMERA`, `INTERNET`, `USE_BIOMETRIC`, `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS` (verified in merged release manifest 2026-11-27).
+- [x] `docs/privacy-policy/index.html` completed (F264): developer identity set to `SharkShinny`, contact `sharkshinny@gmail.com`, effective date 22 November 2026, 0 placeholders remaining, matching `scanpro.allFilesAccess=false` (`The Google Play version does not ask for access to all your files`).
 - [ ] Gallery import uses Android Photo Picker/SAF instead of broad storage access.
 - [ ] File sharing uses `FileProvider`/content URIs with temporary grants.
 - [ ] App-private documents are not silently uploaded.
-- [ ] Translation model downloads and Google document-scanner fallback behaviour are accurately disclosed in the privacy policy if shipped.
-- [x] Data Safety form submitted by the owner 2026-11-08 (F88); re-check when SDKs change. Matches the exact production build and any analytics/crash SDKs you add later.
+- [x] Translation model downloads and Google document-scanner fallback behaviour are accurately disclosed in the privacy policy (checked 2026-12-03, F322: `docs/privacy-policy/index.html` sections 4 and 5).
+- [ ] **Foreground service declaration (Play Console > App content), R103.** The app targets API 37 and declares `FOREGROUND_SERVICE_DATA_SYNC` (`OperationForegroundService` and WorkManager's `SystemForegroundService`). Draft answer: type *Data sync*; task: "Importing scanned pages and exporting, compressing, merging or backing up the user's documents to files on the phone, started by the user and shown in an ongoing notification with a Cancel button. Stopping it would lose a half-written export or import." Attach a short video showing a long export continuing with the notice after switching apps. Google may question OCR runs under *Data sync*; if it does, answer with the import/export tasks.
+- [x] Data Safety form submitted by the owner 2026-11-08 (F88); re-check when SDKs change (note bundled LiteRT neural segmentation runs strictly on-device via `scanpro_doc_seg_v1.tflite`, zero telemetry). Matches the exact production build and any analytics/crash SDKs you add later.
 - [x] Data Safety form (submitted) covers ML Kit's API usage; the privacy policy must say the same once hosted. Covers ML Kit's API usage and performance metrics (see `AUDIT_FINDINGS.md` R13; check Google's current ML Kit data disclosure).
-- [ ] Host the final privacy policy (`docs/privacy-policy/index.html`: fill the 8 highlighted fields, delete the yellow box, check `grep -c 'class="fill"'` prints 0) at a public HTTPS URL and link it in Play Console and the app where required.
+- [ ] **Hosted and verified from the cloud on 2026-12-04 (R103): HTTP 200, byte-identical to the repo copy at `0a4db48`; still to do: open it on-device from Settings, and re-upload after any change to the file.** Earlier: the URL returned HTTP 404 on 2026-12-03. Host the final `docs/privacy-policy/index.html` at `https://sharkshinny-star.github.io/scanpro-privacy/` (create public repo `scanpro-privacy` with GitHub Pages enabled) and verify `BuildConfig.PRIVACY_POLICY_URL` opens it on-device from Settings.
 - [ ] Review encrypted `.scanpro` backup behaviour and warn users that losing the password means losing access to that backup.
 
 ### Data safety form: draft answers (2026-11-08, from Google's ML Kit data-disclosure page; re-check that page on the day)
@@ -65,6 +67,15 @@ to an SDK provider as sharing unless the provider acts as your service provider;
 is the reference. (2) Add the same list to the privacy policy (`PRIVACY_POLICY_TEMPLATE.md` already has the ML Kit
 paragraph; keep the two consistent). (3) The `INTERNET` permission exists only for translation model downloads; say so in
 the "Data collected" explanations if the form asks.
+
+### Health apps declaration (2026-11-19, F232)
+
+The answer and its source are in `docs/playstore-release/PLAYSTORE_DECLARATIONS.md` section 8: "My app doesn't provide
+any health features" (owner confirms). It rests on the drink-water reminder staying a plain reminder: a timed
+notification with "I drank" and "Skip" buttons that both only dismiss it. Nothing is logged, no intake, goal or history
+is kept, and Health Connect is not used. Do not add logging of the answers, daily totals or goals without revisiting
+that answer: it would make the feature a hydration tracker, which Google's Nutrition and weight management category
+("tools for tracking dietary intake") covers. Keep health claims out of the notice text and the store listing.
 
 ## 4. Scanner quality acceptance
 
@@ -157,4 +168,9 @@ See `SCAN_QUALITY_TEST_PLAN.md` for measurable acceptance criteria.
 
 ## 12. Current limitation before store submission
 
-This source package has not been compiled into an APK/AAB in the generation environment because that environment does not contain the Android SDK/Gradle toolchain. Portable Kotlin checks and static resource/source checks are documented in `BUILD_STATUS.md`. A real Gradle build and physical-device validation are mandatory before Play submission.
+No release signing keystore is stored in the repo (per security policy), and the F292–F294 builds have not yet been
+smoke-tested on a physical device (`R94`, `R95`, plus owner LGPL confirmation `R92`). Before a production upload the owner
+still needs to: run `bash scripts/setup-upload-key.sh` and build a signed `:app:bundleRelease`, smoke-test the release build
+on a phone (including live LiteRT GPU/CPU segmentation `R94` and security/TalkBack checks `R95`), confirm `https://sharkshinny-star.github.io/scanpro-privacy/`
+is live, resolve `R92` (device checks of File info; the `jaudiotagger` LGPL item is gone, F417 / R187), record the `dataSync` foreground service video +
+one camera screenshot, and complete Play Console submission forms/testing.

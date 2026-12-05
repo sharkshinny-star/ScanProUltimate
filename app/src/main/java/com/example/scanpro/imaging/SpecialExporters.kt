@@ -3,6 +3,7 @@ package com.example.scanpro.imaging
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.util.COPY_BUFFER
 import com.example.scanpro.R
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -11,18 +12,38 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanPage
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.min
 import androidx.core.graphics.createBitmap
 
 object SpecialExporters {
-    /** Creates a printable one-page ID copy using the first two pages as front/back. */
+    /**
+     * Creates a printable one-page ID copy using the first two pages as front/back. R102: the two pictures go in as
+     * JPEG (as [PdfExporter] does for pages), not as the lossless pixels a drawn bitmap becomes; if that step fails the
+     * sheet is written the old, larger way rather than lost.
+     */
     fun exportIdCopy(pages: List<ScanPage>, destination: File, quality: PdfQuality) {
         userRequire(pages.isNotEmpty(), R.string.export_err_id_copy_no_pages)
         val selected = pages.sortedBy { it.position }.take(2)
+        val scratch = File(destination.parentFile ?: File("."), ".id_jpeg_${java.util.UUID.randomUUID()}")
+        try {
+            scratch.mkdirs()
+            val images = writeIdCopy(selected, destination, quality, scratch)
+            runCatching { PdfExporter.embedJpegs(destination, images) }.getOrElse { failure ->
+                android.util.Log.w("SpecialExporters", "JPEG embedding failed; wrote the larger lossless ID copy instead", failure)
+                writeIdCopy(selected, destination, quality, null)
+            }
+        } finally {
+            scratch.deleteRecursively()
+        }
+    }
+
+    /** Lays out the sheet. With [jpegDir] the pictures are saved there as JPEG and returned for embedding; else drawn lossless. */
+    private fun writeIdCopy(selected: List<ScanPage>, destination: File, quality: PdfQuality, jpegDir: File?): List<PdfExporter.PageImage> {
+        val placed = ArrayList<PdfExporter.PageImage>()
         val pdf = PdfDocument()
         try {
             val width = 595
@@ -34,10 +55,25 @@ object SpecialExporters {
                 RectF(62f, 430f, 533f, 680f)
             )
             selected.forEachIndexed { index, model ->
-                val bitmap = ImageProcessor.decodeScaled(model.imagePath, quality.maxImageDimension)
+                // Read at the size its slot prints at, not the export size: pages read at 2800 or 3400 px made this one
+                // sheet many megabytes.
+                val bitmap = ImageProcessor.decodeScaled(model.imagePath, min(quality.maxImageDimension, ID_SLOT_MAX_SIDE))
                     ?: userError(R.string.export_err_page_unreadable, index + 1)
                 try {
-                    drawFit(page.canvas, bitmap, slots[index])
+                    val fit = fitRect(bitmap.width, bitmap.height, slots[index])
+                    if (jpegDir == null) {
+                        page.canvas.drawBitmap(bitmap, null, fit, Paint(Paint.FILTER_BITMAP_FLAG))
+                    } else {
+                        // JPEG has no alpha: anything transparent is laid on white first, as the drawn page would show it.
+                        val flat = PdfExporter.onWhite(bitmap)
+                        val file = File(jpegDir, "id_$index.jpg")
+                        try {
+                            ImageProcessor.saveBitmapJpeg(flat, file, PdfExporter.jpegQualityFor(quality))
+                        } finally {
+                            if (flat !== bitmap) flat.recycle()
+                        }
+                        placed += PdfExporter.PageImage(0, file, fit.left, fit.top, fit.width(), fit.height(), height)
+                    }
                 } finally {
                     bitmap.recycle()
                 }
@@ -50,7 +86,8 @@ object SpecialExporters {
             page.canvas.drawText(AppStrings.get(R.string.export_id_copy_footer), width / 2f, 805f, label)
             pdf.finishPage(page)
             destination.parentFile?.mkdirs()
-            FileOutputStream(destination).use { pdf.writeTo(it) }
+            FileOutputStream(destination).buffered(COPY_BUFFER).use { pdf.writeTo(it) }
+            return placed
         } finally {
             pdf.close()
         }
@@ -101,7 +138,7 @@ object SpecialExporters {
                 y += height + gap
             }
             destination.parentFile?.mkdirs()
-            FileOutputStream(destination).use { stream ->
+            FileOutputStream(destination).buffered(COPY_BUFFER).use { stream ->
                 userRequire(output.compress(Bitmap.CompressFormat.JPEG, 90, stream), R.string.export_err_long_image_encode)
             }
         } finally {
@@ -109,16 +146,20 @@ object SpecialExporters {
         }
     }
 
+    /** An ID copy slot is 471 x 250 pt: this long side is at least 300 dpi there, whatever the shape of the card. */
+    private const val ID_SLOT_MAX_SIDE = 2000
+
     private const val MAX_LONG_IMAGE_PIXELS = 24_000_000L
     private const val MAX_JPEG_DIMENSION = 65_000
     private const val MIN_LONG_IMAGE_WIDTH = 320
 
-    private fun drawFit(canvas: Canvas, bitmap: Bitmap, slot: RectF) {
-        val scale = min(slot.width() / bitmap.width, slot.height() / bitmap.height)
-        val w = bitmap.width * scale
-        val h = bitmap.height * scale
+    /** The largest rectangle of the picture's shape that fits [slot], centred in it. */
+    internal fun fitRect(imageWidth: Int, imageHeight: Int, slot: RectF): RectF {
+        val scale = min(slot.width() / imageWidth, slot.height() / imageHeight)
+        val w = imageWidth * scale
+        val h = imageHeight * scale
         val left = slot.left + (slot.width() - w) / 2f
         val top = slot.top + (slot.height() - h) / 2f
-        canvas.drawBitmap(bitmap, null, RectF(left, top, left + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
+        return RectF(left, top, left + w, top + h)
     }
 }

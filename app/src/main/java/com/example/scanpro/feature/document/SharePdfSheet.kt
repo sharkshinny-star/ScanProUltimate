@@ -3,7 +3,6 @@ package com.example.scanpro.feature.document
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,15 +45,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanPage
 import com.example.scanpro.imaging.PdfShare
 
 /**
@@ -85,7 +90,7 @@ fun SharePdfSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            Text(stringResource(R.string.doc_share_pdf), style = MaterialTheme.typography.titleLarge)
+            com.example.scanpro.core.designsystem.SheetHeader(stringResource(R.string.doc_share_pdf), onClose = onDismiss)
 
             // Pages, all ticked to start with.
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +105,7 @@ fun SharePdfSheet(
                 }
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                items(pages, key = { it.id }) { page ->
+                items(pages, key = { it.id }, contentType = { "share_page_chip" }) { page ->
                     val on = page.id in selected
                     val label = stringResource(R.string.viewer_page_of, page.position + 1, pages.size)
                     Box(
@@ -108,7 +113,13 @@ fun SharePdfSheet(
                             .width(64.dp)
                             .aspectRatio(210f / 297f)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { selected = if (on) selected - page.id else selected + page.id }
+                            .toggleable(
+                                value = on,
+                                role = Role.Checkbox,
+                                onValueChange = { checked ->
+                                    selected = if (checked) selected + page.id else selected - page.id
+                                }
+                            )
                             .semantics { contentDescription = label }
                     ) {
                         PageThumbnail(page.imagePath, Modifier.fillMaxWidth().aspectRatio(210f / 297f), THUMBNAIL_SMALL, version = page)
@@ -132,13 +143,23 @@ fun SharePdfSheet(
 
             // Quality, each with its estimated size.
             Text(stringResource(R.string.doc_quality), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 PdfQuality.entries.forEach { q ->
                     val on = q == quality
                     val size = estimates?.get(q)
                     OutlinedCard(
                         onClick = { quality = q },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics {
+                                role = Role.RadioButton
+                                this.selected = on
+                            },
                         border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                         colors = CardDefaults.outlinedCardColors(containerColor = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
                     ) {
@@ -160,7 +181,11 @@ fun SharePdfSheet(
 
             // Size target, for upload forms with a limit.
             Text(stringResource(R.string.doc_share_pdf_keep_under), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilterChip(selected = maxBytes == null, onClick = { maxBytes = null }, label = { Text(stringResource(R.string.doc_share_pdf_no_limit)) })
                 PdfShare.SIZE_TARGETS.forEach { target ->
                     FilterChip(selected = maxBytes == target, onClick = { maxBytes = target }, label = { Text(Formatter.formatShortFileSize(context, target)) })

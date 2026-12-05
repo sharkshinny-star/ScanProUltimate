@@ -1,51 +1,45 @@
-# PDF Tools: improvements left to do
+# PDF & Image Tools: improvements left to do
 
-Last updated: 2026-11-10 (items 5 to 7 built as F103 and F104, CI green, not on a device: see R44). Collected after F48 to F50 (Images to PDF on white, Merge password prompt, first-launch
-permissions). Nothing here is started. When an item is done, move it to `AUDIT_FINDINGS.md` (Fixed, with its F id and
-commit) and delete it here.
+Last updated: 2026-11-30 (N4–N9 built, F301–F306; rewritten after F290–F295; the 2026-11-10 list was out of date: Sign PDF, PDF to Word and
+Insert pages are built). When an item is done, record it in `AUDIT_FINDINGS.md` (F id, commit) and delete it here.
+The wider plan is `ROADMAP.md` (section 4.3 lists the same PDF items with benchmark targets).
 
-Suggested order: items 1 to 3 together (one change, mostly reuse of the F49 Merge work), then item 4 as the first new tool.
+## What exists (47 tools, plus interleave merge, split by chapter or size, redaction suggestions and Bates numbers in existing ones (F310); nine added in F296-F306: Compare PDFs, Annotate PDF, Batch processing, Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms)
 
-## Fixes to existing tools
+Merge, Split, Organise (reorder, rotate, delete, insert), Extract pages, Remove blank pages, Compress PDF, Repair,
+Protect, Unlock, Sign PDF, Annotate PDF, Compare PDFs, Batch processing, Straighten pages, Add image or stamp, Remove hidden data, Bookmarks editor, PDF/A export, Fill scanned forms, Fill form, Flatten, Edit PDF text, Redact text, Redact areas, Crop PDF, Watermark (add and
+remove, F295), Page numbers (detects existing ones: replace, add, remove, F295), Header and footer, N-up, Greyscale,
+Invert, OCR (make searchable), PDF to images, PDF to text, PDF to Excel, PDF to Word (via text), Office to PDF,
+Images to PDF, Extract images, File info and metadata, PDF viewer; image tools: Compress, Convert, Resize, Crop.
 
-### 1. Every tool should ask for a protected PDF's password (P2)
-- **Now:** only Merge asks (F49). Split, Extract, Rotate, Organise (`PdfToolsEngine.kt`), Fill form (`PdfFormEngine.kt`)
-  and Make searchable (`PdfOcrEngine.kt`) open files with `PdfToolsEngine.loadPdf`, which stops a password-protected
-  PDF with "This PDF is password-protected. Unlock it first with the Unlock PDF tool."
-- **Do:** give these tools the Merge treatment: an `openPdf(file, password)` call, a "needs password" exception, a
-  question in `PdfToolsViewModel` (memory-only password, cleared when the job ends) and the existing `PasswordDialog`.
-  Also check Compress and PDF to Images (they render with `PdfRenderer`).
-- **Note:** the output is unprotected, as with Merge; the dialog must say so (no silent weakening of security).
+## New tools missing against the leading PDF apps
 
-### 2. Unlock's background notification says "Done" while it waits (P3)
-- **Now:** `inspectForUnlock` and a wrong unlock password end the job with a `null` result, so `launchTool` posts the
-  generic "Done" notice when the app is out of sight, although the app is waiting for a password.
-- **Do:** set `endedWithQuestion` and post the question with `notifications.taskFailed(…)`, as `runMerge` does.
+| # | Tool | Priority | Notes |
+|---|---|---|---|
+| N11b | Page labels | P3 | Bates numbers done (F310, Page numbers tool); PDF page labels (i, ii, 1, 2 in the reader's page box) and Bates across several files (continue the run) still to do |
+| N12 | Certificate signatures (PAdES) and signature check | P3 | offline, with a user certificate; needs a security review first |
+| N13 | PDF to PowerPoint | P3 | one slide per page |
 
-### 3. Split and PDF to Images name their files generically (P3)
-- **Now:** files in the zip are `page_001.pdf`, `part_1_pages_1_to_5.pdf`, `range_1_pages_…pdf`, `page_001.jpg`
-  (`PdfToolsEngine.splitPdf`, `pdfToImages`), so unpacked files don't say which PDF they came from.
-- **Do:** prefix the source name (`sourceBaseName`), e.g. `Invoice page 001.pdf`; keep names file-safe and short.
+## Improvements to existing tools
 
-## New tools (reuse existing code)
+| # | Tool | Priority | Improvement |
+|---|---|---|---|
+| E1 | Watermark (remove) | P2 | recognise a watermark inside a longer footer or drawn as vector paths; offer per-page review before removing |
+| E3 | Edit PDF text | P2 | paragraph reflow; text inside form XObjects (lines pushed down there do not move, F258); replace images |
+| E4 | Office to PDF | P2 | embedded fonts, charts, SmartArt, footnotes, headers/footers (text boxes, tables, dates done in F291) |
+| E5 | PDF to Word | P2 | keep layout: columns, tables, images (today text-based) |
+| E6 | Crop PDF | P3 | option to remove the cut-away content for good (today hidden, with a note pointing to Redact) |
+| E7 | Compress PDF | P3 | before/after page preview at the chosen quality; keep under a target size for every tool output |
+| E8 | OCR | P2 | review of low-confidence words; layout-aware text layer (reading order, columns); more scripts (see `ROADMAP.md` T1–T3, T11) |
+| E9 | Merge / Split / Extract | P3 | Split keeps the form (it keeps bookmarks since F291); split by chapter and by file size done (F310) |
+| E10b | Redact | P3 | suggestions done for emails, phones, cards, Aadhaar, PAN, SSN and IBAN (F310); postal addresses and names still to do (`ROADMAP.md` T9) |
+| E11 | All tools | P2 | open results and history per tool ("Same settings on another PDF" done in F312, memory only) |
 
-### 4. Page numbers and watermark for any PDF (P2)
-`PdfExporter` already numbers pages for scan exports. Add a tool that stamps "n / total" (position, size) and/or a
-text watermark (text, opacity, angle) onto an existing PDF with PDFBox content streams.
+## Added 2026-11-27 (F295)
 
-### 5. Sign PDF (P2)
-Reuse the signature pad and placement step from the document editor (F25) on pages rendered from any PDF; stamp the
-signature image with PDFBox at the chosen spot.
+`ImagesToPdfEditor` now tracks `OrderedImage.unstyled` alongside `OrderedImage.filter` (`OrderedImageListSaver` `chunked(7)`) so geometry crops/rotations remain non-destructive, exposes a live `FilterStrip` and `"Use <Filter> on all pages"` inside scrollable `PageActionsSheet` (`PageGrid.kt`), and adds `"Use Auto Clean on all pages"` to the overflow menu (`applyFilterAll`). `MergeEditor` shows a centred empty state with an Add PDFs action when empty, and `WatermarkEditor` avoids flagging an empty newly chosen `"Custom"` range as invalid before input.
 
-### 6. PDF to Word or text (P3)
-Text recognition (`OcrEngine`, `PdfOcrEngine`) and the Word export (`DocxExporter`) already exist for scans; chain them
-for any PDF, using the PDF's own text layer when it has one.
-
-### 7. Insert pages in Organise (P3)
-Add a blank page or pages from another PDF at a chosen position in the Organise sheet (`organizePages` takes
-`PageSpec`s; extend it with an inserted-page source).
-
-## Open items in `AUDIT_FINDINGS.md` that touch the tools
+## Open checks and findings that touch the tools
 
 - **R28:** no file-size estimate per quality setting when exporting (competitors show one).
 - **R7:** PDF tools never checked on a device; `ScreenScreenshotTest` does not render the Tools screen or its dialogs.

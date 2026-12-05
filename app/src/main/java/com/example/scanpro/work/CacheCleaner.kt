@@ -2,8 +2,8 @@ package com.example.scanpro.work
 
 import android.content.Context
 import com.example.scanpro.imaging.ThumbnailStore
-import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
-import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ui.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.ui.SESSION_ROOT
 import java.io.File
 
 /**
@@ -17,7 +17,18 @@ object CacheCleaner {
         "split_in", "extract_in", "rotate_in", "organize_in", "protect_in", "unlock_in", "count_",
         "thumb_", "markup_", "inspect_", "pdf2img_in", "img2pdf_", "raster_", "temp_in_",
         "ocr_in_", "ocr_page_", "form_read_", "form_fill_", "backup_", "sign_",
-        "pdftext_", "insert_base_", "insert_extra_"
+        "pdftext_", "insert_base_", "insert_extra_",
+        "wm_in_", "num_in_", "txt_in_", "resize_in_", "crop_in_", "crop_staged_", "precrop_", "conv_in_",
+        "compress_img_", "repair_", "pdf2ppt_", "PDFBox",
+        "blank_in_", "blank_rm_", "pdfedit_", "grey_in_", "flatten_in_", "ximg_in_", "invert_in_",
+        "staged_", "info_in_", "info_out_", "open_in_", "pdf_jpeg_", "sign_src_", "sign_work_", "sign_stamps",
+        // F210 (security audit S8): a redaction killed mid-way left its unredacted input here.
+        "redact_in_", "redactb_in_", "hf_in_", "nup_in_", "img_preview_", "compress_in_", "estimate_",
+        // F296-F306 tools and later (review of F298): copies of the user's PDFs, some of them unlocked.
+        "add_image_in_", "annot_in_", "annot_read_", "annot_work_", "bm_head_", "bm_in_", "bm_read_",
+        "compare_a_", "compare_b_", "compress_est_", "fillscan_in_", "fillscan_work_", "flatten_look_", "meta_",
+        "num_rm_", "pdfa_in_", "redact_find_", "sanitise_in_", "sanitise_scan_", "split_bm_", "stamp_scan_",
+        "straighten_in_", "straighten_scan_", "survey_", "wm_rm_", "batch_work"
     )
     private const val SESSION_MAX_AGE_MS = 24L * 60 * 60 * 1000
     // A scan whose import never finished is kept this long, so it can still be saved from "Unsaved scans".
@@ -36,6 +47,13 @@ object CacheCleaner {
             val isTemp = TEMP_PREFIXES.any { file.name.startsWith(it) }
             if (isTemp && now - file.lastModified() > TEMP_MAX_AGE_MS) file.deleteRecursively()
         }
+        // Extract images preview folders live under ximg_preview/<uuid>; expire each session independently.
+        File(cache, "ximg_preview").takeIf { it.isDirectory }?.let { ximgDir ->
+            ximgDir.listFiles()?.forEach { child ->
+                if (now - child.lastModified() > TEMP_MAX_AGE_MS) child.deleteRecursively()
+            }
+            if (ximgDir.listFiles().isNullOrEmpty()) ximgDir.delete()
+        }
         // Scanner sessions nobody came back to (the scanner itself cleans them only when it is opened again).
         // Sessions moved from the cache to the app's files; the cache folder only holds ones from older versions.
         listOf(File(cache, SESSION_ROOT), File(files, SESSION_ROOT)).forEach { root ->
@@ -46,8 +64,15 @@ object CacheCleaner {
         }
         // Results of the PDF tools (including unlocked copies) are shareable for a day, then go.
         File(cache, "exports").listFiles()?.forEach { file ->
-            val isTemp = file.name.startsWith("temp_in_")
-            if (now - file.lastModified() > (if (isTemp) TEMP_MAX_AGE_MS else EXPORT_MAX_AGE_MS)) file.deleteRecursively()
+            if (file.name == "shared_parts" && file.isDirectory) {
+                file.listFiles()?.forEach { part ->
+                    if (now - part.lastModified() > EXPORT_MAX_AGE_MS) part.deleteRecursively()
+                }
+                if (file.listFiles().isNullOrEmpty()) file.delete()
+            } else {
+                val isTemp = file.name.startsWith("temp_in_")
+                if (now - file.lastModified() > (if (isTemp) TEMP_MAX_AGE_MS else EXPORT_MAX_AGE_MS)) file.deleteRecursively()
+            }
         }
     }
 }

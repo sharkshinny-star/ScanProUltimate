@@ -38,6 +38,8 @@ Use this skill to conduct structured, expert-level user experience (UX) and acce
 - Check that all icon-only buttons (`IconButton`, custom icons) provide clear, localized `contentDescription` strings. Decorative icons should set `contentDescription = null`.
 - Ensure headers and section titles have semantic heading traits (`Modifier.semantics { heading() }`).
 - Verify correct traversal and focus order for composite components using `Modifier.semantics(mergeDescendants = true)`.
+- **Role Semantics**: Custom selection elements must not use raw `.clickable`. Multi-select items must use `.toggleable(role = Role.Checkbox)`, and mutually exclusive choices must use `.selectableGroup()` with `.semantics { role = Role.RadioButton }`.
+- **Adaptive Wrapping**: Avoid rigid single-line `Row`s for option chips, tag selectors, or quality pickers; use `FlowRow` so components wrap properly without clipping under system font scaling up to 200%.
 - Support system font scaling up to 200% without clipping text or overlapping adjacent components (use `sp` for font sizes and avoid fixed component heights for text containers).
 
 ### 3. Visual Hierarchy & Contrast (WCAG 2.1 AA)

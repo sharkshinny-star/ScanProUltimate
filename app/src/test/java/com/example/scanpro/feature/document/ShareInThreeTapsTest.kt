@@ -1,0 +1,160 @@
+package com.example.scanpro.feature.document
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanPage
+import com.example.scanpro.model.ThemeMode
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * U5 (F394): from a saved document, Share (the bottom bar on a phone since U6) opens the export sheet whose first row is Share PDF, which shares
+ * at once with the document's settings: 2 taps in the app, then the app to share to (3 in all). Pages and quality are
+ * one row down.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h800dp-xxhdpi")
+class ShareInThreeTapsTest {
+    @Suppress("DEPRECATION")
+    @get:Rule val rule = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private fun text(id: Int) = app.getString(id)
+
+    private val document = ScanDocument(
+        id = "d1", title = "Lease agreement", createdAt = 0L, updatedAt = 0L, pdfPath = "",
+        pages = listOf(ScanPage("p1", "d1", 0, "", "", ocrText = "")), sizeBytes = 300_000L
+    )
+
+    private var shares = 0
+
+    private fun show(dark: Boolean = false) = rule.setContent {
+        ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
+            DocumentDetailScreen(
+            document = document,
+            otherDocuments = emptyList(),
+            busy = false,
+            busyLabel = null,
+            snackbarHostState = remember { SnackbarHostState() },
+            onLoadMarkupBase = { File("unused") },
+            // The share itself: Share PDF asks for a fresh PDF first. Counted here instead of opening Android's chooser.
+            onWithFreshPdf = { _, _ -> shares++ },
+            onBack = { },
+            onRename = { _ -> },
+            onTags = { _ -> },
+            onFolder = { _ -> },
+            onToggleFavorite = { },
+            onPdfQuality = { _ -> },
+            onPdfPageSize = { _ -> },
+            onSearchablePdf = { _ -> },
+            onPageNumbers = { _ -> },
+            onScanMode = { _ -> },
+            onApplyFilter = { _, _ -> },
+            onRotate = { _ -> },
+            onCrop = { _, _ -> },
+            onAdjustments = { _, _, _ -> },
+            onResetPage = { _ -> },
+            onMove = { _, _ -> },
+            onDuplicatePage = { _ -> },
+            onExtractPage = { _ -> },
+            onSplitBook = { _, _ -> },
+            onDeletePage = { _ -> },
+            onSign = { _, _, _, _ -> },
+            onTextAnnotation = { _, _ -> },
+            onHighlight = { _ -> },
+            onRedact = { _ -> },
+            onUndoAnnotation = { _ -> },
+            onWatermark = { _ -> },
+            onApplyMarkup = { _, _ -> },
+            onAppendImages = { _ -> },
+            onMergeWith = { _ -> },
+            onReOcr = { },
+            onUpdateOcrText = { _, _ -> },
+            onOcrScript = { _ -> },
+            onExportIdCopy = { },
+            onExportLongImage = { },
+            onExportOcrTextFile = { },
+            onSplitDocument = { },
+            onExportProtectedPdf = { _ -> },
+            onExportEncryptedBackup = { _ -> },
+            onSavePdfTo = { _ -> },
+            onDeleteDocument = { },
+            )
+        }
+    }
+
+    @Test
+    fun aSavedDocumentIsSharedInTwoTapsPlusTheApp() {
+        show()
+        var taps = 0
+        rule.onNodeWithText(text(R.string.common_share)).performClick().also { taps++ }
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.doc_share_pdf)).performClick().also { taps++ }
+        rule.waitForIdle()
+        assertEquals("Share PDF shares at once", 1, shares)
+        assertEquals("taps inside the app before Android's share sheet", 2, taps)
+        assertTrue("3 taps with the app to share to", taps + 1 <= 3)
+    }
+
+    @Test
+    fun optionsOpenThePagesAndQualityCard() {
+        show()
+        rule.onNodeWithText(text(R.string.common_share)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.doc_share_pdf_options)).performClick()
+        rule.waitForIdle()
+        assertEquals("options do not share yet", 0, shares)
+    }
+
+    /** U9 (F398): the export sheet starts with the shared header, whose Close closes it. */
+    @Test
+    fun theExportSheetClosesFromItsHeader() {
+        show()
+        rule.onNodeWithText(text(R.string.common_share)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.doc_share_pdf_options)).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasContentDescription(text(R.string.common_close)), useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.doc_share_pdf_options)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun theSheetFitsAt360dpWithDoubleTextInDark() {
+        show(dark = true)
+        rule.onNodeWithText(text(R.string.common_share)).performClick()
+        rule.waitForIdle()
+        for (id in listOf(R.string.doc_share_pdf, R.string.doc_share_pdf_options)) {
+            val b = rule.onNodeWithText(text(id)).getBoundsInRoot()
+            assertTrue("${text(id)} inside the screen: $b", b.left >= 0.dp && b.right <= 360.dp)
+        }
+        val share = rule.onNodeWithText(text(R.string.doc_share_pdf)).getBoundsInRoot()
+        val options = rule.onNodeWithText(text(R.string.doc_share_pdf_options)).getBoundsInRoot()
+        assertTrue("Share PDF is the first row: $share / $options", share.bottom <= options.top)
+        val bitmap = rule.onAllNodes(isDialog()).onFirst().captureToImage().asAndroidBitmap()
+        File("build/screenshots").apply { mkdirs() }.resolve("u5_share_sheet_dark_2x.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

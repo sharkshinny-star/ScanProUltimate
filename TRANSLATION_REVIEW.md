@@ -1,5 +1,7 @@
 # Translation review of the draft strings (2026-11-08)
 
+> **Historical (checked 2026-12-04):** every item here is done or tracked (R19, phone pass); see `audit/pending-sweep.md`. Not updated since.
+
 Scope: the 105 strings added since F64 (`values`, `values-hi`, `values-ta`, `values-te`, `values-kn`, `values-ml`),
 read side by side with the English and with the words the rest of the app already uses. This is a model's pass, not a
 native speaker's: it catches wrong terms, inconsistencies, ambiguity and length, not tone. The mechanical check
@@ -46,3 +48,14 @@ Lint and the string XML were checked after the edits (see `BUILD_AND_TEST.md`).
 Strings added after this review are the new drafts: `git diff <this commit> -- app/src/main/res/values/strings*.xml`
 lists their names; print them in the six languages and read them against the glossary above (page, document, Done,
 Small, compress, import, remove).
+
+## Awaiting the owner's native read (added after the 2026-12-04 read)
+
+| String | Languages | Added | Draft |
+|---|---|---|---|
+| `welcome_scan_first` ("Scan your first page", the welcome's main button) | hi, kn, ml, ta, te | F379 (U1), `df1a40e` | hi अपना पहला पेज स्कैन करें; kn ನಿಮ್ಮ ಮೊದಲ ಪುಟವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ; ml നിങ്ങളുടെ ആദ്യ പേജ് സ്കാൻ ചെയ്യുക; ta உங்கள் முதல் பக்கத்தை ஸ்கேன் செய்யுங்கள்; te మీ మొదటి పేజీని స్కాన్ చేయండి |
+| `lib_empty_clear_filters` ("Clear filters", Files with no matches) | hi, kn, ml, ta, te | F393 (U8) | hi फ़िल्टर हटाएं; kn ಫಿಲ್ಟರ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ; ml ഫിൽട്ടറുകൾ നീക്കുക; ta வடிகட்டிகளை அழி; te ఫిల్టర్‌లను తీసివేయండి |
+| `tools_no_match_show_all` ("Show all tools", Tools search with no hits) | hi, kn, ml, ta, te | F393 (U8) | hi सभी टूल दिखाएं; kn ಎಲ್ಲಾ ಟೂಲ್‌ಗಳನ್ನು ತೋರಿಸಿ; ml എല്ലാ ടൂളുകളും കാണിക്കുക; ta எல்லா கருவிகளையும் காட்டு; te అన్ని టూల్స్ చూపించు |
+| `doc_share_pdf_options` ("Choose pages and quality…", document export sheet) | hi, kn, ml, ta, te | F394 (U5) | hi पेज और क्वालिटी चुनें…; kn ಪುಟಗಳು ಮತ್ತು ಗುಣಮಟ್ಟ ಆಯ್ಕೆಮಾಡಿ…; ml പേജുകളും ഗുണനിലവാരവും തിരഞ്ഞെടുക്കുക…; ta பக்கங்களையும் தரத்தையும் தேர்வுசெய்…; te పేజీలు, క్వాలిటీ ఎంచుకోండి… |
+| `scan_guidance_auto_first` ("Hold still: capturing automatically · tap the shutter any time", camera, once) | hi, kn, ml, ta, te | F395 (U2) | hi रुकें: फ़ोटो अपने-आप ली जा रही है · शटर कभी भी दबा सकते हैं; kn ಹಿಡಿದಿರಿ: ತಾನಾಗಿ ತೆಗೆಯಲಾಗುತ್ತಿದೆ · ಯಾವಾಗ ಬೇಕಾದರೂ ಶಟರ್ ಒತ್ತಬಹುದು; ml അനങ്ങരുത്: സ്വയം എടുക്കുന്നു · എപ്പോൾ വേണമെങ്കിലും ഷട്ടർ അമർത്താം; ta அசையாதீர்கள்: தானாகப் படம் எடுக்கப்படுகிறது · எப்போது வேண்டுமானாலும் ஷட்டரைத் தட்டலாம்; te అలాగే ఉంచండి: ఆటోమేటిక్‌గా క్యాప్చర్ చేస్తోంది · ఎప్పుడైనా షట్టర్ నొక్కవచ్చు |
+| `scan_quality_not_checked` ("This page's quality couldn't be checked: look it over before saving", review) | hi, kn, ml, ta, te | F407 (R177) | hi इस पेज की क्वालिटी जांची नहीं जा सकी: सेव करने से पहले इसे देख लें; kn ಈ ಪುಟದ ಗುಣಮಟ್ಟ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ: ಉಳಿಸುವ ಮೊದಲು ನೋಡಿ; ml ഈ പേജിന്റെ ഗുണനിലവാരം പരിശോധിക്കാനായില്ല: സേവ് ചെയ്യുന്നതിന് മുമ്പ് നോക്കുക; ta இந்தப் பக்கத்தின் தரத்தைச் சரிபார்க்க முடியவில்லை: சேமிக்கும் முன் பாருங்கள்; te ఈ పేజీ క్వాలిటీని తనిఖీ చేయలేకపోయాం: సేవ్ చేసే ముందు చూడండి |

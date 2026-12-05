@@ -1,11 +1,20 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
+import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.compose.ui.layout.onSizeChanged
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +49,8 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import com.example.scanpro.core.designsystem.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.ProcessingDots
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +71,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -100,6 +112,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,51 +143,98 @@ fun PdfViewerScreen(
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var matchingPageIndices by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var currentMatchIdx by rememberSaveable { mutableStateOf(0) }
+    var currentMatchIdx by rememberSaveable { mutableIntStateOf(0) }
     // True until the search effect has run once: after a recreation it must redo the search without jumping.
     var searchRestoring by remember { mutableStateOf(searchQuery.isNotBlank()) }
     var isSearchingText by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
-    var scale by rememberSaveable { mutableStateOf(1f) }
-    var offsetX by rememberSaveable { mutableStateOf(0f) }
-    var offsetY by rememberSaveable { mutableStateOf(0f) }
+    var scale by rememberSaveable { mutableFloatStateOf(1f) }
+    var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
+    var offsetY by rememberSaveable { mutableFloatStateOf(0f) }
     // The zoom once the fingers have stopped: pages are redrawn sharp at this level (not on every frame of a pinch).
     var settledScale by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(scale) {
-        kotlinx.coroutines.delay(250.milliseconds)
-        settledScale = scale
+    // Read in a snapshot flow, not as an effect key: keyed on scale, every frame of a pinch recomposed the whole
+    // screen and cancelled and restarted a coroutine.
+    LaunchedEffect(Unit) {
+        snapshotFlow { scale }.collectLatest { value ->
+            kotlinx.coroutines.delay(250.milliseconds)
+            settledScale = value
+        }
+    }
+    val zoomedOut by remember { derivedStateOf { scale <= 1.01f } }
+    // Only the page under the middle of the zoomed view is redrawn sharp: each sharp page can be up to 40 MB, and every
+    // page laid out on screen used to get one (two or three A4 pages at once, on top of the page cache).
+    val sharpPageIndex by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f - offsetY / scale
+            info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2f - middle) }?.index
+        }
     }
 
     val currentPage by remember {
         derivedStateOf {
-            if (pageCount == 0) 1
-            else (listState.firstVisibleItemIndex + 1).coerceIn(1, pageCount)
+            when {
+                pageCount == 0 -> 1
+                // Scrolled to the end, the last page cannot reach the top, so it would never count as current.
+                !listState.canScrollForward && listState.firstVisibleItemIndex > 0 -> pageCount
+                else -> (listState.firstVisibleItemIndex + 1).coerceIn(1, pageCount)
+            }
         }
     }
 
     // PdfRenderer can have only one page open at a time, so every page render and the final close share this lock.
     val renderLock = remember { Mutex() }
     val closeScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
-    // Rendered pages, about 24 MB of them, kept so scrolling back doesn't render again. Evicted pages are not
-    // recycled: a page on screen can be evicted while it is still drawn, and the garbage collector frees it once
-    // nothing shows it.
+    // Rendered pages, kept so scrolling back doesn't render again. A page is drawn up to 2400 px wide, 13 to 33 MB, so
+    // a fixed 24 MB held only one of them; the budget is a share of the app's memory limit instead (24 to 96 MB, a few
+    // pages). Evicted pages are not recycled: a page on screen can be evicted while it is still drawn, and the garbage
+    // collector frees it once nothing shows it.
+    // Trimmed when memory runs short or the app goes to the background (F308): pages on screen stay, being held by
+    // their own items, and the rest are drawn again when scrolled back to.
     val pageCache = remember {
-        object : android.util.LruCache<Int, Bitmap>(24 * 1024 * 1024) {
+        val budget = (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L * 1024 * 1024, 96L * 1024 * 1024).toInt()
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(budget) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        }
+        })
     }
     DisposableEffect(Unit) { onDispose { pageCache.evictAll() } }
     // The text of every page, read once per file; each search then scans these strings.
     var pageTexts by remember { mutableStateOf<List<String>?>(null) }
     // Copies made for viewing (including decrypted ones) are removed when the viewer closes.
-    val tempFiles = remember { mutableListOf<File>() }
+    // Added to from the loading and unlock coroutines and read on the main thread when the viewer closes, so it must
+    // tolerate both at once.
+    val tempFiles = remember { java.util.concurrent.CopyOnWriteArrayList<File>() }
     var needsPassword by remember { mutableStateOf(false) }
     // The file actually on screen: an unlocked or unrestricted copy when the original is protected.
     var openedFile by remember { mutableStateOf<File?>(null) }
     LaunchedEffect(openedFile) { pageTexts = null }
     var lockedFile by remember { mutableStateOf<File?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
+
+    // Each page's width / height, read in the background once the file is open, so every page has its real height
+    // before it is drawn: with mixed page sizes the list no longer jumps as pages render, and "go to page" and search
+    // jumps land where they should. A page not read yet (or one that cannot be read) keeps the A4 default.
+    val pageAspects = remember { mutableStateMapOf<Int, Float>() }
+    LaunchedEffect(pdfRenderer) {
+        pageAspects.clear()
+        val renderer = pdfRenderer ?: return@LaunchedEffect
+        val batch = HashMap<Int, Float>()
+        for (index in 0 until renderer.pageCount) {
+            ensureActive()
+            val aspect = withContext(Dispatchers.IO) {
+                // The lock is taken per page, so page renders on screen are never kept waiting for the whole document.
+                runCatching { renderLock.withLock { renderer.openPage(index).use { it.width.toFloat() / it.height } } }.getOrNull()
+            }
+            // A renderer that has been closed throws for every page: stop instead of trying them all.
+            if (aspect == null) break
+            if (aspect.isFinite() && aspect > 0f) batch[index] = aspect
+            // Published in batches: each publish redraws the pages on screen.
+            if (batch.size >= 25) { pageAspects.putAll(batch); batch.clear() }
+        }
+        pageAspects.putAll(batch)
+    }
 
     // Set when the viewer closes; a renderer that finishes opening after that is closed at once instead of leaking.
     val viewerClosed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
@@ -184,6 +244,11 @@ fun PdfViewerScreen(
         val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         try {
             val renderer = PdfRenderer(descriptor)
+            // Nothing to show: say so as a failed load rather than leave a blank screen.
+            if (renderer.pageCount == 0) {
+                renderer.close()
+                throw IllegalStateException("The PDF has no pages")
+            }
             val stale = renderLock.withLock {
                 if (viewerClosed.get()) true else {
                     // Replace (and close) any renderer already open, e.g. after a second password attempt.
@@ -246,7 +311,7 @@ fun PdfViewerScreen(
                 val file = local ?: File(context.cacheDir, "view_temp_${System.currentTimeMillis()}.pdf").also { temp ->
                     tempFiles += temp
                     context.contentResolver.openInputStream(pdfUri)?.use { input ->
-                        FileOutputStream(temp).use { output -> input.copyTo(output) }
+                        FileOutputStream(temp).buffered(64 * 1024).use { output -> input.copyTo(output, 64 * 1024) }
                     } ?: throw IllegalStateException(resources.getString(R.string.viewer_could_not_open_file))
                 }
                 try {
@@ -270,6 +335,7 @@ fun PdfViewerScreen(
                     }
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 // Fixed messages: the exception's own text is English and can contain file paths. A refused or
                 // missing link is told apart, because the fix is different (pick the file again).
                 errorMessage = resources.getString(
@@ -326,7 +392,7 @@ fun PdfViewerScreen(
                         File(pdfUri.path.orEmpty())
                     } else {
                         context.contentResolver.openInputStream(pdfUri)?.use { input ->
-                            FileOutputStream(tempPdf).use { output -> input.copyTo(output) }
+                            FileOutputStream(tempPdf).buffered(64 * 1024).use { output -> input.copyTo(output, 64 * 1024) }
                         }
                         tempPdf
                     }
@@ -338,7 +404,8 @@ fun PdfViewerScreen(
                             ensureActive()
                             stripper.startPage = i + 1
                             stripper.endPage = i + 1
-                            runCatching { stripper.getText(pdDoc) }.getOrDefault("")
+                            // A line break or a run of spaces is one space, so a phrase that wraps onto the next line is still found.
+                            runCatching { stripper.getText(pdDoc) }.getOrDefault("").replace(SEARCH_WHITESPACE, " ")
                         }
                     }
                 } finally {
@@ -346,7 +413,8 @@ fun PdfViewerScreen(
                     tempPdf.delete()
                 }
             }.also { pageTexts = it }
-            val matches = texts.withIndex().filter { (_, text) -> text.contains(query, ignoreCase = true) }.map { it.index }
+            val needle = query.trim().replace(SEARCH_WHITESPACE, " ")
+            val matches = texts.withIndex().filter { (_, text) -> text.contains(needle, ignoreCase = true) }.map { it.index }
             matchingPageIndices = matches
             if (searchRestoring) {
                 searchRestoring = false
@@ -371,15 +439,19 @@ fun PdfViewerScreen(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 title = {
                     if (isSearchActive) {
+                        // Focused when it opens, so the keyboard comes up (2026-11-18): a second tap was needed before.
+                        val searchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+                        androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             placeholder = { Text(stringResource(R.string.viewer_search_placeholder)) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            // No fixed height: an outlined field needs 56 dp, and 52 dp clipped the bottom of the typed text.
+                            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                             trailingIcon = {
                                 if (isSearchingText) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                                    ProcessingDots(MaterialTheme.colorScheme.primary)
                                 } else if (searchQuery.isNotBlank()) {
                                     IconButton(onClick = { searchQuery = "" }) {
                                         Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.viewer_clear))
@@ -424,7 +496,8 @@ fun PdfViewerScreen(
                             IconButton(
                                 onClick = {
                                     if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = (currentMatchIdx - 1 + matchingPageIndices.size) % matchingPageIndices.size
+                                        currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, -1, listState)
+                                            ?: previousMatchIndex(matchingPageIndices, currentPage - 1)
                                         scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
                                     }
                                 }
@@ -434,7 +507,8 @@ fun PdfViewerScreen(
                             IconButton(
                                 onClick = {
                                     if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = (currentMatchIdx + 1) % matchingPageIndices.size
+                                        currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, 1, listState)
+                                            ?: nextMatchIndex(matchingPageIndices, currentPage - 1)
                                         scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
                                     }
                                 }
@@ -529,7 +603,7 @@ fun PdfViewerScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(40.dp), strokeWidth = 3.dp)
+                        FileLoadingAnimation(size = 96.dp)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(stringResource(R.string.viewer_loading_document), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -543,7 +617,7 @@ fun PdfViewerScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         IconTile(
-                            androidx.compose.material.icons.Icons.Rounded.ErrorOutline,
+                            Icons.Rounded.ErrorOutline,
                             TileTone.Rose,
                             size = 72.dp, corner = 24.dp, iconSize = 36.dp
                         )
@@ -570,8 +644,11 @@ fun PdfViewerScreen(
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     scale = (scale * zoom).coerceIn(1f, 3.5f)
                                     if (scale > 1f) {
-                                        offsetX += pan.x
-                                        offsetY += pan.y
+                                        // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
+                                        val maxX = size.width * (scale - 1f) / 2f
+                                        val maxY = size.height * (scale - 1f) / 2f
+                                        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
                                     } else {
                                         offsetX = 0f
                                         offsetY = 0f
@@ -601,8 +678,11 @@ fun PdfViewerScreen(
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     scale = (scale * zoom).coerceIn(1f, 3.5f)
                                     if (scale > 1f) {
-                                        offsetX += pan.x
-                                        offsetY += pan.y
+                                        // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
+                                        val maxX = size.width * (scale - 1f) / 2f
+                                        val maxY = size.height * (scale - 1f) / 2f
+                                        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
                                     } else {
                                         offsetX = 0f
                                         offsetY = 0f
@@ -622,39 +702,58 @@ fun PdfViewerScreen(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             // Pages sit as sheets on the tonal backdrop, with room for the page counter at the end.
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 56.dp),
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = if (pageCount > 1) 150.dp else 56.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(count = pageCount, key = { it }, contentType = { "pdf_page" }) { index ->
                                 val renderer = activeRenderer ?: return@items
                                 PdfPageItem(
-                                    zoom = settledScale,
+                                    zoom = if (index == sharpPageIndex) settledScale else 1f,
                                     renderer = renderer,
                                     renderLock = renderLock,
                                     pageCache = pageCache,
                                     pageIndex = index,
-                                    pageCount = pageCount
+                                    pageCount = pageCount,
+                                    knownAspect = pageAspects[index]
                                 )
                             }
                         }
                     }
 
                     if (pageCount > 1) {
-                        Surface(
+                        // Page thumbnails under the counter (as iLovePDF's viewer has): see where you are, tap to jump.
+                        Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 16.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f),
-                            shadowElevation = 6.dp
+                                .padding(bottom = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(
-                                text = stringResource(R.string.viewer_page_counter, currentPage, pageCount),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.inverseOnSurface
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f),
+                                shadowElevation = 6.dp
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.viewer_page_counter, currentPage, pageCount),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.inverseOnSurface
+                                )
+                            }
+                            if (zoomedOut) {
+                                val renderer = pdfRenderer
+                                if (renderer != null) {
+                                    Spacer(Modifier.height(8.dp))
+                                    PageThumbStrip(
+                                        renderer = renderer,
+                                        renderLock = renderLock,
+                                        pageCount = pageCount,
+                                        currentPage = currentPage,
+                                        onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -704,6 +803,73 @@ fun PdfViewerScreen(
     }
 }
 
+/** Small first renders of every page in a floating strip; the current page is outlined and kept in view. */
+@Composable
+private fun PageThumbStrip(
+    renderer: PdfRenderer,
+    renderLock: Mutex,
+    pageCount: Int,
+    currentPage: Int,
+    onJump: (Int) -> Unit
+) {
+    val thumbs = remember(renderer) {
+        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(6 * 1024 * 1024) {
+            override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+        })
+    }
+    val stripState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(currentPage) {
+        val visible = stripState.layoutInfo.visibleItemsInfo.map { it.index }
+        if ((currentPage - 1) !in visible) stripState.animateScrollToItem((currentPage - 2).coerceAtLeast(0))
+    }
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        shadowElevation = 6.dp,
+        modifier = Modifier.widthIn(max = 360.dp)
+    ) {
+        androidx.compose.foundation.lazy.LazyRow(
+            state = stripState,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(count = pageCount, key = { it }) { index ->
+                val selected = index == currentPage - 1
+                var thumb by remember(renderer, index) { mutableStateOf(thumbs[index]) }
+                LaunchedEffect(renderer, index) {
+                    if (thumb != null) return@LaunchedEffect
+                    thumb = withContext(Dispatchers.IO) {
+                        runCatching { renderPage(renderer, renderLock, index, 96) {} }.getOrNull()?.also { thumbs.put(index, it) }
+                    }
+                }
+                val label = stringResource(R.string.viewer_page_of, index + 1, pageCount)
+                Box(
+                    modifier = Modifier
+                        .size(width = 34.dp, height = 46.dp)
+                        .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                        .border(
+                            width = if (selected) 2.dp else 0.5.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                        )
+                        .clickable(onClickLabel = label) { onJump(index) }
+                        .semantics { contentDescription = label; if (selected) this.selected = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    thumb?.let {
+                        Image(
+                            bitmap = it.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize().padding(1.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PdfPageItem(
     zoom: Float,
@@ -711,12 +877,14 @@ private fun PdfPageItem(
     renderLock: Mutex,
     pageCache: android.util.LruCache<Int, Bitmap>,
     pageIndex: Int,
-    pageCount: Int
+    pageCount: Int,
+    knownAspect: Float? = null
 ) {
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var sharp by remember { mutableStateOf<Bitmap?>(null) }
     var isPageLoading by remember { mutableStateOf(true) }
-    var aspectRatio by remember { mutableFloatStateOf(0.707f) }
+    var aspectRatio by remember { mutableFloatStateOf(knownAspect ?: 0.707f) }
+    LaunchedEffect(knownAspect) { if (knownAspect != null) aspectRatio = knownAspect }
     var widthPx by remember { mutableIntStateOf(0) }
 
     // Keyed on the renderer too: after a password unlock the same page index belongs to a different file.
@@ -724,13 +892,16 @@ private fun PdfPageItem(
     LaunchedEffect(renderer, pageIndex, widthPx) {
         if (widthPx == 0) return@LaunchedEffect
         val targetW = (widthPx * 1.5f).toInt().coerceIn(720, 2400)
-        pageCache[pageIndex]?.takeIf { it.width >= targetW }?.let { cached ->
+        // A cached page counts as sharp enough when it is as wide as renderPage would make it now: that width is capped
+        // by the pixel budget, so on a tablet or in landscape (and for receipts) comparing with targetW alone never
+        // matched, and every page scrolled back into view was rendered again.
+        pageCache[pageIndex]?.takeIf { it.width >= minOf(targetW, cappedPageWidth(it.width.toFloat() / it.height.toFloat())) - 1 }?.let { cached ->
             bitmap = cached
             aspectRatio = cached.width.toFloat() / cached.height.toFloat()
             isPageLoading = false
             return@LaunchedEffect
         }
-        withContext(Dispatchers.IO) {
+        withContext(BackgroundWork.thumbnails) {
             try {
                 isPageLoading = bitmap == null
                 // One page at a time: PdfRenderer throws if a second page is opened before the first is closed,
@@ -738,7 +909,10 @@ private fun PdfPageItem(
                 val bmp = renderPage(renderer, renderLock, pageIndex, targetW) { aspectRatio = it }
                 pageCache.put(pageIndex, bmp)
                 bitmap = bmp
-            } catch (e: Exception) {
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                // Out of memory too: one page that cannot be drawn shows blank instead of closing the app.
                 bitmap = null
             } finally {
                 isPageLoading = false
@@ -754,14 +928,16 @@ private fun PdfPageItem(
             return@LaunchedEffect
         }
         val wanted = (widthPx * zoom * 1.25f).toInt()
-        val maxW = kotlin.math.sqrt(ZOOM_PIXEL_BUDGET * aspectRatio).toInt()
+        val maxW = cappedPageWidth(aspectRatio, ZOOM_PIXEL_BUDGET)
         val targetW = minOf(wanted, maxW)
         if (targetW <= (bitmap?.width ?: 0)) {
             sharp = null
             return@LaunchedEffect
         }
-        sharp = withContext(Dispatchers.IO) {
-            runCatching { renderPage(renderer, renderLock, pageIndex, targetW) {} }.getOrNull()
+        // Rendered within the zoom budget: renderPage used to cap it at the normal page budget, so a page already
+        // drawn at that cap was rendered again at the same size, gaining nothing.
+        sharp = withContext(BackgroundWork.thumbnails) {
+            runCatching { renderPage(renderer, renderLock, pageIndex, targetW, ZOOM_PIXEL_BUDGET) {} }.getOrNull()
         }
     }
 
@@ -789,23 +965,59 @@ private fun PdfPageItem(
                     filterQuality = FilterQuality.High
                 )
             } else if (isPageLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+                // The page being read while it renders; drawn on the white page, so it reads in both themes.
+                FileLoadingAnimation(size = 64.dp)
             }
         }
     }
 }
 
+/**
+ * The match to go to for "next": the first page after the one on screen ([currentPage], 0-based), wrapping to the first
+ * match past the end. [matches] are page indices, ascending. Going by the page on screen (not by the last match visited)
+ * keeps Next sensible after the reader has scrolled away from the match.
+ */
+internal fun nextMatchIndex(matches: List<Int>, currentPage: Int): Int =
+    matches.indexOfFirst { it > currentPage }.takeIf { it >= 0 } ?: 0
+
+/**
+ * One match on from [current] (wrapping), when that match's page is still on screen: near the end of the file the
+ * last pages can never reach the top, so going by the page on screen kept returning to the same match (F293). Null
+ * when the reader has scrolled away, so the page on screen decides as before.
+ */
+private fun steppedMatchIndex(matches: List<Int>, current: Int, step: Int, listState: androidx.compose.foundation.lazy.LazyListState): Int? {
+    val page = matches.getOrNull(current) ?: return null
+    if (listState.layoutInfo.visibleItemsInfo.none { it.index == page }) return null
+    return Math.floorMod(current + step, matches.size)
+}
+
+/** The match to go to for "previous": the last page before the one on screen, wrapping to the last match. */
+internal fun previousMatchIndex(matches: List<Int>, currentPage: Int): Int =
+    matches.indexOfLast { it < currentPage }.takeIf { it >= 0 } ?: matches.lastIndex
+
+/** Any run of white space (spaces, tabs, line breaks) in page text or in a search, compared as one space. */
+private val SEARCH_WHITESPACE = Regex("\\s+")
+
+/** Largest page bitmap at normal size, in pixels (about 24 MB as ARGB). */
+private const val PAGE_PIXEL_BUDGET = 6_000_000f
+
 /** Largest zoomed page bitmap, in pixels (about 40 MB as ARGB). */
 private const val ZOOM_PIXEL_BUDGET = 10_000_000f
 
-/** Renders one page [targetW] px wide on white; reports the page's aspect ratio. */
-private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, onAspect: (Float) -> Unit): Bitmap =
+/** The widest a page of [aspect] (width / height) is rendered within [budget] pixels. */
+private fun cappedPageWidth(aspect: Float, budget: Float = PAGE_PIXEL_BUDGET): Int = kotlin.math.sqrt(budget * aspect).toInt()
+
+/** Renders one page [targetW] px wide on white, within [pixelBudget]; reports the page's aspect ratio. */
+private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, pixelBudget: Float = PAGE_PIXEL_BUDGET, onAspect: (Float) -> Unit): Bitmap =
     renderLock.withLock {
         renderer.openPage(pageIndex).use { page ->
             val aspect = page.width.toFloat() / page.height.toFloat()
             onAspect(aspect)
-            val targetH = (targetW / aspect).toInt().coerceAtLeast(1)
-            val bmp = createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+            // Capped by pixels as well as width: a receipt or long strip (1:10) asked for 2400 x 24000, about 230 MB,
+            // and the viewer crashed out of memory (F293).
+            val width = minOf(targetW, cappedPageWidth(aspect, pixelBudget)).coerceAtLeast(1)
+            val targetH = (width / aspect).toInt().coerceAtLeast(1)
+            val bmp = createBitmap(width, targetH, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(android.graphics.Color.WHITE)
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bmp

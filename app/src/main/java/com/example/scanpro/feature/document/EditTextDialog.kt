@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.example.scanpro.core.designsystem.FileLoadingAnimation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
-import com.example.scanpro.data.OcrWord
+import com.example.scanpro.model.OcrWord
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.intelligence.OcrLayout
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,7 @@ fun EditTextDialog(
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(imagePath, 1600) }
     }
     val lines = remember(words) { OcrLayout.lines(words) }
-    var selected by rememberSaveable { mutableStateOf(-1) }
+    var selected by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
     val blue = MaterialTheme.colorScheme.primary
     val pagePreview = stringResource(R.string.a11y_page_preview)
@@ -105,7 +106,7 @@ fun EditTextDialog(
                 ) {
                     val image = bitmap
                     if (image == null) {
-                        CircularProgressIndicator()
+                        FileLoadingAnimation()
                     } else {
                         Canvas(
                             Modifier

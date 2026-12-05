@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_auto_title">ഓട്ടോമാറ്റിക് ബാക്കപ്പ്</string>
+    <string name="settings_backup_auto_off">ഓഫ്. നിങ്ങൾ തിരഞ്ഞെടുത്ത ഫോൾഡറിൽ എൻക്രിപ്റ്റ് ചെയ്ത പകർപ്പ് സേവ് ചെയ്യുന്നു. ScanPro ഉണ്ടാക്കിയ പഴയ ബാക്കപ്പ് ഫോൾഡറുകൾ, ഏറ്റവും പുതിയ 3 ഒഴികെ, നീക്കം ചെയ്യുന്നു.</string>
+    <string name="settings_backup_auto_on">ഓൺ: %1$s</string>
+    <string name="settings_backup_auto_every">എത്ര തവണ</string>
+    <string name="settings_backup_auto_day">എല്ലാ ദിവസവും</string>
+    <string name="settings_backup_auto_week">എല്ലാ ആഴ്ചയും</string>
+    <string name="settings_backup_auto_month">എല്ലാ മാസവും</string>
+    <string name="settings_backup_auto_turn_off">ഓട്ടോമാറ്റിക് ബാക്കപ്പ് ഓഫാക്കുക</string>
+    <string name="settings_backup_auto_status_never">ആദ്യത്തെ ഓട്ടോമാറ്റിക് ബാക്കപ്പിനായി കാത്തിരിക്കുന്നു.</string>
+    <string name="settings_backup_auto_status_ok">അവസാന ഓട്ടോമാറ്റിക് ബാക്കപ്പ്: %1$s.</string>
+    <string name="settings_backup_auto_status_folder">ഫോൾഡർ ഇനി ലഭ്യമല്ല. ഓട്ടോമാറ്റിക് ബാക്കപ്പ് ഓഫാക്കി വീണ്ടും സജ്ജമാക്കുക.</string>
+    <string name="settings_backup_auto_status_password">സേവ് ചെയ്ത പാസ്‌വേഡ് ഇനി വായിക്കാനാവില്ല. ഓട്ടോമാറ്റിക് ബാക്കപ്പ് ഓഫാക്കി വീണ്ടും സജ്ജമാക്കുക.</string>
+    <string name="settings_backup_auto_status_failed">അവസാന ഓട്ടോമാറ്റിക് ബാക്കപ്പ് പൂർത്തിയായില്ല. അടുത്ത തവണ വീണ്ടും ശ്രമിക്കും.</string>
+    <string name="settings_backup_auto_password_message">ബാക്കപ്പുകൾ തനിയെ നടക്കാൻ ScanPro ഈ പാസ്‌വേഡ് ഈ ഫോണിൽ സീൽ ചെയ്ത് സൂക്ഷിക്കുന്നു. ഇത് വീണ്ടും കാണിക്കാനാവില്ല, അതിനാൽ എഴുതി വയ്ക്കുക. ഏറ്റവും പുതിയ 3 ബാക്കപ്പ് ഫോൾഡറുകൾ സൂക്ഷിക്കും; ScanPro ഉണ്ടാക്കിയ പഴയവ നീക്കം ചെയ്യും.</string>
+    <string name="settings_backup_auto_start">ഓണാക്കുക</string>
+</resources>

@@ -47,15 +47,19 @@ object CrashReporter {
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) ${Build.MANUFACTURER} ${Build.MODEL}\n" +
             "Thread: ${thread.name}\n" +
             "Time: $stamp\n\n"
-        files(context).write(header, error, stamp)
+        // Redacted before it is stored: the report is later shared with an app the user picks, and exception messages
+        // carry file paths named after document titles and other apps' content links (the issue report already
+        // redacted these; this one did not).
+        files(context).write(header, error, stamp) { com.example.scanpro.core.diagnostics.AppDiagnostics.redact(context, it) }
     }
 }
 
 /** The crash report files in one folder: written newest-first by name, with only the last few kept. */
 internal class CrashReportFiles(private val dir: File, private val keep: Int = 5) {
-    fun write(header: String, error: Throwable, stamp: String): File {
+    fun write(header: String, error: Throwable, stamp: String, redact: (String) -> String = { it }): File {
         dir.mkdirs()
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
+            .let { raw -> runCatching { redact(raw) }.getOrDefault(raw) }
         val file = File(dir, "crash-$stamp.txt")
         file.writeText(header + trace)
         newestFirst().drop(keep).forEach { it.delete() }

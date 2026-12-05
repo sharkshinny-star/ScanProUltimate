@@ -11,11 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.data.AccentPalette
+import com.example.scanpro.model.AccentPalette
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.feature.library.LibraryScreenForTest
 import com.example.scanpro.feature.settings.SettingsScreen
 import org.junit.Rule
@@ -119,6 +119,9 @@ class ColourThemeScreenshotTest {
                 )
             }
         }
+        // F140: the main page lists the pages; the colour themes are on Appearance.
+        capture("light_settings_main")
+        compose.onNodeWithText("Appearance").performClick()
         capture("light_settings_sunset")
         compose.onNodeWithText("Ocean").performClick()
         capture("light_settings_ocean")

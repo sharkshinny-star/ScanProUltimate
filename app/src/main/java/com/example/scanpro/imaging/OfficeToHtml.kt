@@ -10,7 +10,6 @@ import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.parsers.SAXParserFactory
 import org.w3c.dom.Element
-import org.w3c.dom.Node
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
@@ -24,14 +23,21 @@ class OfficeConversionException(message: String, cause: Throwable? = null) : Exc
  * external load. Pure Kotlin/JDK (no Android classes) so it runs in JVM unit tests.
  */
 object OfficeToHtml {
-    enum class Kind { DOCX, XLSX, TEXT, CSV, HTML }
+    enum class Kind { DOCX, XLSX, PPTX, TEXT, CSV, HTML }
 
     private const val MAX_ENTRY_BYTES = 50L * 1024 * 1024
     private const val MAX_ZIP_TOTAL_BYTES = 200L * 1024 * 1024
+    /** Everything unpacked while reading one file, kept or skipped (code-scanning #3). */
+    internal const val MAX_ZIP_SCANNED_BYTES = 1L * 1024 * 1024 * 1024
+    internal const val MAX_ZIP_ENTRIES = 20_000
     private const val MAX_TEXT_BYTES = 20 * 1024 * 1024
     private const val MAX_HTML_BYTES = 50 * 1024 * 1024
     private const val MAX_CELLS = 20_000
     private const val EMU_PER_PX = 9525.0 // 914400 EMU per inch / 96 dpi
+    private const val HTML_TABLE_CLOSE = "</table>\n"
+    private const val NOTE_OPEN = "<p class=\"note\">"
+    private const val NOTE_CLOSE = "</p>"
+    private const val HEADER_CONTENT_TYPE = "content-type"
 
     /** Which converter a file needs, from its MIME type or file name; null when unsupported. */
     fun kindOf(mimeType: String?, fileName: String?): Kind? {
@@ -39,6 +45,7 @@ object OfficeToHtml {
         val byExt = when (ext) {
             "docx", "docm", "dotx" -> Kind.DOCX
             "xlsx", "xlsm", "xltx" -> Kind.XLSX
+            "pptx", "pptm", "ppsx", "potx" -> Kind.PPTX
             "txt", "text", "log", "md" -> Kind.TEXT
             "csv" -> Kind.CSV
             "htm", "html", "xhtml", "mht", "mhtml" -> Kind.HTML
@@ -51,6 +58,9 @@ object OfficeToHtml {
             "application/vnd.ms-word.document.macroenabled.12" -> Kind.DOCX
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "application/vnd.ms-excel.sheet.macroenabled.12" -> Kind.XLSX
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+            "application/vnd.ms-powerpoint.presentation.macroenabled.12" -> Kind.PPTX
             "text/csv", "text/comma-separated-values", "application/csv" -> Kind.CSV
             "text/html", "application/xhtml+xml", "multipart/related", "message/rfc822",
             "application/x-mimearchive" -> Kind.HTML
@@ -69,7 +79,9 @@ object OfficeToHtml {
         val fileTooLong: String,
         /** Takes the cell limit already formatted, for example "20,000". */
         val workbookTruncated: (cells: String) -> String,
-        val fileTruncated: (cells: String) -> String
+        val fileTruncated: (cells: String) -> String,
+        /** Takes the slide limit, for example "500". */
+        val slidesTruncated: (slides: String) -> String = { "Only the first $it slides are shown; the rest were not converted." }
     ) {
         companion object {
             val ENGLISH = Notes(
@@ -93,7 +105,7 @@ object OfficeToHtml {
     private fun note(text: String): String = esc(text)
 
     /** A complete, self-contained HTML document (inline CSS, images as data: URIs, no scripts, no external links loaded). */
-    fun convert(kind: Kind, input: java.io.InputStream, title: String, notes: Notes = Notes.ENGLISH): String {
+    fun convert(kind: Kind, input: InputStream, title: String, notes: Notes = Notes.ENGLISH): String {
         val previous = activeNotes.get()
         activeNotes.set(notes)
         try {
@@ -103,10 +115,11 @@ object OfficeToHtml {
         }
     }
 
-    private fun convertChecked(kind: Kind, input: java.io.InputStream, title: String): String = try {
+    private fun convertChecked(kind: Kind, input: InputStream, title: String): String = try {
         when (kind) {
             Kind.DOCX -> Docx.convert(input, title)
             Kind.XLSX -> Xlsx.convert(input, title)
+            Kind.PPTX -> Pptx.convert(input, title)
             Kind.TEXT -> textToHtml(input, title)
             Kind.CSV -> csvToHtml(input, title)
             Kind.HTML -> Html.convert(input, title)
@@ -132,6 +145,7 @@ object OfficeToHtml {
         "@media print { body { padding: 0; } }\n" +
         "table { border-collapse: collapse; page-break-inside: auto; }\n" +
         "table.grid { margin: 6pt 0; }\n" +
+        "div.textbox { border: 1px solid #bbb; padding: 4pt 6pt; margin: 4pt 0; }\n" +
         "table.grid td, table.grid th { border: 1px solid #888; padding: 2pt 4pt; vertical-align: top; }\n" +
         "table.grid th { background: #eee; text-align: left; }\n" +
         "tr { page-break-inside: avoid; }\n" +
@@ -140,15 +154,37 @@ object OfficeToHtml {
         "pre { white-space: pre-wrap; font-family: monospace; font-size: 10pt; margin: 0; }\n" +
         ".pb { page-break-after: always; break-after: page; height: 0; }\n" +
         ".link { color: #1a4fa0; text-decoration: underline; }\n" +
-        ".note { color: #555; font-style: italic; margin-top: 12pt; }\n"
+        ".note { color: #555; font-style: italic; margin-top: 12pt; }\n" +
+        ".slide-no { color: #777; font-size: 9pt; margin: 0 0 8pt; }\n" +
+        "h2.slide-title { font-size: 18pt; margin: 0 0 10pt; }\n"
 
     private fun headTags(title: String): String =
         "<meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">\n" +
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
             "<title>${esc(title)}</title>\n<style>\n$CSS</style>\n"
 
-    private fun page(title: String, body: CharSequence): String =
-        "<!doctype html>\n<html><head>\n${headTags(title)}</head>\n<body>\n$body\n</body></html>\n"
+    private fun page(title: String, body: CharSequence, media: MediaSheet? = null): String =
+        "<!doctype html>\n<html><head>\n${headTags(title)}${media?.styleTag().orEmpty()}</head>\n<body>\n$body\n</body></html>\n"
+
+    /**
+     * Each picture's data once, as a style rule, however often it is used (R94): a deck with the same 2 MB logo on
+     * 500 slides held 500 copies of it as text (about 1.3 GB) and failed as too large. An <img> with no src takes its
+     * picture from the rule's content:url(), which Chromium (and so the WebView that prints the page) draws.
+     */
+    private class MediaSheet {
+        private val classes = HashMap<String, String>()
+        private val css = StringBuilder()
+
+        fun img(part: String, mime: String, bytes: ByteArray, style: String = ""): String {
+            val cls = classes[part] ?: "m${classes.size}".also { name ->
+                classes[part] = name
+                css.append("img.").append(name).append("{content:url(").append(dataUri(mime, bytes)).append(")}\n")
+            }
+            return "<img alt=\"\" class=\"$cls\"$style>"
+        }
+
+        fun styleTag(): String = if (css.isEmpty()) "" else "<style>\n$css</style>\n"
+    }
 
     internal fun esc(s: String): String {
         val sb = StringBuilder(s.length + 16)
@@ -256,22 +292,43 @@ object OfficeToHtml {
     // ---------------------------------------------------------------- ZIP + XML
 
     /** Streams the ZIP and keeps only entries [want] accepts, skipping any over 50 MB uncompressed. */
-    private fun readZip(input: InputStream, label: String, want: (String) -> Boolean): Map<String, ByteArray> {
+    internal fun readZip(
+        input: InputStream,
+        label: String,
+        maxScanned: Long = MAX_ZIP_SCANNED_BYTES,
+        maxEntries: Int = MAX_ZIP_ENTRIES,
+        want: (String) -> Boolean
+    ): Map<String, ByteArray> {
         val result = HashMap<String, ByteArray>()
         var total = 0L
         var sawEntry = false
+        var entries = 0
+        var scanned = 0L
         val zip = ZipInputStream(input)
         val buf = ByteArray(64 * 1024)
         while (true) {
             val entry = zip.nextEntry ?: break
             sawEntry = true
             val name = entry.name.trimStart('/')
-            if (entry.isDirectory || !want(name) || entry.size > MAX_ENTRY_BYTES) continue
+            if (++entries > maxEntries) throw OfficeConversionException("This $label file has too many parts")
+            if (entry.isDirectory || !want(name) || entry.size > MAX_ENTRY_BYTES) {
+                // Skipped parts are still unpacked to reach the next one, so they count against the scan limit
+                // (code-scanning #3): a crafted file can't make the import unpack gigabytes it never keeps.
+                while (true) {
+                    val n = zip.read(buf)
+                    if (n < 0) break
+                    scanned += n
+                    if (scanned > maxScanned) throw OfficeConversionException("This $label file is too large to open")
+                }
+                continue
+            }
             val out = ByteArrayOutputStream(if (entry.size in 1..MAX_ENTRY_BYTES) entry.size.toInt() else 8192)
             var tooBig = false
             while (true) {
                 val n = zip.read(buf)
                 if (n < 0) break
+                scanned += n
+                if (scanned > maxScanned) throw OfficeConversionException("This $label file is too large to open")
                 if (out.size() + n > MAX_ENTRY_BYTES || total + out.size() + n > MAX_ZIP_TOTAL_BYTES) { tooBig = true; break }
                 out.write(buf, 0, n)
             }
@@ -281,7 +338,20 @@ object OfficeToHtml {
         return result
     }
 
+    /**
+     * Office parts never declare a DOCTYPE. Android's parsers ignore the features below that would refuse one (the
+     * setFeature calls throw and are skipped), and they expand internal entities, so a crafted part could nest
+     * entities until the phone runs out of memory (F290): such a part is refused before parsing.
+     */
+    private fun refuseDoctype(bytes: ByteArray) {
+        val head = String(bytes, 0, minOf(bytes.size, 64 * 1024), Charsets.ISO_8859_1)
+        if (head.contains("<!DOCTYPE", ignoreCase = true) || head.contains("<!ENTITY", ignoreCase = true)) {
+            throw OfficeConversionException("This file has an unsupported structure")
+        }
+    }
+
     private fun newDom(bytes: ByteArray): org.w3c.dom.Document {
+        refuseDoctype(bytes)
         val f = DocumentBuilderFactory.newInstance()
         f.isNamespaceAware = true
         f.isExpandEntityReferences = false
@@ -295,6 +365,7 @@ object OfficeToHtml {
     }
 
     private fun sax(bytes: ByteArray, handler: DefaultHandler) {
+        refuseDoctype(bytes)
         val f = SAXParserFactory.newInstance()
         f.isNamespaceAware = true
         for ((k, v) in listOf(
@@ -371,6 +442,133 @@ object OfficeToHtml {
         return parts.joinToString("/")
     }
 
+    // ---------------------------------------------------------------- PPTX
+
+    /**
+     * PowerPoint (iLovePDF's PowerPoint to PDF): one printed page per slide, in the presentation's slide order. Text
+     * boxes become paragraphs (title placeholders become headings) and pictures become images, in reading order (top
+     * to bottom, then left to right). Themes, backgrounds, charts and animations are not drawn: the PDF carries the
+     * slides' content, readable and searchable, not their design.
+     */
+    private object Pptx {
+        private const val REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        private const val MAX_SLIDES = 500
+
+        fun convert(input: InputStream, title: String): String {
+            val zip = readZip(input, "PowerPoint") {
+                it == "ppt/presentation.xml" || it == "ppt/_rels/presentation.xml.rels" ||
+                    it.startsWith("ppt/slides/") || it.startsWith("ppt/media/")
+            }
+            val presentation = zip["ppt/presentation.xml"] ?: throw OfficeConversionException("This is not a valid PowerPoint file")
+            val rels = readRels(zip["ppt/_rels/presentation.xml.rels"], "ppt/")
+            // Slide order is the presentation's list, not the file names (a moved slide keeps its old name).
+            val listed = newDom(presentation).documentElement.firstDescendant("sldIdLst")?.children().orEmpty()
+                .mapNotNull { slideId -> slideId.getAttributeNS(REL_NS, "id").takeIf { it.isNotEmpty() }?.let { rels[it]?.first } }
+                .filter { zip.containsKey(it) }
+            val all = listed.ifEmpty {
+                zip.keys.filter { Regex("ppt/slides/slide\\d+\\.xml").matches(it) }
+                    .sortedBy { it.substringAfter("slide").substringBefore(".xml").toIntOrNull() ?: 0 }
+            }
+            // Slides past the limit used to be dropped without a word (F211): the PDF now says so on its last page.
+            val slides = all.take(MAX_SLIDES)
+            if (slides.isEmpty()) return page(title, "$NOTE_OPEN${note(currentNotes().fileEmpty)}$NOTE_CLOSE")
+
+            val sb = StringBuilder()
+            val media = MediaSheet()
+            slides.forEachIndexed { index, path ->
+                if (index > 0) sb.append("<div class=\"pb\"></div>\n")
+                sb.append("<section class=\"slide\">\n<p class=\"slide-no\">").append(index + 1).append(" / ").append(slides.size).append("</p>\n")
+                val slideRels = readRels(zip["ppt/slides/_rels/${path.substringAfterLast('/')}.rels"], "ppt/slides/")
+                val tree = zip[path]?.let { newDom(it).documentElement.firstDescendant("spTree") }
+                if (tree != null) items(tree).sortedWith(compareBy({ it.y }, { it.x })).forEach { item ->
+                    when (item) {
+                        is Item.Text -> item.paragraphs.forEach { para ->
+                            if (item.title) sb.append("<h2 class=\"slide-title\">").append(esc(para)).append("</h2>\n")
+                            else sb.append("<p>").append(esc(para).replace("\n", "<br>")).append("</p>\n")
+                        }
+                        is Item.Picture -> {
+                            val part = slideRels[item.relId]?.takeIf { !it.second }?.first
+                            val bytes = part?.let { zip[it] }
+                            val mime = if (part != null && bytes != null) imageMime(part, bytes) else null
+                            if (bytes != null && mime != null) sb.append("<p>").append(media.img(part, mime, bytes)).append("</p>\n")
+                            else sb.append("<p class=\"note\">").append(note(currentNotes().imageNotShown)).append("</p>\n")
+                        }
+                        // Slide tables were dropped without a word (R94).
+                        is Item.Table -> {
+                            sb.append("<table class=\"grid\">\n")
+                            item.rows.forEach { row ->
+                                sb.append("<tr>")
+                                row.forEach { cell -> sb.append("<td>").append(esc(cell).replace("\n", "<br>")).append("</td>") }
+                                sb.append("</tr>\n")
+                            }
+                            sb.append("</table>\n")
+                        }
+                    }
+                }
+                sb.append("</section>\n")
+            }
+            if (all.size > slides.size) {
+                sb.append(NOTE_OPEN).append(note(currentNotes().slidesTruncated(MAX_SLIDES.toString()))).append("$NOTE_CLOSE\n")
+            }
+            return page(title, sb, media)
+        }
+
+        private sealed class Item(val x: Long, val y: Long) {
+            class Text(x: Long, y: Long, val title: Boolean, val paragraphs: List<String>) : Item(x, y)
+            class Picture(x: Long, y: Long, val relId: String) : Item(x, y)
+            class Table(x: Long, y: Long, val rows: List<List<String>>) : Item(x, y)
+        }
+
+        /** Text boxes and pictures anywhere in the shape tree, groups included. */
+        private fun items(tree: Element): List<Item> {
+            val out = ArrayList<Item>()
+            fun position(shape: Element): Pair<Long, Long> {
+                val off = shape.firstDescendant("off")
+                return (off?.attr("x")?.toLongOrNull() ?: 0L) to (off?.attr("y")?.toLongOrNull() ?: 0L)
+            }
+            fun walk(parent: Element) {
+                for (child in parent.children()) when (child.local) {
+                    "sp" -> {
+                        val body = child.child("txBody") ?: continue
+                        val paragraphs = body.children().filter { it.local == "p" }.map { paragraph(it) }.filter { it.isNotBlank() }
+                        if (paragraphs.isEmpty()) continue
+                        val type = child.firstDescendant("ph")?.attr("type")
+                        val (x, y) = position(child)
+                        out += Item.Text(x, y, type == "title" || type == "ctrTitle", paragraphs)
+                    }
+                    "pic" -> {
+                        val rel = child.firstDescendant("blip")?.getAttributeNS(REL_NS, "embed")?.takeIf { it.isNotEmpty() } ?: continue
+                        val (x, y) = position(child)
+                        out += Item.Picture(x, y, rel)
+                    }
+                    "grpSp" -> walk(child)
+                    "graphicFrame" -> {
+                        val tbl = child.firstDescendant("tbl") ?: continue
+                        val rows = tbl.children().filter { it.local == "tr" }.map { tr ->
+                            tr.children().filter { it.local == "tc" && it.attr("hMerge") != "1" && it.attr("vMerge") != "1" }.map { tc ->
+                                tc.child("txBody")?.children().orEmpty().filter { it.local == "p" }.map { paragraph(it) }
+                                    .filter { it.isNotBlank() }.joinToString("\n")
+                            }
+                        }.filter { row -> row.any { it.isNotBlank() } }
+                        if (rows.isEmpty()) continue
+                        val (x, y) = position(child)
+                        out += Item.Table(x, y, rows)
+                    }
+                }
+            }
+            walk(tree)
+            return out
+        }
+
+        /** One paragraph's text: its runs and fields in order, line breaks kept. */
+        private fun paragraph(p: Element): String = buildString {
+            for (part in p.children()) when (part.local) {
+                "r", "fld" -> append(part.child("t")?.textContent.orEmpty())
+                "br" -> append('\n')
+            }
+        }.trim()
+    }
+
     // ---------------------------------------------------------------- DOCX
 
     private object Docx {
@@ -381,6 +579,7 @@ object OfficeToHtml {
             }
             val docBytes = zip["word/document.xml"] ?: throw OfficeConversionException("This is not a valid Word document")
             val ctx = Ctx(
+                media = MediaSheet(),
                 zip = zip,
                 rels = readRels(zip["word/_rels/document.xml.rels"], "word/"),
                 styles = readStyles(zip["word/styles.xml"]),
@@ -390,7 +589,7 @@ object OfficeToHtml {
                 ?: throw OfficeConversionException("The Word document has no body")
             val sb = StringBuilder()
             ctx.blocks(body, sb)
-            return page(title, sb)
+            return page(title, sb, ctx.media)
         }
 
         /** Heading level per style id (0 = not a heading). */
@@ -439,6 +638,7 @@ object OfficeToHtml {
         }
 
         private class Ctx(
+            val media: MediaSheet,
             val zip: Map<String, ByteArray>,
             val rels: Map<String, Pair<String, Boolean>>,
             val styles: Map<String, Int>,
@@ -569,16 +769,26 @@ object OfficeToHtml {
                     "br" -> if (c.attr("type") == "page") { flush(); pieces.add(StringBuilder()) } else buf.append("<br>")
                     "cr" -> buf.append("<br>")
                     "noBreakHyphen" -> buf.append('-')
-                    "drawing", "pict", "object" -> { flush(); image(c)?.let { pieces.last().append(it) } }
+                    "drawing", "pict", "object" -> { flush(); image(c)?.let { pieces.last().append(it) }; textBox(c)?.let { pieces.last().append(it) } }
                     "AlternateContent" -> {
                         flush()
                         val alt = c.child("Choice") ?: c.child("Fallback")
-                        alt?.let { a -> a.children().firstOrNull { it.local == "drawing" || it.local == "pict" } }
-                            ?.let { image(it) }?.let { pieces.last().append(it) }
+                        alt?.let { a -> a.children().firstOrNull { it.local == "drawing" || it.local == "pict" } }?.let { holder ->
+                            image(holder)?.let { pieces.last().append(it) }
+                            textBox(holder)?.let { pieces.last().append(it) }
+                        }
                     }
                     else -> Unit
                 }
                 flush()
+            }
+
+            /** The text inside a text box or a shape with text (R94: it vanished, only pictures were read from drawings). */
+            private fun textBox(holder: Element): String? {
+                val content = holder.firstDescendant("txbxContent") ?: return null
+                val inner = StringBuilder()
+                blocks(content, inner)
+                return if (inner.isBlank()) null else "<div class=\"textbox\">$inner</div>"
             }
 
             private fun image(holder: Element): String? {
@@ -591,7 +801,7 @@ object OfficeToHtml {
                 val cx = holder.firstDescendant("extent")?.attr("cx")?.toLongOrNull()
                 val width = cx?.let { (it / EMU_PER_PX).toInt() }?.takeIf { it > 0 }
                 val style = if (width != null) " style=\"width:${width}px;max-width:100%;height:auto\"" else ""
-                return "<img alt=\"\" src=\"${dataUri(mime, bytes)}\"$style>"
+                return media.img(part, mime, bytes, style)
             }
 
             private class Cell(val html: String, val colspan: Int, var rowspan: Int, val col: Int)
@@ -631,7 +841,7 @@ object OfficeToHtml {
                     }
                     out.append("</tr>\n")
                 }
-                out.append("</table>\n")
+                out.append(HTML_TABLE_CLOSE)
             }
 
             private fun tcs(tr: Element): List<Element> = tr.children().flatMap {
@@ -651,22 +861,26 @@ object OfficeToHtml {
         fun convert(input: InputStream, title: String): String {
             val zip = readZip(input, "Excel") {
                 it == "xl/workbook.xml" || it == "xl/_rels/workbook.xml.rels" || it == "xl/sharedStrings.xml" ||
-                    it.startsWith("xl/worksheets/")
+                    it == "xl/styles.xml" || it.startsWith("xl/worksheets/")
             }
             val wb = zip["xl/workbook.xml"] ?: throw OfficeConversionException("This is not a valid Excel workbook")
             val rels = readRels(zip["xl/_rels/workbook.xml.rels"], "xl/")
             val shared = sharedStrings(zip["xl/sharedStrings.xml"])
+            // Which cell styles show a date or a time (R94: dates printed as day numbers such as 45292).
+            val dates = runCatching { dateStyles(zip["xl/styles.xml"]) }.getOrDefault(emptyMap())
+            val wbDom = newDom(wb).documentElement
+            val date1904 = wbDom.child("workbookPr")?.attr("date1904")?.let { it == "1" || it == "true" } == true
             val sb = StringBuilder()
             var budget = MAX_CELLS
             var truncated = false
-            val sheetsEl = newDom(wb).documentElement.child("sheets")
+            val sheetsEl = wbDom.child("sheets")
             for (s in sheetsEl?.children().orEmpty()) {
                 if (s.local != "sheet") continue
                 if (s.attr("state")?.let { it == "hidden" || it == "veryHidden" } == true) continue
                 val part = rels[s.attr("id") ?: continue]?.first ?: continue
                 val bytes = zip[part] ?: continue
                 if (budget <= 0) { truncated = true; break }
-                val sheet = readSheet(bytes, shared, budget)
+                val sheet = readSheet(bytes, shared, budget, dates, date1904)
                 if (sheet.cells.isEmpty()) { truncated = truncated || sheet.truncated; continue }
                 val used = render(s.attr("name") ?: "Sheet", sheet, budget, sb)
                 budget -= used.first
@@ -674,9 +888,9 @@ object OfficeToHtml {
             }
             if (truncated) {
                 val cells = String.format(java.util.Locale.ROOT, "%,d", MAX_CELLS)
-                sb.append("<p class=\"note\">").append(note(currentNotes().workbookTruncated(cells))).append("</p>\n")
+                sb.append(NOTE_OPEN).append(note(currentNotes().workbookTruncated(cells))).append("$NOTE_CLOSE\n")
             }
-            if (sb.isEmpty()) sb.append("<p class=\"note\">").append(note(currentNotes().workbookEmpty)).append("</p>")
+            if (sb.isEmpty()) sb.append(NOTE_OPEN).append(note(currentNotes().workbookEmpty)).append(NOTE_CLOSE)
             return page(title, sb)
         }
 
@@ -702,7 +916,7 @@ object OfficeToHtml {
                     }
                 }
                 override fun characters(ch: CharArray, start: Int, length: Int) {
-                    if (inT) cur?.append(ch, start, length)
+                    if (inT) cur?.appendRange(ch, start, start + length)
                 }
             })
             return out
@@ -723,7 +937,7 @@ object OfficeToHtml {
 
         private fun rowIndex(ref: String): Int = ref.dropWhile { it.isLetter() }.toIntOrNull()?.minus(1) ?: -1
 
-        private fun readSheet(bytes: ByteArray, shared: List<String>, budget: Int): Sheet {
+        private fun readSheet(bytes: ByteArray, shared: List<String>, budget: Int, dates: Map<Int, DateKind>, date1904: Boolean): Sheet {
             val cells = java.util.TreeMap<Int, java.util.TreeMap<Int, String>>()
             val merges = ArrayList<IntArray>()
             var count = 0
@@ -732,6 +946,7 @@ object OfficeToHtml {
                 var row = -1
                 var col = -1
                 var type: String? = null
+                var style = 0
                 var text: StringBuilder? = null
                 var value: String? = null
                 var inline = StringBuilder()
@@ -745,6 +960,7 @@ object OfficeToHtml {
                             col = ref?.let { columnIndex(it) }?.takeIf { it >= 0 } ?: (col + 1)
                             if (ref != null) rowIndex(ref).takeIf { it >= 0 }?.let { row = it }
                             type = a.byLocal("t"); value = null; inline = StringBuilder(); inIs = false
+                            style = a.byLocal("s")?.toIntOrNull() ?: 0
                         }
                         "v" -> text = StringBuilder()
                         "is" -> inIs = true
@@ -771,7 +987,9 @@ object OfficeToHtml {
                                 "inlineStr" -> inline.toString()
                                 "b" -> when (value?.trim()) { "1" -> "TRUE"; "0" -> "FALSE"; else -> value }
                                 "str", "e", "d" -> value
-                                else -> value?.trim()?.let { if (it.endsWith(".0")) it.dropLast(2) else it }
+                                else -> value?.trim()?.let { raw ->
+                                    dates[style]?.let { kind -> excelDate(raw, kind, date1904) } ?: plainNumber(raw)
+                                }
                             }
                             if (!shown.isNullOrEmpty() && row >= 0 && col >= 0) {
                                 if (count >= budget) { truncated = true; throw StopParsing() }
@@ -782,10 +1000,91 @@ object OfficeToHtml {
                     }
                 }
                 override fun characters(ch: CharArray, start: Int, length: Int) {
-                    text?.append(ch, start, length)
+                    text?.appendRange(ch, start, start + length)
                 }
             })
             return Sheet(cells, merges, truncated)
+        }
+
+        /**
+         * A stored number as a person would write it: rounded to 15 significant digits, as Excel shows it, so a
+         * formula's 2.9999999999999996 reads 3 and 1E-3 reads 0.001. Text that is not a number is left alone.
+         */
+        internal fun plainNumber(raw: String): String {
+            val number = raw.toBigDecimalOrNull() ?: return raw
+            return runCatching {
+                number.round(java.math.MathContext(15)).stripTrailingZeros().toPlainString().let { if (it == "-0") "0" else it }
+            }.getOrDefault(raw)
+        }
+
+        enum class DateKind { DATE, TIME, DATE_TIME }
+
+        /** Cell style index → what kind of date it shows, from the number formats in styles.xml. */
+        private fun dateStyles(bytes: ByteArray?): Map<Int, DateKind> {
+            if (bytes == null) return emptyMap()
+            val custom = HashMap<Int, String>()
+            val xfs = ArrayList<Int>()
+            sax(bytes, object : DefaultHandler() {
+                var inCellXfs = false
+                override fun startElement(uri: String, local: String, q: String, a: Attributes) {
+                    when (local.ifEmpty { q.substringAfter(':') }) {
+                        "numFmt" -> a.byLocal("numFmtId")?.toIntOrNull()?.let { id -> custom[id] = a.byLocal("formatCode").orEmpty() }
+                        "cellXfs" -> inCellXfs = true
+                        "xf" -> if (inCellXfs) xfs += a.byLocal("numFmtId")?.toIntOrNull() ?: 0
+                    }
+                }
+                override fun endElement(uri: String, local: String, q: String) {
+                    if (local.ifEmpty { q.substringAfter(':') } == "cellXfs") inCellXfs = false
+                }
+            })
+            val out = HashMap<Int, DateKind>()
+            xfs.forEachIndexed { index, fmt -> dateKind(fmt, custom[fmt])?.let { out[index] = it } }
+            return out
+        }
+
+        /** Built-in formats 14 to 22 and 45 to 47 are dates and times; a custom one is when it has y, d, h or s codes. */
+        internal fun dateKind(numFmtId: Int, code: String?): DateKind? {
+            when (numFmtId) {
+                in 14..17 -> return DateKind.DATE
+                in 18..21, in 45..47 -> return DateKind.TIME
+                22 -> return DateKind.DATE_TIME
+            }
+            if (code == null) return null
+            // Quoted text, escaped characters and [colour] or [$-locale] parts are not codes.
+            val bare = code.replace(Regex("\"[^\"]*\""), "").replace(Regex("\\\\."), "")
+                .replace(Regex("\\[(?![hms]+\\])[^\\]]*\\]", RegexOption.IGNORE_CASE), "").lowercase()
+            val date = bare.any { it == 'y' || it == 'd' }
+            val time = bare.any { it == 'h' || it == 's' }
+            return when {
+                date && time -> DateKind.DATE_TIME
+                date -> DateKind.DATE
+                time -> DateKind.TIME
+                else -> null
+            }
+        }
+
+        /** An Excel day number as a date or time in the phone's own short format; null when [raw] is not a number. */
+        internal fun excelDate(raw: String, kind: DateKind, date1904: Boolean): String? {
+            val serial = raw.toDoubleOrNull() ?: return null
+            if (serial < 0 || serial > 2_958_465) return null // after 9999-12-31
+            var days = kotlin.math.floor(serial).toLong()
+            var seconds = Math.round((serial - days) * 86_400.0)
+            if (seconds >= 86_400) { days++; seconds -= 86_400 }
+            val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.ROOT)
+            cal.clear()
+            // 1900 system: day 1 is 1900-01-01 and Excel counts a 29 February 1900 that never was, so counting from
+            // 1899-12-30 gives the right date from March 1900 on. 1904 system: day 0 is 1904-01-01.
+            if (date1904) cal.set(1904, java.util.Calendar.JANUARY, 1) else cal.set(1899, java.util.Calendar.DECEMBER, 30)
+            cal.add(java.util.Calendar.DAY_OF_MONTH, days.toInt())
+            cal.add(java.util.Calendar.SECOND, seconds.toInt())
+            val locale = java.util.Locale.getDefault()
+            val format = when (kind) {
+                DateKind.DATE -> java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, locale)
+                DateKind.TIME -> java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale)
+                DateKind.DATE_TIME -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale)
+            }
+            format.timeZone = java.util.TimeZone.getTimeZone("UTC")
+            return format.format(cal.time)
         }
 
         /** Returns (cells rendered, truncated). */
@@ -806,6 +1105,8 @@ object OfficeToHtml {
                 if ((r1 - r0 + 1).toLong() * (c1 - c0 + 1) > MAX_CELLS) continue
                 spans[key(r0, c0)] = intArrayOf(r1 - r0 + 1, c1 - c0 + 1)
                 for (r in r0..r1) for (c in c0..c1) if (r != r0 || c != c0) covered.add(key(r, c))
+                // Each merge was capped, their number was not: thousands of merges over a sparse sheet filled memory.
+                if (covered.size > MAX_CELLS) break
             }
             sb.append("<h2>").append(esc(name)).append("</h2>\n<table class=\"grid\">\n")
             var used = 0
@@ -828,7 +1129,7 @@ object OfficeToHtml {
                 sb.append("</tr>\n")
                 used += width
             }
-            sb.append("</table>\n")
+            sb.append(HTML_TABLE_CLOSE)
             return used to truncated
         }
     }
@@ -840,7 +1141,7 @@ object OfficeToHtml {
         val sb = StringBuilder("<pre>")
         escInto(sb, decodeText(bytes))
         sb.append("</pre>")
-        if (more) sb.append("\n<p class=\"note\">").append(note(currentNotes().fileTooLong)).append("</p>")
+        if (more) sb.append("\n$NOTE_OPEN").append(note(currentNotes().fileTooLong)).append(NOTE_CLOSE)
         return page(title, sb)
     }
 
@@ -910,11 +1211,11 @@ object OfficeToHtml {
                 sb.append('\n')
             }
             if (rows.size > 1) sb.append("</tbody>")
-            sb.append("</table>\n")
+            sb.append(HTML_TABLE_CLOSE)
         }
         if (capped || more) {
             val cells = String.format(java.util.Locale.ROOT, "%,d", MAX_CELLS)
-            sb.append("<p class=\"note\">").append(note(currentNotes().fileTruncated(cells))).append("</p>")
+            sb.append(NOTE_OPEN).append(note(currentNotes().fileTruncated(cells))).append(NOTE_CLOSE)
         }
         return page(title, sb)
     }
@@ -1018,21 +1319,21 @@ object OfficeToHtml {
 
         fun html(raw: String): String {
             val (headers, body) = splitHeaders(raw)
-            val boundary = param(headers["content-type"].orEmpty(), "boundary")
+            val boundary = param(headers[HEADER_CONTENT_TYPE].orEmpty(), "boundary")
                 ?: throw OfficeConversionException("The web archive has no MIME boundary")
             val parts = body.split("--$boundary").drop(1).filterNot { it.startsWith("--") }.map {
                 val (h, b) = splitHeaders(it.removePrefix("\r\n").removePrefix("\n"))
                 Part(h, b)
             }
-            val htmlPart = parts.firstOrNull { it.headers["content-type"].orEmpty().lowercase().startsWith("text/html") }
+            val htmlPart = parts.firstOrNull { it.headers[HEADER_CONTENT_TYPE].orEmpty().lowercase().startsWith("text/html") }
                 ?: throw OfficeConversionException("The web archive has no HTML page")
-            val charset = charsetOr(param(htmlPart.headers["content-type"].orEmpty(), "charset"), null)
+            val charset = charsetOr(param(htmlPart.headers[HEADER_CONTENT_TYPE].orEmpty(), "charset"), null)
             var html = decodeText(decode(htmlPart), charset)
 
             val replacements = HashMap<String, String>()
             for (p in parts) {
                 if (p === htmlPart) continue
-                val ct = p.headers["content-type"].orEmpty().substringBefore(';').trim().lowercase()
+                val ct = p.headers[HEADER_CONTENT_TYPE].orEmpty().substringBefore(';').trim().lowercase()
                 if (!ct.startsWith("image/") || ct.contains("svg")) continue
                 val uri = dataUri(ct, decode(p))
                 p.headers["content-location"]?.trim()?.takeIf { it.isNotEmpty() }?.let {

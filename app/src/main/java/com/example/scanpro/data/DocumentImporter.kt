@@ -1,5 +1,16 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -20,9 +31,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+
+private const val PDF_FILE_NAME = "document.pdf"
 
 /** Creating documents from scans, photos, PDFs and encrypted backups (R9). */
 internal class DocumentImporter(private val store: DocumentStore) {
@@ -37,14 +52,23 @@ internal class DocumentImporter(private val store: DocumentStore) {
 
     private val encryptedPackages = EncryptedDocumentPackage(context)
 
+    /** Test seam: writes the finished PDF; null uses [PdfExporter]. */
+    internal var pdfWriter: ((pages: List<ScanPage>, destination: File, quality: PdfQuality) -> Unit)? = null
+
     suspend fun importScan(
         pdfUri: Uri?,
         imageUris: List<Uri>,
         quality: PdfQuality,
         autoTitle: Boolean,
         mode: ScanMode = ScanMode.DOCUMENT,
+        /** The look for each page, as for camera pages; a page without one stays as the scanner delivered it. */
+        filters: List<PageFilter> = emptyList(),
+        /** The starting adjustments for each page (Settings' "Enhance photos automatically" decides the enhance switch). */
+        adjustments: List<PageAdjustments?> = emptyList(),
     ): ScanDocument = withContext(Dispatchers.IO) {
-        createDocument(pdfUri, imageUris, quality, autoTitle, mode)
+        // The pages the compatibility scanner returns are stored as the raw source, exactly as camera pages are: the look is an
+        // instruction on top of it, so Original and Undo bring the delivered picture back (T51).
+        createDocument(pdfUri, imageUris, quality, autoTitle, mode, filters = filters, adjustments = adjustments)
     }
 
     suspend fun importImages(
@@ -62,8 +86,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
         folder: String? = null,
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
-        // Camera scans arrive with the outline the user confirmed; gallery and shared photos are outlined here.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = crops.isEmpty(), userTitle = title, userFolder = folder)
+        // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = false, userTitle = title, userFolder = folder)
     }
 
     suspend fun importPdf(
@@ -76,12 +100,15 @@ internal class DocumentImporter(private val store: DocumentStore) {
         val created = now()
         val id = UUID.randomUUID().toString()
         val folder = File(rootDir, id).apply { mkdirs() }
+        ImportMarker.start(folder)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
         val tempPdf = File(context.cacheDir, "pdf_import_${UUID.randomUUID()}.pdf")
         val unlockedPdf = File(context.cacheDir, "pdf_unlocked_${UUID.randomUUID()}.pdf")
         try {
             copyUri(pdfUri, tempPdf)
+            // The pages drawn from the PDF need room beside the copy (R170).
+            StorageSpace.requireFree(rootDir, StorageSpace.importNeed(tempPdf.length()))
             // The system PDF renderer cannot open protected files, so decrypt a copy with the password first.
             val readable = if (password != null) {
                 try {
@@ -109,6 +136,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 opened.use { renderer ->
                     userRequire(renderer.pageCount in (1..300), R.string.err_pdf_page_count_range, 1, 300)
                     for (index in 0 until renderer.pageCount) {
+                        coroutineContext.ensureActive()
                         renderer.openPage(index).use { page ->
                             val maxDimension = 2400f
                             val scale = minOf(maxDimension / page.width.toFloat(), maxDimension / page.height.toFloat(), 2.5f)
@@ -140,7 +168,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)
             val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
             val title = com.example.scanpro.imaging.ScanTitle.build(settings.namePattern.first(), smart, context.getString(ScanMode.DOCUMENT.labelRes), created, fallbackTitle)
-            val pdf = File(folder, "document.pdf")
+            val pdf = File(folder, PDF_FILE_NAME)
             val doc = ScanDocument(
                 id = id,
                 title = title,
@@ -154,7 +182,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 searchablePdf = true,
                 ocrScript = defaultScript
             )
-            regenerateAndSave(doc)
+            // The value of the try block: the saved document. The marker goes only once the record is saved.
+            regenerateAndSave(doc).also { ImportMarker.finish(folder) }
         } catch (error: Throwable) {
             folder.deleteRecursively()
             throw error
@@ -173,6 +202,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
         val created = now()
         val id = UUID.randomUUID().toString()
         val folder = File(rootDir, id).apply { mkdirs() }
+        ImportMarker.start(folder)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
         try {
@@ -203,6 +233,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
                     sourcePath = sourceFile.absolutePath,
                     imagePath = renderedFile.absolutePath,
                     ocrText = restoredPage.ocrText,
+                    ocrEdited = restoredPage.ocrEdited,
+                    ocrWords = restoredPage.ocrWords,
                     filter = if (editable) restoredPage.filter else PageFilter.ORIGINAL,
                     rotationDegrees = if (editable) restoredPage.rotationDegrees else 0,
                     crop = if (editable) restoredPage.crop else CropQuad.DEFAULT,
@@ -210,17 +242,20 @@ internal class DocumentImporter(private val store: DocumentStore) {
                     annotations = annotations
                 )
             }
-            val pdf = File(folder, "document.pdf")
+            val pdf = File(folder, PDF_FILE_NAME)
             val doc = ScanDocument(
                 id = id,
-                title = restored.title.ifBlank { "Restored scan" },
-                createdAt = created,
-                updatedAt = created,
+                // The same limits as every other way in: a damaged or crafted backup's title, folder or tags could
+                // be megabytes long (F293). Dates from the backup when it has them, never in the future.
+                title = restored.title.trim().take(MAX_TITLE_LENGTH).ifBlank { "Restored scan" },
+                createdAt = restored.createdAt.takeIf { it in 1..created } ?: created,
+                updatedAt = restored.updatedAt.takeIf { it in 1..created } ?: created,
+                isFavorite = restored.favorite,
                 pdfPath = pdf.absolutePath,
                 pages = pages,
                 sizeBytes = 0L,
-                tags = restored.tags,
-                folderName = restored.folderName,
+                tags = restored.tags.map { it.trim().take(MAX_TAG_LENGTH) }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(MAX_TAGS),
+                folderName = restored.folderName.trim().take(MAX_FOLDER_LENGTH),
                 pdfQuality = restored.quality,
                 pdfPageSize = restored.pageSize,
                 searchablePdf = restored.searchablePdf,
@@ -228,10 +263,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 scanMode = restored.scanMode,
                 ocrScript = restored.ocrScript
             )
-            regenerateAndSave(doc)
+            // The value of the try block: the saved document. The marker goes only once the record is saved.
+            regenerateAndSave(doc).also { ImportMarker.finish(folder) }
         } catch (error: Throwable) {
             folder.deleteRecursively()
-            throw error
+            throw EncryptedDocumentPackage.asUserFacing(error)
         } finally {
             restored.tempDir.deleteRecursively()
         }
@@ -259,18 +295,22 @@ internal class DocumentImporter(private val store: DocumentStore) {
         val created = now()
         val id = UUID.randomUUID().toString()
         val folder = File(rootDir, id).apply { mkdirs() }
+        ImportMarker.start(folder)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
-        val pdf = File(folder, "document.pdf")
+        val pdf = File(folder, PDF_FILE_NAME)
 
         try {
             val pages = imageUris.mapIndexed { index, uri ->
+                coroutineContext.ensureActive()
                 val pageId = UUID.randomUUID().toString()
                 val source = File(sourceDir, "source_${index.toString().padStart(3, '0')}_$pageId.jpg")
                 val rendered = File(renderedDir, "page_${index.toString().padStart(3, '0')}_$pageId.jpg")
                 copyUri(uri, source)
+                // Mirrored orientations (2, 4, 5, 7) are baked into the pixels: the page pipeline only reads the turn.
+                ImageProcessor.bakeMirroredOrientation(source)
                 val crop = crops.getOrNull(index)
-                    ?: if (detectCrops) runCatching { OpenCvScanProcessor.detectCrop(source) }.getOrDefault(CropQuad.DEFAULT)
+                    ?: if (detectCrops) runCatching { OpenCvScanProcessor.detectCrop(source, OpenCvScanProcessor.minAreaFor(mode), mode) }.getOrDefault(CropQuad.DEFAULT)
                     else CropQuad.DEFAULT
                 renderAndOcr(
                     script = defaultScript,
@@ -283,7 +323,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                         // The original stays untouched; the crop is an instruction that can be widened later.
                         crop = crop,
                         filter = filters.getOrNull(index) ?: PageFilter.ORIGINAL,
-                        adjustments = adjustments.getOrNull(index)?.normalized() ?: PageAdjustments.DEFAULT
+                        adjustments = adjustments.getOrNull(index)?.normalized() ?: settings.newPageAdjustments()
                     )
                 )
             }
@@ -295,7 +335,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 if (fallbackPdfUri != null) return importPdf(fallbackPdfUri, quality, autoTitle)
                 userError(R.string.err_no_scan_pages_returned)
             }
-            PdfExporter.export(pages, pdf, quality, PdfPageSize.A4, searchable = true, pageNumbers = false)
+            (pdfWriter ?: { p, d, q -> PdfExporter.export(p, d, q, PdfPageSize.A4, searchable = true, pageNumbers = false) })(pages, pdf, quality)
 
             // Named after the mode when it says something ("Receipt 2026-11-05 10-31", "ID card …"), as Adobe Scan does;
             // used only when no title comes from the page text.
@@ -325,6 +365,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 folderName = userFolder?.trim().orEmpty().take(80)
             )
             db.saveDocument(doc)
+            ImportMarker.finish(folder)
             return doc
         } catch (error: Throwable) {
             folder.deleteRecursively()

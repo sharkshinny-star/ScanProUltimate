@@ -1,7 +1,13 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.hasCurrentPdf
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userRequire
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -44,7 +50,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     suspend fun rename(id: String, title: String): Boolean = withContext(Dispatchers.IO) {
         val clean = title.trim().take(MAX_TITLE_LENGTH)
         userRequire(clean.isNotBlank(), R.string.err_name_required)
-        val clash = db.loadAll().any { it.id != id && it.title.equals(clean, ignoreCase = true) }
+        val clash = db.loadHeaders().any { it.id != id && it.title.equals(clean, ignoreCase = true) }
         mutateDocument(id) { doc -> doc.copy(title = clean, updatedAt = now()) }
         clash
     }
@@ -53,7 +59,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     suspend fun deleteFolder(name: String) = withContext(Dispatchers.IO) {
         val target = name.trim()
         userRequire(target.isNotBlank(), R.string.err_folder_name_required)
-        db.loadAll(includeTrashed = true)
+        db.loadHeaders(includeTrashed = true)
             .filter { doc -> doc.folderName.equals(target, ignoreCase = true) }
             .forEach { doc -> db.saveDocumentMetadata(doc.copy(folderName = "", updatedAt = now())) }
     }
@@ -61,7 +67,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     /** True when a folder of this name (in any case) already exists, for the rename dialog's merge warning. */
     suspend fun folderExists(name: String): Boolean = withContext(Dispatchers.IO) {
         val target = name.trim()
-        target.isNotBlank() && db.loadAll().any { it.folderName.equals(target, ignoreCase = true) }
+        target.isNotBlank() && db.loadHeaders().any { it.folderName.equals(target, ignoreCase = true) }
     }
 
     suspend fun setTags(id: String, tagsText: String) = mutateDocument(id) { doc ->
@@ -77,7 +83,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     suspend fun setFolder(id: String, folder: String) = withContext(Dispatchers.IO) {
         val wanted = folder.trim().take(80)
         // "bills" joins an existing "Bills" rather than starting a second folder that differs only in case.
-        val existing = if (wanted.isBlank()) "" else db.loadAll(includeTrashed = true)
+        val existing = if (wanted.isBlank()) "" else db.loadHeaders(includeTrashed = true)
             .map { it.folderName }
             .firstOrNull { it.isNotBlank() && it.equals(wanted, ignoreCase = true) } ?: wanted
         mutateDocument(id) { doc -> doc.copy(folderName = existing, updatedAt = now()) }
@@ -88,14 +94,25 @@ internal class DocumentCatalog(private val store: DocumentStore) {
         val target = newName.trim().take(80)
         userRequire(source.isNotBlank(), R.string.err_folder_name_required)
         userRequire(target.isNotBlank(), R.string.err_new_folder_name_required)
-        db.loadAll(includeTrashed = true)
-            .filter { doc -> doc.folderName.equals(source, ignoreCase = true) }
-            .forEach { doc -> db.saveDocumentMetadata(doc.copy(folderName = target, updatedAt = now())) }
+        val all = db.loadHeaders(includeTrashed = true)
+        // Renamed onto another folder's name in other capitals ("école" onto "École"): it joins that folder as it is
+        // written, as moving a document does, instead of two folders the chips show as one but filter apart (F293).
+        val joined = all.map { it.folderName }
+            .firstOrNull { it.isNotBlank() && it.equals(target, ignoreCase = true) && !it.equals(source, ignoreCase = true) } ?: target
+        all.filter { doc -> doc.folderName.equals(source, ignoreCase = true) }
+            .forEach { doc -> db.saveDocumentMetadata(doc.copy(folderName = joined, updatedAt = now())) }
     }
 
+    /** Stars or unstars [id] straight in the database: no pages are read, and a document that already has that value is untouched. */
+    suspend fun setFavorite(id: String, favorite: Boolean) = withContext(Dispatchers.IO) { db.setFavorite(id, favorite) }
+
+    /** Starring is not an edit, so the modified time stays as it was (see [DocumentDatabase]'s favourite query). */
     suspend fun toggleFavorite(id: String) = mutateDocument(id) { doc ->
-        doc.copy(isFavorite = !doc.isFavorite, updatedAt = now())
+        doc.copy(isFavorite = !doc.isFavorite)
     }
+
+    /** The ids among [ids] that are still active documents, for a screen holding a selection. */
+    suspend fun existingIds(ids: Set<String>): Set<String> = withContext(Dispatchers.IO) { db.activeIds(ids) }
 
     // PDF settings mark the PDF stale and rebuild it on the next export, like page edits do, so changing
     // three settings in a row costs one rebuild rather than three blocking ones.
@@ -124,6 +141,30 @@ internal class DocumentCatalog(private val store: DocumentStore) {
 
     /** Ids of active documents whose PDF still needs rebuilding. */
     suspend fun documentsNeedingPdf(): List<String> = withContext(Dispatchers.IO) {
-        db.loadAll().filterNot { it.hasCurrentPdf() }.map { it.id }
+        db.loadHeaders().filterNot { it.hasCurrentPdf() }.map { it.id }
+    }
+
+    /** A PDF holding more than this per page was written the old, lossless way; a JPEG page is a few hundred kB. */
+    private val ScanDocument.isOversized: Boolean
+        get() = pageCount > 0 && File(pdfPath).let { it.isFile && it.length() > pageCount * OVERSIZED_BYTES_PER_PAGE }
+
+    /** How many PDFs are far larger than needed, and a cautious estimate of what rebuilding them would free. */
+    suspend fun oversizedPdfs(): OversizedPdfs = withContext(Dispatchers.IO) {
+        val oversized = db.loadAll().filter { it.isOversized }
+        val freeable = oversized.sumOf { (File(it.pdfPath).length() - it.pageCount * EXPECTED_BYTES_PER_PAGE).coerceAtLeast(0L) }
+        OversizedPdfs(oversized.size, freeable)
+    }
+
+    /** Rebuilds every oversized PDF compactly (never making one larger); returns the bytes freed. */
+    suspend fun compactPdfs(): Long = withContext(Dispatchers.IO) {
+        db.loadAll().filter { it.isOversized }.sumOf { store.compactPdf(it.id) }
+    }
+
+    private companion object {
+        const val OVERSIZED_BYTES_PER_PAGE = 2_000_000L
+        const val EXPECTED_BYTES_PER_PAGE = 800_000L
     }
 }
+
+/** PDFs that rebuilding would shrink: how many, and roughly how many bytes would be freed. */
+data class OversizedPdfs(val count: Int, val estimatedBytes: Long)

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.text.takeWhole
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
@@ -48,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
@@ -65,8 +71,8 @@ import com.example.scanpro.core.designsystem.TileTone
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
-import com.example.scanpro.core.ui.formatBytes
-import com.example.scanpro.data.ScanDocument
+import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.intelligence.DocumentKind
 import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.Box
@@ -105,6 +111,8 @@ fun ScanSavedSheet(
     onSaveToDevice: (title: String) -> Unit,
     onSaveToDrive: (title: String) -> Unit,
     onPrint: (title: String) -> Unit,
+    /** Writes the recognised text to a Word file and shares it (Adobe Scan and iLovePDF both offer Word in one tap); null hides the row. */
+    onShareWord: ((title: String) -> Unit)? = null,
     onDismiss: () -> Unit,
     /** A business card or a bill found in the text; null for anything else (or before the text is read). */
     highlight: ScanHighlight? = null,
@@ -118,6 +126,17 @@ fun ScanSavedSheet(
     onScanAnother: (() -> Unit)? = null
 ) {
     var name by rememberSaveable(document.id) { mutableStateOf(document.title) }
+    // At this font size and above the action tiles and the bottom buttons are stacked instead of side by side.
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+    // U4: one short success haptic when the sheet first appears for this document (not again on a rotation).
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var celebrated by rememberSaveable(document.id) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(document.id) {
+        if (!celebrated) {
+            celebrated = true
+            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+        }
+    }
     val focus = LocalFocusManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val text = document.ocrText
@@ -144,12 +163,13 @@ fun ScanSavedSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 640.dp)
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 // The name field must stay above the keyboard.
                 .imePadding()
         ) {
+          // The options scroll; Scan another and Done are pinned below them so the way out is always on screen.
+          Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PageThumbnail(
                     path = document.pages.minByOrNull { it.position }?.imagePath,
@@ -160,7 +180,7 @@ fun ScanSavedSheet(
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                        SuccessTick()
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.doc_scan_saved), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
@@ -186,7 +206,7 @@ fun ScanSavedSheet(
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it.take(120) },
+                onValueChange = { name = it.takeWhole(120) },
                 label = { Text(stringResource(R.string.doc_name)) },
                 singleLine = true,
                 enabled = !busy,
@@ -217,42 +237,99 @@ fun ScanSavedSheet(
                 null -> Unit
             }
 
-            // The three things people do next, one tap each.
+            // U4: sharing the PDF is what most people do next, so it is the one full-width action; the others sit
+            // beside each other under it, one tap each.
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                QuickAction(Icons.Default.PictureAsPdf, stringResource(R.string.doc_share_as_pdf), primary = true, enabled = !busy, modifier = Modifier.weight(1f), onClick = then(onSharePdf))
-                if (onCopy != null) {
-                    QuickAction(Icons.Default.ContentCopy, stringResource(R.string.doc_saved_copy_text), enabled = text.isNotBlank(), modifier = Modifier.weight(1f)) { onCopy(text) }
+            PrimaryShare(stringResource(R.string.doc_share_as_pdf), enabled = !busy, onClick = then(onSharePdf))
+            Spacer(Modifier.height(10.dp))
+            // Three tiles in a row; at a large font size their labels no longer fit, so each becomes a full-width row.
+            val secondary = buildList<Triple<ImageVector, String, () -> Unit>> {
+                // Offered once there is text to copy. A page with no words never gets it, so it is not shown greyed
+                // with a line explaining why; it appears when the text has been read.
+                if (onCopy != null && text.isNotBlank()) add(Triple(Icons.Default.ContentCopy, stringResource(R.string.doc_saved_copy_text)) { onCopy(text) })
+                add(Triple(Icons.Default.Download, stringResource(R.string.doc_save_to_device), then(onSaveToDevice)))
+                if (onAddPages != null) add(Triple(Icons.Default.AddAPhoto, stringResource(R.string.doc_saved_add_pages), then { onAddPages() }))
+            }
+            // Copy text keeps the sheet open, so it stays enabled while busy, as before.
+            fun enabledFor(icon: ImageVector) = icon == Icons.Default.ContentCopy || !busy
+            if (largeText) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    secondary.forEach { (icon, label, action) -> WideAction(icon, label, enabledFor(icon), action) }
                 }
-                if (onAddPages != null) {
-                    QuickAction(Icons.Default.AddAPhoto, stringResource(R.string.doc_saved_add_pages), enabled = !busy, modifier = Modifier.weight(1f), onClick = then { onAddPages() })
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    secondary.forEach { (icon, label, action) -> QuickAction(icon, label, enabled = enabledFor(icon), modifier = Modifier.weight(1f), onClick = action) }
                 }
             }
 
+            // Folded away by default: five always-open rows made the moment after a scan read as a wall of
+            // options, when most people only share the PDF or tap Done. One tap unfolds them, with the sheet's
+            // size easing rather than jumping.
             Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.doc_saved_more),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-            )
+            var moreOpen by rememberSaveable(document.id) { mutableStateOf(false) }
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, label = "moreChevron")
+            Surface(
+                onClick = { moreOpen = !moreOpen },
+                shape = RoundedCornerShape(14.dp),
+                color = androidx.compose.ui.graphics.Color.Transparent,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(Modifier.padding(start = 4.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.doc_saved_more),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.graphicsLayer { rotationZ = turn }
+                    )
+                }
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = moreOpen,
+                enter = androidx.compose.animation.expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + androidx.compose.animation.fadeIn(tween(160)),
+                exit = androidx.compose.animation.shrinkVertically(tween(180)) + androidx.compose.animation.fadeOut(tween(120))
+            ) {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Column {
                     SheetAction(Icons.Default.Image, TileTone.Sky, stringResource(R.string.doc_share_as_jpg), stringResource(R.string.doc_share_as_jpg_hint), !busy, then(onShareJpg))
+                    if (onShareWord != null && text.isNotBlank()) {
+                        InsetDivider()
+                        // Editable text is the recognised words, so the row is there only once they are.
+                        SheetAction(
+                            Icons.Default.Description, TileTone.Indigo, stringResource(R.string.doc_share_as_word),
+                            stringResource(R.string.doc_share_as_word_hint),
+                            !busy, then(onShareWord)
+                        )
+                    }
                     InsetDivider()
                     SheetAction(Icons.Default.AddToDrive, TileTone.Amber, stringResource(R.string.doc_save_to_google_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, then(onSaveToDrive))
-                    InsetDivider()
-                    SheetAction(Icons.Default.Download, TileTone.Indigo, stringResource(R.string.doc_save_to_device), stringResource(R.string.doc_save_to_device_hint), !busy, then(onSaveToDevice))
                     InsetDivider()
                     SheetAction(Icons.Default.Print, TileTone.Slate, stringResource(R.string.doc_print), null, !busy, then(onPrint))
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                if (onScanAnother != null) {
-                    OutlinedButton(onClick = then { onScanAnother() }, enabled = !busy) { Text(stringResource(R.string.scan_code_scan_another)) }
+            }
+          }
+            Spacer(Modifier.height(10.dp))
+            // Side by side normally; one under the other at a large font size, where "Done" was squeezed onto two lines.
+            if (largeText) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = then { }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_done)) }
+                    if (onScanAnother != null) {
+                        OutlinedButton(onClick = then { onScanAnother() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_code_scan_another)) }
+                    }
                 }
-                Button(onClick = then { }, enabled = !busy) { Text(stringResource(R.string.common_done)) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                    if (onScanAnother != null) {
+                        OutlinedButton(onClick = then { onScanAnother() }, enabled = !busy) { Text(stringResource(R.string.scan_code_scan_another)) }
+                    }
+                    Button(onClick = then { }, enabled = !busy) { Text(stringResource(R.string.common_done)) }
+                }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -297,28 +374,92 @@ private fun HighlightCard(icon: ImageVector, tone: TileTone, title: String, deta
 
 /** A big square action: icon over label. The primary one is on the brand gradient. */
 @Composable
-private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val brand = ScanProTheme.colors
+private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
-    val content = if (primary) brand.onGradient else MaterialTheme.colorScheme.onSurface
     Box(
         modifier
             // A minimum, not a fixed height: a two-line label at a large font size needs more room.
             .heightIn(min = 84.dp)
-            .then(
-                if (primary) Modifier.background(Brush.linearGradient(listOf(brand.gradientStart, brand.gradientEnd)), shape)
-                else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
-            )
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 6.dp)) {
-            Icon(icon, contentDescription = null, tint = if (primary) content else MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
             Spacer(Modifier.height(6.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+@Composable
+private fun SuccessTick() {
+    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+    val scale = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(tickStartScale(motion)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (motion) scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
+    }
+    Icon(
+        Icons.Default.CheckCircle,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.secondary,
+        modifier = Modifier
+            .size(20.dp)
+            .testTag(SCAN_SAVED_TICK_TAG)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+    )
+}
+
+internal const val SCAN_SAVED_TICK_TAG = "scanSavedTick"
+
+/** Where the tick's pop-in starts: full size, so no animation at all, when animations are off. */
+internal fun tickStartScale(motion: Boolean): Float = if (motion) 0.3f else 1f
+
+internal const val LARGE_TEXT_SCALE = 1.3f
+
+/** A secondary action as a full-width row, for large font sizes. */
+@Composable
+private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+            .clip(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Share as PDF: the full-width first action of the sheet, icon and label in one line (two at a large font size). */
+@Composable
+private fun PrimaryShare(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val brand = ScanProTheme.colors
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .background(Brush.linearGradient(listOf(brand.gradientStart, brand.gradientEnd)), shape)
+            .clip(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = brand.onGradient, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = brand.onGradient, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

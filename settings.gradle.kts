@@ -32,5 +32,6 @@ dependencyResolutionManagement {
 rootProject.name = "ScanProUltimate"
 include(":app")
 include(":baselineprofile")
+include(":macrobenchmark")
 include(":translate")
 include(":opencv")

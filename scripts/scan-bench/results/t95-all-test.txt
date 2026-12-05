@@ -1,0 +1,68 @@
+DocScanner test split (48 photos, 12 sheets), classical detector, document mode, learned finder finder.tflite (experiment build)
+source huggingface:Prj2-DocScanner/DocScanner@7144ca19d790; licence: CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |    48 |   42/48   |     0.46 |     1.87 |   36/48  |    0.842 |  37/48 
+category handwritten         |    12 |    9/12   |     0.31 |     4.83 |    8/12  |    0.733 |   9/12 
+category printed_a4          |    12 |   12/12   |     0.38 |     0.53 |   11/12  |    0.978 |  11/12 
+category receipts            |    12 |    9/12   |     0.41 |     0.46 |    9/12  |    0.724 |   9/12 
+category textbook_pages      |    12 |   12/12   |     1.22 |     2.05 |    8/12  |    0.932 |   8/12 
+level S1                     |    12 |   12/12   |     0.43 |     0.52 |   12/12  |    0.978 |  12/12 
+level S2                     |    12 |   12/12   |     0.45 |     4.60 |    8/12  |    0.948 |   9/12 
+level S3                     |    12 |    6/12   |     0.46 |     0.66 |    6/12  |    0.480 |   5/12 
+level S4                     |    12 |   12/12   |     0.66 |     1.10 |   10/12  |    0.960 |  11/12 
+
+per photo: id | found | err% | IoU | ms
+docscanner-D02-S1 | true | 0.22 | 0.991 | 21.2
+docscanner-D02-S2 | true | 39.87 | 0.953 | 47.1
+docscanner-D02-S3 | false | - | 0.000 | 24.0
+docscanner-D02-S4 | true | 0.23 | 0.989 | 18.7
+docscanner-D07-S1 | true | 0.31 | 0.982 | 19.8
+docscanner-D07-S2 | true | 0.30 | 0.983 | 19.2
+docscanner-D07-S3 | false | - | 0.000 | 23.0
+docscanner-D07-S4 | true | 1.08 | 0.966 | 21.3
+docscanner-D10-S1 | true | 0.46 | 0.979 | 18.7
+docscanner-D10-S2 | true | 0.26 | 0.986 | 35.8
+docscanner-D10-S3 | false | - | 0.000 | 20.3
+docscanner-D10-S4 | true | 0.78 | 0.972 | 36.2
+docscanner-D35-S1 | true | 0.18 | 0.993 | 17.6
+docscanner-D35-S2 | true | 2.44 | 0.883 | 16.0
+docscanner-D35-S3 | true | 0.20 | 0.992 | 16.1
+docscanner-D35-S4 | true | 0.17 | 0.995 | 25.7
+docscanner-D37-S1 | true | 0.72 | 0.982 | 16.5
+docscanner-D37-S2 | true | 0.44 | 0.981 | 17.0
+docscanner-D37-S3 | true | 0.43 | 0.988 | 19.6
+docscanner-D37-S4 | true | 0.31 | 0.976 | 15.0
+docscanner-D38-S1 | true | 0.40 | 0.983 | 15.6
+docscanner-D38-S2 | true | 0.46 | 0.981 | 22.4
+docscanner-D38-S3 | true | 0.35 | 0.992 | 15.7
+docscanner-D38-S4 | true | 0.27 | 0.990 | 14.1
+docscanner-D17-S1 | true | 0.25 | 0.985 | 10.3
+docscanner-D17-S2 | true | 0.41 | 0.966 | 15.0
+docscanner-D17-S3 | false | - | 0.000 | 9.7
+docscanner-D17-S4 | true | 0.54 | 0.960 | 17.5
+docscanner-D18-S1 | true | 0.62 | 0.953 | 10.0
+docscanner-D18-S2 | true | 0.43 | 0.969 | 12.5
+docscanner-D18-S3 | false | - | 0.000 | 12.5
+docscanner-D18-S4 | true | 0.33 | 0.978 | 10.2
+docscanner-D20-S1 | true | 0.39 | 0.975 | 19.3
+docscanner-D20-S2 | true | 0.40 | 0.960 | 14.3
+docscanner-D20-S3 | false | - | 0.000 | 14.5
+docscanner-D20-S4 | true | 0.79 | 0.939 | 9.4
+docscanner-D24-S1 | true | 0.94 | 0.965 | 15.0
+docscanner-D24-S2 | true | 1.19 | 0.968 | 19.1
+docscanner-D24-S3 | true | 0.50 | 0.978 | 16.5
+docscanner-D24-S4 | true | 1.26 | 0.972 | 13.1
+docscanner-D25-S1 | true | 1.18 | 0.974 | 15.9
+docscanner-D25-S2 | true | 5.84 | 0.861 | 16.6
+docscanner-D25-S3 | true | 0.69 | 0.959 | 17.6
+docscanner-D25-S4 | true | 5.32 | 0.861 | 12.0
+docscanner-D30-S1 | true | 0.58 | 0.980 | 14.6
+docscanner-D30-S2 | true | 3.19 | 0.881 | 28.0
+docscanner-D30-S3 | true | 1.80 | 0.857 | 12.3
+docscanner-D30-S4 | true | 2.07 | 0.926 | 9.9
+
+detect time (second call per photo, 1280 px long side): median 16.5 ms, max 47.1 ms; desktop JVM, not a device claim
+finder time (MlPreprocess + bench interpreter, second call per photo): median 37.8 ms, p95 42.0 ms; desktop JVM, not a device claim

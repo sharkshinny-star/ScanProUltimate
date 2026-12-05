@@ -6,6 +6,7 @@ import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.example.scanpro.BuildConfig
+import com.example.scanpro.imaging.ImageProcessor
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.common.MlKitException
@@ -37,7 +38,11 @@ internal class BarcodeFrameAnalyzer(
     private val onUnavailable: () -> Unit = {}
 ) : ImageAnalysis.Analyzer, Closeable {
     // Created on first use: document mode never needs it, and creating it costs time before the preview.
-    private val scanner by lazy { BarcodeScanning.getClient() }
+    // Made under scannerLock, so close() also closes one being made on another thread, and one made after close()
+    // is closed at once.
+    private val scannerLock = Any()
+    private val scannerLazy = lazy(scannerLock) { BarcodeScanning.getClient().also { if (closed) it.close() } }
+    private val scanner by scannerLazy
     @Volatile private var paused = false
     @Volatile private var closed = false
     @Volatile private var reportedUnavailable = false
@@ -55,14 +60,29 @@ internal class BarcodeFrameAnalyzer(
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         // Decoding a large photo takes a moment: off the main thread. ML Kit's listeners run on the main thread.
         kotlin.concurrent.thread(name = "qr-image") {
-            val input = runCatching { InputImage.fromFilePath(context, uri) }.getOrNull()
+            // InputImage.fromFilePath always decodes at full size and then makes a full-size upright copy (two 200 MB
+            // bitmaps for a 50 MP photo). This gives ML Kit the same upright picture, and subsamples only a picture
+            // over ImageProcessor's pixel limit; fromFilePath stays as the fallback.
+            val bitmap = ImageProcessor.decodeOrientedSampled(context.contentResolver, uri)
+            val input = bitmap?.let { InputImage.fromBitmap(it, 0) }
+                ?: runCatching { InputImage.fromFilePath(context, uri) }.getOrNull()
             if (input == null) {
                 main.post { onResult(emptyList()) }
                 return@thread
             }
-            scanner.process(input)
+            val task = try {
+                scanner.process(input)
+            } catch (_: Exception) {
+                // Refused at once: no listener will run, so free the pixels and report that nothing was found.
+                bitmap?.recycle()
+                main.post { onResult(emptyList()) }
+                return@thread
+            }
+            task
                 .addOnSuccessListener { codes -> onResult(codes.filter { !it.rawValue.isNullOrEmpty() }.map { scannedCodeFrom(it) }) }
                 .addOnFailureListener { onResult(emptyList()) }
+                // ML Kit reads the pixels until the task completes, so they are freed only then.
+                .addOnCompleteListener { bitmap?.recycle() }
         }
     }
 
@@ -83,8 +103,15 @@ internal class BarcodeFrameAnalyzer(
         val sideways = rotation == 90 || rotation == 270
         val uprightWidth = if (sideways) image.height else image.width
         val uprightHeight = if (sideways) image.width else image.height
-        val input = InputImage.fromMediaImage(media, rotation)
-        scanner.process(input)
+        // Refused at once (an unexpected frame format, or a frame arriving as close() runs): no listener will close
+        // the frame, and with KEEP_ONLY_LATEST the camera then stops sending frames, freezing QR mode (F293).
+        val task = try {
+            scanner.process(InputImage.fromMediaImage(media, rotation))
+        } catch (error: Exception) {
+            image.close()
+            return
+        }
+        task
             .addOnSuccessListener { codes ->
                 val found = codes.filter { !it.rawValue.isNullOrEmpty() }
                 if (found.isNotEmpty() && !paused && !closed) {
@@ -103,8 +130,12 @@ internal class BarcodeFrameAnalyzer(
     }
 
     override fun close() {
-        closed = true
-        scanner.close()
+        synchronized(scannerLock) {
+            closed = true
+            // A session that never used QR mode has no client: making one here, on the main thread, only queued a
+            // model load that was thrown away.
+            if (scannerLazy.isInitialized()) scanner.close()
+        }
     }
 }
 

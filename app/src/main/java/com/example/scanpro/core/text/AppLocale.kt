@@ -33,6 +33,13 @@ object AppLocale {
     // Android 12 and older), so fall back to the context given; shared preferences are per app either way.
     private fun prefs(context: Context) = (context.applicationContext ?: context).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /**
+     * Starts loading the language preferences without waiting for them: Android reads the file on its own thread, so
+     * calling this early in start-up (while Hilt builds the rest) means [isChosen] finds it loaded instead of blocking
+     * the main thread for the first read.
+     */
+    fun warmUp(context: Context) { prefs(context) }
+
     /** True once the user has picked a language (first-launch screen shown). */
     fun isChosen(context: Context): Boolean = prefs(context).getBoolean(KEY_CHOSEN, false)
 
@@ -44,6 +51,14 @@ object AppLocale {
         } else {
             prefs(context).getString(KEY_TAG, null)
         }
+
+    /**
+     * Whether first launch should show the language picker: only when no choice was made and the phone's own
+     * language is not one the app has (U1, camera first). A phone already in a supported language simply follows it;
+     * the language can still be changed in Settings > Appearance.
+     */
+    fun needsPicker(context: Context, phoneLanguage: String = Locale.getDefault().language): Boolean =
+        !isChosen(context) && SUPPORTED.none { it.first == phoneLanguage }
 
     /** The supported language closest to the phone's, for preselecting on first launch. */
     fun suggested(): String {

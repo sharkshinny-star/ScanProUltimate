@@ -1,7 +1,7 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -23,7 +23,11 @@ import org.opencv.core.Mat
 class MatFiltersGoldenTest {
     private val w = SyntheticPage.WIDTH
     private val h = SyntheticPage.HEIGHT
-    private val all = PageAdjustments.DEFAULT
+    /**
+     * The filters on their own (auto-enhance off): these goldens lock the filter code. The enhanced base under them is
+     * locked by the `golden enhanced ...` images below and measured in AutoEnhanceTest and `scripts/scan-bench` (T50).
+     */
+    private val all = PageAdjustments(enhance = false)
 
     @Before fun requireOpenCv() = NativeOpenCv.require()
 
@@ -102,9 +106,16 @@ class MatFiltersGoldenTest {
         "chain",
         filtered(
             PageFilter.COLOR,
-            PageAdjustments(brightness = 0.2f, contrast = 1.15f, saturation = 1.2f, removeShadows = true, removeFingers = true)
+            PageAdjustments(brightness = 0.2f, contrast = 1.15f, saturation = 1.2f, removeShadows = true, removeFingers = true, enhance = false)
         )
     )
+
+    // T50: the same filters on the auto-enhanced page, as new pages get them by default.
+    @Test fun `golden enhanced auto`() = golden("enhanced_auto", filtered(PageFilter.AUTO, PageAdjustments.DEFAULT))
+    @Test fun `golden enhanced color`() = golden("enhanced_color", filtered(PageFilter.COLOR, PageAdjustments.DEFAULT))
+    @Test fun `golden enhanced gray`() = golden("enhanced_gray", filtered(PageFilter.GRAY, PageAdjustments.DEFAULT))
+    @Test fun `golden enhanced black and white`() = golden("enhanced_bw", filtered(PageFilter.BW, PageAdjustments.DEFAULT))
+    @Test fun `golden enhanced whiteboard`() = golden("enhanced_whiteboard", filtered(PageFilter.WHITEBOARD, PageAdjustments.DEFAULT))
 
     private fun golden(name: String, actual: ByteArray) {
         val source = File("src/test/resources/golden/$name.png")

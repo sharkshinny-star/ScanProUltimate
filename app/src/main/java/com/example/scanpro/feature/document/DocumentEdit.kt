@@ -1,18 +1,18 @@
 package com.example.scanpro.feature.document
 
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.JsonCodec
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanMode
-import com.example.scanpro.data.WatermarkPosition
-import com.example.scanpro.data.WatermarkSize
-import com.example.scanpro.data.WatermarkStyle
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.WatermarkPosition
+import com.example.scanpro.model.WatermarkSize
+import com.example.scanpro.model.WatermarkStyle
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,7 +27,8 @@ import org.json.JSONObject
  */
 sealed interface DocumentEdit {
     val type: String
-    fun encodeArgs(json: JSONObject) {}
+    /** Writes the edit's arguments into [json]; an edit that has none leaves it empty on purpose. */
+    fun encodeArgs(json: JSONObject) { /* an edit without arguments writes nothing */ }
 
     data class Rename(val title: String) : DocumentEdit {
         override val type = "rename"
@@ -65,6 +66,10 @@ sealed interface DocumentEdit {
     data class ApplyFilter(val pageId: String, val filter: PageFilter) : DocumentEdit {
         override val type = "filter"
         override fun encodeArgs(json: JSONObject) { json.put("page", pageId).put("value", filter.name) }
+    }
+    data class ApplyFilterToAll(val filter: PageFilter) : DocumentEdit {
+        override val type = "filterAll"
+        override fun encodeArgs(json: JSONObject) { json.put("value", filter.name) }
     }
     data class RotatePage(val pageId: String) : DocumentEdit {
         override val type = "rotate"
@@ -193,6 +198,7 @@ sealed interface DocumentEdit {
                 "pageNumbers" -> SetPageNumbers(a.getBoolean("enabled"))
                 "scanMode" -> SetScanMode(ScanMode.valueOf(a.getString("value")))
                 "filter" -> ApplyFilter(page(), PageFilter.valueOf(a.getString("value")))
+                "filterAll" -> ApplyFilterToAll(PageFilter.valueOf(a.getString("value")))
                 "rotate" -> RotatePage(page())
                 "crop" -> ApplyCrop(page(), JsonCodec.decodeCrop(a.getString("crop")))
                 "adjust" -> ApplyAdjustments(page(), JsonCodec.decodeAdjustments(a.getString("adjustments")), a.getBoolean("all"))

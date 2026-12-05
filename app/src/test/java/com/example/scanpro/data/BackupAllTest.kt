@@ -96,7 +96,7 @@ class BackupAllTest : RepositoryTestBase() {
 
         val written = repository.backupAll(tree, password) { done, total -> progress += done to total }
 
-        assertEquals(2, written)
+        assertEquals(BackupOutcome(written = 2, skipped = 0), written)
         assertEquals(listOf(1 to 2, 2 to 2), progress)
         assertEquals(2, folder.files.size)
         assertTrue(folder.files.values.all { it.endsWith(".scanpro") })
@@ -104,6 +104,21 @@ class BackupAllTest : RepositoryTestBase() {
         assertTrue(folder.files.values.none { it.startsWith("Gone") })
         assertTrue(cacheLeftovers().isEmpty())
         assertNotNull(first); assertNotNull(second)
+    }
+
+    @Test fun aDocumentWithMissingPagesIsSkippedAndTheRestAreBackedUp() = runBlocking {
+        // F293: one damaged document ended the whole run.
+        val broken = newDocument(1, title = "Broken")
+        broken.pages.forEach { File(it.imagePath).delete(); File(it.sourcePath).delete() }
+        val fallback = newDocument(1, title = "Fallback")
+        File(fallback.pages.single().imagePath).delete() // its original photo is still there
+        newDocument(1, title = "Fine")
+
+        val outcome = repository.backupAll(tree, password)
+
+        assertEquals(BackupOutcome(written = 2, skipped = 1), outcome)
+        assertEquals(setOf("Fallback", "Fine"), folder.files.keys.map(::titleOf).toSet())
+        assertTrue(cacheLeftovers().isEmpty())
     }
 
     @Test fun aFailedWriteDeletesTheEmptyFileAndLeavesNothingInTheCache() = runBlocking {

@@ -10,9 +10,10 @@
     <string name="doc_details">వివరాలు</string>
     <string name="doc_move_to_recycle_bin">రీసైకిల్ బిన్‌కి తరలించండి</string>
     <string name="doc_crop">క్రాప్</string>
-    <string name="doc_clean_up">క్లీన్ చేయండి</string>
+    <string name="doc_clean_up">సర్దుబాటు</string>
     <string name="doc_sign">సంతకం</string>
     <string name="doc_share_pdf">PDF షేర్ చేయండి</string>
+    <string name="doc_share_pdf_options">పేజీలు, క్వాలిటీ ఎంచుకోండి…</string>
     <string name="doc_share_pdf_pages_all">అన్ని పేజీలు</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d లో %1$d పేజీలు</string>
     <string name="doc_share_pdf_select_all">అన్నీ</string>
@@ -46,6 +47,10 @@
     <string name="doc_suggested_tags">సూచించిన ట్యాగ్‌లు</string>
     <string name="doc_apply_suggested_tags">సూచించిన ట్యాగ్‌లు వర్తింపజేయండి</string>
     <string name="doc_ask_about_scan">ఈ డాక్యుమెంట్‌ను అడగండి</string>
+    <string name="doc_ask_chip_summary">సారాంశం</string>
+    <string name="doc_ask_chip_total">మొత్తం &amp; చెల్లించాల్సింది</string>
+    <string name="doc_ask_chip_dates">తేదీలు</string>
+    <string name="doc_ask_chip_actions">చేయాల్సిన పనులు</string>
     <string name="doc_ask_placeholder">ఉదా. చివరి తేదీ ఎప్పుడు?</string>
     <string name="doc_ask_supporting">సమాధానాలు సరిపోయే టెక్స్ట్‌ను చూపిస్తాయి. ఏదీ కొత్తగా తయారు చేయబడదు, ఎక్కడికీ పంపబడదు.</string>
     <string name="doc_find_answer">సమాధానం కనుగొనండి</string>
@@ -108,9 +113,9 @@
     <string name="doc_details_folder">ఫోల్డర్: %1$s</string>
     <string name="doc_details_tags">ట్యాగ్‌లు: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">రీసైకిల్ బిన్‌కి తరలించాలా?</string>
-    <string name="doc_move_to_recycle_bin_message">మీరు తర్వాత డాక్యుమెంట్‌ను రీస్టోర్ చేయవచ్చు లేదా రీసైకిల్ బిన్ నుండి శాశ్వతంగా తొలగించవచ్చు.</string>
+    <string name="doc_move_to_recycle_bin_message">సెట్టింగ్‌లలో ఎంచుకున్న రోజుల వరకు రీసైకిల్ బిన్ నుండి దీన్ని రీస్టోర్ చేయవచ్చు; ఆ తర్వాత ఇది శాశ్వతంగా తొలగించబడుతుంది.</string>
     <string name="doc_move">తరలించండి</string>
-    <string name="doc_adjustments_title">క్లీన్ చేయండి &amp; సరిచేయండి</string>
+    <string name="doc_adjustments_title">పేజీని సర్దుబాటు చేయండి</string>
     <string name="doc_adjustment_preview">సర్దుబాటు ప్రివ్యూ</string>
     <string name="doc_remove_shadows">నీడలు తీసేయండి</string>
     <string name="doc_remove_shadows_hint">కాగితంపై నీడలు, అసమాన వెలుతురును సరిచేస్తుంది</string>
@@ -215,7 +220,7 @@
     <string name="doc_translate_to_language">%1$sలోకి అనువదించండి</string>
     <string name="doc_opening_document">డాక్యుమెంట్ తెరుస్తోంది</string>
     <string name="doc_tab_pages">పేజీలు</string>
-    <string name="doc_edit_page">పేజీ %1$d ఎడిట్ చేయండి</string>
+    <string name="doc_view_page">పేజీ %1$d చూడండి</string>
     <string name="doc_page_options">పేజీ ఆప్షన్‌లు</string>
     <string name="doc_move_earlier">ముందుకు జరపండి</string>
     <string name="doc_move_later">వెనక్కి జరపండి</string>
@@ -267,4 +272,18 @@
     <string name="doc_saved_more">సేవ్ చేయడానికి మరిన్ని మార్గాలు</string>
     <string name="doc_saved_total">మొత్తం %1$s</string>
     <string name="doc_saved_copy_total">మొత్తం కాపీ చేయండి</string>
+    <string name="doc_share_as_word">Word గా షేర్ చేయండి</string>
+    <string name="doc_share_as_word_hint">ScanPro కనుగొన్న పదాల నుండి సవరించగల టెక్స్ట్</string>
+    <string name="doc_colour_hex">హెక్స్ కోడ్</string>
+    <string name="doc_colour_palette">రంగుల పాలెట్</string>
+    <string name="doc_colour_chosen">ఎంచుకున్న రంగు %1$s</string>
+    <string name="doc_colour_next">తదుపరి రంగు</string>
+    <string name="doc_colour_previous">మునుపటి రంగు</string>
+    <string name="doc_colour_picker_title">రంగును ఎంచుకోండి</string>
+    <string name="doc_colour_use">ఈ రంగు వాడండి</string>
+    <string name="doc_ink_custom">మీ రంగు</string>
+    <string name="doc_save_for_next_time_hint">తదుపరి సారి సేవ్ చేసిన సంతకాల నుండి దీన్ని ఎంచుకోండి</string>
+    <string name="doc_translate_download_title">భాషా ప్యాక్ డౌన్‌లోడ్ చేయాలా?</string>
+    <string name="doc_translate_download_body">%1$s లోకి మొదటిసారి అనువదించినప్పుడు దాని భాషా ప్యాక్ Google నుండి డౌన్‌లోడ్ అవుతుంది (ప్రతి భాషకు సుమారు 30 MB), మీ ఫోన్ ఇప్పుడు వాడుతున్న కనెక్షన్ ద్వారా, మొబైల్ డేటాతో సహా. ఆ తర్వాత %1$s లోకి అనువాదం ఆఫ్‌లైన్‌లో పనిచేస్తుంది.</string>
+    <string name="doc_translate_download_confirm">డౌన్‌లోడ్ చేసి అనువదించండి</string>
 </resources>

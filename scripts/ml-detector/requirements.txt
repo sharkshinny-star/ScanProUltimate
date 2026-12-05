@@ -1,0 +1,5 @@
+# CPU or GPU; Colab already has TensorFlow
+tensorflow>=2.16
+opencv-python-headless>=4.8
+numpy>=1.26
+pillow>=10  # train_seg.py finetune only (EXIF rotation of real photos)

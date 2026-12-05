@@ -1,6 +1,7 @@
 package org.opencv.core;
 
 //javadoc:Rect_
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class Rect {
 
     public int x, y, width, height;

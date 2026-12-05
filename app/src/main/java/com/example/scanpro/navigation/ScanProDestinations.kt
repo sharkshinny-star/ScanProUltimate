@@ -8,7 +8,7 @@ object ScanProDestinations {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val CAMERA = "camera"
-    /** Camera opened straight into one mode: a [com.example.scanpro.data.ScanMode] name, or [CAMERA_QR]. */
+    /** Camera opened straight into one mode: a [com.example.scanpro.model.ScanMode] name, or [CAMERA_QR]. */
     const val CAMERA_MODE_ARG = "mode"
     /** Camera opened to shoot one page of a saved document again: "documentId/pageId/position". */
     const val CAMERA_RETAKE_ARG = "retake"
@@ -18,7 +18,7 @@ object ScanProDestinations {
     const val CAMERA_APPEND_ARG = "append"
     const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}"
     const val CAMERA_QR = "QR"
-    fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=$mode"
+    fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=${android.net.Uri.encode(mode)}"
     fun cameraAppend(documentId: String) = "camera?$CAMERA_APPEND_ARG=$documentId"
     fun cameraInFolder(folder: String) = if (folder.isBlank()) CAMERA else "camera?$CAMERA_FOLDER_ARG=${android.net.Uri.encode(folder)}"
     fun cameraRetake(documentId: String, pageId: String, position: Int) = "camera?$CAMERA_RETAKE_ARG=$documentId/$pageId/$position"
@@ -46,6 +46,9 @@ object ScanProDestinations {
     const val PDF_VIEWER = "pdf_viewer?$PDF_URI_ARG={$PDF_URI_ARG}&$PDF_TITLE_ARG={$PDF_TITLE_ARG}"
     fun pdfViewer(uri: android.net.Uri, title: String) =
         "pdf_viewer?$PDF_URI_ARG=${android.net.Uri.encode(uri.toString())}&$PDF_TITLE_ARG=${android.net.Uri.encode(title)}"
+
+    /** Files > Files on this phone (needs All files access, asked for on the screen itself). */
+    const val PHONE_PDFS = "phone_pdfs"
 
     /** Tabs shown in the bottom bar. Search is opened from the top bar instead of being a tab. */
     val topLevel = listOf(HOME, FILES, TOOLS, SETTINGS)

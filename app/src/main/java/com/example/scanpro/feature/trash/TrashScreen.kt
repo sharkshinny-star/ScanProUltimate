@@ -56,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
@@ -64,10 +66,11 @@ import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.designsystem.TileTone
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.formatTrashCountdown
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.DocumentSummary
+import com.example.scanpro.core.designsystem.cappedFontScale
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -143,7 +146,7 @@ internal fun TrashScreen(
         topBar = {
             TopAppBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text(stringResource(R.string.trash_title)) },
+                title = { Text(stringResource(R.string.trash_title), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
@@ -275,7 +278,8 @@ internal fun TrashScreen(
                 ) {
                     items(sortedDocuments, key = { it.id }, contentType = { "trash_item" }) { doc ->
                         Surface(
-                            modifier = Modifier.fillMaxWidth(),
+                            // A restored or deleted document fades out while the others close the gap (F146).
+                            modifier = Modifier.animateItem().fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {

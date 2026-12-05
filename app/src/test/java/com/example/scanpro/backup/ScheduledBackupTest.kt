@@ -1,0 +1,57 @@
+package com.example.scanpro.backup
+
+import android.app.Application
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class ScheduledBackupTest {
+    private class FakeBox(var broken: Boolean = false) : SecretBox {
+        override fun seal(plain: String) = "sealed:" + plain.reversed()
+        override fun open(sealed: String) = if (broken) null else sealed.removePrefix("sealed:").reversed()
+    }
+
+    @Test fun onlyTheAppsOwnOldFoldersArePruned() {
+        val names = listOf(
+            "ScanPro backup 2026-12-01", "ScanPro backup 2026-12-08", "ScanPro backup 2026-12-15", "ScanPro backup 2026-12-22",
+            "ScanPro backup 2026-12-22 (1)", "My holiday photos", "ScanPro backup notes", "ScanPro backup 2026-11-30"
+        )
+        val pruned = ScheduledBackupFolders.toPrune(names)
+        assertEquals(listOf("ScanPro backup 2026-12-08", "ScanPro backup 2026-12-01", "ScanPro backup 2026-11-30"), pruned)
+        assertTrue("My holiday photos" !in pruned && "ScanPro backup notes" !in pruned)
+        assertTrue(ScheduledBackupFolders.toPrune(names.take(2)).isEmpty())
+    }
+
+    @Test fun folderNameIsDated() {
+        assertTrue(Regex("""ScanPro backup \d{4}-\d{2}-\d{2}""").matches(ScheduledBackupFolders.nameFor(0L)))
+    }
+
+    @Test fun passwordIsStoredSealedAndLostGracefully() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val box = FakeBox()
+        val store = ScheduledBackupStore(ctx, box)
+        assertFalse(store.state().enabled)
+        store.enable(Uri.parse("content://tree/x"), "correct horse")
+        val raw = ctx.getSharedPreferences("scheduled_backup", 0).all.values.joinToString()
+        assertFalse("plain password must not be stored", raw.contains("correct horse"))
+        assertEquals("correct horse", store.password())
+        assertTrue(store.state().enabled)
+        assertEquals(ScheduledBackupState.DEFAULT_DAYS, store.state().everyDays)
+        box.broken = true
+        assertNull(store.password())
+        store.record(ScheduledBackupStatus.OK, 1234L)
+        assertEquals(1234L, store.state().lastRunAt)
+        store.disable()
+        assertFalse(store.state().enabled)
+        assertNull(store.password())
+    }
+}

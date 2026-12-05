@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.Eyebrow
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.WatermarkPosition
-import com.example.scanpro.data.WatermarkSize
-import com.example.scanpro.data.WatermarkStyle
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.WatermarkPosition
+import com.example.scanpro.model.WatermarkSize
+import com.example.scanpro.model.WatermarkStyle
 import kotlin.math.roundToInt
 
 /** Colour name resource and ARGB value. */
@@ -97,7 +97,8 @@ fun WatermarkDialog(onDismiss: () -> Unit, onConfirm: (WatermarkStyle) -> Unit) 
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = androidx.compose.foundation.shape.CircleShape)
+                        ), shape = CircleShape
+                        )
                     }
                 }
                 Eyebrow(stringResource(R.string.doc_position), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -107,7 +108,8 @@ fun WatermarkDialog(onDismiss: () -> Unit, onConfirm: (WatermarkStyle) -> Unit) 
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = androidx.compose.foundation.shape.CircleShape)
+                        ), shape = CircleShape
+                        )
                     }
                 }
                 Eyebrow(stringResource(R.string.doc_colour), color = MaterialTheme.colorScheme.onSurfaceVariant)

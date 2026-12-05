@@ -12,7 +12,11 @@ data class BusinessCard(
     val website: String? = null,
     val address: String? = null
 ) {
-    val isUseful: Boolean get() = name != null || phones.isNotEmpty() || emails.isNotEmpty()
+    /**
+     * Worth offering "Add to contacts": it must carry a way to reach someone. A capitalised two-word line is not enough,
+     * because it also matches "MacBook Air", a product name or a heading.
+     */
+    val isUseful: Boolean get() = phones.isNotEmpty() || emails.isNotEmpty()
 }
 
 /**
@@ -45,11 +49,27 @@ object BusinessCardParser {
         "building", "bldg", "tower", "colony", "marg", "highway", "city", "district", "pin", "zip", "po box", "layout", "main"
     )
 
+    /** One pattern per word list, built once: a pattern per word per line cost about 135,000 compilations for a long document. */
+    private fun wordsPattern(words: List<String>) =
+        Regex("(?<![a-z])(?:" + words.joinToString("|") { Regex.escape(it) } + ")(?![a-z])")
+    private val titlePattern by lazy { wordsPattern(titleWords) }
+    private val companyPattern by lazy { wordsPattern(companyWords) }
+    private val addressPattern by lazy { wordsPattern(addressWords) }
+    private val spaces = Regex("\\s+")
+    private val postcode = Regex("\\b\\d{5,6}\\b")
+    /** A date (03/10/2026, 2026-10-08) or an amount with two decimals (8.37): never a phone number on its own. */
+    private val dateOrAmountToken = Regex("""\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|\d+[.,]\d{2}""")
+
+    /** Receipts gave "8.37 03/10/2026" as a phone number, so they offered "Add to contacts" instead of the total. */
+    private fun looksLikeDateOrAmount(candidate: String) =
+        candidate.split(' ').any { dateOrAmountToken.matches(it.trim('(', ')')) }
+
     fun parse(text: String): BusinessCard {
-        val lines = text.lineSequence().map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.length >= 2 }.toList()
+        val lines = text.lineSequence().map { it.replace(spaces, " ").trim() }.filter { it.length >= 2 }.toList()
         val emails = emailRegex.findAll(text).map { it.value }.distinct().toList()
         val phones = lines.flatMap { line ->
-            phoneRegex.findAll(line).map { it.value.trim() }.filter { it.count(Char::isDigit) in 8..15 }.toList()
+            phoneRegex.findAll(line).map { it.value.trim() }
+                .filter { it.count(Char::isDigit) in 8..15 && !looksLikeDateOrAmount(it) }.toList()
         }.distinct()
         val website = lines.asSequence()
             .filter { '@' !in it }
@@ -63,12 +83,10 @@ object BusinessCardParser {
         }.map { it.replace(labelRegex, "").trim() }.filter { it.count(Char::isLetter) >= 2 }
 
         fun lower(s: String) = s.lowercase(Locale.ROOT)
-        fun hasWord(line: String, words: List<String>) = words.any { w ->
-            Regex("(?<![a-z])" + Regex.escape(w) + "(?![a-z])").containsMatchIn(lower(line))
-        }
+        fun hasWord(line: String, words: Regex) = words.containsMatchIn(lower(line))
 
-        val jobTitle = rest.firstOrNull { hasWord(it, titleWords) && !hasWord(it, companyWords) }
-        val company = rest.firstOrNull { it != jobTitle && hasWord(it, companyWords) }
+        val jobTitle = rest.firstOrNull { hasWord(it, titlePattern) && !hasWord(it, companyPattern) }
+        val company = rest.firstOrNull { it != jobTitle && hasWord(it, companyPattern) }
             // "https://www.acme.com" names Acme, not "Https://www": drop the scheme before the host prefix.
             ?: (emails.firstOrNull()?.substringAfter('@') ?: website?.substringAfter("://")?.removePrefix("www."))
                 ?.substringBefore('.')
@@ -76,14 +94,14 @@ object BusinessCardParser {
                 ?.replaceFirstChar { it.titlecase(Locale.ROOT) }
         val addressLines = rest.filter { line ->
             line != jobTitle && line != company &&
-                (hasWord(line, addressWords) || Regex("\\b\\d{5,6}\\b").containsMatchIn(line)) && line.any(Char::isDigit)
+                (hasWord(line, addressPattern) || postcode.containsMatchIn(line)) && line.any(Char::isDigit)
         }.take(2)
         val name = rest.firstOrNull { line ->
             val words = line.split(' ')
             line != jobTitle && line != company && line !in addressLines &&
                 words.size in 2..4 && line.none(Char::isDigit) &&
                 words.all { w -> w.firstOrNull()?.isUpperCase() == true && w.all { it.isLetter() || it == '.' || it == '-' || it == '\'' } } &&
-                !hasWord(line, companyWords) && !hasWord(line, titleWords)
+                !hasWord(line, companyPattern) && !hasWord(line, titlePattern)
         }
 
         return BusinessCard(

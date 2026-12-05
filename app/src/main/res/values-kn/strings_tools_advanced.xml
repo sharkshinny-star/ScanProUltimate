@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_merge_interleave_title">ಪುಟಗಳನ್ನು ಪರ್ಯಾಯವಾಗಿ</string>
+    <string name="tools_merge_interleave_sub">ಮುಂಭಾಗ ಮತ್ತು ಹಿಂಭಾಗದ ಸ್ಕ್ಯಾನ್‌ಗಳಿಗೆ: ಪ್ರತಿ ಫೈಲ್‌ನ ಪುಟ 1, ನಂತರ ಪುಟ 2, ಹೀಗೆ ಮುಂದುವರಿಯುತ್ತದೆ</string>
+    <string name="tools_merge_reverse_title">ಹಿಂಭಾಗದ ಪುಟಗಳು ಹಿಮ್ಮುಖ ಕ್ರಮದಲ್ಲಿ</string>
+    <string name="tools_merge_reverse_sub">ಕಟ್ಟನ್ನು ತಿರುಗಿಸಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿದಾಗಿನಂತೆ, ಎರಡನೇ ಫೈಲ್ ಕೊನೆಯ ಹಿಂಭಾಗದ ಪುಟದಿಂದ ಆರಂಭವಾಗುತ್ತದೆ</string>
+    <string name="tools_merge_interleave_uneven">ಫೈಲ್‌ಗಳಲ್ಲಿ %1$d ಮತ್ತು %2$d ಪುಟಗಳಿವೆ: ಹೆಚ್ಚುವರಿ ಪುಟಗಳು ಕೊನೆಯಲ್ಲಿ ಬರುತ್ತವೆ.</string>
+    <string name="tools_split_mode_bookmarks">ಅಧ್ಯಾಯದ ಪ್ರಕಾರ</string>
+    <string name="tools_split_mode_bookmarks_desc">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳಲ್ಲಿನ ಪ್ರತಿ ಅಧ್ಯಾಯಕ್ಕೆ ಒಂದು PDF</string>
+    <string name="tools_split_mode_size">ಫೈಲ್ ಗಾತ್ರದ ಪ್ರಕಾರ</string>
+    <string name="tools_split_mode_size_desc">ಇಮೇಲ್‌ಗೆ ಲಗತ್ತಿಸುವಷ್ಟು ಚಿಕ್ಕ ಭಾಗಗಳು</string>
+    <string name="tools_split_no_bookmarks">ಈ PDF ನಲ್ಲಿ ವಿಭಜಿಸಲು ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳಿಲ್ಲ. ಬೇರೆ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="tools_split_reading_bookmarks">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>
+    <string name="tools_split_enter_size">ಒಂದು ಫೈಲ್‌ನ ಗರಿಷ್ಠ ಗಾತ್ರವನ್ನು MB ಯಲ್ಲಿ ನಮೂದಿಸಿ</string>
+    <string name="tools_split_size_already_under">PDF ಈಗಾಗಲೇ %1$s ಗಿಂತ ಚಿಕ್ಕದಿದೆ: ವಿಭಜಿಸಲು ಏನೂ ಇಲ್ಲ.</string>
+    <string name="tools_split_size_chip">%1$d MB</string>
+    <string name="tools_split_size_label">ಗರಿಷ್ಠ ಫೈಲ್ ಗಾತ್ರ (MB)</string>
+    <string name="tools_split_size_hint">ಇದಕ್ಕಿಂತ ದೊಡ್ಡದಾದ ಒಂದೇ ಪುಟ ಪೂರ್ಣವಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ</string>
+    <string name="tools_split_size_email_hint">ಇಮೇಲ್‌ಗಾಗಿ ಮಿತಿಯ ಸುಮಾರು ಮುಕ್ಕಾಲು ಭಾಗ ಆಯ್ಕೆಮಾಡಿ: ಇಮೇಲ್ ಫೈಲ್ ಅನ್ನು ಸುಮಾರು ಮೂರನೇ ಒಂದು ಭಾಗ ದೊಡ್ಡದಾಗಿಸುತ್ತದೆ (25 MB ಮಿತಿಗೆ 18 MB, 20 MB ಗೆ 15 MB).</string>
+    <string name="tools_split_name_page">%1$s ಪುಟ %2$s</string>
+    <string name="tools_split_name_part">%1$s ಭಾಗ %2$d ಪುಟಗಳು %3$d ರಿಂದ %4$d</string>
+    <string name="tools_split_name_range">%1$s ವ್ಯಾಪ್ತಿ %2$d ಪುಟಗಳು %3$d ರಿಂದ %4$d</string>
+    <string name="tools_split_name_chapter">%1$s %2$s ಪುಟಗಳು %3$d ರಿಂದ %4$d</string>
+    <string name="tools_split_before_first_chapter">ಮೊದಲ ಅಧ್ಯಾಯದ ಮೊದಲು</string>
+    <plurals name="tools_split_chapter_pages">
+        <item quantity="one">ಪುಟ %1$s</item>
+        <item quantity="other">ಪುಟಗಳು %1$s · %2$d ಪುಟಗಳು</item>
+    </plurals>
+    <plurals name="tools_split_size_estimate">
+        <item quantity="one">ಸುಮಾರು %1$d ಫೈಲ್, ಗರಿಷ್ಠ %2$s</item>
+        <item quantity="other">ಸುಮಾರು %1$d ಫೈಲ್‌ಗಳು, ಪ್ರತಿಯೊಂದೂ ಗರಿಷ್ಠ %2$s, ಒಟ್ಟಿಗೆ ZIP ಆಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ</item>
+    </plurals>
+    <plurals name="tools_split_size_oversize">
+        <item quantity="one">%1$d ಫೈಲ್ ಇನ್ನೂ %2$s ಗಿಂತ ದೊಡ್ಡದಿದೆ: ಅಷ್ಟು ದೊಡ್ಡ ಒಂದೇ ಪುಟವನ್ನು ವಿಭಜಿಸಲಾಗದು.</item>
+        <item quantity="other">%1$d ಫೈಲ್‌ಗಳು ಇನ್ನೂ %2$s ಗಿಂತ ದೊಡ್ಡದಿವೆ: ಅಷ್ಟು ದೊಡ್ಡ ಒಂಟಿ ಪುಟಗಳನ್ನು ವಿಭಜಿಸಲಾಗದು.</item>
+    </plurals>
+    <string name="tools_redact_find_title">ವೈಯಕ್ತಿಕ ವಿವರಗಳನ್ನು ಹುಡುಕಿ</string>
+    <string name="tools_redact_find_sub">ಈ PDF ನಲ್ಲಿರುವ ಇಮೇಲ್ ವಿಳಾಸಗಳು, ಫೋನ್ ಸಂಖ್ಯೆಗಳು, ಕಾರ್ಡ್ ಮತ್ತು ID ಸಂಖ್ಯೆಗಳು</string>
+    <string name="tools_redact_find_busy">ವೈಯಕ್ತಿಕ ವಿವರಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
+    <string name="tools_redact_find_none">ಯಾವುದೇ ಇಮೇಲ್ ವಿಳಾಸ, ಫೋನ್ ಸಂಖ್ಯೆ, ಕಾರ್ಡ್ ಅಥವಾ ID ಸಂಖ್ಯೆ ಸಿಗಲಿಲ್ಲ.</string>
+    <string name="tools_redact_find_review">ಕಪ್ಪಾಗಿಸಬೇಕಾದುದನ್ನು ಗುರುತಿಸಿ. ನಂತರ ಪ್ರತಿಯೊಂದನ್ನೂ PDF ನಾದ್ಯಂತ ಹುಡುಕಲಾಗುತ್ತದೆ.</string>
+    <string name="tools_redact_find_kind_email">ಇಮೇಲ್ ವಿಳಾಸಗಳು</string>
+    <string name="tools_redact_find_kind_phone">ಫೋನ್ ಸಂಖ್ಯೆಗಳು</string>
+    <string name="tools_redact_find_kind_card">ಕಾರ್ಡ್ ಸಂಖ್ಯೆಗಳು</string>
+    <string name="tools_redact_find_kind_id">ID ಮತ್ತು ಖಾತೆ ಸಂಖ್ಯೆಗಳು</string>
+    <plurals name="tools_redact_find_add">
+        <item quantity="one">%1$d ಅನ್ನು ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ</item>
+        <item quantity="other">%1$d ಅನ್ನು ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ</item>
+    </plurals>
+    <plurals name="tools_redact_find_times">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s · %2$d ಬಾರಿ</item>
+    </plurals>
+    <string name="pn_bates_title">ಬೇಟ್ಸ್ ಸಂಖ್ಯೆ</string>
+    <string name="pn_bates_sub">ಕಾನೂನು ದಾಖಲೆಗಳಿಗೆ: ಪ್ರತಿ ಪುಟದಲ್ಲಿ ಪೂರ್ವಪದ ಮತ್ತು ಕ್ರಮಸಂಖ್ಯೆ</string>
+    <string name="pn_bates_prefix">ಪೂರ್ವಪದ</string>
+    <string name="pn_bates_start">ಆರಂಭದ ಸಂಖ್ಯೆ</string>
+    <string name="pn_bates_digits">ಅಂಕಿಗಳು</string>
+    <string name="pn_bates_run">ಪುಟಗಳಿಗೆ %1$s ರಿಂದ %2$s ವರೆಗೆ</string>
+    <string name="pn_bates_need_start">ಆರಂಭದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ</string>
+    <string name="pn_bates_success">ಬೇಟ್ಸ್ ಸಂಖ್ಯೆಗಳು %1$s ರಿಂದ %2$s ವರೆಗೆ ಸೇರಿಸಲಾಗಿದೆ</string>
+    <string name="pdfa_unprotected_note">PDF/A ಪಾಸ್‌ವರ್ಡ್‌ಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ: ಈ ಪ್ರತಿ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ.</string>
+    <string name="bookmarks_discard_title">ಬುಕ್‌ಮಾರ್ಕ್ ಬದಲಾವಣೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
+    <string name="bookmarks_discard_body">ನೀವು ಸೇರಿಸಿದ, ಹೆಸರು ಬದಲಿಸಿದ ಅಥವಾ ಸ್ಥಳಾಂತರಿಸಿದ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
+    <string name="tools_batch_chain_delete_title">“%1$s” ಸರಣಿಯನ್ನು ಅಳಿಸುವುದೇ?</string>
+    <string name="tools_batch_chain_delete_body">ಇದರ ಹಂತಗಳನ್ನು ನಿಮ್ಮ ಉಳಿಸಿದ ಸರಣಿಗಳಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ಇದರಿಂದ ಮಾಡಿದ ಫೈಲ್‌ಗಳು ಉಳಿಯುತ್ತವೆ.</string>
+    <string name="bookmarks_keeps_link">ಈ ಬುಕ್‌ಮಾರ್ಕ್ ವೆಬ್ ಪುಟ ಅಥವಾ ಇನ್ನೊಂದು ಫೈಲ್ ತೆರೆಯುತ್ತದೆ. ಅದನ್ನು ಉಳಿಸಲು ಪುಟವನ್ನು ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಅಲ್ಲಿಗೆ ಕಳುಹಿಸಲು ಪುಟ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.</string>
+    <string name="tools_result_repeat">ಇನ್ನೊಂದು PDF ಮೇಲೆ ಇದೇ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+</resources>

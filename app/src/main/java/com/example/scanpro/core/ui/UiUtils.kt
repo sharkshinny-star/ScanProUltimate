@@ -1,5 +1,9 @@
 package com.example.scanpro.core.ui
 
+import com.example.scanpro.core.util.COPY_BUFFER
+import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.util.findActivity
+import android.app.Activity
 import com.example.scanpro.core.text.AppStrings
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -14,8 +18,9 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.example.scanpro.R
+import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
-import com.example.scanpro.data.ScanDocument
+import com.example.scanpro.model.ScanDocument
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -24,7 +29,7 @@ import kotlinx.coroutines.launch
  * file. So a copy named after the title is made in the shareable export cache first, off the main thread.
  */
 private fun namedPdfCopies(context: Context, documents: List<ScanDocument>): List<File> {
-    val exports = File(context.cacheDir, "exports").apply { mkdirs() }
+    val exports = shareFolder(context)
     val used = HashSet<String>()
     return documents.mapNotNull { document ->
         val source = File(document.pdfPath)
@@ -33,11 +38,22 @@ private fun namedPdfCopies(context: Context, documents: List<ScanDocument>): Lis
         var n = 2
         while (!used.add(name.lowercase())) { name = "${com.example.scanpro.data.fileSafeName(document.title)} ($n).pdf"; n++ }
         val copy = File(exports, name)
-        if (!copy.isFile || copy.length() != source.length() || copy.lastModified() < source.lastModified()) {
-            source.copyTo(copy, overwrite = true)
-        }
+        source.copyTo(copy, overwrite = true)
         copy
     }
+}
+
+/**
+ * A folder of its own for one share, under the shareable export cache (F293). Copies used to share one name per title
+ * and were overwritten in place by the next share: an app still reading the first (an upload, a draft) then got the
+ * other file or a half-written one. Folders older than a day are removed here.
+ */
+private fun shareFolder(context: Context): File {
+    val exports = File(context.cacheDir, "exports").apply { mkdirs() }
+    val dayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+    exports.listFiles { f -> f.isDirectory && f.name.startsWith("share_") && f.lastModified() < dayAgo }
+        ?.forEach { it.deleteRecursively() }
+    return File(exports, "share_${java.util.UUID.randomUUID()}").apply { mkdirs() }
 }
 
 fun sharePdf(context: Context, document: ScanDocument) = sharePdfs(context, listOf(document))
@@ -52,13 +68,13 @@ fun sharePdfs(context: Context, documents: List<ScanDocument>) {
         val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.files", it) }
         val intent = if (uris.size == 1) {
             Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
+                type = MimeTypes.PDF
                 putExtra(Intent.EXTRA_STREAM, uris.single())
                 putExtra(Intent.EXTRA_TITLE, files.single().name)
             }
         } else {
             Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                type = "application/pdf"
+                type = MimeTypes.PDF
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
             }
         }
@@ -68,29 +84,35 @@ fun sharePdfs(context: Context, documents: List<ScanDocument>) {
 }
 
 fun shareImages(context: Context, document: ScanDocument) {
-    val uris = ArrayList<Uri>()
-    document.pages.sortedBy { it.position }.forEach { page ->
-        val file = File(page.imagePath)
-        if (file.isFile) {
-            uris += FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.files",
-                file
-            )
+    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main.immediate).launch {
+        // Copies named after the document, in a folder of this share's own (F293): the live page files were shared,
+        // with names like page_000_<id>.jpg, and a later edit or page delete changed or removed what was being read.
+        val uris = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val folder = shareFolder(context)
+            val base = com.example.scanpro.data.fileSafeName(document.title)
+            val pages = document.pages.sortedBy { it.position }.filter { File(it.imagePath).isFile }
+            ArrayList(pages.mapIndexedNotNull { index, page ->
+                runCatching {
+                    val name = if (pages.size == 1) "$base.jpg" else "$base - ${index + 1}.jpg"
+                    val copy = File(folder, name)
+                    File(page.imagePath).copyTo(copy, overwrite = true)
+                    FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
+                }.getOrNull()
+            })
         }
+        if (uris.isEmpty()) {
+            Toast.makeText(context, context.getString(R.string.core_jpg_not_available), Toast.LENGTH_SHORT).show()
+            return@launch
+        }
+        val single = uris.size == 1
+        val intent = Intent(if (single) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "image/jpeg"
+            if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
+            else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        }
+        intent.grantReadTo(uris)
+        context.startActivity(Intent.createChooser(intent, context.getString(if (single) R.string.core_share_jpg else R.string.core_share_jpg_pages)))
     }
-    if (uris.isEmpty()) {
-        Toast.makeText(context, context.getString(R.string.core_jpg_not_available), Toast.LENGTH_SHORT).show()
-        return
-    }
-    val single = uris.size == 1
-    val intent = Intent(if (single) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
-        type = "image/jpeg"
-        if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
-        else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-    }
-    intent.grantReadTo(uris)
-    context.startActivity(Intent.createChooser(intent, context.getString(if (single) R.string.core_share_jpg else R.string.core_share_jpg_pages)))
 }
 
 fun shareOcrText(context: Context, document: ScanDocument) {
@@ -111,7 +133,7 @@ fun openPdf(context: Context, document: ScanDocument) {
     val file = File(document.pdfPath)
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, "application/pdf")
+        setDataAndType(uri, MimeTypes.PDF)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     try {
@@ -136,11 +158,10 @@ fun copyText(context: Context, text: String) {
 fun pagesLabel(context: Context, count: Int): String = context.resources.getQuantityString(R.plurals.core_pages, count, count)
 
 /**
- * A file size in the phone's own units and language, from the system formatter. The short form ("96 kB",
- * "1.9 MB"): the long one prints two decimals below 100 ("96.00 kB"), which is noise on a card.
+ * Bytes in the "kB" that [formatBytes] shows: the system formatter is decimal from Android 8 (API 26) and binary
+ * before. A typed target must use the same unit, or "170 KB" is rejected for a file the dialog calls 171 kB.
  */
-fun formatBytes(context: Context, bytes: Long): String =
-    android.text.format.Formatter.formatShortFileSize(context, bytes.coerceAtLeast(0L))
+fun displayedKiloByte(): Double = if (Build.VERSION.SDK_INT >= 26) 1000.0 else 1024.0
 
 /** How long a trashed document has left before it is deleted for good, in the largest whole unit. */
 sealed class TrashCountdown(val isUrgent: Boolean) {
@@ -189,6 +210,29 @@ fun formatTrashCountdown(
         is TrashCountdown.Minutes -> resources.getQuantityString(R.plurals.core_trash_auto_deletes_minutes, countdown.minutes, countdown.minutes)
     }
     return Pair(text, countdown.isUrgent)
+}
+
+/**
+ * Opens [path] in another app ("Open with"), as a result's Open button should: a share sheet would offer people to
+ * send it to instead. Falls back to sharing if the chooser itself cannot start.
+ */
+fun openFile(context: Context, path: String, mimeType: String, chooserTitle: String) {
+    val file = File(path)
+    if (!file.isFile) {
+        Toast.makeText(context, context.getString(R.string.core_export_file_missing), Toast.LENGTH_SHORT).show()
+        return
+    }
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val view = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mimeType)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    // The chooser lists the apps that can open it (asking the package manager first would need <queries> on Android 11+).
+    try {
+        context.startActivity(Intent.createChooser(view, chooserTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    } catch (_: ActivityNotFoundException) {
+        shareFile(context, path, mimeType, chooserTitle)
+    }
 }
 
 fun shareFile(context: Context, path: String, mimeType: String, chooserTitle: String, extraPaths: List<String> = emptyList()) {
@@ -278,12 +322,25 @@ fun printPdfFile(context: Context, file: File, title: String) {
         Toast.makeText(context, context.getString(R.string.core_pdf_not_found), Toast.LENGTH_SHORT).show()
         return
     }
-    val manager = context.getSystemService(Context.PRINT_SERVICE) as android.print.PrintManager
-    manager.print(
-        title,
-        PdfFilePrintAdapter(file),
-        android.print.PrintAttributes.Builder().build()
-    )
+    val activity = context.findActivity() ?: (context as? Activity)
+    if (activity == null) {
+        Toast.makeText(context, context.getString(R.string.print_err_failed), Toast.LENGTH_SHORT).show()
+        return
+    }
+    val manager = activity.getSystemService(Context.PRINT_SERVICE) as? android.print.PrintManager
+    if (manager == null) {
+        Toast.makeText(context, context.getString(R.string.print_err_failed), Toast.LENGTH_SHORT).show()
+        return
+    }
+    runCatching {
+        manager.print(
+            title,
+            PdfFilePrintAdapter(file),
+            android.print.PrintAttributes.Builder().build()
+        )
+    }.onFailure {
+        Toast.makeText(context, context.getString(R.string.print_err_failed), Toast.LENGTH_SHORT).show()
+    }
 }
 
 fun copyFileToUri(context: Context, sourcePath: String, destination: Uri): Boolean = runCatching {
@@ -339,8 +396,8 @@ private class PdfFilePrintAdapter(
         val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         Thread {
             val result = runCatching {
-                java.io.FileOutputStream(destination.fileDescriptor).use { output ->
-                    file.inputStream().use { input -> input.copyTo(output) }
+                java.io.FileOutputStream(destination.fileDescriptor).buffered(COPY_BUFFER).use { output ->
+                    file.inputStream().buffered(COPY_BUFFER).use { input -> input.copyTo(output, COPY_BUFFER) }
                 }
             }
             mainHandler.post {
@@ -383,3 +440,12 @@ fun openPlayStoreListing(context: Context) {
         }
     }
 }
+
+/**
+ * Lines a document name may take on a card: two, or three once the system text size is large. At 1.5x text a card
+ * half or a third of the screen wide fits about nine characters a line, so two lines of "Scan 2026-11-16 16-13" ended
+ * at "Scan 2026-11-1…" and every scan of the month read the same (seen on the emulator, 2026-11-16).
+ */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun cardTitleLines(): Int = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 3 else 2

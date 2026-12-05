@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_auto_title">स्वचालित बैकअप</string>
+    <string name="settings_backup_auto_off">बंद। आपके चुने फ़ोल्डर में एन्क्रिप्टेड कॉपी सहेजता है। ScanPro अपने बनाए पुराने बैकअप फ़ोल्डर, नवीनतम 3 के अलावा, हटा देता है।</string>
+    <string name="settings_backup_auto_on">चालू: %1$s</string>
+    <string name="settings_backup_auto_every">कितनी बार</string>
+    <string name="settings_backup_auto_day">हर दिन</string>
+    <string name="settings_backup_auto_week">हर हफ़्ते</string>
+    <string name="settings_backup_auto_month">हर महीने</string>
+    <string name="settings_backup_auto_turn_off">स्वचालित बैकअप बंद करें</string>
+    <string name="settings_backup_auto_status_never">पहले स्वचालित बैकअप की प्रतीक्षा है।</string>
+    <string name="settings_backup_auto_status_ok">पिछला स्वचालित बैकअप: %1$s।</string>
+    <string name="settings_backup_auto_status_folder">फ़ोल्डर अब उपलब्ध नहीं है। स्वचालित बैकअप बंद करके दोबारा सेट करें।</string>
+    <string name="settings_backup_auto_status_password">सहेजा गया पासवर्ड अब पढ़ा नहीं जा सकता। स्वचालित बैकअप बंद करके दोबारा सेट करें।</string>
+    <string name="settings_backup_auto_status_failed">पिछला स्वचालित बैकअप पूरा नहीं हुआ। अगली बार फिर कोशिश होगी।</string>
+    <string name="settings_backup_auto_password_message">ScanPro यह पासवर्ड इस फ़ोन पर सील करके रखता है ताकि बैकअप अपने आप चल सकें। इसे दोबारा दिखाया नहीं जा सकता, इसलिए कहीं लिख लें। नवीनतम 3 बैकअप फ़ोल्डर रखे जाते हैं; ScanPro के बनाए पुराने फ़ोल्डर हटा दिए जाते हैं।</string>
+    <string name="settings_backup_auto_start">चालू करें</string>
+</resources>

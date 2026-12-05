@@ -1,5 +1,13 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanPage
 import android.app.Application
 import android.content.Context
 import com.example.scanpro.imaging.OcrEngine
@@ -33,8 +41,18 @@ class FakeOcr(context: Context) : OcrEngine(context) {
     var failing = false
     var calls = 0
 
+    /** Word boxes returned with [text]. */
+    var words: List<com.example.scanpro.model.OcrWord> = emptyList()
+
+    /** While set, a recognition signals [started] and waits here: a slow read that other edits can overtake. */
+    var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    var started = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     /** Fails only for the files this accepts, so one bad page can be told from the rest. */
     var failFor: (File) -> Boolean = { false }
+
+    /** Thrown as it is from every recognition, e.g. a CancellationException for a job that was stopped. */
+    var readFailure: Throwable? = null
 
     /** Every script the engine was asked to prepare, and an error to throw from it (a model that can't be fetched). */
     val prepared = mutableListOf<OcrScript>()
@@ -47,8 +65,10 @@ class FakeOcr(context: Context) : OcrEngine(context) {
 
     override suspend fun recognizeDetailed(file: File, script: OcrScript): OcrResult {
         calls++
+        gate?.let { started.complete(Unit); it.await() }
+        readFailure?.let { throw it }
         if (failing || failFor(file)) throw IllegalStateException("recognition failed")
-        return OcrResult(text, emptyList())
+        return OcrResult(text, words)
     }
 }
 
@@ -70,7 +90,11 @@ abstract class RepositoryTestBase {
     /** Return an exception to make this render fail. */
     protected var renderFailure: (Render) -> Throwable? = { null }
 
+    private val realAvailableBytes = StorageSpace.availableBytes
+
     @Before fun setUpRepository() {
+        // Robolectric's StatFs reports a nearly empty volume; the free-space check has its own tests (R170).
+        StorageSpace.availableBytes = { Long.MAX_VALUE / 2 }
         context = RuntimeEnvironment.getApplication()
         db = DocumentDatabase(context)
         ocr = FakeOcr(context)
@@ -87,6 +111,7 @@ abstract class RepositoryTestBase {
     }
 
     @After fun tearDownRepository() {
+        StorageSpace.availableBytes = realAvailableBytes
         File(context.filesDir, "documents").deleteRecursively()
     }
 

@@ -1,5 +1,7 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -18,6 +20,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,7 +34,7 @@ internal class DocumentExporter(
     private val db: DocumentDatabase,
     private val ensurePdf: (String) -> ScanDocument,
 ) {
-    private val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+    private val exportDir: File by lazy { File(context.cacheDir, "exports").apply { mkdirs() } }
     private val encryptedPackages = EncryptedDocumentPackage(context)
 
     /** Every page as a lossless PNG, for apps and forms that reject JPG. */
@@ -58,6 +61,8 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         val pages = doc.pages.sortedBy { it.position }.filter { pageIds.isEmpty() || it.id in pageIds }
         PdfQuality.entries.associateWith { quality ->
+            // A newer page choice cancels this one: stop between qualities instead of building every test PDF.
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val scratch = freshExportFile("estimate", "pdf")
             com.example.scanpro.imaging.PdfShare.estimate(pages, quality, doc.pdfPageSize, doc.searchablePdf, doc.pageNumbers, scratch)
         }
@@ -110,7 +115,7 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         userRequire(doc.ocrText.isNotBlank(), R.string.err_no_text_to_export)
         val sheets = doc.pages.sortedBy { it.position }.mapIndexed { index, page ->
-            val rows = if (!page.ocrEdited && page.ocrWords.isNotEmpty()) OcrLayout.table(page.ocrWords)
+            val rows = if (page.ocrWords.isNotEmpty()) OcrLayout.table(page.ocrWords)
             else page.ocrText.lines().filter { it.isNotBlank() }.map { listOf(it.trim()) }
             XlsxExporter.Sheet("Page ${index + 1}", rows)
         }
@@ -142,19 +147,47 @@ internal class DocumentExporter(
      * user picked, one at a time, so a library larger than the free space on the device never has to be
      * staged whole. [onProgress] gets (done, total) after each document. Returns how many were written.
      */
-    suspend fun backupAll(treeUri: Uri, password: String, onProgress: (Int, Int) -> Unit = { _, _ -> }): Int = withContext(Dispatchers.IO) {
+    suspend fun backupAll(treeUri: Uri, password: String, subfolder: String? = null, onProgress: (Int, Int) -> Unit = { _, _ -> }): BackupOutcome = withContext(Dispatchers.IO) {
         userRequire(
             password.length >= EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH
         )
-        val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
-        val documents = db.loadAll()
+        val root = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+        // The scheduled backup (R152) writes each run into its own dated folder so a run never mixes with the last one.
+        val parent = if (subfolder == null) root else
+            DocumentsContract.createDocument(context.contentResolver, root, DocumentsContract.Document.MIME_TYPE_DIR, subfolder)
+                ?: userError(R.string.err_could_not_create_file_in_folder)
+        // Only the ids up front: loading every document first would hold all pages with their recognised text and word
+        // positions in memory at once. Each one is read when its turn comes and released after it is written.
+        val ids = db.loadSummaries().map { it.id }
+        // One key for the whole run: deriving it per document cost about a second each (see prepareKey).
+        val key = password.toCharArray().let { chars ->
+            try { EncryptedDocumentPackage.prepareKey(chars) } finally { chars.fill('\u0000') }
+        }
         val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
         var written = 0
-        documents.forEachIndexed { index, doc ->
+        var skipped = 0
+        ids.forEachIndexed { index, id ->
+            // Deleted or moved to the recycle bin while the backup was running: nothing to write.
+            val doc = db.loadDocument(id)?.takeIf { it.trashedAt == 0L }
+            if (doc == null) {
+                onProgress(index + 1, ids.size)
+                return@forEachIndexed
+            }
             val temp = File(context.cacheDir, "backup_${UUID.randomUUID()}.scanpro")
             try {
-                encryptedPackages.export(doc, password.toCharArray(), temp)
+                // One document whose page files are gone or unreadable used to end the whole run, and every document
+                // after it was never backed up (F293): it is skipped and counted. A full phone or folder still stops it.
+                try {
+                    encryptedPackages.export(doc, key, temp)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (com.example.scanpro.core.text.isOutOfSpace(error)) throw error
+                    skipped++
+                    onProgress(index + 1, ids.size)
+                    return@forEachIndexed
+                }
                 val name = "${safeName(doc.title)}_$stamp.scanpro"
                 val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", name)
                     ?: userError(R.string.err_could_not_create_file_in_folder)
@@ -164,15 +197,15 @@ internal class DocumentExporter(
                 } catch (error: Throwable) {
                     // Don't leave an empty or partial package in the user's folder.
                     runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
-                    throw error
+                    throw EncryptedDocumentPackage.asUserFacing(error)
                 }
                 written++
             } finally {
                 temp.delete()
             }
-            onProgress(index + 1, documents.size)
+            onProgress(index + 1, ids.size)
         }
-        written
+        BackupOutcome(written, skipped)
     }
 
     private fun freshExportFile(base: String, extension: String): File {
@@ -189,3 +222,6 @@ internal class DocumentExporter(
     private fun requireDocument(id: String) = db.loadDocument(id) ?: userError(R.string.err_document_not_found)
     private fun safeName(value: String): String = fileSafeName(value)
 }
+
+/** Back up all: documents written, and those skipped because their pages could not be read. */
+data class BackupOutcome(val written: Int, val skipped: Int)

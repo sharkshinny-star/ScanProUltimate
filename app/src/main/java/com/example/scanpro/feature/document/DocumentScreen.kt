@@ -2,16 +2,28 @@
 
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.model.SignaturePlacement
+import com.example.scanpro.core.ui.SignaturePadDialog
+import com.example.scanpro.core.ui.CropEditorDialog
+import com.example.scanpro.core.ui.launchOrExplain
+import com.example.scanpro.core.text.takeWhole
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.systemBarsPadding
 import android.graphics.Bitmap
+import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import com.example.scanpro.core.designsystem.ProcessingDots
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -29,14 +41,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -50,6 +65,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
@@ -68,8 +91,12 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
@@ -129,6 +156,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -140,7 +168,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.scanpro.core.designsystem.sharedDocumentTitle
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -176,31 +209,31 @@ import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.designsystem.TopBarWithProgress
 import com.example.scanpro.core.ui.ContactDraft
 import com.example.scanpro.core.ui.FilterStrip
-import com.example.scanpro.core.ui.copyFileToUri
 import com.example.scanpro.core.ui.copyText
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.openNewContactForm
 import com.example.scanpro.core.ui.openPdf
 import com.example.scanpro.core.ui.printPdf
 import com.example.scanpro.core.ui.saveToGoogleDrive
+import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.core.ui.shareImages
 import com.example.scanpro.core.ui.shareOcrText
 import com.example.scanpro.core.ui.sharePdf
-import com.example.scanpro.data.AnnotationType
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentSummary
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanDocument
-import com.example.scanpro.data.ScanMode
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
 import com.example.scanpro.data.UndoState
-import com.example.scanpro.data.WatermarkStyle
+import com.example.scanpro.model.WatermarkStyle
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.intelligence.BusinessCard
@@ -244,6 +277,7 @@ fun DocumentRoute(
     viewModel: DocumentViewModel = hiltViewModel()
 ) {
     val document by viewModel.document.collectAsStateWithLifecycle()
+    val duplicatePages by viewModel.duplicatePages.collectAsStateWithLifecycle()
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val otherDocuments by viewModel.otherDocuments.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -251,6 +285,12 @@ fun DocumentRoute(
     val scanSaved by viewModel.scanSaved.collectAsStateWithLifecycle()
     val savedSignatures by viewModel.savedSignatures.collectAsStateWithLifecycle()
     val undoState by viewModel.undoState.collectAsStateWithLifecycle()
+    // R95 (5): a PDF rebuilt while the phone turned is handed to the screen showing now, not the one that asked.
+    val hostContext = LocalContext.current
+    DisposableEffect(hostContext) {
+        viewModel.attachHost(hostContext)
+        onDispose { viewModel.detachHost(hostContext) }
+    }
 
     // If the open document disappears (trashed or deleted elsewhere), leave instead of stranding the
     // user on an "unavailable" screen with no way back.
@@ -262,6 +302,9 @@ fun DocumentRoute(
     val preview by viewModel.preview.collectAsStateWithLifecycle()
 
     val hiddenFolders by viewModel.hiddenFolders.collectAsStateWithLifecycle()
+    // Holds the detail screen's saved state while the gate below replaces it: a folder re-locking while the user was
+    // away used to throw away an open dialog and its unsaved work (pen strokes, crop outline, text being edited).
+    val detailState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val lockedDoc = document?.takeIf { d -> com.example.scanpro.core.security.FolderLock.hides(hiddenFolders, d.folderName) }
     if (lockedDoc != null) {
         // Opened from a notification, a share, search or a link while its folder is locked.
@@ -284,6 +327,7 @@ fun DocumentRoute(
         return
     }
 
+    detailState.SaveableStateProvider(current.id) {
     DocumentDetailScreen(
         document = current,
         otherDocuments = otherDocuments,
@@ -305,6 +349,7 @@ fun DocumentRoute(
         onPageNumbers = viewModel::setPageNumbers,
         onScanMode = viewModel::setScanMode,
         onApplyFilter = viewModel::applyFilter,
+        onApplyFilterToAll = viewModel::applyFilterToAll,
         onRotate = viewModel::rotatePage,
         onCrop = viewModel::applyCrop,
         onAdjustments = viewModel::applyAdjustments,
@@ -329,6 +374,7 @@ fun DocumentRoute(
         onMergeWith = viewModel::mergeWith,
         onReOcr = { viewModel.reOcr() },
         onStop = viewModel::stopCurrent,
+        canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         onUpdateOcrText = viewModel::updatePageOcrText,
         onOcrScript = { script -> viewModel.reOcr(script) },
         onExportIdCopy = viewModel::exportIdCopy,
@@ -346,17 +392,20 @@ fun DocumentRoute(
         onSplitDocument = viewModel::splitDocument,
         onExportProtectedPdf = viewModel::exportPasswordProtectedPdf,
         onExportEncryptedBackup = viewModel::exportEncryptedBackup,
-        onWithFreshPdf = { onFailed, onReady -> viewModel.withFreshPdf(onFailed, onReady) },
+        onWithFreshPdf = { onFailed, onReady -> viewModel.withFreshPdf(hostContext, onFailed, onReady) },
+        onSavePdfTo = viewModel::savePdfTo,
         scanSaved = scanSaved,
         undoState = undoState,
         onUndo = viewModel::undo,
         onRedo = viewModel::redo,
         onDismissScanSaved = viewModel::dismissScanSaved,
+        duplicatePages = duplicatePages,
         onDeleteDocument = {
             // The move is queued, never dropped, so the screen can close straight away.
             viewModel.moveToTrash(); onBack()
         }
     )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -384,6 +433,7 @@ internal fun DocumentDetailScreen(
     onPageNumbers: (Boolean) -> Unit,
     onScanMode: (ScanMode) -> Unit,
     onApplyFilter: (String, PageFilter) -> Unit,
+    onApplyFilterToAll: (PageFilter) -> Unit = {},
     onRotate: (String) -> Unit,
     onCrop: (String, CropQuad) -> Unit,
     onAdjustments: (String, PageAdjustments, Boolean) -> Unit,
@@ -409,11 +459,14 @@ internal fun DocumentDetailScreen(
     onUndoAnnotation: (String) -> Unit,
     onWatermark: (WatermarkStyle) -> Unit,
     onLoadMarkupBase: suspend (String) -> java.io.File,
+    duplicatePages: List<List<Int>> = emptyList(),
     onApplyMarkup: (String, List<PageAnnotation>) -> Unit,
     onAppendImages: (List<Uri>) -> Unit,
     onMergeWith: (String) -> Unit,
     onReOcr: () -> Unit,
     onStop: () -> Unit = {},
+    /** False while the running work cannot be stopped (a scan being saved): the banner shows without Stop. */
+    canStop: Boolean = true,
     onUpdateOcrText: (String, String) -> Unit,
     onOcrScript: (OcrScript) -> Unit,
     onExportIdCopy: () -> Unit,
@@ -426,8 +479,14 @@ internal fun DocumentDetailScreen(
     onSplitDocument: () -> Unit,
     onExportProtectedPdf: (String) -> Unit,
     onExportEncryptedBackup: (String) -> Unit,
-    /** Runs onReady with a current PDF (page edits rebuild it lazily), or onFailed if that isn't possible. */
-    onWithFreshPdf: (onFailed: () -> Unit, onReady: (ScanDocument) -> Unit) -> Unit,
+    /**
+     * Runs onReady with a current PDF (page edits rebuild it lazily), or onFailed if that isn't possible. onReady gets
+     * the context of the screen showing when the PDF is ready, which after a turn of the phone is not the one that
+     * asked (R95); print, share and open use it rather than a context captured at the tap.
+     */
+    onWithFreshPdf: (onFailed: () -> Unit, onReady: (ScanDocument, Context) -> Unit) -> Unit,
+    /** Saves the current PDF to a destination the picker created; deletes it again if saving fails. */
+    onSavePdfTo: (Uri) -> Unit,
     /** True right after this document was scanned: offer share, save and rename straight away. */
     scanSaved: Boolean = false,
     undoState: UndoState = UndoState(),
@@ -443,15 +502,18 @@ internal fun DocumentDetailScreen(
     var selectedPageId by rememberSaveable(document.id) { mutableStateOf(pages.firstOrNull()?.id) }
     val currentPage = pages.firstOrNull { it.id == selectedPageId } ?: pages.firstOrNull()
     val currentIndex = pages.indexOfFirst { it.id == currentPage?.id }.coerceAtLeast(0)
-    val hasText = document.ocrText.isNotBlank()
+    // Joined once per page set: the document's text is built from every page on each read, which ran several times a
+    // redraw on the main thread and was compared whole as a key (F293).
+    val ocrText = remember(document.pages) { document.ocrText }
+    val hasText = ocrText.isNotBlank()
     // ~40 regex passes over the whole OCR text; off the main thread so long documents don't jank.
-    val insights: DocumentInsights by produceState(initialValue = remember { DocumentIntelligenceEngine.analyze("") }, document.ocrText) {
-        value = withContext(Dispatchers.Default) { DocumentIntelligenceEngine.analyze(document.ocrText) }
+    val insights: DocumentInsights by produceState(initialValue = remember { DocumentIntelligenceEngine.analyze("") }, ocrText) {
+        value = withContext(Dispatchers.Default) { DocumentIntelligenceEngine.analyze(ocrText) }
     }
     // Only read as a business card when the text has contact details; parsing runs off the main thread.
-    val businessCard: BusinessCard? by produceState<BusinessCard?>(initialValue = null, document.ocrText) {
+    val businessCard: BusinessCard? by produceState<BusinessCard?>(initialValue = null, ocrText) {
         value = withContext(Dispatchers.Default) {
-            BusinessCardParser.parse(document.ocrText).takeIf { it.isUseful }
+            BusinessCardParser.parse(ocrText).takeIf { it.isUseful }
         }
     }
     val addContact: (BusinessCard) -> Unit = { card ->
@@ -493,12 +555,18 @@ internal fun DocumentDetailScreen(
     var tagsOpen by rememberSaveable { mutableStateOf(false) }
     var folderOpen by rememberSaveable { mutableStateOf(false) }
     var signatureOpen by rememberSaveable { mutableStateOf(false) }
-    var pendingSignature by remember { mutableStateOf<PendingSignature?>(null) }
+    // Saved (a drawn one through a small file in the cache): turning the phone during placement lost it (F293).
+    val signatureSaver = remember(context) { pendingSignatureSaver(java.io.File(context.cacheDir, "pending_signature.png")) }
+    var pendingSignature by rememberSaveable(stateSaver = signatureSaver) { mutableStateOf<PendingSignature?>(null) }
     var watermarkOpen by rememberSaveable { mutableStateOf(false) }
     var annotationTextOpen by rememberSaveable { mutableStateOf(false) }
     var cropOpen by rememberSaveable { mutableStateOf(false) }
+    // A tap on a page shows the finished page; the crop editor (which shows the original photo) opens from there.
+    var previewOpen by rememberSaveable { mutableStateOf(false) }
     var bookSplitOpen by rememberSaveable { mutableStateOf(false) }
     var markupOpen by rememberSaveable { mutableStateOf(false) }
+    // The type of a new highlight or redaction the editor was opened for (E05); null when it edits what is there.
+    var markupNew by rememberSaveable { mutableStateOf<String?>(null) }
     var editTextOpen by rememberSaveable { mutableStateOf(false) }
     var eraserOpen by rememberSaveable { mutableStateOf(false) }
     var penOpen by rememberSaveable { mutableStateOf(false) }
@@ -522,46 +590,55 @@ internal fun DocumentDetailScreen(
         if (uris.isNotEmpty()) onAppendImages(uris)
     }
     val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri != null) {
-            // An edit may have finished while the picker was open, so make sure the PDF is current again,
-            // then copy off the main thread (cloud providers can be slow).
-            val deleteDestination = { runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) } }
-            onWithFreshPdf({ deleteDestination() }) { fresh ->
-                detailScope.launch {
-                    val ok = withContext(Dispatchers.IO) {
-                        copyFileToUri(context, fresh.pdfPath, uri).also { copied ->
-                            if (!copied) deleteDestination()
-                        }
-                    }
-                    if (!ok) android.widget.Toast.makeText(context, resources.getString(R.string.doc_could_not_save_pdf), android.widget.Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
+        // Rebuilt if an edit made it stale, then copied, all in the view model: this screen may be gone by then.
+        if (uri != null) onSavePdfTo(uri)
     }
 
     /** Google Drive's own "Save to Drive" screen; without Drive, the system picker, which lists other cloud apps too. */
     val saveToDrive: (String) -> Unit = { title ->
-        onWithFreshPdf({}) { fresh ->
-            if (!saveToGoogleDrive(context, fresh.pdfPath, "application/pdf", "$title.pdf")) {
-                android.widget.Toast.makeText(context, resources.getString(R.string.doc_drive_not_installed), android.widget.Toast.LENGTH_SHORT).show()
-                savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(title)}.pdf")
+        onWithFreshPdf({}) { fresh, host ->
+            if (!saveToGoogleDrive(host, fresh.pdfPath, "application/pdf", "$title.pdf")) {
+                android.widget.Toast.makeText(host, host.getString(R.string.doc_drive_not_installed), android.widget.Toast.LENGTH_SHORT).show()
+                // The picker belongs to this screen; after a turn of the phone it is gone, so only offer it here.
+                if (host === context) savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(title)}.pdf")
             }
         }
     }
-    val sharePdfNow: () -> Unit = { onWithFreshPdf({}) { sharePdf(context, it) } }
+    val sharePdfNow: () -> Unit = { onWithFreshPdf({}) { fresh, host -> sharePdf(host, fresh) } }
 
+    val wordScope = rememberCoroutineScope()
     if (scanSaved) {
         ScanSavedSheet(
             document = document,
             busy = busy,
             onRename = onRename,
-            onSharePdf = { title -> onWithFreshPdf({}) { sharePdf(context, it.copy(title = title)) } },
+            onSharePdf = { title -> onWithFreshPdf({}) { fresh, host -> sharePdf(host, fresh.copy(title = title)) } },
             onShareJpg = { shareImages(context, document) },
-            onSaveToDevice = { title -> savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(title)}.pdf") },
+            onShareWord = { title ->
+                wordScope.launch {
+                    // Caught here: an error escaping this screen's own scope (a full phone, say) closed the app.
+                    val file = try { withContext(Dispatchers.IO) {
+                        val pagesText = document.pages.sortedBy { it.position }.map {
+                            com.example.scanpro.imaging.PdfTextPage(it.ocrText, if (it.ocrText.isBlank()) com.example.scanpro.imaging.PageTextSource.NONE else com.example.scanpro.imaging.PageTextSource.OCR)
+                        }
+                        java.io.File(java.io.File(context.cacheDir, "exports").apply { mkdirs() }, "${com.example.scanpro.data.fileSafeName(title)}.docx").also {
+                            com.example.scanpro.imaging.PdfToTextEngine.write(title, pagesText, com.example.scanpro.imaging.TextExportFormat.WORD, it)
+                        }
+                    } } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        val message = com.example.scanpro.core.text.outOfSpaceMessageRes(error) ?: R.string.common_something_went_wrong
+                        android.widget.Toast.makeText(context, resources.getString(message), android.widget.Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    shareFile(context, file.absolutePath, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", title)
+                }
+            },
+            onSaveToDevice = { title -> savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(title)}.pdf") },
             onSaveToDrive = saveToDrive,
-            onPrint = { title -> onWithFreshPdf({}) { printPdf(context, it.copy(title = title)) } },
+            onPrint = { title -> onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh.copy(title = title)) } },
             onDismiss = onDismissScanSaved,
-            highlight = scanHighlight(insights, businessCard, document.ocrText),
+            highlight = scanHighlight(insights, businessCard, ocrText),
             onAddContact = { businessCard?.let(addContact) },
             onCopy = { copyText(context, it) },
             onAddPages = onAddPagesWithCamera,
@@ -587,10 +664,16 @@ internal fun DocumentDetailScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        // The bottom and side system bars (and a cutout on its side) are kept clear (2026-11-18): with no insets the
+        // snackbar sat behind the navigation bar and, in landscape, the right-hand column of pages under a side bar.
+        // The top bar pads for the status bar itself.
+        contentWindowInsets = WindowInsets.navigationBars
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         topBar = {
-            TopBarWithProgress(busy, onStop = onStop) {
+            TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
                 Column {
-                    DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack) {
+                    DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack, documentId = document.id) {
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
                         IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
                             Icon(
@@ -599,8 +682,11 @@ internal fun DocumentDetailScreen(
                                 tint = if (document.isFavorite) FavouriteGold else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(onClick = { exportOpen = true }, enabled = !busy) {
-                            Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.doc_export))
+                        // On a phone Share is in the bottom bar (U6, F396); a wide window keeps it up here.
+                        if (wide) {
+                            IconButton(onClick = { exportOpen = true }, enabled = !busy) {
+                                Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.doc_export))
+                            }
                         }
                         Box {
                             IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.doc_more_options)) }
@@ -617,7 +703,7 @@ internal fun DocumentDetailScreen(
                                     MenuItem(stringResource(R.string.common_redo), Icons.AutoMirrored.Filled.Redo, !busy) { menuOpen = false; onRedo() }
                                 }
                                 HorizontalDivider()
-                                MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { menuOpen = false; onWithFreshPdf({}) { openPdf(context, it) } }
+                                MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { menuOpen = false; onWithFreshPdf({}) { fresh, host -> openPdf(host, fresh) } }
                                 MenuItem(stringResource(R.string.doc_share_png), Icons.Default.Image, !busy) { menuOpen = false; onExportPng() }
                                 MenuItem(stringResource(R.string.doc_duplicate_doc), Icons.Default.FileCopy, !busy) { menuOpen = false; onDuplicateDocument() }
                                 HorizontalDivider()
@@ -629,12 +715,27 @@ internal fun DocumentDetailScreen(
                 }
             }
         },
+        // U6 (F396): the actions people take most, within reach of a thumb on a phone.
+        bottomBar = {
+            if (!wide) {
+                DocumentActionBar(
+                    enabled = !busy,
+                    canEditPage = currentPage != null,
+                    onShare = { exportOpen = true },
+                    onEditPage = { currentPage?.let { selectedPageId = it.id; pageSheetOpen = true } },
+                    onAddWithCamera = onAddPagesWithCamera,
+                    onAddPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                )
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                // So the tabs' imePadding below does not count the navigation bar a second time.
+                .consumeWindowInsets(padding)
         ) {
             when (DocumentTab.entries[tab]) {
                 DocumentTab.PAGES -> LazyVerticalGrid(
@@ -644,34 +745,60 @@ internal fun DocumentDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (duplicatePages.isNotEmpty()) {
+                        item(key = "duplicates", contentType = "duplicates", span = { GridItemSpan(maxLineSpan) }) {
+                            DuplicatePagesBanner(duplicatePages)
+                        }
+                    }
                     item(key = "markup", contentType = "markup", span = { GridItemSpan(maxLineSpan) }) {
                         // Mark-up for the current page; the watermark covers every page, as before.
                         val canMark = !busy && currentPage != null
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        // Nine chips are wider than a phone: the end fades while there are more to the right, so Pen,
+                        // Redact or Watermark off screen read as "scroll for more" rather than missing (E20).
+                        val chipRow = rememberLazyListState()
+                        val moreToTheEnd = chipRow.canScrollForward
+                        LazyRow(
+                            state = chipRow,
+                            modifier = Modifier
+                                .testTag(DOC_MARKUP_ROW_TAG)
+                                .semantics { this[FadesEnd] = moreToTheEnd }
+                                .endFade(moreToTheEnd),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { signatureOpen = true }
-                            ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { penOpen = true }
-                            ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { annotationTextOpen = true }
-                            ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { currentPage?.let { onHighlight(it.id) } }
-                            ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { currentPage?.let { onRedact(it.id) } }
-                            ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { watermarkOpen = true }
+                            item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { cropOpen = true } }
+                            item { ActionChip(Icons.Default.Tune, stringResource(R.string.doc_clean_up), canMark) { adjustmentsOpen = true } }
+                            item { ActionChip(RotateRightIcon, stringResource(R.string.doc_rotate), canMark) { currentPage?.let { onRotate(it.id) } } }
+                            item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { signatureOpen = true } }
+                            item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { penOpen = true } }
+                            item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { annotationTextOpen = true } }
+                            // Highlight and Redact open the mark-up editor with the new band selected, so it is moved onto
+                            // the right words before it is added; they used to drop a fixed bar across the middle (E05).
+                            item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { if (currentPage != null) { markupNew = AnnotationType.HIGHLIGHT.name; markupOpen = true } } }
+                            item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { if (currentPage != null) { markupNew = AnnotationType.REDACT.name; markupOpen = true } } }
+                            item { ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { watermarkOpen = true } }
                         }
                     }
-                    itemsIndexed(pages, key = { _, page -> page.id }, contentType = { _, _ -> "page_cell" }) { index, page ->
+                    // One page gets the whole row, larger and centred, instead of half the width beside an empty space.
+                    itemsIndexed(
+                        pages,
+                        key = { _, page -> page.id },
+                        contentType = { _, _ -> "page_cell" },
+                        span = { _, _ -> GridItemSpan(if (pages.size == 1) maxLineSpan else 1) }
+                    ) { index, page ->
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.TopCenter) {
                         PageCell(
                             page = page,
                             index = index,
                             count = pages.size,
                             current = page.id == currentPage?.id,
                             enabled = !busy,
-                            onOpen = { selectedPageId = page.id; cropOpen = true },
+                            onOpen = { selectedPageId = page.id; previewOpen = true },
                             onOptions = { selectedPageId = page.id; pageSheetOpen = true },
                             onMoveEarlier = if (index > 0) ({ onMove(page.id, -1) }) else null,
                             onMoveLater = if (index < pages.lastIndex) ({ onMove(page.id, 1) }) else null,
-                            modifier = Modifier.animateItem()
+                            modifier = if (pages.size == 1) Modifier.fillMaxWidth(0.72f).widthIn(max = 420.dp) else Modifier.fillMaxWidth()
                         )
+                        }
                     }
                     item(key = "organise", contentType = "organise", span = { GridItemSpan(maxLineSpan) }) {
                         FlowRow(
@@ -681,7 +808,9 @@ internal fun DocumentDetailScreen(
                         ) {
                             // Add page offers the camera first, as Genius Scan, ACE and CamScanner do, and photos second.
                             var addChoice by remember { mutableStateOf(false) }
-                            val pickPhotos = { appendLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            val pickPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            // On a phone Add page is in the bottom bar (U6, F396); a wide window keeps it here.
+                            if (wide) {
                             Box {
                                 FilledTonalButton(
                                     onClick = { if (onAddPagesWithCamera != null) addChoice = true else pickPhotos() },
@@ -705,6 +834,7 @@ internal fun DocumentDetailScreen(
                                     )
                                 }
                             }
+                            }
                             OutlinedButton(
                                 onClick = { splitAllOpen = true },
                                 enabled = !busy && document.pageCount > 1,
@@ -719,17 +849,21 @@ internal fun DocumentDetailScreen(
                     }
                 }
 
-                DocumentTab.TEXT -> Column(
+                // A lazy list: a Column laid out every page's text at once, which made a long document's Text tab
+                // (where text-mode scans open) slow to show and to scroll.
+                DocumentTab.TEXT -> LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
+                        .imePadding(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
                 ) {
+                  item(key = "text-tools", contentType = "text-tools") { Column(Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ActionChip(Icons.Default.ContentCopy, stringResource(R.string.doc_copy), hasText) { copyText(context, document.ocrText) }
+                        ReadAloudChip(document.ocrText, hasText)
                         var exportMenuOpen by remember { mutableStateOf(false) }
                         Box {
                             ActionChip(Icons.Default.IosShare, stringResource(R.string.doc_export_txt), true, trailing = Icons.Default.ArrowDropDown) { exportMenuOpen = true }
@@ -820,25 +954,48 @@ internal fun DocumentDetailScreen(
                                     }
                                 }
                             }
+                            val startTranslation = {
+                                detailScope.launch {
+                                    translating = true
+                                    translationResult = try {
+                                        val translator = TranslationFeature.translator(context) { translationProgress = it }
+                                        translationProgress = null
+                                        translator.translate(document.ocrText, translationTarget)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        // A failure is a message, not a "translation" the user could copy or share.
+                                        android.widget.Toast.makeText(context, R.string.doc_translation_failed, android.widget.Toast.LENGTH_LONG).show()
+                                        ""
+                                    } finally {
+                                        translating = false
+                                        translationProgress = null
+                                    }
+                                }
+                                Unit
+                            }
+                            // The first translation into a language downloads its language pack over whatever connection
+                            // the phone is on (F215): asked once for each language, so mobile data is never used unasked.
+                            val downloadPrefs = remember { context.getSharedPreferences("translation_downloads", android.content.Context.MODE_PRIVATE) }
+                            var askDownloadFor by remember { mutableStateOf<String?>(null) }
+                            askDownloadFor?.let { tag ->
+                                AlertDialog(
+                                    onDismissRequest = { askDownloadFor = null },
+                                    title = { Text(stringResource(R.string.doc_translate_download_title)) },
+                                    text = { Text(stringResource(R.string.doc_translate_download_body, targetLabel)) },
+                                    confirmButton = {
+                                        TextButton(onClick = {
+                                            downloadPrefs.edit().putBoolean(tag, true).apply()
+                                            askDownloadFor = null
+                                            startTranslation()
+                                        }) { Text(stringResource(R.string.doc_translate_download_confirm)) }
+                                    },
+                                    dismissButton = { TextButton(onClick = { askDownloadFor = null }) { Text(stringResource(R.string.common_cancel)) } }
+                                )
+                            }
                             FilledTonalButton(
                                 onClick = {
-                                    detailScope.launch {
-                                        translating = true
-                                        translationResult = try {
-                                            val translator = TranslationFeature.translator(context) { translationProgress = it }
-                                            translationProgress = null
-                                            translator.translate(document.ocrText, translationTarget)
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (error: Exception) {
-                                            // A failure is a message, not a "translation" the user could copy or share.
-                                            android.widget.Toast.makeText(context, R.string.doc_translation_failed, android.widget.Toast.LENGTH_LONG).show()
-                                            ""
-                                        } finally {
-                                            translating = false
-                                            translationProgress = null
-                                        }
-                                    }
+                                    if (downloadPrefs.getBoolean(translationTarget, false)) startTranslation() else askDownloadFor = translationTarget
                                 },
                                 enabled = hasText && !translating
                             ) {
@@ -867,10 +1024,13 @@ internal fun DocumentDetailScreen(
                         }
                     }
                     Spacer(Modifier.height(10.dp))
+                  } }
                     // The whole document, page by page. Tapping a page's text (or its pencil) opens the editor
                     // for that page; the saved text is what search indexes.
-                    val editLabel = stringResource(R.string.doc_edit_recognized_text)
-                    pages.forEachIndexed { index, page ->
+                    items(pages.size, key = { pages[it].id }, contentType = { "page-text" }) { index ->
+                      val page = pages[index]
+                      val editLabel = stringResource(R.string.doc_edit_recognized_text)
+                      Column(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             MonoHeader(stringResource(R.string.doc_page_n, index + 1), modifier = Modifier.weight(1f))
                             IconButton(onClick = { selectedPageId = page.id; ocrEditOpen = true }, enabled = !busy) {
@@ -897,17 +1057,22 @@ internal fun DocumentDetailScreen(
                             )
                         }
                         Spacer(Modifier.height(10.dp))
+                      }
                     }
+                    item(key = "text-hint", contentType = "text-hint") {
                     Text(
                         stringResource(R.string.doc_text_editable_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    }
                 }
 
                 DocumentTab.INSIGHTS -> Column(
                     Modifier
                         .fillMaxSize()
+                        // The Ask field: the keyboard used to cover it and its answer.
+                        .imePadding()
                         .verticalScroll(rememberScrollState())
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -957,11 +1122,50 @@ internal fun DocumentDetailScreen(
                         }
                     }
                     InsightCard(stringResource(R.string.doc_ask_about_scan)) {
-                        val ask = {
-                            val question = assistantQuestion
+                        var asking by remember { mutableStateOf(false) }
+                        val ask: (String) -> Unit = { query ->
                             val text = document.ocrText
-                            if (question.isNotBlank() && text.isNotBlank()) {
-                                scope.launch { assistantAnswer = withContext(Dispatchers.Default) { DocumentIntelligenceEngine.answer(question, text) } }
+                            if (query.isNotBlank() && text.isNotBlank()) {
+                                asking = true
+                                assistantQuestion = query
+                                scope.launch {
+                                    // Always cleared: an error while answering left the card saying it was still asking (F293).
+                                    try {
+                                        assistantAnswer = runCatching {
+                                            withContext(Dispatchers.Default) { DocumentIntelligenceEngine.answer(query, text) }
+                                        }.getOrElse { error -> if (error is kotlinx.coroutines.CancellationException) throw error else assistantAnswer }
+                                    } finally {
+                                        asking = false
+                                    }
+                                }
+                            }
+                        }
+                        if (hasText) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            ) {
+                                // Labels in the app's language; the questions stay English, the language the assistant
+                                // reads them in (F293: the labels were English in every language).
+                                listOf(
+                                    stringResource(R.string.doc_ask_chip_summary) to "summary of this document",
+                                    stringResource(R.string.doc_ask_chip_total) to "what is the total amount due",
+                                    stringResource(R.string.doc_ask_chip_dates) to "what are the key dates",
+                                    stringResource(R.string.doc_ask_chip_actions) to "what are the action items"
+                                ).forEach { (label, q) ->
+                                    AssistChip(
+                                        onClick = { ask(q) },
+                                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Default.AutoFixHigh,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    )
+                                }
                             }
                         }
                         OutlinedTextField(
@@ -970,22 +1174,40 @@ internal fun DocumentDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(stringResource(R.string.doc_ask_placeholder)) },
                             trailingIcon = {
-                                IconButton(onClick = ask, enabled = assistantQuestion.isNotBlank() && hasText) {
+                                IconButton(onClick = { ask(assistantQuestion) }, enabled = assistantQuestion.isNotBlank() && hasText && !asking) {
                                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.doc_find_answer))
                                 }
                             },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { ask() }),
+                            keyboardActions = KeyboardActions(onSearch = { ask(assistantQuestion) }),
                             maxLines = 3
                         )
-                        // Answers are passages of the recognised text, so they read in the same mono as the text tab.
-                        SelectionContainer {
+                        if (asking) {
+                            Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                                ProcessingDots(MaterialTheme.colorScheme.primary, dotSize = 6.dp)
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = assistantAnswer.isNotBlank() && !asking,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            SelectionContainer {
+                                Text(
+                                    assistantAnswer,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    lineHeight = 19.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(top = 10.dp)
+                                )
+                            }
+                        }
+                        if (assistantAnswer.isBlank() && !asking) {
                             Text(
-                                assistantAnswer.ifBlank { stringResource(R.string.doc_ask_supporting) },
+                                stringResource(R.string.doc_ask_supporting),
                                 style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                lineHeight = 19.sp,
-                                color = if (assistantAnswer.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 10.dp)
                             )
                         }
@@ -1017,29 +1239,30 @@ internal fun DocumentDetailScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp)
             ) {
-                Text(
+                com.example.scanpro.core.designsystem.SheetHeader(
                     stringResource(R.string.doc_export_title, document.title),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                    onClose = { exportOpen = false },
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)
                 )
                 val quality = stringResource(document.pdfQuality.labelRes)
                 val pageSize = stringResource(document.pdfPageSize.labelRes)
+                // U5 (F394): Share PDF first, sharing at once with the document's own settings (shown underneath), so a
+                // saved document is shared in three taps: share icon, Share PDF, the app. Pages and quality one row down.
                 ExportRow(
                     Icons.Default.PictureAsPdf,
-                    stringResource(R.string.doc_export_pdf),
+                    stringResource(R.string.doc_share_pdf),
                     if (document.searchablePdf) stringResource(R.string.doc_export_pdf_hint_searchable, quality, pageSize) else stringResource(R.string.doc_export_pdf_hint, quality, pageSize),
                     !busy,
-                    run { sharePdfOpen = true }
+                    run { sharePdfNow() }
                 )
+                ExportRow(Icons.Default.Tune, stringResource(R.string.doc_share_pdf_options), null, !busy, run { sharePdfOpen = true })
                 ExportRow(Icons.Default.Lock, stringResource(R.string.doc_protected_pdf), stringResource(R.string.doc_protected_pdf_hint), !busy, run { passwordOpen = true })
                 ExportRow(Icons.Default.Image, stringResource(R.string.doc_share_as_images), stringResource(R.string.doc_share_as_images_hint), !busy, run { shareImages(context, document) })
                 ExportRow(Icons.Default.ViewDay, stringResource(R.string.doc_long_image), stringResource(R.string.doc_long_image_hint), !busy, run(onExportLongImage))
                 ExportRow(Icons.Default.Badge, stringResource(R.string.doc_id_copy_sheet), stringResource(R.string.doc_id_copy_sheet_hint), !busy, run(onExportIdCopy))
-                ExportRow(Icons.Default.Print, stringResource(R.string.doc_print), stringResource(R.string.doc_print_hint), !busy, run { onWithFreshPdf({}) { printPdf(context, it) } })
+                ExportRow(Icons.Default.Print, stringResource(R.string.doc_print), stringResource(R.string.doc_print_hint), !busy, run { onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh) } })
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launch("${com.example.scanpro.data.fileSafeName(document.title)}.pdf") })
+                ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(document.title)}.pdf") })
                 ExportRow(Icons.Default.AddToDrive, stringResource(R.string.doc_save_to_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, run { saveToDrive(com.example.scanpro.data.fileSafeName(document.title)) })
                 ExportRow(Icons.Default.Description, stringResource(R.string.doc_word_docx), stringResource(R.string.doc_word_docx_hint), !busy && hasText, run(onExportWord))
                 ExportRow(Icons.Default.TableChart, stringResource(R.string.doc_excel_xlsx), stringResource(R.string.doc_excel_xlsx_hint), !busy && hasText, run(onExportExcel))
@@ -1070,7 +1293,11 @@ internal fun DocumentDetailScreen(
                 val previews by produceState<Map<PageFilter, Bitmap>>(
                     emptyMap(), currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments
                 ) {
-                    value = withContext(Dispatchers.Default) {
+                    // Previews already made (this page or one seen before, unchanged) come back at once instead of
+                    // decoding the photo and running every filter again (T52: several pages are kept, not only the last).
+                    val key = listOf("doc", currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments)
+                    com.example.scanpro.core.ui.FilterPreviewMemory.get(key)?.let { value = it; return@produceState }
+                    value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
                         runCatching {
                             val photo = ImageProcessor.decodeOrientedScaled(currentPage.sourcePath, 900) ?: return@runCatching emptyMap()
                             try {
@@ -1079,7 +1306,7 @@ internal fun DocumentDetailScreen(
                                 photo.recycle()
                             }
                         }.getOrDefault(emptyMap())
-                    }
+                    }.also { if (it.isNotEmpty()) com.example.scanpro.core.ui.FilterPreviewMemory.put(key, it) }
                 }
                 FilterStrip(
                     previews = previews,
@@ -1088,8 +1315,29 @@ internal fun DocumentDetailScreen(
                     onSelect = { filter -> if (filter != currentPage.filter) onApplyFilter(currentPage.id, filter) },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
+                // T52: the page's own auto-enhance switch, as in the scanner's review; the previews above follow it.
+                com.example.scanpro.scanner.ui.ReviewEnhanceRow(
+                    enhance = currentPage.adjustments.enhance,
+                    original = currentPage.filter == PageFilter.ORIGINAL,
+                    enabled = !busy,
+                    onChange = { on -> onAdjustments(currentPage.id, currentPage.adjustments.copy(enhance = on), false) }
+                )
+                if (pages.size > 1 && pages.any { it.filter != currentPage.filter }) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+                        TextButton(
+                            enabled = !busy,
+                            onClick = { onApplyFilterToAll(currentPage.filter) },
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
+                            Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.scan_review_use_on_all, stringResource(currentPage.filter.labelRes)))
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 val hasMarkup = currentPage.annotations.isNotEmpty()
+                SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { cropOpen = true })
                 SheetRow(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { adjustmentsOpen = true })
                 SheetRow(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) })
                 SheetRow(Icons.Default.Replay, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) })
@@ -1165,7 +1413,7 @@ internal fun DocumentDetailScreen(
         }
     }
 
-    if (renameOpen) TextInputDialog(stringResource(R.string.doc_rename_document), document.title, stringResource(R.string.doc_name), onDismiss = { renameOpen = false }) { onRename(it.take(120)); renameOpen = false }
+    if (renameOpen) TextInputDialog(stringResource(R.string.doc_rename_document), document.title, stringResource(R.string.doc_name), onDismiss = { renameOpen = false }) { onRename(it.takeWhole(120)); renameOpen = false }
     reOcrConfirm?.let { action ->
         ConfirmDialog(
             title = stringResource(R.string.doc_replace_corrected_title),
@@ -1254,12 +1502,17 @@ internal fun DocumentDetailScreen(
     }
 
     if (markupOpen && currentPage != null) {
+        // A new band joins the page's mark-up as the last (selected) item; Cancel leaves the page as it was.
+        val draft = remember(markupNew, currentPage.id) {
+            markupNew?.let { runCatching { AnnotationType.valueOf(it) }.getOrNull() }?.let { com.example.scanpro.data.newMarkup(it) }
+        }
         MarkupEditorDialog(
-            initial = currentPage.annotations,
+            initial = currentPage.annotations + listOfNotNull(draft),
             loadBase = { onLoadMarkupBase(currentPage.id) },
-            onDismiss = { markupOpen = false },
+            onDismiss = { markupOpen = false; markupNew = null },
             onApply = { edited ->
                 markupOpen = false
+                markupNew = null
                 onApplyMarkup(currentPage.id, edited)
             }
         )
@@ -1268,8 +1521,8 @@ internal fun DocumentDetailScreen(
     if (editTextOpen && currentPage != null) {
         EditTextDialog(
             imagePath = currentPage.imagePath,
-            // Positions from hand-corrected text no longer match the words, so there are none to tap then.
-            words = if (currentPage.ocrEdited) emptyList() else currentPage.ocrWords,
+            // A corrected page keeps its boxes only where each word was edited in place; otherwise there are none to tap.
+            words = currentPage.ocrWords,
             onDismiss = { editTextOpen = false },
             onApply = { edit ->
                 editTextOpen = false
@@ -1311,6 +1564,17 @@ internal fun DocumentDetailScreen(
         )
     }
 
+    if (previewOpen && currentPage != null && !cropOpen) {
+        PagePreviewDialog(
+            page = currentPage,
+            index = currentIndex,
+            count = pages.size,
+            onDismiss = { previewOpen = false },
+            onCrop = { cropOpen = true },
+            onPage = if (pages.size > 1) ({ delta -> pages.getOrNull(currentIndex + delta)?.let { selectedPageId = it.id } }) else null
+        )
+    }
+
     if (cropOpen && currentPage != null) {
         CropEditorDialog(
             sourcePath = currentPage.sourcePath,
@@ -1318,9 +1582,15 @@ internal fun DocumentDetailScreen(
             initial = currentPage.crop,
             onDismiss = { cropOpen = false },
             onConfirm = {
-                onCrop(currentPage.id, it)
+                // Done with the outline unchanged is not an edit: no re-render, no new "modified" time, nothing to undo.
+                if (it != currentPage.crop) onCrop(currentPage.id, it)
                 cropOpen = false
+                // Done finishes the job: back to the document, not to the page preview it may have been opened from
+                // (that dark screen looked like the editor had not closed). Back from the editor still returns there.
+                previewOpen = false
             },
+            onRotateRight = { onRotate(currentPage.id) },
+            turns = currentPage.rotationDegrees / 90,
             pageIndex = currentIndex,
             pageCount = pages.size,
             // Moving to another page keeps the editor open; a changed crop on the page being left is applied first.
@@ -1426,7 +1696,7 @@ internal fun DocumentDetailScreen(
 
 /** The 52 dp bar from the design: back, the title (with the running task under it while busy) and the actions. */
 @Composable
-private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, documentId: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1448,7 +1718,8 @@ private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, a
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
+                // The title arrives from the Files card it was tapped on (U7, F397).
+                modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).semantics { heading() }
             )
             if (!status.isNullOrBlank()) {
                 Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1489,8 +1760,8 @@ private fun DocumentTabs(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 /**
- * One page in the grid: the thumbnail, its number under it and the earlier/later buttons. A tap opens the
- * crop editor; a long press the rest of the page's tools. The current page (the one the chip row acts on)
+ * One page in the grid: the thumbnail, its number under it and the earlier/later buttons. A tap shows the finished
+ * page full screen (Crop is there); a long press the rest of the page's tools. The current page (the one the chip row acts on)
  * has a primary border.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -1509,7 +1780,7 @@ private fun PageCell(
 ) {
     val shape = RoundedCornerShape(10.dp)
     val description = stringResource(R.string.viewer_page_of, index + 1, count)
-    val editLabel = stringResource(R.string.doc_edit_page, index + 1)
+    val editLabel = stringResource(R.string.doc_view_page, index + 1)
     val optionsLabel = stringResource(R.string.doc_page_options)
     Column(
         modifier
@@ -1550,7 +1821,8 @@ private fun PageCell(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp)
             )
-            Row(Modifier.align(Alignment.CenterEnd)) {
+            // A document with one page has nowhere to move it: no greyed arrows.
+            if (onMoveEarlier != null || onMoveLater != null) Row(Modifier.align(Alignment.CenterEnd)) {
                 MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.doc_move_earlier), enabled, onMoveEarlier)
                 MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.doc_move_later), enabled, onMoveLater)
             }
@@ -1561,7 +1833,13 @@ private fun PageCell(
 @Composable
 private fun MoveButton(icon: ImageVector, label: String, enabled: Boolean, onClick: (() -> Unit)?) {
     val active = enabled && onClick != null
-    IconButton(onClick = onClick ?: {}, enabled = active, modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)) {
+    // A button that cannot act says why (R132: it was announced as dimmed with no reason, e.g. on a 1-page document).
+    val unavailable = stringResource(R.string.doc_move_unavailable)
+    IconButton(
+        onClick = onClick ?: {},
+        enabled = active,
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { if (!active) stateDescription = unavailable }
+    ) {
         // An explicit tint overrides the button's disabled colour, so the dimming is applied here.
         val tint = MaterialTheme.colorScheme.onSurfaceVariant.let { if (active) it else it.copy(alpha = 0.3f) }
         Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp), tint = tint)
@@ -1582,7 +1860,7 @@ private fun ActionChip(icon: ImageVector, label: String, enabled: Boolean, trail
 
 /** One way out of the app in the export sheet: what it makes and, under it, what that is. */
 @Composable
-private fun ExportRow(icon: ImageVector, title: String, subtitle: String, enabled: Boolean, onClick: () -> Unit) {
+private fun ExportRow(icon: ImageVector, title: String, subtitle: String?, enabled: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1595,8 +1873,77 @@ private fun ExportRow(icon: ImageVector, title: String, subtitle: String, enable
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * The document screen's bottom bar on a phone (U6, F396): Share (the export sheet), Page options (the current page's
+ * tools) and Add page (camera or photos). Each is a 48 dp target with its label; the bar keeps clear of the
+ * navigation bar.
+ */
+@Composable
+internal fun DocumentActionBar(
+    enabled: Boolean,
+    canEditPage: Boolean,
+    onShare: () -> Unit,
+    onEditPage: () -> Unit,
+    onAddWithCamera: (() -> Unit)?,
+    onAddPhotos: () -> Unit
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 2.dp) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .testTag(DOC_ACTION_BAR_TAG),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BarAction(Icons.Default.IosShare, stringResource(R.string.common_share), enabled, Modifier.weight(1f), onShare)
+            BarAction(Icons.Default.Edit, stringResource(R.string.doc_page_options), enabled && canEditPage, Modifier.weight(1f), onEditPage)
+            Box(Modifier.weight(1f)) {
+                var choose by remember { mutableStateOf(false) }
+                BarAction(Icons.Default.Add, stringResource(R.string.doc_add_page), enabled, Modifier.fillMaxWidth()) {
+                    if (onAddWithCamera != null) choose = true else onAddPhotos()
+                }
+                // The camera first, as on the Pages tab, then photos.
+                DropdownMenu(expanded = choose, onDismissRequest = { choose = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.doc_add_page_camera)) },
+                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+                        onClick = { choose = false; onAddWithCamera?.invoke() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.doc_add_page_photos)) },
+                        leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+                        onClick = { choose = false; onAddPhotos() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal const val DOC_ACTION_BAR_TAG = "docActionBar"
+
+@Composable
+private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.38f)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1718,6 +2065,27 @@ private sealed interface PendingSignature {
     class Saved(val file: java.io.File) : PendingSignature
 }
 
+private fun pendingSignatureSaver(scratch: java.io.File) = androidx.compose.runtime.saveable.Saver<PendingSignature?, String>(
+    save = { pending ->
+        when (pending) {
+            null -> ""
+            is PendingSignature.Saved -> "S|" + pending.file.absolutePath
+            is PendingSignature.Drawn -> runCatching {
+                scratch.outputStream().use { pending.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                "D|" + pending.keep
+            }.getOrDefault("")
+        }
+    },
+    restore = { saved ->
+        when {
+            saved.startsWith("S|") -> java.io.File(saved.removePrefix("S|")).takeIf { it.isFile }?.let { PendingSignature.Saved(it) }
+            saved.startsWith("D|") -> android.graphics.BitmapFactory.decodeFile(scratch.absolutePath)
+                ?.let { PendingSignature.Drawn(it.copy(Bitmap.Config.ARGB_8888, false), saved.removePrefix("D|").toBoolean()) }
+            else -> null
+        }
+    }
+)
+
 /**
  * What the document screen shows while its pages are read: the same bar and tabs as the loaded screen, on the
  * normal background, with the title and cover the library already had (when it had them), so opening a document
@@ -1728,9 +2096,12 @@ private fun DocumentLoadingScreen(title: String?, coverPath: String?, coverVersi
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column {
-                DocumentTopBar(title = title.orEmpty(), status = null, onBack = onBack)
-                DocumentTabs(selected = DocumentTab.PAGES.ordinal, onSelect = {})
+            // The same 4dp progress strip as the loaded screen, so its pages don't move down 4dp when they arrive.
+            TopBarWithProgress(busy = false) {
+                Column {
+                    DocumentTopBar(title = title.orEmpty(), status = null, onBack = onBack)
+                    DocumentTabs(selected = DocumentTab.PAGES.ordinal, onSelect = {})
+                }
             }
         }
     ) { padding ->
@@ -1805,7 +2176,7 @@ private fun DocumentLoadingScreen(title: String?, coverPath: String?, coverVersi
 @Composable
 private fun LockedFolderGate(folder: String, onBack: () -> Unit, onUnlocked: () -> Unit) {
     val unlock = com.example.scanpro.core.security.LocalDeviceUnlock.current
-    androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1832,9 +2203,39 @@ private fun LockedFolderGate(folder: String, onBack: () -> Unit, onUnlocked: () 
  * The scan's smart action for the "scan saved" sheet: a business card with contact details, or a receipt or invoice
  * whose total was found; null for anything else.
  */
-internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text: String): ScanHighlight? = when {
-    card != null -> ScanHighlight.Contact(card.name, card.company ?: card.phones.firstOrNull() ?: card.emails.firstOrNull())
-    insights.kind == com.example.scanpro.intelligence.DocumentKind.RECEIPT || insights.kind == com.example.scanpro.intelligence.DocumentKind.INVOICE ->
-        DocumentIntelligenceEngine.total(text)?.let { ScanHighlight.Bill(insights.kind, it, insights.dates.firstOrNull()) }
-    else -> null
+internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text: String): ScanHighlight? {
+    // A receipt or invoice with a total shows the total, even when its text also has a phone number or an email.
+    val isBill = insights.kind == com.example.scanpro.intelligence.DocumentKind.RECEIPT || insights.kind == com.example.scanpro.intelligence.DocumentKind.INVOICE
+    val bill = if (isBill) DocumentIntelligenceEngine.total(text)?.let { ScanHighlight.Bill(insights.kind, it, insights.dates.firstOrNull()) } else null
+    return bill ?: card?.let { ScanHighlight.Contact(it.name, it.company ?: it.phones.firstOrNull() ?: it.emails.firstOrNull()) }
 }
+
+/** Test tag on the document screen's row of mark-up chips. */
+internal const val DOC_MARKUP_ROW_TAG = "doc_markup_row"
+
+/** Whether a scrolling row fades its end edge because more items lie beyond it (E20); read by tests. */
+internal val FadesEnd = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("FadesEnd")
+
+/**
+ * Fades the last 32 dp of a horizontal row to transparent while [active]: the cut-off item then reads as "more this
+ * way". The fade sits at the end in the reading direction (the right in English, the left in right-to-left languages).
+ */
+private fun Modifier.endFade(active: Boolean): Modifier = if (!active) this else this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = 32.dp.toPx().coerceAtMost(size.width / 3f)
+        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val startX = if (rtl) fade else size.width - fade
+        val endX = if (rtl) 0f else size.width
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                listOf(Color.Black, Color.Transparent),
+                startX = startX,
+                endX = endX
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(if (rtl) 0f else size.width - fade, 0f),
+            size = androidx.compose.ui.geometry.Size(fade, size.height),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+        )
+    }
