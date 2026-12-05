@@ -26,7 +26,14 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
     private val ocr get() = store.ocr
     private val history get() = store.history
     private fun requireDocument(id: String) = store.requireDocument(id)
-    private fun saveWithStalePdf(document: ScanDocument) = store.saveWithStalePdf(document)
+
+    /** Saves [pages] as [doc]'s new page list into the document as it is now (R188); fails if its pages changed meanwhile. */
+    private fun commit(doc: ScanDocument, pages: List<ScanPage>, transform: (ScanDocument) -> ScanDocument = { it }): ScanDocument =
+        try {
+            store.commitStructure(doc, pages, transform)
+        } catch (changed: DocumentStore.PageSetChangedException) {
+            userError(R.string.err_page_changed)
+        }
     private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null) =
         store.renderAndOcr(page, runOcr, redactionChanged, script)
     private fun deletePageFiles(page: ScanPage) = store.deletePageFiles(page)
@@ -50,7 +57,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         if (to == from) return@withContext
         val moved = pages.removeAt(from)
         pages.add(to, moved)
-        saveWithStalePdf(doc.copy(pages = normalize(pages), updatedAt = now())).also { history.record(doc.id, doc.pages) }
+        commit(doc, normalize(pages)).also { history.record(doc.id, doc.pages) }
     }
 
     suspend fun duplicatePage(documentId: String, pageId: String) = withContext(Dispatchers.IO) {
@@ -62,7 +69,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         val copy = copyFlattenedPage(pages[index], doc.id, folder, index + 1)
         pages.add(index + 1, copy)
         try {
-            saveWithStalePdf(doc.copy(pages = normalize(pages), updatedAt = now())).also { history.clear(doc.id) }
+            commit(doc, normalize(pages)).also { history.clear(doc.id) }
         } catch (error: Throwable) {
             // The copy was never recorded, so its files would stay behind unused.
             deletePageFiles(copy)
@@ -132,7 +139,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
             pages.removeAt(index)
             pages.add(index, rightHalf)
             pages.add(index, leftHalf)
-            saveWithStalePdf(doc.copy(pages = normalize(pages), scanMode = ScanMode.BOOK, updatedAt = now()))
+            commit(doc, normalize(pages)) { it.copy(scanMode = ScanMode.BOOK) }
         } catch (error: Throwable) {
             // Halves that were never recorded would stay behind unused.
             left?.let(::deletePageFiles)
@@ -192,7 +199,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
                     )
                 )
             }
-            saveWithStalePdf(doc.copy(pages = doc.pages + newPages, updatedAt = now())).also { history.clear(doc.id) }
+            commit(doc, doc.pages.sortedBy { it.position } + newPages).also { history.clear(doc.id) }
         } catch (error: Throwable) {
             // One photo that can't be read must not leave the others' files behind, recorded nowhere.
             newPages.forEach(::deletePageFiles)
@@ -236,7 +243,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         }
         val pages = doc.pages.map { if (it.id == pageId) page else it }
         try {
-            saveWithStalePdf(doc.copy(pages = normalize(pages.sortedBy { it.position }), updatedAt = now()))
+            commit(doc, normalize(pages.sortedBy { it.position }))
         } catch (error: Throwable) {
             // Not saved: the old page stays, and the new page's files would have had no record.
             source.delete()
@@ -271,7 +278,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
             return@withContext
         }
         val pages = normalize(sorted.filterNot { it.id == pageId } )
-        val saved = saveWithStalePdf(doc.copy(pages = pages, updatedAt = now()))
+        val saved = commit(doc, pages)
         // The document's page set changed, so earlier steps no longer fit it.
         history.clear(doc.id)
         // The page's files stay until the undo window closes; see purgeRemovedPage.
@@ -290,7 +297,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         val pages = doc.pages.sortedBy { it.position }.toMutableList()
         if (pages.none { it.id == removed.page.id }) {
             pages.add(removed.index.coerceIn(0, pages.size), removed.page)
-            saveWithStalePdf(doc.copy(pages = normalize(pages), updatedAt = now()))
+            commit(doc, normalize(pages))
         }
         history.clear(doc.id)
         removedPages.remove(documentId, removed)

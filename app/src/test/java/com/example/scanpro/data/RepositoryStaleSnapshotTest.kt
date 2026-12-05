@@ -18,7 +18,7 @@ private val BOX = listOf(OcrWord("alpha", 0.1f, 0.1f, 0.3f, 0.15f), OcrWord("bet
 class RepositoryStaleSnapshotTest : RepositoryTestBase() {
     private fun withGate(): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { ocr.gate = it; ocr.started = CompletableDeferred() }
 
-    private fun crop() = CropQuad.DEFAULT.copy()
+    private fun crop() = CropQuad(topLeft = NormalizedPoint(0.1f, 0.1f), topRight = NormalizedPoint(0.9f, 0.1f), bottomRight = NormalizedPoint(0.9f, 0.9f), bottomLeft = NormalizedPoint(0.1f, 0.9f))
 
     // ---- R185
 
@@ -193,5 +193,71 @@ class RepositoryStaleSnapshotTest : RepositoryTestBase() {
         val after = load(doc.id)!!.page(0)
         assertTrue(after.ocrEdited)
         assertFalse(after.ocrWords.isNotEmpty())
+    }
+
+    // ---- T96: a hand correction made while a slow step waits on recognition
+
+    @Test fun aCorrectionMadeWhileAFilterIsReadingIsKept() = runBlocking {
+        val doc = newDocument(1)
+        val page = doc.page(0)
+        ocr.text = "machine text"
+        val gate = withGate()
+        val edit = async(Dispatchers.IO) { repository.applyFilter(doc.id, page.id, PageFilter.BW) }
+        ocr.started.await()
+        repository.updatePageOcrText(doc.id, page.id, "my correction")
+        gate.complete(Unit)
+        edit.await()
+        val after = load(doc.id)!!.page(0)
+        assertEquals("my correction", after.ocrText)
+        assertTrue(after.ocrEdited)
+        assertEquals(PageFilter.BW, after.filter)
+    }
+
+    @Test fun aCorrectionMadeWhileACropIsReadingKeepsTheTextButNotTheBoxes() = runBlocking {
+        val doc = newDocument(1)
+        val page = doc.page(0)
+        runBlocking(Dispatchers.IO) { db.saveDocument(doc.copy(pages = listOf(page.copy(ocrText = "alpha beta", ocrWords = BOX)))) }
+        ocr.text = "machine text"
+        val gate = withGate()
+        val edit = async(Dispatchers.IO) { repository.applyCrop(doc.id, page.id, crop()) }
+        ocr.started.await()
+        repository.updatePageOcrText(doc.id, page.id, "Alpha Beta")
+        gate.complete(Unit)
+        edit.await()
+        val after = load(doc.id)!!.page(0)
+        assertEquals("Alpha Beta", after.ocrText)
+        assertTrue(after.ocrEdited)
+        assertTrue(after.ocrWords.isEmpty())
+    }
+
+    @Test fun aCorrectionMadeWhileAReReadIsRunningIsKeptAndThePageCountsAsNotRead() = runBlocking {
+        val doc = newDocument(2)
+        ocr.text = "machine text"
+        val gate = withGate()
+        val reread = async(Dispatchers.IO) { repository.reOcrDocument(doc.id) }
+        ocr.started.await()
+        repository.updatePageOcrText(doc.id, doc.page(0).id, "my correction")
+        gate.complete(Unit)
+        val failed = reread.await()
+        val after = load(doc.id)!!
+        assertEquals("my correction", after.page(0).ocrText)
+        assertTrue(after.page(0).ocrEdited)
+        assertEquals("machine text", after.page(1).ocrText)
+        assertEquals(1, failed)
+    }
+
+    @Test fun aRedactionStillReplacesACorrectionMadeWhileItWasReading() = runBlocking {
+        val doc = newDocument(1)
+        val page = doc.page(0)
+        ocr.text = "after redaction"
+        val gate = withGate()
+        val edit = async(Dispatchers.IO) { repository.addRedaction(doc.id, page.id) }
+        ocr.started.await()
+        repository.updatePageOcrText(doc.id, page.id, "secret words")
+        gate.complete(Unit)
+        edit.await()
+        val after = load(doc.id)!!.page(0)
+        assertEquals("after redaction", after.ocrText)
+        assertFalse(after.ocrEdited)
     }
 }

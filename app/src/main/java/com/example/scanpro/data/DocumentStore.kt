@@ -208,15 +208,44 @@ internal class DocumentStore(
     /** The page was redrawn by someone else since this edit read it; [current] is the page as saved now. */
     internal class PageChangedException(val current: ScanPage) : RuntimeException("page changed during edit")
 
+    /** The page set or order changed since a structural step read the document; [currentPages] is what is saved now. */
+    internal class PageSetChangedException(val currentPages: List<ScanPage>) : RuntimeException("page set changed during edit")
+
     /** What [commitPages] did: the document as it was, as it is now, and the pages whose text result was dropped. */
     internal class Commit(val before: ScanDocument, val saved: ScanDocument, val dropped: List<String>)
 
     /**
      * Saves [changes] into the document as it is now, not as the step first read it (R185): a rename, favourite,
      * move or edit to another page made meanwhile stays. A change applies only while the page's image revision still
-     * matches its snapshot; a text-only change from a stale snapshot is dropped, and an image edit fails with
+     * matches its snapshot; a text-only change from a stale snapshot is dropped, text saved since the snapshot is kept over an image edit's older read, and an image edit of a redrawn page fails with
      * [PageChangedException] rather than overwrite a newer image. [transform] adjusts the current document first.
      */
+    /**
+     * Saves a step that changes the page set or order (move, add, remove, replace, split, undo, redo) into the document
+     * as it is now (R188). [snapshot] is what the step read and [newPages] what it wants. The document's own fields
+     * (title, favourite, tags, folder) come from the current document, and a page the step left alone keeps its current
+     * version, so a rename or a text correction made meanwhile stays. If the page set or order changed meanwhile, or a
+     * page the step changed was redrawn meanwhile, nothing is saved and [PageSetChangedException] says so.
+     */
+    internal fun commitStructure(snapshot: ScanDocument, newPages: List<ScanPage>, transform: (ScanDocument) -> ScanDocument = { it }): ScanDocument =
+        synchronized(pdfLock(snapshot.id)) {
+            val current = requireDocument(snapshot.id)
+            fun order(d: ScanDocument) = d.pages.sortedBy { it.position }.map { it.id }
+            if (order(snapshot) != order(current)) throw PageSetChangedException(current.pages)
+            val snapById = snapshot.pages.associateBy { it.id }
+            val curById = current.pages.associateBy { it.id }
+            val merged = newPages.map { np ->
+                val sp = snapById[np.id] ?: return@map np // added by this step
+                val cp = curById.getValue(np.id)
+                // Only moved: the current version, in its new place.
+                if (np.copy(position = sp.position) == sp) return@map cp.copy(position = np.position)
+                if (cp.imageRevision != sp.imageRevision) throw PageSetChangedException(current.pages)
+                // Drawn again (replaced, split, restored by undo): a new image revision, so slow reads of the old one are dropped.
+                if (sameRendering(np, sp)) np else np.copy(imageRevision = cp.imageRevision + 1)
+            }
+            saveWithStalePdf(transform(current).copy(pages = merged, updatedAt = now()))
+        }
+
     internal fun commitPages(documentId: String, changes: List<PageChange>, transform: (ScanDocument) -> ScanDocument = { it }): Commit =
         synchronized(pdfLock(documentId)) {
             val current = requireDocument(documentId)
@@ -230,10 +259,21 @@ internal class DocumentStore(
                     return@map page
                 }
                 var next = change.updated
-                val ocrUntouched = next.ocrText == change.snapshot.ocrText && next.ocrEdited == change.snapshot.ocrEdited &&
-                    next.ocrWords == change.snapshot.ocrWords
-                // The step did not read the page's text, so a correction made meanwhile stays.
-                if (ocrUntouched) next = next.copy(ocrText = page.ocrText, ocrEdited = page.ocrEdited, ocrWords = page.ocrWords)
+                val snap = change.snapshot
+                // The page's text changed since the step read it: the user corrected it, or another step read it again.
+                val textChanged = page.ocrText != snap.ocrText || page.ocrEdited != snap.ocrEdited || page.ocrWords != snap.ocrWords
+                // A redaction always reads the page again and replaces corrections: the old text may include covered words.
+                val redactionChanged = next.annotations.filter { it.hidesContent } != snap.annotations.filter { it.hidesContent }
+                if (textChanged && !redactionChanged) {
+                    // Text saved meanwhile is kept, never replaced by this step's older read (a hand correction made
+                    // while a filter or a re-read waited on recognition would otherwise be lost).
+                    if (!change.imageEdit) {
+                        dropped += page.id
+                        return@map page
+                    }
+                    val wordsMoved = next.rotationDegrees != snap.rotationDegrees || next.crop != snap.crop
+                    next = next.copy(ocrText = page.ocrText, ocrEdited = page.ocrEdited, ocrWords = if (wordsMoved) emptyList() else page.ocrWords)
+                }
                 next.copy(position = page.position)
             }
             Commit(current, saveWithStalePdf(transform(current).copy(pages = pages, updatedAt = now())), dropped)
@@ -426,3 +466,8 @@ internal class DocumentStore(
     }
 
 }
+
+/** True when both pages draw the same image: same photo, filter, turn, crop, adjustments and mark-up. */
+internal fun sameRendering(a: ScanPage, b: ScanPage) =
+    a.sourcePath == b.sourcePath && a.filter == b.filter && a.rotationDegrees == b.rotationDegrees &&
+        a.crop == b.crop && a.adjustments == b.adjustments && a.annotations == b.annotations

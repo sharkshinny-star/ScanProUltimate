@@ -404,7 +404,14 @@ internal class PageEditor(private val store: DocumentStore) {
                     }
                     page
                 }
-                saveWithStalePdf(doc.copy(pages = restored, updatedAt = now()))
+                try {
+                    store.commitStructure(doc, restored)
+                } catch (changed: DocumentStore.PageSetChangedException) {
+                    // Someone changed the pages while this step was drawn: redraw them as saved now, and the step no longer fits.
+                    touched.clear()
+                    touched += changed.currentPages
+                    userError(R.string.err_page_changed)
+                }
             }
             true
         } catch (error: Throwable) {
@@ -412,10 +419,6 @@ internal class PageEditor(private val store: DocumentStore) {
             throw error
         }
     }
-
-    private fun sameRendering(a: ScanPage, b: ScanPage) =
-        a.sourcePath == b.sourcePath && a.filter == b.filter && a.rotationDegrees == b.rotationDegrees &&
-            a.crop == b.crop && a.adjustments == b.adjustments && a.annotations == b.annotations
 
     /**
      * Deletes signature images that neither the document nor any undo step uses. Removing a signature keeps its
