@@ -311,6 +311,10 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - **R159 is used twice** (T87 memory, and the sideload APK over the 40 MB size budget at 47.2 MB). T4 gives the size issue a new R number. The owner is choosing the size fix with T55 (drop LiteRT's GPU part, raise the budget, or remove LiteRT until ML v2 earns its place).
   - **T82 and T90 are waiting** on permission prompts to report.
 
+- 2026-12-05 04:35 coordinator: **T82 accepted** (F390, `e2a92aa`): ML page finder v2 failed its gate (busy and shadowed mats 12-13% error, dark-bordered pages rejected), so it stays off. The model is kept out of the APK, and a real-photo fine-tune command is ready. T82 is done.
+  - **T90 accepted on conditions** (F387-F389: scheduled encrypted backup, duplicate-page banner, read-aloud). Still owed: the privacy policy §7 edit (reported but not on the branch), layout tests for the read-aloud chip and the duplicate banner, and Backup text saying that older ScanPro backup folders beyond 3 are removed.
+  - **T83 U4+U3 accepted** (F391, `d9f144b`): Scan saved sheet, Play in-app review timing, one optional prompt per session. R161 = sideload size budget. **Ordered:** remove the review gating in the Settings star sheet (Play policy), then U8.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
