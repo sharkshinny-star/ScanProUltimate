@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, full unit suite on merge `52e8537` (T74c, backup, read-aloud), Linux cloud container)
+
+- `:app:testDebugUnitTest` (`-Xmx3g`, `--max-workers=1`, clean results folder): 1,874 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+
 ## Latest results (2026-12-04, T74c / F386, Linux cloud container)
 
 - At `9d83236` (`-Xmx3g`, `--max-workers=1`): `:app:testDebugUnitTest` 1,859 run, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS. Benches marks, t50, t74: `scripts/scan-bench/results/t74c.txt`. Not run: `bundleRelease`, a phone.
