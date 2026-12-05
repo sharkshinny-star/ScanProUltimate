@@ -598,7 +598,6 @@ Follow-ups, not blocking:
 
 - Accepted: T98 F412 (T96 ACCEPT); T95 experiment and owner-photo labels (needs more data; learned finder not shipped in 1.0). T95, T98 archived.
 - T97: F414 fix 2bcf92f and F415 under T96 re-review.
-- **T101** (Sonnet, session_011qXVFtyCLsQKtBUemEcuwn): R161, remove LiteRT from 1.0 behind a stub (about 5.9 MB) to get the sideload APK under 40 MB.
 - Sessions: T96, T97, T101 (cap 3). Next check-in 11:58 UTC.
 
 ### T96 re-review of T97 / F414 fix (`2bcf92f`): ACCEPT
@@ -686,3 +685,7 @@ Follow-ups, not blocking:
 - Touched `MatFilters.kt` as well as `AutoEnhance.kt` (the filters live there; claimed on the board). Goldens: 10 regenerated on purpose (mean change 1.7-2.8/255, checked by eye: patch inner-rectangle artefact gone); old Whiteboard equivalence check replaced by `FilterFidelityT98Test` (4).
 - Gates: T98 tree 1,961 tests 0 failed, lint 0 errors / 106 warnings; merged tree `70206bd` 1,967 tests 0 failed; lint on `bbe2643` (same app sources) 0 errors, 105 warnings. Not run: phone, bundleRelease, DocScanner test split. Status: **review**.
 - 2026-12-05 T102 agent: **Phase 1 done (docs only, 39e9e61).** Pins: MakeACopy 76fb112, NCNN 7e36d25; models real binaries (no LFS), SHA-256 in docs/OCR_MODEL_MANIFEST.md. Sizes (MiB): det 4.49, Latin rec 7.6 (12.1 with det), other scripts ~7.4-7.6, CJK/generic 15.8, v6 small 20.2, DocQuadNet 12.7, NCNN lib per ABI ESTIMATE 2-4 (not built). Latin+DocQuadNet+NCNN ≈ 28 MB: over the Play 25 MB budget alone; needs an owner decision on an optional model pack. Licence flag: DocQuadNet trained with DTD (research-use terms), SmartDoc/UVDoc attribution; PP-OCRv6 card unchecked. Real P0/P1: R185 P0 (editSinglePage saves a stale snapshot after OCR), R184 P1 (stale words after failed re-read or on hand-corrected pages), R186 P1 (manual correction drops geometry). Fixed: R175 caps, redaction OCR/export path, OCR cancellation. Not run: any build or test; unaudited: print/share previews of sourcePath, 118 recycle sites.
+
+
+### T101 (2026-12-05)
+- F416 released, R161 closed by owner decision: 40 MB budget dropped 2026-12-05. No code changed or pushed.

@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-98 open items: 2 P0, 24 P1, 41 P2, 31 P3.
+97 open items: 2 P0, 24 P1, 40 P2, 31 P3.
 
 ### P0
 
@@ -114,8 +114,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Owner or a session with a device
 - **R162** (Device check (U4+U3, F391); `feature/document/ScanSavedSheet.kt`, `ui/ScanProApp.kt`, `feature/feedback/PlayReview.kt`). Robolectric only. On the OnePlus (PHONE_PASS S26a): the success haptic's strength and timing; the tick with animations on and off; Share first at normal and largest font; over three scans on a Play build count the sheets: no rating ask before the 3rd scan or on the install day, then Play's card… (more in the row)
   - Next: Owner or a session with a device
-- **R161** (Sideload APK over the size budget (full gate on `cf7154a`); `scripts/ci/size-report.sh`, `app/build.gradle.kts` (sideload splits)). The arm64-v8a sideload APK is 47.2 MB, over the script's 40 MB budget (34.2 MB on `d2dfded`, 2026-11-12; when it passed 40 MB was not traced).
-  - Next: **T99 (F413, `8e3bf04`): GPU dropped, arm64 sideload APK now 44.2 MB (46,322,362 B; was 47.3 MB), still 4.2 MB over.** Biggest parts of that APK (stored sizes): ML Kit Translate and language ID native libraries 16.9 MB (sideload only; `libtranslate_jni.so` 16.4), OpenCV 7.6, `classes.dex` 6.2, LiteRT 5.9 (`libLiteRt.so` 5.6; the learned finder is off for 1.0), `resources.arsc` 3.6, other 4.0. Coordinator decides: budget, or drop LiteRT for 1.0, or ship sideload without bundled Translate.
 - **R159** (Device check (T87 memory ceilings); `imaging/ImageProcessor.kt` (`perspectiveCrop`, `curvedCrop`, `decodeScaled`), …). The filters are held under 64 MB above a 4600 × 3450 page on the desktop (`ImagingMemoryCeilingTest`), but the perspective warp, the curved crop and the export decode work on Android bitmaps (a Bitmap to Mat copy and back), which the JVM test cannot measure: PHONE_PASS S28e reads the Native Heap… (more in the row)
   - Next: See the row.
 - **R158** (Device check (T78 curved pages); `imaging/CurveDetector.kt`, `scanner/CameraScannerScreen.kt`, `scanner/ScanReviewScreen.kt`). On the OnePlus, PHONE_PASS S28d: a thick book page and a bent receipt open in review with Curve on and straight text lines in the result; flat sheets, photos and forms are untouched; time to review after the shutter.
