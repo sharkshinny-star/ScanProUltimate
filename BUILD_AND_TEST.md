@@ -56,11 +56,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - New: `RepositoryStaleSnapshotTest` 18 (4 for T96's correction races: filter, crop, re-read, and a redaction still replacing a correction), `RepositoryStructureMergeTest` 4. A first run of the crop race failed because the test cropped to the default quad (no word moves); the test now uses a real crop.
 - Not run: release builds, a phone, CI.
 
-## Latest results (2026-12-05, T105 / F417 licences and R187, on the working tree over `d9793aa`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+## Latest results (2026-12-05, T105 / F417 licences and R187, tree `f1dddc3` (rebased onto T104), Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
-- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, tests and lint as separate runs (a first combined run lost its daemon): `:app:testDebugUnitTest` 1,977 tests, 0 failed, 165 skipped (includes the 5 new `LicenceScreenTest` cases); `:app:lintDebug` and `:translate:compileReleaseKotlin` BUILD SUCCESSFUL (lint has no error-level results; the SARIF holds 105 warnings, as before).
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, tests and lint as separate runs (a first combined run lost its daemon): `:app:testDebugUnitTest` 1,992 tests, 0 failed, 165 skipped (includes the 5 new `LicenceScreenTest` cases); `:app:lintDebug` and `:translate:compileReleaseKotlin` BUILD SUCCESSFUL (lint has no error-level results; the SARIF holds 105 warnings, as before).
 - `python3 -I tools/licence-catalog.py check` passes (asset and `THIRD_PARTY_NOTICES.md` match the manifest). Regenerate with `resolve` then `build` after any dependency change.
-- Not run: release bundle and R8 check, device tests, CI, the bundle's `inventory` command.
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=1 :app:bundleRelease -Pscanpro.allowMissingPolicy=true` (R8 on, unsigned test bundle, with `:translate`) BUILD SUCCESSFUL in 8 m 30 s: `app-release.aab` 62,462,244 B (62.5 MB; not compared with earlier bundles, other trees, and no size gate was run). It contains `base/assets/third_party/licence_catalog.json` (123,996 B).
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (12,665 classes in `mapping.txt`, 22 named classes, 2 packages, 7 ML Kit registrars). It first failed because it still required `org.jaudiotagger.*`; that expectation is removed (the package has 0 entries in `mapping.txt`, as intended for R187).
+- Not run: device tests (including the licences screen on a phone), CI, the bundle's `inventory` command, `size-report.sh`.
 ## Latest results (2026-12-05, T104 R185/R184/R186, tree `d5bbbb3` rebased on `d9793aa`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first (a run with a 5 GB leftover JVM resident was SIGKILLed with exit 137 and is not counted): `:app:testDebugUnitTest` **1,987 tests in 334 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**.
