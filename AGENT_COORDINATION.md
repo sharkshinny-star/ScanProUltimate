@@ -326,6 +326,9 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
 The owner's "Global #1" brief has been mapped onto the existing plan, with no new roadmap files: NUMBER_ONE_PLAN.md, REMAINING_WORK.md, AUDIT_FINDINGS.md, THREAT_MODEL.md and SCANPRO_2026_BENCHMARK_AND_VALIDATION.md already cover it. The session cap (4-5) and the tool freeze still apply.
 **T92** (session_011qXVFsd6b29WbUUnMy6nsg, Opus) is verifying the brief's 10 section-6 leads against the code. It fixes small, safe defects outside the T4/T90/T91 files and files R rows for the rest. The main blockers are unchanged: the device pass and the real photos (owner).
 
+### 2026-12-05, coordinator
+The owner has decided not to use the Hugging Face dataset `Prj2-DocScanner/DocScanner`. It is CC BY-NC 4.0 (non-commercial) and has only 160 photos. No agent may download it or use it for training or the bench. Training and bench data come from the owner's real photos and the generated scenes only.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
