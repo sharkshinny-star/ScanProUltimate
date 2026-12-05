@@ -246,7 +246,7 @@ class AuditCFixesTest {
         val src = File(dir, "plain3.pdf")
         PDDocument().use { doc -> doc.addPage(PDPage()); doc.save(src) }
         val out = File(dir, "locked3.pdf")
-        val password = "\u092a\u093e\u0938\u0935\u0930\u094d\u0921-\u0967\u0968\u0969"
+        val password = "\u092a\u093e\u0938\u0935\u0930\u094d\u0921-\u0967\u0968\u0969" // hygiene-allow: test fixture
         PdfSecurity.protect(src, out, password)
         PDDocument.load(out, password).use { assertTrue(it.currentAccessPermission.isOwnerPermission) }
     }
