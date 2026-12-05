@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-95 open items: 1 P0, 22 P1, 44 P2, 28 P3.
+98 open items: 1 P0, 22 P1, 44 P2, 31 P3.
 
 ### P0
 
@@ -201,6 +201,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Add one local script, run in the clean-room release check rather than per push to save CI minutes: a secret scan, an OSV check of the resolved dependencies, and optionally detekt with a baseline. Tell the owner before changing any workflow.
 - **R172** (Restoration gap (owner brief §8); `scanner/`, `imaging/`). No book-curvature dewarping exists in code: dewarping is mentioned only in plans. Book mode crops flat, so curved lines near the gutter stay bent.
   - Next: Build after R150 (real book photos). Use a text-line or page-boundary dewarp with a classical method first, ML only if measured better. Bench against synthetic curved pages and real book photos. Never invent content.
+- **R181** (Device check (U9 sheet header, F398); `core/designsystem/Components.kt`, `feature/document/SharePdfSheet.kt`). Robolectric only. On a phone (PHONE_PASS S33b): the Export sheet and the Share PDF card start with the same header and Close works; TalkBack reads the title as a heading, then Close.
+  - Next: Owner or a session with a device
+- **R180** (Device check (U7 motion, F397); `core/designsystem/Motion.kt`, `navigation/ScanProNavHost.kt`). Not measured: on a release build (PHONE_PASS S31a), open documents from Files and Home: the title travels into the title bar and back without a flash or jump, Back and the predictive back gesture still work, `dumpsys gfxinfo` shows no new janky frames; with Remove animations on, screens change at… (more in the row)
+  - Next: Owner or a session with a device
+- **R179** (Device check (U6 thumb reach, F396); `scanner/ScanReviewScreen.kt`, `feature/document/DocumentScreen.kt`). Robolectric only. On a 6.7-inch phone held in one hand (PHONE_PASS S27a): Retake, Delete, Rotate and Save reachable with the thumb; the document bar's three actions too; the bar clears the gesture bar; TalkBack reads the bar left to right; landscape unchanged except the review's round buttons… (more in the row)
+  - Next: Owner or a session with a device
 - **R164** (Device check (U5 share in 3 taps, F394); `feature/document/DocumentScreen.kt`). Robolectric only. On a phone (PHONE_PASS S33a): from a saved document, share icon → Share PDF → a messaging app sends the PDF with the document's quality and page size; "Choose pages and quality…" still opens the card.
   - Next: Owner or a session with a device
 - **R163** (Device check (U8 empty states, F393); `feature/library/LibraryScreen.kt`, `feature/tools/ToolsLanding.kt`). Robolectric only. On a phone (PHONE_PASS S32a): Files search for nonsense, then Favourites and a tag with nothing in them: "Clear filters" brings the library back; Tools search with no hits: "Show all tools" brings the tools back; both at the largest font.

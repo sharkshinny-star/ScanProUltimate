@@ -2,7 +2,6 @@ package com.example.scanpro.imaging
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
 import com.example.scanpro.data.OcrScript
@@ -101,7 +100,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     } catch (cancelled: kotlinx.coroutines.CancellationException) {
         throw cancelled
     } catch (error: Throwable) {
-        Log.w(TAG, "Text recognition failed (${script.name}) for ${file.name}", error)
+        com.example.scanpro.core.diagnostics.SafeLog.w(TAG, "Text recognition failed (${script.name})", error)
         throw error
     }
 

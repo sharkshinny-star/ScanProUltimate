@@ -98,6 +98,9 @@ fun ScanProNavHost(
 
     // With animations turned off in system settings, screens change at once.
     val motion = rememberMotionEnabled()
+    // A shared-transition scope around every screen, for the document title that travels from Files (U7, F397).
+    androidx.compose.animation.SharedTransitionLayout {
+    androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalSharedTransitionScope provides this) {
     NavHost(
         navController = navController,
         startDestination = ScanProDestinations.HOME,
@@ -119,6 +122,7 @@ fun ScanProNavHost(
         // Search shares the library screen but is pushed on top of a tab rather than being one.
         listOf(ScanProDestinations.HOME, ScanProDestinations.FILES, ScanProDestinations.SEARCH).forEach { route ->
             composable(route) {
+                androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides this) {
                 LibraryRoute(
                     mode = route,
                     snackbarHostState = snackbarHostState,
@@ -139,6 +143,7 @@ fun ScanProNavHost(
                     onBack = dropUnlessResumed { navController.popBackStack() },
                     onTab = onTab
                 )
+                }
             }
         }
         composable(ScanProDestinations.SETTINGS) {
@@ -264,6 +269,7 @@ fun ScanProNavHost(
             route = ScanProDestinations.DOCUMENT,
             arguments = listOf(navArgument(ScanProDestinations.DOCUMENT_ID_ARG) { type = NavType.StringType })
         ) {
+            androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides this) {
             DocumentRoute(
                 snackbarHostState = snackbarHostState,
                 onBack = dropUnlessResumed { navController.popBackStack() },
@@ -275,21 +281,20 @@ fun ScanProNavHost(
                 },
                 onScanAnother = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
             )
+            }
         }
+    }
+    }
     }
 }
 
-private const val PushDuration = 300
-
-/**
- * Material 3's emphasized decelerate curve (F197): a quick start that settles softly, which reads as smoother than
- * FastOutSlowIn for full-width slides. Same duration, so no extra frames are drawn.
- */
-private val EmphasizedDecelerate = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private const val TabFadeDuration = 150
+// The motion tokens (U7, F397): screens LARGE, tabs and the camera SMALL; the emphasised decelerate curve (F197).
+private const val PushDuration = com.example.scanpro.core.designsystem.MotionTokens.LARGE_MS
+private val EmphasizedDecelerate = com.example.scanpro.core.designsystem.MotionTokens.Emphasized
+private const val TabFadeDuration = com.example.scanpro.core.designsystem.MotionTokens.SMALL_MS
 /** How long the camera takes to appear; the camera screen waits this long before binding the camera (see there). */
-internal const val CameraEnterDuration = 180
-private const val CameraExitDuration = 150
+internal const val CameraEnterDuration = com.example.scanpro.core.designsystem.MotionTokens.SMALL_MS
+private const val CameraExitDuration = com.example.scanpro.core.designsystem.MotionTokens.SMALL_MS
 
 private fun NavBackStackEntry.isTopLevel() = destination.route in ScanProDestinations.topLevel
 private fun NavBackStackEntry.isSheetLike() = destination.route?.startsWith("camera") == true

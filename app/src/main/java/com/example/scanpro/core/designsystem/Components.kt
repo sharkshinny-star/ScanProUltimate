@@ -9,7 +9,10 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
@@ -206,6 +209,40 @@ fun TextInputDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
     )
+}
+
+/**
+ * The shared sheet header (U9, F398): the title as a heading, an optional line under it, and Close at the end (a 48 dp
+ * target). Sheets in the core journey (Share PDF, Export) start with it, so every sheet reads and closes the same way.
+ * Dialogs keep Material's order through [ConfirmDialog] and its siblings: dismiss on the left, confirm on the right.
+ */
+@Composable
+fun SheetHeader(title: String, onClose: (() -> Unit)?, modifier: Modifier = Modifier, subtitle: String? = null) {
+    androidx.compose.foundation.layout.Row(
+        modifier.fillMaxWidth().heightIn(min = 48.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(end = 4.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onClose != null) {
+            androidx.compose.material3.IconButton(onClick = onClose, modifier = Modifier.requiredSize(48.dp)) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Default.Close,
+                    contentDescription = stringResource(R.string.common_close)
+                )
+            }
+        }
+    }
 }
 
 @Composable

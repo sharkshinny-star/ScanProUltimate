@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -164,6 +165,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.scanpro.core.designsystem.sharedDocumentTitle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.graphicsLayer
@@ -668,7 +670,7 @@ internal fun DocumentDetailScreen(
         topBar = {
             TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
                 Column {
-                    DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack) {
+                    DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack, documentId = document.id) {
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
                         IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
                             Icon(
@@ -677,8 +679,11 @@ internal fun DocumentDetailScreen(
                                 tint = if (document.isFavorite) FavouriteGold else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(onClick = { exportOpen = true }, enabled = !busy) {
-                            Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.doc_export))
+                        // On a phone Share is in the bottom bar (U6, F396); a wide window keeps it up here.
+                        if (wide) {
+                            IconButton(onClick = { exportOpen = true }, enabled = !busy) {
+                                Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.doc_export))
+                            }
                         }
                         Box {
                             IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.doc_more_options)) }
@@ -705,6 +710,19 @@ internal fun DocumentDetailScreen(
                     }
                     DocumentTabs(selected = tab, onSelect = { tab = it })
                 }
+            }
+        },
+        // U6 (F396): the actions people take most, within reach of a thumb on a phone.
+        bottomBar = {
+            if (!wide) {
+                DocumentActionBar(
+                    enabled = !busy,
+                    canEditPage = currentPage != null,
+                    onShare = { exportOpen = true },
+                    onEditPage = { currentPage?.let { selectedPageId = it.id; pageSheetOpen = true } },
+                    onAddWithCamera = onAddPagesWithCamera,
+                    onAddPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -788,6 +806,8 @@ internal fun DocumentDetailScreen(
                             // Add page offers the camera first, as Genius Scan, ACE and CamScanner do, and photos second.
                             var addChoice by remember { mutableStateOf(false) }
                             val pickPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            // On a phone Add page is in the bottom bar (U6, F396); a wide window keeps it here.
+                            if (wide) {
                             Box {
                                 FilledTonalButton(
                                     onClick = { if (onAddPagesWithCamera != null) addChoice = true else pickPhotos() },
@@ -810,6 +830,7 @@ internal fun DocumentDetailScreen(
                                         onClick = { addChoice = false; pickPhotos() }
                                     )
                                 }
+                            }
                             }
                             OutlinedButton(
                                 onClick = { splitAllOpen = true },
@@ -1215,12 +1236,10 @@ internal fun DocumentDetailScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp)
             ) {
-                Text(
+                com.example.scanpro.core.designsystem.SheetHeader(
                     stringResource(R.string.doc_export_title, document.title),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                    onClose = { exportOpen = false },
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)
                 )
                 val quality = stringResource(document.pdfQuality.labelRes)
                 val pageSize = stringResource(document.pdfPageSize.labelRes)
@@ -1674,7 +1693,7 @@ internal fun DocumentDetailScreen(
 
 /** The 52 dp bar from the design: back, the title (with the running task under it while busy) and the actions. */
 @Composable
-private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, documentId: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1696,7 +1715,8 @@ private fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, a
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
+                // The title arrives from the Files card it was tapped on (U7, F397).
+                modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).semantics { heading() }
             )
             if (!status.isNullOrBlank()) {
                 Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1852,6 +1872,75 @@ private fun ExportRow(icon: ImageVector, title: String, subtitle: String?, enabl
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * The document screen's bottom bar on a phone (U6, F396): Share (the export sheet), Page options (the current page's
+ * tools) and Add page (camera or photos). Each is a 48 dp target with its label; the bar keeps clear of the
+ * navigation bar.
+ */
+@Composable
+internal fun DocumentActionBar(
+    enabled: Boolean,
+    canEditPage: Boolean,
+    onShare: () -> Unit,
+    onEditPage: () -> Unit,
+    onAddWithCamera: (() -> Unit)?,
+    onAddPhotos: () -> Unit
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 2.dp) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .testTag(DOC_ACTION_BAR_TAG),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BarAction(Icons.Default.IosShare, stringResource(R.string.common_share), enabled, Modifier.weight(1f), onShare)
+            BarAction(Icons.Default.Edit, stringResource(R.string.doc_page_options), enabled && canEditPage, Modifier.weight(1f), onEditPage)
+            Box(Modifier.weight(1f)) {
+                var choose by remember { mutableStateOf(false) }
+                BarAction(Icons.Default.Add, stringResource(R.string.doc_add_page), enabled, Modifier.fillMaxWidth()) {
+                    if (onAddWithCamera != null) choose = true else onAddPhotos()
+                }
+                // The camera first, as on the Pages tab, then photos.
+                DropdownMenu(expanded = choose, onDismissRequest = { choose = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.doc_add_page_camera)) },
+                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+                        onClick = { choose = false; onAddWithCamera?.invoke() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.doc_add_page_photos)) },
+                        leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+                        onClick = { choose = false; onAddPhotos() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal const val DOC_ACTION_BAR_TAG = "docActionBar"
+
+@Composable
+private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.38f)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

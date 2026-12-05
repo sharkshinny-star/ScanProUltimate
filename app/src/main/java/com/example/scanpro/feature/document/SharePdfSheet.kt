@@ -90,7 +90,7 @@ fun SharePdfSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            Text(stringResource(R.string.doc_share_pdf), style = MaterialTheme.typography.titleLarge)
+            com.example.scanpro.core.designsystem.SheetHeader(stringResource(R.string.doc_share_pdf), onClose = onDismiss)
 
             // Pages, all ticked to start with.
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {

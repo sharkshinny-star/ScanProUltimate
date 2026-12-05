@@ -262,7 +262,7 @@ class PdfToolsViewModel @Inject constructor(
      */
     private fun failureText(error: Throwable, fallback: String): String {
         val outOfSpace = outOfSpaceMessageRes(error)?.let { context.getString(it) }
-        if (outOfSpace == null && !isAppMessage(error)) android.util.Log.w("ScanProTools", "Tool failed: ${error.javaClass.simpleName}: ${error.message}", error)
+        if (outOfSpace == null && !isAppMessage(error)) com.example.scanpro.core.diagnostics.SafeLog.w("ScanProTools", "Tool failed", error)
         return toolFailureText(error, fallback, outOfSpace)
     }
 

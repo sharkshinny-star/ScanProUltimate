@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.scanpro.core.designsystem.sharedDocumentTitle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -187,7 +188,9 @@ internal fun DocumentListCard(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                // Travels to the document screen's title bar when opened (U7, F397).
+                modifier = Modifier.sharedDocumentTitle(document.id)
             )
             Spacer(Modifier.height(3.dp))
             Text(
@@ -346,7 +349,7 @@ internal fun DocumentGridCard(
                 maxLines = com.example.scanpro.core.ui.cardTitleLines(),
                 minLines = com.example.scanpro.core.ui.cardTitleLines(),
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(top = 12.dp)
+                modifier = Modifier.weight(1f).padding(top = 12.dp).sharedDocumentTitle(document.id)
             )
             // 48 dp: the smallest touch target Android recommends (it was 32 dp).
             if (menu != null) DocumentCardMenuButton(document, menu, Modifier.size(48.dp))
@@ -408,7 +411,7 @@ internal fun DocumentRecentCard(
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp)
+            modifier = Modifier.padding(horizontal = 2.dp).sharedDocumentTitle(document.id)
         )
         Text(
             stringResource(R.string.lib_card_meta_two, pagesLabel(LocalContext.current, document.pageCount), updatedText),

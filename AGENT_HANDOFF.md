@@ -15,7 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 **Keep these four files current.** After any significant change (a fix, a feature, a dependency bump, a build or test run),
 update the affected files in the same commit as the change. `CLAUDE.md` repeats this rule so every agent session sees it.
 
-Last updated: 2026-12-05 (T91 F399 page-turn capture; earlier: 2026-12-04 T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
+Last updated: 2026-12-05 (T92 F400 safe release logs, R174-R177 from the brief's leads; T91 F399 page-turn capture; earlier: 2026-12-04 T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
 Also 2026-12-04 (F386, T74c: the stain step keeps pale blue and green washes; 1,859 tests 0 failed, lint 0 errors).
 Also 2026-12-04 (F383, T87: every filter under 64 MB above an HD page, output bit-identical; B&W mid-tone block fix; 1,855 tests 0 failed, lint 0 errors; bitmap steps on a phone, R159).
 Last updated: 2026-12-04 (T82 learned page finder v2 benched, kept off, F390; T88 measurement tooling; T85, docs slimming; then F374/T72 page-detection robustness and F373 CodeQL heap, see Completed work). Current state: the branch builds and its unit suite passed on the last recorded run (see `BUILD_AND_TEST.md`); the open work is the Open table of `AUDIT_FINDINGS.md` (also `REMAINING_WORK.md`), ordered in the Task queue of `AGENT_COORDINATION.md`, with phases and gates in `RELEASE_PLAN.md`. Phone checks are in `PHONE_PASS.md`; the real-photo set guide is `REAL_PHOTO_SET.md`; the competitor benchmark is `FEATURE_MATRIX.md`. The long "Last updated" paragraphs, the older Completed work entries and the older Unresolved issues were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md`.
@@ -35,6 +35,7 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 - **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.app`, minSdk 24, targetSdk 37, compileSdk 37.
 
 ## 2. Completed work (newest first)
+- 2026-12-05 T92 (F400, `2455180`): the owner brief's ten section-6 leads were checked against the code. Release `Log.w`/`Log.e` no longer print paths, file names or exception messages (`core/diagnostics/SafeLog.kt`, guarded by `SafeLogTest`). New open items: R174 (fixed auto-capture cooldown), R175 (silent caps on the PDF text layer), R176 (front-camera outline not mirrored), R177 (no "quality unknown" state). Gates: 1,894 tests, 0 failed; lint 0 errors.
 - 2026-12-05 T91 (F399, R151): Book mode page-turn capture. `scanner/PageTurnDetector.kt` (pure logic) re-arms auto-capture after a large change then a steady different page; wired in `OpenCvDocumentAnalyzer` for Book mode only. Synthetic-sequence tests incl. 20 pages once each. Phone timing unmeasured: R178 / S25b.
 - 2026-12-04 T82 (F390, R106): learned page finder v2 trained (`scripts/ml-detector/train_seg.py`, `generate.py --v2`, model in `scripts/ml-detector/models`, not shipped); bench gate failed (pages 48/50, patterned-mat and dark-border regressions; no-page false crops 6/12 to 0/12, hard 10/12 to 11/12); `IS_TRAINED` stays false. Real-photo fine-tune is one command (`train_seg.py finetune`).
 
@@ -73,6 +74,13 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 *Older Completed work entries were moved unchanged to `docs/archive/handoff-history-to-2026-12-04.md` (T85).*
 
 ## 3. Unresolved issues
+
+- **R174-R177 (T92):** brief leads; R174 and R176 are in T91's camera files, and R177 spans T91 and T4.
+- **R181 (F398):** U9 sheet header checked in Robolectric only; PHONE_PASS S33b.
+
+- **R180 (F397):** U7 shared title and transitions unmeasured; PHONE_PASS S31a on a release build.
+
+- **R179 (F396):** U6 thumb reach tested in Robolectric only; PHONE_PASS S27a.
 
 - **R178 (F399):** Book page-turn thresholds are untested on a phone; PHONE_PASS S25b.
 - **R165 (F395):** U2 auto-capture default and hint need the camera on a phone; PHONE_PASS S25a.

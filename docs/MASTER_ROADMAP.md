@@ -1,0 +1,83 @@
+# ScanPro master roadmap (CTO, 2026-12-05)
+
+The single plan for the owner's "Global #1" brief. Open items live in `AUDIT_FINDINGS.md` and are listed in `REMAINING_WORK.md`; daily coordination happens in `AGENT_COORDINATION.md`. `NUMBER_ONE_PLAN.md` and `ROADMAP.md` are background; where they differ, this file wins.
+
+Statuses (from the brief): NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED, VERIFIED, BLOCKED, DEFERRED.
+
+## Where we are
+
+- **Strong:** feature breadth, including a large PDF toolset (now frozen); offline-first design; encryption, the threat model and secure redaction; about 1,900 unit tests with lint clean; 16 KB pages; R8; a classical OpenCV page detector with a desktop bench (pages 50/50, extra 21/21, ID 9/9).
+- **Weak:**
+  1. Almost nothing has been measured or tried on a real phone.
+  2. The learned page finder is off: it failed its quality check because there are no real photos.
+  3. No OCR accuracy numbers.
+  4. No competitor comparison.
+  5. No curved-page straightening.
+- **Honest position:** a feature-complete, well-tested app whose quality on a phone has not been proven. Becoming #1 now depends on **measurement and scan quality**, not more features.
+
+## Principles
+
+1. Measure, then change, then measure again. A number gets reported only with its device, sample count and method.
+2. Scan quality first, then speed, then polish, then intelligence.
+3. No new PDF tools, no cloud, accounts, ads or analytics.
+4. At most 5 sessions at once. Each batch is reviewed by a session other than its author.
+
+## Wave 1: Measure everything (now to about 1 week)
+
+| ID | Work | Owner | Status |
+|---|---|---|---|
+| R167a | Desktop timing harness: frame analysis, page enhancement, 10-page export, on fixed fixtures (labelled as desktop) | T94 (Opus) | IN PROGRESS |
+| R166 | Scorecard section in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`, filled only from measured runs | T94 | IN PROGRESS |
+| R169 | Dataset manifest (licence, consent, device, condition, polygon, split) plus a bench guard against train/test leaks; DocScanner `dev` split added to the bench | T94 | IN PROGRESS |
+| R168 | OCR benchmark: CER, WER and latency per script (instrumented, ML Kit); language tiers in Settings | next free slot (Opus) | NOT STARTED |
+| R167b | On the phone: cold start, camera ready, macrobenchmark, frame timing (release build) | owner + Mac agent | BLOCKED (phone) |
+| R171 | Competitor protocol written; then run on the phone | Sonnet, then the owner | NOT STARTED |
+
+**Gate:** the scorecard has a baseline for every brief metric that can be measured in the cloud, and the phone metrics have a ready-to-run procedure.
+
+## Wave 2: Scan quality and reliability (weeks 1-3)
+
+| ID | Work | Owner | Status |
+|---|---|---|---|
+| F399 | Review of hands-free page turns | T4 | IN PROGRESS |
+| R177 | A failed quality check becomes an explicit "unknown" state, shown in review | T4 after F399 | NOT STARTED |
+| R176 | Front-camera mirroring and an aspect-ratio check on the outline | T4 | NOT STARTED |
+| R174 | Per-mode capture cooldown (Book faster) | T4 | NOT STARTED |
+| R170 | Low-storage checks before save, import and export; 100- and 500-page stress tests; disk-full mid-export test | T93 (Sonnet) | IN PROGRESS |
+| R152-R154 | Backup schedule, duplicate pages, read-aloud: finish tests and the privacy policy update | T90 | IN PROGRESS |
+| R175 | Never silently drop searchable text; split instead of capping | with R170 or later | NOT STARTED |
+| R150, R106 | Learned page finder v3, trained on the owner's real photos (plus DocScanner once written permission arrives); ship only if it beats the classical detector on the bench and no category regresses | Opus | BLOCKED (photos) |
+
+**Gate:** the bench shows no regression, the difficult-scene category improves, and no known data-loss or security defect remains open.
+
+## Wave 3: Restoration and OCR (weeks 3-6)
+
+- R172: curved-page and book-gutter straightening. Classical method first; bench on synthetic curved pages and real book photos. Never invents content.
+- T86: Indic OCR, released only for scripts whose R168 numbers meet the bar.
+- Calibrated quality thresholds (blur, glare, darkness) from the real photos, replacing fixed values.
+
+## Wave 4: Phone certification and release (in parallel; owner-driven)
+
+1. Phone pass (`PHONE_PASS.md`) on a release build: about 1 hour, done with the Mac agent.
+2. Owner decisions: R161 app size, R50, R59, R92, R93, R95. Native-speaker read of the Indian-language text.
+3. Signing key, Play Console forms, closed test (12 testers, 14 days), then a Fable go/no-go.
+4. Staged rollout, with Android vitals watched for crashes and ANRs.
+
+## Wave 5: Document intelligence (after the Wave 2 gate)
+
+On-device only, in order of value:
+1. Automatic document naming.
+2. Receipt and invoice fields.
+3. Table to CSV.
+4. Smart collections.
+5. Grounded "ask your documents" with page references.
+
+Each item needs a measured accuracy before it ships. Deferred until scan quality is proven.
+
+## What only the owner can unblock
+
+1. About 40 real photos (`REAL_PHOTO_SET.md`): this unblocks the learned page finder and calibrated thresholds.
+2. One hour with the phone and the Mac agent: this unblocks every phone metric and the device checks.
+3. The R161 app-size choice.
+4. The author's written permission for DocScanner training.
+5. The signing key and Play Console steps.

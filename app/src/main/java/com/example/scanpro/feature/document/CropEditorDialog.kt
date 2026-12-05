@@ -31,7 +31,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Rotate90DegreesCcw
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
-import android.util.Log
+import com.example.scanpro.core.diagnostics.SafeLog
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.style.TextAlign
@@ -175,13 +175,13 @@ fun CropEditorDialog(
                             result = ImageProcessor.decodeOrientedScaled(path, dim)
                             if (result != null) break
                         } catch (t: Throwable) {
-                            Log.w("CropEditorDialog", "Failed decoding $path at $dim", t)
+                            SafeLog.w("CropEditorDialog", "Failed decoding a page photo at $dim px", t)
                         }
                     }
                     if (result != null) break
                 }
                 if (result == null) {
-                    Log.e("CropEditorDialog", "Failed to load bitmap from candidates: $candidates")
+                    SafeLog.e("CropEditorDialog", "Failed to load the page photo from ${candidates.size} candidate file(s)")
                     loadFailed = true
                 }
                 result
