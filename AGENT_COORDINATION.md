@@ -636,6 +636,14 @@ Follow-ups, not blocking:
 - Started: **T103** (Opus, session_011qXVFrrum6ABkmEK7TnVmZ) Phase 7a bench; **T104** (Sonnet, session_011qXVFtEEwjshoF1GW6v7P5) Phase 2 R185 P0, R184, R186.
 - Running: T96 (review), T97, T103, T104 (4, briefly over the cap for the P0 fix; T96 archived after its current review).
 
+### T97 final note (F415 review fix; detector frozen for 1.0)
+
+- `6b5d24a`: answers T96's F415 RETURN. The gutter cut also needs the strip beyond the fold ≥ 12 grey levels darker than the paper just inside it (val folds 24.7-28.7; a printed margin rule on a flat page 0.0). New bench group `marginrule` (`m_`, 5 flat pages with a rule along the long side at 8-14 %): 4/5 were cut before the fix, none after, 5/5 under 2 %.
+- Gates on `6b5d24a`: scanner tests + goldens 340/340; full suite 1,972 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings. Bench: val 94/112 (rows unchanged); synthetic pages 50/50, extra 21/21, ID 9/9, hard 12/12, no-page 0/12, small light objects 0/7. Frame p50, alternating pre-round-3 / now: 14.53 / 14.91 / 14.45 / 15.85 ms (vs T94's 13.65: +9 %, +16 %, inside the +20 % cap; tight, so measure on a phone, R167b).
+- Held-out split: not scored for this fix. Total over T97: five scores (F411 ×3, F414, F415), all 32-33/48; none after T96's request was read.
+- **Still open for the owner-photo agent:** the owner-* rows in `datasets/manifest.csv` fail `dataset check` (split `owner-test`, no polygons), so `docscanner` refuses to run on the tip. T97 measured with a temporary copy and did not edit them.
+- Open for later releases: dim receipts under the 0.34 confidence floor; textbook folds generalised (the gutter cut fired on no held-out photo); per-frame cost on a phone. T97 stops.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
