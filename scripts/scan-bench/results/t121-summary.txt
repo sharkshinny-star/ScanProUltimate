@@ -1,0 +1,39 @@
+T121 — Real-photo finder (SmartDoc Ch.1 + CORD v2 + synthetic v2)
+=================================================================
+
+Model: t121.tflite, 926,192 bytes, 224,978 params, 34.8M MACs
+  sha256: 0506d1d04480726c694a9ec994e9adc5b1081e10ec18989c7a34ac249a6cf8ac
+  Training: 14,754 samples (12k synthetic v2 + 2,555 SmartDoc + 199 CORD), 3 epochs (early stop)
+  Best epoch 2: val pageIoU 0.833, empty-clear 0.932
+
+Licences verified at source:
+  SmartDoc 2015 Ch.1: CC BY 4.0 (Zenodo API cc-by-4.0 + description text)
+  CORD v2: CC BY 4.0 (GitHub README shield + HuggingFace API cc-by-4.0)
+
+DocScanner val (112 photos)
+                             | found  | err%  | <2%     | IoU   | <2%+found
+  T121 finder (hybrid)       | 111/112 | 2.20  | 81/112  | 0.912 | 87/112
+  T106 finder                | —       | —     | 88/112  | 0.925 | —
+  T106 hybrid                | —       | —     | 97/112  | 0.930 | —
+  Classical (T121 baseline)  | —       | —     | 93/112  | 0.896 | —
+
+DocScanner owner-test (14 photos)
+                             | found  | err%  | <2%     | IoU   | <2%+found
+  T121 finder (hybrid)       | 9/14   | 4.69  | 5/14    | 0.522 | 4/14
+  Classical (T121 baseline)  | —      | —     | 5/14    | 0.705 | —
+
+Synthetic gates (all held):
+  pages cropped: 50/50, cards: 9/9, no-page: 0/12, hard: 12/12, small: 0/7
+  extra: 21/21 <2%, colour: 17/17 <2%
+
+Latency (desktop JVM, not device):
+  detect: median 17–22 ms, finder: median 38 ms, p95 48 ms
+
+Verdict: DO NOT SHIP
+  - Val: T121 finder 81/112 <2% < classical 93/112. IoU 0.912 > 0.896 but <2% count worse.
+  - Owner-test: same 5/14 <2% as classical but IoU dropped 0.705 → 0.522. Regression.
+  - T106 hybrid (97/112, IoU 0.930) still the best val result, but T106 also did not ship
+    because of owner-test and no-page regressions.
+  - 3 epochs is too few. Real data (2,754 samples) is dwarfed by synthetic (12k) so the
+    model hasn't learned enough from real photos.
+  - Next: more epochs, larger real-data fraction, or fine-tune T106's best on real data.
