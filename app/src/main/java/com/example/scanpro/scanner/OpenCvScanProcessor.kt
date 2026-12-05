@@ -85,9 +85,12 @@ object OpenCvScanProcessor {
         if (bitmap == null) return CropQuad.DEFAULT to setOf(PageIssue.NOT_CHECKED)
         return try {
             val quad = detection?.quad
-            val usableQuad = if (detection != null && quad != null && detection.isUsableOutline(minArea)) quad else CropQuad.DEFAULT
+            // T107: a guess is not cut silently; the frame stays whole and the page is flagged for its edges to be checked.
+            val decision = CropConfidence.decide(detection, minArea)
+            val usableQuad = decision.quad
             val issues = if (detection != null) PageQuality.issues(detection) else emptySet()
-            usableQuad to (issues + blankIssue(bitmap, usableQuad))
+            val edges = if (decision.uncertain) setOf(PageIssue.CHECK_EDGES) else emptySet()
+            usableQuad to (issues + edges + blankIssue(bitmap, quad.takeIf { decision.uncertain } ?: usableQuad))
         } finally {
             if (!bitmap.isRecycled) bitmap.recycle()
         }
