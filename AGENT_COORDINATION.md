@@ -398,6 +398,26 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 - **T96** (Opus) started: R168 OCR benchmark and language tiers. It owns `ocr/`, the OCR androidTest and the OCR table in the benchmark doc.
 - The owner has a single end-to-end phone-pass prompt for the Android Studio agent. Results will arrive on this board.
 
+- 2026-12-05 T94: **R167a, R166, R169 done** (code `499261c`, docs `046018d`; F403, F404, F405). Measurement only: no detector, filter, exporter, camera or backup file touched.
+  - **Baseline** (desktop JVM, not a device claim: Xeon 2.30 GHz, 4 cores, Linux; warm-up 5 or 3, n as shown):
+
+    | Metric | Value | n | Status |
+    |---|---|---|---|
+    | Frame analysis, `DocumentEdgeDetector.detect` 1280×960 live path | p50 13.65 ms, p95 16.10 ms (run 1: 13.09 / 15.84) | 360 | VERIFIED (desktop) |
+    | Filters, 12 MP page, enhance on, p50 | Auto 237, Colour 262, Grey 280, B&W 204, Whiteboard 266 ms (off: 185/202/207/149/223) | 30 each | VERIFIED (desktop) |
+    | 10-page Balanced export (app code minus PdfDocument layout, no text layer) | p50 662 ms, p95 724 ms, 2.99 MB | 30 | VERIFIED (desktop, partial) |
+    | Synthetic bench `extra noml hard` | pages 50/50, extra 21/21, cards 9/9, hard 11/12 under 2%, no-page false crops 2/12 | 50+ | VERIFIED (= t72-after) |
+    | DocScanner dev (val) | found 107/112, under 2% err 61/112, median err 1.34%, IoU 0.728 | 112 | VERIFIED, misses target |
+    | — S1 / S2 / S3 / S4 under 2% | 21 / 14 / 11 / 15 of 28 (S3 far: found 24/28, IoU 0.558) | 28 each | |
+    | — handwritten / printed A4 / receipts / textbook under 2% | 11 / 22 / 15 / 13 of 28 | 28 each | |
+    | DocScanner test (held out, run once, not for tuning) | found 45/48, under 2% err 22/48, median 2.08%, IoU 0.692 | 48 | VERIFIED, misses target |
+    | Cold start, camera ready, shutter to review, jank, phone memory, OCR CER/WER/latency, crash/ANR | — | 0 | BLOCKED (phone, R168, closed test) |
+
+  - R169: `scripts/scan-bench/datasets/manifest.csv` (160 DocScanner rows, val 112 / test 48, all `training_allowed=no`, licence "CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission"); `dataset check` / `dataset selftest` 12/12; `dataset_guard.py` now runs in `train_seg.py finetune`. Images come from `fetch-docscanner.py` (pinned revision, SHA-256) into an ignored folder; none committed.
+  - Scorecard and the R167b phone procedure (macrobenchmark, camera-ready Perfetto trace, gfxinfo framestats, export, meminfo) are in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`. The brief's text is not in the repo, so the metric list comes from R166-R171 and NUMBER_ONE_PLAN; add anything missing.
+  - Gates: targeted ExportTimingTest PASS; full suite 1,912 run, 0 failed, 164 skipped; lint 0 errors, 106 warnings (75 last recorded; my only app change is a test file). Not run: release build, phone.
+  - New: **R183** `scan-bench enhance` prints degenerate numbers (blown/crushed 100% for every filter), so the filter and colour-fidelity rows are BLOCKED. R167 stays open for the phone part (R167b). `docs/MASTER_ROADMAP.md` statuses not changed (coordinator's file). T94 stops.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
