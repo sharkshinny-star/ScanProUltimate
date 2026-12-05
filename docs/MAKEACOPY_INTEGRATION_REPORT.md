@@ -39,6 +39,11 @@ Attribution owed for UVDoc (CC BY 4.0) and SmartDoc: add to `THIRD_PARTY_NOTICES
 | NCNN lib per ABI | **estimate 2-4 MB, not measured** | upstream builds a reduced static lib; we did not build. Measure in Phase 4 (`build_ncnn_android.sh` prints sizes) |
 Budgets: sideload 40 MB, Play 25 MB per ABI; current ScanPro 44.2 MB before T101's LiteRT removal (saving not yet known). Consequences: even Latin only (12.1) + DocQuadNet (12.7) + NCNN (~3) = ~28 MB is over the Play budget on top of the app. Full set cannot ship in the APK; v6 (20 MB) and CJK (15.8) need an optional, checksum-verified pack, an owner decision (see MASTER_TASK size strategy). FP16 or int8 conversion could halve weights but must be measured for accuracy; not done.
 
+## Owner decisions of 2026-12-05 applied (end of `MASTER_ROADMAP.md`)
+40 MB sideload limit dropped. Arabic, Persian, Russian (East Slavic/Cyrillic), Thai and Greek PaddleOCR are out of scope. Plan: bundle PaddleOCR detection + Latin + Devanagari; ML Kit stays for CJK and Fast mode; other languages possibly optional Play asset packs later.
+Bundled set, exact bytes (param + bin + dictionary): detection 4,709,386; Latin 7,971,450; Devanagari 7,841,072; **models total 20,521,908 B = 19.57 MiB**. DocQuadNet 13,289,122 B (12.67 MiB) if bundled, NCNN lib per ABI estimate 2-4 MiB (not built): roughly 34-36 MiB of additions per ABI, to be set against the 44.2 MB app. Not bundled and not needed: v5 generic/CJK 15.8, v6 small 20.2 (the retry pass needs it; either bundle it for Latin or drop the retry, owner decision), the five out-of-scope groups (about 7.4-7.6 each).
+**Play Asset Delivery (from general knowledge, not verified this session; check Play docs before Phase 5):** needs an Android App Bundle and the Play Core asset-pack library; Google lists asset packs as working on API 21+, so minSdk 24 should be compatible. Install-time packs ship with the install; fast-follow and on-demand packs are fetched by Play, not by the app. The sideload APK has no Play, so packs there must be bundled or absent. Whether this meets "explicit, checksum-verified, no user data" and the offline-first rule is an owner call; the app would still verify SHA-256 itself.
+
 ## ScanPro P0 check (read-only, targeted)
 | Suspected bug | Verdict | Evidence |
 |---|---|---|
