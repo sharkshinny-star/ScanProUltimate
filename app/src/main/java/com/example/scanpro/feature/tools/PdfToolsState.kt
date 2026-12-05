@@ -26,7 +26,7 @@ data class ToolProgress(
  * is drawn. Nothing is held when the phone's animations are turned off.
  */
 internal object ToolFinish {
-    const val MIN_VISIBLE_MS = com.example.scanpro.core.designsystem.scenes.PROCESSING_LOOP_MS
+    const val MIN_VISIBLE_MS = com.example.scanpro.core.designsystem.PROCESSING_LOOP_MS
     const val FINISH_MS = 700L
 
     fun holdMillis(visibleForMillis: Long, animationsOn: Boolean): Long =

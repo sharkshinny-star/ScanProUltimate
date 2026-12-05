@@ -21,7 +21,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import com.example.scanpro.core.designsystem.scenes.ProcessingDots
+import com.example.scanpro.core.designsystem.ProcessingDots
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

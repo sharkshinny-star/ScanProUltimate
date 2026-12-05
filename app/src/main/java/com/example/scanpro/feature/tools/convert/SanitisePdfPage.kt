@@ -38,7 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.FileLoadingAnimation
 import com.example.scanpro.imaging.PdfSanitiseTools
 import com.example.scanpro.imaging.PdfSanitiseTools.Category
 

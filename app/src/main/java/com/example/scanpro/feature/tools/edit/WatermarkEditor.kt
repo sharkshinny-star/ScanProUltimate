@@ -274,7 +274,7 @@ internal fun WatermarkEditor(
                     Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 180.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                         val loaded = page
                         if (loaded == null) {
-                            com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation()
+                            com.example.scanpro.core.designsystem.FileLoadingAnimation()
                         } else {
                             WatermarkPreviewPage(
                                 page = loaded,

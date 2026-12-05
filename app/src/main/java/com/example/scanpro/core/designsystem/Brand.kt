@@ -1,6 +1,5 @@
 package com.example.scanpro.core.designsystem
 
-import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import com.example.scanpro.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing

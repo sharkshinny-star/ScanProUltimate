@@ -155,7 +155,7 @@ internal fun PagePreviewDialog(
                             translationX = offset.x; translationY = offset.y
                         }
                     )
-                } ?: com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(onDark = true)
+                } ?: com.example.scanpro.core.designsystem.FileLoadingAnimation(onDark = true)
             }
             Row(
                 Modifier

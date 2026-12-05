@@ -84,8 +84,8 @@ internal fun ToolIntroDialog(tool: PdfToolCard, intro: ToolIntro, onContinue: ()
         body = stringResource(intro.description),
         // The tool's own demonstration when it has one (F195); the general file-to-tool picture otherwise.
         illustration = {
-            val scene = com.example.scanpro.core.designsystem.scenes.toolDemoScene(tool.id)
-            if (scene != null) com.example.scanpro.core.designsystem.scenes.ToolDemo(scene, Modifier.fillMaxSize())
+            val scene = com.example.scanpro.core.designsystem.toolDemoScene(tool.id)
+            if (scene != null) com.example.scanpro.core.designsystem.ToolDemo(scene, Modifier.fillMaxSize())
             else ToolFlowIllustration(tool.icon, tool.tone, intro.input, Modifier.fillMaxSize())
         },
         confirmText = stringResource(R.string.common_continue),

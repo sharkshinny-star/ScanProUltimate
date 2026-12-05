@@ -70,7 +70,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.DarkChrome
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.GlassIconButton
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.imaging.ImageProcessor

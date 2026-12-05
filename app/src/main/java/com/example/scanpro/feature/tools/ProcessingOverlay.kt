@@ -51,9 +51,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.scenes.PROCESSING_DONE_MS
-import com.example.scanpro.core.designsystem.scenes.ProcessingAnimation
-import com.example.scanpro.core.designsystem.scenes.ProcessingDots
+import com.example.scanpro.core.designsystem.PROCESSING_DONE_MS
+import com.example.scanpro.core.designsystem.ProcessingAnimation
+import com.example.scanpro.core.designsystem.ProcessingDots
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlinx.coroutines.launch
 

@@ -18,8 +18,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.core.designsystem.BrandLockup
-import com.example.scanpro.core.designsystem.scenes.HeaderScene
-import com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip
+import com.example.scanpro.core.designsystem.HeaderScene
+import com.example.scanpro.core.designsystem.HeaderSceneStrip
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
 import java.io.File
