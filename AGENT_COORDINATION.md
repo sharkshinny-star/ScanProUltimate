@@ -520,3 +520,12 @@ Issues:
 
 ### T100 done (review), 2026-12-05
 - Docs and scripts only; no app sources, no F number. `docs/COMPETITOR_BENCHMARK.md` (protocol, 10 documents, results table all "—"), `scripts/competitor-bench/compare.py` (`selftest` 14/14 pass; `score --root`), `docs/COMPETITOR_FEATURE_MATRIX.md` (published claims, not measured; official pages mostly state little, so most cells "—"; Microsoft Lens retired, not benchmarked), `ANDROID_STUDIO_TASKS.md` AS-6 (owner steps: install apps, shoot documents, airplane-mode check, report ads/price). Scorecard Competitors row: kit IMPLEMENTED — UNVERIFIED, numbers BLOCKED (phone); R171, BUILD_AND_TEST, AGENT_HANDOFF updated; `remaining-work.py` run. Corner error needs an app outline marked on a reference photo; otherwise the kit reports crop-quality proxies from the exported image.
+### T99 done report (R161, F413), 2026-12-05
+
+- Commits: code `8e3bf04` (not `[skip ci]`); docs commit follows it (see `git log`).
+- Sizes, same sideload arm64 `assembleRelease` (unsigned): before 49,582,865 B (47.3 MB); after 46,322,362 B (44.2 MB). Saved 3.26 MB. **Still 4.2 MB over the 40 MB budget; budget not raised, R161 left open.** Play bundle per ABI (bundletool 1.18.3): arm64-v8a 15.65 to 15.70 MB (was 17.117), armeabi-v7a 14.61 to 14.66, x86_64 18.23 to 18.28.
+- Next biggest in the sideload arm64 APK (stored): ML Kit Translate and language ID natives 16.9 MB (sideload only), OpenCV 7.6, `classes.dex` 6.2, LiteRT 5.9 (learned finder is off for 1.0), `resources.arsc` 3.6. To get under 40 MB: drop LiteRT for 1.0 (about 5.9 MB, needs a code change), or raise the budget, or sideload without bundled Translate. Your decision.
+- Changed: `litert-gpu` dependency and catalogue entry, `DocumentSegmenter.kt` (CPU-only; single-thread executor, cleanup and `IS_TRAINED=false` early return unchanged), the `litert.gpu.**` keep rule, plus an R8 `-dontwarn` for `NoNullnessRewrite` (the release build failed without it).
+- Gates: `testDebugUnitTest` 1,958 run, 0 failed, 165 skipped; `lintDebug` 0 errors; sideload APK and Play bundle built. Not run: `r8-keep-check.py`, `release-check.sh`, any device test. No new test: `MlScannerModelTest` covers the runtime facade and the CPU path cannot run in JVM tests.
+- IDs: F413 added (Fixed table), R161 updated, scorecard download-size row, ARCHITECTURE, BUILD_AND_TEST, AGENT_HANDOFF. Status: **review**.
+

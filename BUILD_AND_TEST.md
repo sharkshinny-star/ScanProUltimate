@@ -53,6 +53,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Competitor benchmark kit (2026-12-05, T100, R171)
 
 `python3 -I scripts/competitor-bench/compare.py selftest`: 14 checks, SELFTEST OK (synthetic inputs, no network). Not run: any competitor app or real export (BLOCKED (phone), AS-6). No Gradle build or app test run for this change (docs and Python only).
+## Latest results (2026-12-05, T99 / F413 R161 LiteRT GPU dropped, tree `8e3bf04`, Linux cloud container, SDK 37.1 installed in the session, `--max-workers=2`, `-Xmx3g`)
+
+- `:app:testDebugUnitTest` 1,958 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- Sideload `-Pscanpro.sideload=true :app:assembleRelease` (unsigned): arm64-v8a 49,582,865 B (47.3 MB) before, 46,322,362 B (44.2 MB) after. Over the 40 MB budget in `size-report.sh`, which was not raised.
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: 46.3 MB bundle (unsigned). `bundletool-all` 1.18.3 `build-apks` (throw-away key) then `get-size total --dimensions=ABI`: arm64-v8a 15.65 to 15.70 MB, armeabi-v7a 14.61 to 14.66 MB, x86_64 18.23 to 18.28 MB (base only).
+- Build notes: the baseline release build first failed in R8 on `com.google.android.gms.common.annotation.NoNullnessRewrite` (fixed with a `-dontwarn`). Maven Central answered 429 for the 165 MB Robolectric `nativeruntime-dist-compat` jar; an init script adding `maven-central.storage-download.googleapis.com` as a repository fixed it (not committed).
+- Not run: `r8-keep-check.py`, `release-check.sh`, any device test.
 
 ## Latest results (2026-12-05, T96 / F410 OCR benchmark (R168), gates on `0607583`, rebased unchanged as `f145118`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
