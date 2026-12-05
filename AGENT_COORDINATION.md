@@ -732,3 +732,9 @@ Follow-ups, not blocking:
 - Not run: unit tests, lint, bundletool, `r8-keep-check.py` (no code to test).
 - Plan if LiteRT is ever removed (not done): stub `DocumentSegmenter`/`DocumentMlRuntime` as unavailable, exclude `*.tflite` from assets with `ignoreAssetsPattern` (keeps scan-bench's asset path intact), drop the litert keep rules, add a stub-unavailable test; about 5.9 MB.
 - Build notes for the next session: a fresh container has no Android SDK (install platform 37.1 and build-tools 37 from dl.google.com); Maven Central gave 429s, fixed by a temporary Google-mirror init script in `~/.gradle/init.d` (not committed).
+
+### T105 done report (F417, R187), 2026-12-05
+- Commits `f1dddc3` (code, docs), `50f1477`, `3c19675` and a final note commit (docs, `[skip ci]`). R187 fixed: Jaudiotagger removed, audio metadata read only; release graph (base + `:translate`, 247 modules) has no GPL, LGPL, AGPL or non-commercial licence. Offline Settings > About > Open-source licences (254 entries, full texts) and `THIRD_PARTY_NOTICES.md` come from one manifest (`tools/licence-catalog.py`).
+- Gates on the rebased tree: 1,992 tests, 0 failed, 165 skipped; `:app:lintDebug` and `:translate:compileReleaseKotlin` pass; `:app:bundleRelease` (62.5 MB, unsigned test bundle) and `r8-keep-check.py` PASS (its jaudiotagger expectation removed).
+- Not run: the screen on a phone, CI, the bundle's `inventory` command (reused its outline only; its init script fails on this Gradle), NOTICE files inside each artifact, `size-report.sh`. Speaker review of 8 new strings (hi, ta, te, kn, ml) is open.
+- Flag for the coordinator: ML Kit's terms say it may contact Google for model updates and send usage metrics; check the privacy policy and Data safety wording against this. IDs changed: F417 added, R187 fixed, R92 reworded.
