@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.CropQuad
+import com.example.scanpro.data.CropQuad
 
 /**
  * T107 (F420): what to do with the outline found in a photo that is already taken. A confident outline is the crop,

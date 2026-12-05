@@ -1,4 +1,4 @@
-package com.example.scanpro.core.util
+package com.example.scanpro.data
 
 import android.os.StatFs
 import com.example.scanpro.R
@@ -43,7 +43,7 @@ object StorageSpace {
      * What writing a PDF of [pages] needs at its peak: the JPEG copies of the pictures, the PDF built from them and the
      * rewritten PDF beside it before the rename, each about the size of the pictures (the pages are already compressed).
      */
-    fun exportNeed(pages: List<com.example.scanpro.model.ScanPage>): Long =
+    fun exportNeed(pages: List<com.example.scanpro.data.ScanPage>): Long =
         pages.sumOf { File(it.imagePath).length() + PER_PAGE_OVERHEAD } * 3
 
     /** What importing a file of [sourceBytes] needs: the copy, and about as much again for the pages drawn from it. */

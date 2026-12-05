@@ -1,7 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.core.util.StorageSpace
-import com.example.scanpro.model.PdfQuality
 import android.net.Uri
 import com.example.scanpro.R
 import com.example.scanpro.core.text.UserFacingException

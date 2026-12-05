@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.ScanHistoryEntry
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.feature.qr.CodeStyle
 import com.example.scanpro.feature.qr.QrEncoder
 import com.example.scanpro.feature.qr.QrForm

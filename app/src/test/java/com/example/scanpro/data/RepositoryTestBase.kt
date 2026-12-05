@@ -1,13 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.core.util.StorageSpace
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.OcrScript
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageAnnotation
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanDocument
-import com.example.scanpro.model.ScanPage
 import android.app.Application
 import android.content.Context
 import com.example.scanpro.imaging.OcrEngine
@@ -42,7 +34,7 @@ class FakeOcr(context: Context) : OcrEngine(context) {
     var calls = 0
 
     /** Word boxes returned with [text]. */
-    var words: List<com.example.scanpro.model.OcrWord> = emptyList()
+    var words: List<com.example.scanpro.data.OcrWord> = emptyList()
 
     /** While set, a recognition signals [started] and waits here: a slow read that other edits can overtake. */
     var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null

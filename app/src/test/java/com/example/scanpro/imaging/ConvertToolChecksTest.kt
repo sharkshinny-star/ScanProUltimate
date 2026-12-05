@@ -7,7 +7,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.text.UserFacingException
-import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.data.PdfPageSize
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument

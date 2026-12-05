@@ -1,7 +1,7 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.ScanMode
 
 /**
  * When the analyser may auto-capture (moved out of [OpenCvDocumentAnalyzer] so it can be tested frame by frame; M1 of

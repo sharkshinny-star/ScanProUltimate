@@ -16,7 +16,7 @@ import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.data.MovedAsideLibrary
 import com.example.scanpro.data.LibrarySort
-import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.data.ScanDocument
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.work.KeptScanStore
 import dagger.hilt.android.lifecycle.HiltViewModel

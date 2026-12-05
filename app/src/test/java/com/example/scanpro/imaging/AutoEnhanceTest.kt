@@ -1,7 +1,7 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

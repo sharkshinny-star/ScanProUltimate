@@ -1,6 +1,6 @@
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.imaging.MatFilters
 import org.opencv.core.Mat
 import org.opencv.core.MatOfInt

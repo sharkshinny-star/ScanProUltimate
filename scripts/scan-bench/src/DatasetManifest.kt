@@ -1,5 +1,5 @@
 // R169 / F404: the dataset manifest, its guard, and the DocScanner bench. See README.md ("Datasets").
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.scanner.DocumentEdgeDetector
 import java.io.File
 import com.example.scanpro.scanner.DocumentMlScorer

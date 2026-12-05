@@ -28,8 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
-import com.example.scanpro.model.AccentPalette
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.AccentPalette
+import com.example.scanpro.data.ThemeMode
 
 /*
  * ScanPro design system.

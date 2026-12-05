@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.data.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

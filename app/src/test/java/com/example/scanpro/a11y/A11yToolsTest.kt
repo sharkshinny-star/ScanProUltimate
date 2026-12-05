@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.feature.tools.BatchDialog
 import com.example.scanpro.feature.tools.ImagesToPdfEditor
 import com.example.scanpro.feature.tools.MergeEditor

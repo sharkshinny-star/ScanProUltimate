@@ -1,18 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.rotatedClockwise
-import com.example.scanpro.model.AnnotationType
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
-import com.example.scanpro.model.OcrScript
-import com.example.scanpro.model.OcrWord
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageAnnotation
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanDocument
-import com.example.scanpro.model.ScanPage
-import com.example.scanpro.model.WatermarkPosition
-import com.example.scanpro.model.WatermarkStyle
 import android.graphics.Bitmap
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError

@@ -14,7 +14,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.example.scanpro.model.CropQuad
+import com.example.scanpro.data.CropQuad
 import com.example.scanpro.imaging.OpenCvRuntime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

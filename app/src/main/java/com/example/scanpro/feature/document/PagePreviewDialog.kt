@@ -59,8 +59,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.AccentButton
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.GlassIconButton
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanPage
+import com.example.scanpro.data.PageFilter
+import com.example.scanpro.data.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlinx.coroutines.Dispatchers

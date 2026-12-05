@@ -1,9 +1,9 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
-import com.example.scanpro.model.AnnotationType
-import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.data.AnnotationType
+import com.example.scanpro.data.PageAnnotation
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -173,7 +173,7 @@ object AnnotationRemap {
         return p
     }
 
-    /** One quarter turn clockwise per step, as [com.example.scanpro.model.PageAnnotation] rotation does. */
+    /** One quarter turn clockwise per step, as [com.example.scanpro.data.PageAnnotation] rotation does. */
     private fun turn(x: Float, y: Float, turns: Int): Pair<Float, Float> {
         var p = x to y
         repeat(turns) { p = (1f - p.second) to p.first }

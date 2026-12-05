@@ -1,7 +1,7 @@
 package com.example.scanpro.work
 
 import androidx.work.Data
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT

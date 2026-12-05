@@ -3,7 +3,7 @@ package com.example.scanpro.imaging
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.model.OcrWord
+import com.example.scanpro.data.OcrWord
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage

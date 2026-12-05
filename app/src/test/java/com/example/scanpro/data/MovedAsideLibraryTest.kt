@@ -1,6 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.ScanDocument
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking

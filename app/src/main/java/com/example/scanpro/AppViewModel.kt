@@ -1,6 +1,6 @@
 package com.example.scanpro
 
-import com.example.scanpro.model.defaultFilter
+import com.example.scanpro.data.defaultFilter
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -8,16 +8,16 @@ import androidx.lifecycle.viewModelScope
 import com.example.scanpro.core.operations.ExportArtifact
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.UiMessage
-import com.example.scanpro.model.CropQuad
+import com.example.scanpro.data.CropQuad
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
 import com.example.scanpro.data.PdfPasswordRequiredException
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.data.SettingsStore
-import com.example.scanpro.model.AccentPalette
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.AccentPalette
+import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.data.WHATS_NEW_VERSION
 import com.example.scanpro.navigation.RetakeTarget
 import com.example.scanpro.scanner.SESSION_ROOT
@@ -70,8 +70,8 @@ class AppViewModel @Inject constructor(
     /** Camera defaults from Settings: the mode it opens in and the filter new scans start with. */
     val defaultScanMode: StateFlow<String> = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScanMode.DOCUMENT.name)
     val defaultFilter: StateFlow<PageFilter?> = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val reviewMode: StateFlow<com.example.scanpro.model.ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.model.ReviewMode.WHEN_NEEDED)
-    val scannerEngine: StateFlow<com.example.scanpro.model.ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE)
+    val reviewMode: StateFlow<com.example.scanpro.data.ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.data.ReviewMode.WHEN_NEEDED)
+    val scannerEngine: StateFlow<com.example.scanpro.data.ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.data.ScannerEngine.SCANPRO_NATIVE)
 
     val dynamicColor: StateFlow<Boolean> = settings.dynamicColor
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -190,7 +190,7 @@ class AppViewModel @Inject constructor(
      * camera route as it was, so "x&append=<id>" opened the camera adding pages to someone's document (F293).
      */
     fun requestScan(mode: String = "") {
-        val known = mode == "QR" || com.example.scanpro.model.ScanMode.entries.any { it.name == mode }
+        val known = mode == "QR" || com.example.scanpro.data.ScanMode.entries.any { it.name == mode }
         _scanRequestMode.value = if (known) mode else ""
         _scanRequested.value = true
     }
@@ -228,7 +228,7 @@ class AppViewModel @Inject constructor(
     fun importScan(pdfUri: Uri?, imageUris: List<Uri>) {
         operations.enqueue(context.getString(R.string.msg_import_scan_progress), null) {
             // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51).
-            val look = settings.defaultFilter.first() ?: com.example.scanpro.model.ScanMode.DOCUMENT.defaultFilter
+            val look = settings.defaultFilter.first() ?: com.example.scanpro.data.ScanMode.DOCUMENT.defaultFilter
             val document = repository.importScan(
                 pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
                 filters = List(imageUris.size) { look },

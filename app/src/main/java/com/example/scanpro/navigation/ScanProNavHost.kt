@@ -32,10 +32,10 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.core.ui.shareUri
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.feature.document.DocumentRoute
 import com.example.scanpro.feature.library.LibraryRoute
 import com.example.scanpro.feature.settings.SettingsRoute
@@ -47,7 +47,7 @@ import com.example.scanpro.feature.trash.TrashRoute
 import com.example.scanpro.feature.viewer.PdfViewerScreen
 import com.example.scanpro.feature.phonepdfs.PhoneFile
 import com.example.scanpro.feature.phonepdfs.PhoneFileActions
-import com.example.scanpro.model.ScannerEngine
+import com.example.scanpro.data.ScannerEngine
 import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 import com.example.scanpro.feature.phonepdfs.PhonePdfsRoute
@@ -71,7 +71,7 @@ fun ScanProNavHost(
     saveFolders: List<String> = emptyList(),
     defaultFilter: PageFilter? = null,
     /** Check pages before saving (Settings): whether the camera's Done opens the review. */
-    reviewMode: com.example.scanpro.model.ReviewMode = com.example.scanpro.model.ReviewMode.ALWAYS,
+    reviewMode: com.example.scanpro.data.ReviewMode = com.example.scanpro.data.ReviewMode.ALWAYS,
     /** Copies a PDF from shared storage into the library (Files on this phone > Add to ScanPro). */
     onImportPdfUri: (android.net.Uri) -> Unit = {},
     scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,

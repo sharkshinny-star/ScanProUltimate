@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
-import com.example.scanpro.model.OcrScript
+import com.example.scanpro.data.OcrScript
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
 import com.example.scanpro.imaging.FormFieldRules

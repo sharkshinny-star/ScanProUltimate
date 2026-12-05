@@ -16,7 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.feature.tools.OrganizerPageCard
 import com.example.scanpro.feature.tools.OrganizerTopBar
 import com.example.scanpro.feature.tools.PdfToolsScreen

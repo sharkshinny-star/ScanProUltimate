@@ -8,7 +8,7 @@ import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.core.text.UserFacingPluralException
 import com.example.scanpro.core.text.userRequire
-import com.example.scanpro.model.MAX_PAGES
+import com.example.scanpro.data.MAX_PAGES
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import kotlinx.coroutines.currentCoroutineContext

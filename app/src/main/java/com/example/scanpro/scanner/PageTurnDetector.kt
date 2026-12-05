@@ -66,7 +66,7 @@ class PageTurnDetector(
 
     companion object {
         /** Only Book mode re-arms from page content; every other mode keeps the outline-moved / page-left rules. */
-        fun watchesMode(mode: com.example.scanpro.model.ScanMode) = mode == com.example.scanpro.model.ScanMode.BOOK
+        fun watchesMode(mode: com.example.scanpro.data.ScanMode) = mode == com.example.scanpro.data.ScanMode.BOOK
 
         const val DIFFERENT = 0.30f
         const val STEADY = 0.04f

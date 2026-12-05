@@ -1,7 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.ScanDocument
-import com.example.scanpro.model.ScanPage
 import com.example.scanpro.R
 import java.io.File
 import java.text.SimpleDateFormat

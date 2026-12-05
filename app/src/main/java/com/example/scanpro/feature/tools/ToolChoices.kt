@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
-import com.example.scanpro.model.OcrScript
+import com.example.scanpro.data.OcrScript
 
 /** Where the tools keep small choices between runs (the same file Compress PDF's last level lives in). */
 internal const val TOOL_PREFS = "tools_ui"

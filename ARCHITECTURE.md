@@ -360,7 +360,7 @@ comes back through the sheet, `MainActivity` recognises it (`isProbe`) and shows
 
 ## 12b. Colour themes, Home tips, What's new
 
-- **Colour themes.** `model/Models.kt` `AccentPalette` (Indigo, Ocean, Emerald, Sunset, Berry) is stored by name in
+- **Colour themes.** `data/Models.kt` `AccentPalette` (Indigo, Ocean, Emerald, Sunset, Berry) is stored by name in
   `SettingsStore` (`accent_palette`; applied before the write lands, like the theme mode; picking one turns wallpaper colours
   off). `ScanProTheme(palette)` picks the Material scheme and the brand gradient (`paletteScheme`, `paletteBrand`). Indigo is
   the original hand-made scheme; the other four in `core/designsystem/Palettes.kt` are **generated** with Material Color
@@ -638,5 +638,3 @@ engines check `isActive` between pages or files), the library import and recover
 restore. Not cancellable once started: a single PDFBox `save` of one document, an OCR call on one page, and the Room
 write that replaces a document. Resumable after a kill: the scan import (marker) and the edit journal; tool runs are not
 resumed, the user starts them again.
-
-**Package direction (T117, `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md`).** The plain data classes (`ScanDocument`, `ScanPage`, `CropQuad`, `PageFilter`, `PdfQuality`, `OcrWord`, `MAX_PAGES` and the other settings enums) live in `model/`, not `data/`, so `imaging` no longer imports `data` and the old data/imaging cycle is gone; `StorageSpace` is in `core/util`. `ArchitectureRulesTest` (baseline `app/src/test/resources/architecture/baseline.txt`) fails on any new upward import. The scan-bench stub moved with it (`scripts/scan-bench/stubs/.../model/Models.kt`). Room (`data/DocumentDatabase.kt`, `ScanRoomDatabase`, schemas) did not move.

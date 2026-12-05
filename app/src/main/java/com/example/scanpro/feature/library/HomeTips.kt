@@ -57,7 +57,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.Eyebrow
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.navigation.ScanProDestinations
 import java.util.Calendar
 

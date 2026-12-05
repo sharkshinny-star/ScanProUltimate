@@ -1,8 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.AnnotationType
-import com.example.scanpro.model.PageAnnotation
-import com.example.scanpro.model.PageFilter
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

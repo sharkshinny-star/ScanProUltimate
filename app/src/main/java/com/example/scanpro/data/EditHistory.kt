@@ -1,6 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.ScanPage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

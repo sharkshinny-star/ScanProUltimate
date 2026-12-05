@@ -17,9 +17,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.model.ScanPage
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.data.ScanPage
+import com.example.scanpro.data.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

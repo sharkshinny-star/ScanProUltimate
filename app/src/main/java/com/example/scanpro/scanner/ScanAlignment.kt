@@ -1,7 +1,7 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2

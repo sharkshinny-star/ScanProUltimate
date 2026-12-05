@@ -63,9 +63,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.model.AnnotationType
-import com.example.scanpro.model.NormalizedPoint
-import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.data.AnnotationType
+import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.data.PageAnnotation
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

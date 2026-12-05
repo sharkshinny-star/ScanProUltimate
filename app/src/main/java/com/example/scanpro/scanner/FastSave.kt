@@ -1,7 +1,7 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.ReviewMode
 
 /**
  * Fast save (R26): whether a scan can be saved from the camera's Done without the review screen, the way Genius Scan

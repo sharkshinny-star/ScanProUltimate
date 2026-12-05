@@ -18,7 +18,7 @@ import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.data.LibrarySort
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
 import org.junit.Rule
 import org.junit.Test

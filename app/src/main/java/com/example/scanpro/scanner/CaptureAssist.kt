@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.CropQuad
+import com.example.scanpro.data.CropQuad
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt

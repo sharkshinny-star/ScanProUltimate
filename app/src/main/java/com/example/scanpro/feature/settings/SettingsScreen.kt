@@ -54,16 +54,16 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
-import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.data.AccentPalette
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
-import com.example.scanpro.model.OcrScript
+import com.example.scanpro.data.OcrScript
 import com.example.scanpro.data.OversizedPdfs
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.model.ReviewMode
-import com.example.scanpro.model.ScanMode
-import com.example.scanpro.model.ScannerEngine
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.PageFilter
+import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.data.ReviewMode
+import com.example.scanpro.data.ScanMode
+import com.example.scanpro.data.ScannerEngine
+import com.example.scanpro.data.ThemeMode
 
 /*
  * Settings, split by job: this file holds the route, the screen's frame (top bar, page navigation, search) and nothing

@@ -29,11 +29,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.scanpro.MainActivity
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
+import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.ensureWelcomePassed
 import com.example.scanpro.hasAnyNodeWithText
 import com.example.scanpro.imaging.MatFilters

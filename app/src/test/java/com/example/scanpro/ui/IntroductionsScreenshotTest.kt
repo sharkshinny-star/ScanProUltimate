@@ -11,8 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.model.ScanMode
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.ScanMode
+import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.feature.tools.ALL_TOOLS
 import com.example.scanpro.feature.tools.ToolIntroDialog
 import com.example.scanpro.feature.tools.toolIntro

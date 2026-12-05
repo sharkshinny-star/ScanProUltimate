@@ -317,12 +317,12 @@ class ScannerResultImportTest {
 class ScanRoutingTest {
     private class Taps { var camera = 0; var mlKit = 0; var said = 0 }
 
-    private fun tap(engine: com.example.scanpro.model.ScannerEngine, play: Boolean, notice: OnceNotice, taps: Taps) =
+    private fun tap(engine: com.example.scanpro.data.ScannerEngine, play: Boolean, notice: OnceNotice, taps: Taps) =
         startScan(engine, play, notice, explainNativeUsed = { taps.said++ }, openCamera = { taps.camera++ }, openMlKit = { taps.mlKit++ })
 
     @org.junit.Test fun noPlayServicesWithMlKitOpensTheCameraAndSaysSoOnlyOnce() {
         val taps = Taps(); val notice = OnceNotice()
-        repeat(3) { tap(com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT, false, notice, taps) }
+        repeat(3) { tap(com.example.scanpro.data.ScannerEngine.GOOGLE_ML_KIT, false, notice, taps) }
         assertEquals("Scan reaches the camera every time", 3, taps.camera)
         assertEquals(0, taps.mlKit)
         assertEquals("said once", 1, taps.said)
@@ -330,14 +330,14 @@ class ScanRoutingTest {
 
     @org.junit.Test fun withPlayServicesMlKitStaysMlKit() {
         val taps = Taps()
-        tap(com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT, true, OnceNotice(), taps)
+        tap(com.example.scanpro.data.ScannerEngine.GOOGLE_ML_KIT, true, OnceNotice(), taps)
         assertEquals(1, taps.mlKit); assertEquals(0, taps.camera); assertEquals(0, taps.said)
     }
 
     @org.junit.Test fun theNativeEngineAlwaysOpensTheCameraWithoutAnyNotice() {
         for (play in listOf(true, false)) {
             val taps = Taps()
-            tap(com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE, play, OnceNotice(), taps)
+            tap(com.example.scanpro.data.ScannerEngine.SCANPRO_NATIVE, play, OnceNotice(), taps)
             assertEquals(1, taps.camera); assertEquals(0, taps.said); assertEquals(0, taps.mlKit)
         }
     }

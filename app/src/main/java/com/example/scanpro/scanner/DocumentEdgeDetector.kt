@@ -4,8 +4,8 @@ import com.example.scanpro.imaging.OpenCvRuntime
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import com.example.scanpro.R
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
 import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -157,7 +157,7 @@ object DocumentEdgeDetector {
      * document values above cost the sharp-band shadow scene when loosened.
      */
     private val ID_CARD_TUNING = FinderTuning(0.032, 0.78f, solidityCubed = false)
-    private fun tuningFor(mode: com.example.scanpro.model.ScanMode) = if (mode == com.example.scanpro.model.ScanMode.ID_CARD) ID_CARD_TUNING else DOCUMENT_TUNING
+    private fun tuningFor(mode: com.example.scanpro.data.ScanMode) = if (mode == com.example.scanpro.data.ScanMode.ID_CARD) ID_CARD_TUNING else DOCUMENT_TUNING
     private const val COLOUR_CANNY_LOW = 10.0
     private const val COLOUR_CANNY_HIGH = 28.0
     /** Canny limits for the faint-edge source, on a widely blurred copy where a 12-level step peaks near 5. */
@@ -269,7 +269,7 @@ object DocumentEdgeDetector {
         colourPlanes: Mat? = null,
         segmentation: MlSegmentation? = null,
         /** The scan mode: ID-card mode uses its own finder tuning; every other mode (the default) is unchanged. */
-        mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT
+        mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT
     ): DocumentDetection {
         return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode).first!!
     }
@@ -297,7 +297,7 @@ object DocumentEdgeDetector {
         colourPlanes: Mat?,
         segmentation: MlSegmentation?,
         collectOnly: Boolean,
-        mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT
+        mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT
     ): Pair<DocumentDetection?, List<TrainingCandidate>> {
         val tuning = tuningFor(mode)
         require(grayInput.channels() == 1) { "DocumentEdgeDetector expects a grayscale Mat" }
@@ -497,7 +497,7 @@ object DocumentEdgeDetector {
             // T97: the best plain score so far, which decides (as before) whether the fallback and straight-edge searches run;
             // the winner itself is chosen by rank (score times side support in document mode).
             var topScore = 0f
-            val ranksBySupport = mode != com.example.scanpro.model.ScanMode.ID_CARD
+            val ranksBySupport = mode != com.example.scanpro.data.ScanMode.ID_CARD
             fun consider(points: Array<Point>, weight: Double, precise: Boolean, snapRange: Int = SNAP_RANGE) {
                 val spec = scoreOf(points, weight) ?: return
                 val rank = if (ranksBySupport) (spec.score * (SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * sideSupports(spec.ordered).average())).toFloat() else spec.score
@@ -707,7 +707,7 @@ object DocumentEdgeDetector {
             // T72: a finger (or another object) over one corner, reaching the frame edge, pulls that corner of the outline out
             // to the frame border. The page's other three corners and its visible edges are still right, so the hidden corner
             // is proposed from them and kept only when its two sides follow real edges clearly better than the old ones did.
-            if (mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
+            if (mode == com.example.scanpro.data.ScanMode.DOCUMENT) best?.let { chosen ->
                 recoverHiddenCorner(chosen.points, edgesCanny, faintEdges, frameWidth, frameHeight)?.let { (points, support) ->
                     scoreOf(points.toTypedArray(), LINE_WEIGHT * support)?.let { spec ->
                         // T97: compared like the winners, by score times side support.
@@ -725,7 +725,7 @@ object DocumentEdgeDetector {
             best?.let { chosen ->
                 // F414: in every mode but ID card a precise winner is snapped too: its contour polygon can cut a corner by a few px
                 // (DocScanner val 92 -> 93/112, synthetic page IoU 0.986 -> 0.991); ID-card mode keeps the old rule.
-                if (!chosen.precise || mode != com.example.scanpro.model.ScanMode.ID_CARD) {
+                if (!chosen.precise || mode != com.example.scanpro.data.ScanMode.ID_CARD) {
                     val snapped = snapToGradient(chosen.points, processed, chosen.snapRange, segmentation)
                     if (snapped != null) best = chosen.copy(points = snapped)
                 }
@@ -734,7 +734,7 @@ object DocumentEdgeDetector {
             // F415: an open book's outline that runs along its outer edge on the binding side is cut at the gutter. Book mode
             // only (T96 final review): on a flat page a shadow over the edge or a tinted margin band next to a printed margin
             // rule looks like a shaded facing page, and the cut would drop real content.
-            if (mode == com.example.scanpro.model.ScanMode.BOOK) best?.let { chosen ->
+            if (mode == com.example.scanpro.data.ScanMode.BOOK) best?.let { chosen ->
                 val cannyBytes = ByteArray(edgesCanny.cols() * edgesCanny.rows()).also { edgesCanny.get(0, 0, it) }
                 // The grey picture is copied only when a fold line is found, for the facing-page check (T96 review).
                 val grayBytes = { ByteArray(processed.cols() * processed.rows()).also { processed.get(0, 0, it) } }
@@ -770,12 +770,12 @@ object DocumentEdgeDetector {
                 PageQuality.glareShare(working, withinFrame(pageBox, working.cols(), working.rows()), candidate.points.toList())
             }.getOrDefault(0.0)
             val framed = if (candidate == null) 0 else runCatching { PageFraming.framedSides(candidate.points, processed) }.getOrDefault(0)
-            val looksLikeObject = candidate != null && mlPageScore < 0f && mode == com.example.scanpro.model.ScanMode.DOCUMENT &&
+            val looksLikeObject = candidate != null && mlPageScore < 0f && mode == com.example.scanpro.data.ScanMode.DOCUMENT &&
                 runCatching { PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
             // T97: a far page: every side on an edge, lighter than what is round it, no dark rim, and shaped or written like
             // a page (a sticky note, a business card or a switch plate at that size is not one; T97 review, `s_` bench scenes).
             // Only below the usual area floor, where it is used: a larger outline never pays for it.
-            val clearPage = candidate != null && mode != com.example.scanpro.model.ScanMode.ID_CARD && framed == 0 &&
+            val clearPage = candidate != null && mode != com.example.scanpro.data.ScanMode.ID_CARD && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
                 sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && lighterThanSurround(candidate.points) &&
                 farPageLike(candidate.points, working) &&
@@ -896,7 +896,7 @@ object DocumentEdgeDetector {
         return out
     }
 
-    fun detect(bitmap: Bitmap, segmentation: MlSegmentation? = null, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT): DocumentDetection {
+    fun detect(bitmap: Bitmap, segmentation: MlSegmentation? = null, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): DocumentDetection {
         val rgba = Mat()
         val gray = Mat()
         var chroma: Mat? = null

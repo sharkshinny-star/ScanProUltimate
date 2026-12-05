@@ -2,7 +2,7 @@ package com.example.scanpro.scanner
 
 import android.content.IntentSender
 import com.example.scanpro.R
-import com.example.scanpro.model.ScannerEngine
+import com.example.scanpro.data.ScannerEngine
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import kotlinx.coroutines.launch
 

@@ -10,8 +10,8 @@ import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.text.AppStrings
-import com.example.scanpro.model.PdfPageSize
-import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.data.PdfPageSize
+import com.example.scanpro.data.PdfQuality
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary

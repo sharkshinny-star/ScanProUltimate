@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.CropQuad
+import com.example.scanpro.data.CropQuad
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -51,7 +51,7 @@ class PageInspectorTest {
         assertEquals(setOf(PageIssue.NOT_CHECKED), inspector.of(page)?.second)
         assertEquals(1, runs.get())
         // And it sends the page to review, like any other note.
-        assertTrue(FastSave.needsReview(com.example.scanpro.model.CropQuad.DEFAULT, setOf(PageIssue.NOT_CHECKED)))
+        assertTrue(FastSave.needsReview(com.example.scanpro.data.CropQuad.DEFAULT, setOf(PageIssue.NOT_CHECKED)))
     }
 
     @Test

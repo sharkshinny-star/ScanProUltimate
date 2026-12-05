@@ -1,7 +1,7 @@
 // Real-photo bench (T76): the detector and the page filters on the owner's own labelled photos. See README.md.
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.imaging.AutoEnhance
 import com.example.scanpro.imaging.MatFilters
 import com.example.scanpro.scanner.DocumentDetection

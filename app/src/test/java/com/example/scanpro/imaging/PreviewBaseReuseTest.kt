@@ -5,10 +5,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Assert.assertEquals

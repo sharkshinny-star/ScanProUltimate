@@ -1,6 +1,6 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.model.OcrWord
+import com.example.scanpro.data.OcrWord
 
 /**
  * Where to draw one recognised word so its invisible text lies exactly under the printed word.

@@ -20,7 +20,7 @@ import androidx.core.net.toUri
 import com.example.scanpro.R
 import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
-import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.data.ScanDocument
 import java.io.File
 import kotlinx.coroutines.launch
 

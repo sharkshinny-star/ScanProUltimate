@@ -1,19 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.hasCurrentPdf
-import com.example.scanpro.model.stalePdfMarker
-import com.example.scanpro.core.util.StorageSpace
-import com.example.scanpro.model.AnnotationType
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.OcrScript
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageAnnotation
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.PdfPageSize
-import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.model.ScanDocument
-import com.example.scanpro.model.ScanMode
-import com.example.scanpro.model.ScanPage
 import android.content.Context
 import android.net.Uri
 import com.example.scanpro.R
@@ -37,6 +23,8 @@ internal const val MAX_FOLDER_LENGTH = 80
 /** Tags per document, as Edit tags keeps them; and a bound on one tag's length for restored backups. */
 internal const val MAX_TAGS = 20
 internal const val MAX_TAG_LENGTH = 80
+internal const val MAX_PAGES = 300
+
 /** The current time in milliseconds; one definition for the data layer instead of a private copy per class. */
 internal fun now() = System.currentTimeMillis()
 internal const val MAX_IMPORT_BYTES = 300L * 1024 * 1024

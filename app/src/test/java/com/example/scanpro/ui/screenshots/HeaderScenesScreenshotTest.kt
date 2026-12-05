@@ -21,7 +21,7 @@ import com.example.scanpro.core.designsystem.BrandLockup
 import com.example.scanpro.core.designsystem.HeaderScene
 import com.example.scanpro.core.designsystem.HeaderSceneStrip
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.data.ThemeMode
 import java.io.File
 import org.junit.Assume.assumeTrue
 import org.junit.Before

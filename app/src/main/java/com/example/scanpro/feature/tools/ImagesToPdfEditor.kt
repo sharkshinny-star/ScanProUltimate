@@ -90,8 +90,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.heading
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.FilterStrip
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.PageFilter
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.PageFilter
 import com.example.scanpro.feature.document.CropEditorDialog
 import com.example.scanpro.feature.document.DiscardEditsDialog
 import com.example.scanpro.imaging.ImageProcessor

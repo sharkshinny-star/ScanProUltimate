@@ -12,9 +12,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.scanpro.core.ui.FilterPreviewMemory
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanPage
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
+import com.example.scanpro.data.ScanPage
 import com.example.scanpro.feature.document.AdjustmentsDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +26,7 @@ import org.junit.rules.TemporaryFolder
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import com.example.scanpro.model.CropQuad
+import com.example.scanpro.data.CropQuad
 import android.net.Uri
 import org.junit.Test
 import org.junit.runner.RunWith

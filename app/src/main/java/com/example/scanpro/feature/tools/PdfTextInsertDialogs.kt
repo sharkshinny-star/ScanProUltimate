@@ -32,7 +32,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.model.OcrScript
+import com.example.scanpro.data.OcrScript
 import com.example.scanpro.imaging.TextExportFormat
 
 /**

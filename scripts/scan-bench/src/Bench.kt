@@ -481,8 +481,8 @@ fun main(args: Array<String>) {
         val segGrey = inferBenchSeg(benchModel, s.gray, null)
         // T70: ID-card scenes (k_) run in ID-card mode, as the camera does; "docmode" runs them in document mode (the old numbers).
         // T96 review of F414: `mode=RECEIPT` (BOOK, WHITEBOARD, TEXT, DOCUMENT) runs every scene but the ID cards in that mode.
-        val otherMode = args.firstOrNull { it.startsWith("mode=") }?.removePrefix("mode=")?.let { com.example.scanpro.model.ScanMode.valueOf(it) } ?: com.example.scanpro.model.ScanMode.DOCUMENT
-        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.model.ScanMode.ID_CARD else otherMode
+        val otherMode = args.firstOrNull { it.startsWith("mode=") }?.removePrefix("mode=")?.let { com.example.scanpro.data.ScanMode.valueOf(it) } ?: com.example.scanpro.data.ScanMode.DOCUMENT
+        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.data.ScanMode.ID_CARD else otherMode
         DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
         var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
         val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
@@ -583,8 +583,8 @@ fun jitterBench(extra: Boolean, only: String?, benchModel: TfliteFormat.ParsedMo
     scenes(extra).filter { !it.name.startsWith("n_") && (only == null || only in it.name) }.forEach { s ->
         val random = Random(s.name.hashCode().toLong() + 7)
         val tracker = com.example.scanpro.scanner.OutlineTracker()
-        var previousRaw: com.example.scanpro.model.CropQuad? = null
-        var previousShown: com.example.scanpro.model.CropQuad? = null
+        var previousRaw: com.example.scanpro.data.CropQuad? = null
+        var previousShown: com.example.scanpro.data.CropQuad? = null
         var rm = 0; var rj = 0; var sm = 0; var sj = 0
         val rt = mutableListOf<Double>(); val st = mutableListOf<Double>()
         repeat(frames) { i ->

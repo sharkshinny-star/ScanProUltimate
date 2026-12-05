@@ -1,8 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.PdfQuality
 import android.net.Uri
 import java.io.File
 import kotlinx.coroutines.runBlocking

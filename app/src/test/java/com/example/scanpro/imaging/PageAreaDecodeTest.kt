@@ -6,8 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.exifinterface.media.ExifInterface
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

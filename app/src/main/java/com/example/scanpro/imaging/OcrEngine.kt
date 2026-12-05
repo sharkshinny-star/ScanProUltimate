@@ -4,8 +4,8 @@ import android.content.Context
 import android.net.Uri
 import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
-import com.example.scanpro.model.OcrScript
-import com.example.scanpro.model.OcrWord
+import com.example.scanpro.data.OcrScript
+import com.example.scanpro.data.OcrWord
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer

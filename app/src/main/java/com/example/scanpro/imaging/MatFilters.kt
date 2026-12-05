@@ -1,7 +1,7 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.PageFilter
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow

@@ -8,7 +8,7 @@ object ScanProDestinations {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val CAMERA = "camera"
-    /** Camera opened straight into one mode: a [com.example.scanpro.model.ScanMode] name, or [CAMERA_QR]. */
+    /** Camera opened straight into one mode: a [com.example.scanpro.data.ScanMode] name, or [CAMERA_QR]. */
     const val CAMERA_MODE_ARG = "mode"
     /** Camera opened to shoot one page of a saved document again: "documentId/pageId/position". */
     const val CAMERA_RETAKE_ARG = "retake"

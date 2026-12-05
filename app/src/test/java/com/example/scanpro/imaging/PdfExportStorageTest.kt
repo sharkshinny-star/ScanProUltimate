@@ -5,10 +5,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.text.UserFacingException
-import com.example.scanpro.model.PdfPageSize
-import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.model.ScanPage
-import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.data.PdfPageSize
+import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.data.ScanPage
+import com.example.scanpro.data.StorageSpace
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage

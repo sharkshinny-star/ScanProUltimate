@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.scanpro.model.PageFilter
+import com.example.scanpro.data.PageFilter
 
 /**
  * A row of polished previews of the page under each filter; tap one to use it.

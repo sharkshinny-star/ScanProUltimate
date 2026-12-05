@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.data.PageAdjustments
 import kotlin.math.roundToInt
 
 /** Each review slider runs from [REVIEW_SLIDER_MIN] to [REVIEW_SLIDER_MAX] with 0 as "unchanged". */

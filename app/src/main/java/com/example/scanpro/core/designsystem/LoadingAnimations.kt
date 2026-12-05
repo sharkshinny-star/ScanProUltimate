@@ -748,14 +748,14 @@ fun ProcessingDots(color: Color, modifier: Modifier = Modifier, dotSize: Dp = 6.
 
 @Preview(name = "Loading and processing animations", widthDp = 360, heightDp = 300)
 @Composable
-private fun LoadingAnimationsPreview() = LoadingAnimationsSample(com.example.scanpro.model.ThemeMode.LIGHT)
+private fun LoadingAnimationsPreview() = LoadingAnimationsSample(com.example.scanpro.data.ThemeMode.LIGHT)
 
 @Preview(name = "Loading and processing animations, dark", widthDp = 360, heightDp = 300)
 @Composable
-private fun LoadingAnimationsDarkPreview() = LoadingAnimationsSample(com.example.scanpro.model.ThemeMode.DARK)
+private fun LoadingAnimationsDarkPreview() = LoadingAnimationsSample(com.example.scanpro.data.ThemeMode.DARK)
 
 @Composable
-private fun LoadingAnimationsSample(mode: com.example.scanpro.model.ThemeMode) {
+private fun LoadingAnimationsSample(mode: com.example.scanpro.data.ThemeMode) {
     ScanProTheme(themeMode = mode) {
         androidx.compose.material3.Surface {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

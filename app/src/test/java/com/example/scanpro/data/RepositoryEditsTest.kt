@@ -1,10 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.MAX_PAGES
-import com.example.scanpro.model.OcrScript
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.ScanDocument
 import android.net.Uri
 import com.example.scanpro.core.text.UserFacingPluralException
 import java.io.File

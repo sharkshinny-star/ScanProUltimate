@@ -1,7 +1,7 @@
 package com.example.scanpro.imaging
 
 import android.graphics.Bitmap
-import com.example.scanpro.model.CropQuad
+import com.example.scanpro.data.CropQuad
 import java.io.File
 import kotlin.math.roundToInt
 

@@ -4,8 +4,8 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.model.CropQuad
-import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.data.CropQuad
+import com.example.scanpro.data.NormalizedPoint
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.navigation.ScanProDestinations
 import org.junit.Assert.assertEquals
@@ -378,7 +378,7 @@ class PdfToolsFeaturesTest {
                 name = "Scan.jpg",
                 original = original,
                 rotation = 180,
-                filter = com.example.scanpro.model.PageFilter.WHITEBOARD,
+                filter = com.example.scanpro.data.PageFilter.WHITEBOARD,
                 unstyled = cropped
             )
         )
@@ -386,7 +386,7 @@ class PdfToolsFeaturesTest {
         assertEquals(1, restored.size)
         assertEquals(filtered.absolutePath, restored[0].file.absolutePath)
         assertEquals(cropped.absolutePath, restored[0].unstyled.absolutePath)
-        assertEquals(com.example.scanpro.model.PageFilter.WHITEBOARD, restored[0].filter)
+        assertEquals(com.example.scanpro.data.PageFilter.WHITEBOARD, restored[0].filter)
         assertEquals(180, restored[0].rotation)
     }
 

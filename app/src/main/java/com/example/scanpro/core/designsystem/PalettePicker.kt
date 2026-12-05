@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.data.AccentPalette
 
 /**
  * The colour themes as a row of swatches, each drawn in its own brand gradient with the scan line across

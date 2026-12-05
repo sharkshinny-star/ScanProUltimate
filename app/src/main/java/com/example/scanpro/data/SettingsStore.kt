@@ -1,15 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.AccentPalette
-import com.example.scanpro.model.OcrScript
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.PageFilter
-import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.model.ReviewMode
-import com.example.scanpro.model.ScanMode
-import com.example.scanpro.model.ScannerEngine
-import com.example.scanpro.model.ThemeMode
-import com.example.scanpro.model.defaultFilter
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey

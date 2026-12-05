@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.ScanMode
 import com.example.scanpro.imaging.NativeOpenCv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

@@ -1,6 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.PageAdjustments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -37,8 +37,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.ScanPage
+import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.data.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds

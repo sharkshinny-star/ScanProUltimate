@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.Eyebrow
-import com.example.scanpro.model.PageAnnotation
-import com.example.scanpro.model.WatermarkPosition
-import com.example.scanpro.model.WatermarkSize
-import com.example.scanpro.model.WatermarkStyle
+import com.example.scanpro.data.PageAnnotation
+import com.example.scanpro.data.WatermarkPosition
+import com.example.scanpro.data.WatermarkSize
+import com.example.scanpro.data.WatermarkStyle
 import kotlin.math.roundToInt
 
 /** Colour name resource and ARGB value. */

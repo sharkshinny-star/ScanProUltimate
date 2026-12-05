@@ -1,6 +1,5 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.hasCurrentPdf
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking

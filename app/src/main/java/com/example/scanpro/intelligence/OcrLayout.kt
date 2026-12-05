@@ -1,6 +1,6 @@
 package com.example.scanpro.intelligence
 
-import com.example.scanpro.model.OcrWord
+import com.example.scanpro.data.OcrWord
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min

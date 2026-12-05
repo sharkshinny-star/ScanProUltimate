@@ -1,8 +1,8 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.model.PdfPageSize
-import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.model.ScanPage
+import com.example.scanpro.data.PdfPageSize
+import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.data.ScanPage
 import java.io.File
 
 /**

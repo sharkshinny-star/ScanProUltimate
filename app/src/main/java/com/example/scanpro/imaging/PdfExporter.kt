@@ -7,10 +7,10 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
-import com.example.scanpro.model.PdfPageSize
-import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.model.ScanPage
-import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.data.PdfPageSize
+import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.data.ScanPage
+import com.example.scanpro.data.StorageSpace
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream

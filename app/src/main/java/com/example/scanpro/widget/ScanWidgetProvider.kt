@@ -11,7 +11,7 @@ import android.util.SizeF
 import android.widget.RemoteViews
 import com.example.scanpro.MainActivity
 import com.example.scanpro.R
-import com.example.scanpro.model.ScanMode
+import com.example.scanpro.data.ScanMode
 
 /**
  * The home-screen widget (R33, resizable since F197). Its layout follows its size: two cells give one large Scan
