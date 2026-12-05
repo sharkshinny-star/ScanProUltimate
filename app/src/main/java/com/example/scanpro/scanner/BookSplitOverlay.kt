@@ -1,6 +1,5 @@
-package com.example.scanpro.scanner.ui
+package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.DocumentDetection
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme

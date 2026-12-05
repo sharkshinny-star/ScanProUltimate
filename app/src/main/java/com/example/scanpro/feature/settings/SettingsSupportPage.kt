@@ -20,7 +20,7 @@ import com.example.scanpro.feature.feedback.FeedbackFormKind
 import com.example.scanpro.feature.feedback.FeedbackFormSheet
 import com.example.scanpro.feature.feedback.RateExperienceSheet
 import com.example.scanpro.data.FirstRunHints
-import com.example.scanpro.scanner.ui.resetScanIntros
+import com.example.scanpro.scanner.resetScanIntros
 import com.example.scanpro.ui.WhatsNewSheet
 import kotlinx.coroutines.launch
 

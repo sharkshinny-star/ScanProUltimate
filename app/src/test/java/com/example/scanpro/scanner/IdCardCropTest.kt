@@ -1,8 +1,5 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.ui.IdCardKind
-import com.example.scanpro.scanner.ui.idCardCrop
-import com.example.scanpro.scanner.ui.idCardFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue

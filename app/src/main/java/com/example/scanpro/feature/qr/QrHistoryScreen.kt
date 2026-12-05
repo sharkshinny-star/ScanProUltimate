@@ -66,11 +66,11 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ConfirmDialog
 import com.example.scanpro.data.ScanHistory
 import com.example.scanpro.data.ScanHistoryEntry
-import com.example.scanpro.scanner.ui.BarcodeResultSheet
+import com.example.scanpro.scanner.BarcodeResultSheet
 import com.example.scanpro.scanner.ScannedCode
 import com.example.scanpro.scanner.codeSummary
 import com.example.scanpro.scanner.parseScannedCode
-import com.example.scanpro.scanner.ui.titleFor
+import com.example.scanpro.scanner.titleFor
 
 @Composable
 fun QrHistoryRoute(onBack: () -> Unit, viewModel: QrHistoryViewModel = hiltViewModel()) {

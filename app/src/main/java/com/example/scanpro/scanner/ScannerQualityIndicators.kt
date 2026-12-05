@@ -1,7 +1,5 @@
-package com.example.scanpro.scanner.ui
+package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.DocumentDetection
-import com.example.scanpro.scanner.PageQuality
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

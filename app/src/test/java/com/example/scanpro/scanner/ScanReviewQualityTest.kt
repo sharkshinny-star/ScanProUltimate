@@ -1,7 +1,5 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.ui.ScanReviewScreen
-import com.example.scanpro.scanner.ui.swipeTurn
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color

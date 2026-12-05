@@ -1,6 +1,5 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.ui.CapturedStrip
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color

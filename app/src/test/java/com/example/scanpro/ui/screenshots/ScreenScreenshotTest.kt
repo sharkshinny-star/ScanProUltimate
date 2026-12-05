@@ -34,7 +34,7 @@ import com.example.scanpro.feature.lock.LockScreen
 import com.example.scanpro.feature.settings.SettingsScreen
 import com.example.scanpro.feature.trash.TrashScreen
 import com.example.scanpro.navigation.ScanProDestinations
-import com.example.scanpro.scanner.ui.ScanReviewScreen
+import com.example.scanpro.scanner.ScanReviewScreen
 import com.example.scanpro.ui.WelcomeScreen
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf

@@ -1,6 +1,5 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.ui.calendarMillis
 import com.google.mlkit.vision.barcode.common.Barcode
 import java.net.URLDecoder
 import java.util.Calendar

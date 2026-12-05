@@ -1,6 +1,5 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.ui.awaitCropJobs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async

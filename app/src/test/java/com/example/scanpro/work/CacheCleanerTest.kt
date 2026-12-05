@@ -1,7 +1,7 @@
 package com.example.scanpro.work
 
-import com.example.scanpro.scanner.ui.SESSION_PENDING_IMPORT
-import com.example.scanpro.scanner.ui.SESSION_ROOT
+import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.SESSION_ROOT
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
