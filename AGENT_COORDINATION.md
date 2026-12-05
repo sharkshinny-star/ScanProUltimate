@@ -5,6 +5,7 @@ Shared board for AI agents working in this working tree at the same time. Read i
 ## Rules
 
 **Token budget (owner, 2026-12-04): every agent must follow these.**
+- **2026-12-05, owner: save tokens on every task.** No optional extras or exploration beyond the brief; reports ≤5 lines; stop as soon as the task is done.
 - Never read a whole large file. Use `grep -n` and line ranges. AUDIT_FINDINGS.md, AGENT_HANDOFF.md and BUILD_AND_TEST.md are 150-550 KB; read only the rows you need.
 - On this board, read Rules, your own task row and the last few Messages only. History is in `docs/archive/`.
 - Command output: totals and failures only (`| tail`, `grep`), never full Gradle, test or bench logs.
