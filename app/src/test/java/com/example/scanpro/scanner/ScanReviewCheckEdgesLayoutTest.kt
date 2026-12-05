@@ -32,7 +32,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** T107 (F418): the real review screen for a page whose edges the finder was unsure of (phone width, bounded sizes). */
+/** T107 (F420): the real review screen for a page whose edges the finder was unsure of (phone width, bounded sizes). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)

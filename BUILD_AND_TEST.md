@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T107 / F420 crop safety net, tree `302b3aa`+locale strings on `54f5842`, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,007 run, 0 failed, 165 skipped (run before the hi/te/kn/ta/ml string rows were added; a first combined suite+lint run lost its Gradle daemon and was repeated separately); `:app:lintDebug` 0 errors, 105 warnings (after them; before them MissingTranslation failed lint). Not run: device, scan-bench (no detector change), release build.
+
 ## Latest results (2026-12-05, T109 F419 on top of `4018fdf`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,003 tests in 336 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: device check of the HD switch, release build.

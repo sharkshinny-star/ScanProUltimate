@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T107 (F418): a confident outline is the crop as before; a usable but unsure one keeps the frame and is flagged. */
+/** T107 (F420): a confident outline is the crop as before; a usable but unsure one keeps the frame and is flagged. */
 class CropConfidenceTest {
     private val page = CropQuad(
         NormalizedPoint(0.1f, 0.1f), NormalizedPoint(0.9f, 0.1f), NormalizedPoint(0.9f, 0.9f), NormalizedPoint(0.1f, 0.9f)

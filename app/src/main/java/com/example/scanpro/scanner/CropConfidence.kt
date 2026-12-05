@@ -3,7 +3,7 @@ package com.example.scanpro.scanner
 import com.example.scanpro.data.CropQuad
 
 /**
- * T107 (F418): what to do with the outline found in a photo that is already taken. A confident outline is the crop,
+ * T107 (F420): what to do with the outline found in a photo that is already taken. A confident outline is the crop,
  * exactly as before. An outline that is usable ([DocumentDetection.isUsableOutline]) but not confident is a guess:
  * cutting the photo to it silently may cut the page, so the photo keeps its full frame and is flagged
  * ([PageIssue.CHECK_EDGES]); the review's crop handles and loupe are where it is confirmed. No outline at all stays

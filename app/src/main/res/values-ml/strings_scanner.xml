@@ -281,6 +281,8 @@
     <string name="scan_quality_dark">ഈ പേജ് വളരെ ഇരുണ്ടതായി തോന്നുന്നു</string>
     <string name="scan_quality_blank">ഈ പേജ് ശൂന്യമായി തോന്നുന്നു</string>
     <string name="scan_quality_not_checked">ഈ പേജിന്റെ ഗുണനിലവാരം പരിശോധിക്കാനായില്ല: സേവ് ചെയ്യുന്നതിന് മുമ്പ് നോക്കുക</string>
+    <string name="scan_quality_check_edges">പേജിന്റെ അരികുകൾ പരിശോധിക്കുക</string>
+    <string name="scan_quality_adjust_crop">ക്രോപ്പ് ക്രമീകരിക്കുക</string>
     <string name="scan_quality_retake">വീണ്ടും എടുക്കുക</string>
     <string name="scan_quality_page_flagged">പേജ് %1$d, വീണ്ടും എടുക്കേണ്ടി വന്നേക്കാം</string>
     <string name="scan_strip_delete_hint">നീക്കം ചെയ്യാൻ ദീർಘനേരം അമർത്തുക</string>
