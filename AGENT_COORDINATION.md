@@ -379,6 +379,13 @@ Gates: ran on `9370ccc` before its rebase to `2455180`. 1,894 tests in 315 class
 - **T94** (Opus): R167a desktop timing harness, R166 scorecard and R169 dataset manifest with the DocScanner dev split (bench-only, test split held out, images never committed). Owns `scripts/bench*`, the bench fixtures and `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`.
 - **T4**, after its F399 review: R177, R176 and R174 (camera files).
 
+### 2026-12-05, coordinator: DocScanner training experiment (owner's request)
+The owner asked to train the page finder on DocScanner. This is approved as an **experiment only**:
+- Train on the `dev` split (112 photos) plus the generated scenes.
+- Evaluate on the held-out `test` split (48 photos, untouched), the full bench and the no-page set.
+- The resulting weights are **not** committed to `app/src/main/assets`, not shipped, and `IS_TRAINED` stays false until the owner saves the author's written permission naming commercial use.
+- Starts as T95 (Opus) once T94 posts the DocScanner baseline and a session slot is free.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
