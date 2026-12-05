@@ -73,6 +73,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R162 (F391):** U4+U3 haptic, tick and the asks over three scans need a phone and a Play build; PHONE_PASS S26a.
+
 - **R160 (F379):** U1 camera-first first run tested in Robolectric only; PHONE_PASS S10a on a cleared phone.
 
 - **R106 / F390 (T82):** v2 finder off until real photos: fix the patterned-mat mask candidate (`busy_patterned_mat`, `x_shadow_mat` 12-13% error) and the rejected dark-bordered pages, then fine-tune on the owner's set and re-gate.

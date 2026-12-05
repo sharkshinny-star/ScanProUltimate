@@ -223,6 +223,14 @@ R60 (QR in landscape), R52 (QR items), R44 (QR items), R101 (QR from a large pho
 sheet and the page-quality messages (blur, glare, dark). Pass: the messages fit the page (a clear page is not flagged);
 record any false flag on glossy covers or white-on-white pages. Closes: R36, R25.
 
+**S26a. Scan saved and the asks (U4+U3, F391).** Play build, cleared data (after S10). Scan and save one page: one short
+haptic as "Scan saved" opens; the tick pops in (with Developer options > Animator duration scale off it is simply there);
+Share as PDF is the full-width first button; at the largest font size the actions and Done / Scan another are stacked and
+nothing is cut off. Over three scans, count the sheets: no rating ask before the third scan nor on the install day (set
+the date a day ahead for the check, then back); after that Google Play's own review card may appear on a main tab at least
+a minute after "Scan saved" (Play may show nothing: its quota); never two asks in one session; the default-PDF-viewer
+sheet only on Files in a later session. Note the haptic's strength. Closes: R162.
+
 **S27. Review panels.** A 3-page scan: switch Crop, Filters, Adjust and Reorder in portrait and landscape (the page glides,
 no jump); pick each filter (no cut border); drag the sliders on a 12 MP photo; delete a captured page then capture (no Undo
 beside "captured"); rotate a page in a document (no Stop row). Measure slider smoothness with `gfxinfo` as in S24.
@@ -516,6 +524,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
 | S25 capture modes and QR | R60, R52, R44, R101 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
+| S26a scan saved and the asks | R162 | | | |
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
