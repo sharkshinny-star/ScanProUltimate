@@ -788,3 +788,9 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - Fix: offer = `CaptureSizes.hdOffer(sizes)` only; `TWO_STREAMS` may ask for HD, a refusal drops HD (`Step.DropHd`); `STANDARD_PHOTO` not kept across opens; `ScanProAnalyzer` debug line logs setup and JPEG sizes. R191 fixed, UNVERIFIED on device.
 - Gates on merged tree: 2,015 tests, 0 failed, 165 skipped; lintDebug 0 errors, 105 warnings. One earlier run hit a native SIGABRT in the test JVM; identical re-run passed. Not run: device check, release build.
 - Phone: `adb logcat -s ScanProAnalyzer` on the camera screen; if no size above 12.6 MP is listed, the switch stays hidden by design. Status `review`.
+
+### T110 done report (regression audit), 2026-12-05
+- `docs/REGRESSION_AUDIT_2026-12-05.md`: base 7e920e72 to tip, static read of the diff only, nothing run on a phone.
+- Suspicious regressions: none beyond R191 (HD switch, T109); no R rows added. No tool, nav route, Settings row, permission or manifest entry removed.
+- Intended removals (F417 audio tags read-only, F379 welcome and tour, F413 GPU segmenter, F395, E03 trash 30 days, B01 whole words) are in the table.
+- Phone checks: AS-8 in `ANDROID_STUDIO_TASKS.md` (audio tags read-only, CPU segmenter speed, AI Scanner hidden without Play services, upgrade-install prompts). Status `review`.
