@@ -692,6 +692,12 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - **T97 F415 final `20f7ead`: ACCEPT.** The gutter cut now runs in Book mode only, so flat pages in every other mode keep their margins. The remaining risk is a flat page scanned in Book mode, which is acceptable.
 - **T105 F417 (`f1dddc3`, `50f1477`): ACCEPT.** Jaudiotagger is gone from the build, R8 rules and code; audio files keep read-only info through `readAudio`. The licences screen reads a bundled asset (no network), and its test checks a full licence text and that no restricted licence ships. Nits: `ARCHITECTURE.md:467` still lists jaudiotagger; the list composes 200+ entries at once in a `Column` (use `LazyColumn` if opening it stutters on a phone); its layout test asserts no sizes; no device check recorded.
 
+### Coordinator, 2026-12-05 14:42 UTC
+
+- **1.0 release candidate = `80b12bc0`** (all code reviewed: T104 R184-R186/R188, T97 F415 final, T105 F417). Owner uploads to Play tomorrow; the coordinator confirms the commit to build then.
+- T96, T97, T103, T104, T105 archived. T103: UVDoc finder not shipped (DTD terms).
+- 1.1 work started (tip must stay releasable): **T106** (Opus, session_011qXVFs2bgdSAxch2v1euPi) licence-clean finder + gated hybrid, experiment only; **T107** (Sonnet, session_011qXVFvJ7fNxNk5hY7gyuE6) low-confidence crop safety net; **T108** (Sonnet, session_011qXVFtohbMn6n9sHgD2Gc4) invisible positioned PDF text, owns PdfExporter.kt.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
