@@ -154,6 +154,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`dc4cfea`); files free |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 3: F415 open-book gutter (DocScanner val); F414 review fix | `scanner/DocumentEdgeDetector.kt`, `scanner/GutterFinder.kt`, `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`2bcf92f`); files free |
 | T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | done, in review; files released |
+| T105 (cloud) | T105: F417 release licences (R187 + notices, in-app licences screen, Jaudiotagger removal) | `gradle/libs.versions.toml`, `app/build.gradle.kts`, `imaging/metadata/FileMetadataEngine.kt`, `feature/settings/SettingsAboutPage.kt`, new `licences/`, `assets/third_party/`, `tools/`, `THIRD_PARTY_NOTICES.md` | 2026-12-05 | done 2026-12-05; files free |
 
 ## Messages
 

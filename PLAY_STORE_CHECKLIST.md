@@ -172,5 +172,5 @@ No release signing keystore is stored in the repo (per security policy), and the
 smoke-tested on a physical device (`R94`, `R95`, plus owner LGPL confirmation `R92`). Before a production upload the owner
 still needs to: run `bash scripts/setup-upload-key.sh` and build a signed `:app:bundleRelease`, smoke-test the release build
 on a phone (including live LiteRT GPU/CPU segmentation `R94` and security/TalkBack checks `R95`), confirm `https://sharkshinny-star.github.io/scanpro-privacy/`
-is live, resolve `R92` (`jaudiotagger` LGPL-2.1 compliance or removal), record the `dataSync` foreground service video +
+is live, resolve `R92` (device checks of File info; the `jaudiotagger` LGPL item is gone, F417 / R187), record the `dataSync` foreground service video +
 one camera screenshot, and complete Play Console submission forms/testing.

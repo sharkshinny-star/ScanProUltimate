@@ -50,6 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T105 / F417 licences and R187, on the working tree over `d9793aa`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, tests and lint as separate runs (a first combined run lost its daemon): `:app:testDebugUnitTest` 1,977 tests, 0 failed, 165 skipped (includes the 5 new `LicenceScreenTest` cases); `:app:lintDebug` and `:translate:compileReleaseKotlin` BUILD SUCCESSFUL (lint has no error-level results; the SARIF holds 105 warnings, as before).
+- `python3 -I tools/licence-catalog.py check` passes (asset and `THIRD_PARTY_NOTICES.md` match the manifest). Regenerate with `resolve` then `build` after any dependency change.
+- Not run: release bundle and R8 check, device tests, CI, the bundle's `inventory` command.
 ## Latest results (2026-12-05, T104 R185/R184/R186, tree `d5bbbb3` rebased on `d9793aa`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first (a run with a 5 GB leftover JVM resident was SIGKILLed with exit 137 and is not counted): `:app:testDebugUnitTest` **1,987 tests in 334 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**.

@@ -66,6 +66,5 @@
     <string name="meta_readonly_unreadable">This file looks damaged, so only some of its details could be read and none can be changed.</string>
     <string name="meta_readonly_raw">Camera RAW files are read only: changing them could damage the picture data.</string>
     <string name="meta_readonly_image_format">Only JPEG, PNG and WebP pictures can be changed; this one\'s details are read only.</string>
-    <string name="meta_readonly_audio_old_android">Changing music tags needs Android 8 or later. The tags can be read.</string>
     <string name="meta_readonly_audio_format">The tags of this sound format can be read, but not changed.</string>
 </resources>

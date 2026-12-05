@@ -450,8 +450,17 @@ Main libraries: Jetpack Compose (BOM 2026.09.00) + Material3, Navigation Compose
 schema v3, schemas in `app/schemas`), DataStore 1.3.0, WorkManager 2.12.0, CameraX, ML Kit (text recognition 19.0.2 / scripts 16.0.2, barcode,
 document scanner, translate, language-id), PDFBox-Android 2.0.27.0 with Bouncy Castle (bcprov, bcpkix, bcutil, jdk15to18) raised from its 1.72 to 1.87 by a dependency constraint in `app/build.gradle.kts` (F364; CVE-2025-14813, CVE-2026-8763; the earlier "forced to 1.86" note was never in the build files), coroutines 1.11.0.
 File info and metadata (F243, 2026-11-19, owner's choice "read and write"): metadata-extractor 2.22.0 (Apache 2.0, pulls
-Adobe xmpcore 6.1.11, BSD) reads every tag of pictures, camera RAW and video; jaudiotagger 3.0.1 (LGPL 2.1) reads and
-writes audio tags on Android 8+ only (it uses `java.nio.file`). Kept whole by R8 (`proguard-rules.pro`), about 1-2 MB.
+Adobe xmpcore 6.1.11, BSD) reads every tag of pictures, camera RAW and video. Audio and video are read only through
+Android's `MediaMetadataRetriever`: jaudiotagger (LGPL 2.1) was removed in F417 (R187), so there is no audio tag editing.
+
+**Third-party licences (F417, R187).** One manifest, `tools/licences/manifest.json` (the 247 modules of the resolved
+`releaseRuntimeClasspath` of the base app and `:translate`, each with its POM licence) plus `tools/licences/extras.json`
+(OpenCV natives, the NDK C++ runtime, the five bundled fonts) and the reviewed full texts in `tools/licences/texts/`, feeds
+two outputs written by `python3 -I tools/licence-catalog.py build`: `app/src/main/assets/third_party/licence_catalog.json` and the
+generated block of `THIRD_PARTY_NOTICES.md`. `resolve` refuses an unknown POM licence name and any GPL, LGPL, AGPL or
+non-commercial licence; `check` fails when the outputs are stale. In the app, `licences/LicenceCatalogue.kt` parses the asset
+(rejects a missing text, empty list, wrong schema) and `licences/LicenceScreen.kt` (`LicencesContent`) is shown inside
+Settings > About > Open-source licences (a plain column, because Settings pages scroll as a whole). Nothing is fetched online.
 
 **File info and metadata (`imaging/metadata/`, F243).** `FileFormat` tells a file's kind from its signature bytes (then
 name and type; 100+ extensions); `FileMetadataEngine` reads (PDFBox, ExifInterface, metadata-extractor,

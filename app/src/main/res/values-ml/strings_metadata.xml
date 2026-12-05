@@ -36,7 +36,6 @@
     <string name="meta_read_only">വായിക്കാൻ മാത്രം</string>
     <string name="meta_readonly_archive">ഈ ആർക്കൈവ് തരത്തിന്റെ ഉള്ളടക്കം പട്ടികപ്പെടുത്തിയിട്ടില്ല; അതിന്റെ സ്വന്തം വിശദാംശങ്ങൾ കാണിക്കുന്നു.</string>
     <string name="meta_readonly_audio_format">ഈ ശബ്ദ ഫോർമാറ്റിന്റെ ടാഗുകൾ വായിക്കാം, പക്ഷേ മാറ്റാനാകില്ല.</string>
-    <string name="meta_readonly_audio_old_android">സംഗീത ടാഗുകൾ മാറ്റാൻ Android 8 അല്ലെങ്കിൽ പുതിയത് വേണം. ടാഗുകൾ വായിക്കാം.</string>
     <string name="meta_readonly_format">ഇത്തരം ഫയലിന്റെ വിശദാംശങ്ങൾ വായിക്കാം, പക്ഷേ ഇവിടെ മാറ്റാനാകില്ല.</string>
     <string name="meta_readonly_image_format">JPEG, PNG, WebP ചിത്രങ്ങൾ മാത്രമേ മാറ്റാനാകൂ; ഇതിന്റെ വിശദാംശങ്ങൾ വായിക്കാൻ മാത്രം.</string>
     <string name="meta_readonly_legacy_office">Word, Excel, PowerPoint 97-2003 ഫയലുകൾ: ഫയലിന്റെ സ്വന്തം വിശദാംശങ്ങൾ മാത്രം വായിക്കാം. ഡോക്യുമെന്റ് പ്രോപ്പർട്ടികൾ കാണാനും മാറ്റാനും ഇത് DOCX, XLSX അല്ലെങ്കിൽ PPTX ആയി സേവ് ചെയ്യുക.</string>

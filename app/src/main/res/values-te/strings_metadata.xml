@@ -36,7 +36,6 @@
     <string name="meta_read_only">చదవడానికి మాత్రమే</string>
     <string name="meta_readonly_archive">ఈ ఆర్కైవ్ రకం లోపలి విషయాలు చూపబడవు; దాని స్వంత వివరాలు చూపబడతాయి.</string>
     <string name="meta_readonly_audio_format">ఈ శబ్ద ఫార్మాట్ ట్యాగ్‌లను చదవవచ్చు, కానీ మార్చలేరు.</string>
-    <string name="meta_readonly_audio_old_android">సంగీతం ట్యాగ్‌లను మార్చడానికి Android 8 లేదా కొత్తది కావాలి. ట్యాగ్‌లను చదవవచ్చు.</string>
     <string name="meta_readonly_format">ఈ రకం ఫైల్ వివరాలను చదవవచ్చు, కానీ ఇక్కడ మార్చలేరు.</string>
     <string name="meta_readonly_image_format">JPEG, PNG, WebP చిత్రాలను మాత్రమే మార్చవచ్చు; దీని వివరాలు చదవడానికి మాత్రమే.</string>
     <string name="meta_readonly_legacy_office">Word, Excel, PowerPoint 97-2003 ఫైల్‌లు: ఫైల్ స్వంత వివరాలను మాత్రమే చదవవచ్చు. డాక్యుమెంట్ ప్రాపర్టీలను చూడటానికి, మార్చడానికి దీన్ని DOCX, XLSX లేదా PPTX గా సేవ్ చేయండి.</string>
