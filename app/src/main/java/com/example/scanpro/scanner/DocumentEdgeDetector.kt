@@ -49,7 +49,7 @@ data class DocumentDetection(
      */
     val looksLikeObject: Boolean = false,
     /**
-     * T97: document mode: every side of the outline lies along an edge and its inside is lighter than the surface round
+     * T97: every mode but ID card: every side of the outline lies along an edge and its inside is lighter than the surface round
      * it, as a page photographed from far away is. Such an outline is used as a photo's crop down to [MIN_FAR_PAGE_AREA].
      */
     val clearPageOutline: Boolean = false
@@ -182,7 +182,7 @@ object DocumentEdgeDetector {
      */
     private const val LINE_SEARCH_BELOW = 0.56f
     /**
-     * T97 (F411), side support: in document mode the winner is chosen by its score times
+     * T97 (F411), side support: in every mode but ID card (as document mode) the winner is chosen by its score times
      * `SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * support` (the score itself stays the reported confidence), where
      * support is the mean, over its four sides, of the share of each side with a brightness or faint edge within
      * [SUPPORT_REACH] px. On real photos (DocScanner val) the page was usually among the candidates but lost to a larger
@@ -208,6 +208,9 @@ object DocumentEdgeDetector {
     /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
     private val FAR_PAGE_ASPECT = 1.25..1.48
     private const val FAR_PAGE_INK_SPREAD = 0.75
+    /** F414: the least mean side support of an outline found inside a frame-clipped winner, and the least share of a block's score an enclosing page needs. */
+    private const val CLIPPED_INNER_MIN_SUPPORT = 0.6
+    private const val BLOCK_ENCLOSING_MIN_SCORE = 0.5f
     /** T97: the least support of every side for [DocumentDetection.clearPageOutline] (no side may lie along the frame border). */
     private const val CLEAR_SIDE_SUPPORT = 0.85
     private const val SURROUND_OFFSET = 4.0
@@ -494,7 +497,7 @@ object DocumentEdgeDetector {
             // T97: the best plain score so far, which decides (as before) whether the fallback and straight-edge searches run;
             // the winner itself is chosen by rank (score times side support in document mode).
             var topScore = 0f
-            val ranksBySupport = mode == com.example.scanpro.data.ScanMode.DOCUMENT
+            val ranksBySupport = mode != com.example.scanpro.data.ScanMode.ID_CARD
             fun consider(points: Array<Point>, weight: Double, precise: Boolean, snapRange: Int = SNAP_RANGE) {
                 val spec = scoreOf(points, weight) ?: return
                 val rank = if (ranksBySupport) (spec.score * (SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * sideSupports(spec.ordered).average())).toFloat() else spec.score
@@ -619,6 +622,29 @@ object DocumentEdgeDetector {
                     sideSupports(plain.points).average() >= ENCLOSING_MIN_SUPPORT &&
                     !lighterThanSurround(chosen.points)) best = plain
             }
+            // F414: two more cases of the same kind, on real photos. (a) The winner is a region of the desk closed by the frame
+            // (two or more sides along its border) round a page that is edged and lighter than the desk (a receipt in poor
+            // light): the page. (b) The winner is a block printed on the page (a table), not lighter than the paper round
+            // it, inside an edged outline that is lighter than its own surround: that outline, the page.
+            if (ranksBySupport) best?.let { chosen ->
+                val chosenSupports = sideSupports(chosen.points)
+                val clipped = chosenSupports.count { it == BORDER_SIDE_SUPPORT } >= 2
+                val inner = if (clipped) candidates.filter { c ->
+                    c !== chosen && encloses(chosen.points, c.points) && sideSupports(c.points).let { sup ->
+                        sup.none { it == BORDER_SIDE_SUPPORT } && sup.average() >= CLIPPED_INNER_MIN_SUPPORT
+                    } && lighterThanSurround(c.points)
+                }.maxByOrNull { it.rank } else null
+                // Its source weight (a contour dented by the shadow, a weak line fit) undersells it; its sides, measured
+                // directly, are the same evidence, so it is scored with their support as the weight.
+                if (inner != null) best = scoreOf(inner.points.toTypedArray(), sideSupports(inner.points).average())
+                    ?.takeIf { it.score > inner.score }?.let { inner.copy(score = it.score, heuristicScore = it.score) } ?: inner
+                else if (!lighterThanSurround(chosen.points)) {
+                    candidates.filter { c ->
+                        c !== chosen && c.score >= chosen.score * BLOCK_ENCLOSING_MIN_SCORE && encloses(c.points, chosen.points) &&
+                            sideSupports(c.points).average() >= ENCLOSING_MIN_SUPPORT && lighterThanSurround(c.points)
+                    }.maxByOrNull { it.rank }?.let { best = it }
+                }
+            }
 
             // ML feature evaluation & learned candidate reranking across all hypotheses.
             // Hybrid neural reranking runs whenever neural segmentation is available; in pure OpenCV mode
@@ -697,7 +723,9 @@ object DocumentEdgeDetector {
             // Each side is slid along its normal onto the strongest subpixel brightness + neural boundary peak;
             // a side with no clear step nearby stays where it was.
             best?.let { chosen ->
-                if (!chosen.precise) {
+                // F414: in every mode but ID card a precise winner is snapped too: its contour polygon can cut a corner by a few px
+                // (DocScanner val 92 -> 93/112, synthetic page IoU 0.986 -> 0.991); ID-card mode keeps the old rule.
+                if (!chosen.precise || mode != com.example.scanpro.data.ScanMode.ID_CARD) {
                     val snapped = snapToGradient(chosen.points, processed, chosen.snapRange, segmentation)
                     if (snapped != null) best = chosen.copy(points = snapped)
                 }
@@ -735,7 +763,7 @@ object DocumentEdgeDetector {
             // T97: a far page: every side on an edge, lighter than what is round it, no dark rim, and shaped or written like
             // a page (a sticky note, a business card or a switch plate at that size is not one; T97 review, `s_` bench scenes).
             // Only below the usual area floor, where it is used: a larger outline never pays for it.
-            val clearPage = candidate != null && mode == com.example.scanpro.data.ScanMode.DOCUMENT && framed == 0 &&
+            val clearPage = candidate != null && mode != com.example.scanpro.data.ScanMode.ID_CARD && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
                 sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && lighterThanSurround(candidate.points) &&
                 farPageLike(candidate.points, working)

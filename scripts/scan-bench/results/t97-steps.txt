@@ -191,3 +191,23 @@ step 11 s_light_phone_wood added (white phone back, 5.2% of the frame): not crop
 step 12 'lighter than the surround' is now relative: inside - outside >= max(3, 0.06 x outside level) (was >= 6 levels).
   val 91/112, all 112 rows unchanged; synthetic unchanged (pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12,
   small light objects 1/7). Held-out split not run for this step.
+
+== F414 (round 2 for the coordinator: receipts and textbook pages), val only; start = 17893d9 (val 91/112: receipts 21/28, textbook 17/28)
+diagnosis (val failures, dump + diag): receipts 7, all S4 poor light: 5 with an edged outline round the receipt inside a desk
+  region closed by the frame (winner 2-4 sides on the border), 2 with no outline near the receipt. Textbook 11: 8 near misses
+  2-3.5 % (the curled gutter / spine on the binding side included, pages filling the frame), 1 inner table chosen (D26-S2),
+  2 large (D23-S2 page on a net, D23-S4 never proposed).
+step 13 (a) frame-clipped winner yields to an enclosed, edged (mean >= 0.6, no border side), lighter outline, re-scored with its
+  side support as weight; (b) a winner not lighter than its surround yields to an enclosing, edged, lighter outline scoring
+  >= 0.5 of it. val 92/112: D26-S2 19.18 -> 1.68 %; D11-S4, D12-S4, D14-S1 change from wrong crops (22-39 %) to no crop
+  (confidence 0.25-0.34 under the 0.34 floor, kept: small outlines score low on area and the floor guards desk objects).
+step 14 snap every winner's sides (precise ones too) in every mode but ID card: val 93/112 (handwritten 28/28), synthetic page
+  IoU 0.986 -> 0.991, small light objects 1/7 -> 0/7, cards unchanged (ID mode untouched). Tried snapping ID mode too: card
+  IoU 0.958 -> 0.957, not kept.
+gate fix: ScanModeFinderTest (every non-card mode equals document mode) failed when the new steps were keyed to DOCUMENT;
+  they now apply in every mode but ID card. Document-mode results unchanged.
+after: val 93/112 (handwritten 28, printed 26, receipts 21, textbook 18; found 107/112, IoU 0.896, median 0.39 %).
+  Synthetic: pages 50/50 (IoU 0.991), extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7.
+  Timing p50 13.27 / 14.04 ms (two runs).
+second look, DocScanner test (held out, run once for F414, never tuned on): 32/48 under 2 % (before F414: 32/48), found 44/48,
+  IoU 0.824 (0.823); receipts 7/12 (8/12), textbook 4/12 (4/12), handwritten 11/12, printed 10/12.

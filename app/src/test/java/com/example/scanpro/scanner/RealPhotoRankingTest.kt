@@ -65,6 +65,25 @@ class RealPhotoRankingTest {
     }
 
     @Test
+    fun aTablePrintedOnThePageIsNotThePage() {
+        // F414 (DocScanner D26-S2): a page on a darker desk with a ruled table over its upper half; the outline is the page.
+        val m = Mat(1200, 900, CvType.CV_8UC1, Scalar(70.0))
+        val sheet = listOf(Point(110.0, 90.0), Point(800.0, 110.0), Point(790.0, 1110.0), Point(100.0, 1100.0))
+        val poly = MatOfPoint(*sheet.toTypedArray()); Imgproc.fillConvexPoly(m, poly, Scalar(232.0)); poly.release()
+        Imgproc.rectangle(m, Point(170.0, 160.0), Point(735.0, 620.0), Scalar(20.0), 5)
+        Imgproc.line(m, Point(450.0, 160.0), Point(450.0, 620.0), Scalar(20.0), 4)
+        Imgproc.line(m, Point(170.0, 215.0), Point(735.0, 215.0), Scalar(20.0), 4)
+        lines(m, 200, 240, 420, 600); lines(m, 480, 240, 710, 600); lines(m, 170, 680, 730, 1060)
+        try {
+            val quad = DocumentEdgeDetector.detect(m, mode = ScanMode.DOCUMENT).quad
+            assertNotNull(quad)
+            val found = listOf(quad!!.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)
+            val err = sheet.indices.sumOf { i -> hypot(found[i].x * 900 - sheet[i].x, found[i].y * 1200 - sheet[i].y) } / 4 / hypot(900.0, 1200.0) * 100
+            assertTrue("the page, not the table (corner error $err %)", err < 2.0)
+        } finally { m.release() }
+    }
+
+    @Test
     fun aSmallSquareStickyNoteIsNotAFarPage() {
         // T97 review: a blank square note at 5% of the frame, edged on every side and lighter than the desk.
         val m = Mat(1200, 900, CvType.CV_8UC1, Scalar(105.0))
