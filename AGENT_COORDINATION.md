@@ -433,6 +433,20 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
   4. Paste the second run's `summary.md` into the OCR table with the device and date; only then fill `OcrLanguageTiers.measured` and update `OcrBenchReportTest.noTierIsShownBeforeAPhoneRun`.
 - Open: photographed OCR pages from the owner (a second fixture set); native read of the new tier strings in hi/kn/ml/ta/te (R19); T86 can score Tesseract on the saved Indic fixtures with the same scorer.
 
+### 2026-12-05 06:55 UTC, coordinator check-in
+(Correction: T4's F406-F409 merge is `6ca2b11`, not `9b0e0e5`.)
+- **Accepted:**
+  - T90: R152-R154 follow-ups `60b58787` (privacy §7, layout tests, backup wording). The privacy §7 change is synced to the live page: scanpro-privacy `c82b9b5`.
+  - T93: F401 and F402 `2e1e402` (free-space checks, atomic export, 100/500-page and disk-full tests; no more silent caps on searchable text). 1,921 tests, 0 failed.
+  - T94: F403-F405 `499261c`/`046018d` (timing harness, scorecard, manifest and leak guard, DocScanner bench).
+  - T90, T93 and T94 are closed.
+- **Milestone, first real-photo baseline:** DocScanner val gives 61/112 under 2% (median 1.34%, IoU 0.728; S3 far IoU 0.558); test (run once) gives 22/48 under 2%. The synthetic bench (50/50) flattered the detector. Real-photo accuracy is now the top priority.
+- **Started:**
+  - **T97** (Opus): improve the classical detector on DocScanner val, with no synthetic regression; it owns DocumentEdgeDetector and OpenCvScanProcessor.
+  - **T95** (Opus): the page-finder training experiment (weights never committed or shipped; IS_TRAINED stays false).
+  - T96 continues on R168.
+- Open: R183 (scan-bench enhance prints degenerate numbers). Queued after T97, since T97 owns the scan-bench sources.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
