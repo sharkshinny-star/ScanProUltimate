@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-96 open items: 1 P0, 22 P1, 41 P2, 32 P3.
+95 open items: 1 P0, 22 P1, 41 P2, 31 P3.
 
 ### P0
 
@@ -183,8 +183,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R183** (`scan-bench enhance` output degenerate (found by T94, 2026-12-05); `scripts/scan-bench/src/EnhanceBench.kt`). On `485f0ed` the `enhance` bench printed blown% 100 and crushed% 97-100 for every filter on every degraded page, with bgStd 0.0, while its clean-original line looked normal (blown 0%).
-  - Next: Find why (compare with `enhance dump=` images), fix the bench, re-run, and fill the scorecard's filter-readability and colour-fidelity (ΔE) rows.
 - **R182** (Front-camera outline on a device without a back camera (F408); `scanner/OverlayMapping.kt`, `scanner/CameraScannerScreen.kt`). Robolectric only. On a tablet or Chromebook whose only camera faces the front (PHONE_PASS S25c): the outline sits on the page, not mirrored beside it; logcat shows no "differ in shape" line, or the outline is visibly offset if it does.
   - Next: Owner or a session with such a device
 - **R178** (Book page-turn capture on a phone (F399, F406, F409, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.

@@ -24,10 +24,13 @@ band, a page on newsprint and coloured blocks, and low light with strong noise. 
 ("hard cases") so the standard numbers stay comparable; baseline in `results/t72-baseline.txt`.
 
 `gradle -q run --args="enhance"` scores the page filters (`MatFilters.kt`, compiled unchanged) instead: a known page
-is degraded (warm cast, brightness ramp, corner shadow, dim noise, glare) and each filter's output is measured for
-text contrast, background evenness, blown whites, halo around strokes, colour fidelity (Lab dE of known patches) and
-retention of faint content (a pencil line and a highlighter bar). `dump=` writes each output image. OCR word accuracy
-needs the phone and is not covered here.
+is degraded (the T50 scenes: clean, warm cast, ramp, corner shadow, dim noise, glare, dark room, hard shadow, colour
+cast, low contrast) and each filter's default look is measured for text contrast against the unfiltered page (target:
+never lower), colour fidelity (CIE76 ΔE of five known patches; target under 6 for Auto and Colour), clip% of tones that
+should survive and faint content (a pencil line and a highlighter bar). Then, when the DocScanner photos are fetched,
+the same filters on the dev split (never test): local text contrast and an approximate ΔE (T98, R183: the old
+blown/crushed columns measured the filters' purpose, paper 255 and ink 0). `dump=` writes each synthetic output image.
+OCR word accuracy needs the phone and is not covered here.
 ## Real photos (T76)
 
 `gradle -q run --args="real photos=/path/to/folder"` runs the detector (document and ID-card modes, no learned finder, as the app) and every page filter on photos you have labelled, and prints the same kind of table as `extra noml`: per photo `scene | found | err% | IoU | ms | conf | mlPage` (the scene's own mode, then the other mode on the next line), then `real <scene> (… mode): found n/N, under 2% err: n/N, mean IoU`, `no-page photos cropped: …` and, per scene, the filters' blind measures (paper σL*, contrast, clip%, cast, noise, sharp, as in `t50`) on the labelled page cut out flat, with and without Enhance. Arguments: `labels=<file>` (default `<folder>/labels.json`), `out=<file>`, `perphoto` (a filter table for every photo), `nofilters`. `gradle -q run --args="real selftest"` checks the metrics, the EXIF handling and the whole path on a synthetic photo (it is the test for this code; run it after changing `RealBench.kt`).
