@@ -589,6 +589,11 @@ fun ScanReviewScreen(
         val issues = quality[key].orEmpty()
         var lastIssues by remember { mutableStateOf(issues) }
         LaunchedEffect(issues) { if (issues.isNotEmpty()) lastIssues = issues }
+        // T107: a lone page whose edges the finder was unsure of opens straight in the crop editor (handles and loupe);
+        // in a batch the page is only marked, with a one-tap Adjust crop, so reviewing is not interrupted.
+        LaunchedEffect(key, PageIssue.CHECK_EDGES in issues) {
+            if (PageIssue.CHECK_EDGES in issues && pages.size == 1 && !blocked) panel = PANEL_CROP
+        }
         androidx.compose.animation.AnimatedVisibility(
             visible = issues.isNotEmpty() && bitmap != null,
             enter = androidx.compose.animation.expandVertically(tween(180)) + androidx.compose.animation.fadeIn(tween(180)),
@@ -598,6 +603,7 @@ fun ScanReviewScreen(
             QualityNotice(
                 issues = issues.ifEmpty { lastIssues },
                 onRetake = onRetake?.takeIf { !blocked },
+                onAdjustCrop = { panel = PANEL_CROP }.takeIf { !blocked && panel != PANEL_CROP },
                 modifier = Modifier.padding(bottom = 6.dp)
             )
         }
@@ -1338,7 +1344,7 @@ internal val QualityAmber = Color(0xFFFFB13D)
  * again, a Retake button. Polite live region, so TalkBack reads it when it appears for the page on screen.
  */
 @Composable
-private fun QualityNotice(issues: Set<PageIssue>, onRetake: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun QualityNotice(issues: Set<PageIssue>, onRetake: (() -> Unit)?, modifier: Modifier = Modifier, onAdjustCrop: (() -> Unit)? = null) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.inverseSurface,
@@ -1354,6 +1360,12 @@ private fun QualityNotice(issues: Set<PageIssue>, onRetake: (() -> Unit)?, modif
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp)
             )
+            if (onAdjustCrop != null && PageIssue.CHECK_EDGES in issues) {
+                TextButton(
+                    onClick = onAdjustCrop,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
+                ) { Text(stringResource(R.string.scan_quality_adjust_crop)) }
+            }
             if (onRetake != null) {
                 TextButton(
                     onClick = onRetake,

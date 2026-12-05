@@ -1308,12 +1308,18 @@ fun CameraScannerScreen(
                         android.util.Log.w("ScanProCamera", "Preview ${p.width}x${p.height} and analysis ${a.width}x${a.height} differ in shape; the outline may be offset")
                     }
                 }
-                CameraSetup.working = setup
+                // STANDARD_PHOTO exists only because HD was refused with three streams: not kept, so the next open tries HD again.
+                CameraSetup.working = if (setup == CameraSetup.STANDARD_PHOTO) CameraSetup.FULL else setup
                 // On a 12 MP camera HD asks for nothing more than standard: the switch would do nothing, so it goes.
                 // An empty list means the camera could not be asked: keep the switch then. Gone too once this camera
                 // has refused high-resolution photos (CameraSetup).
                 val sizes = CaptureSizes.jpegSizes(provider, cameraSelector)
-                hdOffered = setup.highResolution && (sizes.isEmpty() || CaptureSizes.offersHd(sizes))
+                hdOffered = CaptureSizes.hdOffer(sizes)
+                android.util.Log.d(
+                    "ScanProAnalyzer",
+                    "Camera setup $setup, HD on=$hdNow offered=$hdOffered; JPEG sizes (incl. high-res): ${CaptureSizes.describe(sizes)}; " +
+                        "max-resolution mode: ${CaptureSizes.describe(CaptureSizes.maxResolutionSizes(provider, cameraSelector))}"
+                )
                 imageCapture = capture.takeIf { it in useCases }
                 boundCamera = camera
                 boundUseCases = useCases
@@ -1325,13 +1331,14 @@ fun CameraScannerScreen(
                     val error = state.error
                     // The camera's driver refused these streams although CameraX accepted them: try the same setup once
                     // more (a passing stream error), then bind a smaller one (R109, CameraErrorRecovery).
-                    val step = error?.let { errorRecovery.onStateError(setup, hdNow, it.code) }
+                    val step = error?.let { errorRecovery.onStateError(setup, hdNow && (setup.allStreams || !qrOnly), it.code) }
                     if (step != null && step != CameraErrorRecovery.Step.ShowError && generation == bindGeneration.get() && !disposed.get()) {
                         android.util.Log.w("ScanProCamera", "Camera error ${error?.code} on setup $setup: $step")
                         cameraStateWatch.stop()
                         when (step) {
                             CameraErrorRecovery.Step.RetrySame -> retryTrigger++
                             is CameraErrorRecovery.Step.StepDown -> cameraSetup = step.setup
+                            CameraErrorRecovery.Step.DropHd -> hdCapture = false
                             else -> Unit
                         }
                         return@watch
@@ -1362,7 +1369,11 @@ fun CameraScannerScreen(
             }.onFailure { failure ->
                 // No stream combination this camera supports (CameraSetup): try a smaller setup before giving up.
                 val smaller = if (CameraSetup.canStepDownFrom(failure)) setup.next(hdNow) else null
-                if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
+                if (smaller == null && hdNow && !qrOnly && CameraSetup.canStepDownFrom(failure) && generation == bindGeneration.get() && !disposed.get()) {
+                    // The smallest setup refused HD's size: HD off (the switch stays, R191) and bind again.
+                    android.util.Log.w("ScanProCamera", "Camera refused HD on setup $setup, HD off", failure)
+                    hdCapture = false
+                } else if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
                     android.util.Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
                     cameraSetup = smaller
                 } else {
@@ -1946,6 +1957,7 @@ fun CameraScannerScreen(
                         IconButton(
                             onClick = {
                                 hdCapture = !hdCapture
+                                if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
                                 prefs.edit { putBoolean("hd", hdCapture) }
                                 status = if (hdCapture) hdOnMessage else hdOffMessage
                             },
@@ -2053,7 +2065,7 @@ fun CameraScannerScreen(
                             }
                         }
                         if (!barcodeMode && hdOffered) {
-                            SwitchItem(R.string.scan_hd_capture, hdCapture) { hdCapture = !hdCapture; prefs.edit { putBoolean("hd", hdCapture) } }
+                            SwitchItem(R.string.scan_hd_capture, hdCapture) { hdCapture = !hdCapture; if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", hdCapture) } }
                         }
                         if (barcodeMode) {
                             SwitchItem(R.string.qrscan_batch, qrBatch) { qrBatch = !qrBatch; outlinedFrame = null; prefs.edit { putBoolean("qr_batch", qrBatch) } }

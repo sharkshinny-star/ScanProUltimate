@@ -154,6 +154,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 3: F415 open-book gutter (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, new gutter helper in `scanner/`, `scripts/scan-bench/**` | 2026-12-05 | active |
 | T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | done, in review; files released |
 | Mac terminal agent (Claude Code in Android Studio, 2026-12-05) | `ANDROID_STUDIO_TASKS.md` AS-1 to AS-5 on the OnePlus (`dc6b0551`); phone was claimed; one Gradle build (`:app:assembleRelease` of `eb12f1e0` in a separate clean worktree outside the repo) | phone; `ANDROID_STUDIO_TASKS.md`, `PHONE_PASS.md` (results only), new R rows in `AUDIT_FINDINGS.md`, results in `BUILD_AND_TEST.md` and `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` | 2026-12-05 07:48 UTC | done: installed `eb12f1e0` release signed with a throwaway key whose password was not kept (see `scripts/phone-release.sh`); phone free |
+| T109 (cloud, Sonnet) | T109: F419 R191 HD switch (HD logic only; T107 owns capture/review) | `scanner/CaptureSizes.kt`, `scanner/CameraSetup.kt`, HD lines of `scanner/CameraScannerScreen.kt` | 2026-12-05 | done |
 
 ## Messages
 
@@ -637,3 +638,32 @@ Follow-ups, not blocking:
 - Timing p50 12 MP, enhance on: Auto 286 → 288, Colour 277 → 296, Grey 273 → 288, B&W 218 → 228, Whiteboard 300 → 350 ms (+17 %); off ±8 %. Small costs (≤ 0.5 units): T74 Auto paper σL hard shadow 2.03 → 2.24; marks stain chroma 0.49 → 0.70; t50 Whiteboard enhance-off hard shadow σL 4.6 → 5.1.
 - Touched `MatFilters.kt` as well as `AutoEnhance.kt` (the filters live there; claimed on the board). Goldens: 10 regenerated on purpose (mean change 1.7-2.8/255, checked by eye: patch inner-rectangle artefact gone); old Whiteboard equivalence check replaced by `FilterFidelityT98Test` (4).
 - Gates: T98 tree 1,961 tests 0 failed, lint 0 errors / 106 warnings; merged tree `70206bd` 1,967 tests 0 failed; lint on `bbe2643` (same app sources) 0 errors, 105 warnings. Not run: phone, bundleRelease, DocScanner test split. Status: **review**.
+
+### T108 done report (2026-12-05, review)
+- F418: searchable-PDF text is now invisible (render mode 3), positioned per word, Latin/Devanagari/CJK via ToUnicode font; unpositioned text flowed and kept; redacted text never written; Canvas text removed. Files: `PdfExporter.kt`, `PdfTextGeometry.kt`, `InvisiblePdfTextLayer.kt` (+2 test classes).
+- Gates: full unit suite 2,012 tests, 0 failed, 165 skipped; lintDebug 0 errors, 105 warnings; `pdftotext -bbox` agrees with PDFBox.
+- Not run: Acrobat/Chrome/Android viewers, phone, release build, CI. Reviewer: check the `PdfPageText.from` redaction footprint and the rotated-page mapping.
+
+### T109 done report (F419, R191), 2026-12-05
+- Commits: code `2116b55` (on T108 `ddbc6bd`), docs `[skip ci]`. No single breaking commit: history is one import commit (`a07c4c7`). Causes by code: switch gated on `setup.highResolution` while a refused bind's fallback stayed for the process (`CameraSetup.working`); and, by design since 2026-11-17, hidden when no 4:3 JPEG above 12.6 MP is listed (the CPH2569 lists 4096x3072 max; its 50 MP mode is maximum-resolution only, CameraX cannot bind it).
+- Fix: offer = `CaptureSizes.hdOffer(sizes)` only; `TWO_STREAMS` may ask for HD, a refusal drops HD (`Step.DropHd`); `STANDARD_PHOTO` not kept across opens; `ScanProAnalyzer` debug line logs setup and JPEG sizes. R191 fixed, UNVERIFIED on device.
+- Gates on merged tree: 2,015 tests, 0 failed, 165 skipped; lintDebug 0 errors, 105 warnings. One earlier run hit a native SIGABRT in the test JVM; identical re-run passed. Not run: device check, release build.
+- Phone: `adb logcat -s ScanProAnalyzer` on the camera screen; if no size above 12.6 MP is listed, the switch stays hidden by design. Status `review`.
+
+### T110 done report (regression audit), 2026-12-05
+- `docs/REGRESSION_AUDIT_2026-12-05.md`: base 7e920e72 to tip, static read of the diff only, nothing run on a phone.
+- Suspicious regressions: none beyond R191 (HD switch, T109); no R rows added. No tool, nav route, Settings row, permission or manifest entry removed.
+- Intended removals (F417 audio tags read-only, F379 welcome and tour, F413 GPU segmenter, F395, E03 trash 30 days, B01 whole words) are in the table.
+- Phone checks: AS-8 in `ANDROID_STUDIO_TASKS.md` (audio tags read-only, CPU segmenter speed, AI Scanner hidden without Play services, upgrade-install prompts). Status `review`.
+
+### T107 done report (F420, R192), 2026-12-05
+- Code `61c23d6`, docs `aefb2c2`, board fixes `7508527`, `61919fb`. A usable outline under confidence 0.48 (`CropConfidence`) keeps the full frame and is flagged "Check the page edges"; review gets one-tap Adjust crop, strip badge, a lone page opens in the crop editor, batches are not interrupted. Confident crops unchanged; detector files untouched, only the decision in `OpenCvScanProcessor.inspect`.
+- Gates on the merged tree (on `2116b55`): 2,022 tests, 0 failed, 165 skipped; lint 0 errors, 105 warnings. New: `CropConfidenceTest` (5), `ScanReviewCheckEdgesLayoutTest` (2, real screen at 360 dp).
+- F418 and F419 were taken meanwhile, so mine is F420; R192 is the device check (not run on a phone). R189 and R190 were misfiled in Fixed, moved to Open.
+- Open: the flag is not cleared when the crop is edited; hi/te/kn/ta/ml strings are machine translations. Status: **review**.
+
+### T111 review verdicts (2026-12-05)
+- **T109 `2116b55`: ACCEPT.** Offer rule, DropHd (no loop: HD off ends it) and CameraSetup fallback read correct; first open still starts at FULL. Follow-up (non-blocking): `hd` pref is not persisted-off on DropHd, so a phone that keeps `working=TWO_STREAMS` retries HD and fails once on every open; remember the refusal for the process. Tests are enum/rule-level only (no screen-level bind test).
+- **T107 `61c23d6`/`ff6d70f`: RETURN.** (1) Fix now: CHECK_EDGES is never cleared after the user edits the crop (`quality` map, CameraScannerScreen ~505; review gets it read-only), so the amber notice and strip badge stay on a page the user has fixed, and Done/FastSave (`issues.isNotEmpty()`) keeps sending it to review; clear it on the first crop change or Adjust-crop confirm, with a test. Confident path unchanged, flag is in-memory only (no migration), button/layout test follow the bounded-size rule.
+- **T108 `ddbc6bd`+`2c623ef`: ACCEPT.** Render mode 3, one CID per scalar + ToUnicode, redaction filter fails closed, encrypted/merged/split test present. Notes: word-box vs annotation frame equality not independently verified (same-frame assumption; check once on a device scan with a black-out); a text-layer error (flow overflow, size `require`) fails the whole export by design.
+- **Not run:** targeted tests (Gradle plugins cannot resolve in this sandbox); verdicts are from the diffs and the authors' reported 2,015/2,022 passes.

@@ -27,9 +27,6 @@ import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.ui.COPY_BUFFER
 
 object PdfExporter {
-    /** Hidden text strip: the tightest line pitch in points. There is no ceiling on lines (R175): the rest goes in further columns. */
-    private const val MIN_HIDDEN_PITCH = 0.35f
-
     private const val AUTO_MIN_SIDE = 36
     private const val A4_WIDTH = 595
     private const val A4_HEIGHT = 842
@@ -39,8 +36,14 @@ object PdfExporter {
     private const val LEGAL_HEIGHT = 1008
     internal const val MARGIN = 18f
 
-    /** A page picture waiting to be placed under the page's text layer, as a JPEG file. */
-    internal class PageImage(val index: Int, val file: File, val left: Float, val top: Float, val width: Float, val height: Float, val pageHeight: Int)
+    /**
+     * A page picture waiting to be placed under the page's text layer, as a JPEG file ([file] is null when the picture is
+     * already in the PDF and only [text] is to be added). [text] is the page's invisible text; [pageWidth] is 0 when unknown.
+     */
+    internal class PageImage(
+        val index: Int, val file: File?, val left: Float, val top: Float, val width: Float, val height: Float, val pageHeight: Int,
+        val text: PdfPageText? = null, val pageWidth: Float = 0f
+    )
 
     /**
      * JPEG quality for the page pictures. Android's PdfDocument stores a drawn bitmap as lossless pixels, which made
@@ -93,7 +96,10 @@ object PdfExporter {
                 // A full disk will not get better with a larger retry: stop and let the caller report it.
                 if (isOutOfSpace(failure)) throw failure
                 android.util.Log.w("PdfExporter", "JPEG embedding failed; wrote the larger lossless PDF instead", failure)
-                writeStep(pages, work, quality, pageSize, searchable, pageNumbers, decode, beforePage, null, pointSizes, margin)
+                val lossless = writeStep(pages, work, quality, pageSize, searchable, pageNumbers, decode, beforePage, null, pointSizes, margin)
+                // The text layer is added to the finished picture-only PDF exactly once. It never falls back to a lossy
+                // layout: if it cannot be written the export fails and nothing is shared (F418).
+                if (lossless.any { it.text != null }) embedJpegs(work, lossless, saveStep)
             }
             // A rename in the same folder replaces the file without writing it a second time; copy only if it fails.
             if (!work.renameTo(destination)) {
@@ -120,10 +126,19 @@ object PdfExporter {
         try {
             PDDocument.load(pdf, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
                 images.forEach { item ->
-                    val image = item.file.inputStream().use { JPEGFactory.createFromStream(doc, it) }
-                    // PREPEND keeps the page picture behind the invisible text; the PDF's y axis runs upwards.
-                    PDPageContentStream(doc, doc.getPage(item.index), PDPageContentStream.AppendMode.PREPEND, true, true).use { stream ->
-                        stream.drawImage(image, item.left, item.pageHeight - item.top - item.height, item.width, item.height)
+                    val page = doc.getPage(item.index)
+                    item.file?.let { file ->
+                        val image = file.inputStream().use { JPEGFactory.createFromStream(doc, it) }
+                        // PREPEND keeps the page picture behind the invisible text; the PDF's y axis runs upwards.
+                        PDPageContentStream(doc, page, PDPageContentStream.AppendMode.PREPEND, true, true).use { stream ->
+                            stream.drawImage(image, item.left, item.pageHeight - item.top - item.height, item.width, item.height)
+                        }
+                    }
+                    item.text?.let { text ->
+                        val shownWidth = if (item.pageWidth > 0f) item.pageWidth else page.cropBox.width
+                        InvisiblePdfTextLayer.append(
+                            doc, page, PdfImagePlacement(item.left, item.top, item.width, item.height, shownWidth, item.pageHeight.toFloat()), text
+                        )
                     }
                 }
                 save(doc, staged)
@@ -169,6 +184,8 @@ object PdfExporter {
                 // With JPEG pictures placed afterwards the page stays unpainted, so they are not covered; viewers show it white.
                 if (jpegDir == null) canvas.drawColor(Color.WHITE)
 
+                // The page's text goes in afterwards as invisible, positioned text (render mode 3), never as drawn text (F418).
+                val text = if (searchable) PdfPageText.from(pageModel) else null
                 val drawWidth = layout.width
                 val drawHeight = layout.height
                 val left = layout.left
@@ -183,6 +200,7 @@ object PdfExporter {
                     )
                     // The page is drawn; free the decoded bitmap now instead of holding every page until GC.
                     bitmap.recycle()
+                    if (text != null) placed += PageImage(index, null, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat())
                 } else {
                     // JPEG has no alpha: anything transparent is laid on white first, as the drawn page would show it.
                     val flat = onWhite(bitmap)
@@ -209,7 +227,7 @@ object PdfExporter {
                             canvas.drawText(run.text, 2f + run.column * columnWidth, run.y, hiddenPaint)
                         }
                     }
-                    if (words.isNotEmpty() && !pageModel.ocrEdited) {
+                    if (words.isNotEmpty()) {
                         // Each recognised word is placed under the printed word, so selection and highlights line up.
                         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = hiddenColor }
                         // Words whose box is too small to place (R175) are not dropped: they join the strip.
@@ -228,8 +246,10 @@ object PdfExporter {
                             canvas.drawText(text, placed.x, placed.baseline, paint)
                         }
                         if (unplaced.isNotEmpty()) drawStrip(unplaced.toString())
-                    } else {
-                        // No word positions (older scans) or hand-corrected text: a small text strip along the page edge.
+                    } else if (!pageModel.ocrEdited) {
+                        // No word positions (older scans): a small text strip along the page edge. Hand-corrected text
+                        // whose words could not be mapped onto the old boxes has no position and is left out of the
+                        // page rather than piled into this strip (R186); it stays in the app's text and search.
                         drawStrip(pageModel.ocrText)
                     }
                 }
@@ -328,56 +348,5 @@ object PdfExporter {
                 else max(AUTO_MIN_SIDE, (longSide * aspect).toInt()) to longSide
             }
         }
-    }
-
-    /** One line of the hidden text strip: [column] counts from the page's left edge, [y] is its baseline in points. */
-    internal class StripRun(val text: String, val column: Int, val y: Float)
-
-    /** The strip for a page [pageHeight] points tall: every line of [ocrText], laid out top to bottom in as many columns as it takes. */
-    internal class StripPlan(val pitch: Float, val runs: List<StripRun>)
-
-    /**
-     * Lays out the whole of [ocrText] along the page edge, as invisible text. Nothing is dropped (R175: it used to stop at
-     * 4,000 lines): the line pitch tightens to the floor, then the rest continues in further columns.
-     */
-    internal fun planStrip(ocrText: String, pageHeight: Int): StripPlan {
-        val lines = ocrText
-            .replace('\u0000', ' ')
-            .lineSequence()
-            .flatMap { chunkText(it.trim(), 100).asSequence() }
-            .filter { it.isNotBlank() }
-            .toList()
-        // Every line is kept (R94: only the first 160 were, about 16,000 characters): the pitch tightens
-        // to fit the page's height, down to a floor, and the rest goes on in further columns. Top to
-        // bottom, so viewers that order text by position copy it in reading order.
-        val avail = (pageHeight - 4f).coerceAtLeast(1f)
-        val pitch = (avail / lines.size.coerceAtLeast(1)).coerceIn(MIN_HIDDEN_PITCH, 1.5f)
-        val perColumn = (avail / pitch).toInt().coerceAtLeast(1)
-        val runs = ArrayList<StripRun>(lines.size)
-        lines.chunked(perColumn).forEachIndexed { column, chunk ->
-            var y = (pageHeight - 3f - pitch * (chunk.size - 1)).coerceAtLeast(1f)
-            chunk.forEach { line ->
-                runs += StripRun(line, column, y)
-                y += pitch
-            }
-        }
-        return StripPlan(pitch, runs)
-    }
-
-    private fun chunkText(text: String, size: Int): List<String> {
-        if (text.length <= size) return listOf(text)
-        val output = mutableListOf<String>()
-        var start = 0
-        while (start < text.length) {
-            var end = min(text.length, start + size)
-            if (end < text.length) {
-                // Break at the last space so a word is never split across two text runs (which breaks search).
-                val space = text.lastIndexOf(' ', end)
-                if (space > start) end = space
-            }
-            output += text.substring(start, end).trim()
-            start = if (end < text.length && text[end] == ' ') end + 1 else end
-        }
-        return output
     }
 }

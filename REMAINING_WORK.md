@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-95 open items: 1 P0, 22 P1, 41 P2, 31 P3.
+94 open items: 1 P0, 22 P1, 40 P2, 31 P3.
 
 ### P0
 
@@ -180,6 +180,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Run the full suite and lint; on a device scan a receipt, a business card and a letter and check the sheet; then R24/R25 device checks. T4 (2026-12-03): (1) is closed (full suite and lint ran on `c3ea8b4`: 1,540 tests 0 failed, lint 0 errors); the quality notice in review now slides open (F331). Still for T12: time from "Scan saved" opening to the OCR badge on a receipt, a business card and a letter (release build); (3) and (4) unchanged.
 - **R43** (Testing; `data/LibraryRecovery.kt`, `data/DocumentDatabase.kt` (`setAsideNewerDatabase`), …). F101 is unverified on a device: the recovery action and the moved-aside database have not been tried on one. CI is green on the single-job workflow (run 117, `698d7bc`), and `setAsideNewerDatabase`, `reOcrDocument`, `appendImages`, `splitBookSpread` and `importEncryptedBackup` have unit tests… (more in the row)
   - Next: Re-run CI; try "Recover missing documents" on a device after moving a database aside.
+- **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
+  - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
 
 ### P3
 
@@ -245,6 +247,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the phone: Tools in light and dark, large text (two wide cards per row), the other four languages.
 - **R59** (Limitation / owner decision; `scanner/PageFraming.kt` (F177)). Measured limits of the framed-object check (F178): (1) a dark frame printed right at the paper's edge (full-bleed certificates) is held back from auto-capture; (2) a silver laptop on a darker desk is still taken for a page; (3) a tablet or monitor showing a document is held back.
   - Next: Decide (3); check (1) and (2) with real objects on the phone before changing anything.
+- **R189** (Shutter taps that add no page (Mac terminal agent, phone pass on `eb12f1e0`, 2026-12-05; reported there as local "R185"); `scanner/CameraScannerScreen.kt`). Seen with `adb input tap` on the OnePlus CPH2569; not confirmed with a finger.
+  - Next: Device check with a real finger; if real, trace the shutter debounce.
+- **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
+  - Next: Bounded width and a landscape layout test (CLAUDE.md UI rule), then device check.
 
 <!-- END open-items -->
 

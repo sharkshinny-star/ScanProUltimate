@@ -50,6 +50,18 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T107 / F420 crop safety net, tree `0b4455b` on `2116b55`, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,022 run, 0 failed, 165 skipped on the merged tree (tip `2116b55` + this change; a first combined suite+lint run lost its Gradle daemon and was repeated separately); `:app:lintDebug` 0 errors, 105 warnings (an earlier lint run failed MissingTranslation until the five locale rows were added). Not run: device, scan-bench (no detector change), release build.
+
+## Latest results (2026-12-05, T109 F419 on top of `4018fdf`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,003 tests in 336 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: device check of the HD switch, release build.
+- Merged tree `2116b55` (T109 on top of T108 `ddbc6bd`): `:app:testDebugUnitTest` 2,015 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. One earlier run of the same tree aborted the test JVM (SIGABRT, `Class not found: java/nio/ShortBuffer`, native, after 83 tests); the identical re-run passed, cause not found.
+## Latest results (2026-12-05, T108 F418, on `4d4ef95` plus the T108 code commit, Linux cloud container, Android SDK 37.1 installed in the session)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, daemons stopped first, tests and lint as separate runs: `:app:testDebugUnitTest` 2,012 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. `pdftotext -bbox` (poppler) read the exported PDF's words and positions. Not run: release builds, a phone, other PDF viewers, CI.
+
 ## Latest results (2026-12-05, Android Studio agent, Mac, `e5c7f145` (code as `2ee8d594`), `scripts/phone-release.sh`)
 
 - `:app:assembleRelease -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true`: BUILD SUCCESSFUL, about 70 min on the Mac (R8 and `lintVitalRelease` the longest), no local R8 rule needed. Universal APK 110,262,421 bytes, signed with the shared QA key, `apksigner verify` passes.

@@ -26,7 +26,9 @@ enum class PageIssue(@StringRes val messageRes: Int) {
      * The check itself failed (the photo could not be decoded, or the inspection threw): quality is unknown, not clean
      * (R177). It sends the page to review like any other note, which says so.
      */
-    NOT_CHECKED(R.string.scan_quality_not_checked)
+    NOT_CHECKED(R.string.scan_quality_not_checked),
+    /** T107: the page finder was not confident, so the photo keeps its full frame until its edges are checked. */
+    CHECK_EDGES(R.string.scan_quality_check_edges)
 }
 
 /**
