@@ -43,9 +43,9 @@ Statuses (from the brief): NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED,
 | R177 | A failed quality check becomes an explicit "unknown" state, shown in review | T4 after F399 | NOT STARTED |
 | R176 | Front-camera mirroring and an aspect-ratio check on the outline | T4 | NOT STARTED |
 | R174 | Per-mode capture cooldown (Book faster) | T4 | NOT STARTED |
-| R170 | Low-storage checks before save, import and export; 100- and 500-page stress tests; disk-full mid-export test | T93 (Sonnet) | IN PROGRESS |
+| R170 | Low-storage checks before save, import and export; 100- and 500-page stress tests; disk-full mid-export test | T93 (Sonnet) | DONE (F401) |
 | R152-R154 | Backup schedule, duplicate pages, read-aloud: finish tests and the privacy policy update | T90 | IN PROGRESS |
-| R175 | Never silently drop searchable text; split instead of capping | with R170 or later | NOT STARTED |
+| R175 | Never silently drop searchable text; split instead of capping | T93 (F402) | DONE |
 | R150, R106 | Learned page finder v3, trained on the owner's real photos (plus DocScanner once written permission arrives); ship only if it beats the classical detector on the bench and no category regresses | Opus | BLOCKED (photos) |
 
 **Gate:** the bench shows no regression, the difficult-scene category improves, and no known data-loss or security defect remains open.

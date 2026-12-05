@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-99 open items: 1 P0, 22 P1, 44 P2, 32 P3.
+97 open items: 1 P0, 22 P1, 43 P2, 31 P3.
 
 ### P0
 
@@ -102,8 +102,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Code fixed (F407); a phone cannot easily make an unreadable photo, so no device step.
 - **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
   - Next: Write a fair protocol: the same 20 physical documents, phone and lighting; measure detection, taps to PDF, time, file size, OCR CER and blinded readability. The owner runs it on the phone. Never invent competitor numbers.
-- **R170** (Reliability (owner brief §12, §16, §20); `data/DocumentRepository.kt`, `pdf/PdfExporter.kt`, import paths). There is no low-storage handling: one `StatFs` use in main code. There is no large-document stress test (the brief's gate is 100 pages, its target 500).
-  - Next: Before a save, import or export, check free space against an estimate and show a clear message, never leaving a half-written file. Add a JVM test that exports 100 and then 500 pages with a heap bound, and a test that fills the disk mid-export, checking the original is untouched and the temp file is cleaned up.
 - **R169** (Dataset governance (owner brief §17); `REAL_PHOTO_SET.md`, bench fixtures). The real-photo set has no manifest recording licence or consent, provenance, device, capture condition, ground-truth polygon, and train/validation/test split.
   - Next: Add a manifest file (CSV or JSON) and a check in the bench that refuses images without a polygon or split, and that keeps test images out of training. Fill it as the owner's photos arrive.
 - **R166** (Scorecard and status vocabulary (owner brief §18, §25); `REMAINING_WORK.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`). There is no single scorecard listing each brief metric with its baseline, current value, device and pass/fail. Items are not tagged NOT STARTED / IMPLEMENTED — UNVERIFIED / VERIFIED / BLOCKED.
@@ -195,8 +193,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Open: phone check (S25b).
 - **R176** (Live outline mapping (owner brief lead 2; T91's files); `scanner/CameraScannerScreen.kt:1288` (front-camera fallback), overlay mapping ~l.3188). The outline over the preview is never mirrored. On a device with no back camera (some tablets and Chromebooks) the front camera is used, and CameraX mirrors its preview, so the outline would be drawn flipped left to right.
   - Next: Code fixed (F408); device check is R182.
-- **R175** (Searchable PDF text layer caps (owner brief lead 4); `imaging/PdfExporter.kt:40,181` (`MAX_WORDS_PER_PAGE = 6000`), …). The hidden OCR text silently stops after 6,000 words per page (or 4,000 lines of up to 100 characters in the text-strip fallback).
-  - Next: Keep the caps (they bound memory), but add the overflow words to the text strip, or add a test that shows a capped page and a debug log line saying how many words were dropped.
 - **R174** (Auto-capture pacing (owner brief lead 8; T91's files); `scanner/OpenCvDocumentAnalyzer.kt:195`). The auto-capture cooldown is a bare literal, `now - lastAutoCaptureAt > 2200L`, the same in every mode. It works alongside the re-arm rule (8 lost frames or 12% corner movement, l.193).
   - Next: Code fixed (F409); device check with R178 (PHONE_PASS S25b).
 - **R173** (Engineering quality (owner brief §22); `.github/workflows/release-check.yml`, `scripts/`). There is no secret scan, no dependency-vulnerability check and no Kotlin static analysis beyond Android lint.

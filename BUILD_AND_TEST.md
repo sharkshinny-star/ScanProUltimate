@@ -59,6 +59,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
   locally and reverted (T94 owns the bench); without it the bench does not compile.
 - Not run: release builds, device tests, CI (R178, R182).
 
+### Previous results (2026-12-05, T93 / F401 low storage + F402 text caps, on `2e1e402`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: targeted tests `PdfExportStorageTest` (5), `PdfTextCompleteTest` (3), `ImportLowStorageTest` (2), `PdfJpegEmbedTest`, `ImportScanPipelineTest`: PASS. Full `:app:testDebugUnitTest`: 1,921 tests, 0 failed, 163 skipped; `:app:lintDebug`: exit 0 (both on the tree rebased onto the board's latest). Not run: device check, release build, instrumented tests.
+
 ### Previous results
 ### Previous results (2026-12-05, T92 / F400 safe release logs, on `9370ccc` before its rebase to `2455180`, Linux cloud container)
 
