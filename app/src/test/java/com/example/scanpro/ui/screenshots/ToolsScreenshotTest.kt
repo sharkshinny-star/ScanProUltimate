@@ -17,11 +17,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
-import com.example.scanpro.feature.tools.OrganizerPageCard
-import com.example.scanpro.feature.tools.OrganizerTopBar
+import com.example.scanpro.feature.tools.pages.OrganizerPageCard
+import com.example.scanpro.feature.tools.pages.OrganizerTopBar
 import com.example.scanpro.feature.tools.PdfToolsScreen
 import com.example.scanpro.feature.tools.ReorderablePageGrid
-import com.example.scanpro.feature.tools.ThumbnailPageModel
+import com.example.scanpro.feature.tools.pages.ThumbnailPageModel
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -74,7 +74,7 @@ class ToolsScreenshotTest(private val dark: Boolean) {
             created = 1_700_000_000_000L, pageCount = 12, version = "1.7", sizeBytes = 1_234_567, hasXmp = true
         )
         Surface(Modifier.fillMaxSize()) {
-            com.example.scanpro.feature.tools.PdfInfoContent(
+            com.example.scanpro.feature.tools.convert.PdfInfoContent(
                 info = info, title = info.title, author = info.author, subject = "", keywords = "",
                 onTitle = {}, onAuthor = {}, onSubject = {}, onKeywords = {}, onRemoveAll = {},
                 modifier = Modifier.padding(24.dp)
@@ -85,7 +85,7 @@ class ToolsScreenshotTest(private val dark: Boolean) {
     @Test
     fun blankPages() = shoot("25-tools-blank-pages") {
         PdfToolsScreen(recentPdfs = emptyList(), overlayContent = {
-            com.example.scanpro.feature.tools.BlankPagesDialog(
+            com.example.scanpro.feature.tools.pages.BlankPagesDialog(
                 found = com.example.scanpro.feature.tools.BlankPagesFound(android.net.Uri.EMPTY, 12, listOf(2, 6, 11)),
                 onDismiss = {}, onRemove = {}
             )

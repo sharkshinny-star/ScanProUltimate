@@ -9,11 +9,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.feature.tools.BatchDialog
-import com.example.scanpro.feature.tools.ImagesToPdfEditor
-import com.example.scanpro.feature.tools.MergeEditor
-import com.example.scanpro.feature.tools.PdfAExportPage
-import com.example.scanpro.feature.tools.SanitisePdfContent
-import com.example.scanpro.feature.tools.SanitiseScan
+import com.example.scanpro.feature.tools.image.ImagesToPdfEditor
+import com.example.scanpro.feature.tools.pages.MergeEditor
+import com.example.scanpro.feature.tools.convert.PdfAExportPage
+import com.example.scanpro.feature.tools.convert.SanitisePdfContent
+import com.example.scanpro.feature.tools.convert.SanitiseScan
 import com.example.scanpro.imaging.PdfSanitiseTools
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument

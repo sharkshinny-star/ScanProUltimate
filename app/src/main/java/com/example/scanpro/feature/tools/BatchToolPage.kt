@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.edit.kind
+import com.example.scanpro.feature.tools.image.ImageToolNotice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.edit.kind
 import android.net.Uri
 import com.example.scanpro.core.util.formatBytes
 import androidx.compose.ui.text.font.FontWeight

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.core.graphics.createBitmap
 import android.content.Context
