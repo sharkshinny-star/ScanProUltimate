@@ -647,6 +647,8 @@ Follow-ups, not blocking:
 
 - 2026-12-05 T97: **correction to my notes above:** the owner-* manifest rows are not broken. T95 fixed them in `9f83189` (labels; `owner-test` split in `dataset check`, the guard and the bench); my failing runs used a checkout from before that commit. On `ef0a895`: `dataset check` 174 rows, 0 problems; `docscanner split=val` 94/112, the same as my temporary-copy runs. `owner-14` has no row on purpose (byte-identical to `owner-13`). Nothing for the owner-photo agent to do.
 
+- 2026-12-05 T97: **owner-test bench on the final detector** (owner's request; measurement only, nothing tuned): `6b5d24a` found 13/14, under 2 % 5/14, median 2.71 %, IoU 0.705 (same as T96 on `2bcf92f`). Pre-T97 detector on the same photos: 13/14, 5/14, IoU 0.674. T97's work moves owner-05 (18.5 → 3.7 %) but no photo crosses the 2 % line. Weakest: multi-page stacks 0/3, the printed A4 photo (17.9 %), owner-06 (27.7 %), owner-08 not found. Files `scripts/scan-bench/results/t97-owner-test-*.txt`.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
