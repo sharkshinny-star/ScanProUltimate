@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.document
 
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures

@@ -207,7 +207,7 @@ class DocumentRepository @Inject constructor(
         documentId: String,
         pageId: String,
         signature: Bitmap,
-        placement: com.example.scanpro.model.SignaturePlacement? = null
+        placement: com.example.scanpro.feature.document.SignaturePlacement? = null
     ) =
         editor.stampSignature(documentId, pageId, signature, placement)
     suspend fun addWatermark(documentId: String, style: WatermarkStyle) = editor.addWatermark(documentId, style)

@@ -1,4 +1,4 @@
-package com.example.scanpro.core.ui
+package com.example.scanpro.feature.document
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme

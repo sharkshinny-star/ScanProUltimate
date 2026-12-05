@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.library
 
-import com.example.scanpro.core.ui.FolderPickerDialog
 import androidx.compose.foundation.layout.requiredHeightIn
 import com.example.scanpro.core.text.takeWhole
 import androidx.compose.foundation.layout.IntrinsicSize

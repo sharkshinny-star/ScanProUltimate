@@ -2,9 +2,6 @@
 
 package com.example.scanpro.feature.document
 
-import com.example.scanpro.model.SignaturePlacement
-import com.example.scanpro.core.ui.SignaturePadDialog
-import com.example.scanpro.core.ui.CropEditorDialog
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.text.takeWhole
 import androidx.compose.material.icons.filled.PhotoLibrary

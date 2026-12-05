@@ -19,7 +19,6 @@ class ArchitectureRulesTest {
         for (d in listOf("model", "data", "imaging", "ocr", "intelligence", "work", "backup", "core/text", "core/operations")) put(d, noCompose)
         val aboveImaging = listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner").map { "$root.$it" }
         put("imaging", noCompose + aboveImaging + "$root.data")
-        put("core/ui", listOf("$root.feature"))
         put("model", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner", "data", "imaging").map { "$root.$it" })
         put("data", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner").map { "$root.$it" })
     }

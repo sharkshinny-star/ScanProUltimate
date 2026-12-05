@@ -1,4 +1,4 @@
-package com.example.scanpro.core.ui
+package com.example.scanpro.feature.document
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas

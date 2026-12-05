@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.document
 
-import com.example.scanpro.model.SignaturePlacement
 import kotlinx.coroutines.flow.combine
 import com.example.scanpro.feature.library.withoutHidden
 import android.content.Context

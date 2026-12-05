@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.SignaturePadDialog
+import com.example.scanpro.feature.document.SignaturePadDialog
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.SignPlacement
 import java.io.File
@@ -434,7 +434,7 @@ private fun SignPasswordDialog(wrong: Boolean, onDismiss: () -> Unit, onConfirm:
 private fun SignTextDialog(onDismiss: () -> Unit, onConfirm: (String, Color, Typeface?) -> Unit) {
     // Starts as today's date, the usual thing to put beside a signature.
     var text by remember { mutableStateOf(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date())) }
-    var color by remember { mutableStateOf(com.example.scanpro.core.ui.InkColors.first().second) }
+    var color by remember { mutableStateOf(com.example.scanpro.feature.document.InkColors.first().second) }
     var typeface by remember { mutableStateOf<Typeface?>(Typeface.DEFAULT) }
     val fonts = listOf(
         stringResource(R.string.tools_edit_font_sans) to Typeface.DEFAULT,
@@ -455,7 +455,7 @@ private fun SignTextDialog(onDismiss: () -> Unit, onConfirm: (String, Color, Typ
                     modifier = Modifier.fillMaxWidth()
                 )
                 com.example.scanpro.core.designsystem.InkColourRow(
-                    presets = com.example.scanpro.core.ui.InkColors,
+                    presets = com.example.scanpro.feature.document.InkColors,
                     selected = color,
                     onSelect = { color = it }
                 )

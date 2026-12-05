@@ -281,7 +281,7 @@ internal class PageEditor(private val store: DocumentStore) {
     }
 
     /** Stamps [signature] on the page, fitted into [placement] (fractions of the page) or, without one, the lower right. */
-    suspend fun stampSignature(documentId: String, pageId: String, signature: Bitmap, placement: com.example.scanpro.model.SignaturePlacement? = null) =
+    suspend fun stampSignature(documentId: String, pageId: String, signature: Bitmap, placement: com.example.scanpro.feature.document.SignaturePlacement? = null) =
         editSinglePage(documentId, pageId) { page ->
             val folder = File(page.imagePath).parentFile?.parentFile ?: error("Invalid page folder")
             val signatureDir = File(folder, "signatures").apply { mkdirs() }
