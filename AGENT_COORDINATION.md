@@ -665,6 +665,8 @@ Follow-ups, not blocking:
 
 - 2026-12-05 T97: **F415 final (T96 RETURN applied):** the gutter cut runs in Book mode only. `marginrule` +5 scenes (hard and soft edge shadow, tinted margin band). Document val 93/112, Book val 94/112; synthetic gates unchanged. The two hard-shadow m_ pages are 16 % off with the pre-T97 detector too (old limit, not the cut). Scanner tests 340/340; full suite 1,987 run, 0 failed; lint 0 errors. T97 stops.
 
+- 2026-12-05 T97: owner-test in Book mode on `20f7ead` (owner's request): 13/14 found, 5/14 under 2 %, IoU 0.705, every photo identical to Document mode; the gutter cut fires on none of the owner's photos.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

@@ -268,3 +268,6 @@ step 20 the cut also needs the strip beyond the fold darker than the band as wid
    m_ pages 8/10 under 2 % in both modes: the two hard-shadow pages are 15.98 % off with the pre-T97 detector too (a hard shadow
    over the page edge, a pre-existing limit, not the gutter cut); tinted and soft-shadow pages 0.05-0.11 %.
    Scanner tests 340/340; full suite 1,987 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+
+== owner-test in Book mode (owner's request; measurement only) on 20f7ead: found 13/14, under 2 % 5/14, IoU 0.705, every photo
+   identical to Document mode (t97-owner-test-final-detector-book.txt): the Book-only gutter cut fires on none of the owner's photos.
