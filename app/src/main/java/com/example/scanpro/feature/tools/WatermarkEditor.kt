@@ -196,7 +196,7 @@ internal fun WatermarkEditor(
     ) {
         // Composed inside the editor's window, so it opens on top of it.
         if (confirmClose) {
-            com.example.scanpro.feature.document.DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
+            com.example.scanpro.core.ui.DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
         }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(

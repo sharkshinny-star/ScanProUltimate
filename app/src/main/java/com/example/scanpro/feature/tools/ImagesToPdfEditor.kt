@@ -92,8 +92,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageFilter
-import com.example.scanpro.feature.document.CropEditorDialog
-import com.example.scanpro.feature.document.DiscardEditsDialog
+import com.example.scanpro.core.ui.CropEditorDialog
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import java.util.UUID

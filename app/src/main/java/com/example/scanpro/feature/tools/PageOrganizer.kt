@@ -307,7 +307,7 @@ internal fun PdfPageOrganizerSheet(
     val requestClose = { if (hasEdits) confirmClose = true else onClose() }
     BackHandler(enabled = hasEdits) { confirmClose = true }
     if (confirmClose) {
-        com.example.scanpro.feature.document.DiscardEditsDialog(
+        com.example.scanpro.core.ui.DiscardEditsDialog(
             onKeepEditing = { confirmClose = false },
             onDiscard = { confirmClose = false; onClose() }
         )
@@ -322,7 +322,7 @@ internal fun PdfPageOrganizerSheet(
     }
     var pendingMode by rememberSaveable { mutableStateOf<String?>(null) }
     pendingMode?.let { target ->
-        com.example.scanpro.feature.document.DiscardEditsDialog(
+        com.example.scanpro.core.ui.DiscardEditsDialog(
             onKeepEditing = { pendingMode = null },
             onDiscard = { pendingMode = null; switchMode(target) }
         )
