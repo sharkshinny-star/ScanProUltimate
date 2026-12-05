@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-80 open items: 1 P0, 20 P1, 38 P2, 21 P3.
+82 open items: 1 P0, 20 P1, 39 P2, 22 P3.
 
 ### P0
 
@@ -95,6 +95,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 ### P2
 
 - **R160** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
+  - Next: Owner or a session with a device
+- **R165** (Device check (U2 auto-capture by default, F395); `scanner/CameraScannerScreen.kt`). Robolectric only (the camera cannot run there). On a phone (PHONE_PASS S25a): a fresh install opens in Auto, the pill says Auto and one tap gives Manual; an updated install with no saved choice stays Manual; the first lock shows the long hint, which wraps cleanly at 360 dp and the largest font… (more in the row)
   - Next: Owner or a session with a device
 - **R162** (Device check (U4+U3, F391); `feature/document/ScanSavedSheet.kt`, `ui/ScanProApp.kt`, `feature/feedback/PlayReview.kt`). Robolectric only. On the OnePlus (PHONE_PASS S26a): the success haptic's strength and timing; the tick with animations on and off; Share first at normal and largest font; over three scans on a Play build count the sheets: no rating ask before the 3rd scan or on the install day, then Play's card… (more in the row)
   - Next: Owner or a session with a device
@@ -173,6 +175,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R164** (Device check (U5 share in 3 taps, F394); `feature/document/DocumentScreen.kt`). Robolectric only. On a phone (PHONE_PASS S33a): from a saved document, share icon → Share PDF → a messaging app sends the PDF with the document's quality and page size; "Choose pages and quality…" still opens the card.
+  - Next: Owner or a session with a device
 - **R163** (Device check (U8 empty states, F393); `feature/library/LibraryScreen.kt`, `feature/tools/ToolsLanding.kt`). Robolectric only. On a phone (PHONE_PASS S32a): Files search for nonsense, then Favourites and a tag with nothing in them: "Clear filters" brings the library back; Tools search with no hits: "Show all tools" brings the tools back; both at the largest font.
   - Next: Owner or a session with a device
 - **R148** (Competitive gap, value H, size L (T80); first step done in F380 (T78), real book photos pending; `scanner/`, `imaging/` (new dewarp stage), `ScanMode.BOOK`). No flattening of curved book pages: Book mode splits a spread but the text lines stay bent. vFlat flattens curved pages and calls it its strength, CamScanner has a book mode, a Genius Scan reviewer found curved pages hard (A5, G12, G2, C1).
