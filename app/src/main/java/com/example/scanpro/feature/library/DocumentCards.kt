@@ -11,7 +11,6 @@ import com.example.scanpro.data.SNIPPET_MATCH_END
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -65,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_GRID
-import com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.pagesLabel
@@ -361,65 +359,6 @@ internal fun DocumentGridCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-/** Compact card for the Home "Recent" row: a fixed-width tile with the thumbnail on top. */
-@Composable
-internal fun DocumentRecentCard(
-    document: DocumentSummary,
-    selected: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val updatedText = rememberUpdatedText(document.updatedAt)
-    val (container, border) = cardColors(selected)
-    val shape = MaterialTheme.shapes.medium
-    Column(
-        modifier
-            .clip(shape)
-            .background(container)
-            .border(1.5.dp, border, shape)
-            .combinedClickable(
-                onClickLabel = stringResource(R.string.lib_card_open),
-                onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
-            .semantics { this.selected = selected }
-            .padding(8.dp)
-    ) {
-        // Sized by the caller (a grid cell on Home): the page scales with the card.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.18f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            contentAlignment = Alignment.Center
-        ) {
-            PaperThumbnail(document, Modifier.fillMaxHeight(0.86f).aspectRatio(0.75f).padding(top = 4.dp), THUMBNAIL_MEDIUM, corner = 6.dp)
-            if (document.isFavorite && !selected) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(5.dp), size = 20.dp)
-            SelectionBadge(selected, Modifier.align(Alignment.TopEnd).padding(5.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            document.title,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp).sharedDocumentTitle(document.id)
-        )
-        Text(
-            stringResource(R.string.lib_card_meta_two, pagesLabel(LocalContext.current, document.pageCount), updatedText),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp)
         )
     }
 }
