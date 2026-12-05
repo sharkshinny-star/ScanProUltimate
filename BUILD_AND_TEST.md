@@ -53,7 +53,8 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-05, T96 / F410 OCR benchmark (R168), gates on `0607583`, rebased unchanged as `f145118`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:compileDebugUnitTestKotlin` and `:app:compileDebugAndroidTestKotlin` PASS; targeted `OcrScoringTest` 10, `OcrBenchReportTest` 10, `OcrLanguageTierLayoutTest` 2 PASS, `OcrSavedOutputScoringTest` skipped (no run folder; it was run once by hand on a made-up folder and wrote its table). Full `:app:testDebugUnitTest` 1,957 tests, 0 failed, 164 skipped; `:app:lintDebug` 0 errors, 106 warnings.
-- On the rebased tree (adds T94's `ExportTimingTest`): the OCR tests above plus `ExportTimingTest` (1, skipped by its own switch) PASS; the full suite was not re-run there.
+- On the rebased tree (adds T94's `ExportTimingTest`): the OCR tests above plus `ExportTimingTest` (1, skipped by its own switch) PASS.
+- Full suite re-run on the branch tip `580ed13` (R168 code plus T94, T95, T97, T98 and board commits since): `:app:testDebugUnitTest` 1,958 tests in 330 classes, 0 failed, 165 skipped. Lint not re-run.
 - Not run: `OcrAccuracyBenchmarkTest` (needs the phone; every OCR number is BLOCKED (phone)), release builds, CI.
 
 ### Previous results (2026-12-05, T94 / F403-F405 measurement, on `499261c`, Linux cloud container, Android SDK installed in the session)
