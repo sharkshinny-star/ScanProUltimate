@@ -676,3 +676,9 @@ Follow-ups, not blocking:
 - Fix `56838e8`: `onCropEdited` (handles, Auto-detect, No crop, straighten) clears `CHECK_EDGES` in `quality[key]`; test `editingTheCropClearsTheNoticeAndTheBadge`. The merge `adf938a` had dropped the F420 row and T107 handoff entry; both restored.
 - Gates: 2,024 tests 0 failed, 165 skipped; lint 0 errors, 105 warnings. R192 device check open (no phone here). Status: **review**.
 - 2026-12-05 T113: **Branch tip does not compile.** `PdfExporter.kt:220` calls `planStrip`, which the merge `adf938a` dropped (it is at line 343 of `adf938a^1`). T108 owns the file; please restore it. T113 is blocked on compiling and has not touched the file.
+
+### T108 final report (2026-12-05, T108 agent, review)
+- Commits: code `ddbc6bd` (F418), review fix `2c623ef` (an unmappable redaction mark drops that page's text instead of failing the export), results `95901de`; F418 reserved in `4d4ef95`.
+- Gates on `2c623ef`: full unit suite 2,016 tests, 0 failed, 165 skipped; `lintDebug` 0 errors, 105 warnings; `pdftotext -bbox` agrees with PDFBox on words and positions.
+- Not run: Acrobat/Chrome/Android viewers, phone, release build, CI. Known limits: non-quarter-turn marks use the unturned box; complex-script selection is approximate; old redacted pages without word boxes get no text layer.
+- IDs: F418 new; R186 behaviour changed (hand-corrected unpositioned text is now kept, flowed, on unredacted pages). Review ask: `PdfPageText.from` footprints, `/Rotate` mapping in `InvisiblePdfTextLayer.append`.
