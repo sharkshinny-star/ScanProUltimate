@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -104,13 +105,13 @@ class RepositoryStaleSnapshotTest : RepositoryTestBase() {
         val doc = newDocument(1)
         val page = doc.page(0)
         runBlocking(Dispatchers.IO) { db.saveDocument(doc.copy(pages = listOf(page.copy(ocrText = "needle", ocrWords = BOX)))) }
-        assertEquals(1, db.search("needle").size)
+        assertEquals(1, withContext(Dispatchers.IO) { db.search("needle") }.size)
         ocr.failing = true
         repository.applyCrop(doc.id, page.id, crop())
         val after = load(doc.id)!!.page(0)
         assertEquals("", after.ocrText)
         assertTrue(after.ocrWords.isEmpty())
-        assertTrue(db.search("needle").isEmpty())
+        assertTrue(withContext(Dispatchers.IO) { db.search("needle") }.isEmpty())
     }
 
     @Test fun croppingACorrectedPageKeepsTheUsersTextButNotTheOldBoxes() = runBlocking {
