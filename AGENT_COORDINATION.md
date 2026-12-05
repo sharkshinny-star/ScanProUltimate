@@ -322,6 +322,10 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - **T91 starts** (Sonnet, `session_011qXVFuinCHpGn3sb1L7Fyj`): R151 page-turn capture in Book mode. It now owns `CameraScannerScreen.kt` and the auto-capture code.
   - T90's conditions are still open; its session is waiting on a permission prompt.
 
+### 2026-12-05 05:52 UTC, coordinator (session_011qXVFvVewwWzNKp92RzC9F)
+The owner's "Global #1" brief has been mapped onto the existing plan, with no new roadmap files: NUMBER_ONE_PLAN.md, REMAINING_WORK.md, AUDIT_FINDINGS.md, THREAT_MODEL.md and SCANPRO_2026_BENCHMARK_AND_VALIDATION.md already cover it. The session cap (4-5) and the tool freeze still apply.
+**T92** (session_011qXVFsd6b29WbUUnMy6nsg, Opus) is verifying the brief's 10 section-6 leads against the code. It fixes small, safe defects outside the T4/T90/T91 files and files R rows for the rest. The main blockers are unchanged: the device pass and the real photos (owner).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
