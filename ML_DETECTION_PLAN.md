@@ -52,7 +52,7 @@ Without real photos any number is a guess.
 1. **Collect** 1,500 to 3,000 photos with the owner's own phone(s): pages, books open flat and curved, receipts, ID cards,
    whiteboards, on 10 or more desks and floors, light and dark paper, shadows, a hand holding the page, and **negatives**
    (desk, laptop, keyboard, phone, mug, notebook cover, empty table). Include mid-range and low-end phones and a front
-   window light at night. Offline-first rule: photos stay on the owner's machine; no upload to any service.
+   window light at night. Offline-first rule: photos are never uploaded by the app and never committed to the repository. Training on Colab (the owner's choice, section 4 item 2) copies them to the owner's own Google Drive (`MyDrive/scanpro-ml/`, see `ML_PENDING.md`); nothing goes to any other service.
 2. **Label**: four corners per page, a page/book/ID/none class, and the book's split line. Use an offline tool
    (CVAT or Label Studio, run locally). About 3 minutes a photo with corner snapping; budget two or three people-days.
 3. **Public data** to add volume (check each licence before use): SmartDoc and MIDV-500/2019 (cards and pages in video),
@@ -115,7 +115,7 @@ Without real photos any number is a guess.
 1. Say who photographs the test set and how many phones (at least two, one low-end).
 2. A place to train: owner's computer with a GPU, Colab or a rented GPU.
 3. Agree that the training photos stay private and are not committed to the repository (only the trained model and a
-   few small test images are).
+   few small test images are). With Colab the photos are copied to the owner's own Google Drive for training; the owner accepts that, or trains on their own GPU.
 4. Confirm the licence rule: only Apache/MIT/BSD code and data allowed to be used commercially.
 
 ## 5. Honest limits

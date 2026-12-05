@@ -13,6 +13,7 @@ How to collect and label photos: see `scripts/ml-detector/README.md` and the hea
 4. Bring back `page_detector_int8.tflite`, `page_detector.json` and the score table.
 
 ## Next agent session
+- (Done 2026-12-05, T117: the `ML_DETECTION_PLAN.md` wording on Colab and Drive.)
 - The code review of the kit (workflow `review-ml-detector-kit`) was stopped before it finished; nothing from it was
   applied. Re-run a review of `scripts/ml-detector/` and fix confirmed findings.
 - `import_labelstudio.py`: add `--draw` preview pictures of the labels; make `--split` keep shots taken within a
