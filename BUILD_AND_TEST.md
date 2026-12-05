@@ -50,13 +50,19 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, T94 / F403-F405 measurement, on `499261c`, Linux cloud container, Android SDK installed in the session)
+## Latest results (2026-12-05, T96 / F410 OCR benchmark (R168), gates on `0607583`, rebased unchanged as `f145118`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:compileDebugUnitTestKotlin` and `:app:compileDebugAndroidTestKotlin` PASS; targeted `OcrScoringTest` 10, `OcrBenchReportTest` 10, `OcrLanguageTierLayoutTest` 2 PASS, `OcrSavedOutputScoringTest` skipped (no run folder; it was run once by hand on a made-up folder and wrote its table). Full `:app:testDebugUnitTest` 1,957 tests, 0 failed, 164 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- On the rebased tree (adds T94's `ExportTimingTest`): the OCR tests above plus `ExportTimingTest` (1, skipped by its own switch) PASS; the full suite was not re-run there.
+- Not run: `OcrAccuracyBenchmarkTest` (needs the phone; every OCR number is BLOCKED (phone)), release builds, CI.
+
+### Previous results (2026-12-05, T94 / F403-F405 measurement, on `499261c`, Linux cloud container, Android SDK installed in the session)
 
 - Gates (`-Dorg.gradle.jvmargs=-Xmx3g`, test heap 3 GB, `--no-build-cache --max-workers=2`, Maven Central through Google's mirror by a temporary init script, not committed): targeted `SCANPRO_TIMING=1 :app:testDebugUnitTest --tests '*ExportTimingTest*'` PASS; full `:app:testDebugUnitTest` 1,912 run, 0 failed, 164 skipped (ExportTimingTest skips without its variable, as intended); `:app:lintDebug` 0 errors, 106 warnings (the last record said 75; T94's only app change is a test file, which `lintDebug` does not check, so the rise comes from other commits or the lint version). The first full run was killed by the container's memory limit (orphaned test worker); re-run after stopping it.
 - Bench (desktop JVM, not a device claim): `timing` (two runs, `results/t94-timing.txt`, `t94-timing-run1.txt`), `docscanner split=val` and, once, `split=test heldout` (`results/t94-docscanner-*.txt`), `extra noml hard` (`results/t94-extra-noml-hard.txt`, summary identical to `t72-after.txt`), `dataset selftest` 12/12, `dataset check` 160 rows 0 problems, `real selftest` PASS. `enhance` ran but its output is degenerate (R183), not used.
 - Not run: `bundleRelease`, any phone step (R167b procedure in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`).
 
-## Latest results (2026-12-05, F406–F409: F399 review fixes, R177, R176, R174, on `aec6866`, Linux cloud container)
+### Previous results (2026-12-05, F406–F409: F399 review fixes, R177, R176, R174, on `aec6866`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
   `:app:testDebugUnitTest` 1,924 tests in 322 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 106 warnings.
@@ -181,6 +187,35 @@ It installs the benchmark-release app (`com.scanpro.app`, its data may be reset;
 | Shutter to review (`shutterToReview`) | trace section `ScanPro.shutterToReview` median ms (also `ScanPro.shutterToPage`) | not run | not run |
 
 Notes: `ScanPro.shutterToReview` runs from the shutter press to the review screen being composed; the journey taps Done straight after the shot, so it includes the photo save and a UiAutomator tap (`ScanPro.shutterToPage`, shutter to page counted, has neither). The Files scroll needs documents in the app; first-run screens are skipped by label ("Skip", "Start scanning", "Got it"), so a changed label needs the test updated. The app code only added `scanner/ShutterTrace.kt` and three trace calls in `CameraScannerScreen.kt` (no behaviour change).
+
+## OCR benchmark (R168, F410): CER, WER, reading order and latency per script
+
+`app/src/androidTest/.../ocr/OcrAccuracyBenchmarkTest.kt`. ML Kit runs only on Android, so this is an instrumented test:
+**it compiles in the cloud (`:app:compileDebugAndroidTestKotlin`) but needs the phone to run.** Steps for the Mac agent,
+OnePlus connected by USB, screen on and unlocked:
+
+```bash
+# 1. Install the debug app and its test APK (ML Kit models come from Play services on a normal debug build;
+#    add -Pscanpro.bundledMl=true to both commands to test the bundled models instead, and say which in the results).
+./gradlew :app:installDebug :app:installDebugAndroidTest
+# 2. Let Play services fetch the models once (prepare times then show the download only on the first run).
+#    Wi-Fi on. Run the benchmark (about 5-10 minutes; all 10 scripts, 16 recognitions per ML Kit script):
+adb shell am instrument -w -e class com.example.scanpro.ocr.OcrAccuracyBenchmarkTest \
+  com.scanpro.app.debug.test/androidx.test.runner.AndroidJUnitRunner
+#    Optional: -e ocrBenchScripts latin,devanagari to run only some scripts.
+# 3. Read the summary and pull the run (images, truth and output text, cases.tsv, summary.md):
+adb logcat -d -s OCRBENCH:I
+adb pull /sdcard/Android/data/com.scanpro.app.debug/files/ocr-bench ./ocr-bench
+# 4. Run it a second time (models now on the phone) for clean cold/warm latency; keep both runs.
+# 5. Optional, on the Mac: rescore the pulled runs with the current scorer (writes summary-rescored.md):
+./gradlew :app:testDebugUnitTest --tests '*OcrSavedOutputScoringTest' -Pscanpro.ocrBenchDir=$PWD/ocr-bench
+```
+
+Record the second run's `summary.md` (device, Android version, debug build, Play-services or bundled models, date) in
+`docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` "OCR accuracy and language tiers", and only then fill
+`OcrLanguageTiers.measured` (and update `OcrBenchReportTest.noTierIsShownBeforeAPhoneRun`). The test fails only when
+no page could be recognised at all (models missing); a high CER is a measurement, not a failure. Latency is from a debug
+build; ML Kit inference is native, so the effect should be small, but say so with the numbers.
 
 ## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
 

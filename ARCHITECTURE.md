@@ -216,6 +216,13 @@ OCR text is persisted per page. `DocumentDatabase` mirrors OCR content into a Ro
 
 OCR can be edited manually and re-indexed. A document can also be re-OCR'd using another script.
 
+Measurement (R168, F410): package `ocr/` holds the pure-Kotlin scorer (`OcrScoring`: CER/WER by Levenshtein after NFC,
+reading order), the run model and file format (`OcrBenchReport`, `OcrBenchScript` incl. scripts with no engine yet) and
+the tier rules (`OcrTierRules`, `OcrLanguageTiers.measured`, empty until a phone run). The instrumented
+`OcrAccuracyBenchmarkTest` draws the fixtures on the phone and runs `OcrEngine`; `OcrSavedOutputScoringTest` rescores a
+pulled run on the JVM. Settings › Scanning's language picker labels a language with its tier only when one is measured.
+No new dependencies.
+
 ## 7. PDF architecture
 
 `PdfExporter` owns page layout and image compression. Callers can pass a `decode` hook (Images to PDF uses `decodePicture`: EXIF-upright, alpha composited on white) and a `beforePage` callback for progress and cancel. It supports Auto/A4/Letter page size, optional page numbers, and High/Balanced/Small image presets.

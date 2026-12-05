@@ -29,7 +29,7 @@ Statuses (from the brief): NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED,
 | R167a | Desktop timing harness: frame analysis, page enhancement, 10-page export, on fixed fixtures (labelled as desktop) | T94 (Opus) | IN PROGRESS |
 | R166 | Scorecard section in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`, filled only from measured runs | T94 | IN PROGRESS |
 | R169 | Dataset manifest (licence, consent, device, condition, polygon, split) plus a bench guard against train/test leaks; DocScanner `dev` split added to the bench | T94 | IN PROGRESS |
-| R168 | OCR benchmark: CER, WER and latency per script (instrumented, ML Kit); language tiers in Settings | next free slot (Opus) | NOT STARTED |
+| R168 | OCR benchmark: CER, WER and latency per script (instrumented, ML Kit); language tiers in Settings | T96 (Opus), F410; run: owner + Mac agent | IMPLEMENTED — UNVERIFIED; numbers BLOCKED (phone) |
 | R167b | On the phone: cold start, camera ready, macrobenchmark, frame timing (release build) | owner + Mac agent | BLOCKED (phone) |
 | R171 | Competitor protocol written; then run on the phone | Sonnet, then the owner | NOT STARTED |
 

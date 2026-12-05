@@ -68,10 +68,10 @@ only; no detector change was made, and `test` must not be used to choose one.
 
 | Metric | Target | Baseline | Current | Device | n | Procedure | Status |
 |---|---|---|---|---|---|---|---|
-| CER / WER per script (Latin, Devanagari, CJK, Indic) | CER under 8% (Indic, T86) | — | — | — | 0 | R168 (instrumented ML Kit benchmark) | BLOCKED (R168 not built; ML Kit runs only on Android, needs a device or emulator) |
-| Reading order | — | — | — | — | 0 | R168 | BLOCKED (as above) |
-| OCR latency per page | 3 s or less | — | — | — | 0 | R168 | BLOCKED (as above) |
-| Language tier label in Settings | every language labelled by measured tier | — | — | — | — | R168 | NOT STARTED |
+| CER / WER per script (Latin, Devanagari, CJK, Indic) | CER under 8% (Indic, T86) | — | — | — | 0 | `OcrAccuracyBenchmarkTest` (F410; steps: `BUILD_AND_TEST.md` "OCR benchmark (R168)"; details: "OCR accuracy and language tiers" below) | BLOCKED (phone): benchmark built and compiled, not run; Indic scripts have no engine yet (fixtures saved for T86) |
+| Reading order | — | — | — | — | 0 | F410 (two-column page per script) | BLOCKED (phone) |
+| OCR latency per page | 3 s or less | — | — | — | 0 | F410 (prepare, cold, warm p50/p95) | BLOCKED (phone) |
+| Language tier label in Settings | every language labelled by measured tier | — | — | — | — | F410 (`OcrTierRules`, `OcrLanguageTiers.measured`) | IMPLEMENTED — UNVERIFIED: plumbing and layout test done; labels off until a phone run |
 
 ### Reliability
 
@@ -218,3 +218,45 @@ What **has not** been completed in this environment: full project checkout/build
 ## Screenshot provenance and localisation review
 
 Screenshots supplied by the owner depict competitor/reference interfaces rather than ScanPro itself. Treat them as design-research examples; do not count them as ScanPro screenshots or as evidence that a specific editor exists or functions in this repository. The proposed changes keep the codebase's existing privacy, sharing, permissions, six supported languages and animations, and add checked translations for the new scanner/tool UI. Competitor devices, motion timings, screenshots of the patched APK and native-speaker visual QA have **not** been executed in this environment.
+
+## OCR accuracy and language tiers (R168, F410)
+
+Owned by T96. Numbers here come only from a recorded phone run of `OcrAccuracyBenchmarkTest`; until then every cell that
+needs the phone reads **BLOCKED (phone)**. Run steps: `BUILD_AND_TEST.md`, "OCR benchmark (R168)".
+
+**Method.** Pages drawn on the phone from known lines (no copyrighted text: Latin, Chinese, Japanese, Korean and Bengali
+lines written for the benchmark; Hindi and the four South Indian scripts reuse T81's hand-written `texts.py`), A4 at
+150 dpi, 13 pt, system fonts with the script's locale. Per script: 3 single-column pages, each clean and degraded
+(blur ≈1.5 px, perspective with corners moved 3-10 %, low light 30→70 % with noise σ 10, JPEG quality 25), plus one
+two-column clean page for reading order: 16 recognitions per ML Kit script. Score (`ocr/OcrScoring.kt`, unit-tested):
+CER and WER by Levenshtein after NFC, whitespace collapse, Malayalam chillu mapping and ZWJ/ZWNJ removal; CER over code
+points (stricter than T81's grapheme figures); no WER and no whitespace for Chinese and Japanese. Reading order: share of
+consecutive lines found in increasing order. Latency: `prepare` (model check or download), `cold` (first recognition on
+a new recogniser in a running process; not a process cold start) and `warm` p50/p95 over all pages, debug build.
+Photographed pages: none yet; the owner's photo set (`REAL_PHOTO_SET.md`) will be added as a second fixture set.
+
+**Tiers** (`ocr/OcrLanguageTier.kt`, `OcrTierRules`). The OCR language picker in Settings › Scanning shows a tier after a
+language only once that language is listed in `OcrLanguageTiers.measured`, which stays empty until this table has a
+phone run.
+
+| Tier | Clean-page CER | Degraded-page CER (mean of the four conditions) |
+|---|---|---|
+| Fully supported | ≤ 2 % | ≤ 5 % |
+| Experimental | ≤ 10 % | ≤ 20 % |
+| Unsupported | above either, or no engine | |
+
+A tier needs all five conditions measured. Re-check the thresholds against the owner's photographed set when it exists.
+
+**Results**
+
+| Script | Engine | CER clean | CER degraded | WER | Reading order | Warm p50 / p95 ms | Cold ms | Tier |
+|---|---|---|---|---|---|---|---|---|
+| Latin | ML Kit | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | not measured |
+| Devanagari | ML Kit | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | not measured |
+| Chinese | ML Kit | BLOCKED (phone) | BLOCKED (phone) | n/a | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | not measured |
+| Japanese | ML Kit | BLOCKED (phone) | BLOCKED (phone) | n/a | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | not measured |
+| Korean | ML Kit | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | BLOCKED (phone) | not measured |
+| Tamil, Telugu, Kannada, Malayalam, Bengali | none in the app (T86 plans Tesseract) | – | – | – | – | – | – | unsupported (no engine); fixtures saved for T86 |
+
+Device, build, date and sample count go in the row header when the run is pasted in (`summary.md` of the run gives the
+full table, including blur / perspective / low light / JPEG separately and the prepare time).
