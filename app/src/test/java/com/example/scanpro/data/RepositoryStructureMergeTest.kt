@@ -1,5 +1,7 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
 import android.net.Uri
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred

@@ -1,6 +1,6 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.data.OcrWord
+import com.example.scanpro.model.OcrWord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

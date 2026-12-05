@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.data.JsonCodec
-import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.data.SettingsStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

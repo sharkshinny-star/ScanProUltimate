@@ -2,9 +2,9 @@ package com.example.scanpro.work
 
 import android.app.Application
 import android.net.Uri
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

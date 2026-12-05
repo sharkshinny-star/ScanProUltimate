@@ -31,7 +31,7 @@ class OpenCvDocumentAnalyzer(
 
     /** The scan mode the finder works in (T70): the camera screen sets it, so the live outline is the one that is cropped. */
     @Volatile
-    var mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT
+    var mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT
 
     @Volatile
     var autoCaptureEnabled: Boolean = true

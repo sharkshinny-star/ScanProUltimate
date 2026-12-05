@@ -1,4 +1,4 @@
-package com.example.scanpro.data
+package com.example.scanpro.model
 
 import androidx.annotation.StringRes
 import com.example.scanpro.R

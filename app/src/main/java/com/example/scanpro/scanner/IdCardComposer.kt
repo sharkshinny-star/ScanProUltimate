@@ -7,7 +7,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import androidx.core.graphics.createBitmap
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlin.math.roundToInt

@@ -16,9 +16,10 @@ class ArchitectureRulesTest {
     /** package directory (under main/java/com/example/scanpro) -> import prefixes it must not use */
     private val rules: Map<String, List<String>> = buildMap {
         val noCompose = listOf("androidx.compose")
-        for (d in listOf("data", "imaging", "ocr", "intelligence", "work", "backup", "core/text", "core/operations")) put(d, noCompose)
+        for (d in listOf("model", "data", "imaging", "ocr", "intelligence", "work", "backup", "core/text", "core/operations")) put(d, noCompose)
         val aboveImaging = listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner").map { "$root.$it" }
         put("imaging", noCompose + aboveImaging + "$root.data")
+        put("model", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner", "data", "imaging").map { "$root.$it" })
         put("data", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner").map { "$root.$it" })
     }
 

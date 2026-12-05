@@ -12,8 +12,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanPage
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.min

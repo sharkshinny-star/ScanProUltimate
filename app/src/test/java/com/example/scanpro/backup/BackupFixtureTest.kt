@@ -1,7 +1,7 @@
 package com.example.scanpro.backup
 
-import com.example.scanpro.data.ScanDocument
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanPage
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File

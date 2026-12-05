@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred

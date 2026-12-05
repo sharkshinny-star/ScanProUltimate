@@ -1,7 +1,7 @@
 package com.example.scanpro.imaging
 
 import android.app.Application
-import com.example.scanpro.data.PageFilter
+import com.example.scanpro.model.PageFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

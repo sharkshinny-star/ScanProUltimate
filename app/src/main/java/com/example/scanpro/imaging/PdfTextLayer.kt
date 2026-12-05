@@ -1,6 +1,6 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.data.OcrWord
+import com.example.scanpro.model.OcrWord
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName

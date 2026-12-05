@@ -14,7 +14,7 @@ import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.util.COPY_BUFFER
 import com.example.scanpro.core.util.formatBytes
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.imaging.metadata.FileMetadataEngine
 import kotlinx.coroutines.currentCoroutineContext

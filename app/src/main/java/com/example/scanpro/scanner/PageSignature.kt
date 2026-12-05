@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import org.opencv.core.Mat
 import org.opencv.core.Rect
 import org.opencv.core.Size

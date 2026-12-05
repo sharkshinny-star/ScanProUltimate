@@ -1,7 +1,7 @@
 // R167a / F403: repeatable desktop timing harness. Every number it prints is "desktop JVM, not a device claim".
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.imaging.MatFilters
 import com.example.scanpro.scanner.DocumentEdgeDetector
 import org.opencv.core.Core

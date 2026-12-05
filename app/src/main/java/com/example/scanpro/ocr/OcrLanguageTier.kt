@@ -2,7 +2,7 @@ package com.example.scanpro.ocr
 
 import androidx.annotation.StringRes
 import com.example.scanpro.R
-import com.example.scanpro.data.OcrScript
+import com.example.scanpro.model.OcrScript
 
 /** How well a recognition language works, by measured character error rate (R168). */
 enum class OcrTier(@StringRes val labelRes: Int) {

@@ -11,9 +11,9 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanPage
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import java.io.File
 import java.util.UUID

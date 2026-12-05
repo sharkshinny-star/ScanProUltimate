@@ -22,8 +22,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipFile
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

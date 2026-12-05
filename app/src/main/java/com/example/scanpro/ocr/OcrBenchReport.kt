@@ -1,6 +1,6 @@
 package com.example.scanpro.ocr
 
-import com.example.scanpro.data.OcrScript
+import com.example.scanpro.model.OcrScript
 import java.io.File
 import java.util.Locale
 import kotlin.math.ceil

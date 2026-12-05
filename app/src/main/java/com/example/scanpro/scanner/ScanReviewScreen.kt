@@ -158,10 +158,10 @@ import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.FilterStrip
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlin.math.hypot

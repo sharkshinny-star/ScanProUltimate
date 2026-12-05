@@ -1,5 +1,9 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrWord
+import com.example.scanpro.model.PageFilter
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers

@@ -1,4 +1,10 @@
-package com.example.scanpro.data
+package com.example.scanpro.model
+
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanMode
 data class NormalizedPoint(val x: Float, val y: Float)
 data class CropQuad(val topLeft: NormalizedPoint = NormalizedPoint(0f, 0f), val topRight: NormalizedPoint = NormalizedPoint(1f, 0f),
     val bottomRight: NormalizedPoint = NormalizedPoint(1f, 1f), val bottomLeft: NormalizedPoint = NormalizedPoint(0f, 1f)) {

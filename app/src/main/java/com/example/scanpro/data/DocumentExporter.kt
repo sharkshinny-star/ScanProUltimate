@@ -1,5 +1,7 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract

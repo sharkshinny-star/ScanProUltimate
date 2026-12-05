@@ -58,8 +58,8 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanPage
 import com.example.scanpro.imaging.PdfShare
 
 /**

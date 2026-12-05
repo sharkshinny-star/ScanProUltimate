@@ -1,5 +1,12 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.ColumnInfo

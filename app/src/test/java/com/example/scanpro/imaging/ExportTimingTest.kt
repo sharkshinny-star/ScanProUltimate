@@ -7,8 +7,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage

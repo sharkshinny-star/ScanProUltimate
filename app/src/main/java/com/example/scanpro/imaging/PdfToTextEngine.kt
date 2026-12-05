@@ -8,13 +8,13 @@ import android.os.ParcelFileDescriptor
 import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.userRequire
-import com.example.scanpro.data.OcrScript
+import com.example.scanpro.model.OcrScript
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import com.example.scanpro.intelligence.OcrLayout
-import com.example.scanpro.data.OcrWord
+import com.example.scanpro.model.OcrWord
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext

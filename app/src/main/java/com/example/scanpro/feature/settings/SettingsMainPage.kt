@@ -99,9 +99,9 @@ internal class SettingsOverview(
     val busy: Boolean,
     val freeingUp: Boolean,
     /** What the Scanning page is set to, read back on its row. */
-    val defaultScanMode: String = com.example.scanpro.data.ScanMode.DOCUMENT.name,
-    val pdfQuality: com.example.scanpro.data.PdfQuality = com.example.scanpro.data.PdfQuality.BALANCED,
-    val defaultOcrScript: com.example.scanpro.data.OcrScript = com.example.scanpro.data.OcrScript.LATIN
+    val defaultScanMode: String = com.example.scanpro.model.ScanMode.DOCUMENT.name,
+    val pdfQuality: com.example.scanpro.model.PdfQuality = com.example.scanpro.model.PdfQuality.BALANCED,
+    val defaultOcrScript: com.example.scanpro.model.OcrScript = com.example.scanpro.model.OcrScript.LATIN
 )
 
 /** The calm first page: the library on one row, then the pages in groups (the last, More, ends with Share ScanPro), then the version. */
@@ -150,9 +150,9 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String?
 
 /** "Document · Balanced · Latin": what the Scanning page is set to, which reads better than three cut-off setting names. */
 @Composable
-private fun scanningSummary(scanMode: String, quality: com.example.scanpro.data.PdfQuality, script: com.example.scanpro.data.OcrScript): String {
-    val mode = com.example.scanpro.data.ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.labelRes) }
-        ?: if (scanMode == "QR") stringResource(R.string.scan_qr_code) else stringResource(com.example.scanpro.data.ScanMode.DOCUMENT.labelRes)
+private fun scanningSummary(scanMode: String, quality: com.example.scanpro.model.PdfQuality, script: com.example.scanpro.model.OcrScript): String {
+    val mode = com.example.scanpro.model.ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.labelRes) }
+        ?: if (scanMode == "QR") stringResource(R.string.scan_qr_code) else stringResource(com.example.scanpro.model.ScanMode.DOCUMENT.labelRes)
     return listOf(mode, stringResource(quality.labelRes), stringResource(script.labelRes)).joinToString(" · ")
 }
 
