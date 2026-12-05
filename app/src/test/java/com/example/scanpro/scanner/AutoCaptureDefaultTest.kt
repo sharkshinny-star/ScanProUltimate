@@ -1,5 +1,8 @@
 package com.example.scanpro.scanner
 
+import com.example.scanpro.scanner.ui.autoGuidanceRes
+import com.example.scanpro.scanner.ui.initialDetectMode
+import com.example.scanpro.scanner.ui.isFreshInstall
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R

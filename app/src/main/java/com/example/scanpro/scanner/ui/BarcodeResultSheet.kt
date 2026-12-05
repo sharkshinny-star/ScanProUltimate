@@ -1,5 +1,10 @@
-package com.example.scanpro.scanner
+package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.scanner.LinkReport
+import com.example.scanpro.scanner.LinkSafety
+import com.example.scanpro.scanner.LinkWarning
+import com.example.scanpro.scanner.ScannedCode
+import com.example.scanpro.scanner.WifiCode
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.CurrencyRupee
 import android.content.ActivityNotFoundException

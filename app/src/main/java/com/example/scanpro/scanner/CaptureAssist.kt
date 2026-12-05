@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner
 
+import com.example.scanpro.scanner.ui.CameraScannerScreen
 import com.example.scanpro.model.CropQuad
 import kotlin.math.abs
 import kotlin.math.hypot

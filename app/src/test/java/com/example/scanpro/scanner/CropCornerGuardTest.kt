@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner
 
+import com.example.scanpro.scanner.ui.CropCanvas
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box

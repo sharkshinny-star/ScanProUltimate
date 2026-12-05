@@ -3,7 +3,7 @@ package com.example.scanpro.core.security
 import android.app.Application
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.scanner.upiPayee
+import com.example.scanpro.scanner.ui.upiPayee
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

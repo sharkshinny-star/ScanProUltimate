@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner
 
+import com.example.scanpro.scanner.ui.ScanReviewScreen
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap

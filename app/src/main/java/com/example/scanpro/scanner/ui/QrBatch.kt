@@ -1,5 +1,7 @@
-package com.example.scanpro.scanner
+package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.scanner.ScannedCode
+import com.example.scanpro.scanner.codeSummary
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context

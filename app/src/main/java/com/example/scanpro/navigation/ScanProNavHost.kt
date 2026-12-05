@@ -51,7 +51,7 @@ import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 import com.example.scanpro.feature.phonepdfs.PhonePdfsRoute
-import com.example.scanpro.scanner.CameraScannerScreen
+import com.example.scanpro.scanner.ui.CameraScannerScreen
 
 /** Back handlers use dropUnlessResumed so a double tap during the exit animation can't pop two screens. */
 @Composable
