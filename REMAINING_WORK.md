@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-90 open items: 1 P0, 22 P1, 43 P2, 24 P3.
+94 open items: 1 P0, 22 P1, 44 P2, 27 P3.
 
 ### P0
 
@@ -98,6 +98,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R177** (Page-quality check has no unknown state (owner brief lead 3); `scanner/OpenCvScanProcessor.kt:72,84`, `scanner/PageInspector.kt:28`, …). When the photo can't be decoded or the inspector throws, the result is `emptySet()` or null, and callers turn null into `emptySet()`.
+  - Next: Make the result a sealed type `Checked(issues)` or `Unknown(reason)`. Show "Quality not checked" in review for Unknown, and treat an unreadable first shot as not sharp. The fix spans T91's camera file and the review screen, so do it after T91 and T4 release them. Add unit tests for each failure path.
 - **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
   - Next: Write a fair protocol: the same 20 physical documents, phone and lighting; measure detection, taps to PDF, time, file size, OCR CER and blinded readability. The owner runs it on the phone. Never invent competitor numbers.
 - **R170** (Reliability (owner brief §12, §16, §20); `data/DocumentRepository.kt`, `pdf/PdfExporter.kt`, import paths). There is no low-storage handling: one `StatFs` use in main code. There is no large-document stress test (the brief's gate is 100 pages, its target 500).
@@ -187,6 +189,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R176** (Live outline mapping (owner brief lead 2; T91's files); `scanner/CameraScannerScreen.kt:1288` (front-camera fallback), overlay mapping ~l.3188). The outline over the preview is never mirrored. On a device with no back camera (some tablets and Chromebooks) the front camera is used, and CameraX mirrors its preview, so the outline would be drawn flipped left to right.
+  - Next: T91: mirror the overlay's x-axis when the bound camera faces the front, and log or fit when the preview and analysis aspect ratios differ. Robolectric test for the mapping function.
+- **R175** (Searchable PDF text layer caps (owner brief lead 4); `imaging/PdfExporter.kt:40,181` (`MAX_WORDS_PER_PAGE = 6000`), …). The hidden OCR text silently stops after 6,000 words per page (or 4,000 lines of up to 100 characters in the text-strip fallback).
+  - Next: Keep the caps (they bound memory), but add the overflow words to the text strip, or add a test that shows a capped page and a debug log line saying how many words were dropped.
+- **R174** (Auto-capture pacing (owner brief lead 8; T91's files); `scanner/OpenCvDocumentAnalyzer.kt:195`). The auto-capture cooldown is a bare literal, `now - lastAutoCaptureAt > 2200L`, the same in every mode. It works alongside the re-arm rule (8 lost frames or 12% corner movement, l.193).
+  - Next: T91 (owns the file): make it a named constant per mode, shorter in Book mode once F399 re-arms on a page turn, and add a unit test. Check on a phone with PHONE_PASS auto-capture rows.
 - **R173** (Engineering quality (owner brief §22); `.github/workflows/release-check.yml`, `scripts/`). There is no secret scan, no dependency-vulnerability check and no Kotlin static analysis beyond Android lint.
   - Next: Add one local script, run in the clean-room release check rather than per push to save CI minutes: a secret scan, an OSV check of the resolved dependencies, and optionally detekt with a baseline. Tell the owner before changing any workflow.
 - **R172** (Restoration gap (owner brief §8); `scanner/`, `imaging/`). No book-curvature dewarping exists in code: dewarping is mentioned only in plans. Book mode crops flat, so curved lines near the gutter stay bent.
