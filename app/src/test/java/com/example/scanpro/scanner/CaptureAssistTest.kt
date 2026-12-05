@@ -134,4 +134,14 @@ class CaptureAssistTest {
         assertEquals(6, DarkRoomExposure.stepsPerEv(1, 6))
         assertEquals(1, DarkRoomExposure.stepsPerEv(0, 0))
     }
+
+    /** R177: a first photo that cannot be read is not taken for a sharp one; the burst tries again. */
+    @Test
+    fun anUnreadableFirstPhotoNeedsASharperOne() {
+        assertTrue(SharpestOfBurst.needsSharper(null))
+        assertTrue(SharpestOfBurst.needsSharper(PageQuality.BLUR_LIMIT - 1.0))
+        assertFalse(SharpestOfBurst.needsSharper(PageQuality.BLUR_LIMIT))
+        // And an unreadable first photo loses to any extra one that could be read.
+        assertEquals(1, SharpestOfBurst.sharpest(listOf(null, 10.0)))
+    }
 }

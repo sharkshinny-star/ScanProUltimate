@@ -21,7 +21,12 @@ enum class PageIssue(@StringRes val messageRes: Int) {
     GLARE(R.string.scan_quality_glare),
     DARK(R.string.scan_quality_dark),
     /** Almost nothing on the page ([BlankPage]): a hint only, nothing is removed for the user. */
-    BLANK(R.string.scan_quality_blank)
+    BLANK(R.string.scan_quality_blank),
+    /**
+     * The check itself failed (the photo could not be decoded, or the inspection threw): quality is unknown, not clean
+     * (R177). It sends the page to review like any other note, which says so.
+     */
+    NOT_CHECKED(R.string.scan_quality_not_checked)
 }
 
 /**

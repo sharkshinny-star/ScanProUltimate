@@ -6,7 +6,11 @@ package com.example.scanpro.scanner
  * per frame and says when a new page is in view and still: a big change from the captured spread, then steady.
  *
  * Pure logic with no Android or OpenCV types, so it is tested on synthetic frame sequences. All thresholds are on the
- * [PageSignature.distance] scale, and none has been tuned on a phone (PHONE_PASS S34a).
+ * [PageSignature.distance] scale, and none has been tuned on a phone (PHONE_PASS S25b, R178).
+ *
+ * The new page must stay still for [HOLD_MS] (1 s) before it counts (D1 of the F399 review): a page held half-turned
+ * for half a second used to count as the new spread, and the spread that landed after it was captured again. A pause
+ * of a second or more mid-turn can still do that; R178 checks real turns on a phone.
  */
 class PageTurnDetector(
     private val differentFrom: Float = DIFFERENT,
@@ -66,7 +70,7 @@ class PageTurnDetector(
 
         const val DIFFERENT = 0.30f
         const val STEADY = 0.04f
-        const val HOLD_MS = 500L
+        const val HOLD_MS = 1000L
         const val COOLDOWN_MS = 1500L
     }
 }

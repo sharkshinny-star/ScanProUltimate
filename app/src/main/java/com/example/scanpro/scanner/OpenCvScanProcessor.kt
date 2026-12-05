@@ -65,11 +65,12 @@ object OpenCvScanProcessor {
 
     /**
      * What to point out about a captured page before it is saved: blurred, glare or too dark ([PageQuality]), judged
-     * on the photo the way the live camera judges its frames. Empty when the photo can't be read.
+     * on the photo the way the live camera judges its frames. [PageIssue.NOT_CHECKED] when the photo can't be read
+     * (R177): an unread page is not a clean one.
      */
     fun assessQuality(source: File): Set<PageIssue> {
         val (detection, bitmap) = detectMultiScale(source, 0f)
-        if (bitmap == null) return emptySet()
+        if (bitmap == null) return setOf(PageIssue.NOT_CHECKED)
         return try {
             val issues = if (detection != null) PageQuality.issues(detection) else emptySet()
             issues + blankIssue(bitmap, detection?.takeIf { it.isUsableOutline(0f) }?.quad)
@@ -81,7 +82,7 @@ object OpenCvScanProcessor {
     /** [detectCrop] and [assessQuality] from one decode and one detection, for when both are still missing. */
     fun inspect(source: File, minArea: Float = DocumentDetection.MIN_PAGE_AREA, mode: com.example.scanpro.data.ScanMode = com.example.scanpro.data.ScanMode.DOCUMENT): Pair<CropQuad, Set<PageIssue>> {
         val (detection, bitmap) = detectMultiScale(source, minArea, mode)
-        if (bitmap == null) return CropQuad.DEFAULT to emptySet()
+        if (bitmap == null) return CropQuad.DEFAULT to setOf(PageIssue.NOT_CHECKED)
         return try {
             val quad = detection?.quad
             val usableQuad = if (detection != null && quad != null && detection.isUsableOutline(minArea)) quad else CropQuad.DEFAULT

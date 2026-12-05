@@ -75,6 +75,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R182 (F408):** front-camera outline needs a device with no back camera; PHONE_PASS S25c. **Bench stub:** `scripts/scan-bench/stubs/com/example/scanpro/R.kt` needs `scan_quality_not_checked` (T94).
+
 - **R174-R177 (T92):** brief leads; R174 and R176 are in T91's camera files, and R177 spans T91 and T4.
 - **R181 (F398):** U9 sheet header checked in Robolectric only; PHONE_PASS S33b.
 

@@ -6,11 +6,9 @@ import android.os.Looper
 import android.util.Log
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
-import com.example.scanpro.data.CropQuad
 import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
-import kotlin.math.hypot
 
 class OpenCvDocumentAnalyzer(
     /** Each analysed frame: the detection, whether the page is steady, and how far along the steadiness count is (0..1). */
@@ -25,19 +23,11 @@ class OpenCvDocumentAnalyzer(
     private val main = Handler(Looper.getMainLooper())
     private val quadStability = QuadStability()
     private val steadiness = Steadiness()
-    private var lastAutoCaptureAt = 0L
-    // Re-armed only when the page has really gone (lost for several frames) or a clearly different page
-    // is in view, so a held page is captured once even if one frame is blurry.
-    private var armed = true
-    private var lostFrames = 0
-    private var capturedQuad: CropQuad? = null
-    // R32: what the page just captured looked like, and the sharpness of the recent steady frames.
-    private var capturedSignature: FloatArray? = null
+    // When to auto-capture: re-armed only when the page has really gone, a clearly different page is in view, or (Book
+    // mode, R151) a page was turned; never the same page twice (R32). See AutoCaptureGate.
+    private val gate = AutoCaptureGate()
+    // The sharpness of the recent steady frames, so the shutter can wait for a sharp one.
     private val recentBlur = ArrayDeque<Double>()
-    // R151: Book mode only. The book stays put when a page is turned, so the outline never moves; the turn is read
-    // from the page content instead (large change from the captured spread, then steady).
-    private val pageTurn = PageTurnDetector()
-    private var previousSignature: FloatArray? = null
 
     /** The scan mode the finder works in (T70): the camera screen sets it, so the live outline is the one that is cropped. */
     @Volatile
@@ -181,49 +171,26 @@ class OpenCvDocumentAnalyzer(
                 // Sharpness of the steady frames so far, so the shutter can wait for a sharp one.
                 if (stable) { recentBlur.addLast(result.blurScore); while (recentBlur.size > SharpnessGate.WINDOW) recentBlur.removeFirst() } else recentBlur.clear()
 
-                // Only frames with no page at all count as "the page left"; a blurry or dark frame of the same page doesn't.
-                lostFrames = if (result.quad != null) 0 else lostFrames + 1
                 if (rearmRequested) {
                     rearmRequested = false
-                    armed = true
-                    capturedQuad = null
-                    capturedSignature = null
+                    gate.rearm()
                 }
-                if (!armed) {
-                    val captured = capturedQuad
-                    val current = result.quad
-                    val differentPage = captured != null && current != null && result.isReady &&
-                        (averageCornerMovement(captured, current) > 0.12f)
-                    if (lostFrames >= 8 || differentPage) armed = true
-                    if (PageTurnDetector.watchesMode(mode)) {
-                        val sig = result.quad?.let { runCatching { PageSignature.of(gray, it) }.getOrNull() }
-                        val captured = capturedSignature
-                        val from = if (sig != null && captured != null) PageSignature.distance(sig, captured) else null
-                        val prev = previousSignature
-                        val since = if (sig != null && prev != null) PageSignature.distance(sig, prev) else null
-                        previousSignature = sig
-                        if (!armed && pageTurn.update(now, from, since)) armed = true
-                    }
-                }
-                val candidate = autoCaptureEnabled && armed && stable && result.isReady && now - lastAutoCaptureAt > 2200L
-                var duplicate = false
-                var signature: FloatArray? = null
-                if (candidate) {
-                    // The same page back in view (put down and picked up, or never moved) is not captured twice.
-                    signature = result.quad?.let { runCatching { PageSignature.of(gray, it) }.getOrNull() }
-                    val last = capturedSignature
-                    duplicate = signature != null && last != null && PageSignature.isSamePage(signature, last)
-                    if (duplicate) result = result.copy(guidance = Guidance.SAME_PAGE)
-                }
+                val quad = result.quad
+                val decision = gate.onFrame(
+                    now = now,
+                    mode = mode,
+                    quad = quad,
+                    isReady = result.isReady,
+                    stable = stable,
+                    autoCaptureEnabled = autoCaptureEnabled,
+                    signature = { quad?.let { runCatching { PageSignature.of(gray, it) }.getOrNull() } },
+                    sharpEnough = { SharpnessGate.shouldFire(recentBlur, result.blurScore) }
+                )
+                // The same page back in view (put down and picked up, or never moved) is not captured twice.
+                if (decision.duplicate) result = result.copy(guidance = Guidance.SAME_PAGE)
                 main.post { if (!closed) onDetection(result, stable, progress) }
 
-                if (candidate && !duplicate && SharpnessGate.shouldFire(recentBlur, result.blurScore)) {
-                    armed = false
-                    capturedQuad = result.quad
-                    capturedSignature = signature
-                    previousSignature = signature
-                    if (PageTurnDetector.watchesMode(mode)) pageTurn.onCaptured(now) else pageTurn.reset()
-                    lastAutoCaptureAt = now
+                if (decision.capture) {
                     steadiness.reset()
                     recentBlur.clear()
                     main.post { if (!closed) onAutoCapture() }
@@ -279,16 +246,6 @@ class OpenCvDocumentAnalyzer(
         return steadiness.onFrame(still = quadStability.onFrame(quad), now = now)
     }
 
-    private fun averageCornerMovement(a: CropQuad, b: CropQuad): Float {
-        val pairs = listOf(
-            a.topLeft to b.topLeft,
-            a.topRight to b.topRight,
-            a.bottomRight to b.bottomRight,
-            a.bottomLeft to b.bottomLeft,
-        )
-        return (pairs.sumOf { (p1, p2) -> hypot((p1.x - p2.x).toDouble(), (p1.y - p2.y).toDouble()) } / pairs.size)
-            .toFloat()
-    }
 }
 
 /**

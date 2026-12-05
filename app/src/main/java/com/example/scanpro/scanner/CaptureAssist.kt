@@ -93,6 +93,12 @@ internal object SharpestOfBurst {
         firstBlurry && !flashMayFire && !soundRequired && extrasTaken < MAX_EXTRA && elapsedMs + lastShotMs <= BUDGET_MS
 
     /** Index of the sharpest of [scores]; the earliest wins a tie, and the first photo is kept when none could be scored. */
+    /**
+     * Whether the first photo calls for a sharper one: it is blurred, or it could not be read at all (R177: an
+     * unreadable photo is not a sharp one, so the burst gets another chance at a good page).
+     */
+    fun needsSharper(score: Double?): Boolean = score == null || score < PageQuality.BLUR_LIMIT
+
     fun sharpest(scores: List<Double?>): Int {
         var best = 0
         var bestScore = scores.firstOrNull() ?: Double.NEGATIVE_INFINITY

@@ -361,6 +361,8 @@ fun CameraScannerScreen(
     // Whether this camera has photos clearly larger than the standard 12 MP (CaptureSizes.offersHd); the HD switch is
     // offered only then. Unknown (true) until the camera is bound.
     var hdOffered by remember { mutableStateOf(true) }
+    // The bound camera faces the front (a tablet or Chromebook with no back camera): its preview is mirrored (R176).
+    var frontCamera by remember { mutableStateOf(false) }
     var overflowOpen by rememberSaveable { mutableStateOf(false) }
     val onLabel = stringResource(R.string.common_on)
     val offLabel = stringResource(R.string.common_off)
@@ -508,7 +510,8 @@ fun CameraScannerScreen(
         for (page in pages.toList()) {
             val key = page.toString()
             if (key in quality) continue
-            val issues = inspector.of(File(page.path.orEmpty()))?.second ?: emptySet()
+            // R177: no result is "not checked", never a clean page.
+            val issues = inspector.of(File(page.path.orEmpty()))?.second ?: setOf(PageIssue.NOT_CHECKED)
             if (pages.contains(page)) quality[key] = issues
         }
     }
@@ -805,7 +808,7 @@ fun CameraScannerScreen(
                         issue = issue ?: found?.second
                     }
                     crops += crop ?: CropQuad.DEFAULT
-                    issues += issue ?: emptySet()
+                    issues += issue ?: setOf(PageIssue.NOT_CHECKED)
                 }
                 crops to issues
             }
@@ -1110,7 +1113,7 @@ fun CameraScannerScreen(
             val scores = mutableListOf<Double?>()
             // Only scored when a burst could follow: with the flash on, no time is spent reading the photo.
             val firstBlurry = !flashMayFire && !shutterSound.required && !disposed.get() &&
-                (photoSharpness(raw, previewQuadAtCapture).also { scores += it } ?: Double.MAX_VALUE) < PageQuality.BLUR_LIMIT
+                SharpestOfBurst.needsSharper(photoSharpness(raw, previewQuadAtCapture).also { scores += it })
             if (firstBlurry) status = resources.getString(R.string.scan_status_sharper_photo)
             while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, android.os.SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire, shutterSound.required)) {
                 val extra = File(sessionDir, "raw_${id}_burst${shots.size}.jpg")
@@ -1295,6 +1298,16 @@ fun CameraScannerScreen(
                     else -> listOf(preview, capture)
                 }
                 val camera = provider.bindToLifecycle(lifecycleOwner, cameraSelector, *useCases.toTypedArray())
+                frontCamera = camera.cameraInfo.lensFacing == CameraSelector.LENS_FACING_FRONT
+                // R176: the outline is laid over the preview in the analysed frame's shape; if the two streams came out
+                // in different shapes (both ask for 4:3, with fallback) the outline is offset. Said once in the log.
+                if (analysis in useCases) {
+                    val p = preview.resolutionInfo?.resolution
+                    val a = analysis.resolutionInfo?.resolution
+                    if (p != null && a != null && !OverlayMapping.sameShape(p.width, p.height, a.width, a.height)) {
+                        android.util.Log.w("ScanProCamera", "Preview ${p.width}x${p.height} and analysis ${a.width}x${a.height} differ in shape; the outline may be offset")
+                    }
+                }
                 CameraSetup.working = setup
                 // On a 12 MP camera HD asks for nothing more than standard: the switch would do nothing, so it goes.
                 // An empty list means the camera could not be asked: keep the switch then. Gone too once this camera
@@ -1693,7 +1706,8 @@ fun CameraScannerScreen(
                             outline.takeIf { guide != null && IdCardOutline.fits(guide, it) }
                         }
                     },
-                    stable = stable
+                    stable = stable,
+                    mirrored = frontCamera
                 )
             }
             if (scanMode == ScanMode.BOOK && bookLayout != 0 && !barcodeMode && !reviewing) {
@@ -3175,7 +3189,7 @@ internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, onStar
  * [detection] supplies the frame size the outline is expressed in.
  */
 @Composable
-private fun DocumentBoundaryOverlay(detection: DocumentDetection?, quad: () -> CropQuad?, stable: Boolean) {
+private fun DocumentBoundaryOverlay(detection: DocumentDetection?, quad: () -> CropQuad?, stable: Boolean, mirrored: Boolean = false) {
     val lineColor by androidx.compose.animation.animateColorAsState(if (stable) PageOutlineBlue else PageOutlineBlueSoft, tween(220), label = "outline")
     val fillAlpha by androidx.compose.animation.core.animateFloatAsState(if (stable) 0.16f else 0.07f, tween(220), label = "fill")
     // Stroke widths in dp (2026-11-18): they were raw pixels, under 1dp on a 3x phone, beside 4-5dp QR and ID marks.
@@ -3183,13 +3197,9 @@ private fun DocumentBoundaryOverlay(detection: DocumentDetection?, quad: () -> C
     Canvas(Modifier.fillMaxSize()) {
         val result = detection ?: return@Canvas
         val outline = quad() ?: return@Canvas
-        val frameWidth = result.frameWidth.toFloat().coerceAtLeast(1f)
-        val frameHeight = result.frameHeight.toFloat().coerceAtLeast(1f)
-        val scale = minOf(size.width / frameWidth, size.height / frameHeight)
-        val left = (size.width - frameWidth * scale) / 2f
-        val top = (size.height - frameHeight * scale) / 2f
-
-        fun point(x: Float, y: Float): Offset = Offset(left + x * frameWidth * scale, top + y * frameHeight * scale)
+        // Fitted and centred like the preview, and mirrored with it on a front camera (R176).
+        val fit = OverlayMapping.fit(size.width, size.height, result.frameWidth.toFloat(), result.frameHeight.toFloat())
+        fun point(x: Float, y: Float): Offset = OverlayMapping.toView(x, y, fit, mirrored).let { (vx, vy) -> Offset(vx, vy) }
         val points = outline.asList().map { point(it.x, it.y) }
         val path = Path().apply {
             moveTo(points[0].x, points[0].y)

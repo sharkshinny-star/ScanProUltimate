@@ -100,6 +100,21 @@ class ScanReviewQualityTest {
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_review_page_n, 1)).assertCountEquals(1)
     }
 
+    /** R177: a page whose check failed says so in review, with Retake, and is marked in the strip like a flagged one. */
+    @Test
+    fun aPageThatCouldNotBeCheckedSaysSo() {
+        val page = photo("unread")
+        show(mapOf(page.toString() to setOf(PageIssue.NOT_CHECKED)), listOf(page))
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_not_checked)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(app.getString(R.string.scan_quality_retake)).assertExists()
+        compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(1)
+        compose.onRoot().captureToImage().asAndroidBitmap().let { bitmap ->
+            java.io.File("build/screenshots").apply { mkdirs() }.resolve("review_quality_not_checked.png").outputStream().use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+    }
+
     @Test
     fun withoutRetakeTheNoticeStillExplains() {
         val page = photo("c")

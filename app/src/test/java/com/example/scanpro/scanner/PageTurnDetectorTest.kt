@@ -97,6 +97,29 @@ class PageTurnDetectorTest {
         assertEquals((0..19).toList(), seen)
     }
 
+    /** D1 of the F399 review: half turned and held still for 0.7 s, then landed: one capture, of the landed page. */
+    @Test fun pauseMidTurnFiresOnlyForTheLandedPage() {
+        val d = PageTurnDetector()
+        var captured = 0
+        var prev: Int? = 0
+        var t = 0L
+        val fires = mutableListOf<Int>()
+        d.onCaptured(0)
+        fun frame(c: Int?) {
+            t += frameMs
+            val from = c?.let { if (it == captured) 0f else 0.6f }
+            val since = if (c == null || prev == null) null else if (c == prev) 0f else 0.6f
+            if (d.update(t, from, since)) { fires += c!!; captured = c; d.onCaptured(t) }
+            prev = c
+        }
+        repeat(20) { frame(0) }
+        repeat(2) { frame(null) }
+        repeat(7) { frame(2) }     // the mid-turn view
+        repeat(2) { frame(null) }
+        repeat(30) { frame(1) }
+        assertEquals(listOf(1), fires)
+    }
+
     @Test fun noFireAfterReset() {
         val d = PageTurnDetector()
         d.onCaptured(0); d.reset()

@@ -219,13 +219,17 @@ running): janky under **10 %**, p99 under **32 ms**, no frozen frame; the phone 
 on the codes; several codes in one frame; history; gallery save; CSV share; batch mode and beep; date picker). Closes:
 R60 (QR in landscape), R52 (QR items), R44 (QR items), R101 (QR from a large photo).
 
-**S25b. Book page-turn capture (R151 / F399, R178).** Book mode with Auto capture on, an open book on a desk. Turn 20 pages, some at normal speed and some slowly. Expect one capture per new page, none while a hand passes without turning, none after a small camera bump. Record missed pages, double captures and how long after the turn it fires; if wrong, tune `PageTurnDetector` constants.
+**S25b. Book page-turn capture (R151 / F399, R178).** Book mode with Auto capture on, an open book on a desk. Turn 20 pages, some at normal speed and some slowly. Expect one capture per new page, none while a hand passes without turning, none after a small camera bump. Also pause for about a second with a page half turned, then let it land (F406): one capture, of the landed spread. Book mode may capture a page every 1.2 s (F409). Record missed pages, double captures and how long after the turn it fires; if wrong, tune `PageTurnDetector` constants.
 
 **S25a. Auto-capture by default (U2, F395).** Fresh install (after S10's clear): the camera opens with the shutter-row
 pill saying Auto; one tap makes it Manual and it stays so after closing the camera. The first time a page is held, the
 guidance reads "Hold still: capturing automatically · tap the shutter any time" (wraps cleanly, also at the largest font);
 after the first automatic capture it is the short "Hold… capturing". Ten pages on a desk: no capture before the page is
 steady. On an updated install that never chose: Manual. Closes: R165.
+
+**S25c. Front camera only (F408).** On a tablet or Chromebook with no back camera, open the camera over a page: the
+blue outline sits on the page (not mirrored beside it). `adb logcat -s ScanProCamera` shows no "differ in shape" line.
+Mark `BLOCKED (no device)` if none is available. Closes: R182.
 
 **S26. After capture: save sheet and quality messages.** Scan a receipt, a business card and a letter: check the *Scan saved*
 sheet and the page-quality messages (blur, glare, dark). Pass: the messages fit the page (a clear page is not flagged);
@@ -555,6 +559,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
 | S25 capture modes and QR | R60, R52, R44, R101 | | | |
 | S25a auto-capture by default | R165 | | | |
+| S25c front camera only | R182 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
 | S26a scan saved and the asks | R162 | | | |
 | S27a thumb reach | R179 | | | |

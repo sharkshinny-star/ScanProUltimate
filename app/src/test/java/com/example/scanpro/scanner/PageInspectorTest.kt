@@ -6,7 +6,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,14 +41,17 @@ class PageInspectorTest {
     }
 
     @Test
-    fun `an unreadable photo gives null once and is not retried`() = runTest {
+    fun `an unreadable photo is not checked, once, and never taken for a clean page`() = runTest {
         val runs = AtomicInteger()
         val inspector = PageInspector(backgroundScope, StandardTestDispatcher(testScheduler)) { runs.incrementAndGet(); error("corrupt") }
         val page = File("/session/raw_1.jpg")
 
-        assertNull(inspector.of(page))
-        assertNull(inspector.of(page))
+        // R177: a failed check is an explicit "not checked", with the full frame, not null or an empty set.
+        assertEquals(PageInspector.notChecked(), inspector.of(page))
+        assertEquals(setOf(PageIssue.NOT_CHECKED), inspector.of(page)?.second)
         assertEquals(1, runs.get())
+        // And it sends the page to review, like any other note.
+        assertTrue(FastSave.needsReview(com.example.scanpro.data.CropQuad.DEFAULT, setOf(PageIssue.NOT_CHECKED)))
     }
 
     @Test

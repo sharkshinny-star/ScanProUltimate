@@ -66,7 +66,7 @@ The primary scanner is `scanner/CameraScannerScreen.kt`.
 7. Candidates are scored by area, rectangularity, and opposite-edge balance.
 8. Brightness and Laplacian variance supply low-light / blur guidance.
 9. The stability tracker compares normalised corners over successive frames.
-10. A stable, high-enough-confidence document can auto-capture (Auto is the default on a new install since F395; updates keep their choice or Manual).
+10. A stable, high-enough-confidence document can auto-capture; when is decided by `scanner/AutoCaptureGate.kt` (F406: re-arm rules, per-mode cooldown F409, same-page check, Book page turns via `PageTurnDetector`) (Auto is the default on a new install since F395; updates keep their choice or Manual).
 
 ### Final capture path
 
