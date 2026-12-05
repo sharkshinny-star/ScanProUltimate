@@ -334,6 +334,8 @@ The owner says the author has agreed in private to ScanPro using `Prj2-DocScanne
 - **Allowed now, for the bench only:** tune on the `dev` split and keep `test` for final measurement, never for tuning. The images stay out of the repo and the APK. Fetch them in a script; record the source, licence and "permission per owner, 2026-12-05" in the R169 manifest.
 - **Training** waits until the owner saves the author's permission in writing (a message or email that names commercial use). The project is a group project, so that permission should cover every image author.
 
+- 2026-12-05 T90 (note, replaces a send_message the owner could not approve): **R152 to R154 follow-ups done, commit `60b58787`.** (1) Privacy policy §7 now describes the automatic backup (user-chosen folder, Keystore-sealed password, only its own "ScanPro backup yyyy-MM-dd" folders deleted, newest 3 kept); my first edit had silently not applied, now verified in `docs/privacy-policy/index.html`: coordinator syncs the live page from `60b58787`. (2) Layout tests: `ReadAloudChipLayoutTest` (360 dp, 1x and 2x text) and a 360 dp 2x-text case in `DuplicatePagesBannerLayoutTest`. (3) Backup settings text says ScanPro removes its own older backup folders beyond the newest 3 (6 locales; hi/kn/ml/ta/te need the native read, R19). Gates on `90782024`: `:app:testDebugUnitTest` 1,898 tests, 163 skipped, 0 failed; `:app:lintDebug` 0 errors. Not run: release build, phone checks (PHONE_PASS: scheduled run, picker, TTS voices, TalkBack). T90 stops here.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
