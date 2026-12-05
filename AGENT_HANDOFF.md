@@ -8,6 +8,10 @@ Read this first when you pick up the project in a new session or with a differen
 | `BUILD_AND_TEST.md` | How to build and test, the last results, known build problems |
 | `AUDIT_FINDINGS.md` | Every bug, security issue and fix, with status and evidence |
 | `ARCHITECTURE.md` | Modules, packages, dependencies and the reasons behind key decisions |
+| `docs/OPEN_ISSUES_GUIDE.md` | Every open P0 to P3 row: how to fix or close it, who, what to add, work order |
+| `docs/ROADMAP_2_0.md` | Plans of action for 1.1, 1.2, 2.0, dependencies, what needs the owner, open design questions |
+| `docs/MAKEACOPY_REUSE_GUIDE.md` | What to reuse from MakeACopy, licence status, integration steps, owner decisions |
+| `docs/AFTER_LAUNCH_CHECKLIST.md` | Items switched off until launch, how to turn them on, release-day steps |
 | `PHONE_PASS.md` | The ordered phone-pass runbook (release build, stop rules, steps S01–S92, results table) for the Mac agent with the OnePlus |
 | `ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 | `FULL_AUDIT_REPORT.md` | Comprehensive production audit: R8 metrics, CameraX pipeline, and Play Policy compliance |
