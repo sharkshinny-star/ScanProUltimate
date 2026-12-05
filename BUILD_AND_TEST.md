@@ -50,6 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, Android Studio agent, Mac, `e5c7f145` (code as `2ee8d594`), `scripts/phone-release.sh`)
+
+- `:app:assembleRelease -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true`: BUILD SUCCESSFUL, about 70 min on the Mac (R8 and `lintVitalRelease` the longest), no local R8 rule needed. Universal APK 110,262,421 bytes, signed with the shared QA key, `apksigner verify` passes.
+- Install on OnePlus CPH2569 (`dc6b0551`): NOT installed. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the phone's `com.scanpro.app` (eb12f1e0) has a throwaway key whose password is lost; stopped under stop rule 7, waiting for the owner. Not run: launch, logcat check, `installDebug`, unit tests (docs and script only).
+
 ## Latest results (2026-12-05, Mac terminal agent, release build on the Mac, commit `eb12f1e0` in a separate clean worktree, local-only R8 rule)
 
 - `-Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease` **FAILED in R8 on the plain commit**: missing class `com.google.android.gms.common.annotation.NoNullnessRewrite` (R184). With AGP's generated `-dontwarn` rule added locally (not committed) it **succeeded** (EXIT 0; about 12 minutes on a Mac that was also running another session's Gradle; the first two attempts were killed when IDE shell calls timed out, so use a fully detached process).

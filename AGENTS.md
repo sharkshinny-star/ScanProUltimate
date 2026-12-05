@@ -10,6 +10,19 @@ This project's rules and context live in files every agent should read before wo
 Gradle needs `JAVA_HOME` set to Android Studio's bundled JDK:
 `/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home` on the owner's Mac (the only install with `bin/java` as of 2026-12-03); elsewhere use `Android Studio.app` or `Android Studio Preview.app`, whichever has `Contents/jbr/Contents/Home/bin/java`.
 
+## Installing on the phone (any agent)
+
+- **Release build on the phone: `bash scripts/phone-release.sh --serial <serial>`** (add `--debug-too` for
+  `com.scanpro.app.debug`). Do not use `:app:installRelease`: without the upload key it does not exist and Gradle answers
+  `Ambiguous task name`. The script signs with the shared QA key in `~/ScanProQA` (never with a new one-off key, which
+  makes the next install fail with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`), and exits 3 instead of uninstalling (stop rule 7).
+- **Android Studio (Gemini or Claude) agents:** the IDE tools stop waiting after about 3 minutes, and a release build or
+  `installDebug` takes longer. Start Gradle and this script with `run_shell_command(runInBackground = true)` and poll with
+  `interact_shell(action = "wait")`; do not use `gradle_build` for them.
+- **Before building, run `git status`.** Android Studio's upgrade assistant edits `build.gradle.kts` (AGP version) and
+  `gradle/wrapper/gradle-wrapper.properties` (and drops `distributionSha256Sum`). Never commit those edits; an AGP or Gradle
+  upgrade is its own task with the checksum kept. Pull with `git pull --rebase` so a local board commit does not block it.
+
 ## Performance and smoothness: what an agent in the cloud cannot know
 
 - **Frames cannot be measured in the cloud container.** There is no phone or emulator there, so an agent cannot see

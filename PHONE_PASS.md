@@ -85,7 +85,11 @@ checked-in profile; the pass still continues.
 **S02. Build and install the release build.** Release builds need the upload key from `bash scripts/setup-upload-key.sh`
 (owner, once; it sets `SCANPRO_*` in `~/.gradle/gradle.properties`). Without it the APK is unsigned and Android refuses it:
 then sign the universal APK with a throw-away key (`apksigner sign --ks <throw-away keystore> <apk>`, key kept outside the
-repo), exactly as `SMOOTHNESS_CHECK.md` says. Build the version that goes to Play (no All files access):
+repo), exactly as `SMOOTHNESS_CHECK.md` says. **Shortcut for every agent: `bash scripts/phone-release.sh --serial <serial>`**
+builds the sideload release, signs it (upload key if configured, otherwise the one shared QA key in `~/ScanProQA`, so
+later installs update in place), installs with `-r`, launches once, checks for a crash, and stops with exit 3 on a key
+mismatch (stop rule 7). `:app:installRelease` does not exist without the upload key (Gradle reports `Ambiguous task name`).
+Build the version that goes to Play (no All files access):
 
 ```bash
 ./gradlew -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease
