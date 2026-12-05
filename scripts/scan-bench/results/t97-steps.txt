@@ -185,3 +185,9 @@ step 10 far-page gate also needs a page's shape (aspect 1.25-1.48) or text over 
    tightened): 32/48, found 44/48, IoU 0.823 (t97-docscanner-test-heldout-final.txt, overwriting run 2's file; run 2's
    numbers were identical to run 1's, t97-docscanner-test-heldout.txt). Three runs because the code changed twice
    after the first, on synthetic and review findings, never on the test split.
+
+== round 3b (coordinator: light phone scene; T96 review item 2, relative brightness gap)
+step 11 s_light_phone_wood added (white phone back, 5.2% of the frame): not cropped. Small light objects 1/7 (envelope only).
+step 12 'lighter than the surround' is now relative: inside - outside >= max(3, 0.06 x outside level) (was >= 6 levels).
+  val 91/112, all 112 rows unchanged; synthetic unchanged (pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12,
+  small light objects 1/7). Held-out split not run for this step.

@@ -229,7 +229,11 @@ fun envelope(g: Graphics2D) { g.color = Color(240, 238, 230); g.fillRect(380, 34
     g.color = Color(60, 60, 66); for (r in 0 until 3) g.fillRect(560, 540 + r * 18, 170, 7); g.color = Color(190, 40, 40); g.fillRect(820, 360, 56, 66) }
 fun switchPlate(g: Graphics2D) { g.color = Color(236, 234, 226); g.fillRoundRect(535, 315, 210, 330, 14, 14)
     g.color = Color(205, 203, 196); g.fillRect(605, 415, 70, 130); g.color = Color(150, 150, 150); g.fillOval(633, 340, 14, 14); g.fillOval(633, 605, 14, 14) }
+/** A light phone lying face down: white back with rounded corners and a camera bump. */
+fun lightPhone(g: Graphics2D) { g.color = Color(236, 236, 232); g.fillRoundRect(560, 300, 180, 360, 36, 36)
+    g.color = Color(60, 60, 64); g.fillRoundRect(580, 320, 60, 90, 18, 18) }
 fun smallObjectScenes(): List<Scene> = listOf(
+    scene("s_light_phone_wood", Desk.WOOD, A4, noPage = true, objects = listOf(::lightPhone)),
     scene("s_sticky_note_wood", Desk.WOOD, A4, noPage = true, objects = listOf(::stickyNote)),
     scene("s_blank_card_dark", Desk.DARK, A4, noPage = true, objects = listOf(::blankCard)),
     scene("s_blank_card_wood", Desk.WOOD, A4, noPage = true, objects = listOf(::blankCard)),

@@ -195,12 +195,14 @@ object DocumentEdgeDetector {
     private const val SUPPORT_REACH = 2
     private const val SUPPORT_SAMPLES = 32
     /**
-     * T97: when side support overturns the plain-score winner, the new winner must be at least this much lighter (grey
-     * levels, mean of a strip [SURROUND_OFFSET] px inside its sides against one as far outside) than what surrounds it:
+     * T97: when side support overturns the plain-score winner, the new winner must be lighter than what surrounds it
+     * (mean of a strip [SURROUND_OFFSET] px inside its sides against one as far outside) by [LIGHTER_SHARE] of the
+     * surround's level and at least [LIGHTER_MIN] grey levels (relative, T96 review: a fixed gap shrinks in dim photos):
      * paper on a desk is, while a photo or a text block printed on a page (strongly edged, darker than the paper
      * round it) is not, and the page that the plain score chose stays.
      */
-    private const val LIGHTER_THAN_SURROUND = 6.0
+    private const val LIGHTER_SHARE = 0.06
+    private const val LIGHTER_MIN = 3.0
     /** T97: the least mean side support of an enclosing plain-score winner that keeps its place (desk regions: 0.1 to 0.25). */
     private const val ENCLOSING_MIN_SUPPORT = 0.4
     /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
@@ -428,7 +430,8 @@ object DocumentEdgeDetector {
 
             val processedBytes by lazy { ByteArray(processed.cols() * processed.rows()).also { processed.get(0, 0, it) } }
             /** T97: mean brightness just inside the sides of [ordered] minus that just outside (samples off the frame skipped). */
-            fun insideMinusOutside(ordered: List<Point>): Double {
+            /** Mean brightness just inside and just outside the sides of [ordered]. */
+            fun surroundMeans(ordered: List<Point>): Pair<Double, Double> {
                 val bytes = processedBytes
                 val cols = processed.cols(); val rows = processed.rows()
                 val cx = ordered.sumOf { it.x } / 4; val cy = ordered.sumOf { it.y } / 4
@@ -449,7 +452,12 @@ object DocumentEdgeDetector {
                         n++
                     }
                 }
-                return if (n == 0) 0.0 else (inside - outside) / n
+                return if (n == 0) 0.0 to 0.0 else inside / n to outside / n
+            }
+            /** T97 review: lighter than the surround by [LIGHTER_SHARE] of the surround's level, and by [LIGHTER_MIN] levels at least. */
+            fun lighterThanSurround(ordered: List<Point>): Boolean {
+                val (inside, outside) = surroundMeans(ordered)
+                return inside - outside >= max(LIGHTER_MIN, LIGHTER_SHARE * outside)
             }
 
             /** The shared page score for four corners, or null when they cannot be a page. */
@@ -609,7 +617,7 @@ object DocumentEdgeDetector {
                 val plain = candidates.maxByOrNull { it.score }
                 if (plain != null && plain !== chosen && plain.score > chosen.score && encloses(plain.points, chosen.points) &&
                     sideSupports(plain.points).average() >= ENCLOSING_MIN_SUPPORT &&
-                    insideMinusOutside(chosen.points) < LIGHTER_THAN_SURROUND) best = plain
+                    !lighterThanSurround(chosen.points)) best = plain
             }
 
             // ML feature evaluation & learned candidate reranking across all hypotheses.
@@ -729,7 +737,7 @@ object DocumentEdgeDetector {
             // Only below the usual area floor, where it is used: a larger outline never pays for it.
             val clearPage = candidate != null && mode == com.example.scanpro.data.ScanMode.DOCUMENT && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
-                sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && insideMinusOutside(candidate.points) >= LIGHTER_THAN_SURROUND &&
+                sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && lighterThanSurround(candidate.points) &&
                 farPageLike(candidate.points, working)
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
