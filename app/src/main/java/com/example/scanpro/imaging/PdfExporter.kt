@@ -207,51 +207,7 @@ object PdfExporter {
                     val file = File(jpegDir, "page_$index.jpg")
                     ImageProcessor.saveBitmapJpeg(flat, file, jpegQualityFor(quality))
                     flat.recycle()
-                    placed += PageImage(index, file, left, top, drawWidth, drawHeight, pageHeight)
-                }
-
-                if (searchable && pageModel.ocrText.isNotBlank()) {
-                    // Android PdfDocument records Canvas text as PDF text operators. The text is drawn in a colour
-                    // that is practically transparent, so the scan looks unchanged while search and copy work.
-                    val hiddenColor = Color.argb(2, 255, 255, 255)
-                    val words = pageModel.ocrWords
-                    // Text with no usable position goes into a small strip along the page edge, so none of it is lost.
-                    fun drawStrip(text: String) {
-                        val plan = planStrip(text, pageHeight)
-                        val hiddenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            color = hiddenColor
-                            textSize = plan.pitch * 0.93f
-                        }
-                        val columnWidth = hiddenPaint.measureText("M".repeat(60)) + 2f
-                        plan.runs.forEach { run ->
-                            canvas.drawText(run.text, 2f + run.column * columnWidth, run.y, hiddenPaint)
-                        }
-                    }
-                    if (words.isNotEmpty()) {
-                        // Each recognised word is placed under the printed word, so selection and highlights line up.
-                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = hiddenColor }
-                        // Words whose box is too small to place (R175) are not dropped: they join the strip.
-                        val unplaced = StringBuilder()
-                        words.forEach { word ->
-                            val text = word.text.replace('\u0000', ' ')
-                            val placed = WordPlacementMath.place(word, left, top, drawWidth, drawHeight)
-                            if (placed == null) {
-                                if (text.isNotBlank()) unplaced.append(text).append(' ')
-                                return@forEach
-                            }
-                            paint.textSize = placed.textSize
-                            paint.textScaleX = 1f
-                            val natural = paint.measureText(text)
-                            if (natural > 0f) paint.textScaleX = (placed.width / natural).coerceIn(0.2f, 5f)
-                            canvas.drawText(text, placed.x, placed.baseline, paint)
-                        }
-                        if (unplaced.isNotEmpty()) drawStrip(unplaced.toString())
-                    } else if (!pageModel.ocrEdited) {
-                        // No word positions (older scans): a small text strip along the page edge. Hand-corrected text
-                        // whose words could not be mapped onto the old boxes has no position and is left out of the
-                        // page rather than piled into this strip (R186); it stays in the app's text and search.
-                        drawStrip(pageModel.ocrText)
-                    }
+                    placed += PageImage(index, file, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat())
                 }
 
                 if (pageNumbers) {
