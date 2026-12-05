@@ -629,6 +629,13 @@ Follow-ups, not blocking:
 - **Breakage for the owner-photo agent:** the 14 owner-* rows in `datasets/manifest.csv` (`083af0c`) fail `dataset check` (split `owner-test` is not train/val/test, no polygons), so `docscanner` refuses to run on the tip. I measured with a temporary copy without those rows and did not edit them.
 - Honest result: round 3 is a narrow gain (two val sheets of one booklet layout). T97 stops.
 
+### Coordinator, 2026-12-05 09:43 UTC
+
+- T102 Phase 1 accepted (docs), archived. T101 stopped (R161 closed by owner). 
+- Decisions: Play 25 MB budget relaxed with the 40 MB one (owner intent: size limits off). PP-OCRv6 small retry (20.2 MiB) deferred until a Phase 5 benchmark shows a gain. DocQuadNet not in release builds until the DTD training-data terms are cleared (T103 measures it and the UVDoc-trained alternative).
+- Started: **T103** (Opus, session_011qXVFrrum6ABkmEK7TnVmZ) Phase 7a bench; **T104** (Sonnet, session_011qXVFtEEwjshoF1GW6v7P5) Phase 2 R185 P0, R184, R186.
+- Running: T96 (review), T97, T103, T104 (4, briefly over the cap for the P0 fix; T96 archived after its current review).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
