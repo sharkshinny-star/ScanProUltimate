@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-82 open items: 1 P0, 20 P1, 39 P2, 22 P3.
+90 open items: 1 P0, 22 P1, 43 P2, 24 P3.
 
 ### P0
 
@@ -51,6 +51,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). There is no OCR accuracy benchmark: no CER, WER or reading-order score per script, and no latency. The app has no fully supported / experimental / unsupported label per language, so OCR language support is claimed without evidence.
+  - Next: Build an instrumented benchmark (ML Kit runs only on Android) with rendered and photographed pages, with ground-truth text for Latin, Devanagari, Chinese, Japanese and Korean and the Indic scripts T86 adds. Report CER, WER and latency. Label each language in Settings by measured tier. Goes before T86 ships.
+- **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
+  - Next: First, a JVM timing harness for frame analysis, enhancement and export on fixed fixtures (desktop numbers, labelled as such; not device claims). Second, the owner's Mac agent runs `macrobenchmark` and a camera-ready trace on the phone (release build) and records device, Android version, sample count and thermal state. Set device-tier budgets from that.
 - **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
   - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
@@ -94,6 +98,14 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
+  - Next: Write a fair protocol: the same 20 physical documents, phone and lighting; measure detection, taps to PDF, time, file size, OCR CER and blinded readability. The owner runs it on the phone. Never invent competitor numbers.
+- **R170** (Reliability (owner brief §12, §16, §20); `data/DocumentRepository.kt`, `pdf/PdfExporter.kt`, import paths). There is no low-storage handling: one `StatFs` use in main code. There is no large-document stress test (the brief's gate is 100 pages, its target 500).
+  - Next: Before a save, import or export, check free space against an estimate and show a clear message, never leaving a half-written file. Add a JVM test that exports 100 and then 500 pages with a heap bound, and a test that fills the disk mid-export, checking the original is untouched and the temp file is cleaned up.
+- **R169** (Dataset governance (owner brief §17); `REAL_PHOTO_SET.md`, bench fixtures). The real-photo set has no manifest recording licence or consent, provenance, device, capture condition, ground-truth polygon, and train/validation/test split.
+  - Next: Add a manifest file (CSV or JSON) and a check in the bench that refuses images without a polygon or split, and that keeps test images out of training. Fill it as the owner's photos arrive.
+- **R166** (Scorecard and status vocabulary (owner brief §18, §25); `REMAINING_WORK.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`). There is no single scorecard listing each brief metric with its baseline, current value, device and pass/fail. Items are not tagged NOT STARTED / IMPLEMENTED — UNVERIFIED / VERIFIED / BLOCKED.
+  - Next: Add a scorecard section to the existing benchmark doc (no new roadmap file), filled only from measured runs (R167, R168, R171). Use the brief's statuses in the scorecard.
 - **R160** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
   - Next: Owner or a session with a device
 - **R165** (Device check (U2 auto-capture by default, F395); `scanner/CameraScannerScreen.kt`). Robolectric only (the camera cannot run there). On a phone (PHONE_PASS S25a): a fresh install opens in Auto, the pill says Auto and one tap gives Manual; an updated install with no saved choice stays Manual; the first lock shows the long hint, which wraps cleanly at 360 dp and the largest font… (more in the row)
@@ -175,6 +187,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R173** (Engineering quality (owner brief §22); `.github/workflows/release-check.yml`, `scripts/`). There is no secret scan, no dependency-vulnerability check and no Kotlin static analysis beyond Android lint.
+  - Next: Add one local script, run in the clean-room release check rather than per push to save CI minutes: a secret scan, an OSV check of the resolved dependencies, and optionally detekt with a baseline. Tell the owner before changing any workflow.
+- **R172** (Restoration gap (owner brief §8); `scanner/`, `imaging/`). No book-curvature dewarping exists in code: dewarping is mentioned only in plans. Book mode crops flat, so curved lines near the gutter stay bent.
+  - Next: Build after R150 (real book photos). Use a text-line or page-boundary dewarp with a classical method first, ML only if measured better. Bench against synthetic curved pages and real book photos. Never invent content.
 - **R164** (Device check (U5 share in 3 taps, F394); `feature/document/DocumentScreen.kt`). Robolectric only. On a phone (PHONE_PASS S33a): from a saved document, share icon → Share PDF → a messaging app sends the PDF with the document's quality and page size; "Choose pages and quality…" still opens the card.
   - Next: Owner or a session with a device
 - **R163** (Device check (U8 empty states, F393); `feature/library/LibraryScreen.kt`, `feature/tools/ToolsLanding.kt`). Robolectric only. On a phone (PHONE_PASS S32a): Files search for nonsense, then Favourites and a tag with nothing in them: "Clear filters" brings the library back; Tools search with no hits: "Show all tools" brings the tools back; both at the largest font.
