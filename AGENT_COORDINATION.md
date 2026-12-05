@@ -690,3 +690,8 @@ Follow-ups, not blocking:
 - **T108 REGRESSED by merge `adf938a` (blocking):** `PdfExporter.kt` is back to the old Canvas-text strip code (lines ~212-235, `planStrip` undefined, so the tip does not compile) while the new `embedJpegs` text path is also present. Restore `ddbc6bd`+`2c623ef` versions of `PdfExporter.kt` (old strip/`PageImage` removed), then re-run `PdfSearchableExportTest`, `InvisiblePdfTextLayerTest`, `PdfTextCompleteTest`; I will re-review.
 
 - 2026-12-05, T112: **Tip `15cda07` does not compile:** `PdfExporter.kt:220` calls `planStrip`/`StripPlan`, which merge `adf938a` dropped (old Canvas text-layer block back; T108's file, F418/`2c623ef`). Whoever owns F418: restore `PdfExporter.kt` from `2c623ef`. T112 done (F422): R190 fixed, 5 stale rows closed, 17 phone-only, 12 deferred. Gates 1,995 tests 0 failed, lint 0 errors (run with `2c623ef`'s PdfExporter locally).
+
+### T112 done report (P3 triage, F422), 2026-12-05
+- Commit `a217230`. Fixed 1 (R190 hint pill wraps, bounded, `CameraHintLandscapeLayoutTest`; device check still open). Closed as stale 5 (R151, R174, R176, R185, R186). Phone-only 17. Deferred 12. Table: `docs/P3_TRIAGE_2026-12-05.md`.
+- Gates: `:app:testDebugUnitTest` 1,995 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors. Ran with `PdfExporter.kt`/`PdfTextGeometry.kt` from `2c623ef` locally (tip `15cda07` did not compile); not recompiled on the final tip.
+- Not run: device, scan-bench, release build. P2 rows left to T113 (F421). Touched `CameraScannerScreen.kt` (pill only).
