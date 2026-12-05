@@ -53,7 +53,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.displayedKiloByte
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.imaging.ImageCompressConfig
 import com.example.scanpro.imaging.ImageExportFormat
 import com.example.scanpro.imaging.ImageResizeConfig

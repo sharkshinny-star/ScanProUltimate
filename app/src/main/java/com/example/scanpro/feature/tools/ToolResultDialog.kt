@@ -71,7 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.imaging.PdfToolResult
 import java.io.File

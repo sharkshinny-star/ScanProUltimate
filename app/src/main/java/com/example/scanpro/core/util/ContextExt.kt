@@ -1,4 +1,4 @@
-package com.example.scanpro.core.ui
+package com.example.scanpro.core.util
 
 import android.app.Activity
 import android.content.Context

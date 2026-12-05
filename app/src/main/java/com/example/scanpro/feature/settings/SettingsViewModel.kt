@@ -14,7 +14,7 @@ import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.OcrScript
 import com.example.scanpro.data.OversizedPdfs
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.scanpro.data.PdfQuality
 import com.example.scanpro.data.SettingsStore

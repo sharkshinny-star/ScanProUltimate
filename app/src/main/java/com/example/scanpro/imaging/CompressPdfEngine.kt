@@ -24,7 +24,7 @@ import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
-import com.example.scanpro.core.ui.COPY_BUFFER
+import com.example.scanpro.core.util.COPY_BUFFER
 
 enum class CompressionPreset(
     val label: String,

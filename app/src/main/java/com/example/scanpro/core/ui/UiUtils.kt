@@ -1,5 +1,8 @@
 package com.example.scanpro.core.ui
 
+import com.example.scanpro.core.util.COPY_BUFFER
+import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.util.findActivity
 import android.app.Activity
 import com.example.scanpro.core.text.AppStrings
 import android.content.ActivityNotFoundException
@@ -20,9 +23,6 @@ import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.ScanDocument
 import java.io.File
 import kotlinx.coroutines.launch
-
-/** Shared 64 KB buffer size for high-throughput stream copying and file I/O operations. */
-const val COPY_BUFFER = 64 * 1024
 
 /**
  * Every document's PDF is stored as "document.pdf", and the receiving app names the attachment after the
@@ -156,13 +156,6 @@ fun copyText(context: Context, text: String) {
 }
 
 fun pagesLabel(context: Context, count: Int): String = context.resources.getQuantityString(R.plurals.core_pages, count, count)
-
-/**
- * A file size in the phone's own units and language, from the system formatter. The short form ("96 kB",
- * "1.9 MB"): the long one prints two decimals below 100 ("96.00 kB"), which is noise on a card.
- */
-fun formatBytes(context: Context, bytes: Long): String =
-    android.text.format.Formatter.formatShortFileSize(context, bytes.coerceAtLeast(0L))
 
 /**
  * Bytes in the "kB" that [formatBytes] shows: the system formatter is decimal from Android 8 (API 26) and binary

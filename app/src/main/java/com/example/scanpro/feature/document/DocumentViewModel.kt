@@ -3,7 +3,7 @@ package com.example.scanpro.feature.document
 import kotlinx.coroutines.flow.combine
 import com.example.scanpro.feature.library.withoutHidden
 import android.content.Context
-import com.example.scanpro.core.ui.findActivity
+import com.example.scanpro.core.util.findActivity
 import java.lang.ref.WeakReference
 import android.graphics.Bitmap
 import android.net.Uri
