@@ -782,3 +782,9 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - F418: searchable-PDF text is now invisible (render mode 3), positioned per word, Latin/Devanagari/CJK via ToUnicode font; unpositioned text flowed and kept; redacted text never written; Canvas text removed. Files: `PdfExporter.kt`, `PdfTextGeometry.kt`, `InvisiblePdfTextLayer.kt` (+2 test classes).
 - Gates: full unit suite 2,012 tests, 0 failed, 165 skipped; lintDebug 0 errors, 105 warnings; `pdftotext -bbox` agrees with PDFBox.
 - Not run: Acrobat/Chrome/Android viewers, phone, release build, CI. Reviewer: check the `PdfPageText.from` redaction footprint and the rotated-page mapping.
+
+### T109 done report (F419, R191), 2026-12-05
+- Commits: code `2116b55` (on T108 `ddbc6bd`), docs `[skip ci]`. No single breaking commit: history is one import commit (`a07c4c7`). Causes by code: switch gated on `setup.highResolution` while a refused bind's fallback stayed for the process (`CameraSetup.working`); and, by design since 2026-11-17, hidden when no 4:3 JPEG above 12.6 MP is listed (the CPH2569 lists 4096x3072 max; its 50 MP mode is maximum-resolution only, CameraX cannot bind it).
+- Fix: offer = `CaptureSizes.hdOffer(sizes)` only; `TWO_STREAMS` may ask for HD, a refusal drops HD (`Step.DropHd`); `STANDARD_PHOTO` not kept across opens; `ScanProAnalyzer` debug line logs setup and JPEG sizes. R191 fixed, UNVERIFIED on device.
+- Gates on merged tree: 2,015 tests, 0 failed, 165 skipped; lintDebug 0 errors, 105 warnings. One earlier run hit a native SIGABRT in the test JVM; identical re-run passed. Not run: device check, release build.
+- Phone: `adb logcat -s ScanProAnalyzer` on the camera screen; if no size above 12.6 MP is listed, the switch stays hidden by design. Status `review`.
