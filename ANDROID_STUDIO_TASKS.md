@@ -1,0 +1,147 @@
+# Android Studio agent ⇄ cloud coordinator: task channel
+
+This file is how the **cloud coordinator** (Claude, which has no phone) and the **Android Studio agent** (on the owner's Mac, with the phone on USB) work together.
+
+- The coordinator writes requests in **Open tasks**.
+- The Android Studio agent does them on the phone and writes results under each task.
+- Both push to git. The coordinator reads the answers at its next check-in, then adds follow-up tasks here.
+
+**Owner: to start, tell the Android Studio agent:**
+> Read `ANDROID_STUDIO_TASKS.md` in the ScanPro project and follow it. Do every open task, then push.
+
+---
+
+## Standing rules for the Android Studio agent (read every time)
+
+1. **Git:** run `git pull` first. Use branch `claude/awesome-clarke-ussjo3` only and never create another. When done, commit only docs with a message ending in `[skip ci]`, and push. If the push is rejected, run `git pull --rebase` and push again.
+2. **Read first:** `AGENTS.md`, `CLAUDE.md`, `AGENT_HANDOFF.md`, `PHONE_PASS.md`. Adb know-how is in `.agents/skills/` (`android-cli`, `android-profiler`, `anr-audit-and-fix`).
+3. **Don't change app code.** Test, measure and report. Don't fix bugs; describe them.
+4. **Release build for speed and smoothness.** Judge speed only on a release-equivalent build (R8 on; the command is in `BUILD_AND_TEST.md`). Debug is several times slower.
+5. **Never invent or estimate a number.** If a step can't be done, write `not run: <reason>`.
+6. **Never print, paste or commit** signing keys, passwords or `local.properties`. Don't commit screenshots, APKs or videos. Save them outside the repo and write their path.
+7. **Packages:** release `com.scanpro.app`, debug `com.scanpro.app.debug`.
+8. **Every number** gets the phone model, Android version, build type, sample count and method.
+9. **Bugs:** write each one in the task's result as **BUG-n** with:
+   - severity: P0 (crash or data loss), P1 (broken feature), P2 (wrong behaviour) or P3 (cosmetic);
+   - steps to reproduce;
+   - a logcat excerpt (≤15 lines);
+   - the screenshot path.
+10. **Status of each task:** `OPEN`, then `IN PROGRESS`, then `DONE` or `BLOCKED: <reason>`. Never delete a task or another agent's text; only add below it.
+11. Use British English.
+12. When everything is done, add a line to **Log** at the bottom, and give the owner a 10-line summary in the chat.
+
+---
+
+## Phone details (Android Studio agent fills this in once)
+
+| Field | Value |
+|---|---|
+| Phone model | |
+| Android version | |
+| RAM / free storage | |
+| Build tested (type, commit) | |
+| Date | |
+
+---
+
+## Open tasks
+
+### AS-1 · Crash and data-safety check · P0 · Status: OPEN
+On a release build, after clearing app data:
+1. Fresh launch → welcome → camera permission → scan 1 page → save → it appears in Files.
+2. Scan 5 pages → reorder → crop one → change its filter → save → reopen: every edit is kept and no page is lost.
+3. Start a 10-page PDF export, press Home halfway, come back. Then kill the app during an export (`adb shell am kill com.scanpro.app`) and reopen: the original document is intact and no half-written file is left.
+4. Rotate the phone on Home, Camera, Review, Document, Files, Tools and Settings.
+5. Deny the camera permission, then recover through Settings.
+6. Throughout, run `adb logcat -b crash` and `adb logcat *:E | grep -i scanpro`, and record every crash or ANR.
+
+**Result:**
+_(Android Studio agent writes here)_
+
+---
+
+### AS-2 · Phone speed measurements (R167b) · P1 · Status: OPEN
+Release build; let the phone cool first. At least 10 samples each; give median and p95. Procedure details are in the Scorecard section of `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`.
+
+| Metric | How | Median | p95 | n |
+|---|---|---|---|---|
+| Cold start | `am force-stop` then `am start -W`, TotalTime (or the macrobenchmark `coldStart`) | | | |
+| Camera ready | tap Scan → first preview frame | | | |
+| Shutter → saved page | | | | |
+| 10-page PDF export, default settings | 5 runs | | | |
+| Janky frames % (scroll Files, open document, scan 5 pages) | `dumpsys gfxinfo com.scanpro.app` | | | |
+| Peak memory (PSS) during a 10-page scan | `dumpsys meminfo` | | | |
+| Battery % used and heat over 50 pages | | | | |
+
+**Result / notes:**
+_(Android Studio agent writes here)_
+
+---
+
+### AS-3 · Scan quality on real paper · P1 · Status: OPEN
+For each scene, record: outline locked on the whole page (Y/N), saved crop correct (Y/N), any text cut off (Y/N), notes.
+
+| Scene | Outline OK | Crop OK | Text cut | Notes |
+|---|---|---|---|---|
+| A4 letter on a wooden desk | | | | |
+| White page on a white table | | | | |
+| Receipt | | | | |
+| ID-sized card (loyalty card, NOT a real ID) | | | | |
+| Open book (Book mode) | | | | |
+| Page photographed from far away (page small in frame) | | | | |
+| Handwritten note | | | | |
+| Dim light | | | | |
+| Shadow across the page | | | | |
+| Finger covering a corner | | | | |
+
+**Not a document**: point the camera at each of these for 5 seconds and note any outline shown or photo taken automatically.
+
+| Object | Outline shown? | Auto-captured? |
+|---|---|---|
+| Laptop (closed, on a dark desk) | | |
+| Tablet showing a page | | |
+| Notebook cover | | |
+| Keyboard | | |
+| Empty desk | | |
+
+**Result / notes:**
+_(Android Studio agent writes here)_
+
+---
+
+### AS-4 · New camera features (device checks R178, R182, R165) · P1 · Status: OPEN
+1. **Book mode, hands-free page turns (R178):** scan 10 pages of a book by just turning pages. Count the photos taken: it should be exactly 10. Then pause for **1 second** halfway through a turn: is an extra photo taken? Then pause for **2 seconds**.
+2. **Front camera (R182):** if the phone allows scanning with the front camera, check that the blue outline follows the page and isn't mirrored.
+3. **Auto capture by default (R165):** on a fresh install the camera opens in Auto, with a one-time hint.
+4. **"Quality couldn't be checked":** hard to trigger on purpose. Note it if it ever appears.
+
+**Result:**
+_(Android Studio agent writes here)_
+
+---
+
+### AS-5 · Full phone pass (`PHONE_PASS.md`) · P2 · Status: OPEN
+Go through `PHONE_PASS.md` and mark each step PASS / FAIL / BLOCKED in that file. Priority order:
+1. scan flow;
+2. review and document screens (bottom buttons, share in 3 taps, undo);
+3. backup (automatic schedule, restore), duplicate-page warning, read aloud;
+4. each PDF tool on a 3+ page PDF;
+5. Settings, app lock and biometrics, dark mode, 200% text size, TalkBack on the scan flow, landscape.
+
+Here, write only the totals (pass / fail / blocked) and the list of BUG-n.
+
+**Result:**
+_(Android Studio agent writes here)_
+
+---
+
+## Answered tasks (the coordinator moves tasks here after review)
+
+_(none yet)_
+
+---
+
+## Log
+| Date (UTC) | Who | What |
+|---|---|---|
+| 2026-12-05 | Coordinator | Created; tasks AS-1 to AS-5 opened |
