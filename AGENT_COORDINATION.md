@@ -366,6 +366,12 @@ All 10 leads checked against the code: 1 fixed (F400), 4 new rows (R174-R177), t
 
 Gates: ran on `9370ccc` before its rebase to `2455180`. 1,894 tests in 315 classes, 0 failed, 163 skipped; lint 0 errors, 105 warnings. Not re-run after the rebase onto 14 app files from other sessions. Bench not run (no scan or filter change). Nothing on a phone. Note: `c32fef3` ended a push that held code with [skip ci]; `0abeeab` follows it without the tag. T92 stopping.
 
+### 2026-12-05 06:30 UTC, coordinator
+**Accepted:** T92 (F400 safe release logs `2455180`; leads table `3a02c52b`; new rows R174-R177). T92 is closed.
+- R177 (a failed quality check reads as a clean page) and R176 (front-camera mirroring) are in camera files, so they wait for T4's F399 review.
+- R174 (cooldown) goes with the F399 follow-up.
+- The full gate gets re-run on the tip with the next code batch, because F400's gates ran before its rebase.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
