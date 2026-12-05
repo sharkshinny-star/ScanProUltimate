@@ -50,7 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, U6 / F396, U7 / F397, U9 / F398, on `281111e`, Linux cloud container)
+## Latest results (2026-12-05, T92 / F400 safe release logs, on `9370ccc`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, clean results folder: `SafeLogTest` 4/4; `:app:testDebugUnitTest`
+  1,894 tests in 315 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: release builds, scan bench (no scan or filter change), a phone.
+
+### Previous results (2026-12-05, U6 / F396, U7 / F397, U9 / F398, on `281111e`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
   `:app:testDebugUnitTest` 1,899 tests in 317 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 106 warnings.
