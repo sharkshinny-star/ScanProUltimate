@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T112 / F422 R190 hint pill + P3 triage, on `15cda07`, Linux cloud container, SDK 37.0 installed in the session, Google Maven Central mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 1,995 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors. **Caveat:** the tip `15cda07` does not compile (`PdfExporter.kt:220` calls `planStrip`, which the merge `adf938a` dropped; T108's file, not touched here). Both gates ran with `PdfExporter.kt` and `PdfTextGeometry.kt` taken from `2c623ef` in the working tree only (not committed). Not run: device, scan-bench, release build.
+
 ## Latest results (2026-12-05, T107 / F420 crop safety net, tree `56838e8` on `57f13bc`, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,024 run, 0 failed, 165 skipped on the merged tree (tip `57f13bc` + this change, incl. the T111 flag-clearing fix; a first combined suite+lint run lost its Gradle daemon and was repeated separately); `:app:lintDebug` 0 errors, 105 warnings (an earlier lint run failed MissingTranslation until the five locale rows were added). Not run: device, scan-bench (no detector change), release build.

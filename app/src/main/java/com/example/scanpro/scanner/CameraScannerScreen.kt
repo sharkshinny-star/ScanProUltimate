@@ -1874,28 +1874,7 @@ fun CameraScannerScreen(
                         state?.quad != null -> Icons.Default.CenterFocusWeak
                         else -> Icons.Default.DocumentScanner
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(hintIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        androidx.compose.animation.AnimatedContent(
-                            targetState = guidance,
-                            transitionSpec = {
-                                (androidx.compose.animation.fadeIn(tween(160)) + androidx.compose.animation.slideInVertically(tween(160)) { it / 3 })
-                                    .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
-                            },
-                            label = "guidance"
-                        ) { text ->
-                            // Read out as it changes, so TalkBack users hear "page found" and the other hints (Lens and
-                            // Genius Scan speak their framing guidance too).
-                            Text(
-                                text,
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelLarge,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                            )
-                        }
-                    }
+                    GuidancePillRow(hintIcon, guidance)
                     state?.takeIf { it.quad != null }?.let { page ->
                         Spacer(Modifier.height(6.dp))
                         ScannerQualityIndicators(page)
@@ -2911,6 +2890,38 @@ enum class FlashMode(@StringRes val labelRes: Int) {
 }
 
 /**
+ * The icon and the hint text inside the live hint pill. The text takes the width left after the icon and wraps instead of
+ * being cut off, and the change animation does not clip it (R190: in landscape the hint was cut off, "…the image is blu").
+ */
+@Composable
+internal fun GuidancePillRow(icon: androidx.compose.ui.graphics.vector.ImageVector, guidance: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        androidx.compose.animation.AnimatedContent(
+            targetState = guidance,
+            modifier = Modifier.weight(1f, fill = false),
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(tween(160)) + androidx.compose.animation.slideInVertically(tween(160)) { it / 3 })
+                    .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
+                    .using(androidx.compose.animation.SizeTransform(clip = false))
+            },
+            label = "guidance"
+        ) { text ->
+            // Read out as it changes, so TalkBack users hear "page found" and the other hints (Lens and
+            // Genius Scan speak their framing guidance too).
+            Text(
+                text,
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+    }
+}
+
+/**
  * The live hint pill ([pill]) with the "Retaking page N" label under it, top centre over the camera. One column, so the
  * label always sits below the pill however tall the pill grows (quality dots, two-line hints, large fonts); it used to
  * sit at a fixed 108 dp and overlapped a taller pill. With the spirit level on, the column keeps clear of the 44 dp level
@@ -2930,6 +2941,7 @@ internal fun CameraHintStack(
         modifier = modifier
             .padding(top = 62.dp, end = panelClearance)
             .padding(horizontal = if (levelShowing) LEVEL_BUBBLE_CLEARANCE else 16.dp)
+            .widthIn(max = 480.dp)
             .wrapContentSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)

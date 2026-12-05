@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-100 open items: 1 P0, 22 P1, 42 P2, 35 P3.
+95 open items: 1 P0, 22 P1, 42 P2, 30 P3.
 
 ### P0
 
@@ -185,18 +185,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R186** (Device check (camera landscape); `scanner/CameraScannerScreen.kt` hint pill). Phone pass 2026-12-05 (release `eb12f1e0`, OnePlus CPH2569, Android 15, Mac terminal agent): in landscape the camera's guidance pill is cut off ("Hold steady · the image is blu…").
-  - Next: Let the pill wrap or shorten in landscape; add a layout test with the long strings.
-- **R185** (Device check (shutter taps); `scanner/CameraScannerScreen.kt` capture). Phone pass 2026-12-05 (same build): the first `Take photo` tap after the camera opened added no page, and 1 of 10 taps at 2.5 s spacing added no page (9 pages); 5 taps at 3 s gave 5.
-  - Next: A human check with a finger; if confirmed, queue the tap instead of dropping it, or show that the shutter is busy.
 - **R182** (Front-camera outline on a device without a back camera (F408); `scanner/OverlayMapping.kt`, `scanner/CameraScannerScreen.kt`). Robolectric only. On a tablet or Chromebook whose only camera faces the front (PHONE_PASS S25c): the outline sits on the page, not mirrored beside it; logcat shows no "differ in shape" line, or the outline is visibly offset if it does.
   - Next: Owner or a session with such a device
 - **R178** (Book page-turn capture on a phone (F399, F406, F409, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.
   - Next: Open: phone check (S25b).
-- **R176** (Live outline mapping (owner brief lead 2; T91's files); `scanner/CameraScannerScreen.kt:1288` (front-camera fallback), overlay mapping ~l.3188). The outline over the preview is never mirrored. On a device with no back camera (some tablets and Chromebooks) the front camera is used, and CameraX mirrors its preview, so the outline would be drawn flipped left to right.
-  - Next: Code fixed (F408); device check is R182.
-- **R174** (Auto-capture pacing (owner brief lead 8; T91's files); `scanner/OpenCvDocumentAnalyzer.kt:195`). The auto-capture cooldown is a bare literal, `now - lastAutoCaptureAt > 2200L`, the same in every mode. It works alongside the re-arm rule (8 lost frames or 12% corner movement, l.193).
-  - Next: Code fixed (F409); device check with R178 (PHONE_PASS S25b).
 - **R173** (Engineering quality (owner brief §22); `.github/workflows/release-check.yml`, `scripts/`). There is no secret scan, no dependency-vulnerability check and no Kotlin static analysis beyond Android lint.
   - Next: Add one local script, run in the clean-room release check rather than per push to save CI minutes: a secret scan, an OSV check of the resolved dependencies, and optionally detekt with a baseline. Tell the owner before changing any workflow.
 - **R172** (Restoration gap (owner brief §8); `scanner/`, `imaging/`). No book-curvature dewarping exists in code: dewarping is mentioned only in plans. Book mode crops flat, so curved lines near the gutter stay bent.
@@ -217,8 +209,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Keep the last 5 live frames with their sharpness score and use the sharpest one when auto-capture fires; unit test on scores; phone check of shutter delay (target under 1.0 s, ROADMAP section 0).
 - **R150** (Competitive gap, value M, size M (T80); `imaging/MatFilters.kt`, `imaging/AutoEnhance.kt`). Glare and bleed-through are not treated on their own (AutoEnhance F360 evens shadows and contrast). Adobe Scan removes glare and shadows, CamScanner removes glare, creases and bleed-through (A4, C1). **T74b (F385):** prototypes of both steps improved the synthetic scenes but fired on clean pages… (more in the row)
   - Next: Add glare and show-through steps to AutoEnhance, scored with the existing `scripts/scan-bench enhance` scenes (the glare band scene exists); keep off unless the score improves.
-- **R151** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt` (`ScanMode.BOOK`, auto-capture)). Code fixed (F399, `383535b9`); device check is R178.
-  - Next: See the row.
 - **R152** (Competitive gap, value M, size M (T80); `backup/`, `work/`, Settings). No sync across devices. Adobe, CamScanner, Genius (paid) and Drive sync through an account; ScanPro is offline-first with no account and has a portable encrypted backup file.
   - Next: **Built in F387; phone check open.** Do not add an account or server. Offer a scheduled encrypted backup to a folder the user chooses with the system picker (Drive or OneDrive folders work through it); document it in the privacy policy and Data safety form first (architectural decision).
 - **R153** (Competitive gap, value L, size S (T80); scanner session, `scanner/ScanReviewScreen.kt`). No duplicate-page warning while scanning a batch. Google Drive detects duplicate pages (C5).
@@ -254,7 +244,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R189** (Shutter taps that add no page (Mac terminal agent, phone pass on `eb12f1e0`, 2026-12-05; reported there as local "R185"); `scanner/CameraScannerScreen.kt`). Seen with `adb input tap` on the OnePlus CPH2569; not confirmed with a finger.
   - Next: Device check with a real finger; if real, trace the shutter debounce.
 - **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
-  - Next: Bounded width and a landscape layout test (CLAUDE.md UI rule), then device check.
+  - Next: Code fixed (F422): the hint text wraps within a bounded pill; device check: rotate the camera to landscape with the long hints ("Hold steady · the image is blurry", "Move closer…") and confirm the text is whole.
 
 <!-- END open-items -->
 
