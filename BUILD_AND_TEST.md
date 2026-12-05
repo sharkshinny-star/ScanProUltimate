@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, branch tip `a6ffecb` (includes F410, F411 rounds 1-4, F413), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:testDebugUnitTest` 1,967 tests in 332 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.
+- The first suite attempt died before any test ran ("Gradle build daemon disappeared unexpectedly"): idle Gradle, Kotlin and scan-bench daemons from earlier runs held about 12 of the container's 15 GB. After `./gradlew --stop`, `gradle --stop` in `scripts/scan-bench` and stopping the Kotlin daemon, the re-run passed. Stop daemons between long builds and bench runs in a 15 GB container.
+- Not run: release builds (T96 ran `:app:assembleRelease` and `r8-keep-check.py` on `75de6b5` for the F413 review: both PASS), device tests, CI.
+
 ## Latest results (2026-12-05, T98 / F412 filter fidelity, R183, on `1358707`, Linux cloud container, SDK 37 installed in the session, local Maven mirror; gates on the T98 tree before merging T97/T99/T100, see the merge check below)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:compileDebugKotlin` PASS; full `:app:testDebugUnitTest` 1,961 tests, 0 failed, 165 skipped (new `FilterFidelityT98Test` 4; 10 filter goldens regenerated on purpose with `-Pscanpro.updateGoldens=true`, mean change 1.7-2.8 of 255, checked by eye; the old whiteboard equivalence check removed, its rule changed); `:app:lintDebug` 0 errors, 106 warnings.
