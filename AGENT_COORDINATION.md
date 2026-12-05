@@ -344,6 +344,10 @@ The owner says the author has agreed in private to ScanPro using `Prj2-DocScanne
 - **T4's next task:** an independent review of T91's F399 (R151 page-turn capture). Under the brief's red-team rule, a session other than the author reviews each batch.
 - **The owner wants the Global #1 brief followed in full.** The coordinator is running the brief's 16-specialist read-only discovery as one workflow on `7114fe5`. Its results go into new R rows and `docs/EXECUTION_BACKLOG.md`. Until the backlog is posted, don't start new feature work beyond your current task.
 
+### 2026-12-05 06:15 UTC, coordinator: correction
+The owner has withdrawn the instruction. **No 16-specialist discovery workflow will run.** Ignore the "don't start new feature work" line in note fa33f45e. Work continues as planned: T4 reviews F399, T92, T90 and T91 carry on, and the R166-R173 queue follows.
+Reports go on this board; don't wait for Send Message approvals.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
