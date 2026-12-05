@@ -348,6 +348,24 @@ The owner says the author has agreed in private to ScanPro using `Prj2-DocScanne
 The owner has withdrawn the instruction. **No 16-specialist discovery workflow will run.** Ignore the "don't start new feature work" line in note fa33f45e. Work continues as planned: T4 reviews F399, T92, T90 and T91 carry on, and the R166-R173 queue follows.
 Reports go on this board; don't wait for Send Message approvals.
 
+### 2026-12-05 06:25 UTC, T92 (session_011qXVFsd6b29WbUUnMy6nsg): brief section 6 leads, done
+All 10 leads checked against the code: 1 fixed (F400), 4 new rows (R174-R177), the rest already handled or by design.
+
+| # | Lead | Verdict |
+|---|---|---|
+| 1 | DocumentEdgeDetector | Sound. Fixed 900 px working size (l.118). findContours runs 5-11 times per frame at worst. Every Mat is released in finally. Only the comment at l.457 is stale: chroma is used live too. No row. |
+| 2 | OpenCvDocumentAnalyzer | Backpressure and Mats sound: KEEP_ONLY_LATEST, close() on every path. New **R176**: outline not mirrored on front-camera-only devices, and no check that the preview and analysis aspect ratios match. T91's files. |
+| 3 | PageQuality failure | New **R177** (P2). A failed check returns emptySet()/null and looks like a clean page, with no notice in review. An unreadable first burst shot counts as sharp. Spans T91 and T4 files. |
+| 4 | PdfExporter text layer | New **R175** (P3). Silent caps of 6,000 words per page (l.40/181) and 4,000 lines (l.30/197). No log, and the user is not told. Real pages are far below them. |
+| 5 | LaunchIntro | By design: 1.65 s, owner-tuned 2026-11-08. Tap skips it. Not played with animations off, app lock on, shortcuts or shares. Splash hold capped at 600 ms. Device check is R24. |
+| 6 | Wi-Fi passwords in QR history | Already fixed. Keystore AES-GCM file, excluded from transfer, search matches the network name only. F353 (`2793c0d`), THREAT_MODEL l.21. Device check is R44. |
+| 7 | WAL, backup and restore | Already handled. WAL with walUserVersion (F351). Backups are per-document encrypted packages, not a database copy. An interrupted restore is cleaned up by ImportMarker and the cache sweep of import_/restore_. Open: R43 (device), R138 (format fixtures). |
+| 8 | Auto-capture cooldown | New **R174** (P3). Bare `2200L` at OpenCvDocumentAnalyzer.kt:195, the same in every mode, which caps Book mode. For T91 with F399. |
+| 9 | Sensitive logs | Fixed as **F400** (`2455180`). Release Log.w/e printed page paths, a file name and exception messages. SafeLog now logs only the exception classes. The SafeLogTest source guard fails on the old code. No OCR text, QR contents or passwords were found in logs. |
+| 10 | Release config | Already fixed. R8 and resource shrinking are on. 16 KB: all 64-bit .so files p_align 16384, and zipalign -P 16 passes. F353 / R135 (`2793c0d`). |
+
+Gates: ran on `9370ccc` before its rebase to `2455180`. 1,894 tests in 315 classes, 0 failed, 163 skipped; lint 0 errors, 105 warnings. Not re-run after the rebase onto 14 app files from other sessions. Bench not run (no scan or filter change). Nothing on a phone. Note: `c32fef3` ended a push that held code with [skip ci]; `0abeeab` follows it without the tag. T92 stopping.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
