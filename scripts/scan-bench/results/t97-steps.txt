@@ -169,5 +169,19 @@ step 8 device bezel in PageLikeness (screen in a dark bezel; blank-ish inside a 
   val: all                          |   112 |  109/112  |     0.43 |     2.56 |   91/112 |    0.889 |  93/112
   timing, alternately pre-T97 base / final:  p50 14.25 ms (2nd base run; 1st 14.94) /  p50 14.38 ms (2nd final run; 1st 14.50)
 
-== DocScanner test split (held out, never tuned on): run 1 on 4bed6fd (t97-docscanner-test-heldout.txt); the detector then changed for
-   round 2, so run 2 on the final code (t97-docscanner-test-heldout-final.txt); nothing was changed after either run. Both: 33/48 under 2%.
+== round 3 (T96 review RETURN: far-page gate untested on small light objects)
+step 9 `smallobj` scenes (s_, 6 no-page scenes, small light object at 5-12% of the frame), cropped:
+  before F411 (pre-T97 detector): 1/6 (only s_envelope_wood, area 0.121, through the old 0.12 floor)
+  after round 2 (0c035f4):        6/6 (5 through the far-page gate)
+step 10 far-page gate also needs a page's shape (aspect 1.25-1.48) or text over most of it (texty, spread >= 0.75).
+  Measured first (trace, val): far pages aspect 1.38-1.43 (handwriting not texty), far receipts texty spread 0.83/0.88;
+  objects: sticky 1.00 blank, cards 1.69 blank, printed card 1.65 texty spread 0.63, switch plate 1.56 blank.
+  after: small light objects 1/6 (envelope, as before F411); val 91/112 (all 112 rows unchanged); synthetic unchanged:
+  pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12. Timing p50 13.65 / 14.84 ms (two runs).
+  diag, dump= and only= are now refused with split=test.
+
+== DocScanner test split (held out, never tuned on; nothing was changed after any run):
+   run 1 on 4bed6fd: 33/48 under 2%; run 2 on 0c035f4 (round 2): 33/48; run 3 on the final code (round 3, far-page gate
+   tightened): 32/48, found 44/48, IoU 0.823 (t97-docscanner-test-heldout-final.txt, overwriting run 2's file; run 2's
+   numbers were identical to run 1's, t97-docscanner-test-heldout.txt). Three runs because the code changed twice
+   after the first, on synthetic and review findings, never on the test split.

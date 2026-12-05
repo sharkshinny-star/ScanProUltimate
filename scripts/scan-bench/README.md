@@ -80,5 +80,8 @@ Only the manifest is committed; images live in ignored folders under `datasets/`
   post-capture gate refuses it) to a folder of your choice outside the repository (never commit it); `diag` adds a
   `DIAG` line per photo (winner score, number of candidates, the closest candidate's error, score and rank) and a line
   with the winner's and the closest candidate's area and per-side edge support (`B` = a side on the frame border), which
-  tells a missing outline from a wrongly ranked one; `only=D01-S3,D05` limits the run to matching ids. T97's cause table
+  tells a missing outline from a wrongly ranked one; `only=D01-S3,D05` limits the run to matching ids. All three are
+  refused with `split=test`. `extra noml smallobj` adds six no-page scenes with a small light object at 5 to 12% of the
+  frame (`s_`: sticky note, blank and printed business cards, envelope, switch plate), counted on their own line, for
+  the far-page crop gate (F411). T97's cause table
   and per-step results are in `results/t97-steps.txt`.

@@ -203,6 +203,9 @@ object DocumentEdgeDetector {
     private const val LIGHTER_THAN_SURROUND = 6.0
     /** T97: the least mean side support of an enclosing plain-score winner that keeps its place (desk regions: 0.1 to 0.25). */
     private const val ENCLOSING_MIN_SUPPORT = 0.4
+    /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
+    private val FAR_PAGE_ASPECT = 1.25..1.48
+    private const val FAR_PAGE_INK_SPREAD = 0.75
     /** T97: the least support of every side for [DocumentDetection.clearPageOutline] (no side may lie along the frame border). */
     private const val CLEAR_SIDE_SUPPORT = 0.85
     private const val SURROUND_OFFSET = 4.0
@@ -721,11 +724,13 @@ object DocumentEdgeDetector {
             val framed = if (candidate == null) 0 else runCatching { PageFraming.framedSides(candidate.points, processed) }.getOrDefault(0)
             val looksLikeObject = candidate != null && mlPageScore < 0f && mode == com.example.scanpro.data.ScanMode.DOCUMENT &&
                 runCatching { PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
-            // T97: a far page: every side on an edge, lighter than what is round it, no dark rim.
+            // T97: a far page: every side on an edge, lighter than what is round it, no dark rim, and shaped or written like
+            // a page (a sticky note, a business card or a switch plate at that size is not one; T97 review, `s_` bench scenes).
             // Only below the usual area floor, where it is used: a larger outline never pays for it.
             val clearPage = candidate != null && mode == com.example.scanpro.data.ScanMode.DOCUMENT && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
-                sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && insideMinusOutside(candidate.points) >= LIGHTER_THAN_SURROUND
+                sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && insideMinusOutside(candidate.points) >= LIGHTER_THAN_SURROUND &&
+                farPageLike(candidate.points, working)
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {
@@ -1256,6 +1261,21 @@ object DocumentEdgeDetector {
         // Weighted like a LineQuadFinder outline: by the share of the whole perimeter that has an edge.
         val perimeter = (0 until 4).sumOf { support(recovered[it], recovered[(it + 1) % 4]) } / 4
         return recovered to perimeter
+    }
+
+    /**
+     * T97 review: a small outline is taken for a far page only when it has a page's shape (long side over short side in
+     * [FAR_PAGE_ASPECT], ISO A and US letter under mild perspective; on DocScanner's far shots 1.38 to 1.43, the
+     * handwriting there too faint to count as text) or text over most of it ([PageLikeness.Measure.texty] with ink in at
+     * least [FAR_PAGE_INK_SPREAD] of its cells: the far receipts 0.83 to 0.88, a business card's few lines 0.63).
+     */
+    private fun farPageLike(points: List<Point>, gray: Mat): Boolean {
+        val across = hypot(points[1].x - points[0].x, points[1].y - points[0].y) + hypot(points[2].x - points[3].x, points[2].y - points[3].y)
+        val down = hypot(points[3].x - points[0].x, points[3].y - points[0].y) + hypot(points[2].x - points[1].x, points[2].y - points[1].y)
+        if (min(across, down) <= 0.0) return false
+        if (max(across, down) / min(across, down) in FAR_PAGE_ASPECT) return true
+        val m = PageLikeness.measure(points, gray) ?: return false
+        return m.texty && m.inkSpread >= FAR_PAGE_INK_SPREAD
     }
 
     /** T97: every corner of [inner] inside the convex quadrilateral [outer] (or within 2 px of it). */

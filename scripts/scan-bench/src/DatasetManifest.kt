@@ -139,6 +139,8 @@ object DocScannerBench {
     fun run(args: Array<String>) {
         val split = args.firstOrNull { it.startsWith("split=") }?.removePrefix("split=") ?: error("usage: docscanner split=val | docscanner split=test heldout [out=<file>]")
         require(split == "val" || split == "test") { "split must be val or test" }
+        require(split != "test" || args.none { it == "diag" || it.startsWith("dump=") || it.startsWith("only=") }) {
+            "diag, dump= and only= are for the val split: looking into the held-out photos would be tuning on them" }
         require(split != "test" || "heldout" in args) { "the test split is the held-out score: add `heldout`, run it once, and never tune on it" }
         val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { File(it).apply { absoluteFile.parentFile?.mkdirs(); writeText("") } }
         val log: (String) -> Unit = { println(it); outFile?.appendText(it + "\n") }

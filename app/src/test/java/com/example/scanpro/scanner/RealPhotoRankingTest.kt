@@ -64,6 +64,18 @@ class RealPhotoRankingTest {
         }
     }
 
+    @Test
+    fun aSmallSquareStickyNoteIsNotAFarPage() {
+        // T97 review: a blank square note at 5% of the frame, edged on every side and lighter than the desk.
+        val m = Mat(1200, 900, CvType.CV_8UC1, Scalar(105.0))
+        Imgproc.rectangle(m, Point(330.0, 480.0), Point(565.0, 715.0), Scalar(222.0), -1)
+        try {
+            val det = DocumentEdgeDetector.detect(m, mode = ScanMode.DOCUMENT)
+            assertFalse(det.clearPageOutline)
+            assertFalse(det.isUsableOutline(DocumentDetection.MIN_PAGE_AREA))
+        } finally { m.release() }
+    }
+
     private fun quad(vararg xy: Double) = listOf(Point(xy[0], xy[1]), Point(xy[2], xy[3]), Point(xy[4], xy[5]), Point(xy[6], xy[7]))
 
     private fun lines(m: Mat, x0: Int, y0: Int, x1: Int, y1: Int) {
