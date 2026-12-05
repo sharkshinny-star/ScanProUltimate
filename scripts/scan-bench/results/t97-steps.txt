@@ -241,3 +241,13 @@ fix: the far-page gate now needs PageLikeness.looksLikeObject false in every mod
   Run with a temporary manifest without the owner-* rows (they fail `dataset check`: split owner-test, no polygons); restored.
 held-out: not run again (T96 item 2). It was scored five times in all: F411 x3, F414 second look, F415 third look (the last
   before the review was read); every score 32-33/48.
+
+== T96 review of F415 (RETURN: the gutter cut drops a margin strip on flat pages)
+step 19 bench `marginrule` (m_, 5 flat pages with a printed rule along the long left side at 8-14 %, grey/red, blank or with text):
+  before the fix 4/5 cut (rule support 1.00, strip shade 0.0), 4/5 under 2 %.
+step 20 the cut also needs the strip beyond the fold darker than the band as wide inside it by >= 12 grey levels (the facing
+  page, curled and shaded; val folds 24.7-28.7, flat rules 0.0); the grey picture is copied only when a fold line is found.
+  after: margin-rule pages 5/5 under 2 %, none cut; val 94/112 (rows unchanged); synthetic unchanged (pages 50/50, extra 21/21,
+  cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7).
+  timing, alternating pre-round-3 / now: p50 14.53 / 14.91 / 14.45 / 15.85 ms (+3 %, +10 %; vs T94's 13.65 ms +9 %, +16 %, cap +20 %).
+  Held-out split not scored (T96 item 2). Full suite 1,972 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings.

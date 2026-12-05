@@ -734,7 +734,9 @@ object DocumentEdgeDetector {
             // F415: an open book's outline that runs along its outer edge on the binding side is cut at the gutter.
             if (mode != com.example.scanpro.data.ScanMode.ID_CARD) best?.let { chosen ->
                 val cannyBytes = ByteArray(edgesCanny.cols() * edgesCanny.rows()).also { edgesCanny.get(0, 0, it) }
-                GutterFinder.find(chosen.points, cannyBytes, edgesCanny.cols(), edgesCanny.rows())?.let { cut ->
+                // The grey picture is copied only when a fold line is found, for the facing-page check (T96 review).
+                val grayBytes = { ByteArray(processed.cols() * processed.rows()).also { processed.get(0, 0, it) } }
+                GutterFinder.find(chosen.points, cannyBytes, edgesCanny.cols(), edgesCanny.rows(), grayBytes)?.let { cut ->
                     best = chosen.copy(points = cut.points)
                 }
             }

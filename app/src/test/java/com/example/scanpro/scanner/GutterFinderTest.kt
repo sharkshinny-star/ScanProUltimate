@@ -48,6 +48,22 @@ class GutterFinderTest {
         assertNull("nothing inside", GutterFinder.find(outline, map(), cols, rows))
     }
 
+    /** Paper at 235; the strip left of x = [foldX] inside the outline at [strip] (the facing page, or the same paper). */
+    private fun grey(foldX: Int, strip: Int): ByteArray {
+        val g = ByteArray(cols * rows) { 60 }
+        for (y in 60..620) for (x in 200..600) g[y * cols + x] = (if (x < foldX) strip else 235).toByte()
+        return g
+    }
+
+    @Test
+    fun aMarginRuleOnAFlatPageIsNotCutOnlyAFoldWithAShadedFacingPage() {
+        val line = map(Point(240.0, 60.0) to Point(240.0, 620.0))
+        assertNull("T96 review: a printed rule on a flat page", GutterFinder.find(outline, line, cols, rows) { grey(240, 235) })
+        val cut = GutterFinder.find(outline, line, cols, rows) { grey(240, 200) }
+        assertNotNull("a fold with the curled facing page beyond it", cut)
+        assertEquals(35.0, cut!!.stripShade, 1.0)
+    }
+
     @Test
     fun aSideAlongTheFrameBorderIsNotSearched() {
         // A page cut off by the left frame border, with a line 40 px inside that border.
