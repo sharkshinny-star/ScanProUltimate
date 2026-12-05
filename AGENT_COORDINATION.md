@@ -163,6 +163,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T112 (cloud, Sonnet) | T112: P3 triage and fixes (F422) | `docs/P3_TRIAGE_2026-12-05.md`, `scanner/CameraScannerScreen.kt` (hint pill only), new `scanner/CameraHintLandscapeLayoutTest.kt` | 2026-12-05 | done |
 | T114 (cloud docs, 2026-12-05) | AS-9 P1 device checks; R50 closed (dropped) | `ANDROID_STUDIO_TASKS.md` (AS-9 before Answered tasks), `AUDIT_FINDINGS.md` (R50 row), `REMAINING_WORK.md` (generated), `AGENT_HANDOFF.md` (Last updated) | 2026-12-05 | done 2026-12-05 (docs only) |
 | T120 (cloud, Opus) | T120: F423 stack rule (top sheet) + curved-aware bench score | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt`, `scripts/scan-bench/` (src, manifest, results, README) | 2026-12-05 | in progress |
+| T122 (cloud, Opus) | T122: F424 enhance quality (R150) | `imaging/MatFilters.kt`, `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt` and `scripts/scan-bench/results/t122*` only (T120 keeps the rest of scan-bench), filter goldens | 2026-12-05 | in progress |
 
 ## Messages
 
