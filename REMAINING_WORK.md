@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-94 open items: 1 P0, 22 P1, 44 P2, 27 P3.
+95 open items: 1 P0, 22 P1, 44 P2, 28 P3.
 
 ### P0
 
@@ -189,6 +189,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R178** (Book page-turn capture on a phone (F399, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.
+  - Next: Open: phone check (S25b).
 - **R176** (Live outline mapping (owner brief lead 2; T91's files); `scanner/CameraScannerScreen.kt:1288` (front-camera fallback), overlay mapping ~l.3188). The outline over the preview is never mirrored. On a device with no back camera (some tablets and Chromebooks) the front camera is used, and CameraX mirrors its preview, so the outline would be drawn flipped left to right.
   - Next: T91: mirror the overlay's x-axis when the bound camera faces the front, and log or fit when the preview and analysis aspect ratios differ. Robolectric test for the mapping function.
 - **R175** (Searchable PDF text layer caps (owner brief lead 4); `imaging/PdfExporter.kt:40,181` (`MAX_WORDS_PER_PAGE = 6000`), …). The hidden OCR text silently stops after 6,000 words per page (or 4,000 lines of up to 100 characters in the text-strip fallback).
@@ -209,8 +211,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Keep the last 5 live frames with their sharpness score and use the sharpest one when auto-capture fires; unit test on scores; phone check of shutter delay (target under 1.0 s, ROADMAP section 0).
 - **R150** (Competitive gap, value M, size M (T80); `imaging/MatFilters.kt`, `imaging/AutoEnhance.kt`). Glare and bleed-through are not treated on their own (AutoEnhance F360 evens shadows and contrast). Adobe Scan removes glare and shadows, CamScanner removes glare, creases and bleed-through (A4, C1). **T74b (F385):** prototypes of both steps improved the synthetic scenes but fired on clean pages… (more in the row)
   - Next: Add glare and show-through steps to AutoEnhance, scored with the existing `scripts/scan-bench enhance` scenes (the glare band scene exists); keep off unless the score improves.
-- **R151** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt` (`ScanMode.BOOK`, auto-capture)). Page-turn capture was not checked: auto-capture waits for a steady page. vFlat captures when a page is turned, hands-free, which reviewers praise (G12, G13).
-  - Next: Check what auto-capture does when a page is turned in Book mode; if it does not fire, add a turn detector (large change then steady) with a test on recorded frame sequences; phone check.
+- **R151** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt` (`ScanMode.BOOK`, auto-capture)). Code fixed (F399, `383535b9`); device check is R178.
+  - Next: See the row.
 - **R152** (Competitive gap, value M, size M (T80); `backup/`, `work/`, Settings). No sync across devices. Adobe, CamScanner, Genius (paid) and Drive sync through an account; ScanPro is offline-first with no account and has a portable encrypted backup file.
   - Next: **Built in F387; phone check open.** Do not add an account or server. Offer a scheduled encrypted backup to a folder the user chooses with the system picker (Drive or OneDrive folders work through it); document it in the privacy policy and Data safety form first (architectural decision).
 - **R153** (Competitive gap, value L, size S (T80); scanner session, `scanner/ScanReviewScreen.kt`). No duplicate-page warning while scanning a batch. Google Drive detects duplicate pages (C5).
