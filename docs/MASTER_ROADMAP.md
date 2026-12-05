@@ -110,3 +110,5 @@ At most 3 sessions at once. Pick the cheapest model that can do the job:
 - **Sonnet:** ordinary app code (UI/UX, tools, reliability, size, OCR plumbing), code reviews of Sonnet work, the code-quality pass.
 - **Haiku:** docs-only edits, board notes, reference-file sync, running a known test command and reporting totals.
 Upcoming: curved pages R172 Opus; UI/UX audit Sonnet; tools reliability Sonnet; speed from code reading Sonnet; R173 Sonnet; LiteRT removal (if chosen) Sonnet; reviews of Opus work Opus only for the detector, otherwise Sonnet.
+
+**Small tasks first (owner, 2026-12-05):** within each priority, start the smallest items first (size S before M before L), e.g. R156 Office export check, LiteRT removal once T95 reports, docs sync; large items (R172 dewarp, UI/UX audit, R173) after.
