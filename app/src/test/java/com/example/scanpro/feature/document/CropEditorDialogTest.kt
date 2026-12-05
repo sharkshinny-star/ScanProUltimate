@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.CropEditorDialog
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsEnabled

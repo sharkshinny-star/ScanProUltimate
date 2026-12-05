@@ -1,4 +1,4 @@
-package com.example.scanpro.feature.library
+package com.example.scanpro.core.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

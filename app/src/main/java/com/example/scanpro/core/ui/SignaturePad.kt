@@ -1,4 +1,4 @@
-package com.example.scanpro.feature.document
+package com.example.scanpro.core.ui
 
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState

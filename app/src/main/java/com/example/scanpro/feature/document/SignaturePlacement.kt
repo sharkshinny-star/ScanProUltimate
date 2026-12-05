@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.model.SignaturePlacement
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,9 +58,6 @@ import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** Where a signature goes on its page, as fractions of the page (the box the stamp is fitted into). */
-data class SignaturePlacement(val x: Float, val y: Float, val width: Float, val height: Float)
 
 private const val MIN_WIDTH = 0.08f
 private const val MAX_WIDTH = 0.95f

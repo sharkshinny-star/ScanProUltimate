@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Switch
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Folder
-import com.example.scanpro.feature.library.FolderPickerDialog
+import com.example.scanpro.core.ui.FolderPickerDialog
 import androidx.compose.material.icons.filled.Edit
 import com.example.scanpro.core.designsystem.TextInputDialog
 import androidx.compose.ui.semantics.customActions
