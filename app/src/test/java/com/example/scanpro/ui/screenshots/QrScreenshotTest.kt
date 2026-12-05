@@ -19,7 +19,7 @@ import com.example.scanpro.feature.qr.QrGeneratorScreen
 import com.example.scanpro.feature.qr.QrHistoryScreen
 import com.example.scanpro.feature.qr.QrKind
 import com.example.scanpro.feature.qr.toBitmap
-import com.example.scanpro.scanner.LinkPreviewDialog
+import com.example.scanpro.scanner.ui.LinkPreviewDialog
 import com.example.scanpro.scanner.LinkSafety
 import java.io.File
 import org.junit.Assume.assumeTrue

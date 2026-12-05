@@ -16,8 +16,8 @@ import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.feature.tools.ALL_TOOLS
 import com.example.scanpro.feature.tools.ToolIntroDialog
 import com.example.scanpro.feature.tools.toolIntro
-import com.example.scanpro.scanner.ScanIntroDialog
-import com.example.scanpro.scanner.BookSplitGuide
+import com.example.scanpro.scanner.ui.ScanIntroDialog
+import com.example.scanpro.scanner.ui.BookSplitGuide
 import com.example.scanpro.core.designsystem.renderSampleScanBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

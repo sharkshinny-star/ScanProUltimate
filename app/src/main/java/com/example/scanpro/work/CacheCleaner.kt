@@ -2,8 +2,8 @@ package com.example.scanpro.work
 
 import android.content.Context
 import com.example.scanpro.imaging.ThumbnailStore
-import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
-import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ui.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.ui.SESSION_ROOT
 import java.io.File
 
 /**

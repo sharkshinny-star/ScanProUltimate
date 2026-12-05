@@ -5,8 +5,8 @@ import android.net.Uri
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanMode
-import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
-import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ui.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.ui.SESSION_ROOT
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

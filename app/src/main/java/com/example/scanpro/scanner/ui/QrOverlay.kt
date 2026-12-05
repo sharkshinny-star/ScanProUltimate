@@ -1,5 +1,10 @@
-package com.example.scanpro.scanner
+package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.scanner.FrameCodes
+import com.example.scanpro.scanner.ScannedCode
+import com.example.scanpro.scanner.codeSummary
+import com.example.scanpro.scanner.mapToFitCenter
+import com.example.scanpro.scanner.withMinimumTouchSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

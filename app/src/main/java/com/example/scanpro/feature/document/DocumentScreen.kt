@@ -1316,7 +1316,7 @@ internal fun DocumentDetailScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 // T52: the page's own auto-enhance switch, as in the scanner's review; the previews above follow it.
-                com.example.scanpro.scanner.ReviewEnhanceRow(
+                com.example.scanpro.scanner.ui.ReviewEnhanceRow(
                     enhance = currentPage.adjustments.enhance,
                     original = currentPage.filter == PageFilter.ORIGINAL,
                     enabled = !busy,

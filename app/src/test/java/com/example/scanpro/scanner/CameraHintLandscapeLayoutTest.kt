@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner
 
+import com.example.scanpro.scanner.ui.CameraHintStack
+import com.example.scanpro.scanner.ui.GuidancePillRow
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row

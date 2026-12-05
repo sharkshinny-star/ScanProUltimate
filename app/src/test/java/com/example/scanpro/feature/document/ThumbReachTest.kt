@@ -25,7 +25,7 @@ import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanPage
 import com.example.scanpro.model.ThemeMode
-import com.example.scanpro.scanner.ScanReviewScreen
+import com.example.scanpro.scanner.ui.ScanReviewScreen
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule

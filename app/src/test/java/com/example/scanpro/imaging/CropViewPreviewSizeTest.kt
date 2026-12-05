@@ -1,6 +1,6 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.scanner.REVIEW_PREVIEW_MAX_SIDE
+import com.example.scanpro.scanner.ui.REVIEW_PREVIEW_MAX_SIDE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

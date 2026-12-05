@@ -1,5 +1,15 @@
-package com.example.scanpro.scanner
+package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.scanner.DocumentDetection
+import com.example.scanpro.scanner.DocumentMlRuntime
+import com.example.scanpro.scanner.PageIssue
+import com.example.scanpro.scanner.QuadGeometry
+import com.example.scanpro.scanner.REVIEW_SLIDER_MAX
+import com.example.scanpro.scanner.REVIEW_SLIDER_MIN
+import com.example.scanpro.scanner.cachedThumbnail
+import com.example.scanpro.scanner.reviewAdjustments
+import com.example.scanpro.scanner.reviewSliders
+import com.example.scanpro.scanner.rotateQuad
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Switch

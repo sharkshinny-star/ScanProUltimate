@@ -20,6 +20,7 @@ class ArchitectureRulesTest {
         val aboveImaging = listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner").map { "$root.$it" }
         put("imaging", noCompose + aboveImaging + "$root.data")
         put("core/ui", listOf("$root.feature"))
+        put("scanner", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation").map { "$root.$it" })
         put("model", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner", "data", "imaging").map { "$root.$it" })
         put("data", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner").map { "$root.$it" })
     }
@@ -31,7 +32,7 @@ class ArchitectureRulesTest {
         val base = mainDir()
         val out = sortedSetOf<String>()
         for ((dir, banned) in rules) {
-            File(base, dir).walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
+            File(base, dir).walkTopDown().filter { it.isFile && it.extension == "kt" && !(dir == "scanner" && it.relativeTo(base).path.replace(File.separatorChar, '/').startsWith("scanner/ui/")) }.forEach { f ->
                 f.readLines().forEach { line ->
                     val imp = line.trim().removePrefix("import ").takeIf { line.trim().startsWith("import ") } ?: return@forEach
                     if (banned.any { imp == it || imp.startsWith("$it.") }) {
