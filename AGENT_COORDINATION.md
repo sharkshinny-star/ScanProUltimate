@@ -763,3 +763,10 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - Gates on the rebased tree: 1,992 tests, 0 failed, 165 skipped; `:app:lintDebug` and `:translate:compileReleaseKotlin` pass; `:app:bundleRelease` (62.5 MB, unsigned test bundle) and `r8-keep-check.py` PASS (its jaudiotagger expectation removed).
 - Not run: the screen on a phone, CI, the bundle's `inventory` command (reused its outline only; its init script fails on this Gradle), NOTICE files inside each artifact, `size-report.sh`. Speaker review of 8 new strings (hi, ta, te, kn, ml) is open.
 - Flag for the coordinator: ML Kit's terms say it may contact Google for model updates and send usage metrics; check the privacy policy and Data safety wording against this. IDs changed: F417 added, R187 fixed, R92 reworded.
+
+### T103 done report (UVDoc-trained finder, measurement only), 2026-12-05
+- Rescoped per coordinator: DocQuadNet dropped. T95 v2 finder: 16,000 synthetic scenes, then fine-tuned on 3,000 UVDoc photos (UVDoc held-out IoU 0.870 → 0.957). No app code; no weights or data committed (hashes, subset ids in `results/t103-summary.txt`, `t103-uvdoc-subset.txt`).
+- Bench on `75bb239`, `<2%`: DocScanner val classical 93/112, synthetic-only 82, +UVDoc 85; owner-test (held out, scored once per model) 5/14, 5, 9; synthetic hard 12/12, 11, 11; no-page crops 0/12, 0, 1 (tablet showing a page).
+- UVDoc wins receipts (27 vs 21) and the owner-test; classical or finder right on 101/112 val. DocScanner test not spent.
+- Licence: UVDoc states MIT (not CC BY 4.0), but backgrounds are DTD (research terms): same flag as DocQuadNet.
+- Recommendation: do not ship. Follow-up worth a task: gated hybrid (finder only where classical is unsure), tuned on val only, still blocked by the DTD flag.

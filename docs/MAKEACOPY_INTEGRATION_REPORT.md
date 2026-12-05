@@ -60,3 +60,14 @@ Bundled set, exact bytes (param + bin + dictionary): detection 4,709,386; Latin 
 
 ## Risks
 Licence of DocQuadNet training data; size over budget without a model pack; minSdk 29 vs 24; upstream is Java with a 1,694-line result builder and a 2,172-line fragment (maintenance load); no angle classifier; NCNN layer reduction must match the models shipped; upstream hashes of models only enforced in its Gradle task (not run); upstream's Hugging Face v6 card unchecked.
+
+## T103: own finder trained on UVDoc (2026-12-05, measurement only)
+Rescoped: DocQuadNet bench dropped with the integration parked. T95's v2 finder (0.22M params, 932 KB tflite) trained on 16,000 synthetic scenes, then fine-tuned on 3,000 UVDoc photos (UVDoc held-out IoU 0.870 → 0.957). Bench on `75bb239`, `<2%` corner error:
+
+| Candidate | DocScanner val (112) | Owner-test (14, held out) | Synthetic hard / no-page crops |
+|---|---|---|---|
+| Classical (shipping) | 93 | 5 | 12/12, 0/12 |
+| Synthetic only | 82 | 5 | 11/12, 0/12 |
+| + UVDoc | 85 | 9 | 11/12, 1/12 |
+
+**Recommendation: do not ship.** UVDoc helps the finder (+3 val, +4 owner-test, receipts 27 vs classical 21) but it still loses to classical on val and adds a no-page crop. Classical or finder is right on 101/112 val, so a gated hybrid is the follow-up to try, tuned on val only. Licence: UVDoc states MIT (not CC BY 4.0), but its backgrounds are DTD (research-use terms), the same flag as DocQuadNet, so UVDoc-trained weights stay out of releases until that is cleared. DocScanner test not spent. Details, hashes, UVDoc subset ids: `scripts/scan-bench/results/t103-summary.txt`, `t103-uvdoc-subset.txt`.
