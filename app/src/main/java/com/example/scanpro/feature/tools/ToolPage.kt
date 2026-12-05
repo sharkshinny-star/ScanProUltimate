@@ -1,7 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.target
-import com.example.scanpro.feature.tools.pages.actions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable

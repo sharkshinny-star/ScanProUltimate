@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.redact.dragToBox
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals

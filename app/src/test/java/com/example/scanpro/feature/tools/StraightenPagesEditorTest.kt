@@ -1,7 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.AnnotatePageImages
-import com.example.scanpro.feature.tools.image.StraightenPagesEditor
 import android.app.Application
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme

@@ -1,0 +1,675 @@
+package com.example.scanpro.feature.tools
+
+import com.example.scanpro.core.ui.launchOrExplain
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.VerticalAlignTop
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import com.example.scanpro.core.designsystem.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.LoadingShimmer
+import com.example.scanpro.core.designsystem.ProcessingAnimation
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.heading
+import com.example.scanpro.R
+import com.example.scanpro.core.ui.FilterStrip
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.core.ui.CropEditorDialog
+import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.imaging.ImageProcessor
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * One picked photo in the Images to PDF editor. [file] is what goes into the PDF; [original] is the photo
+ * untouched; [unstyled] holds the latest crop/rotation before any [filter] so changing filters never stacks quality loss.
+ */
+internal data class OrderedImage(
+    val id: String = UUID.randomUUID().toString(),
+    val file: File,
+    val name: String,
+    /** The picked photo, untouched: Reset goes back to this. */
+    val original: File = file,
+    val rotation: Int = 0,
+    val filter: PageFilter = PageFilter.ORIGINAL,
+    val unstyled: File = file
+) {
+    val isEdited: Boolean get() = file != original || unstyled != original || rotation != 0 || filter != PageFilter.ORIGINAL
+}
+
+internal fun encodeOrderedImages(list: List<OrderedImage>): List<Any> =
+    list.flatMap { listOf(it.id, it.file.absolutePath, it.name, it.original.absolutePath, it.rotation, it.filter.name, it.unstyled.absolutePath) }
+
+internal fun decodeOrderedImages(saved: List<Any>): List<OrderedImage> =
+    saved.chunked(7).mapNotNull { chunk ->
+        if (chunk.size < 7) return@mapNotNull null
+        val id = chunk[0] as? String ?: return@mapNotNull null
+        val filePath = chunk[1] as? String ?: return@mapNotNull null
+        val name = chunk[2] as? String ?: return@mapNotNull null
+        val originalPath = chunk[3] as? String ?: return@mapNotNull null
+        val rotation = (chunk[4] as? Number)?.toInt() ?: (chunk[4] as? String)?.toIntOrNull() ?: 0
+        val filter = (chunk[5] as? String)?.let { nameStr -> PageFilter.entries.firstOrNull { it.name == nameStr } } ?: PageFilter.ORIGINAL
+        val unstyledPath = chunk[6] as? String ?: filePath
+        OrderedImage(id, File(filePath), name, File(originalPath), rotation, filter, File(unstyledPath))
+    }
+
+internal val OrderedImageListSaver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<OrderedImage>, Any>(
+    save = { list -> encodeOrderedImages(list) },
+    restore = { saved -> mutableStateListOf<OrderedImage>().apply { addAll(decodeOrderedImages(saved)) } }
+)
+
+/**
+ * Arranges the photos before they become a PDF. Each photo is a portrait page card that shows its real shape (so a
+ * crop is visible), press-and-hold picks it up to drag, and a tap opens everything else (crop, rotate, move, reset,
+ * remove) in one sheet. Working on a photo shows a progress veil over the grid instead of replacing it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ImagesToPdfEditor(
+    initialUris: List<Uri>,
+    displayName: (Uri) -> String,
+    onDismiss: () -> Unit,
+    onConfirm: (List<Uri>) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val stagingDirPath = rememberSaveable { File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}").apply { mkdirs() }.absolutePath }
+    val stagingDir = remember(stagingDirPath) { File(stagingDirPath).apply { mkdirs() } }
+
+    val order = rememberSaveable(saver = OrderedImageListSaver) { mutableStateListOf<OrderedImage>() }
+    var isLoading by remember { mutableStateOf(false) }
+    // Jobs still running on the photos: "Rotate all" starts one per photo, and the first to finish used to switch the
+    // veil off and enable Continue while the others were still writing their files (F211).
+    var pendingJobs by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val isProcessing = pendingJobs > 0
+    var croppingItem by remember { mutableStateOf<OrderedImage?>(null) }
+    var cropFailed by rememberSaveable { mutableStateOf(false) }
+    var actionItem by remember { mutableStateOf<OrderedImage?>(null) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    // Anything moved, cropped, rotated, added or removed: closing then asks first.
+    var changed by rememberSaveable { mutableStateOf(false) }
+    // Tracks whether initialUris were already staged so removing every image and rotating does not re-import them.
+    var initialLoaded by rememberSaveable { mutableStateOf(false) }
+
+    suspend fun stage(uri: Uri, tag: Int): OrderedImage? = withContext(Dispatchers.IO) {
+        var file: File? = null
+        try {
+            val name = displayName(uri)
+            val ext = name.substringAfterLast('.', "")
+                .filter { it.isLetterOrDigit() }
+                .takeIf { it.isNotBlank() && it.length <= 8 }
+                ?: "jpg"
+            val dest = File(stagingDir, "item_${tag}_${UUID.randomUUID()}.$ext")
+            file = dest
+            context.contentResolver.openInputStream(uri)?.use { input -> dest.outputStream().use { input.copyTo(it) } }
+            if (dest.length() > 0 && ImageProcessor.imageAspect(dest.absolutePath) != null) OrderedImage(file = dest, name = name)
+            else { dest.delete(); null }
+        } catch (cancelled: CancellationException) {
+            file?.delete()
+            throw cancelled
+        } catch (_: Throwable) {
+            file?.delete()
+            null
+        }
+    }
+
+    val addImages = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) {
+            pendingJobs++
+            scope.launch {
+                try {
+                    val base = order.size
+                    val added = uris.mapIndexedNotNull { i, uri -> stage(uri, base + i) }
+                    order.addAll(added)
+                    if (added.isNotEmpty()) changed = true
+                } finally {
+                    pendingJobs--
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(initialUris) {
+        if (!initialLoaded && order.isEmpty()) {
+            isLoading = true
+            try {
+                val loaded = initialUris.mapIndexedNotNull { i, uri -> stage(uri, i) }
+                order.clear()
+                order.addAll(loaded)
+                initialLoaded = true
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    val finishAndClean = {
+        val dir = stagingDir
+        Thread { dir.deleteRecursively() }.start()
+        onDismiss()
+    }
+    val requestClose = { if (changed) confirmDiscard = true else finishAndClean() }
+
+    // One job at a time, each from the picture as it is when the job starts: two quick Rotate taps both turned the
+    // original, so one turn was lost while the count said 180 (F290).
+    val jobLock = remember { kotlinx.coroutines.sync.Mutex() }
+
+    suspend fun applyGeometry(id: String, addRotation: Int = 0, makeUnstyled: (File) -> File) = jobLock.withLock {
+        val item = order.firstOrNull { it.id == id } ?: return@withLock
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val newUnstyled = makeUnstyled(item.unstyled)
+                val newFinal = if (item.filter == PageFilter.ORIGINAL) {
+                    newUnstyled
+                } else {
+                    try {
+                        File(stagingDir, "filtered_${UUID.randomUUID()}.jpg").also {
+                            ImageProcessor.applyFilterToFile(newUnstyled, it, item.filter)
+                        }
+                    } catch (error: Throwable) {
+                        if (newUnstyled != item.original) newUnstyled.delete()
+                        throw error
+                    }
+                }
+                newUnstyled to newFinal
+            }
+        }
+        result.onSuccess { (newUnstyled, newFinal) ->
+            val idx = order.indexOfFirst { it.id == id }
+            if (idx != -1) {
+                val currentItem = order[idx]
+                val prevFile = currentItem.file
+                val prevUnstyled = currentItem.unstyled
+                val original = currentItem.original
+                order[idx] = currentItem.copy(
+                    file = newFinal,
+                    unstyled = newUnstyled,
+                    rotation = (currentItem.rotation + addRotation) % 360
+                )
+                changed = true
+                withContext(Dispatchers.IO) {
+                    if (prevFile != original && prevFile != newFinal && prevFile != newUnstyled) prevFile.delete()
+                    if (prevUnstyled != original && prevUnstyled != newFinal && prevUnstyled != newUnstyled && prevUnstyled != prevFile) prevUnstyled.delete()
+                }
+            } else {
+                withContext(Dispatchers.IO) {
+                    if (newFinal != item.original) newFinal.delete()
+                    if (newUnstyled != item.original && newUnstyled != newFinal) newUnstyled.delete()
+                }
+            }
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            cropFailed = true
+        }
+    }
+
+    suspend fun applyFilterToItem(id: String, chosen: PageFilter) = jobLock.withLock {
+        val item = order.firstOrNull { it.id == id } ?: return@withLock
+        if (item.filter == chosen) return@withLock
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                if (chosen == PageFilter.ORIGINAL) {
+                    item.unstyled
+                } else {
+                    File(stagingDir, "filtered_${UUID.randomUUID()}.jpg").also {
+                        ImageProcessor.applyFilterToFile(item.unstyled, it, chosen)
+                    }
+                }
+            }
+        }
+        result.onSuccess { dest ->
+            val idx = order.indexOfFirst { it.id == id }
+            if (idx != -1) {
+                val currentItem = order[idx]
+                val previous = currentItem.file
+                val original = currentItem.original
+                val unstyled = currentItem.unstyled
+                order[idx] = currentItem.copy(file = dest, filter = chosen)
+                changed = true
+                if (previous != original && previous != unstyled && previous != dest) {
+                    withContext(Dispatchers.IO) { previous.delete() }
+                }
+            } else if (dest != item.unstyled && dest != item.original) {
+                withContext(Dispatchers.IO) { dest.delete() }
+            }
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            cropFailed = true
+        }
+    }
+
+    fun applyFilter(id: String, chosen: PageFilter) {
+        pendingJobs++
+        scope.launch {
+            try {
+                applyFilterToItem(id, chosen)
+            } finally {
+                pendingJobs--
+            }
+        }
+    }
+
+    fun applyFilterAll(chosen: PageFilter) {
+        val ids = order.filter { it.filter != chosen }.map { it.id }
+        if (ids.isEmpty()) return
+        pendingJobs++
+        scope.launch {
+            try {
+                for (id in ids) applyFilterToItem(id, chosen)
+            } finally {
+                pendingJobs--
+            }
+        }
+    }
+
+    fun replaceGeometry(id: String, addRotation: Int = 0, makeUnstyled: (File) -> File) {
+        pendingJobs++
+        scope.launch {
+            try {
+                applyGeometry(id, addRotation, makeUnstyled)
+            } finally {
+                pendingJobs--
+            }
+        }
+    }
+
+    fun rotate(id: String) = replaceGeometry(id, addRotation = 90) { source ->
+        File(stagingDir, "rotated_${UUID.randomUUID()}.jpg").also { ImageProcessor.rotateImageFile(source, it, 90) }
+    }
+
+    // Serialized one photo at a time so rotating a large batch never decodes N full-resolution bitmaps concurrently.
+    fun rotateAll() {
+        val ids = order.map { it.id }
+        if (ids.isEmpty()) return
+        pendingJobs++
+        scope.launch {
+            try {
+                for (id in ids) {
+                    applyGeometry(id, addRotation = 90) { source ->
+                        File(stagingDir, "rotated_${UUID.randomUUID()}.jpg").also { ImageProcessor.rotateImageFile(source, it, 90) }
+                    }
+                }
+            } finally {
+                pendingJobs--
+            }
+        }
+    }
+
+    fun reset(id: String) {
+        val idx = order.indexOfFirst { it.id == id }
+        val item = order.getOrNull(idx) ?: return
+        if (!item.isEdited) return
+        val previous = item.file
+        val prevUnstyled = item.unstyled
+        order[idx] = item.copy(file = item.original, unstyled = item.original, rotation = 0, filter = PageFilter.ORIGINAL)
+        scope.launch(Dispatchers.IO) {
+            if (previous != item.original) previous.delete()
+            if (prevUnstyled != item.original && prevUnstyled != previous) prevUnstyled.delete()
+        }
+        changed = true
+    }
+
+    fun remove(id: String) {
+        val idx = order.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val removed = order.removeAt(idx)
+        scope.launch(Dispatchers.IO) {
+            if (removed.file != removed.original) removed.file.delete()
+            if (removed.unstyled != removed.original && removed.unstyled != removed.file) removed.unstyled.delete()
+            removed.original.delete()
+        }
+        changed = true
+    }
+
+    fun move(id: String, to: (Int, Int) -> Int) {
+        val from = order.indexOfFirst { it.id == id }
+        if (from < 0) return
+        val target = to(from, order.lastIndex).coerceIn(0, order.lastIndex)
+        if (target != from) { order.add(target, order.removeAt(from)); changed = true }
+    }
+
+    croppingItem?.let { current ->
+        CropEditorDialog(
+            sourcePath = current.unstyled.absolutePath,
+            initial = CropQuad(),
+            onDismiss = { croppingItem = null },
+            onConfirm = { quad ->
+                croppingItem = null
+                replaceGeometry(current.id) { source ->
+                    File(stagingDir, "cropped_${UUID.randomUUID()}.jpg").also { ImageProcessor.cropSourceToNewFile(source, it, quad) }
+                }
+            }
+        )
+    }
+
+    if (cropFailed) {
+        AlertDialog(
+            onDismissRequest = { cropFailed = false },
+            title = { Text(stringResource(R.string.tools_img2pdf_crop_failed_title)) },
+            text = { Text(stringResource(R.string.tools_img2pdf_crop_failed)) },
+            confirmButton = { TextButton(onClick = { cropFailed = false }) { Text(stringResource(R.string.common_close)) } }
+        )
+    }
+    if (confirmDiscard) {
+        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; finishAndClean() })
+    }
+
+    Dialog(
+        onDismissRequest = requestClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Column {
+                                Text(stringResource(R.string.tools_order_pages_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                                Text(
+                                    stringResource(R.string.tools_img2pdf_pages_count, order.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
+                        },
+                        actions = {
+                            IconButton(onClick = { addImages.launchOrExplain(context, "image/*") }, enabled = !isLoading && !isProcessing) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_img2pdf_add_images))
+                            }
+                            Box {
+                                IconButton(onClick = { menuOpen = true }, enabled = order.isNotEmpty() && !isProcessing) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more))
+                                }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.tools_img2pdf_rotate_all)) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null) },
+                                        onClick = { menuOpen = false; rotateAll() }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.scan_review_use_on_all, stringResource(PageFilter.AUTO.labelRes))) },
+                                        leadingIcon = { Icon(Icons.Default.AutoFixHigh, contentDescription = null) },
+                                        enabled = order.any { it.filter != PageFilter.AUTO },
+                                        onClick = { menuOpen = false; applyFilterAll(PageFilter.AUTO) }
+                                    )
+                                }
+                            }
+                        }
+                    )
+                },
+                bottomBar = {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                        Button(
+                            onClick = { onConfirm(order.map { Uri.fromFile(it.file) }) },
+                            enabled = !isLoading && !isProcessing && order.isNotEmpty(),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp)
+                        ) { Text(stringResource(R.string.common_continue), fontWeight = FontWeight.SemiBold) }
+                    }
+                }
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                    when {
+                        isLoading -> FileLoadingAnimation(Modifier.padding(top = 80.dp), size = 96.dp)
+                        order.isEmpty() -> Column(
+                            Modifier.fillMaxSize().padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
+                            Spacer(Modifier.height(12.dp))
+                            Text(stringResource(R.string.tools_err_no_images), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                            Spacer(Modifier.height(16.dp))
+                            OutlinedButton(onClick = { addImages.launchOrExplain(context, "image/*") }) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.tools_img2pdf_add_images))
+                            }
+                        }
+                        else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+                            ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), com.example.scanpro.core.designsystem.DragHintLayout.Grid)
+                            ReorderablePageGrid(
+                                items = order,
+                                key = { it.id },
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                columns = GridCells.Adaptive(minSize = 150.dp),
+                                onMove = { from, to -> order.add(to, order.removeAt(from)) },
+                                onDragFinished = { changed = true }
+                            ) { item, index, dragging ->
+                                ImageCard(
+                                    item = item,
+                                    position = index + 1,
+                                    isDragging = dragging,
+                                    onClick = { actionItem = item }
+                                )
+                            }
+                        }
+                    }
+                    if (isProcessing) {
+                        // A veil over the grid, not a replacement for it: the pages stay where they are while one is worked on.
+                        Box(
+                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.25f)).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(shape = RoundedCornerShape(28.dp), tonalElevation = 6.dp, shadowElevation = 6.dp) {
+                                ProcessingAnimation(progress = null, modifier = Modifier.padding(16.dp), size = 96.dp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    actionItem?.let { target ->
+        val index = order.indexOfFirst { it.id == target.id }
+        if (index >= 0) {
+            val item = order[index]
+            PageActionsSheet(
+                title = item.name,
+                subtitle = stringResource(R.string.tools_page_position, index + 1, order.size),
+                onDismiss = { actionItem = null },
+                header = {
+                    Box(Modifier.size(width = 40.dp, height = 54.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                        PageImage(item, Modifier.fillMaxSize(), maxDimension = 160)
+                    }
+                },
+                middleContent = {
+                    val previews by produceState<Map<PageFilter, Bitmap>>(
+                        emptyMap(), item.id, item.unstyled.absolutePath, item.unstyled.lastModified()
+                    ) {
+                        value = withContext(Dispatchers.Default) {
+                            runCatching {
+                                val photo = ImageProcessor.decodeOrientedScaled(item.unstyled.absolutePath, 600) ?: return@runCatching emptyMap()
+                                try {
+                                    ImageProcessor.filterPreviews(photo, CropQuad.DEFAULT)
+                                } finally {
+                                    photo.recycle()
+                                }
+                            }.getOrDefault(emptyMap())
+                        }
+                    }
+                    FilterStrip(
+                        previews = previews,
+                        selected = item.filter,
+                        enabled = !isProcessing,
+                        onSelect = { chosen -> applyFilter(item.id, chosen) },
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                    )
+                    if (order.size > 1 && order.any { it.filter != item.filter }) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                            TextButton(
+                                enabled = !isProcessing,
+                                onClick = { applyFilterAll(item.filter) }
+                            ) {
+                                Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.scan_review_use_on_all, stringResource(item.filter.labelRes)))
+                            }
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                },
+                actions = listOf(
+                    PageAction(Icons.Default.Crop, stringResource(R.string.tools_img2pdf_crop_button)) { croppingItem = item },
+                    PageAction(Icons.AutoMirrored.Filled.RotateRight, stringResource(R.string.tools_img2pdf_rotate_button)) { rotate(item.id) },
+                    PageAction(Icons.Default.VerticalAlignTop, stringResource(R.string.tools_page_move_start), index > 0) { move(item.id) { _, _ -> 0 } },
+                    PageAction(Icons.Default.KeyboardArrowUp, stringResource(R.string.tools_page_move_earlier), index > 0) { move(item.id) { from, _ -> from - 1 } },
+                    PageAction(Icons.Default.KeyboardArrowDown, stringResource(R.string.tools_page_move_later), index < order.lastIndex) { move(item.id) { from, _ -> from + 1 } },
+                    PageAction(Icons.Default.VerticalAlignBottom, stringResource(R.string.tools_page_move_end), index < order.lastIndex) { move(item.id) { _, last -> last } },
+                    PageAction(Icons.Default.RestartAlt, stringResource(R.string.tools_img2pdf_reset), item.isEdited) { reset(item.id) },
+                    PageAction(Icons.Default.Delete, stringResource(R.string.tools_img2pdf_remove), destructive = true) { remove(item.id) }
+                )
+            )
+        }
+    }
+}
+
+
+/** The photo as it will appear on the page, loaded off the main thread and reloaded when the file changes (a crop or turn). */
+@Composable
+private fun PageImage(item: OrderedImage, modifier: Modifier, maxDimension: Int = 420) {
+    val bitmap by produceState<Bitmap?>(null, item.file.absolutePath, item.file.lastModified()) {
+        value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(item.file.absolutePath, maxDimension) }
+    }
+    val shown = bitmap
+    if (shown != null) {
+        Image(shown.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = modifier)
+    } else {
+        Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+            LoadingShimmer(Modifier.matchParentSize())
+        }
+    }
+}
+
+@Composable
+private fun ImageCard(item: OrderedImage, position: Int, isDragging: Boolean, onClick: () -> Unit) {
+    val name = stringResource(R.string.tools_page_number, position)
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = if (isDragging) 8.dp else 0.dp,
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "$name, ${item.name}" }
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(0.74f).padding(10.dp), contentAlignment = Alignment.Center) {
+            PageImage(item, Modifier.fillMaxSize())
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f),
+                modifier = Modifier.align(Alignment.TopStart).offset((-6).dp, (-6).dp)
+            ) {
+                Text(
+                    "$position",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+            if (item.isEdited) {
+                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.BottomStart)) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.tools_img2pdf_edited_badge), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                modifier = Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)
+            ) {
+                Icon(Icons.Default.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(4.dp).size(18.dp))
+            }
+        }
+    }
+}

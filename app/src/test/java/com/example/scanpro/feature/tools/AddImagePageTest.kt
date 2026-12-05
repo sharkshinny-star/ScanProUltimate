@@ -1,7 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.image.ADD_IMAGE_PREVIEW_TAG
-import com.example.scanpro.feature.tools.image.AddImagePageContent
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color

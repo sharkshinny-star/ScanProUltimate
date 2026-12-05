@@ -640,5 +640,3 @@ write that replaces a document. Resumable after a kill: the scan import (marker)
 resumed, the user starts them again.
 
 **Package direction (T117, `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md`).** The plain data classes (`ScanDocument`, `ScanPage`, `CropQuad`, `PageFilter`, `PdfQuality`, `OcrWord`, `MAX_PAGES` and the other settings enums) live in `model/`, not `data/`, so `imaging` no longer imports `data` and the old data/imaging cycle is gone; `StorageSpace` is in `core/util`. `ArchitectureRulesTest` (baseline `app/src/test/resources/architecture/baseline.txt`) fails on any new upward import. The scan-bench stub moved with it (`scripts/scan-bench/stubs/.../model/Models.kt`). Room (`data/DocumentDatabase.kt`, `ScanRoomDatabase`, schemas) did not move.
-
-`feature/tools` is split by tool family (T117 step 7): `tools/image`, `tools/edit`, `tools/sign`, `tools/pages`, `tools/convert`, `tools/redact`; the landing page, catalogue, shared parts and `PdfToolsScreen`/`PdfToolsViewModel` stay in `feature.tools`. `scanner/ui` holds the scanner's Compose screens (step 6).

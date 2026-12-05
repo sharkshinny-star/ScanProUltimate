@@ -1,9 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.target
-import com.example.scanpro.feature.tools.pages.PageNumbersPdfDialog
-import com.example.scanpro.feature.tools.pages.SplitDialog
-import com.example.scanpro.feature.tools.redact.RedactDialog
 import androidx.compose.ui.test.assert
 import android.app.Application
 import android.net.Uri

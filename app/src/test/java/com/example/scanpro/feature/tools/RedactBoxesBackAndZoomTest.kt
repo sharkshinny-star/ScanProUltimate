@@ -1,10 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.AnnotatePageImages
-import com.example.scanpro.feature.tools.redact.MAX_REDACT_ZOOM
-import com.example.scanpro.feature.tools.redact.RedactBoxesEditor
-import com.example.scanpro.feature.tools.redact.toPageContent
-import com.example.scanpro.feature.tools.redact.zoomAbout
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color

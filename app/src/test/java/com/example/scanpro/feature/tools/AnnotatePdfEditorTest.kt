@@ -1,13 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.ANNOTATE_COLOURS
-import com.example.scanpro.feature.tools.edit.AnnotatePageImages
-import com.example.scanpro.feature.tools.edit.AnnotatePdfEditor
-import com.example.scanpro.feature.tools.edit.AnnotatePdfViewModel
-import com.example.scanpro.feature.tools.edit.AnnotateTool
-import com.example.scanpro.feature.tools.edit.dragToAnnotation
-import com.example.scanpro.feature.tools.edit.flat
-import com.example.scanpro.feature.tools.edit.kind
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color

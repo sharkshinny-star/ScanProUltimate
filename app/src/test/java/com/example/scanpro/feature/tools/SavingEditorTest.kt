@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.EditPdfTextViewModel
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import com.example.scanpro.imaging.PdfTextEditor

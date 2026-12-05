@@ -1,7 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.AnnotatePdfViewModel
-import com.example.scanpro.feature.tools.edit.kind
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle

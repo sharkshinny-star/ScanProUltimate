@@ -1,0 +1,198 @@
+package com.example.scanpro.feature.tools
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.scanpro.imaging.PdfAnnotateTools
+import com.example.scanpro.imaging.PdfFillScanTools
+import com.example.scanpro.imaging.PdfFillScanTools.FillEntry
+import com.example.scanpro.imaging.PdfFillScanTools.FormField
+import com.example.scanpro.imaging.PdfToolsEngine
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.UUID
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What the Fill scanned form editor (N8) shows. [uri] null means the editor is closed. */
+data class FillScanUiState(
+    val uri: Uri? = null,
+    val pageCount: Int = 0,
+    /** Each page's size as it is shown (crop box turned by /Rotate), in points. */
+    val pageSizes: List<Pair<Float, Float>> = emptyList(),
+    val failed: Boolean = false,
+    val page: Int = 0,
+    /** The places to write found so far, by page; a page not listed has not been looked at yet. */
+    val fields: Map<Int, List<FormField>> = emptyMap(),
+    val entries: List<FillEntry> = emptyList(),
+    val undo: List<List<FillEntry>> = emptyList()
+)
+
+/**
+ * Holds a Fill scanned form session outside the screen: what was typed and ticked, and the page, are kept in the saved
+ * state, so turning the phone or the system closing the app in the background loses nothing. The places to write are
+ * found again from the page pictures when needed.
+ */
+@HiltViewModel
+class FillScanViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val saved: SavedStateHandle
+) : ViewModel() {
+    private val _state = MutableStateFlow(FillScanUiState())
+    val state: StateFlow<FillScanUiState> = _state.asStateFlow()
+
+    private var openJob: Job? = null
+    private val detectJobs = HashMap<Int, Job>()
+
+    init {
+        saved.get<Uri>(KEY_URI)?.let { uri ->
+            val items = saved.get<ArrayList<String>>(KEY_ITEMS).orEmpty()
+            val texts = saved.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
+            _state.value = FillScanUiState(
+                uri = uri,
+                page = saved.get<Int>(KEY_PAGE) ?: 0,
+                entries = items.mapIndexedNotNull { i, s -> decode(s, texts.getOrElse(i) { "" }) }
+            )
+            load(uri)
+        }
+        viewModelScope.launch {
+            _state.collect { st ->
+                val uri = st.uri
+                if (uri == null) {
+                    listOf(KEY_URI, KEY_PAGE, KEY_ITEMS, KEY_TEXTS).forEach { saved.remove<Any>(it) }
+                    return@collect
+                }
+                saved[KEY_URI] = uri
+                saved[KEY_PAGE] = st.page
+                saved[KEY_ITEMS] = ArrayList(st.entries.map(::encode))
+                saved[KEY_TEXTS] = ArrayList(st.entries.map { it.text })
+            }
+        }
+    }
+
+    /** Opens the editor on [uri] with nothing written yet. */
+    fun open(uri: Uri) {
+        // "Try again" after a save that failed reopens the same file: the work is still here, so keep it.
+        val current = _state.value
+        if (current.uri == uri && !current.failed) return
+        _state.value = FillScanUiState(uri = uri)
+        load(uri)
+    }
+
+    /** Reads the page sizes. */
+    private fun load(uri: Uri) {
+        openJob?.cancel()
+        detectJobs.values.forEach { it.cancel() }
+        detectJobs.clear()
+        openJob = viewModelScope.launch {
+            val sizes = withContext(Dispatchers.IO) {
+                runCatching {
+                    val copy = PdfToolsEngine.copyUriToTemp(context, uri, "fillscan_work_${UUID.randomUUID()}.pdf")
+                    try {
+                        PdfToolsEngine.openPdf(copy).use { doc ->
+                            (0 until doc.numberOfPages).map { i ->
+                                val shape = PdfAnnotateTools.Shape.of(doc.getPage(i))
+                                shape.displayWidth to shape.displayHeight
+                            }
+                        }
+                    } finally {
+                        copy.delete()
+                    }
+                }.getOrNull()
+            }
+            _state.update {
+                if (it.uri != uri) it
+                else if (sizes.isNullOrEmpty()) it.copy(failed = true)
+                else it.copy(pageCount = sizes.size, pageSizes = sizes, page = it.page.coerceIn(0, sizes.size - 1), failed = false)
+            }
+        }
+    }
+
+    /** Finds the places to write on [page] from its picture [bitmap], once per page. */
+    fun detect(page: Int, bitmap: Bitmap) {
+        val uri = _state.value.uri ?: return
+        if (_state.value.fields.containsKey(page) || detectJobs[page]?.isActive == true) return
+        // Found and stored on a worker thread: the state flow is safe to update from there.
+        detectJobs[page] = viewModelScope.launch(Dispatchers.Default) {
+            val found = runCatching { PdfFillScanTools.detectFields(bitmap) }.getOrDefault(emptyList())
+            // The search cannot stop half way: when the editor was closed or another file opened meanwhile, the old
+            // page's fields went into the new session, and that page was never looked at again.
+            ensureActive()
+            _state.update { if (it.uri == uri) it.copy(fields = it.fields + (page to found)) else it }
+        }
+    }
+
+    fun close() {
+        openJob?.cancel()
+        detectJobs.values.forEach { it.cancel() }
+        detectJobs.clear()
+        _state.value = FillScanUiState()
+    }
+
+    fun setPage(page: Int) {
+        val st = _state.value
+        _state.update { it.copy(page = page.coerceIn(0, (st.pageCount - 1).coerceAtLeast(0))) }
+    }
+
+    fun add(entry: FillEntry) = change(_state.value.entries + entry)
+
+    /** Changes the text of entry [index]; blank text removes it. */
+    fun setText(index: Int, text: String) {
+        val entries = _state.value.entries
+        val entry = entries.getOrNull(index) ?: return
+        change(if (text.isBlank()) entries.filterIndexed { i, _ -> i != index } else entries.toMutableList().also { it[index] = entry.copy(text = text) })
+    }
+
+    fun remove(index: Int) {
+        val entries = _state.value.entries
+        if (index in entries.indices) change(entries.filterIndexed { i, _ -> i != index })
+    }
+
+    /** The entry (index) on the shown page at normalised [x], [y]; -1 for none. */
+    fun entryAt(x: Float, y: Float): Int {
+        val st = _state.value
+        var best = -1
+        st.entries.forEachIndexed { i, e ->
+            if (e.page == st.page && x in (e.left - 0.008f)..(e.right + 0.008f) && y in (e.top - 0.008f)..(e.bottom + 0.008f)) best = i
+        }
+        return best
+    }
+
+    fun undo() {
+        val st = _state.value
+        val previous = st.undo.lastOrNull() ?: return
+        _state.update { it.copy(entries = previous, undo = it.undo.dropLast(1)) }
+    }
+
+    private fun change(entries: List<FillEntry>) {
+        _state.update { it.copy(entries = entries, undo = (it.undo + listOf(it.entries)).takeLast(50)) }
+    }
+
+    override fun onCleared() = close()
+
+    internal companion object {
+        private const val KEY_URI = "fillscan_uri"
+        private const val KEY_PAGE = "fillscan_page"
+        private const val KEY_ITEMS = "fillscan_items"
+        private const val KEY_TEXTS = "fillscan_texts"
+
+        /** An entry without its text: page, tick and the four edges. */
+        fun encode(e: FillEntry): String = listOf(e.page, if (e.tick) 1 else 0, e.left, e.top, e.right, e.bottom).joinToString(",")
+
+        fun decode(s: String, text: String): FillEntry? = runCatching {
+            val p = s.split(',')
+            FillEntry(p[0].toInt(), p[2].toFloat(), p[3].toFloat(), p[4].toFloat(), p[5].toFloat(), text, p[1] == "1")
+        }.getOrNull()
+    }
+}

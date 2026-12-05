@@ -278,15 +278,15 @@ class AuditCFixesTest {
     fun textWarningOnlyBelowWhatThePicturePassCanReach() {
         fun est(imageBytes: Long) = CompressPdfEngine.CompressEstimate(1_000_000L, 4, true, imageBytes, emptyMap(), 300_000L)
         val withPictures = est(800_000L)
-        assertFalse("reachable by the picture pass: the text stays", com.example.scanpro.feature.tools.convert.compressTextMayGo(withPictures, 400_000L))
-        assertTrue("below what pictures can give: pages are rebuilt", com.example.scanpro.feature.tools.convert.compressTextMayGo(withPictures, 200_000L))
-        assertTrue("no pictures to shrink: any smaller target rebuilds the pages", com.example.scanpro.feature.tools.convert.compressTextMayGo(est(0L), 500_000L))
+        assertFalse("reachable by the picture pass: the text stays", com.example.scanpro.feature.tools.compressTextMayGo(withPictures, 400_000L))
+        assertTrue("below what pictures can give: pages are rebuilt", com.example.scanpro.feature.tools.compressTextMayGo(withPictures, 200_000L))
+        assertTrue("no pictures to shrink: any smaller target rebuilds the pages", com.example.scanpro.feature.tools.compressTextMayGo(est(0L), 500_000L))
     }
 
     // C09: the size chips use the same kilobyte as the phone shows (1024 on Android 7).
     @Test
     fun sizeChipsFollowTheDisplayedKilobyte() {
-        assertEquals(listOf(100_000L, 200_000L, 500_000L, 1_000_000L, 2_000_000L, 5_000_000L), com.example.scanpro.feature.tools.convert.compressSizeSuggestions(1000.0))
-        assertEquals(1_048_576L, com.example.scanpro.feature.tools.convert.compressSizeSuggestions(1024.0)[3])
+        assertEquals(listOf(100_000L, 200_000L, 500_000L, 1_000_000L, 2_000_000L, 5_000_000L), com.example.scanpro.feature.tools.compressSizeSuggestions(1000.0))
+        assertEquals(1_048_576L, com.example.scanpro.feature.tools.compressSizeSuggestions(1024.0)[3])
     }
 }

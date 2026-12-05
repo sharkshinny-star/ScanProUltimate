@@ -1,0 +1,417 @@
+package com.example.scanpro.feature.tools
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.createBitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.scanpro.R
+import com.example.scanpro.core.text.outOfSpaceMessageRes
+import com.example.scanpro.data.SignatureLibrary
+import com.example.scanpro.imaging.ImageProcessor
+import com.example.scanpro.imaging.PdfToolsEngine
+import com.example.scanpro.imaging.SignPdfEngine
+import com.example.scanpro.imaging.SignPlacement
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import javax.inject.Inject
+import kotlin.math.ceil
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What the Sign PDF screen shows. [visible] false means the tool is not open. */
+data class SignUiState(
+    val visible: Boolean = false,
+    val loading: Boolean = false,
+    /** Set when the file needs a password to open; [wrongPassword] when the last one given did not work. */
+    val passwordFor: Uri? = null,
+    val wrongPassword: Boolean = false,
+    val failed: Boolean = false,
+    /** With [failed]: the phone is full, which is what the screen should say instead of a general failure. */
+    val noSpace: Boolean = false,
+    val file: File? = null,
+    val sourceName: String = "",
+    val pageCount: Int = 0,
+    val wasProtected: Boolean = false,
+    /** The file already carries a digital signature, which the saved copy will no longer validate (F215). */
+    val digitallySigned: Boolean = false,
+    val page: Int = 0,
+    val placements: List<SignPlacement> = emptyList(),
+    /** Index into [placements] of the stamp being edited, or -1. */
+    val selected: Int = -1,
+    /** Why the last signature or text could not be added (a string resource), until the message is closed. */
+    val stampError: Int? = null
+)
+
+/**
+ * Holds the Sign PDF session (a working copy of the PDF and the stamps placed so far) outside the screen, so
+ * turning the phone loses nothing. Passwords are used once to make the working copy and never stored. Everything
+ * here is app-private cache and is deleted when the tool is closed.
+ */
+@HiltViewModel
+class SignPdfViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val library: SignatureLibrary,
+    private val saved: androidx.lifecycle.SavedStateHandle
+) : ViewModel() {
+    private val _state = MutableStateFlow(restore() ?: SignUiState())
+
+    // B09: what a stamp is kept inside. Page shapes (height / width) are noted as pages are drawn; stamp shapes are
+    // read from each picture's header once. Until both are known a stamp is only kept centred on the page, as before.
+    private val pageAspects = java.util.concurrent.ConcurrentHashMap<Int, Float>()
+    private val stampAspects = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+    private fun stampAspect(file: File): Float? = stampAspects[file.absolutePath] ?: run {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth > 0 && bounds.outHeight > 0) (bounds.outHeight.toFloat() / bounds.outWidth).also { stampAspects[file.absolutePath] = it } else null
+    }
+
+    private fun fitted(p: SignPlacement): SignPlacement {
+        val page = pageAspects[p.pageIndex] ?: return p
+        val stamp = stampAspect(p.imageFile) ?: return p
+        return fitStamp(p, stamp, page)
+    }
+    val state: StateFlow<SignUiState> = _state.asStateFlow()
+
+    init {
+        // Kept in the saved state as it changes, so the stamps placed so far come back after the system closed the
+        // app in the background (R94: Sign PDF closed and every stamp was lost). Not for a file that had a password:
+        // the result is locked again with the password typed, which is held in memory only and never stored.
+        viewModelScope.launch {
+            _state.collect { st ->
+                val file = st.file
+                if (!st.visible || file == null || st.wasProtected || st.loading) {
+                    saved.remove<String>(KEY_FILE)
+                    return@collect
+                }
+                saved[KEY_FILE] = file.absolutePath
+                saved[KEY_NAME] = st.sourceName
+                saved[KEY_PAGES] = st.pageCount
+                saved[KEY_SIGNED] = st.digitallySigned
+                saved[KEY_PAGE] = st.page
+                saved[KEY_STAMPS] = ArrayList(st.placements.map { it.imageFile.absolutePath })
+                saved[KEY_GEOMETRY] = st.placements.flatMap {
+                    listOf(it.pageIndex.toFloat(), it.centerX, it.centerY, it.widthFraction, it.rotationDegrees)
+                }.toFloatArray()
+            }
+        }
+    }
+
+    /** The session saved before the system closed the app, when its working copy and stamp pictures are still there. */
+    private fun restore(): SignUiState? {
+        val path = saved.get<String>(KEY_FILE) ?: return null
+        val file = File(path).takeIf { it.isFile } ?: return null
+        val stamps = saved.get<ArrayList<String>>(KEY_STAMPS).orEmpty()
+        val geometry = saved.get<FloatArray>(KEY_GEOMETRY) ?: FloatArray(0)
+        if (geometry.size != stamps.size * 5) return null
+        val placements = stamps.mapIndexedNotNull { i, stamp ->
+            val image = File(stamp).takeIf { it.isFile } ?: return@mapIndexedNotNull null
+            val g = i * 5
+            SignPlacement(geometry[g].toInt(), image, geometry[g + 1], geometry[g + 2], geometry[g + 3], geometry[g + 4])
+        }
+        val pages = saved.get<Int>(KEY_PAGES) ?: return null
+        return SignUiState(
+            visible = true,
+            file = file,
+            sourceName = saved.get<String>(KEY_NAME).orEmpty(),
+            pageCount = pages,
+            digitallySigned = saved.get<Boolean>(KEY_SIGNED) ?: false,
+            page = (saved.get<Int>(KEY_PAGE) ?: 0).coerceIn(0, (pages - 1).coerceAtLeast(0)),
+            placements = placements
+        )
+    }
+
+    /** Signatures kept earlier, newest first. */
+    val savedSignatures: StateFlow<List<File>> = library.items
+
+    private var openJob: Job? = null
+
+    private fun stampDir(): File = File(context.cacheDir, "sign_stamps").also { it.mkdirs() }
+
+    private fun newStampFile(): File = File(stampDir(), "stamp_${System.nanoTime()}.png")
+
+    /** Opens [uri] for signing; [password] is given on the second try for a protected file. */
+    fun open(uri: Uri, password: String? = null) {
+        openJob?.cancel()
+        deleteWorkingFiles(_state.value.file)
+        _state.value = SignUiState(visible = true, loading = true)
+        openJob = viewModelScope.launch {
+            try {
+                val copy = SignPdfEngine.prepare(context, uri, password)
+                if (copy == null) {
+                    _state.value = SignUiState(visible = true, passwordFor = uri)
+                    return@launch
+                }
+                val pages = try {
+                    withContext(Dispatchers.IO) { countPages(copy.file) }
+                } catch (error: Exception) {
+                    copy.file.delete()
+                    throw error
+                }
+                val name = withContext(Dispatchers.IO) { PdfToolsEngine.sourceBaseName(context, uri) }
+                val signed = withContext(Dispatchers.IO) { SignPdfEngine.hasDigitalSignature(copy.file) }
+                _state.value = SignUiState(
+                    visible = true,
+                    file = copy.file,
+                    sourceName = name,
+                    pageCount = pages,
+                    wasProtected = copy.wasProtected,
+                    digitallySigned = signed
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: InvalidPasswordException) {
+                _state.value = SignUiState(visible = true, passwordFor = uri, wrongPassword = true)
+            } catch (error: Exception) {
+                _state.value = SignUiState(visible = true, failed = true, noSpace = com.example.scanpro.core.text.isOutOfSpace(error))
+            }
+        }
+    }
+
+    private fun countPages(file: File): Int =
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+            PdfRenderer(pfd).use { renderer -> renderer.pageCount }
+        }
+
+    /** Closes the tool and removes the working copy and every stamp picture. */
+    fun close() {
+        openJob?.cancel()
+        deleteWorkingFiles(_state.value.file)
+        _state.value = SignUiState()
+    }
+
+    private fun deleteWorkingFiles(file: File?) {
+        file?.delete()
+        File(context.cacheDir, "sign_stamps").deleteRecursively()
+    }
+
+    fun showPage(index: Int) {
+        _state.update { s ->
+            if (s.pageCount == 0) s else s.copy(page = index.coerceIn(0, s.pageCount - 1), selected = -1)
+        }
+    }
+
+    /** A signature drawn just now; kept in the library for next time when [keep] is true. */
+    fun addDrawnSignature(signature: Bitmap, keep: Boolean) {
+        val target = _state.value.target()
+        viewModelScope.launch(Dispatchers.IO) {
+            val stamp = newStampFile()
+            if (!makeStamp(stamp, target) { ImageProcessor.saveSignature(signature, stamp) }) return@launch
+            // Keeping it for next time is an extra: if that fails, the signature is still placed and the screen says why.
+            if (keep) {
+                try {
+                    library.save(signature)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    reportStampError(error, target)
+                }
+            }
+            addPlacement(stamp, SIGNATURE_WIDTH, target)
+        }
+    }
+
+    /** A signature from the library, copied so deleting it from the library later cannot break this session. */
+    fun addSavedSignature(saved: File) {
+        val target = _state.value.target()
+        viewModelScope.launch(Dispatchers.IO) {
+            val stamp = newStampFile()
+            if (makeStamp(stamp, target) { saved.copyTo(stamp, overwrite = true) }) addPlacement(stamp, SIGNATURE_WIDTH, target)
+        }
+    }
+
+    /** A typed stamp, such as a date, drawn to a transparent picture so any script the phone can show is kept. */
+    fun addText(text: String, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(0xFF111111), typeface: android.graphics.Typeface? = android.graphics.Typeface.DEFAULT) {
+        val clean = text.replace('\n', ' ').trim().take(MAX_TEXT_LENGTH)
+        if (clean.isEmpty()) return
+        val target = _state.value.target()
+        viewModelScope.launch(Dispatchers.IO) {
+            val stamp = newStampFile()
+            val made = makeStamp(stamp, target) {
+                val bitmap = textBitmap(clean, color.toArgb(), typeface)
+                try {
+                    ImageProcessor.saveSignature(bitmap, stamp)
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            if (made) addPlacement(stamp, TEXT_WIDTH, target)
+        }
+    }
+
+    /** The page and working copy a stamp was asked for, so a slow build cannot land on another page or session. */
+    private data class StampTarget(val file: File?, val page: Int)
+
+    private fun SignUiState.target() = StampTarget(file, page)
+
+    /**
+     * Writes [stamp]'s picture with [write]; false when that failed. A full phone or a saved signature that has gone
+     * used to reach the app's crash handler from these background jobs: now the part-written picture is deleted and
+     * the screen says why.
+     */
+    private fun makeStamp(stamp: File, target: StampTarget, write: () -> Unit): Boolean = try {
+        write()
+        true
+    } catch (cancelled: CancellationException) {
+        stamp.delete()
+        throw cancelled
+    } catch (error: Exception) {
+        stamp.delete()
+        reportStampError(error, target)
+        false
+    }
+
+    /** Says why a stamp could not be added, unless the session it was for has been closed or reopened meanwhile. */
+    private fun reportStampError(error: Exception, target: StampTarget) {
+        val message = outOfSpaceMessageRes(error) ?: R.string.err_could_not_save_signature
+        _state.update { s -> if (s.visible && target.file != null && s.file == target.file) s.copy(stampError = message) else s }
+    }
+
+    /** The message about a signature or text that could not be added has been closed. */
+    fun dismissStampError() {
+        _state.update { it.copy(stampError = null) }
+    }
+
+    /** Adds the stamp to the page it was requested for; if the tool was closed or reopened meanwhile, deletes it. */
+    private fun addPlacement(file: File, widthFraction: Float, target: StampTarget) {
+        var added = false
+        _state.update { s ->
+            added = false
+            if (!s.visible || target.file == null || s.file != target.file) s
+            else {
+                added = true
+                val placed = SignPlacement(target.page, file, 0.5f, 0.8f, widthFraction, 0f)
+                s.copy(placements = s.placements + placed, selected = s.placements.size)
+            }
+        }
+        if (!added) file.delete()
+    }
+
+    fun select(index: Int) {
+        _state.update { s -> if (index in s.placements.indices) s.copy(selected = index) else s.copy(selected = -1) }
+    }
+
+    /** Moves a stamp by a fraction of the page's width and height. */
+    fun move(index: Int, dx: Float, dy: Float) = edit(index) {
+        fitted(it.copy(centerX = (it.centerX + dx).coerceIn(0f, 1f), centerY = (it.centerY + dy).coerceIn(0f, 1f)))
+    }
+
+    fun resize(index: Int, widthFraction: Float) = edit(index) {
+        fitted(it.copy(widthFraction = widthFraction.coerceIn(MIN_WIDTH, MAX_WIDTH)))
+    }
+
+    fun rotate(index: Int, degrees: Float) = edit(index) { it.copy(rotationDegrees = degrees) }
+
+    fun remove(index: Int) {
+        _state.update { s ->
+            if (index !in s.placements.indices) s
+            else s.copy(placements = s.placements.filterIndexed { i, _ -> i != index }, selected = -1)
+        }
+    }
+
+    private fun edit(index: Int, change: (SignPlacement) -> SignPlacement) {
+        _state.update { s ->
+            if (index !in s.placements.indices) s
+            else s.copy(placements = s.placements.mapIndexed { i, p -> if (i == index) change(p) else p })
+        }
+    }
+
+    /** Page [index] of the working copy at [width] pixels wide, or null when it cannot be drawn. */
+    suspend fun renderPage(file: File, index: Int, width: Int): Bitmap? = withContext(Dispatchers.IO) {
+        try {
+            file.setLastModified(System.currentTimeMillis())
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    renderer.openPage(index).use { page ->
+                        if (page.width > 0) pageAspects[index] = page.height.toFloat() / page.width
+                        val height = (width * page.height.toFloat() / page.width.toFloat()).toInt().coerceIn(1, MAX_PAGE_HEIGHT)
+                        val bitmap = createBitmap(width, height)
+                        bitmap.eraseColor(Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        bitmap
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun deleteSavedSignature(file: File) {
+        viewModelScope.launch(Dispatchers.IO) { library.delete(file) }
+    }
+
+    private fun textBitmap(text: String, colorArgb: Int, tf: android.graphics.Typeface?): Bitmap {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorArgb
+            textSize = TEXT_SIZE
+            typeface = tf ?: android.graphics.Typeface.DEFAULT
+        }
+        val padding = TEXT_PADDING
+        val metrics = paint.fontMetrics
+        val width = kotlin.math.ceil(paint.measureText(text)).toInt() + padding * 2
+        val height = kotlin.math.ceil(metrics.descent - metrics.ascent).toInt() + padding * 2
+        val bitmap = androidx.core.graphics.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1))
+        android.graphics.Canvas(bitmap).drawText(text, padding.toFloat(), padding - metrics.ascent, paint)
+        return bitmap
+    }
+
+    override fun onCleared() {
+        // The session is app-private cache; drop it with the screen's owner rather than leave pages around.
+        deleteWorkingFiles(_state.value.file)
+    }
+
+    companion object {
+        const val MIN_WIDTH = 0.05f
+        const val MAX_WIDTH = 0.9f
+
+        /**
+         * [p] kept whole on its page (B09): no wider than the page and no taller than it for a stamp shaped
+         * [stampAspect] (height / width) on a page shaped [pageAspect], and its centre far enough in that no edge hangs
+         * off. Before, the centre alone was kept on the page, so half a stamp dragged to an edge was cut off in the copy.
+         */
+        internal fun fitStamp(p: SignPlacement, stampAspect: Float, pageAspect: Float): SignPlacement {
+            if (stampAspect <= 0f || pageAspect <= 0f) return p
+            val width = p.widthFraction.coerceIn(MIN_WIDTH, minOf(MAX_WIDTH, pageAspect / stampAspect).coerceAtLeast(MIN_WIDTH))
+            val halfW = width / 2f
+            val halfH = width * stampAspect / pageAspect / 2f
+            return p.copy(
+                widthFraction = width,
+                centerX = p.centerX.coerceIn(halfW.coerceAtMost(0.5f), (1f - halfW).coerceAtLeast(0.5f)),
+                centerY = p.centerY.coerceIn(halfH.coerceAtMost(0.5f), (1f - halfH).coerceAtLeast(0.5f))
+            )
+        }
+        private const val SIGNATURE_WIDTH = 0.35f
+        private const val TEXT_WIDTH = 0.3f
+        private const val MAX_TEXT_LENGTH = 80
+        private const val MAX_PAGE_HEIGHT = 4000
+        private const val TEXT_SIZE = 96f
+        private const val TEXT_PADDING = 16
+        private const val KEY_FILE = "sign_file"
+        private const val KEY_NAME = "sign_name"
+        private const val KEY_PAGES = "sign_pages"
+        private const val KEY_SIGNED = "sign_signed"
+        private const val KEY_PAGE = "sign_page"
+        private const val KEY_STAMPS = "sign_stamps"
+        private const val KEY_GEOMETRY = "sign_geometry"
+    }
+}

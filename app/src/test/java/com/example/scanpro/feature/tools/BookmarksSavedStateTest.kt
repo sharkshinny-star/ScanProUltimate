@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.pages.BookmarksEditorViewModel
 import android.app.Application
 import android.net.Uri
 import android.os.Bundle

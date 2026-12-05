@@ -1,6 +1,6 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.feature.tools.redact.appendRedactTerms
+import com.example.scanpro.feature.tools.appendRedactTerms
 import com.example.scanpro.imaging.SensitiveDataFinder.Kind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

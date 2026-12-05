@@ -1,7 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.image.ChangeBadge
-import com.example.scanpro.feature.tools.image.OutcomeColumn
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri

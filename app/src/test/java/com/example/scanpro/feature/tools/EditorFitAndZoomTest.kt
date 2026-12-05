@@ -1,7 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.annotatePanAfterZoom
-import com.example.scanpro.feature.tools.sign.SignPdfViewModel
 import androidx.compose.ui.geometry.Offset
 import com.example.scanpro.imaging.SignPlacement
 import java.io.File
