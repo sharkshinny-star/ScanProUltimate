@@ -77,7 +77,8 @@ fun bookHalfLetters(leftFirst: Boolean): Pair<String, String> = if (leftFirst) "
 
 @Composable
 private fun loop(label: String, millis: Int = 2_400): () -> Float {
-    val motion = rememberMotionEnabled()
+    // With animations off (Settings > Accessibility) no endless transition runs at all, so the screen can go idle.
+    if (!rememberMotionEnabled()) return { 0.55f }
     val transition = rememberInfiniteTransition(label = label)
     val value = transition.animateFloat(
         initialValue = 0f,
@@ -87,7 +88,7 @@ private fun loop(label: String, millis: Int = 2_400): () -> Float {
     )
     // Handed back unread: each scene reads it while drawing, so a frame redraws its canvas without recomposing the scene
     // (which rebuilt its painters and text measurer sixty times a second).
-    return { if (motion) value.value else 0.55f }
+    return { value.value }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
