@@ -329,6 +329,16 @@ The owner's "Global #1" brief has been mapped onto the existing plan, with no ne
 ### 2026-12-05, coordinator
 The owner has decided not to use the Hugging Face dataset `Prj2-DocScanner/DocScanner`. It is CC BY-NC 4.0 (non-commercial) and has only 160 photos. No agent may download it or use it for training or the bench. Training and bench data come from the owner's real photos and the generated scenes only.
 
+### 2026-12-05, coordinator: DocScanner dataset, update
+The owner says the author has agreed in private to ScanPro using `Prj2-DocScanner/DocScanner` (160 photos, hand-labelled corners; the public licence is CC BY-NC 4.0).
+- **Allowed now, for the bench only:** tune on the `dev` split and keep `test` for final measurement, never for tuning. The images stay out of the repo and the APK. Fetch them in a script; record the source, licence and "permission per owner, 2026-12-05" in the R169 manifest.
+- **Training** waits until the owner saves the author's permission in writing (a message or email that names commercial use). The project is a group project, so that permission should cover every image author.
+
+- 2026-12-05 06:10 T91: **R151 / F399 done** (code `383535b9`, docs through `f02eaf65`). Auto-capture in Book mode fired only for the first spread: it re-arms when the page is gone for 8 frames or the outline moves >12%, and a book spread does not move. New `scanner/PageTurnDetector.kt` (pure logic: large change from the captured spread, then 500 ms steady on a different page, 1.5 s cooldown) re-arms it in Book mode only; Document, ID and other modes are unchanged (test).
+  - Synthetic 10 fps sequences: normal turn, hand passing, slow turn, camera bump, cooldown, 20 pages captured exactly once each. Full `testDebugUnitTest` 1,898 run, 0 failed; `lintDebug` 0 errors. Not run: release build, any phone check.
+  - **Bench: not run before/after.** The change is confined to the analyser's re-arm step and a new class; `DocumentEdgeDetector`, `MatFilters`, `AutoEnhance` and every scan-bench input are untouched, so the bench output cannot change. Say if you want the numbers anyway.
+  - Unmeasured on a phone: R178 / PHONE_PASS S25b (thresholds 0.30 / 0.04 / 500 ms / 1.5 s come from synthetic data). No new UI or strings. Camera screen and auto-capture files are free; T91 stops.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
