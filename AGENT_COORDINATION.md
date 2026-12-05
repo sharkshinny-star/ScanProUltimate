@@ -872,3 +872,7 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - T118: T117 steps 1-4 verified at dbde60e8 (compile, 2,029 tests, lint, scan-bench, R8 pass); branch has since moved to a1297e9, not re-run; scan-bench stub R.kt fixed.
 
 - T118: T117 moves verified at caa77e69 (steps 1-11: compile, 2,029 tests, lint, scan-bench, R8 bundle + keep check pass).
+
+- T119 (2026-12-05): real-photo training sets surveyed, `docs/TRAINING_DATA_SOURCES.md`. Usable for a paid app: 2 (SmartDoc 2015 Ch. 1, CC BY 4.0, ~24,000 frames, 4 corners; CORD v2, CC BY 4.0, 1,000 receipts, roi quad).
+  Unclear until written permission: MIDV-500/2019/2020, DIW, WarpDoc, DocUNet, Roboflow/Kaggle uploads, Open Images (boxes only). Blocked: Inv3D, Karya, FUNSD (non-commercial).
+  Caveat: SmartDoc is 30 A4 sheets on 4-5 desks, CORD is receipts only; public data alone is unlikely to reach 90

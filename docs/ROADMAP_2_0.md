@@ -106,6 +106,8 @@ documents for AS-6, installs the competitor apps.
    `scanner/DocumentMlScorer.kt` (`IS_TRAINED`), `DocumentSegmenter.kt`, `DocumentEdgeDetector.kt`,
    `scripts/ml-detector/`. Model: Opus. Gate: scan-bench no regression; phone latency measured (finder alone 0.97 ms on desktop CPU only).
    Scorecard: "Page found / corner error" rows. Owner: about 30 more photos (including tablets and laptops showing pages).
+   Real-photo training data that a paid app may use: `docs/TRAINING_DATA_SOURCES.md` (T119: SmartDoc 2015 Ch. 1 and CORD v2,
+   both CC BY 4.0; all other sets need written permission).
 2. **Full-resolution corner refinement.** Refine corners on the full-size photo after the 900 px detection (snap to the
    strongest edge within a small window, as the MakeACopy `EdgeSnapCornerRefiner` idea; see the reuse guide). Files:
    `scanner/DocumentEdgeDetector.kt`, `imaging/ImageProcessor.kt`. Model: Opus. Gate: median corner error on val falls
