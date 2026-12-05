@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T104 R185/R184/R186, tree `d5bbbb3` rebased on `d9793aa`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first (a run with a 5 GB leftover JVM resident was SIGKILLed with exit 137 and is not counted): `:app:testDebugUnitTest` **1,987 tests in 334 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**.
+- Targeted: `RepositoryStaleSnapshotTest` 14, `MigrationChainTest` 5, `RepositoryEditsTest` 12 pass; on the pre-change tree 4 of the 7 new tests that compile there failed. An earlier full run (before the rebase) had 2 failures, `DocumentRepositoryRedrawTest.anOrdinaryEditKeepsTheOldTextWhenReadingFails` and `RepositoryBugFixesTest.aFailedReadStillSavesTheEditWithoutNewText`, from clearing text after any failed read; fixed by `wordsMoved`.
+- Not run: release builds, a phone, CI.
+
 ## Latest results (2026-12-05, branch tip `ef0a895` (includes F414 fix, F415), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB, idle daemons stopped first: `:app:testDebugUnitTest` 1,972 tests in 333 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.

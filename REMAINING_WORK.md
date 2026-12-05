@@ -42,21 +42,15 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-98 open items: 2 P0, 25 P1, 40 P2, 31 P3.
+96 open items: 1 P0, 23 P1, 41 P2, 31 P3.
 
 ### P0
 
-- **R185** (Edit, OCR and save run on a stale document snapshot (T102); `data/PageEditor.kt:411-424`, `data/DocumentStore.kt:159`). `editSinglePage` loads the document, waits for OCR, then saves the whole document; no lock, no revision. A rename, favourite, other-page edit or a second edit on the same page during those seconds is overwritten.
-  - Next: Per-document mutex or compare-and-save on a revision; re-read before commit (Phase 2)
 - **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) **Done 2026-12-04:** `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; the owner created the public `scanpro-privacy` repository with GitHub Pages, and a cloud session fetched the live page: HTTP 200, title "ScanPro Privacy Policy", 12,254 bytes… (more in the row)
   - Next: Owner: open the policy from Settings on a phone (release build) and paste the URL into Play Console; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
 
 ### P1
 
-- **R184** (Stale OCR kept after a failed re-read or a hand-corrected page is cropped or rotated (T102); `data/DocumentStore.kt:173,190`). When recognition fails on a page without redaction, or the page is hand-corrected, old text and old word boxes stay after crop, rotate or dewarp; the boxes no longer match the image.
-  - Next: Record the image revision the words belong to; mark words stale (unpositioned) when it changes; show "text out of date" (Phase 2)
-- **R186** (Manual OCR correction discards word geometry (T102); `data/PageEditor.kt:310`, `imaging/PdfExporter.kt:212`). Saving corrected text keeps only a page-level string; the searchable PDF then puts all of it in the edge strip, so selection and search hits no longer sit under the printed words.
-  - Next: Token-level corrections that keep boxes; unpositioned only when unknown (Phase 2/6)
 - **R187** (Release licence: Jaudiotagger 3.0.1 is LGPL-2.1-or-later (owner's external review, 2026-12-05); `gradle/libs.versions.toml:15`, `app/build.gradle.kts:205`, `imaging/metadata/FileMetadataEngine.kt`). LGPL allows commercial use but asks that users can replace the library (relinking) and that its source/notice is offered; R8 shrinking and obfuscation inside the APK make that hard to show.
   - Next: Before 1.0: replace Jaudiotagger or drop the audio-metadata path from the Play build (preferred), or document an LGPL-compliant distribution (keep the library unobfuscated, notice + source offer). Then external prompt A (THIRD_PARTY_NOTICES.md + offline licences screen from one manifest).
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
@@ -106,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R188** (Undo/redo and page organising still save from a snapshot (T104 follow-up); `data/PageEditor.kt` `step`, `data/PageOrganiser.kt`). R185's merge covers single-page edits, batch edits and re-reads. Undo/redo (`step`) and the organiser (move, delete, add, split) still save `doc.copy(pages = …)` from the document they read, and `allOrNothing` redraws from that snapshot on failure, so a rename made during one of those can still be… (more in the row)
+  - Next: Route `step` and the organiser through `commitPages` (page-set changes need a merge rule for added and removed pages), wrap load and save in one transaction, give `allOrNothing` the document id so the edit lock covers every redraw. Phone check: crop a page, correct its text, rotate, export the PDF.
 - **R177** (Page-quality check has no unknown state (owner brief lead 3); `scanner/OpenCvScanProcessor.kt:72,84`, `scanner/PageInspector.kt:28`, …). When the photo can't be decoded or the inspector throws, the result is `emptySet()` or null, and callers turn null into `emptySet()`.
   - Next: Code fixed (F407); a phone cannot easily make an unreadable photo, so no device step.
 - **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
