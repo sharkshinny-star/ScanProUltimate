@@ -53,6 +53,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-05, T98 / F412 filter fidelity, R183, on `1358707`, Linux cloud container, SDK 37 installed in the session, local Maven mirror; gates on the T98 tree before merging T97/T99/T100, see the merge check below)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:compileDebugKotlin` PASS; full `:app:testDebugUnitTest` 1,961 tests, 0 failed, 165 skipped (new `FilterFidelityT98Test` 4; 10 filter goldens regenerated on purpose with `-Pscanpro.updateGoldens=true`, mean change 1.7-2.8 of 255, checked by eye; the old whiteboard equivalence check removed, its rule changed); `:app:lintDebug` 0 errors, 106 warnings.
+- Merge check on `70206bd` (T98 merged with T97 F411/F414-claim, T99 F413, T100): full `:app:testDebugUnitTest` 1,967 tests, 0 failed, 165 skipped (the first attempt lost its Gradle daemon to the memory limit; re-run after stopping it). Lint not repeated on the merged tree.
 - `scan-bench` before/after (`results/t98-*.txt`): `enhance` (rewritten metrics, synthetic + DocScanner dev, never test), `t50`, `t74`, `marks`, `timing` (filters p50 within +20 %; Whiteboard enhance-on +17 %). Not run: `bundleRelease`, any phone (filter look and speed on a device), the DocScanner test split (filters were not tuned on it and it was not measured).
 
 ## Competitor benchmark kit (2026-12-05, T100, R171)

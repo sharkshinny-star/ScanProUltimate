@@ -151,7 +151,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T91 (cloud, session_011qXVFuinCHpGn3sb1L7Fyj) | T91: R151 / F399 page-turn capture in Book mode | `scanner/CameraScannerScreen.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, new `scanner/PageTurnDetector.kt`, `scanner/PageSignature.kt` (if needed), their tests | 2026-12-05 | done, pushed 383535b9 |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97: F411 classical detector on real photos (DocScanner val); widened: no-page crops, hard scenes | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt` (bezel checks), `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`9041b5b`); files free |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt`, `scripts/scan-bench/**` | 2026-12-05 | active |
-| T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | active |
+| T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | done, in review; files released |
 
 ## Messages
 
@@ -552,3 +552,11 @@ Issues:
 - Gates: `testDebugUnitTest` 1,958 run, 0 failed, 165 skipped; `lintDebug` 0 errors; sideload APK and Play bundle built. Not run: `r8-keep-check.py`, `release-check.sh`, any device test. No new test: `MlScannerModelTest` covers the runtime facade and the CPU path cannot run in JVM tests.
 - IDs: F413 added (Fixed table), R161 updated, scorecard download-size row, ARCHITECTURE, BUILD_AND_TEST, AGENT_HANDOFF. Status: **review**.
 
+### T98 done report (F412, R183), 2026-12-05
+- Commits: code `1358707` (filters, bench, tests, goldens, results), docs `a98cc90`, merge `70206bd`; F412 reserved in `33d8080`.
+- R183: not a bench bug: Enhance + document filters really make paper 255 and ink 0, so blown/crushed measured the purpose. `scan-bench enhance` now scores CIE76 ΔE of patches, text contrast vs the unfiltered page, clip%, faint marks (10 synthetic scenes) and the DocScanner dev split (local text contrast, approx ΔE; never test).
+- ΔE mean (worst), before → after: Auto 23.3 (34.8) → 3.6 (4.6); Colour 22.6 (29.2) → 3.6 (4.6); Whiteboard 36.7 → 31.8 (vivid markers by design); Grey/B&W colourless by design. Real-photo approx ΔE median Auto 25.0 → 14.5, Colour 23.5 → 11.4 (3 photos with colour).
+- Text contrast lower than original: synthetic 0/10 every filter before and after; dev 0/112 every filter (Whiteboard was 1/112, −6.5 L*). Dev local contrast median Auto 69.1 → 68.5, Colour 60.5 → 60.0, Grey 63.2 → 62.6, B&W 95.7 → 95.6, Whiteboard 63.7 → 70.5.
+- Timing p50 12 MP, enhance on: Auto 286 → 288, Colour 277 → 296, Grey 273 → 288, B&W 218 → 228, Whiteboard 300 → 350 ms (+17 %); off ±8 %. Small costs (≤ 0.5 units): T74 Auto paper σL hard shadow 2.03 → 2.24; marks stain chroma 0.49 → 0.70; t50 Whiteboard enhance-off hard shadow σL 4.6 → 5.1.
+- Touched `MatFilters.kt` as well as `AutoEnhance.kt` (the filters live there; claimed on the board). Goldens: 10 regenerated on purpose (mean change 1.7-2.8/255, checked by eye: patch inner-rectangle artefact gone); old Whiteboard equivalence check replaced by `FilterFidelityT98Test` (4).
+- Gates: T98 tree 1,961 tests 0 failed, lint 0 errors / 106 warnings; merged tree `70206bd` 1,967 tests 0 failed (lint not repeated). Not run: phone, bundleRelease, DocScanner test split. Status: **review**.
