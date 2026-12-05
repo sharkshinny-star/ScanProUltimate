@@ -16,12 +16,12 @@ class DefaultViewerPromptTest {
         pdfOpened = false,
         completedScans = 1,
         alreadyDefault = false,
-        onHome = true,
+        onFiles = true,
         otherPromptDue = false,
         promptShownThisSession = false
     )
 
-    @Test fun dueOnHomeAfterTheFirstScanOrTheFirstPdfOpened() {
+    @Test fun dueOnFilesAfterTheFirstScanOrTheFirstPdfOpened() {
         assertTrue(DefaultViewerPrompt.isDue(due))
         assertTrue(DefaultViewerPrompt.isDue(due.copy(completedScans = 0, pdfOpened = true)))
     }
@@ -35,8 +35,8 @@ class DefaultViewerPromptTest {
         assertFalse(DefaultViewerPrompt.isDue(due.copy(alreadyDefault = true)))
     }
 
-    @Test fun neverStackedWithAnotherPromptOrAwayFromHome() {
-        assertFalse(DefaultViewerPrompt.isDue(due.copy(onHome = false)))
+    @Test fun neverStackedWithAnotherPromptOrAwayFromFiles() {
+        assertFalse(DefaultViewerPrompt.isDue(due.copy(onFiles = false)))
         assertFalse(DefaultViewerPrompt.isDue(due.copy(otherPromptDue = true)))
         assertFalse(DefaultViewerPrompt.isDue(due.copy(promptShownThisSession = true)))
     }

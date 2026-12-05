@@ -41,7 +41,6 @@ import androidx.navigation.compose.rememberNavController
 import com.example.scanpro.AppViewModel
 import com.example.scanpro.R
 import com.example.scanpro.data.ScannerEngine
-import com.example.scanpro.feature.feedback.RateExperienceSheet
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.feature.lock.LockScreen
 import com.example.scanpro.data.DefaultViewerPrompt
@@ -82,7 +81,8 @@ fun ScanProApp(
     val feedbackPrompt by viewModel.feedbackPrompt.collectAsStateWithLifecycle()
     val scanSavedPending by viewModel.scanSavedPending.collectAsStateWithLifecycle()
     // Stays open once shown, even if the screen underneath changes, until the user closes it.
-    var feedbackOpen by rememberSaveable { mutableStateOf(false) }
+    // Play's review flow is running (not saved: a restored "true" would hold back every other sheet).
+    var feedbackOpen by remember { mutableStateOf(false) }
     val whatsNewDue by viewModel.whatsNewDue.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val navController = rememberNavController()
@@ -299,7 +299,13 @@ fun ScanProApp(
                     // what they are for (U1, camera first; the welcome no longer asks). Only for someone new (FirstRunHints
                     // is armed by the welcome), and no other ask follows in the same session.
                     var sawScanSaved by remember { mutableStateOf(false) }
-                    LaunchedEffect(scanSavedPending) { if (scanSavedPending != null) sawScanSaved = true }
+                    var scanSavedClosedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                    LaunchedEffect(scanSavedPending) {
+                        if (scanSavedPending != null) sawScanSaved = true
+                        else if (sawScanSaved) scanSavedClosedAt = android.os.SystemClock.elapsedRealtime()
+                    }
+                    // The prompt budget (U3, F391): at most one non-essential ask per session (notifications, the rating,
+                    // the "All files access" ask, What's new, the default-viewer sheet). Each sets it when it shows.
                     var askedThisSession by rememberSaveable { mutableStateOf(false) }
                     val notificationsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                     val notificationsAskDue = sawScanSaved && scanSavedPending == null && !askedThisSession &&
@@ -317,21 +323,25 @@ fun ScanProApp(
                         }
                     }
 
-                    // "Rate your experience" (FeedbackSchedule): after a "Scan saved" sheet closed, once the user is back on
-                    // the document or a main tab with nothing else open, never over the welcome or lock screens.
+                    // The rating ask (FeedbackSchedule: from the third scan, not on the day of install): Google Play's own
+                    // review card, on a main tab, at least a minute after a "Scan saved" sheet closed, never in a session
+                    // that already asked something, never over the welcome or lock screens.
                     val feedbackCalm = feedbackPrompt && sessionUnlocked && welcomeSeen == true && launchSettled &&
                         scanSavedPending == null && !whatsNewDue && !askedThisSession &&
-                        (currentRoute == ScanProDestinations.DOCUMENT || currentRoute in ScanProDestinations.topLevel)
+                        currentRoute in ScanProDestinations.topLevel
                     LaunchedEffect(feedbackCalm) {
                         if (feedbackCalm) {
-                            // A beat after the "Scan saved" sheet has slid away, so the two never overlap.
-                            kotlinx.coroutines.delay(400)
-                            feedbackOpen = true
+                            val sinceSaved = android.os.SystemClock.elapsedRealtime() - scanSavedClosedAt
+                            kotlinx.coroutines.delay(maxOf(400L, com.example.scanpro.data.FeedbackSchedule.AFTER_SCAN_SAVED_MS - sinceSaved))
+                            askedThisSession = true
                             viewModel.onFeedbackPromptShown()
+                            feedbackOpen = true
+                            try {
+                                context.findActivity()?.let { com.example.scanpro.feature.feedback.requestPlayReview(it) }
+                            } finally {
+                                feedbackOpen = false
+                            }
                         }
-                    }
-                    if (feedbackOpen) {
-                        RateExperienceSheet(onClose = { feedbackOpen = false })
                     }
 
                     // Once, after an update that has something to tell (never together with the welcome or the rating sheet).
@@ -348,6 +358,7 @@ fun ScanProApp(
                     // Only on a main tab: after "Scan your first page" the camera opens first and is not interrupted.
                     val filesAskShowing = filesAskDue && welcomeSeen == true && !feedbackOpen && launchSettled &&
                         currentRoute in ScanProDestinations.topLevel
+                    LaunchedEffect(filesAskShowing) { if (filesAskShowing) askedThisSession = true }
                     if (filesAskShowing) {
                         val requestFilesAccess = com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest()
                         FilesAccessStartDialog(
@@ -363,7 +374,9 @@ fun ScanProApp(
                         )
                     }
 
-                    if (whatsNewDue && !welcomeShowing && !feedbackOpen && launchSettled && !filesAskDue) {
+                    val whatsNewShowing = whatsNewDue && !welcomeShowing && !feedbackOpen && launchSettled && !filesAskDue
+                    LaunchedEffect(whatsNewShowing) { if (whatsNewShowing) askedThisSession = true }
+                    if (whatsNewShowing) {
                         WhatsNewSheet(
                             onPickColours = {
                                 viewModel.markWhatsNewSeen()
@@ -387,12 +400,8 @@ fun ScanProApp(
                         )
                     }
 
-                    // "Set ScanPro as your default PDF viewer": once, on Home, after the first scan or the first PDF opened
-                    // in the viewer, and never in the same visit as the welcome, the notifications ask, What's new or the rating sheet.
-                    var promptShownThisSession by rememberSaveable { mutableStateOf(false) }
-                    LaunchedEffect(feedbackPrompt, whatsNewDue, askedThisSession) {
-                        if (feedbackPrompt || whatsNewDue || askedThisSession) promptShownThisSession = true
-                    }
+                    // "Set ScanPro as your default PDF viewer": once, on Files (U3), after the first scan or the first PDF opened
+                    // in the viewer, on a later visit than the scan, and only in a session that has asked nothing else.
                     var defaultViewerShown by remember { mutableStateOf(FilesAccessPrompts.defaultViewerShown(context)) }
                     // The feedback schedule counts saved scans (data/FeedbackSchedule.kt); read again when the screen changes.
                     val completedScans = remember(currentRoute) { com.example.scanpro.data.FeedbackPrompts.load(context).completedScans }
@@ -409,9 +418,10 @@ fun ScanProApp(
                             pdfOpened = pdfOpened,
                             completedScans = completedScans,
                             alreadyDefault = alreadyDefault,
-                            onHome = currentRoute == ScanProDestinations.HOME,
-                            otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || askedThisSession || importTipOpen || !launchSettled || filesAskDue,
-                            promptShownThisSession = promptShownThisSession
+                            onFiles = currentRoute == ScanProDestinations.FILES,
+                            // A later visit: never in the session a scan was saved in.
+                            otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || sawScanSaved || importTipOpen || !launchSettled || filesAskDue,
+                            promptShownThisSession = askedThisSession
                         )
                     )
                     var defaultViewerReady by remember { mutableStateOf(false) }
@@ -428,7 +438,7 @@ fun ScanProApp(
                             onSetDefault = {
                                 FilesAccessPrompts.markDefaultViewerShown(context)
                                 defaultViewerShown = true
-                                promptShownThisSession = true
+                                askedThisSession = true
                                 if (!com.example.scanpro.feature.settings.HomeScreenPins.openDefaultAppSettings(context)) {
                                     android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show()
                                 }
@@ -436,7 +446,7 @@ fun ScanProApp(
                             onNotNow = {
                                 FilesAccessPrompts.markDefaultViewerShown(context)
                                 defaultViewerShown = true
-                                promptShownThisSession = true
+                                askedThisSession = true
                             }
                         )
                     }

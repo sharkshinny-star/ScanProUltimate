@@ -59,8 +59,9 @@ data class DefaultViewerPromptState(
     val completedScans: Int,
     /** ScanPro already opens PDFs by default, so there is nothing to ask. */
     val alreadyDefault: Boolean,
-    val onHome: Boolean,
-    /** The welcome, the Home tour, What's new, the rating sheet or the launch animation is up or still due. */
+    /** On the Files tab (U3, F391: asked where PDFs are, on a later visit, not on Home right after a scan). */
+    val onFiles: Boolean,
+    /** The welcome, What's new, the rating ask or the launch animation is up or still due. */
     val otherPromptDue: Boolean,
     /** Another one-time sheet already showed in this session: never two prompts in one visit. */
     val promptShownThisSession: Boolean
@@ -68,7 +69,7 @@ data class DefaultViewerPromptState(
 
 object DefaultViewerPrompt {
     fun isDue(state: DefaultViewerPromptState): Boolean = with(state) {
-        !alreadyShown && !alreadyDefault && onHome && !otherPromptDue && !promptShownThisSession &&
+        !alreadyShown && !alreadyDefault && onFiles && !otherPromptDue && !promptShownThisSession &&
             (pdfOpened || completedScans >= 1)
     }
 }
