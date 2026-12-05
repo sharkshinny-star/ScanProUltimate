@@ -56,6 +56,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
   `:app:testDebugUnitTest` 1,882 tests in 312 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 104 warnings.
 - Not run: release builds, device tests, CI (R162, R163).
 
+### Previous results (2026-12-05, full unit suite on merge `52e8537` (T74c, backup, read-aloud), Linux cloud container)
+
+- `:app:testDebugUnitTest` (`-Xmx3g`, `--max-workers=1`, clean results folder): 1,874 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+
 ### Previous results (2026-12-05, U4+U3 / F391 "Scan saved" and the prompt budget, on `d41a94c`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, local Maven mirror: `:app:compileDebugKotlin` PASS;
@@ -114,9 +118,9 @@ Not run: a signed bundle, `bundletool get-size` (the Play download size), `zipal
 
 ## Latest results (2026-12-04, T88 / F384 macrobenchmark and A/B kit, Linux cloud container)
 
-- `:macrobenchmark:compileBenchmarkReleaseKotlin`, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` and `:app:lintDebug`: passed (exit 0) on the tree before the rebase onto `3f01e83`; not re-run after it (the merge touched only docs and bench files). Maven Central returned 429 for one Robolectric jar; the run used the Google mirror of Central through a temporary init script (not committed).
+- `:macrobenchmark:compileBenchmarkReleaseKotlin`, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` and `:app:lintDebug`: passed (exit 0) twice: on the tree before the rebase, and again on the rebased tree `a8bfdac` (2026-12-05). Maven Central returned 429 for one Robolectric jar (`nativeruntime-dist-compat`); both runs resolved through the Google mirror of Central via a temporary Gradle init script (not committed). Test and lint counts were not recorded (quiet output).
 - `python3 -I scripts/ab-kit/ab_kit.py selftest` ok; `gradle -q run --args="look selftest"` ok; `prepare` end to end on one synthetic photo ok.
-- **Not run:** `:macrobenchmark` on a phone (no device here: the three numbers are `not run` in the table above), a release build, the A/B kit on real photos.
+- **Not run:** `:macrobenchmark` on a phone (no device here: the three numbers are `not run` in the table above), a release build, the A/B kit on real photos. Gates were not re-run after the later docs commit.
 
 ## Macrobenchmark (T88 / F384): cold start, Files scroll, shutter to review
 
