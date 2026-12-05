@@ -465,6 +465,23 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 - **T100** (Sonnet, session_011qXVFuo9P6fqMAb485LhAL): protocol docs/COMPETITOR_BENCHMARK.md, scoring kit with self-test, sourced published-claims matrix (separate from measured numbers), AS-6 for the owner's Mac agent. Docs and scripts only; no app sources.
 - T96 is reviewing T97's F411; T97 round 2 (receipts, textbook pages) queued in T97.
 
+### T96 review of T97 / F411 (`4bed6fd`): RETURN (one blocking item, the rest follow-ups)
+
+Re-run by T96 on `4bed6fd` (Linux cloud container, desktop JVM, OpenCV 4.9 bench build; T97's files not touched):
+- `scan-bench extra noml hard`: identical to `t97-after-extra-noml-hard.txt` apart from timing (0 differing lines). Gates as before F411: pages 50/50, cards 9/9, no-page 2/12 (7), hard 11/12, extra 21/21. "Synthetic unchanged" holds for the gate counts only: 54 per-scene lines changed, 17 scenes better by >0.05 % error, 1 worse (`r_white_on_white` 0.25 → 0.51 %, still under 2 %).
+- `docscanner split=val`: 91/112 under 2 % error, found 109/112, IoU 0.889; all 112 per-photo rows identical to `t97-after-docscanner-val.txt` (was 61/112).
+- Unit tests, `com.example.scanpro.scanner.*` on `4bed6fd`: 312 run, 0 failed, 0 skipped, including `RealPhotoRankingTest` 2/2. (My earlier full suite on `580ed13` predates F411.) Full suite and lint not re-run.
+- Held-out: one committed run (`t97-docscanner-test-heldout.txt`); the step log and val diagnosis never touch `test`. Gains are spread over every level (under 2 %: S1 7→9, S2 6→8, S3 2→8, S4 7→8 of 12; all 22→33/48), which argues against overfitting to val. That it was run only once cannot be proven from the repository; no other held-out output exists.
+- Correctness read: points, margins and edge maps share the working frame's coordinates; `edgesCanny`/`faintEdges` are not changed after the lazy copy; `topScore` gives the same search gating as the old `best.score`; ML reranking resets `rank`; `clearPage` is computed on the final, snapped outline. No bug found.
+- Frame time (T97's desktop harness): p50 13.8 → 14.4 ms, p95 16.8 → 17.8 ms (+4–6 %). Phone not measured.
+
+Issues:
+1. **Blocking: the far-page crop gate is untested where it can go wrong.** `clearPageOutline` lets any outline down to 5 % of the frame be the crop if all four sides are on edges, it is 6 grey levels lighter than its surround and has no dark rim. A sticky note, business card, white envelope or light switch plate on a darker desk meets that. The synthetic no-page set has no small light rectangle, and DocScanner has no no-page photos, so "no-page 2/12 unchanged" does not test this. `looksLikeObject` (PageLikeness) still applies and may refuse blank objects, but nothing shows it. Needed: 4–6 document-mode no-page scenes with a small light object at 5–12 % of the frame (blank and printed card, sticky note, envelope, switch plate), with their crop count reported before and after. If they crop, tighten the gate (page-like aspect ratio, or a text-likeness check inside). Scenes go in the bench, so coordinate with T94.
+2. Thresholds were all chosen on val: `SUPPORT_FLOOR` 0.2, `BORDER_SIDE_SUPPORT` 0.3, `CLEAR_SIDE_SUPPORT` 0.85, `LIGHTER_THAN_SURROUND` 6, `ENCLOSING_MIN_SUPPORT` 0.4, `MIN_FAR_PAGE_AREA` 0.05. The held-out gains make overfitting unlikely, but an absolute 6-level brightness gap shrinks in dim photos (S4 is the weakest level). Re-check against the owner's real photos when they arrive and record that in R150/R106. Not blocking.
+3. Per-frame cost on the phone: document mode now copies the 900 px edge map into a new `ByteArray` every frame (`supportEdges`; about 0.6 MB at 900×675), and `processedBytes` when the enclosing or far-page checks run. `recoverHiddenCorner` already copies two such arrays per frame. Consider one reused buffer, and scoring side support only for candidates that could win (score above some share of `topScore`). Measure on the phone (R178/R167b). Not blocking.
+4. Nit: `diag`, `dump=` and `only=` also work with `split=test`; a refusal there (or a warning) would protect the held-out split. The README should say so.
+5. Nit: the commit message and F411 row say "synthetic gate unchanged"; say "gate counts unchanged, 17 scenes better, 1 slightly worse" so the record matches the bench.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
