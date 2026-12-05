@@ -1,32 +1,15 @@
 package com.example.scanpro.core.designsystem
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallSplit
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Merge
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -40,7 +23,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.drawText
@@ -127,140 +109,19 @@ fun ToolFlowIllustration(icon: ImageVector, tone: TileTone, input: HintInput, mo
     }
 }
 
-/** Files arriving in a folder one after another, with the search lens hovering over it. [current]: replay the arrival. */
-@Composable
-fun FilesIllustration(current: Boolean, modifier: Modifier = Modifier) {
-    val brand = ScanProTheme.colors
-    val scheme = MaterialTheme.colorScheme
-    val folder = TileTone.Amber.container()
-    val folderTab = TileTone.Amber.content().copy(alpha = 0.35f)
-    val row = scheme.surface
-    val text = scheme.onSurfaceVariant
-    val accent = scheme.primary
-    val shadow = illustrationShadow()
-    val motion = rememberMotionEnabled()
-    val arrival = remember { Animatable(if (motion) 0f else 1f) }
-    LaunchedEffect(current, motion) {
-        if (current && motion) {
-            arrival.snapTo(0f)
-            arrival.animateTo(1f, tween(1_100, easing = LinearEasing))
-        }
-    }
-    val transition = rememberInfiniteTransition(label = "files")
-    val bob = transition.animateFloat(-1f, 1f, infiniteRepeatable(tween(1_800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
-    Canvas(modifier.fillMaxSize()) {
-        val height = size.height * 0.66f
-        val width = minOf(size.width * 0.6f, height * 1.5f)
-        val left = (size.width - width) / 2f
-        val top = (size.height - height) / 2f + 6.dp.toPx()
-        drawRoundRect(folderTab, Offset(left, top - height * 0.09f), Size(width * 0.38f, height * 0.22f), CornerRadius(8.dp.toPx()))
-        drawRoundRect(folder, Offset(left, top), Size(width, height), CornerRadius(14.dp.toPx()))
-        val rowHeight = height * 0.22f
-        val rowGap = height * 0.06f
-        val rowWidth = width * 0.86f
-        val rowLeft = left + width * 0.07f
-        val corner = CornerRadius(8.dp.toPx())
-        for (i in 0 until 3) {
-            val shown = FastOutSlowInEasing.transform(((arrival.value - i * 0.2f) / 0.5f).coerceIn(0f, 1f))
-            if (shown <= 0f) continue
-            val y = top + height * 0.12f + i * (rowHeight + rowGap) + (1f - shown) * 18.dp.toPx()
-            drawRoundRect(shadow.copy(alpha = shadow.alpha * shown), Offset(rowLeft, y + 2.dp.toPx()), Size(rowWidth, rowHeight), corner)
-            drawRoundRect(row.copy(alpha = shown), Offset(rowLeft, y), Size(rowWidth, rowHeight), corner)
-            val thumb = rowHeight * 0.7f
-            val inset = rowHeight * 0.15f
-            drawRoundRect(brand.ink.copy(alpha = 0.6f * shown), Offset(rowLeft + inset, y + inset), Size(thumb * 0.78f, thumb), CornerRadius(3.dp.toPx()))
-            val lineHeight = rowHeight * 0.16f
-            val textLeft = rowLeft + inset + thumb
-            drawRoundRect(text.copy(alpha = 0.7f * shown), Offset(textLeft, y + rowHeight * 0.28f), Size(rowWidth * 0.45f, lineHeight), CornerRadius(lineHeight))
-            drawRoundRect(text.copy(alpha = 0.4f * shown), Offset(textLeft, y + rowHeight * 0.56f), Size(rowWidth * 0.28f, lineHeight), CornerRadius(lineHeight))
-        }
-        val lift = (if (motion) bob.value else 0f) * 4.dp.toPx()
-        val lens = Offset(left + width * 0.94f, top - height * 0.02f + lift)
-        val radius = height * 0.13f
-        drawCircle(row, radius, lens)
-        drawCircle(accent, radius, lens, style = Stroke(3.dp.toPx()))
-        drawLine(accent, lens + Offset(radius * 0.72f, radius * 0.72f), lens + Offset(radius * 1.4f, radius * 1.4f), 4.dp.toPx(), StrokeCap.Round)
-    }
-}
-
-/** A few of the tools popping into a grid, with a highlight moving from one to the next. [current]: replay the pop. */
-@Composable
-fun ToolsGridIllustration(current: Boolean, modifier: Modifier = Modifier) {
-    val motion = rememberMotionEnabled()
-    val arrival = remember { Animatable(if (motion) 0f else 1f) }
-    LaunchedEffect(current, motion) {
-        if (current && motion) {
-            arrival.snapTo(0f)
-            arrival.animateTo(1f, tween(900, easing = LinearEasing))
-        }
-    }
-    val transition = rememberInfiniteTransition(label = "toolsGrid")
-    val spotlight = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = GridTools.size.toFloat(),
-        animationSpec = infiniteRepeatable(tween(GridTools.size * 650, easing = LinearEasing)),
-        label = "spotlight"
-    )
-    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val tile = minOf(maxHeight * 0.3f, 52.dp)
-        val gap = tile * 0.32f
-        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            GridTools.chunked(3).forEachIndexed { rowIndex, rowTools ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    rowTools.forEachIndexed { columnIndex, (icon, tone) ->
-                        val index = rowIndex * 3 + columnIndex
-                        IconTile(
-                            icon,
-                            tone,
-                            Modifier.graphicsLayer {
-                                val shown = ((arrival.value - index * 0.1f) / 0.5f).coerceIn(0f, 1f)
-                                val spot = spotlight.value - index
-                                val lit = if (motion && spot >= 0f && spot < 1f) sin(spot * PI).toFloat() else 0f
-                                val scale = (0.6f + 0.4f * backOut(shown)) * (1f + 0.1f * lit)
-                                scaleX = scale
-                                scaleY = scale
-                                alpha = shown
-                            },
-                            size = tile,
-                            corner = tile * 0.3f,
-                            iconSize = tile * 0.5f
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Drawing helpers
 // ---------------------------------------------------------------------------------------------
 
-private const val CARD_RATIO = 1.586f // ID-1, the size of bank and identity cards
 private val SheetLines = floatArrayOf(0.70f, 0.62f, 0.68f, 0.46f, 0.64f, 0.54f)
 private val TickInk = Color(0xFF00382A)
 private val PdfMark = Color(0xFFD9472B)
 private val Sun = Color(0xFFFFC24D)
-private val GridTools = listOf(
-    Icons.Default.Merge to TileTone.Indigo,
-    Icons.AutoMirrored.Filled.CallSplit to TileTone.Sky,
-    Icons.Default.Compress to TileTone.Amber,
-    Icons.Default.Draw to TileTone.Violet,
-    Icons.Default.Lock to TileTone.Rose,
-    Icons.Default.Image to TileTone.Coral
-)
 
 @Composable
 private fun illustrationShadow() = Color.Black.copy(alpha = if (isDarkTheme()) 0.4f else 0.12f)
 
 private fun mix(start: Float, stop: Float, fraction: Float) = start + (stop - start) * fraction
-
-/** Ease-out with a little overshoot, for things that pop into place. */
-private fun backOut(t: Float): Float {
-    val overshoot = 1.70158f
-    val x = t - 1f
-    return 1f + (overshoot + 1f) * x * x * x + overshoot * x * x
-}
 
 /** A sheet of paper with a soft shadow and, when [lines] is above zero, a heading and that many lines of text. */
 private fun DrawScope.drawSheet(rect: Rect, paper: Color, ink: Color, shadow: Color, lines: Int = SheetLines.size) {
