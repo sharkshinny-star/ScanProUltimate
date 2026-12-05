@@ -523,6 +523,33 @@ Issues:
   - The "found" drop is not a finder miss: each photo lost (val 5, test 3) is a page under the app's 12% area floor that the classical detector "found" by outlining something else (28-39% error). Small far pages need `MIN_PAGE_AREA` revisited (camera/detector files, not mine). No synthetic category regresses in count; mean IoU dips on hard cases 0.978 to 0.975. T82's patterned-mat and shadow regressions do not occur with these models.
   - **Recommendation: needs more data.** Real photos clearly help (over synthetic-only: CV +9, test +7 under 2%; every category up), but the no-page target is missed (tablet screen), S2 tilt is still 8/12 on test, and DocScanner is 40 sheets from one source with no negatives. Next: the owner's photos with negatives (screens, tablets, notebooks) through the same `t95_experiment.sh`; ship only after the author's written permission **and** a passing gate. T95 stops.
 
+### T96 final review of T97 / F411 rounds 2–4 (`0c035f4`, `9041b5b`, `17893d9`): ACCEPT
+
+Re-run by T96 on tip `75de6b5` (code as `17893d9`; Linux cloud container, desktop JVM, OpenCV 4.9 bench build):
+- `scan-bench extra noml hard smallobj`: identical to `t97d-after-extra-noml-hard-smallobj.txt` apart from timing. Pages 50/50, cards 9/9, no-page 0/12 (was 2/12 before F411), hard 12/12, extra 21/21; small light objects cropped 1/7. Against pre-F411: 18 scenes better by >0.05 % error, 1 worse (`r_white_on_white` 0.25 → 0.51 %, under 2 %).
+- `docscanner split=val`: 91/112 under 2 %, found 109/112; every per-photo row identical to `t97d-after-docscanner-val.txt`.
+- `com.example.scanpro.scanner.*` unit tests: 316 run, 0 failed, 0 skipped.
+- My blocking item 1 is resolved: the far-page gate now also needs a page's aspect (1.25–1.48) or text over most of the outline, and the new `s_` scenes test it (6/6 cropped after round 2, 1/7 now). Item 2 (fixed brightness gap) is resolved by the relative gap in `17893d9`. Item 4 is resolved: `diag`, `dump=` and `only=` are refused with `split=test`.
+
+**Is the 1 `s_` crop acceptable? Yes.** It is `s_envelope_wood`, at 12.1 % of the frame: just over the old 0.12 floor, so it goes through the pre-F411 path, not the new far-page gate. It was cropped before F411 too (1/6 then). An envelope is also something people do scan. Every object below the old floor (sticky note, cards, switch plate, light phone) is refused.
+
+Follow-ups, not blocking:
+1. The held-out split now has three T97 runs: 33/48 in rounds 1 and 2, then `t97-docscanner-test-heldout-final.txt` at 32/48 (one far S3 page lost to the shape/text gate). The step log shows no tuning on it, but "once per release" was not kept. Treat 32/48 as the release figure and do not run `test` again until the next detector release.
+2. Phone cost: document mode now copies the 900 px frame into a new `ByteArray` up to four times a frame (side support, surround means, and each `PageLikeness.bandSides` call, alongside `recoverHiddenCorner`'s two). Desktop p50 +0.6 ms; phone unmeasured (R178/R167b). One reused buffer per frame would remove the churn.
+3. Probe (not committed): a page on a black or dark-grey mat 8–70 px wider than the page on a light table. The detector outlines the mat, not the page, both before and after F411 (identical area and confidence), and the new bezel check never fires there. Not an F411 regression, but cropping to a clipboard or desk mat is plausible in real use; worth a bench scene and an R item.
+4. Nit, unchanged: the per-scene record should say "gate counts unchanged, 18 better, 1 slightly worse".
+
+### T96 review of T99 / F413 (`8e3bf04`, LiteRT GPU removed): ACCEPT
+
+- **Correctness and cleanup:** `DocumentSegmenter` now always uses `Accelerator.CPU` with the same memory options (the compile cache in `codeCacheDir`) the old CPU fallback used. The init path still `close()`s the buffers when warm-up throws, and `DocumentMlRuntime` still marks the runtime unavailable (OpenCV fallback) on any failure, so JVM tests behave as before. The only caller is `DocumentMlRuntime`; no other code builds a segmenter. No bug found.
+- **Leftovers:** no `litert-gpu`, `litert.gpu`, `Accelerator.GPU` or OpenCL reference remains in code, build files, manifests, the catalogue or `proguard-rules.pro`; the GPU keep rule is gone. Release build on `75de6b5`: `:app:assembleRelease` PASS; `r8-keep-check.py` PASS (13,265 classes; 22 named classes, 3 packages, 7 ML Kit registrars); `mapping.txt` has 544 LiteRT lines and none for `litert.gpu`; the APK holds only `libLiteRt.so` and `liblitert_jni.so` per ABI, no GPU or OpenCL library. Full suite and lint not re-run by me (T99: 1,958 / 0 failed, lint 0 errors).
+- **The new `-dontwarn` for `com.google.android.gms.common.annotation.NoNullnessRewrite`** is unrelated to GPU: T99 found the release build failing in R8 before the change. A `-dontwarn` on a compile-time annotation is safe, but the branch's release build was evidently broken before `8e3bf04`, and the CI release check has not caught it while CI is deferred.
+
+Follow-ups, not blocking:
+1. Stale text: `THIRD_PARTY_NOTICES.md:14` still lists "LiteRT GPU 2.3.0" (notices should match what ships); `ARCHITECTURE.md:555` still says "(`litert` + `litert-gpu`)" before saying it was removed; `PLAY_STORE_CHECKLIST.md:174` asks for "LiteRT GPU/CPU segmentation" on the phone.
+2. `DocumentSegmenter.kt:191,207,249` pass the throwable to release `Log.w`, so its message (LiteRT's can include the staged model path) is printed. This predates F413, but it is what F400 removed elsewhere; use `SafeLog`.
+3. CPU-only inference time on the phone is unmeasured; the learned finder is off for 1.0 (R106), so this only matters when it is turned on.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
