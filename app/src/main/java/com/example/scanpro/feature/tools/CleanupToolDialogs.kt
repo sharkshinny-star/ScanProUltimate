@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.imaging.PdfInfo
 import java.text.DateFormat
 import java.util.Date

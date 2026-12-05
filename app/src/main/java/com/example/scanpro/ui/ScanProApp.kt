@@ -4,7 +4,7 @@ import com.example.scanpro.core.ui.launchOrExplain
 import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.core.ui.findActivity
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts

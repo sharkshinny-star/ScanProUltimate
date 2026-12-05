@@ -175,7 +175,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.core.ui.findActivity
 import com.example.scanpro.data.CropQuad
 import com.example.scanpro.data.NormalizedPoint
 import com.example.scanpro.data.PageAdjustments

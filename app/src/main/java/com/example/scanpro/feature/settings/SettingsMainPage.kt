@@ -46,7 +46,7 @@ import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.BrandMark
 import com.example.scanpro.core.designsystem.TileTone
-import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.data.OversizedPdfs
 
 /**

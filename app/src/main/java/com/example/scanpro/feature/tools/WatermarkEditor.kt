@@ -183,7 +183,7 @@ internal fun WatermarkEditor(
         val pictureText = !latinText
         val bytes = f.sizeBytes + on * (if (tiled) 2_000L else 250L) + if (pictureText) 25_000L else 0L
         pluralStringResource(R.plurals.edit_wm_pages, total, on, total) + " · " +
-            stringResource(R.string.img_tool_about, com.example.scanpro.core.util.formatBytes(context, bytes))
+            stringResource(R.string.img_tool_about, com.example.scanpro.core.ui.formatBytes(context, bytes))
     }
 
     // Helvetica Bold, as the writer uses it, so the preview text is the width the saved text will be.

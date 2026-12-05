@@ -71,7 +71,7 @@ import com.example.scanpro.core.designsystem.TileTone
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
-import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.data.ScanDocument
 import com.example.scanpro.intelligence.DocumentKind
 import androidx.compose.runtime.Immutable

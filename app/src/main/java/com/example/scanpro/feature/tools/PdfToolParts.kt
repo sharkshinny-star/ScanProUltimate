@@ -63,7 +63,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.ToolDemo
 import com.example.scanpro.core.designsystem.toolDemoScene
-import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.imaging.PdfPreviewSession
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException

@@ -61,7 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.data.ToolResultFile
 import java.io.File
 import kotlinx.coroutines.withContext

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PalettePicker
 import com.example.scanpro.core.text.AppLocale
-import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.core.ui.findActivity
 import com.example.scanpro.data.AccentPalette
 import com.example.scanpro.data.ThemeMode
 import com.example.scanpro.ui.LanguagePickerDialog

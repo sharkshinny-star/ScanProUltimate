@@ -17,7 +17,7 @@ import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import com.example.scanpro.R
-import com.example.scanpro.core.util.COPY_BUFFER
+import com.example.scanpro.core.ui.COPY_BUFFER
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.userRequire
 

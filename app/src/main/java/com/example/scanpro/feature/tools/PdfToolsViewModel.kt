@@ -16,7 +16,7 @@ import java.io.File
 import com.example.scanpro.core.ui.copyFileToUri
 import android.provider.DocumentsContract
 import com.example.scanpro.R
-import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.core.ui.formatBytes
 import com.example.scanpro.imaging.CompressPdfEngine
 import com.example.scanpro.imaging.CompressionPreset
 import com.example.scanpro.imaging.FormField

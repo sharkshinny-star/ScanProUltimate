@@ -3,7 +3,7 @@ package com.example.scanpro.imaging
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.AppStrings
-import com.example.scanpro.core.util.COPY_BUFFER
+import com.example.scanpro.core.ui.COPY_BUFFER
 import com.example.scanpro.R
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
