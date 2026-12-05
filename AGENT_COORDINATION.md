@@ -505,6 +505,24 @@ Issues:
 
 - 2026-12-05 T97: **F411 review fixes pushed** (`17893d9`). Issue 1 was already fixed in `9041b5b` (far-page gate needs page shape or text; `smallobj` scenes); added the coordinator's light phone: small light objects cropped 1/7 (only the envelope, at 12.1 % through the old floor; 1/6 before F411). Issue 2: lighter-than-surround is now relative (≥ 6 % of the surround, at least 3 levels). DocScanner val 91/112, all rows unchanged; synthetic unchanged (pages 50/50, extra 21/21, ID 9/9, hard 12/12, no-page 0/12). Scanner tests + goldens 335/335. Starting round 2 (receipts, textbook pages) on val only.
 
+- 2026-12-05 T95: **DocScanner training experiment done** (scripts `b2b2988`; results `scripts/scan-bench/results/t95-summary.txt` and `t95-*.txt`). Experiment only: weights outside git (hashes and sizes in the summary, 932,128 bytes each), `IS_TRAINED = false`, no app file touched, manifest unchanged (`training_allowed=no`).
+  - **How:** segmenter only (T82 put v1/v2's regressions on the learned fit ranking, so the bench used the page-only scorer through an experiment build flag, `-PexperimentFinder=pageonly`, which patches only the bench's copy). Base = T82's v2 recipe retrained (16,000 generated scenes, 30 epochs); then `train_seg.py finetune --experiment-docscanner` (defaults fixed in advance, 1:1 synthetic mix). Every DocScanner read is logged; `dataset_guard` refuses the same folders without the flag and refuses test images even with it (selftest). 5-fold CV by sheet over val; the test split was scored once per model, at the end.
+
+    | Set (found / under 2% err / IoU) | Classical | + synthetic-only finder | + DocScanner-trained finder |
+    |---|---|---|---|
+    | DocScanner val, 112 (CV, out-of-fold) | 107 / 61 / 0.728 | 103 / 77 / 0.843 | 103 / **86** / **0.871** |
+    | — handwritten / printed A4 / receipts / textbook, under 2% of 28 | 11 / 22 / 15 / 13 | 15 / 21 / 25 / 16 | 17 / 23 / 25 / 21 |
+    | — S1 / S2 / S3 / S4, under 2% of 28 | 21 / 14 / 11 / 15 | 26 / 15 / 15 / 21 | 27 / 16 / 18 / 25 |
+    | DocScanner test, 48 (held out, once) | 45 / 22 / 0.692 | 42 / 29 / 0.788 | 42 / **36** / **0.842** |
+    | — handwritten / printed A4 / receipts / textbook, under 2% of 12 | 4 / 8 / 6 / 4 | 7 / 8 / 9 / 5 | 8 / 11 / 9 / 8 |
+    | — S1 / S2 / S3 / S4, under 2% of 12 | 7 / 6 / 2 / 7 | 11 / 7 / 3 / 8 | 12 / 8 / 6 / 10 |
+    | Synthetic: pages cropped / extra under 2% / cards / hard under 2% | 50/50, 21/21, 9/9, 11/12 | 50/50, 21/21, 9/9, 11/12 | 50/50, 21/21, 9/9, 11/12 |
+    | Synthetic no-page cropped (target 0/12) | 2/12 | 1/12 | **1/12, not met** (`n_tablet_showing_page`) |
+    | Finder latency, desktop TFLite 1 thread | — | median 0.98 ms | median 1.02 ms (phone not measured) |
+
+  - The "found" drop is not a finder miss: each photo lost (val 5, test 3) is a page under the app's 12% area floor that the classical detector "found" by outlining something else (28-39% error). Small far pages need `MIN_PAGE_AREA` revisited (camera/detector files, not mine). No synthetic category regresses in count; mean IoU dips on hard cases 0.978 to 0.975. T82's patterned-mat and shadow regressions do not occur with these models.
+  - **Recommendation: needs more data.** Real photos clearly help (over synthetic-only: CV +9, test +7 under 2%; every category up), but the no-page target is missed (tablet screen), S2 tilt is still 8/12 on test, and DocScanner is 40 sheets from one source with no negatives. Next: the owner's photos with negatives (screens, tablets, notebooks) through the same `t95_experiment.sh`; ship only after the author's written permission **and** a passing gate. T95 stops.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

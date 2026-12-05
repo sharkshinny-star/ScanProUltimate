@@ -1,0 +1,72 @@
+T95: DocScanner training experiment (owner-approved experiment, 2026-12-05). Not shipped: weights outside git, IS_TRAINED = false.
+Commit of the scripts: b2b2988. Run: scripts/ml-detector/t95_experiment.sh <work dir outside the repo> all
+Desktop JVM / CPU (Xeon 2.30 GHz, 4 cores, Linux); accuracy does not depend on the machine, times do. Not a device claim.
+
+Models (all the T82 v2 network: 0.24 M params, 34.8 M MACs, 932,128 bytes fp32 TFLite; ops CONV_2D, DEPTHWISE_CONV_2D, ADD,
+RESIZE_BILINEAR, LOGISTIC). Weights in /home/user/t95/runs (session container, not committed):
+  base   synthetic only: generate.py --v2 16,000 scenes, train_seg.py train 30 epochs   sha256 8434877aad3c4ec63045e2ef69a6ff835dc8cc5d33ffe1f56035671f33a9622c
+  fold0  base + finetune on 88 val photos (folds 1-4)                                   sha256 8356fe71bff50c52504de0e97cc97ec993bd485487a87f47eb87cffa3dd1cb7f
+  fold1  base + 88 val photos                                                           sha256 e679cb79e9811f72d2cc4e3e822d70ee613b3eb2518660237b3e67a4b5fb6183
+  fold2  base + 88 val photos                                                           sha256 080f9951e51ae66b0ab2db79adcb5217f1a6379ae690e926aea058d58cf4872c
+  fold3  base + 92 val photos                                                           sha256 73a1a7a37d26c43eccdb6fafa664f85dcd3b3d154ce75e019fdd53caa177a39b
+  fold4  base + 92 val photos                                                           sha256 f01036202969dce3d4cbd7952cd3b7a2e5441bccee404a53d56baffbb129cf61
+  all    base + all 112 val photos (the model scored on the test split)                 sha256 fd42b691f1d9d91c473f0e98bf603d00d23d77776b3ad809370ad0e2f8eea46e
+Fine-tune: train_seg.py finetune defaults fixed before any fold was scored (12 epochs, lr 5e-4, 4 samples per photo, 1:1
+synthetic mix, checkpoint picked on 6% of the fold's own training samples), --holdout-share 0, seed 1. Nothing tuned on
+a held-out fold or on test. Scorer (DocumentMlScorer weights) unchanged: T82's notes put the v1/v2 regressions on the
+learned fit ranking, so the bench runs the page-only scorer (-PexperimentFinder=pageonly, RANK_BY_FIT off in the bench's
+copy only) and only the segmenter is trained.
+Folds: 28 dev sheets (a sheet's S1-S4 together), sorted by category then id, dealt round-robin into 5 folds (24/24/24/20/20 photos).
+Override: every training read went through --experiment-docscanner and was logged (experiment_override.log per run);
+dataset_guard refuses the same folders without it (checked) and refuses test images even with it (selftest).
+
+DocScanner val (112 photos), "<2%" = corner error under 2% of the diagonal, IoU counts a rejected page as 0
+                          classical          classical+base     classical+finetuned (5-fold CV, out-of-fold)
+all        found / <2% / IoU   107  61  0.728     103  77  0.843     103  86  0.871
+handwritten                     25  11  0.588      22  15  0.687      22  17  0.704
+printed_a4                      28  22  0.901      28  21  0.911      28  23  0.973
+receipts                        26  15  0.617      25  25  0.867      25  25  0.867
+textbook_pages                  28  13  0.806      28  16  0.908      28  21  0.938
+S1 near                         28  21  0.882      28  26  0.972      28  27  0.976
+S2 tilt                         28  14  0.780      28  15  0.880      28  16  0.896
+S3 far                          24  11  0.558      20  15  0.653      20  18  0.681
+S4 poor light                   27  15  0.692      27  21  0.867      27  25  0.930
+(of 28 per category / level)
+
+DocScanner test (48 photos, held out; each model scored once, after all training, no tuning afterwards)
+                          classical (=T94)   classical+base     classical+all-112
+all        found / <2% / IoU    45  22  0.692      42  29  0.788      42  36  0.842
+handwritten                     12   4  0.574       9   7  0.715       9   8  0.733
+printed_a4                      12   8  0.907      12   8  0.887      12  11  0.978
+receipts                         9   6  0.522       9   9  0.723       9   9  0.724
+textbook_pages                  12   4  0.764      12   5  0.828      12   8  0.932
+S1                              12   7  0.852      12  11  0.970      12  12  0.978
+S2                              12   6  0.787      12   7  0.936      12   8  0.948
+S3                               9   2  0.386       6   3  0.375       6   6  0.480
+S4                              12   7  0.743      12   8  0.872      12  10  0.960
+(of 12 per category / level)
+
+"found" drops are not finder misses: every photo rejected with the finder and found by the classical detector alone is
+a page under the app's area floor (MIN_PAGE_AREA 0.12): true page area 0.045-0.111 of the frame, where the classical
+outline was something else (28-39% corner error, IoU 0.08-0.15). Val: D01-S3, D05-S3, D06-S3, D12-S4, D14-S3; test:
+D02-S3, D07-S3, D10-S3. One val page is gained (D14-S4, 1.20% error). Small far pages need the area floor revisited, not
+the finder.
+
+Synthetic bench `extra hard` (finder off = `extra noml hard`)
+                                  classical    +base        +all-112
+pages cropped (gate)              50/50        50/50        50/50
+bench mean IoU / worst err        0.986/0.58   0.987/0.40   0.986/0.46
+extra under 2% / mean IoU         21/21 0.985  21/21 0.983  21/21 0.983
+colour (grey-only) under 2%       17/17 0.985  17/17 0.985  17/17 0.986
+ID cards under 2% / IoU           9/9 0.958    9/9 0.965    9/9 0.965
+hard (T72) under 2% / IoU         11/12 0.978  11/12 0.970  11/12 0.975
+no-page scenes cropped            2/12         1/12         1/12
+  classical crops n_notebook_cover_wood and n_silver_laptop_dark_desk; with the finder both are rejected but
+  n_tablet_showing_page is cropped (mlPage 0.99-1.00). Target 0/12 NOT met. T82's busy_patterned_mat / x_shadow_mat
+  regressions (12.6 / 13.0%) do not occur with these models (all pages under 0.5%). Only r_white_on_white_tilted is
+  over 2% (2.23%), the same in all three. Hard-case mean IoU dips 0.978 -> 0.975 with the same 11/12 count.
+Sanity: the -PexperimentFinder build with `noml` gives the classical numbers row for row (except ms).
+
+Finder latency, desktop: TFLite (XNNPACK) 1 thread median 0.98-1.02 ms, p95 1.05-1.11 ms; 4 threads median 0.67-0.69 ms.
+Bench's own Kotlin reference interpreter incl. MlPreprocess: median 37-38 ms per photo (unoptimised; not what the app
+would run). Phone latency not measured.
