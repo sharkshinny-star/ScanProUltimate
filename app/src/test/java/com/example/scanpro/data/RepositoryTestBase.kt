@@ -74,7 +74,11 @@ abstract class RepositoryTestBase {
     /** Return an exception to make this render fail. */
     protected var renderFailure: (Render) -> Throwable? = { null }
 
+    private val realAvailableBytes = StorageSpace.availableBytes
+
     @Before fun setUpRepository() {
+        // Robolectric's StatFs reports a nearly empty volume; the free-space check has its own tests (R170).
+        StorageSpace.availableBytes = { Long.MAX_VALUE / 2 }
         context = RuntimeEnvironment.getApplication()
         db = DocumentDatabase(context)
         ocr = FakeOcr(context)
@@ -91,6 +95,7 @@ abstract class RepositoryTestBase {
     }
 
     @After fun tearDownRepository() {
+        StorageSpace.availableBytes = realAvailableBytes
         File(context.filesDir, "documents").deleteRecursively()
     }
 
