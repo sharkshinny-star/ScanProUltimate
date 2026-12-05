@@ -262,6 +262,12 @@ private fun diagnose(row: ManifestRow, analysed: org.opencv.core.Mat, truth: Lis
     val oracle = scored.minByOrNull { it.first }
     val truthArea = RealBench.quadIou(truth, listOf(P(0.0, 0.0), P(w, 0.0), P(w, h), P(0.0, h)), w.toInt(), h.toInt())
     val rank = oracle?.let { o -> scored.count { it.second > o.second } + 1 } ?: 0
+    // F415: per-corner error of the final outline (TL TR BR BL, % of the diagonal, and the signed shift along x and y in px).
+    det.corners?.let { c ->
+        val d = Math.hypot(w, h)
+        log("  corners " + (0 until 4).joinToString(" ") { i -> "%s %.2f%% (%+.0f,%+.0f)".format(listOf("TL", "TR", "BR", "BL")[i],
+            Math.hypot(c[i].x - truth[i].x, c[i].y - truth[i].y) / d * 100, c[i].x - truth[i].x, c[i].y - truth[i].y) })
+    }
     log("DIAG %s | truthArea %.2f | win conf %.3f | n %d | oracle err %s score %.3f rank %d | win err %s".format(row.id, truthArea, bestScore, scored.size,
         oracle?.let { "%.2f".format(it.first) } ?: "-", oracle?.second ?: 0f, rank,
         if (det.corners != null) "%.2f".format(RealBench.cornerErrorPct(truth, det.corners, w.toInt(), h.toInt())) else "-"))

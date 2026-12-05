@@ -731,6 +731,14 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // F415: an open book's outline that runs along its outer edge on the binding side is cut at the gutter.
+            if (mode != com.example.scanpro.data.ScanMode.ID_CARD) best?.let { chosen ->
+                val cannyBytes = ByteArray(edgesCanny.cols() * edgesCanny.rows()).also { edgesCanny.get(0, 0, it) }
+                GutterFinder.find(chosen.points, cannyBytes, edgesCanny.cols(), edgesCanny.rows())?.let { cut ->
+                    best = chosen.copy(points = cut.points)
+                }
+            }
+
             val candidate = best
             val confidence = candidate?.score ?: 0f
             val mlPageScore = candidate?.mlPageScore ?: -1f

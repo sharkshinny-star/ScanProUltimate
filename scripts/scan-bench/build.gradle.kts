@@ -17,7 +17,7 @@ val imaging = rootDir.resolve("../../app/src/main/java/com/example/scanpro/imagi
 val synced = layout.buildDirectory.dir("synced")
 // The app's own detector and filter sources, compiled unchanged against the stubs in stubs/.
 val syncDetector = tasks.register<Copy>("syncDetector") {
-    from(detector) { include("DocumentEdgeDetector.kt", "QuadGeometry.kt", "PageQuality.kt", "ScanAlignment.kt", "LineQuadFinder.kt", "PageFraming.kt", "PageLikeness.kt", "OutlineTracker.kt", "CornerClamp.kt", "MlPreprocess.kt", "DocumentMlScorer.kt") }
+    from(detector) { include("DocumentEdgeDetector.kt", "QuadGeometry.kt", "PageQuality.kt", "ScanAlignment.kt", "LineQuadFinder.kt", "PageFraming.kt", "PageLikeness.kt", "OutlineTracker.kt", "GutterFinder.kt", "CornerClamp.kt", "MlPreprocess.kt", "DocumentMlScorer.kt") }
     from(imaging) { include("MatFilters.kt", "AutoEnhance.kt", "CurvedPage.kt", "CurveDetector.kt") }
     into(synced)
     // T95 experiment only: `-PexperimentFinder=pageonly` (or `rankbyfit`) compiles the bench's copy of DocumentMlScorer
