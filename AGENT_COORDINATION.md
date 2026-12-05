@@ -794,3 +794,9 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - Suspicious regressions: none beyond R191 (HD switch, T109); no R rows added. No tool, nav route, Settings row, permission or manifest entry removed.
 - Intended removals (F417 audio tags read-only, F379 welcome and tour, F413 GPU segmenter, F395, E03 trash 30 days, B01 whole words) are in the table.
 - Phone checks: AS-8 in `ANDROID_STUDIO_TASKS.md` (audio tags read-only, CPU segmenter speed, AI Scanner hidden without Play services, upgrade-install prompts). Status `review`.
+
+### T107 done report (F420, R192), 2026-12-05
+- Code `61c23d6`, docs `aefb2c2`, board fixes `7508527`, `61919fb`. A usable outline under confidence 0.48 (`CropConfidence`) keeps the full frame and is flagged "Check the page edges"; review gets one-tap Adjust crop, strip badge, a lone page opens in the crop editor, batches are not interrupted. Confident crops unchanged; detector files untouched, only the decision in `OpenCvScanProcessor.inspect`.
+- Gates on the merged tree (on `2116b55`): 2,022 tests, 0 failed, 165 skipped; lint 0 errors, 105 warnings. New: `CropConfidenceTest` (5), `ScanReviewCheckEdgesLayoutTest` (2, real screen at 360 dp).
+- F418 and F419 were taken meanwhile, so mine is F420; R192 is the device check (not run on a phone). R189 and R190 were misfiled in Fixed, moved to Open.
+- Open: the flag is not cleared when the crop is edited; hi/te/kn/ta/ml strings are machine translations. Status: **review**.
