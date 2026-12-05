@@ -777,3 +777,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - UVDoc wins receipts (27 vs 21) and the owner-test; classical or finder right on 101/112 val. DocScanner test not spent.
 - Licence: UVDoc states MIT (not CC BY 4.0), but backgrounds are DTD (research terms): same flag as DocQuadNet.
 - Recommendation: do not ship. Follow-up worth a task: gated hybrid (finder only where classical is unsure), tuned on val only, still blocked by the DTD flag.
+
+### T108 done report (2026-12-05, review)
+- F418: searchable-PDF text is now invisible (render mode 3), positioned per word, Latin/Devanagari/CJK via ToUnicode font; unpositioned text flowed and kept; redacted text never written; Canvas text removed. Files: `PdfExporter.kt`, `PdfTextGeometry.kt`, `InvisiblePdfTextLayer.kt` (+2 test classes).
+- Gates: full unit suite 2,012 tests, 0 failed, 165 skipped; lintDebug 0 errors, 105 warnings; `pdftotext -bbox` agrees with PDFBox.
+- Not run: Acrobat/Chrome/Android viewers, phone, release build, CI. Reviewer: check the `PdfPageText.from` redaction footprint and the rotated-page mapping.

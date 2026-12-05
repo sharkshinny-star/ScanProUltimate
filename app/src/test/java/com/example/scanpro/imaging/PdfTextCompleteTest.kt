@@ -20,9 +20,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * R175: the searchable text layer used to stop silently at 6,000 words a page and 4,000 lines in the text strip. A page
- * above both old caps must now keep every word. (android.graphics.pdf.PdfDocument does not run under Robolectric, so the
- * strip is checked through its layout plan and the word layer through a real PDF made with PDFBox.)
+ * R175: the searchable text layer used to stop silently at 6,000 words a page. A page above that cap must keep every
+ * word (this is the layer for existing PDFs; the exporter's own layer is InvisiblePdfTextLayerTest, F418).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -33,24 +32,6 @@ class PdfTextCompleteTest {
     fun setUp() = PDFBoxResourceLoader.init(context)
 
     private fun tokens(text: String) = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
-
-    @Test
-    fun textStripKeepsEveryLineAboveTheOldFourThousandLineCap() {
-        // 6,000 lines of 3 words each (18,000 words), well above both old caps.
-        val lines = (0 until 6000).map { "alpha$it beta$it gamma$it" }
-        val plan = PdfExporter.planStrip(lines.joinToString("\n"), 842)
-        assertEquals(6000, plan.runs.size)
-        assertEquals(lines.flatMap(::tokens), plan.runs.flatMap { tokens(it.text) })
-        assertTrue("the rest continues in further columns", plan.runs.maxOf { it.column } > 0)
-        assertTrue(plan.runs.all { it.y > 0f })
-    }
-
-    @Test
-    fun textStripSplitsLongLinesWithoutLosingWords() {
-        val words = (0 until 9000).map { "word$it" }
-        val plan = PdfExporter.planStrip(words.joinToString(" "), 842)
-        assertEquals(words, plan.runs.flatMap { tokens(it.text) })
-    }
 
     @Test
     fun wordLayerKeepsEveryWordAboveTheOldSixThousandWordCap() {

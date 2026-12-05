@@ -229,7 +229,7 @@ No new dependencies.
 
 `PdfExporter` owns page layout and image compression. Callers can pass a `decode` hook (Images to PDF uses `decodePicture`: EXIF-upright, alpha composited on white) and a `beforePage` callback for progress and cancel. It supports Auto/A4/Letter page size, optional page numbers, and High/Balanced/Small image presets.
 
-The current searchable PDF implementation provides a page text layer for searchability. Exact word-coordinate text geometry remains a documented future hardening task.
+The searchable layer (F418, T108) is `imaging/InvisiblePdfTextLayer.kt` with `imaging/PdfTextGeometry.kt`: `PdfExporter.write` records each page's picture rectangle and `PdfPageText.from(page)` (words with boxes, text without, redaction footprints); after the pictures are in, `embedJpegs` appends each page's text once, in both the JPEG and lossless branches. Words use text render mode 3 in an embedded blank-glyph Type 0 font (one code per Unicode scalar, ToUnicode), scaled to the box width; boxes map through the real picture rectangle and the page's /Rotate; unpositioned text is flowed in a bounded layout; redacted words and unpositioned text on redacted pages are never written. `PdfTextLayer` (existing PDFs, Make searchable) is separate and unchanged.
 
 `PdfSecurity` uses PDFBox Android for password-protected exports. `PdfRenderer` is used to ingest existing PDFs into the editable image/OCR workflow.
 
