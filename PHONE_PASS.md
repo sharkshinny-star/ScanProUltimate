@@ -327,6 +327,10 @@ phone-made files (use the test folder). Open from Google Drive with a PDF, a pho
 account: `BLOCKED` if not signed in). Pass: no layout glitch; Files with 100+ documents scrolls with janky frames under **5 %** and no frozen frame
 (`gfxinfo`, section 1a). Closes: R67, R91, R101 (Files), R87 (Files bar), R95 (7) device pass, R110 (Files › On this phone typing).
 
+**S33b. One sheet style (U9, F398).** On a saved document open Share, then "Choose pages and quality…": both sheets
+start with the same header (title, Close at the end); Close shuts each; with TalkBack the title is read as a heading,
+then Close. Closes: R168.
+
 **S33a. Share in 3 taps (U5, F394).** Open a saved document, tap the share icon, then Share PDF, then a messaging
 app: the PDF arrives with the quality and page size shown under Share PDF. "Choose pages and quality…" opens the pages and
 quality card. Closes: R164.
@@ -566,6 +570,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S32 Files | R67, R91, R101, R87, R95, R110 | | | |
 | S33 Settings, themes, language | R85, R19, R72 | | | |
 | S33a share in 3 taps | R164 | | | |
+| S33b one sheet style | R168 | | | |
 | S34 Tools tab, tool pages | R82, R88, R72 | | | |
 | S35 widget and shortcuts | R70, R83, R52 | | | |
 | S40 one tool per group, every tool on release | R80, R52, R44, R104, R2 | | | |

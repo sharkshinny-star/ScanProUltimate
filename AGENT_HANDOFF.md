@@ -73,6 +73,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R168 (F398):** U9 sheet header checked in Robolectric only; PHONE_PASS S33b.
+
 - **R167 (F397):** U7 shared title and transitions unmeasured; PHONE_PASS S31a on a release build.
 
 - **R166 (F396):** U6 thumb reach tested in Robolectric only; PHONE_PASS S27a.

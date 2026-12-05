@@ -1236,12 +1236,10 @@ internal fun DocumentDetailScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp)
             ) {
-                Text(
+                com.example.scanpro.core.designsystem.SheetHeader(
                     stringResource(R.string.doc_export_title, document.title),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                    onClose = { exportOpen = false },
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)
                 )
                 val quality = stringResource(document.pdfQuality.labelRes)
                 val pageSize = stringResource(document.pdfPageSize.labelRes)

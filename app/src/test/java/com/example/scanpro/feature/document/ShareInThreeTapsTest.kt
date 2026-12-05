@@ -129,6 +129,18 @@ class ShareInThreeTapsTest {
         assertEquals("options do not share yet", 0, shares)
     }
 
+    /** U9 (F398): the export sheet starts with the shared header, whose Close closes it. */
+    @Test
+    fun theExportSheetClosesFromItsHeader() {
+        show()
+        rule.onNodeWithText(text(R.string.common_share)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.doc_share_pdf_options)).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasContentDescription(text(R.string.common_close)), useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.doc_share_pdf_options)).assertDoesNotExist()
+    }
+
     @Test
     @Config(fontScale = 2.0f)
     fun theSheetFitsAt360dpWithDoubleTextInDark() {
