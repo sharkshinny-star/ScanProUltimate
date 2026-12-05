@@ -86,7 +86,7 @@ full unit suite + lint. Add scan-bench whenever a `scanner/` or `imaging/` file 
 | 9 | Break up `DocumentScreen` (2238), `LibraryScreen`, `ScanReviewScreen` (PARTIAL, not compiled: helper composables split out, main screen functions remain) | each file | Extract private composables into sibling files, same package | unit + Robolectric layout/screenshot tests | L each | Wait: `DocumentScreen` busy; phone check |
 | 10 | Break up `CameraScannerScreen` (PARTIAL, not compiled: helpers split out, the 2,270-line main function remains) | that file | Extract overlays, permission, controls, state holder | unit + scan-bench + phone check | L | Wait: last, after 1.0 and camera work settles |
 | 11 | Design-system scenes (DONE, not compiled; boat file in `scenes/header` because of a `HeaderScene` name clash) | `HeaderScenes`, `ToolDemos*`, `LoadingAnimations`, `com/scanpro/ui/header` | Move to `core/designsystem/scenes`; fold the odd `com.scanpro` package into the main one | unit + screenshot tests | S | cosmetic, last |
-| 12 | Gradle `:scanner-core` (optional) | build files | Only if build time hurts after the above | full build | L | needs owner decision; Room schema (`DocumentDatabase`) and the package/applicationId rename stay out |
+| 12 | Gradle `:scanner-core` (NOT STARTED: feasibility measured, see section 5) | build files | Only if build time hurts after the above | full build | L | needs owner decision; Room schema (`DocumentDatabase`) and the package/applicationId rename stay out |
 
 ## 4. What this will and won't do
 Will: fewer lines an agent must read per task (the largest screens cost the most tokens), clearer ownership, enforceable
@@ -100,3 +100,17 @@ after step 12). Won't: change runtime speed, battery or APK size; fix any bug; r
 | About 40 `BitmapFactory.decode*` calls without `inSampleSize` on that line | `feature/phonepdfs`, `feature/tools`, `feature/document/DocumentScreen.kt`, `feedback` | Full-size decode of big photos can spike memory; check each for a prior bounds pass |
 | `animate*AsState` for preview insets read in a 3405-line composable | `CameraScannerScreen.kt:306, 1672-1673` | State read high in the tree recomposes the large scope; use `graphicsLayer`/lambda reads; no `derivedStateOf` in the big screens |
 | One `collectAsState()` left vs 143 `collectAsStateWithLifecycle` | grep | Minor; migrate the single one |
+
+## 5. Step 12 feasibility (measured 2026-12-05, nothing changed)
+A `:scanner-core` module (pipeline `scanner` + `imaging`) cannot be cut cleanly yet. What it would pull along:
+| Dependency of `scanner` (non-ui) + `imaging` | Size | Needed before the cut |
+|---|---|---|
+| `core.text` (`AppStrings`, `userError`, exceptions) | 77 imports | move `core/text` to a shared `:core-common` module, or into `:scanner-core` |
+| `model` (the step 2b types) | 60 imports | same shared module |
+| `core.concurrent`, `core.util`, `core.memory` | 26 + 10 + 1 | same shared module |
+| Android resources: 281 distinct `R.string` / `R.plurals` names in 36 files, 6 locales | resources | split the strings into the module, change the `R` import in about 36 files, keep every locale; the largest and riskiest part |
+| `intelligence` (`DocumentIntelligenceEngine`, `OcrLayout`) used by `imaging/SmartTitle`, `PdfToTextEngine` | 3 imports | move with it or invert |
+| Upward imports from the pipeline into `scanner.ui` | 2: `CaptureAssist.kt` (`CameraScannerScreen`, probably a doc link) and `ScannedCode.kt` (`calendarMillis`) | fix first, trivial |
+| Remaining baseline: `data` imports `OpenCvScanProcessor` (2 files) | 2 | `data` would depend on the module: fine, that is the allowed direction |
+| Build wiring: Hilt (1 `@Inject` file), `:opencv`, AGP 9 alpha config, R8 keep rules, baseline-profile and macrobenchmark modules, scan-bench source sync paths, unit tests and golden resources (105 + 56 test files) | | all must move with it |
+Recommendation: do not start. The package rules from steps 1 to 11 are already enforced by `ArchitectureRulesTest`; a module adds a hard wall but costs a resources split and build wiring that cannot be checked without a working build. First measure: run `./gradlew :app:compileDebugKotlin --profile` before and after the package work (clean and incremental, one edit in `imaging`), and only if incremental compile of `:app` is slow (say over 60 s for a one-line change) do the module in this order: (a) fix the 2 upward imports; (b) create `:core-common` with `core/text`, `core/util`, `core/concurrent`, `core/memory`, `model` and their strings; (c) then `:scanner-core`. Each is its own session with the full unit suite, lint, scan-bench and a phone camera check. Needs an owner decision.
