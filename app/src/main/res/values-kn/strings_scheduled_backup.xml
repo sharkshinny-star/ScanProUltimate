@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_backup_auto_title">ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್</string>
-    <string name="settings_backup_auto_off">ಆಫ್. ನೀವು ಆಯ್ಕೆಮಾಡಿದ ಫೋಲ್ಡರ್‌ಗೆ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಪ್ರತಿಯನ್ನು ಉಳಿಸುತ್ತದೆ.</string>
+    <string name="settings_backup_auto_off">ಆಫ್. ನೀವು ಆಯ್ಕೆಮಾಡಿದ ಫೋಲ್ಡರ್‌ಗೆ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಪ್ರತಿಯನ್ನು ಉಳಿಸುತ್ತದೆ. ScanPro ತಾನು ಮಾಡಿದ ಹಳೆಯ ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್‌ಗಳನ್ನು, ಇತ್ತೀಚಿನ 3 ಬಿಟ್ಟು, ತೆಗೆಯುತ್ತದೆ.</string>
     <string name="settings_backup_auto_on">ಆನ್: %1$s</string>
     <string name="settings_backup_auto_every">ಎಷ್ಟು ಬಾರಿ</string>
     <string name="settings_backup_auto_day">ಪ್ರತಿ ದಿನ</string>

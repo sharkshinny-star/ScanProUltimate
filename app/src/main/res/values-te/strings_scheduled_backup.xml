@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_backup_auto_title">ఆటోమేటిక్ బ్యాకప్</string>
-    <string name="settings_backup_auto_off">ఆఫ్. మీరు ఎంచుకున్న ఫోల్డర్‌లో ఎన్‌క్రిప్ట్ చేసిన కాపీని సేవ్ చేస్తుంది.</string>
+    <string name="settings_backup_auto_off">ఆఫ్. మీరు ఎంచుకున్న ఫోల్డర్‌లో ఎన్‌క్రిప్ట్ చేసిన కాపీని సేవ్ చేస్తుంది. ScanPro తాను చేసిన పాత బ్యాకప్ ఫోల్డర్‌లను, తాజా 3 తప్ప, తొలగిస్తుంది.</string>
     <string name="settings_backup_auto_on">ఆన్: %1$s</string>
     <string name="settings_backup_auto_every">ఎంత తరచుగా</string>
     <string name="settings_backup_auto_day">ప్రతి రోజు</string>

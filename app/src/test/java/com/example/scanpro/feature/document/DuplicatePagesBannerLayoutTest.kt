@@ -24,6 +24,24 @@ import org.robolectric.annotation.GraphicsMode
 class DuplicatePagesBannerLayoutTest {
     @get:Rule val rule = createComposeRule()
 
+    @Test @Config(qualifiers = "w360dp-h640dp-xxhdpi") fun bannerIsBoundedAt360dpWithDoubleText() {
+        var h = 0; var w = 0
+        rule.setContent {
+            val base = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, 2f)) {
+                MaterialTheme {
+                    Column(Modifier.fillMaxSize()) {
+                        Column(Modifier.onGloballyPositioned { h = it.size.height; w = it.size.width }) { DuplicatePagesBanner(listOf(listOf(1, 3), listOf(5, 6, 9))) }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val d = rule.density.density
+        assertTrue("width ${w / d}", w / d <= 360f)
+        assertTrue("height ${h / d}", h / d <= 420f)
+    }
+
     @Test fun bannerStaysSmallAndDismisses() {
         var h = 0; var w = 0
         rule.setContent {
