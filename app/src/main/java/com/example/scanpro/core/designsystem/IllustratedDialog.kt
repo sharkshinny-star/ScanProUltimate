@@ -1,5 +1,6 @@
 package com.example.scanpro.core.designsystem
 
+import com.example.scanpro.core.designsystem.scenes.window
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState

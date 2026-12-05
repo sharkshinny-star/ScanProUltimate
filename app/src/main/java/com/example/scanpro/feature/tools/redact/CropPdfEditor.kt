@@ -72,7 +72,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
-import com.example.scanpro.core.designsystem.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.imaging.CropFraction
 import com.example.scanpro.imaging.CropPlan
 import com.example.scanpro.imaging.PdfCropTools

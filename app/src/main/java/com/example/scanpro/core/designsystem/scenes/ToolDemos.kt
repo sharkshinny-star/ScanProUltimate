@@ -1,5 +1,7 @@
-package com.example.scanpro.core.designsystem
+package com.example.scanpro.core.designsystem.scenes
 
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable

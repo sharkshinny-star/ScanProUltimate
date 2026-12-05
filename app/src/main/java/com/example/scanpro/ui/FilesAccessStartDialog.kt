@@ -7,10 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.FilesAccessScene
+import com.example.scanpro.core.designsystem.scenes.FilesAccessScene
 import com.example.scanpro.core.designsystem.IllustratedDialog
 import com.example.scanpro.core.designsystem.TileTone
-import com.example.scanpro.core.designsystem.ToolDemo
+import com.example.scanpro.core.designsystem.scenes.ToolDemo
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 
 /**

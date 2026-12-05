@@ -81,7 +81,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.imaging.PageRanges
 import com.example.scanpro.imaging.PdfAddImageTools
 import com.example.scanpro.imaging.PdfAddImageTools.Mark
