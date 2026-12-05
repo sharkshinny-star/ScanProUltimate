@@ -132,3 +132,5 @@ Upcoming: curved pages R172 Opus; UI/UX audit Sonnet; tools reliability Sonnet; 
 5. **Competitors.** AS-6 with the ready kit.
 6. **Crash and freeze rates.** AS-1 before upload; Play vitals during the closed test; any crash is P0.
 Order: 1a (running), AS-1/AS-2/F410 phone runs (owner), 1d, 1b, 3, 4, 2 fixes, 5. Sonnet except 1a and 4 (Opus). Max 3 sessions.
+
+**T103 result (2026-12-05):** UVDoc-trained finder: owner-test 9/14 (classical 5), DocScanner val 85/112 (classical 93); either one right on 101/112 (90%), so the gated hybrid (item 1a) is the route. Not shipped: UVDoc photos use DTD backgrounds (research-use terms). Next for 1a: retrain on licence-clean data only (synthetic with CC0 backgrounds + the owner's photos), then the gated hybrid tuned on val. T103 archived.
