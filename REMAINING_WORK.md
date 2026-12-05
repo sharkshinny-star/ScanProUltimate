@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-79 open items: 1 P0, 20 P1, 38 P2, 20 P3.
+80 open items: 1 P0, 20 P1, 38 P2, 21 P3.
 
 ### P0
 
@@ -173,6 +173,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R163** (Device check (U8 empty states, F393); `feature/library/LibraryScreen.kt`, `feature/tools/ToolsLanding.kt`). Robolectric only. On a phone (PHONE_PASS S32a): Files search for nonsense, then Favourites and a tag with nothing in them: "Clear filters" brings the library back; Tools search with no hits: "Show all tools" brings the tools back; both at the largest font.
+  - Next: Owner or a session with a device
 - **R148** (Competitive gap, value H, size L (T80); first step done in F380 (T78), real book photos pending; `scanner/`, `imaging/` (new dewarp stage), `ScanMode.BOOK`). No flattening of curved book pages: Book mode splits a spread but the text lines stay bent. vFlat flattens curved pages and calls it its strength, CamScanner has a book mode, a Genius Scan reviewer found curved pages hard (A5, G12, G2, C1).
   - Next: Estimate the page surface from the text lines and edges and warp it flat; measure with book photos from the real-photo set (T75) before and after. Large and risky: after launch unless the set shows many failures.
 - **R149** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt`, `scanner/` auto-capture). No best-frame pick: the shutter keeps the frame it fires on. Google's scanner swaps a blurry capture for a sharper recent one (C5).
