@@ -53,6 +53,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Competitor benchmark kit (2026-12-05, T100, R171)
 
 `python3 -I scripts/competitor-bench/compare.py selftest`: 14 checks, SELFTEST OK (synthetic inputs, no network). Not run: any competitor app or real export (BLOCKED (phone), AS-6). No Gradle build or app test run for this change (docs and Python only).
+## Latest results (2026-12-05, T97 / F411 classical detector on real photos, tree `9041b5b`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Targeted scanner tests (`RealPhotoRankingTest`, `PageLikenessTest`, `ScanModeFinderTest`, `DetectorMapSizeTest`, `LiveChromaTest`, `PageQualityTest`, `MlScannerModelTest`, `MatFiltersGoldenTest`) 63 run, 0 failed. Full `:app:testDebugUnitTest` 1,964 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS. One earlier full run was killed by the container's memory limit; re-run after stopping the Gradle daemons.
+- `scan-bench`: `docscanner split=val` 91/112 under 2 % (was 61); `extra noml hard smallobj`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 1/6; `docscanner split=test heldout` 32/48 on the final code; `timing` frame p50 13.65 / 14.84 ms (desktop JVM, not a device claim). Files in `scripts/scan-bench/results/t97*`.
+- Build notes: Maven Central 429 again; a session-only init script in `~/.gradle/init.d/` points Central at `maven-central.storage-download.googleapis.com` (not committed). Android SDK installed with cmdline-tools 13114758 (`platforms;android-37.0`, `build-tools;36.0.0`, platform-tools; licences accepted, as in earlier sessions).
+- Not run: release builds, any device test.
+
 ## Latest results (2026-12-05, T99 / F413 R161 LiteRT GPU dropped, tree `8e3bf04`, Linux cloud container, SDK 37.1 installed in the session, `--max-workers=2`, `-Xmx3g`)
 
 - `:app:testDebugUnitTest` 1,958 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
