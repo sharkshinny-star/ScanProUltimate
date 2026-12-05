@@ -56,12 +56,12 @@ only; no detector change was made, and `test` must not be used to choose one.
 | Page enhancement on the phone | — | — | — | — | 0 | R167b | BLOCKED (phone) |
 | 10-page Balanced export (app code minus the PdfDocument layout step, no text layer) | — | p50 662 ms, p95 724 ms; PDF 2.99 MB | same | desktop JVM (Robolectric native graphics) | 30, warm-up 3 | `SCANPRO_TIMING=1 ./gradlew :app:testDebugUnitTest --tests '*ExportTimingTest*'` → `results/t94-export-timing.txt` | VERIFIED (desktop, partial path) |
 | 10-page export on the phone (whole path) | — | — | — | — | 0 | R167b step 6 | BLOCKED (phone) |
-| Cold start (`timeToInitialDisplayMs`) | under 1.5 s, then 1.0 s | — | — | — | 0 | R167b step 2 | BLOCKED (phone) |
+| Cold start (`am start -W` TotalTime, not the macrobenchmark metric) | under 1.5 s, then 1.0 s | — | median 626 ms (612, 622, 666, 642, 626) | OnePlus CPH2569, Android 15, release `eb12f1e0` (+ local R8 rule, R184), 2026-12-05 | 5 | `driver.sh cold-start 5` | MEASURED (phone, n=5, under 1.5 s; below the 10 samples asked for; the 1.0 s goal is also met on these five) |
 | Camera ready (tap Scan → first preview frame) | under 1.2 s warm | — | — | — | 0 | R167b step 3 | BLOCKED (phone) |
 | Shutter to review | under 1.5 s, then 1.0 s | — | — | — | 0 | R167b step 2 (`shutterToReview`) | BLOCKED (phone) |
-| Janky frames: Home, Files, Organise / camera preview | under 5% / under 10%; p99 under 32 ms | — | — | — | 0 | R167b step 5 | BLOCKED (phone) |
+| Janky frames: Home, Files, Organise / camera preview | under 5% / under 10%; p99 under 32 ms | — | Home: 1.42% (46 of 3,243), p50 10 / p90 14 / p95 15 / p99 20 ms, 0 frames over 700 ms | OnePlus CPH2569, Android 15, release `eb12f1e0` (+ local R8 rule, R184), 2026-12-05 | 1 run (about 40 s, 12 swipes plus idle) | `gfxinfo` after `reset` | MEASURED for Home only; Files, Organise and the camera preview NOT RUN |
 | Memory: imaging steps above the page | under 64 MB | 0-63 MB above a 4600 × 3450 page (F383, `ImagingMemoryCeilingTest`, Linux /proc) | same | desktop JVM | per step | unit test | IMPLEMENTED — UNVERIFIED (bitmap steps on a phone, R159) |
-| Memory: idle / 10-page scan peak | under 250 / 400 MB | — | — | — | 0 | R167b step 7 | BLOCKED (phone) |
+| Memory: idle / 10-page scan peak | under 250 / 400 MB | — | idle total PSS 105.8 MB (RSS 240.7 MB); peak not measured | OnePlus CPH2569, Android 15, release `eb12f1e0` (+ local R8 rule, R184), 2026-12-05 | 1 | `dumpsys meminfo` about 10 s after a cold start | MEASURED idle (under 250 MB); 10-page peak NOT RUN |
 | Download size per ABI (bundle) | under 25 MB | arm64-v8a 15.65 to 15.70 MB (T99 `8e3bf04`, bundletool 1.18.3; was 17.117 MB at T84) | not re-measured | bundle | 1 | `bundletool get-size` | VERIFIED (LiteRT GPU dropped; sideload arm64 APK 44.2 MB, was 47.3 MB, still over its 40 MB budget, R161) |
 | Battery in a 50-page session | under 6% | — | — | — | 0 | PHONE_PASS | BLOCKED (phone) |
 

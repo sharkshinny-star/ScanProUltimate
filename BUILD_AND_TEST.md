@@ -50,6 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, Mac terminal agent, release build on the Mac, commit `eb12f1e0` in a separate clean worktree, local-only R8 rule)
+
+- `-Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease` **FAILED in R8 on the plain commit**: missing class `com.google.android.gms.common.annotation.NoNullnessRewrite` (R184). With AGP's generated `-dontwarn` rule added locally (not committed) it **succeeded** (EXIT 0; about 12 minutes on a Mac that was also running another session's Gradle; the first two attempts were killed when IDE shell calls timed out, so use a fully detached process).
+- APK sizes (unsigned): universal 119.7 MB, arm64-v8a 49.6 MB, armeabi-v7a 38.1 MB, x86_64 58.6 MB (T84 had arm64-v8a 47.2 MB). `zipalign -c -P 16 4` accepted the universal APK. Signed with a throw-away key kept outside the repo (`apksigner verify` OK), installed on the OnePlus CPH2569 with `adb install` (Success).
+- On the phone: `AS-1` to `AS-5` results are in `ANDROID_STUDIO_TASKS.md`; 0 crashes and 0 ANRs for `com.scanpro.app` over the session.
+- **Not run:** unit tests, lint, `bundleRelease`, the macrobenchmark module, any run on a second phone, the baseline-profile task.
+
 ## Latest results (2026-12-05, branch tip `a6ffecb` (includes F410, F411 rounds 1-4, F413), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:testDebugUnitTest` 1,967 tests in 332 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.
