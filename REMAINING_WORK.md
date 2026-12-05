@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-95 open items: 1 P0, 22 P1, 41 P2, 31 P3.
+94 open items: 1 P0, 22 P1, 40 P2, 31 P3.
 
 ### P0
 
@@ -98,8 +98,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
-- **R188** (Undo/redo and page organising still save from a snapshot (T104 follow-up); `data/PageEditor.kt` `step`, `data/PageOrganiser.kt`). R185's merge covers single-page edits, batch edits and re-reads. Undo/redo (`step`) and the organiser (move, delete, add, split) still save `doc.copy(pages = …)` from the document they read, and `allOrNothing` redraws from that snapshot on failure, so a rename made during one of those can still be… (more in the row)
-  - Next: Route `step` and the organiser through `commitPages` (page-set changes need a merge rule for added and removed pages), wrap load and save in one transaction, give `allOrNothing` the document id so the edit lock covers every redraw. Phone check: crop a page, correct its text, rotate, export the PDF.
 - **R177** (Page-quality check has no unknown state (owner brief lead 3); `scanner/OpenCvScanProcessor.kt:72,84`, `scanner/PageInspector.kt:28`, …). When the photo can't be decoded or the inspector throws, the result is `emptySet()` or null, and callers turn null into `emptySet()`.
   - Next: Code fixed (F407); a phone cannot easily make an unreadable photo, so no device step.
 - **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.

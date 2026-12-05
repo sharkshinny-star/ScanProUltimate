@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T104 T96 fix and R188, tree `5ca3459` on `f1dddc3`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first: full `:app:testDebugUnitTest` **1,995 tests in 335 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**. This full run was on the tree before the last rebase onto `f1dddc3` (F417, Jaudiotagger removal, other files); after the rebase the `Repository*`, `DocumentRepositoryRedrawTest`, `MigrationChainTest` and `EditHistoryTest` classes were run again: 86 tests, 0 failed. The full suite was not repeated after that rebase.
+- New: `RepositoryStaleSnapshotTest` 18 (4 for T96's correction races: filter, crop, re-read, and a redaction still replacing a correction), `RepositoryStructureMergeTest` 4. A first run of the crop race failed because the test cropped to the default quad (no word moves); the test now uses a real crop.
+- Not run: release builds, a phone, CI.
+
 ## Latest results (2026-12-05, T105 / F417 licences and R187, on the working tree over `d9793aa`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, tests and lint as separate runs (a first combined run lost its daemon): `:app:testDebugUnitTest` 1,977 tests, 0 failed, 165 skipped (includes the 5 new `LicenceScreenTest` cases); `:app:lintDebug` and `:translate:compileReleaseKotlin` BUILD SUCCESSFUL (lint has no error-level results; the SARIF holds 105 warnings, as before).
