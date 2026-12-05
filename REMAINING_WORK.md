@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-94 open items: 1 P0, 22 P1, 40 P2, 31 P3.
+101 open items: 1 P0, 23 P1, 42 P2, 35 P3.
 
 ### P0
 
@@ -51,6 +51,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R184** (Build (release); `app/proguard-rules.pro`, `play-review-ktx` 2.0.2). `:app:assembleRelease` fails in R8 at `eb12f1e0`: `Missing class com.google.android.gms.common.annotation.NoNullnessRewrite (referenced from ...ReviewManagerKtxKt$sam$...OnSuccessListener$0.onSuccess)`.
+  - Next: Add that rule (or keep-rule the class) in `app/proguard-rules.pro`, then run a release build and `bundleRelease` once before the next push (T6 owns the release config).
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
@@ -185,6 +187,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R186** (Device check (camera landscape); `scanner/CameraScannerScreen.kt` hint pill). Phone pass 2026-12-05 (release `eb12f1e0`, OnePlus CPH2569, Android 15, Mac terminal agent): in landscape the camera's guidance pill is cut off ("Hold steady · the image is blu…").
+  - Next: Let the pill wrap or shorten in landscape; add a layout test with the long strings.
+- **R185** (Device check (shutter taps); `scanner/CameraScannerScreen.kt` capture). Phone pass 2026-12-05 (same build): the first `Take photo` tap after the camera opened added no page, and 1 of 10 taps at 2.5 s spacing added no page (9 pages); 5 taps at 3 s gave 5.
+  - Next: A human check with a finger; if confirmed, queue the tap instead of dropping it, or show that the shutter is busy.
 - **R182** (Front-camera outline on a device without a back camera (F408); `scanner/OverlayMapping.kt`, `scanner/CameraScannerScreen.kt`). Robolectric only. On a tablet or Chromebook whose only camera faces the front (PHONE_PASS S25c): the outline sits on the page, not mirrored beside it; logcat shows no "differ in shape" line, or the outline is visibly offset if it does.
   - Next: Owner or a session with such a device
 - **R178** (Book page-turn capture on a phone (F399, F406, F409, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.
