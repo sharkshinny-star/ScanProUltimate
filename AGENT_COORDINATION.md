@@ -667,6 +667,25 @@ Follow-ups, not blocking:
 
 - 2026-12-05 T97: owner-test in Book mode on `20f7ead` (owner's request): 13/14 found, 5/14 under 2 %, IoU 0.705, every photo identical to Document mode; the gutter cut fires on none of the owner's photos.
 
+### T97: owner-test failure analysis (owner's request; measurement only, detector frozen)
+
+Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %, 13/14 found. The 9 failures, from overlays and per-corner errors (`diag`; `dump=`/`diag` lifted on the held-out split by a local edit for this one run, reverted, nothing committed; overlays not committed):
+
+| Photo | Category | Err | What the outline does | Closest candidate |
+|---|---|---|---|---|
+| owner-01 | multi-page stack | 12.1 % | takes the whole stack (folder and pages beneath), not the top sheet | 5.1 % |
+| owner-02 | curved page | 11.1 % | right corners exact (≤ 1.5 %); left side runs out to the frame (hand-held, bent sheet) | 11.1 % |
+| owner-05 | brochure | 3.7 % | top corners exact; bottom drifts into the dark gap between poster and carpet | 3.7 % |
+| owner-06 | handwritten-like stack on a carpet | 27.7 % | a near-frame region of the patterned carpet wins | **1.2 %** (ranked 2nd) |
+| owner-07 | poster on a stand | 2.7 % | left side on the stand's shadow, 50-100 px out | **0.6 %** (ranked 6th) |
+| owner-08 | handwritten note on a noticeboard | not found | winner 21.6 % off and refused by the gate | 4.0 % |
+| owner-09 | printed A4 on a wall | 17.9 % | a larger, lighter wall/paper region wins | 17.9 % |
+| owner-10 | printed page | 4.0 % | three corners exact; bottom-left shoots to the frame edge | 3.8 % |
+| owner-13 | sheet on a sheet, patterned rug | 2.2 % | top-left lands on the sheet underneath | 2.2 % |
+
+- Causes: overlapping sheets (01, 06, 13), busy or lighter background regions winning (06, 09, 02 at the frame edge), one corner pulled to a shadow, gap or the frame (05, 07, 10), a small note far away (08).
+- Only 2 of 9 had a correct outline among the candidates (06, 07): ranking alone fixes at most those. 7 of 9 need better candidates (top-sheet separation in stacks, per-corner refinement), which is detector work for after the 1.0 freeze. 14 photos, so each is 7 points: treat as a rough signal.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
