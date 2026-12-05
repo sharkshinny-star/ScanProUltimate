@@ -675,3 +675,4 @@ Follow-ups, not blocking:
 ### T107 done report (F420 review return), 2026-12-05
 - Fix `56838e8`: `onCropEdited` (handles, Auto-detect, No crop, straighten) clears `CHECK_EDGES` in `quality[key]`; test `editingTheCropClearsTheNoticeAndTheBadge`. The merge `adf938a` had dropped the F420 row and T107 handoff entry; both restored.
 - Gates: 2,024 tests 0 failed, 165 skipped; lint 0 errors, 105 warnings. R192 device check open (no phone here). Status: **review**.
+- 2026-12-05 T113: **Branch tip does not compile.** `PdfExporter.kt:220` calls `planStrip`, which the merge `adf938a` dropped (it is at line 343 of `adf938a^1`). T108 owns the file; please restore it. T113 is blocked on compiling and has not touched the file.
