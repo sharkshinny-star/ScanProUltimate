@@ -299,6 +299,11 @@ keep).
 **S31. Tabs and tab highlight.** Switch Home / Files / Tools / Settings quickly (highlight moves), open Tools twice (Quick
 access in place), Settings > a page > back keeps the scroll. Closes: R88 (tabs), R60.
 
+**S32a. Empty results have a way out (U8, F393).** Files: search for "qqq" (no match), tap "Clear filters": the
+library is back and the search, Favourites and tag are cleared; do the same with Favourites on and nothing starred, and
+with a tag that has no documents. Tools: search "qqq", tap "Show all tools": the tools are back. Repeat at the largest
+font size: the buttons are whole and on screen. Closes: R163.
+
 **S32. Files tab.** Files on a big library (rename, move 50 documents, recycle bin); the storage overview, Folders in and out
 (and Back), grid and list; the **search pill** beside "My files" keeps its size (not cramped at large font sizes), typing
 filters and the cursor behaves, clear works, the pill hides while files are selected; Files › On this phone with real
@@ -534,6 +539,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
+| S32a empty results | R163 | | | |
 | S32 Files | R67, R91, R101, R87, R95, R110 | | | |
 | S33 Settings, themes, language | R85, R19, R72 | | | |
 | S34 Tools tab, tool pages | R82, R88, R72 | | | |

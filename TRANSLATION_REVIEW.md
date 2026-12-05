@@ -54,3 +54,5 @@ Small, compress, import, remove).
 | String | Languages | Added | Draft |
 |---|---|---|---|
 | `welcome_scan_first` ("Scan your first page", the welcome's main button) | hi, kn, ml, ta, te | F379 (U1), `df1a40e` | hi अपना पहला पेज स्कैन करें; kn ನಿಮ್ಮ ಮೊದಲ ಪುಟವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ; ml നിങ്ങളുടെ ആദ്യ പേജ് സ്കാൻ ചെയ്യുക; ta உங்கள் முதல் பக்கத்தை ஸ்கேன் செய்யுங்கள்; te మీ మొదటి పేజీని స్కాన్ చేయండి |
+| `lib_empty_clear_filters` ("Clear filters", Files with no matches) | hi, kn, ml, ta, te | F393 (U8) | hi फ़िल्टर हटाएं; kn ಫಿಲ್ಟರ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ; ml ഫിൽട്ടറുകൾ നീക്കുക; ta வடிகட்டிகளை அழி; te ఫిల్టర్‌లను తీసివేయండి |
+| `tools_no_match_show_all` ("Show all tools", Tools search with no hits) | hi, kn, ml, ta, te | F393 (U8) | hi सभी टूल दिखाएं; kn ಎಲ್ಲಾ ಟೂಲ್‌ಗಳನ್ನು ತೋರಿಸಿ; ml എല്ലാ ടൂളുകളും കാണിക്കുക; ta எல்லா கருவிகளையும் காட்டு; te అన్ని టూల్స్ చూపించు |

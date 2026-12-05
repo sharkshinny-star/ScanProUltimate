@@ -73,6 +73,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R163 (F393):** U8 empty-state buttons tested in Robolectric only; PHONE_PASS S32a.
+
 - **R162 (F391):** U4+U3 haptic, tick and the asks over three scans need a phone and a Play build; PHONE_PASS S26a.
 
 - **R160 (F379):** U1 camera-first first run tested in Robolectric only; PHONE_PASS S10a on a cleared phone.
