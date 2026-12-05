@@ -68,14 +68,14 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-05, T97 / F415 review fix, tree `6b5d24a`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
 
 - Scanner tests + `MatFiltersGoldenTest` 340 run, 0 failed. Full `:app:testDebugUnitTest` 1,972 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
-- `scan-bench`: `extra noml hard smallobj marginrule`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7, flat pages with a margin rule 5/5 (none cut); `docscanner split=val` 94/112 (temporary manifest copy without the owner-* rows, which fail `dataset check`). Frame p50 alternating pre-round-3 / now: 14.53 / 14.91 / 14.45 / 15.85 ms (vs T94's 13.65 ms: +9 %, +16 %, cap +20 %). Held-out split not scored.
+- `scan-bench`: `extra noml hard smallobj marginrule`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7, flat pages with a margin rule 5/5 (none cut); `docscanner split=val` 94/112 (measured with a temporary manifest copy without the owner-* rows; the same 94/112 with the real manifest on `ef0a895`, where `dataset check` passes: T95 fixed the rows in `9f83189`). Frame p50 alternating pre-round-3 / now: 14.53 / 14.91 / 14.45 / 15.85 ms (vs T94's 13.65 ms: +9 %, +16 %, cap +20 %). Held-out split not scored.
 - Not run: release builds, any device test.
 
 ## Latest results (2026-12-05, T97 / F415 open-book gutter + F414 review fix, tree `2bcf92f`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
 
 - Scanner tests + `MatFiltersGoldenTest` 339 run, 0 failed. Full `:app:testDebugUnitTest` 1,971 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
 - `scan-bench`: `docscanner split=val` 94/112 in Document, Receipt, Book, Whiteboard and Text modes (pre-T97 61/112 in each); `extra noml hard smallobj` Document: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7; other modes no count worse than pre-T97. Held-out third look 32/48. Timing within noise of the pre-round-3 detector.
-- Known problem: the owner-* rows added to `datasets/manifest.csv` in `083af0c` fail `dataset check` (split `owner-test`, no polygon), so `docscanner` and `dataset check` refuse to run on the tip; T97 measured with a temporary copy without those rows.
+- Correction (later the same day): the owner-* rows were already fixed by T95 in `9f83189` (labels, `owner-test` split in the check, guard and bench); T97's failing runs used a checkout from before it. On `ef0a895` `dataset check` passes (174 rows, 0 problems) and `docscanner split=val` gives the same 94/112.
 - Not run: release builds, any device test.
 
 ## Latest results (2026-12-05, T97 / F414 detector round 2, tree `dc4cfea`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)

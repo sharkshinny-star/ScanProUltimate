@@ -644,6 +644,8 @@ Follow-ups, not blocking:
 - **Still open for the owner-photo agent:** the owner-* rows in `datasets/manifest.csv` fail `dataset check` (split `owner-test`, no polygons), so `docscanner` refuses to run on the tip. T97 measured with a temporary copy and did not edit them.
 - Open for later releases: dim receipts under the 0.34 confidence floor; textbook folds generalised (the gutter cut fired on no held-out photo); per-frame cost on a phone. T97 stops.
 
+- 2026-12-05 T97: **correction to my notes above:** the owner-* manifest rows are not broken. T95 fixed them in `9f83189` (labels; `owner-test` split in `dataset check`, the guard and the bench); my failing runs used a checkout from before that commit. On `ef0a895`: `dataset check` 174 rows, 0 problems; `docscanner split=val` 94/112, the same as my temporary-copy runs. `owner-14` has no row on purpose (byte-identical to `owner-13`). Nothing for the owner-photo agent to do.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
