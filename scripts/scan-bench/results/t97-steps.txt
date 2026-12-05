@@ -1,0 +1,153 @@
+T97 / F411: classical detector on real photos. Desktop JVM (Xeon 2.30 GHz, 4 cores); accuracy does not depend on the machine, ms does.
+Tuned on the DocScanner val (dev) split only. Synthetic gate: extra noml hard. Each step below was run before and after its change.
+
+== Diagnosis of the 51 val failures at the start (corner err >= 2% or no usable outline); 'diag' = docscanner ... diag (t97-diag-before.txt)
+cause                                                               n   levels                     photos
+A far page found exactly, refused by the 0.12 area gate             4   S3 4                       D03-S3 D04-S3 D08-S3 D11-S3
+B larger region (desk, mat, wall, shadow) beat the page            31   S1 5, S2 10, S3 9, S4 7    (correct outline present, ranked 2nd-15th)
+C inner block (table/text) beat the page                            1   S2 1                       D26-S2
+D corner precision: best candidate 2-4% off                         5   S1 1, S2 1, S3 1, S4 2     D31-S3 D21-S4 D22-S1 D22-S4 D28-S2
+E page outline never proposed (no candidate within 4%)              4   S4 4                       D39-S4 D13-S4 D16-S4 D23-S4
+F near-duplicate outline a little off (spine, neighbouring sheet)   6   S1 1, S2 2, S3 3           D32-S3 D36-S3 D21-S2 D22-S2 D26-S1 D26-S3
+Rules: A = not usable but the found outline < 2%; E/D = closest candidate >= 4% / 2-4%; otherwise by winner area vs the closest
+candidate's (B >= 1.3x, C <= 0.77x, F between). In B the winner had 2-4 sides on the frame border or on no edge, the page 4 edged sides.
+Working resolution (900 px long side) was not a measured cause and was not changed.
+
+== step 0-before
+  all                        found   107/112    <2%    61/112   IoU     0.728   med      1.34 
+  category handwritten       found    25/28     <2%    11/28    IoU     0.588   med     10.83 
+  category printed_a4        found    28/28     <2%    22/28    IoU     0.901   med      0.75 
+  category receipts          found    26/28     <2%    15/28    IoU     0.617   med      0.42 
+  category textbook_pages    found    28/28     <2%    13/28    IoU     0.806   med      2.16 
+  level S1                   found    28/28     <2%    21/28    IoU     0.882   med      0.70 
+  level S2                   found    28/28     <2%    14/28    IoU     0.780   med      1.97 
+  level S3                   found    24/28     <2%    11/28    IoU     0.558   med      2.61 
+  level S4                   found    27/28     <2%    15/28    IoU     0.692   med      1.31 
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.985, under 2% err: 17/17
+  syn: extra: mean IoU 0.985, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.978, under 2% err: 11/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 2/12 (7)
+
+== step 1-rank by side support (floor 0.5, border side 0.3)
+  all                        found   103/112    <2%    83/112   IoU     0.831   med      0.46 
+  category handwritten       found    22/28     <2%    22/28    IoU     0.768   med      0.33 
+  category printed_a4        found    28/28     <2%    26/28    IoU     0.955   med      0.44 
+  category receipts          found    25/28     <2%    19/28    IoU     0.712   med      0.39 
+  category textbook_pages    found    28/28     <2%    16/28    IoU     0.888   med      1.36 
+  level S1                   found    28/28     <2%    24/28    IoU     0.938   med      0.38 
+  level S2                   found    28/28     <2%    23/28    IoU     0.931   med      0.55 
+  level S3                   found    20/28     <2%    18/28    IoU     0.684   med      0.39 
+  level S4                   found    27/28     <2%    18/28    IoU     0.771   med      0.67 
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.941, under 2% err: 16/17
+  syn: extra: mean IoU 0.985, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.977, under 2% err: 11/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 49/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 2/12 (7)
+
+== step 2-+ veto: a support pick that is not lighter than its surround falls back to the plain winner
+  all                        found   103/112    <2%    81/112   IoU     0.818   med      0.47 
+  category handwritten       found    22/28     <2%    22/28    IoU     0.768   med      0.33 
+  category printed_a4        found    28/28     <2%    26/28    IoU     0.955   med      0.44 
+  category receipts          found    25/28     <2%    17/28    IoU     0.659   med      0.40 
+  category textbook_pages    found    28/28     <2%    16/28    IoU     0.888   med      1.36 
+  level S1                   found    28/28     <2%    24/28    IoU     0.938   med      0.38 
+  level S2                   found    28/28     <2%    22/28    IoU     0.904   med      0.58 
+  level S3                   found    20/28     <2%    18/28    IoU     0.684   med      0.39 
+  level S4                   found    27/28     <2%    17/28    IoU     0.744   med      0.96 
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.984, under 2% err: 17/17
+  syn: extra: mean IoU 0.985, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.978, under 2% err: 11/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 2/12 (7)
+
+== step 3-+ far-page gate (clear outline down to 0.05)
+  all                        found   109/112    <2%    87/112   IoU     0.870   med      0.43 
+  category handwritten       found    26/28     <2%    26/28    IoU     0.908   med      0.31 
+  category printed_a4        found    28/28     <2%    26/28    IoU     0.955   med      0.44 
+  category receipts          found    27/28     <2%    19/28    IoU     0.727   med      0.39 
+  category textbook_pages    found    28/28     <2%    16/28    IoU     0.888   med      1.36 
+  level S1                   found    28/28     <2%    24/28    IoU     0.938   med      0.38 
+  level S2                   found    28/28     <2%    22/28    IoU     0.904   med      0.58 
+  level S3                   found    26/28     <2%    24/28    IoU     0.893   med      0.36 
+  level S4                   found    27/28     <2%    17/28    IoU     0.744   med      0.96 
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.984, under 2% err: 17/17
+  syn: extra: mean IoU 0.985, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.978, under 2% err: 11/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 2/12 (7)
+
+== step 4-veto narrowed to an enclosing, edged plain winner
+  all                        found   109/112    <2%    89/112   IoU     0.883   med      0.43 
+  category handwritten       found    26/28     <2%    26/28    IoU     0.908   med      0.31 
+  category printed_a4        found    28/28     <2%    26/28    IoU     0.955   med      0.44 
+  category receipts          found    27/28     <2%    21/28    IoU     0.781   med      0.37 
+  category textbook_pages    found    28/28     <2%    16/28    IoU     0.888   med      1.36 
+  level S1                   found    28/28     <2%    24/28    IoU     0.938   med      0.38 
+  level S2                   found    28/28     <2%    23/28    IoU     0.931   med      0.55 
+  level S3                   found    26/28     <2%    24/28    IoU     0.893   med      0.36 
+  level S4                   found    27/28     <2%    18/28    IoU     0.771   med      0.67 
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.984, under 2% err: 17/17
+  syn: extra: mean IoU 0.985, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.977, under 2% err: 11/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 2/12 (7)
+
+== step 5-floor 0.2
+  all                        found   109/112    <2%    91/112   IoU     0.889   med      0.43 
+  category handwritten       found    27/28     <2%    27/28    IoU     0.942   med      0.32 
+  category printed_a4        found    28/28     <2%    26/28    IoU     0.954   med      0.44 
+  category receipts          found    26/28     <2%    21/28    IoU     0.769   med      0.37 
+  category textbook_pages    found    28/28     <2%    17/28    IoU     0.889   med      1.33 
+  level S1                   found    28/28     <2%    25/28    IoU     0.943   med      0.38 
+  level S2                   found    28/28     <2%    23/28    IoU     0.930   med      0.55 
+  level S3                   found    27/28     <2%    25/28    IoU     0.927   med      0.36 
+  level S4                   found    26/28     <2%    18/28    IoU     0.755   med      0.64 
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.984, under 2% err: 17/17
+  syn: extra: mean IoU 0.986, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.977, under 2% err: 11/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 2/12 (7)
+
+== step 6-speed (one OR'd edge map, far-page check only under 0.12) = final
+  all                        found   109/112    <2%    91/112   IoU     0.889   med      0.43 
+  category handwritten       found    27/28     <2%    27/28    IoU     0.942   med      0.32 
+  category printed_a4        found    28/28     <2%    26/28    IoU     0.954   med      0.44 
+  category receipts          found    26/28     <2%    21/28    IoU     0.769   med      0.37 
+  category textbook_pages    found    28/28     <2%    17/28    IoU     0.889   med      1.33 
+  level S1                   found    28/28     <2%    25/28    IoU     0.943   med      0.38 
+  level S2                   found    28/28     <2%    23/28    IoU     0.930   med      0.55 
+  level S3                   found    27/28     <2%    25/28    IoU     0.927   med      0.36 
+  level S4                   found    26/28     <2%    18/28    IoU     0.755   med      0.64 
+  syn: bench: mean IoU 0.986, worst err 0.58
+  syn: card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+  syn: colour cases (grey-only): mean IoU 0.984, under 2% err: 17/17
+  syn: extra: mean IoU 0.986, under 2% err: 21/21
+  syn: hard cases (T72): mean IoU 0.977, under 2% err: 11/12, cropped 12/12
+  syn: post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 2/12 (7)
+
+step 1 notes: ID cards 9/9 -> 7/9 and two synthetic pages fell under the 0.34 gate when the factor also changed the score; fixed by ranking only (document mode), confidence unchanged (v1, not kept).
+step 2 notes: v3 restored c_photo_on_page_white (colour 16/17 -> 17/17) but reverted correct receipts (lightness on receipts measured -3..+6).
+
+== floor / border-side grid on val (from v5; all: found, med, mean, <2%, IoU, IoU>.9)
+  0.2-0.15.txt all | 112 | 109/112 | 0.43 | 2.56 | 91/112 | 0.889 | 93/112
+  0.2-0.3.txt all | 112 | 109/112 | 0.43 | 2.56 | 91/112 | 0.889 | 93/112
+  0.3-0.15.txt all | 112 | 108/112 | 0.42 | 2.58 | 90/112 | 0.880 | 92/112
+  0.3-0.3.txt all | 112 | 109/112 | 0.43 | 2.77 | 90/112 | 0.883 | 92/112
+  0.4-0.15.txt all | 112 | 108/112 | 0.42 | 2.58 | 90/112 | 0.880 | 92/112
+  0.4-0.3.txt all | 112 | 109/112 | 0.43 | 2.80 | 89/112 | 0.882 | 91/112
+
+== timing, frame analysis p50/p95 (timing harness, 360 frames); run-to-run noise 5-20%
+  timing-base: all scenes: n=360, p50 13.83 ms, p95 16.83 ms, max 29.36 ms
+  timing-v1: all scenes: n=360, p50 15.09 ms, p95 23.18 ms, max 55.67 ms
+  timing-v6: all scenes: n=360, p50 15.66 ms, p95 19.18 ms, max 29.05 ms
+  timing-v7: all scenes: n=360, p50 16.24 ms, p95 20.63 ms, max 35.30 ms
+  tm-base: all scenes: n=360, p50 14.26 ms, p95 17.55 ms, max 32.31 ms
+  tm-v7: all scenes: n=360, p50 14.43 ms, p95 17.84 ms, max 32.62 ms
+  (tm-base and tm-v7 were run alternately base, v7, base, v7; the files hold the second of each: 14.26 / 14.43 ms p50, first pair 13.63 / 14.38)
