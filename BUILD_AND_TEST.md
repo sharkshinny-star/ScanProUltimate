@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T118 verification of T117 steps 1-4 at `dbde60e8`, Linux cloud container)
+
+- At `dbde60e8` (steps 1-4 only; later steps and the revert/re-apply were not run by T118): compile and unit-test compile clean with no source fixes, no persisted class names moved, `:app:testDebugUnitTest` 2,029 run, 0 failed, 165 skipped, `:app:lintDebug` exit 0, `assembleRelease` (R8) OK, `r8-keep-check.py` PASS, scan-bench gates unchanged (50/50, 9/9, 0/12 no-page, extra 21/21, hard 12/12). The scan-bench stub `R.kt` lacked `scan_quality_check_edges` (T107), so scan-bench did not compile; added in the next commit. Run suite and lint separately after `./gradlew --stop`, with `-Pscanpro.testHeap=3g -Pkotlin.compiler.execution.strategy=in-process` (daemons held ~8 GB; a test worker was OOM-killed). Not re-verified on the current tip.
+
 ## Latest results (2026-12-05, T117 code-structure tidy-up, tree `a1297e9`, run locally by the owner)
 
 Steps 1 to 11 of `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md` (step 12 not started; steps 8 to 10 partial). Each step was re-applied one at a time and the owner ran the checks after it; the final tip `a1297e9` was checked as a whole. Reported by the owner (the agent has no working Gradle in the cloud container): `:app:compileDebugKotlin`, the full unit suite, `lintDebug` and the screenshot tests PASS. Intermediate steps also passed compile and the unit suite, with scan-bench after steps 2b, 3, 6 and 10, layout tests after steps 4, 7, 8 and 9. Test and warning totals were not reported to the agent, so none are recorded here. NOT run: a phone pass of camera, review, tools, library and document screens (the camera and review checks for step 6 and step 10 are still owed, see `PHONE_PASS.md`), `bundleRelease`. A first attempt of steps 2 to 11 in one batch failed to compile (step 8 lacked an `android.net.Uri` import) and was reverted before this series.
