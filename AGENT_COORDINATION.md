@@ -559,7 +559,7 @@ Follow-ups, not blocking:
   | Category (under 2 %) | val before → after | test before → second look |
   |---|---|---|
   | all | 91 → 93 /112 (IoU 0.889 → 0.896) | 32 → 32 /48 (IoU 0.823 → 0.824) |
-  | receipts | 21 → 21 /28 | 8 → 7 /12 |
+  | receipts | 21 → 21 /28 | 7 → 7 /12 |
   | textbook pages | 17 → 18 /28 | 4 → 4 /12 |
   | handwritten | 27 → 28 /28 | 11 → 11 /12 |
   | printed A4 | 26 → 26 /28 | 10 → 10 /12 |
