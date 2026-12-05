@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T118 re-verification of T117 steps 1-11 on tip `caa77e69`, Linux cloud container)
+
+- Compile and unit-test compile clean, no fixes needed; `:app:testDebugUnitTest` 2,029 run, 0 failed, 165 skipped; `:app:lintDebug` exit 0; scan-bench gates unchanged (50/50, 9/9, no-page 0/12, extra 21/21, hard 12/12); `bundleRelease` (R8, `allowMissingPolicy`) OK; `r8-keep-check.py` PASS. Suite, lint and bundle run separately with Gradle stopped between. Not run: device checks, CI.
+
 ## Latest results (2026-12-05, T118 verification of T117 steps 1-4 at `dbde60e8`, Linux cloud container)
 
 - At `dbde60e8` (steps 1-4 only; later steps and the revert/re-apply were not run by T118): compile and unit-test compile clean with no source fixes, no persisted class names moved, `:app:testDebugUnitTest` 2,029 run, 0 failed, 165 skipped, `:app:lintDebug` exit 0, `assembleRelease` (R8) OK, `r8-keep-check.py` PASS, scan-bench gates unchanged (50/50, 9/9, 0/12 no-page, extra 21/21, hard 12/12). The scan-bench stub `R.kt` lacked `scan_quality_check_edges` (T107), so scan-bench did not compile; added in the next commit. Run suite and lint separately after `./gradlew --stop`, with `-Pscanpro.testHeap=3g -Pkotlin.compiler.execution.strategy=in-process` (daemons held ~8 GB; a test worker was OOM-killed). Not re-verified on the current tip.

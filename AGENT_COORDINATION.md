@@ -870,3 +870,5 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - 2026-12-05, T117 (R95 (1)): owner decided: open the viewer with an "Add to library" action instead of importing on ACTION_VIEW. Not built (no Android SDK in the cloud); full spec in the R95 row. A session with a Gradle build can pick it up (Sonnet).
 
 - T118: T117 steps 1-4 verified at dbde60e8 (compile, 2,029 tests, lint, scan-bench, R8 pass); branch has since moved to a1297e9, not re-run; scan-bench stub R.kt fixed.
+
+- T118: T117 moves verified at caa77e69 (steps 1-11: compile, 2,029 tests, lint, scan-bench, R8 bundle + keep check pass).
