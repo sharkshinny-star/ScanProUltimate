@@ -29,6 +29,7 @@ work verified only by unit tests), P2 42, P3 33. Bugs first: any P0/P1 found on 
 4. Exports: Office formats where useful (R156), streaming export for very large documents, automatic export to a chosen folder.
 5. Document intelligence on structured text (invoices, receipts, dates, totals) with evidence links; batch OCR in the background.
 6. Engineering quality (R173), licence inventory kept current, performance budget checks in CI when CI is back on.
+   Code layout audit and tidy-up plan for after 1.0: `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md`.
 
 Gates for every release: full unit suite and lint green, scan-bench no regression, independent review, phone smoke test,
 scorecard updated with measured numbers only.
