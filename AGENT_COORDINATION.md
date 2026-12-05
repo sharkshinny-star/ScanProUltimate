@@ -686,6 +686,12 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - Categories as in the manifest. By category: multi-page stacks 0/3 (01, 06, 13: the outline takes the stack or a sheet beneath), handwritten 0/2. Causes: overlapping sheets (01, 06, 13), busy or lighter background regions winning (06, 09, 02 at the frame edge), one corner pulled to a shadow, gap or the frame (05, 07, 10), a small note far away (08).
 - Only 2 of 9 had a correct outline among the candidates (06, 07): ranking alone fixes at most those. 7 of 9 need better candidates (top-sheet separation in stacks, per-corner refinement), which is detector work for after the 1.0 freeze. 14 photos, so each is 7 points: treat as a rough signal.
 
+### T96 final reviews before the 1.0 build
+
+- **T104 `e8e5879` + `6647468` (correction race, R188): ACCEPT.** My throwaway race test re-run on the tip: a hand correction made during `applyFilter` survives (filter applied, text kept), and during `reOcrDocument` it survives with the page counted as not read. `commitStructure` refuses a step whose page set or order changed, or whose changed page was redrawn, and keeps the current version of untouched pages. Suite on `1a5ee0f`: 2,000 tests, 0 failed.
+- **T97 F415 final `20f7ead`: ACCEPT.** The gutter cut now runs in Book mode only, so flat pages in every other mode keep their margins. The remaining risk is a flat page scanned in Book mode, which is acceptable.
+- **T105 F417 (`f1dddc3`, `50f1477`): ACCEPT.** Jaudiotagger is gone from the build, R8 rules and code; audio files keep read-only info through `readAudio`. The licences screen reads a bundled asset (no network), and its test checks a full licence text and that no restricted licence ships. Nits: `ARCHITECTURE.md:467` still lists jaudiotagger; the list composes 200+ entries at once in a `Column` (use `LazyColumn` if opening it stutters on a phone); its layout test asserts no sizes; no device check recorded.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
