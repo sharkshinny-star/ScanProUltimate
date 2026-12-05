@@ -34,6 +34,42 @@ venv/bin/python predict.py --model runs/smoke/page_detector_int8.tflite --images
 venv/bin/python score.py --labels data/synth/labels.jsonl --pred runs/smoke/pred.jsonl
 ```
 
+## Learned page finder v2 (T82): the model the app runs
+
+`train_seg.py` trains the segmentation model for the app's learned finder (`models/scanpro_doc_seg_v2.tflite`, kept here and not
+in the APK until it passes the gate on real photos, R106; the app still bundles v1 with the finder off): same contract as v1, input `[1, 96, 128, 4]` from
+`MlPreprocess.kt` (luma, Cb, Cr, edge strength), output `[1, 96, 128, 2]` (page and page-boundary probability). It is a
+MobileNetV2-style encoder-decoder (inverted residual blocks, bilinear upsampling with additive skips, about 0.22 M
+parameters, 35 M multiply-adds per frame), trained from scratch on CPU. The export folds BatchNorm and keeps only
+CONV_2D, DEPTHWISE_CONV_2D, ADD, RESIZE_BILINEAR and LOGISTIC, so the bench's interpreter (`TfliteFormat.kt`) runs the
+same file; `train_seg.py check` proves the Python preprocessing and the bench's Kotlin one agree.
+
+```bash
+python generate.py --v2 --out data/v2 --count 16000 --size 512      # hard scenes, camera aspects
+python train_seg.py prep   --data data/v2 --out data/v2.npz
+python train_seg.py train  --npz data/v2.npz --out runs/v2 --epochs 24
+python train_seg.py export --model runs/v2/best.keras --out models/scanpro_doc_seg_v2.tflite
+cd ../scan-bench && gradle -q run --args="train-scorer enable=true rankbyfit=false"   # retrain DocumentMlScorer
+gradle -q run --args="extra hard"            # ML on; compare with: gradle -q run --args="extra noml hard"
+```
+
+`--v2` adds to the generator: busy desks (newsprint, coloured blocks, checks and stripes), more white-on-white and
+printed dark frames (the hard positive against tablets), a page cut off by the frame (`cut` in the label), a finger on
+a corner, hard straight-edged shadows, more glare, shot and chroma noise, 4:3 and 3:4 frames, thin-bezel and silver
+tablets.
+
+**Fine-tuning on the owner's real photos (one command, when they arrive).** The photos and their `labels.json` come from
+`scripts/scan-bench/labeller.html` (T76) and stay outside git:
+
+```bash
+python train_seg.py finetune --photos ~/ScanProRealPhotos --model runs/v2/best.keras --npz data/v2.npz --out runs/v2ft
+```
+
+It holds out a fifth of the photos, mixes the rest 1:1 with synthetic scenes (so the hard synthetic cases are not
+forgotten), prints the held-out page IoU and empty-frame score before and after, and leaves `runs/v2ft/best.keras`.
+Ship it only through the same gate: export, retrain the scorer, then the bench with ML on must match `noml` on every
+set and on `real photos=`. Needs Pillow for the EXIF rotation (`pip install pillow`).
+
 ## Rules
 
 - Offline-first: no upload service. Real photos stay on the owner's machine or the owner's own Drive and are never

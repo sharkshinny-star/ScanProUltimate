@@ -45,6 +45,14 @@ internal object AutoEnhance {
     private const val CLOSE_SIZE = 21.0
     /** Paper is also at least this share of the page's overall paper level, so a large dark area never counts as paper. */
     private const val PAPER_FLOOR = 0.35
+    /** Stains (T74b): the largest saturation (0..255) a soft-edged area may have and still be taken for paper, the smallest share of the page it covers, the gradient (estimate copy) that makes an edge hard, and how much of an area's rim may be hard. */
+    private const val STAIN_MAX_SATURATION = 150.0
+    private const val STAIN_MIN_AREA = 0.004
+    private const val STAIN_HARD_EDGE = 60.0
+    private const val STAIN_HARD_RIM_SHARE = 0.25
+    /** Stains are warm (T74c): OpenCV hue 5 to 32 of 180, that is 10 to 64 degrees, from reddish brown to yellow. */
+    private const val STAIN_HUE_FROM = 5.0
+    private const val STAIN_HUE_TO = 32.0
     /** Gaussian σ (estimate pixels) of the light map, filled in from paper only. */
     private const val LIGHT_SIGMA = 5.0
     /** A pixel counts as paper when it is at least this share of the local paper brightness. */
@@ -173,6 +181,58 @@ internal object AutoEnhance {
     }
 
     /**
+     * Stains (T74b, R147): a coffee ring or a damp patch is paper that is darker and brown, so it was left out of the
+     * paper estimate by the colour limit and stayed on the page. A wide area that passes every paper test except a
+     * saturation up to [STAIN_MAX_SATURATION], whose edge is soft (a stain fades out; a logo, a stamp or a photo stops
+     * short) joins [paper], so the light map follows it and it is divided out like a shadow. Works on the estimate copy.
+     */
+    private fun addStains(paper: Mat, bright: Mat, sat: Mat, hue: Mat, notDark: Mat, closed: Mat) {
+        val tooColoured = Mat(); val candidate = Mat(); val gray = Mat(); val gx = Mat(); val gy = Mat(); val magnitude = Mat()
+        val hard = Mat(); val labels = Mat(); val stats = Mat(); val centroids = Mat(); val inner = Mat(); val rim = Mat(); val part = Mat()
+        try {
+            Imgproc.threshold(sat, tooColoured, STAIN_MAX_SATURATION, 255.0, Imgproc.THRESH_BINARY_INV)
+            Core.bitwise_and(bright, tooColoured, candidate)
+            Core.bitwise_and(candidate, notDark, candidate)
+            // T74c: only warm hues (brown, yellow: coffee, tea, damp, age), judged with the light's colour taken out. A
+            // pale blue or green wash, a gradient banner, fades out just as softly but is printed on the page and stays.
+            val warm = Mat()
+            try {
+                Core.inRange(hue, Scalar(STAIN_HUE_FROM), Scalar(STAIN_HUE_TO), warm)
+                Core.bitwise_and(candidate, warm, candidate)
+            } finally {
+                warm.release()
+            }
+            val notPaper = Mat(); Core.bitwise_not(paper, notPaper); Core.bitwise_and(candidate, notPaper, candidate); notPaper.release()
+            if (Core.countNonZero(candidate) < candidate.total() * STAIN_MIN_AREA) return
+            Imgproc.cvtColor(closed, gray, Imgproc.COLOR_RGB2GRAY)
+            Imgproc.Sobel(gray, gx, CvType.CV_32F, 1, 0); Imgproc.Sobel(gray, gy, CvType.CV_32F, 0, 1)
+            Core.magnitude(gx, gy, magnitude)
+            Imgproc.threshold(magnitude, hard, STAIN_HARD_EDGE, 255.0, Imgproc.THRESH_BINARY)
+            hard.convertTo(hard, CvType.CV_8U)
+            val widen = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0))
+            try { Imgproc.dilate(hard, hard, widen) } finally { widen.release() }
+            val count = Imgproc.connectedComponentsWithStats(candidate, labels, stats, centroids)
+            val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0))
+            for (label in 1 until count) {
+                val area = stats.get(label, Imgproc.CC_STAT_AREA)[0]
+                if (area < candidate.total() * STAIN_MIN_AREA) continue
+                Core.compare(labels, Scalar(label.toDouble()), part, Core.CMP_EQ)
+                Imgproc.erode(part, inner, kernel)
+                Core.subtract(part, inner, rim)
+                val rimPixels = Core.countNonZero(rim)
+                if (rimPixels == 0) continue
+                val onHardEdge = Mat(); Core.bitwise_and(rim, hard, onHardEdge)
+                val share = Core.countNonZero(onHardEdge).toDouble() / rimPixels
+                onHardEdge.release()
+                if (share < STAIN_HARD_RIM_SHARE) Core.bitwise_or(paper, part, paper)
+            }
+            kernel.release()
+        } finally {
+            listOf(tooColoured, candidate, gray, gx, gy, magnitude, hard, labels, stats, centroids, inner, rim, part).forEach { it.release() }
+        }
+    }
+
+    /**
      * The paper's light, per channel, on the estimate copy (8-bit, at least 1), or null when there is too little paper to
      * tell. Strokes are closed away first; then only pixels near the local paper brightness count, spread over the rest
      * by normalised blurring, so a coloured area or a photo on the page is lit like the paper around it.
@@ -195,11 +255,13 @@ internal object AutoEnhance {
         // Colour is judged with the light's colour taken out: paper under a warm bulb is not "coloured".
         val hsv = Mat(); Imgproc.cvtColor(balanced, hsv, Imgproc.COLOR_RGB2HSV)
         val sat = Mat(); Core.extractChannel(hsv, sat, 1)
+        val hue = Mat(); Core.extractChannel(hsv, hue, 0)
         val grey = Mat(); Imgproc.threshold(sat, grey, 70.0, 255.0, Imgproc.THRESH_BINARY_INV)
         val paper = Mat(); Core.bitwise_and(bright, grey, paper)
         val notDark = Mat(); Imgproc.threshold(gray, notDark, PAPER_FLOOR * percentile(gray, 0.9), 255.0, Imgproc.THRESH_BINARY)
         Core.bitwise_and(paper, notDark, paper)
-        listOf(gray, closedGray, grayF, closedF, bright, hsv, sat, grey, notDark).forEach { it.release() }
+        addStains(paper, bright, sat, hue, notDark, closed)
+        listOf(gray, closedGray, grayF, closedF, bright, hsv, sat, hue, grey, notDark).forEach { it.release() }
 
         val paperPixels = Core.countNonZero(paper)
         if (paperPixels < small.total() * 0.2) { paper.release(); closed.release(); return null }

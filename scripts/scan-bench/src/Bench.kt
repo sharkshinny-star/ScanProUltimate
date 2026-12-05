@@ -308,10 +308,34 @@ fun iou(a: List<P>, b: List<P>): Double {
     return Core.countNonZero(i).toDouble() / max(1, Core.countNonZero(u))
 }
 
+/** T82: `model=<file>` picks the segmentation model; by default v2 from scripts/ml-detector/models (not shipped, R106), or the app's v1 asset. */
+var benchModelPath: String? = null
+
 fun loadBenchTflite(noml: Boolean): TfliteFormat.ParsedModel? {
     if (noml) return null
-    val f = java.io.File("../../app/src/main/assets/scanpro_doc_seg_v1.tflite")
-    return if (f.exists()) TfliteFormat.ParsedModel(f.readBytes()) else null
+    val f = benchModelPath?.let { java.io.File(it) }
+        ?: java.io.File("../ml-detector/models/scanpro_doc_seg_v2.tflite").takeIf { it.exists() }
+        ?: java.io.File("../../app/src/main/assets/scanpro_doc_seg_v1.tflite")
+    return if (f.exists()) TfliteFormat.ParsedModel(f.readBytes()).also { System.err.println("segmentation model: ${f.name}") } else null
+}
+
+/**
+ * T82: `modelcheck image=<photo> out=<prefix>` writes MlPreprocess's input (`<prefix>.in`, float32 LE) for the photo
+ * (grey plus colour planes at a quarter size, as the live camera) and the model's output (`<prefix>.out`), so
+ * `scripts/ml-detector/train_seg.py check` can compare them with its own preprocessing and TensorFlow Lite.
+ */
+fun modelCheck(args: Array<String>) {
+    val img = org.opencv.imgcodecs.Imgcodecs.imread(args.first { it.startsWith("image=") }.removePrefix("image="))
+    val prefix = args.first { it.startsWith("out=") }.removePrefix("out=")
+    val gray = Mat(); Imgproc.cvtColor(img, gray, Imgproc.COLOR_BGR2GRAY)
+    val small = Mat(); Imgproc.resize(img, small, org.opencv.core.Size(img.cols() / 4.0, img.rows() / 4.0), 0.0, 0.0, Imgproc.INTER_AREA)
+    val rgba = Mat(); Imgproc.cvtColor(small, rgba, Imgproc.COLOR_BGR2RGBA)
+    val planes = DocumentEdgeDetector.colourPlanes(rgba)
+    val inp = com.example.scanpro.scanner.MlPreprocess.buildInput(gray, planes)
+    val out = loadBenchTflite(false)!!.run(inp)
+    fun write(name: String, a: FloatArray) = java.io.File(name).writeBytes(java.nio.ByteBuffer.allocate(a.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).also { b -> a.forEach { b.putFloat(it) } }.array())
+    write("$prefix.in", inp); write("$prefix.out", out)
+    println("modelcheck: ${inp.size} input floats, ${out.size} output floats -> $prefix.in/.out")
 }
 
 fun inferBenchSeg(model: TfliteFormat.ParsedModel?, gray: Mat, planes: Mat? = null): com.example.scanpro.scanner.MlSegmentation? {
@@ -326,10 +350,15 @@ fun inferBenchSeg(model: TfliteFormat.ParsedModel?, gray: Mat, planes: Mat? = nu
 
 fun main(args: Array<String>) {
     OpenCvRuntime.ensureLoaded()
+    benchModelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
+    if ("modelcheck" in args) { modelCheck(args); return }
+    if ("look" in args) { AbLook.run(args); return }
     if ("real" in args) { RealBench.run(args); return }
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }
+    if ("marks" in args) { marksBench(); return }
     if ("t74" in args) { t74Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
+    if ("t78" in args) { t78Bench(args.firstOrNull { it.startsWith("only=") }?.removePrefix("only="), "time" in args); return }
     if ("t50" in args) { t50Bench("time" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")); return }
     val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { java.io.File(it).apply { parentFile?.mkdirs(); writeText("") } }
     fun log(s: String) {

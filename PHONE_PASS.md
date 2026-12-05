@@ -168,7 +168,7 @@ page; tap "Scan your first page": the camera opens and shows its own camera-perm
 viewfinder is live after **3 taps or fewer** from the launcher icon. Scan one page and save it; close the "Scan saved" sheet:
 on Android 13+ Android asks for notifications once, and no rating sheet or "default PDF viewer" sheet follows in that
 session. Then clear data again with the phone language set to French: the language picker shows first. Set the phone
-language back. Pass: all of the above, and no Home tour on Home. Closes: R158.
+language back. Pass: all of the above, and no Home tour on Home. Closes: R160.
 
 **S11. Launch animation with app lock on and a rotation.** Settings > Security: switch app lock on, `$D stop`, `$D launch`,
 authenticate; rotate the phone during the launch animation (first note the originals:
@@ -260,6 +260,22 @@ same light does not. (4) *Dark room:* lights off except a phone screen or a dim 
 brighter on its own (exposure up to +2 EV; the exposure slider moves); "Too dark · tap for flash" still offers the torch;
 turn the lights on: the preview steps back down. Move the exposure slider by hand first: then it stays where you put it.
 Note the time from shutter to review for a normal and a blurred shot (threshold: under 2 s, F360). Closes: R146.
+
+**S28d. Curved pages flattened automatically (T78, F380, R158; unmeasured on a phone).** Document mode: photograph
+an open thick book page (one page, lines bending towards the spine) and a receipt bent across your hand. Review: the page
+opens with Curve ✓ and its orange curve handles already bent; the finished page shows straight text lines (compare with
+Curve off). Move a handle: it still bends by hand. Book mode, two pages: each half opens curved. A flat sheet, a flat
+page at an angle, a page of photos and a form with boxes: Curve is off and the crop is exactly as before. A corner curled
+up on its own is left straight (one bend per edge cannot follow it). Note how long the review takes to open after the
+shutter (it reads the page's text lines in the background). Closes: R158.
+
+**S28e. Memory on the largest pages (T87, F383, R159).** Release build, HD capture on if the phone offers it. Scan a
+page in a dim room with Auto, then save the same page as B&W, Grey and Whiteboard, and export a 20-page PDF of HD pages.
+While each save runs: `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Native Heap|Graphics"` (every 2 s).
+Record the highest Native Heap and TOTAL. Pass: no out-of-memory, no "Unsaved scans" left behind, and the Native Heap
+peak stays within about 150 MB above its level before the save (the filters were measured at under 64 MB above the page
+on the desktop; the perspective warp and the export decode use Android bitmaps and were not measured). On a 3 GB or
+32-bit phone if one is available. Closes: R159.
 
 **S29. Recover missing documents.** After the tests so far, run *Recover missing documents* (Settings), without moving
 anything aside. Pass: it finishes without a crash and reports. (The moved-aside database case needs a rooted or debug
@@ -490,6 +506,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S05 cold start (5 runs, ms) | R88, R24 | | | |
 | S06 test material | | | | |
 | S10 first run | R70, R53, R24 | | | |
+| S10a camera first | R160 | | | |
 | S11 launch + app lock + rotation | R24 | | | |
 | S12 / S80 reminder | R90 | | | |
 | S20 real-photo scan set (40 pages) | R81, R56, R25, R84, R59 | | | |
@@ -503,6 +520,8 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
 | S28c capture quality | R146 | | | |
+| S28d curved pages | R158 | | | |
+| S28e memory on the largest pages | R159 | | | |
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |

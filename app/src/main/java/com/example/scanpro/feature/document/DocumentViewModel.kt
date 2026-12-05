@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,6 +83,22 @@ class DocumentViewModel @Inject constructor(
     val document: StateFlow<ScanDocument?> = stamp
         .map { current -> if (current == null || current === UNKNOWN) null else repository.loadDocument(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * R153: groups of page numbers that look the same (a page scanned twice), found in the background whenever the
+     * pages change. Only a warning; no page is ever removed by this.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val duplicatePages: StateFlow<List<List<Int>>> = document
+        .map { doc -> doc?.pages?.sortedBy { it.position }?.map { it.imagePath }.orEmpty() }
+        .distinctUntilChanged()
+        .mapLatest { paths ->
+            if (paths.size < 2) emptyList()
+            else kotlinx.coroutines.withContext(Dispatchers.Default) {
+                com.example.scanpro.imaging.DuplicatePages.groups(paths.map { com.example.scanpro.imaging.DuplicatePages.hashFile(it) })
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * The library's summary of this document when Home already holds it (its Recent list), so the screen can

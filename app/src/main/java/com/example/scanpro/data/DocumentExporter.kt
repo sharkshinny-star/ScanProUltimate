@@ -145,12 +145,16 @@ internal class DocumentExporter(
      * user picked, one at a time, so a library larger than the free space on the device never has to be
      * staged whole. [onProgress] gets (done, total) after each document. Returns how many were written.
      */
-    suspend fun backupAll(treeUri: Uri, password: String, onProgress: (Int, Int) -> Unit = { _, _ -> }): BackupOutcome = withContext(Dispatchers.IO) {
+    suspend fun backupAll(treeUri: Uri, password: String, subfolder: String? = null, onProgress: (Int, Int) -> Unit = { _, _ -> }): BackupOutcome = withContext(Dispatchers.IO) {
         userRequire(
             password.length >= EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH
         )
-        val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+        val root = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+        // The scheduled backup (R152) writes each run into its own dated folder so a run never mixes with the last one.
+        val parent = if (subfolder == null) root else
+            DocumentsContract.createDocument(context.contentResolver, root, DocumentsContract.Document.MIME_TYPE_DIR, subfolder)
+                ?: userError(R.string.err_could_not_create_file_in_folder)
         // Only the ids up front: loading every document first would hold all pages with their recognised text and word
         // positions in memory at once. Each one is read when its turn comes and released after it is written.
         val ids = db.loadSummaries().map { it.id }

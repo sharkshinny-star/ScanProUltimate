@@ -659,4 +659,5 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="tools_preview_swipe_hint">മറ്റുള്ളവയ്ക്ക് സ്വൈപ്പ് ചെയ്യുക</string>
+    <string name="doc_move_unavailable">നീക്കാൻ സ്ഥലമില്ല</string>
 </resources>

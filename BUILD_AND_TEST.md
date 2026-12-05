@@ -57,7 +57,87 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
   picture looped forever and kept Robolectric's `recreate()` from going idle. Fixed in `a4a700b` (no endless intro-art loop when animations are
   off; the smoke test turns animations off): 70 cases in 130 s. An earlier run was killed by the container's memory limit (a stale Gradle daemon
   and an orphaned test JVM; both stopped).
-- Not run: release builds, device tests, CI. The U1 change was not checked on a phone (R158).
+- Not run: release builds, device tests, CI. The U1 change was not checked on a phone (R160).
+
+## Latest results (2026-12-04, T74c / F386, Linux cloud container)
+
+- At `9d83236` (`-Xmx3g`, `--max-workers=1`): `:app:testDebugUnitTest` 1,859 run, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS. Benches marks, t50, t74: `scripts/scan-bench/results/t74c.txt`. Not run: `bundleRelease`, a phone.
+
+## Latest results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
+## Latest results (2026-12-04, T82 / F390 learned page finder v2, Linux cloud container)
+
+- Gates on `5510f35` (`-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, SDK installed in the session, local Maven mirror): `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,773 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors. Running these while TensorFlow training held about 11 GB was killed by the memory limit: train and build one at a time.
+- scan-bench `extra noml hard` vs `extra hard` with v1 and v2 (`model=` option): numbers in F390, files `scripts/scan-bench/results/t82-*.txt`. `train_seg.py check` vs `modelcheck`: input identical, output within 1e-7.
+- Not run: `bundleRelease`, a phone, real photos (none yet).
+
+### Previous results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
+
+- At `335b63c` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,855 run, 0 failed, 163 skipped (`ImagingMemoryCeilingTest` 8/8 on Linux). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t74`: `results/t74-bwfix.txt`. Not run: `bundleRelease`, a phone (R159).
+## Latest results (2026-12-04, FULL GATE on `cf7154a`, Linux cloud container, Android SDK installed in the session, `--max-workers=1`, local Maven mirror; CI's steps in CI's order)
+
+- 2026-12-04, T90 R152 (commit after `6eb3b40`): `:app:testDebugUnitTest --tests '*ScheduledBackup*' --tests '*BackupAllTest*'` PASS (3 + 2 + BackupAllTest). Full suite and lintDebug not run yet (T90 runs them once before pushing).
+- 2026-12-04, T90 R153: `:app:testDebugUnitTest --tests '*DuplicatePages*'` PASS (4 + 1 layout). Full suite and lintDebug not run yet.
+- 2026-12-04, T90 R154: `:app:testDebugUnitTest --tests '*ReadAloud*'` PASS (5). Full `:app:testDebugUnitTest` on `533314d`: 1,872 tests, 171 skipped, 0 failed; `:app:lintDebug`: 0 errors (80 warnings). Not run: release build, R8, connected tests, any phone check.
+
+1. `scripts/ci/scanpro-quality-audit.py`: PASS.
+2. `scripts/ci/check-room-schema.sh`: schema files 1 to 5 present.
+3. `:app:testDebugUnitTest` (full, clean results folder): 1,773 tests, 0 failed, 163 skipped (opt-in).
+4. `:app:lintDebug`: 0 errors, 75 warnings.
+5. `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8; `app-release.aab` 67,429,479 bytes (64.3 MiB), unsigned; the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+6. `scripts/ci/r8-keep-check.py`: PASS (13,182 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+7. `check-room-schema.sh --after-build`: the exported schemas match the committed files (version 5).
+8. `-Pscanpro.sideload=true :app:assembleRelease`: built; arm64-v8a 47.2 MB, armeabi-v7a 36.3 MB, x86_64 55.8 MB, universal 114.1 MB (unsigned).
+9. `scripts/ci/size-report.sh`: **FAILED**: the arm64 sideload APK is 47.2 MB, over the script's 40 MB budget (R159). It was 34.2 MB on `d2dfded` (2026-11-12); when it passed 40 MB was not traced. CI runs this step, so a CI run on this commit would fail here.
+10. 16 KB pages: all 22 64-bit `.so` files in the bundle have LOAD alignment 0x4000 or more (ELF program headers read with a short Python script; no NDK here, so `release-check.sh` itself was not run).
+
+Not run: a signed bundle, `bundletool get-size` (the Play download size), `zipalign -c -P 16` on the APKs, the opt-in tests, any phone. The branch has app or build changes after `cf7154a` (38 files by the time this was recorded); they are not covered.
+
+## Latest results (2026-12-04, T74b / F385 marks on the page, Linux cloud container, `--max-workers=2`)
+
+- Merged tree: compile 0 errors; `:app:testDebugUnitTest` 1,857 tests, 0 failed, 171 skipped (new `MarksOnThePageTest`, 3; goldens `fingers` and `chain` regenerated, see F385); `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS.
+- Desktop bench (`marks`, `t74`, `t50`, `enhance`) before and after in `scripts/scan-bench/results/t74b-*.txt` and `t74-*.txt`: T50 table 0 of 110 rows beyond tolerance, enhance step 37 to 65 ms per 12 MP page.
+- One test run ended with a JVM abort (exit 134) while memory was nearly used up by two large daemons; repeated after stopping them and passed.
+
+## Latest results (2026-12-04, T88 / F384 macrobenchmark and A/B kit, Linux cloud container)
+
+- `:macrobenchmark:compileBenchmarkReleaseKotlin`, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` and `:app:lintDebug`: passed (exit 0) on the tree before the rebase onto `3f01e83`; not re-run after it (the merge touched only docs and bench files). Maven Central returned 429 for one Robolectric jar; the run used the Google mirror of Central through a temporary init script (not committed).
+- `python3 -I scripts/ab-kit/ab_kit.py selftest` ok; `gradle -q run --args="look selftest"` ok; `prepare` end to end on one synthetic photo ok.
+- **Not run:** `:macrobenchmark` on a phone (no device here: the three numbers are `not run` in the table above), a release build, the A/B kit on real photos.
+
+## Macrobenchmark (T88 / F384): cold start, Files scroll, shutter to review
+
+Module `:macrobenchmark` (`ScanProBenchmarks`), release-like app `com.scanpro.app` (variant `benchmarkRelease`: R8 on, profileable, shipped baseline profile). **It cannot run in a cloud session (no phone); it compiles there.** One command, for the Mac agent, OnePlus connected, app **not** being used by the owner, screen on and unlocked, charged, aimed at a page:
+
+```bash
+./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest
+```
+
+It installs the benchmark-release app (`com.scanpro.app`, its data may be reset; the debug app `com.scanpro.app.debug` is untouched) and runs 5 iterations of each test. Results: `macrobenchmark/build/outputs/connected_android_test_additional_output/.../*.json` and the console. Record the three numbers in the table below with the **commit hash, device and date** (a cloud session never fills this table):
+
+| Metric (test) | Number to take | OnePlus (build, date) | 3-4 GB phone (build, date) |
+|---|---|---|---|
+| Cold start (`coldStart`) | `timeToInitialDisplayMs` median | not run | not run |
+| Files scroll (`filesScroll`) | `frameDurationCpuMs` P50 / P90 / P99 and `frameOverrunMs` P90 | not run | not run |
+| Shutter to review (`shutterToReview`) | trace section `ScanPro.shutterToReview` median ms (also `ScanPro.shutterToPage`) | not run | not run |
+
+Notes: `ScanPro.shutterToReview` runs from the shutter press to the review screen being composed; the journey taps Done straight after the shot, so it includes the photo save and a UiAutomator tap (`ScanPro.shutterToPage`, shutter to page counted, has neither). The Files scroll needs documents in the app; first-run screens are skipped by label ("Skip", "Start scanning", "Got it"), so a changed label needs the test updated. The app code only added `scanner/ShutterTrace.kt` and three trace calls in `CameraScannerScreen.kt` (no behaviour change).
+
+## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
+
+- Tree `05fe071` merged with the remote tip as of 22:30 (compile `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors after the merge). On `05fe071` before the merge: `:app:testDebugUnitTest` 1,823 tests, 163 skipped, 0 failed; `:app:lintDebug` 0 errors, 75 warnings.
+- New: `A11yScreensTest` (4 variants x 13 screens), `A11yToolsTest` (5), `ThemeContrastTest`, `ContentDescriptionLocalesTest`. Run with `--no-build-cache`: Gradle's build cache restored an incomplete Kotlin output after overlapping builds and gave "cannot find symbol AppViewModel" in generated Hilt code; removing `app/build` and a cache-free run fixed it.
+- Not run: `bundleRelease`, TalkBack, a phone, the full suite after the merge.
+
+## Latest results (2026-12-04, T78 / F380 curved pages, Linux cloud container)
+
+- At `8b2c665` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,779 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t78`: see `results/t78.txt`; `extra noml hard` identical to `results/t72-after.txt` apart from timings. Not run: `bundleRelease`, a phone, real book photos.
+## Latest results (2026-12-04, release build, R8 check, full unit suite and lint on `2e8ce27`, Linux cloud container, `--max-workers=1`, local Maven mirror)
+
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8; `app-release.aab` 67,421,399 bytes (64.3 MiB), unsigned (no key here); the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (13,178 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+- `:app:testDebugUnitTest` (full, clean results folder): 1,764 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 75 warnings.
+- Not run: the sideload build, the 16 KB alignment check, the size report, a signed bundle, any phone.
+- The branch has app changes after `2e8ce27` (23 files by the time this was recorded); they are not covered by this run.
 
 ## Latest results (2026-12-04, T81 / F378 Indic OCR feasibility, Linux cloud container)
 
@@ -75,6 +155,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - CodeQL (GitHub default setup) "Analyze (java-kotlin)" succeeded on `5415fcf` with the 6 GB heap (F373); it had failed with OutOfMemoryError at 4 GB.
 - After merging the tip (T71, T73, T76, F375): bench numbers identical, scanner tests 284 run, 0 failed.
 - Not run: release bundle and R8 check (no keep-rule or dependency change), any phone (R157).
+## Latest results (2026-12-04, T84 batch 1, Linux cloud container, SDK installed in the session)
+
+- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Unit suite and lint: attempted three times (15 tries in all, the last 8 spaced 150 s apart), none ran: Maven Central answered HTTP 429 for `org.robolectric:nativeruntime-dist-compat:1.0.20`, so no tests executed and nothing is recorded as passing. Not run: any phone, the phone. After the profile change: arm64-v8a 17.117, armeabi-v7a 15.869, x86_64 19.863 MB.
 
 ## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
 

@@ -389,8 +389,14 @@ object DocumentMlScorer {
         } else {
             runMlp(features, BASE_FEATURES, FB_HIDDEN, FB_W1, FB_B1, FB_W2, FB_B2)
         }
-        return Prediction(fit, isPage, features)
+        // T82: with RANK_BY_FIT off the scorer is a page-or-clutter classifier only. The detector ranks by
+        // (heuristic * 0.52 + fit * 0.48 + precise bonus) * (0.2 + 0.8 * isPage); a constant fit keeps the OpenCV
+        // ranking between outlines of the same object (v1's learned fit reordered them and cost corner accuracy under
+        // hard shadows, R106) while isPage still demotes clutter.
+        return Prediction(if (RANK_BY_FIT) fit else FIT_NEUTRAL, isPage, features)
     }
+
+    private const val FIT_NEUTRAL = 0.5f
 
     // <TRAINED_WEIGHTS_START>
     /**
@@ -400,6 +406,7 @@ object DocumentMlScorer {
      * back on is part of R97, after a comparison of both on the real-photo set.
      */
     internal const val IS_TRAINED = false
+    private const val RANK_BY_FIT = true
     private const val HYB_HIDDEN = 16
     private val HYB_W1 = floatArrayOf(
         0.846877f, -0.680796f, 0.136044f, -0.212600f, 0.747407f, 0.025585f, 0.063680f, 0.146966f, 

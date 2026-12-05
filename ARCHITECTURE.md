@@ -151,6 +151,20 @@ Additional modes include enhanced greyscale, local adaptive B&W thresholding, an
 
 The adjustment dialog runs the same pipeline at a limited preview resolution and only applies full-resolution processing after confirmation.
 
+### Curved pages flattened automatically (T78, F380)
+
+`imaging/CurveDetector` reads a page's bend from its text lines. The page inside its corners is straightened with a plain
+perspective warp (1,000 px wide); an adaptive threshold and a horizontal smear turn each text line into a band, and a
+parabola is fitted through every band at least 22 % of the width. Each line's sag at mid-width is fitted as a straight
+function of height (weighted by the line's width), which is exactly how `CurvedPage`'s Coons patch blends the top and
+bottom edges, so the values at the top and bottom become the bent midpoints, mapped back into the photo through the
+inverse warp. Verdicts: CURVED; FLAT (both bends under 0.6 % of the page height); UNKNOWN (fewer than 4 lines, or lines
+that disagree with one smooth bend). Only CURVED changes anything: `ImageProcessor.proposeCurve` bends the outline of every
+camera page (not ID cards, not with edge detection off; a book spread's halves each on their own), and the review opens
+such a page with its curve handles showing. The Curve button uses the text-line bend for the top and bottom when there is
+one, else the page's edges as before. Bench `scan-bench t78` (`results/t78.txt`): flat pages untouched, text-line
+straightness on curved scenes from 1.7-5.5 to 0.1-0.5 per mille of the height; a curled corner is left alone.
+
 ### Auto-enhance after capture (T50, design note, 2026-12-04)
 
 **Where it runs.** `imaging/AutoEnhance.apply` runs once per page after crop and perspective, inside `MatFilters.style`,
@@ -418,6 +432,7 @@ All dependency coordinates live in `gradle/libs.versions.toml` (F71, 2026-11-08)
 | `:opencv` | Trimmed OpenCV build (Java wrappers + native libs), built by `scripts/opencv` |
 | `:translate` | Play Feature Delivery on-demand module for ML Kit translation (built into the APK when `scanpro.sideload=true`) |
 | `:baselineprofile` | Baseline profile generator |
+| `:macrobenchmark` | Device benchmarks of the release app: cold start, Files scroll, shutter to review (T88; `scanner/ShutterTrace.kt` marks the trace sections) |
 
 Main libraries: Jetpack Compose (BOM 2026.09.00) + Material3, Navigation Compose 2.10.2, Hilt 2.60.1, Room 2.8.5 (FTS4,
 schema v3, schemas in `app/schemas`), DataStore 1.3.0, WorkManager 2.12.0, CameraX, ML Kit (text recognition 19.0.2 / scripts 16.0.2, barcode,
@@ -520,6 +535,7 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - `imaging/MatFilters.kt` (F171): COLOR/GRAY illumination is estimated content-free (ink closed away at low resolution, dark blocks filled from surrounding paper) instead of a plain blur of the page, and the COLOR path neutralises the lighting's colour cast from the paper's Lab a/b (clamped). Measured by `scripts/scan-bench` `enhance`, which scores every filter on degraded known pages.
 - `scanner/LineQuadFinder.kt` (F168, F169): when no closed outline is confident (score below 0.5), `DocumentEdgeDetector` rebuilds the page from straight runs of the Canny map's curves (and, when those give nothing, the faint map's), kept only if the union of both edge maps runs along most of the perimeter and the sides stop at the corners. F169 also moved the detector's Otsu masks and faint-edge stage to a half-size copy: same regions, about a third less time per frame. F170 put the fallback sources (adaptive+Canny, dark mask) behind the same gate and snaps a coarse winner's sides onto the full-resolution brightness step (at most 5 px), halving detection time against F168 and roughly halving most scenes' corner error again. Measured with `scripts/scan-bench/`, a desktop Gradle project (not part of the app build) that compiles the detector sources unchanged against stubs and desktop OpenCV (`org.openpnp:opencv` 4.9, bench only).
 - `scripts/ml-detector/` (F307, tooling only, not in the app build and no new app dependency): Python kit for ScanPro's own page detector (ML_DETECTION_PLAN.md). Synthetic labelled scenes (`generate.py`, OpenCV/NumPy), Label Studio import, a MobileNetV3-Small (minimalistic) network with a stride-4 decoder giving class (none/page/book/ID card), page mask and six corner/spine heatmaps, training in TensorFlow/Keras (Colab GPU, owner's choice), export to a full-int8 TFLite file (uint8 input, about 0.8 MB) and a scorer for the plan's targets. Decisions: corner losses ignore which corner is called first (the app sorts corners clockwise from the one nearest the frame's top-left); the soft-argmax decode stays outside the int8 model because an 8-bit softmax over 4,096 cells collapses to zero; letterbox input (aspect kept, zero padding right/bottom). `scripts/scan-bench` `images=` writes the classical detector's predictions in the same format as the baseline. `combine.py` prototypes the Phase 2 rule (model for presence and rough place, classical corners where both outlines agree). Phase 2 (a LiteRT dependency and `NeuralPageFinder` in the app) is not started.
+- `scripts/ml-detector/train_seg.py`, `models/scanpro_doc_seg_v2.tflite` (F390, T82): v2 segmentation model with v1's I/O contract (MobileNetV2-style encoder-decoder, 0.22 M params, 35 M MACs, fp32 932 KB, ops CONV/DW/ADD/RESIZE_BILINEAR/LOGISTIC so the bench interpreter runs it); trained from scratch on `generate.py --v2`. Not in the APK; the app still bundles v1 with the finder off (R106).
 - `imaging/MatFilters.kt` (F182): Colour, Grey and Whiteboard are built on the same shadow-divided page as Auto Clean (`cleanPage`: `removeShadows`, levels, saturation, unsharp); Black and white is the adaptive threshold plus everything solidly dark after the divide (`blackWhiteDocument`); `paperStats` judges paper after taking the light's tint off. The Lab/CLAHE path of F171 is gone.
 - `scanner/LiveChroma.kt` (F184): the detector's colour-strength map made from a camera frame's Y, U and V planes at a quarter size; `OpenCvDocumentAnalyzer` passes it to `DocumentEdgeDetector.detect`, so the live outline and the saved crop use the same sources.
 - `imaging/ImageProcessor.processPage` (F183): a page with an outline is read from its own area of a large photo (`decodePageArea`, `PageArea`), so the render limit applies to the page, not to the photo it was cut from.

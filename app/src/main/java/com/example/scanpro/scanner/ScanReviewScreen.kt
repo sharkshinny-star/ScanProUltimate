@@ -255,6 +255,9 @@ fun ScanReviewScreen(
     var working by remember { mutableStateOf(false) }
     // Curve mode shows a handle in the middle of each edge that bends it, for book pages and curled paper.
     var curveMode by rememberSaveable { mutableStateOf(false) }
+    // T78: a page that arrives curved (bent from its text lines at capture) opens with its curve handles showing, so the
+    // proposed bend can be checked and adjusted; a flat page opens with them hidden.
+    LaunchedEffect(key) { curveMode = quads[key]?.isCurved == true }
     var message by remember { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }

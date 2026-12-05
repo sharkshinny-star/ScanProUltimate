@@ -904,6 +904,8 @@ fun CameraScannerScreen(
         // as an extra page, and the index alone can point at another page by the time the photo arrives.
         val retakeTarget: Uri? = if (retaking) pages[retakeIndex] else null
         capturing = true
+        ShutterTrace.begin(ShutterTrace.TO_REVIEW)
+        ShutterTrace.begin(ShutterTrace.TO_PAGE)
         status = resources.getString(R.string.scan_status_capturing)
         val previewQuadAtCapture = shownQuad?.copy()
         scope.launch {
@@ -918,6 +920,7 @@ fun CameraScannerScreen(
         sessionDir.mkdirs()
         // The photo in raw is final (the sharpest of a burst, T71): the page is added as before.
         fun onPhotoSaved() {
+                    ShutterTrace.end(ShutterTrace.TO_PAGE)
                     // The screen was closed while the shutter was running; launching on its cancelled
                     // scope would skip the cleanup below, so drop the raw file here.
                     if (disposed.get()) {
@@ -987,7 +990,11 @@ fun CameraScannerScreen(
                             detectsEdges -> IdCardOutline.choose(guideCrop, effectiveDetected)
                             else -> guideCrop
                         }
-                        if (quad != null && quads[captured.toString()] == null && pages.contains(captured)) quads[captured.toString()] = quad
+                        // T78: a curved page (a book page, a bent receipt) gets its bend from its text lines; a flat page or one
+                        // without readable lines stays as it is. Not for ID cards, nor a two-page spread (its halves get it below).
+                        val splitsSpread = scanMode == ScanMode.BOOK && bookLayout != 0 && !replacing
+                        val shown = if (quad != null && !idMode && detectsEdges && !splitsSpread) proposedCurve(raw, quad) else quad
+                        if (shown != null && quads[captured.toString()] == null && pages.contains(captured)) quads[captured.toString()] = shown
                         // Book mode, two pages: the spread is cut out and split at the spine into two pages (R29).
                         if (scanMode == ScanMode.BOOK && bookLayout != 0 && !replacing && quad != null && pages.contains(captured)) {
                             val leftFile = File(sessionDir, "raw_${id}_left.jpg")
@@ -1003,6 +1010,11 @@ fun CameraScannerScreen(
                                 pages.addAll(at, halves)
                                 quads.remove(captured.toString())
                                 halves.forEach { quads[it.toString()] = CropQuad.DEFAULT }
+                                // T78: each half's bend from its own text lines (near the spine the lines curve most).
+                                halves.forEach { half ->
+                                    val proposed = proposedCurve(File(half.path.orEmpty()), CropQuad.DEFAULT)
+                                    if (proposed.isCurved && quads[half.toString()] == CropQuad.DEFAULT) quads[half.toString()] = proposed
+                                }
                                 bookHalves = bookHalves + halves.map { it.toString() }
                                 deleteInBackground(raw)
                                 status = resources.getString(R.string.scan_status_spread_split, at + 1, at + 2)
@@ -1459,6 +1471,8 @@ fun CameraScannerScreen(
     }
 
     if ((reviewing || !permissionGranted) && pages.isNotEmpty()) {
+        // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
+        LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
         ScanReviewScreen(
             pages = pages,
             quads = quads,

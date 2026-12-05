@@ -33,6 +33,8 @@ internal object MatFilters {
     /** Radius (on the statistics copy) of the closing that finds the paper around a stroke, and how much darker than it ink must be. */
     private const val CLOSE_RADIUS = 2
     private const val INK_BELOW_PAPER = 0.03
+    /** The closing check above applies only where the closed level is at least this bright, i.e. paper (T74 review). */
+    private const val CLOSE_CHECK_MIN_PAPER = 140.0
     /** A tint on the brightest tones is taken for the light's colour between these saturations (0..255). */
     private const val CAST_MIN_SATURATION = 12.0
     private const val CAST_MAX_SATURATION = 80.0
@@ -45,7 +47,7 @@ internal object MatFilters {
     fun cleanUp(rgb: Mat, adjustments: PageAdjustments): Mat {
         var page = rgb
         if (adjustments.removeFingers) page = page.then { removeFingers(it) }
-        if (adjustments.removeShadows) page = page.then { removeShadows(it) }
+        if (adjustments.removeShadows) page = page.then { removeShadows(it, inPlace = true) }
         return page
     }
 
@@ -74,9 +76,10 @@ internal object MatFilters {
         PageFilter.WHITEBOARD -> boardBase(source).then { whiteboard(it) }
     }
 
+    /** The user's tonal adjustments, in place on [source] (T87: no second full-size copy); returns [source]. */
     internal fun applyUserAdjustments(source: Mat, adjustments: PageAdjustments): Mat {
         val a = adjustments.normalized()
-        return colorMatrix(source, saturation = a.saturation, contrast = a.contrast, brightness = a.brightness * 92f)
+        return colorMatrixInPlace(source, saturation = a.saturation, contrast = a.contrast, brightness = a.brightness * 92f)
     }
 
     /**
@@ -163,38 +166,27 @@ internal object MatFilters {
      * A page of paper with its shadows and colour cast divided out (the paper turns white), the darkest
      * [inkQuantile] of it pulled to black (never from above [inkCap], so a pale page is not crushed), everything
      * from [white] up clipped to white, then [saturation] and [sharpenText] by [sharpen] (T74: held to the original's range, so it cannot halo). [gains] take the light's
-     * tint off first (see [paperStats]), so the shadow estimate recognises tinted paper as paper. Leaves [rgb] alone.
+     * tint off first (see [paperStats]), so the shadow estimate recognises tinted paper as paper. Works in place on
+     * [rgb] and returns it (T87: one full-size copy at a time, see `ImagingMemoryCeilingTest`).
      */
     private fun cleanPage(
         rgb: Mat, gains: DoubleArray?, inkQuantile: Double, inkCap: Double, white: Double, saturation: Float, sharpen: Double,
         tint: DoubleArray? = null
     ): Mat {
-        val flat = if (gains == null) removeShadows(rgb) else {
-            val balanced = Mat()
-            try {
-                Core.multiply(rgb, Scalar(gains[0], gains[1], gains[2]), balanced)
-                removeShadows(balanced)
-            } finally {
-                balanced.release()
-            }
-        }
+        if (gains != null) Core.multiply(rgb, Scalar(gains[0], gains[1], gains[2]), rgb)
+        val flat = removeShadows(rgb, inPlace = true)
+        val ink = min(percentileOfGray(flat, inkQuantile), inkCap)
+        val lut = levelsLut(black = ink, white = white, gains = doubleArrayOf(1.0, 1.0, 1.0), gamma = 1.0)
         try {
-            val ink = min(percentileOfGray(flat, inkQuantile), inkCap)
-            val lut = levelsLut(black = ink, white = white, gains = doubleArrayOf(1.0, 1.0, 1.0), gamma = 1.0)
-            var leveled = Mat()
-            try {
-                Core.LUT(flat, lut, leveled)
-            } finally {
-                lut.release()
-            }
-            if (saturation != 1f) leveled = leveled.then { colorMatrix(it, saturation = saturation, contrast = 1f, brightness = 0f) }
-            val sharpened = sharpenText(leveled, sharpen)
-            // Coloured paper (T74): the tint the page had, kept by [AutoEnhance.paperTint]'s rule, goes back on the white paper.
-            if (tint != null) Core.multiply(sharpened, Scalar(tint[0], tint[1], tint[2]), sharpened)
-            return sharpened
+            Core.LUT(flat, lut, flat)
         } finally {
-            flat.release()
+            lut.release()
         }
+        if (saturation != 1f) colorMatrixInPlace(flat, saturation = saturation, contrast = 1f, brightness = 0f)
+        val sharpened = sharpenText(flat, sharpen)
+        // Coloured paper (T74): the tint the page had, kept by [AutoEnhance.paperTint]'s rule, goes back on the white paper.
+        if (tint != null) Core.multiply(sharpened, Scalar(tint[0], tint[1], tint[2]), sharpened)
+        return sharpened
     }
 
     /**
@@ -217,16 +209,13 @@ internal object MatFilters {
         // Grey keeps no tint: its paper is white, as the filter's note says.
         val colour = colourDocument(rgb, keepTint = false)
         val gray = Mat()
-        val out = Mat()
         try {
             Imgproc.cvtColor(colour, gray, Imgproc.COLOR_RGB2GRAY)
-            Imgproc.cvtColor(gray, out, Imgproc.COLOR_GRAY2RGB)
-            return out
-        } catch (error: Throwable) {
-            out.release()
-            throw error
+            // Back into the colour page's own memory (T87): no second full-size image.
+            Imgproc.cvtColor(gray, colour, Imgproc.COLOR_GRAY2RGB)
+            return colour
         } finally {
-            colour.release(); gray.release()
+            gray.release()
         }
     }
 
@@ -239,11 +228,10 @@ internal object MatFilters {
      * and would come out white with only an outline left.
      */
     internal fun blackWhiteDocument(rgb: Mat): Mat {
-        val flat = removeShadows(rgb)
+        val flat = removeShadows(rgb, inPlace = true)
         val gray = Mat()
         val strokes = Mat()
         val solid = Mat()
-        val out = Mat()
         try {
             Imgproc.cvtColor(flat, gray, Imgproc.COLOR_RGB2GRAY)
             sauvola(gray, strokes)
@@ -251,13 +239,11 @@ internal object MatFilters {
             // A block right at the level would come out speckled; the median makes each neighbourhood one or the other.
             Imgproc.medianBlur(solid, solid, 5)
             Core.min(strokes, solid, strokes)
-            Imgproc.cvtColor(strokes, out, Imgproc.COLOR_GRAY2RGB)
-            return out
-        } catch (error: Throwable) {
-            out.release()
-            throw error
+            // Into the page's own memory (T87).
+            Imgproc.cvtColor(strokes, flat, Imgproc.COLOR_GRAY2RGB)
+            return flat
         } finally {
-            flat.release(); gray.release(); strokes.release(); solid.release()
+            gray.release(); strokes.release(); solid.release()
         }
     }
 
@@ -297,6 +283,15 @@ internal object MatFilters {
             try {
                 Imgproc.morphologyEx(small, closed, Imgproc.MORPH_CLOSE, kernel)
                 Core.multiply(closed, Scalar(1.0 - INK_BELOW_PAPER), closedLimit)
+                // Only against paper: inside a flat mid-tone block (a red stamp, a coloured header) the "paper around it"
+                // is the block itself, which can never be 3 % darker than itself, so its edge went white (T74 review).
+                val notPaper = Mat()
+                try {
+                    Core.compare(closed, Scalar(CLOSE_CHECK_MIN_PAPER), notPaper, Core.CMP_LT)
+                    closedLimit.setTo(Scalar(255.0), notPaper)
+                } finally {
+                    notPaper.release()
+                }
                 Core.min(threshold8, closedLimit, threshold8)
             } finally {
                 kernel.release(); closed.release(); closedLimit.release()
@@ -347,15 +342,13 @@ internal object MatFilters {
             val stretchedMean = ((mean - black) / (white - black)).coerceIn(0.05, 0.95)
             val gamma = if (stretchedMean < 0.42) (kotlin.math.ln(0.46) / kotlin.math.ln(stretchedMean)).coerceIn(0.6, 1.0) else 1.0
             val lut = levelsLut(black, white, gains, gamma)
-            val leveled = Mat()
             try {
-                Core.LUT(rgb, lut, leveled)
+                Core.LUT(rgb, lut, rgb)
             } finally {
                 lut.release()
             }
-            val vivid = colorMatrix(leveled, saturation = 1.06f, contrast = 1.0f, brightness = 0f)
-            leveled.release()
-            return unsharp(vivid, amount = 0.3)
+            colorMatrixInPlace(rgb, saturation = 1.06f, contrast = 1.0f, brightness = 0f)
+            return unsharp(rgb, amount = 0.3)
         } finally {
             small.release()
         }
@@ -372,18 +365,16 @@ internal object MatFilters {
         return Mat(1, 256, org.opencv.core.CvType.CV_8UC3).also { it.put(0, 0, table) }
     }
 
-    /** Unsharp mask scaled to the picture's size; consumes [rgb]. */
+    /** Unsharp mask scaled to the picture's size, in place on [rgb]; returns it. */
     private fun unsharp(rgb: Mat, amount: Double): Mat {
-        val blurred = Mat(); val out = Mat()
+        val blurred = Mat()
         try {
             val sigma = max(1.0, max(rgb.cols(), rgb.rows()) / 1500.0)
             Imgproc.GaussianBlur(rgb, blurred, Size(0.0, 0.0), sigma)
-            Core.addWeighted(rgb, 1.0 + amount, blurred, -amount, 0.0, out)
-            return out
-        } catch (error: Throwable) {
-            out.release(); throw error
+            Core.addWeighted(rgb, 1.0 + amount, blurred, -amount, 0.0, rgb)
+            return rgb
         } finally {
-            blurred.release(); rgb.release()
+            blurred.release()
         }
     }
 
@@ -396,7 +387,7 @@ internal object MatFilters {
      */
     internal fun sharpenText(rgb: Mat, amount: Double, guard: Boolean = true): Mat {
         if (amount <= 0.0 || rgb.empty()) return rgb
-        val gray = Mat(); val blurred = Mat(); val sharp = Mat(); val up = Mat(); val down = Mat(); val up3 = Mat(); val down3 = Mat()
+        val gray = Mat(); val blurred = Mat(); val sharp = Mat(); val strip3 = Mat()
         try {
             Imgproc.cvtColor(rgb, gray, Imgproc.COLOR_RGB2GRAY)
             val sigma = max(1.0, max(rgb.cols(), rgb.rows()) / 1500.0)
@@ -415,15 +406,23 @@ internal object MatFilters {
                 }
             }
             // The change as two non-negative 8-bit images (saturating subtraction), added to and taken from every channel.
+            // T87: "up" reuses the blur's memory and "down" the sharpened copy's, and the three-channel add runs in strips.
+            val up = blurred; val down = sharp
             Core.subtract(sharp, gray, up)
-            Core.subtract(gray, sharp, down)
-            Imgproc.cvtColor(up, up3, Imgproc.COLOR_GRAY2RGB)
-            Core.add(rgb, up3, rgb)
-            Imgproc.cvtColor(down, down3, Imgproc.COLOR_GRAY2RGB)
-            Core.subtract(rgb, down3, rgb)
+            Core.subtract(gray, down, down)
+            gray.release()
+            forEachStrip(rgb.rows()) { from, to ->
+                val target = rgb.rowRange(from, to)
+                val upStrip = up.rowRange(from, to); val downStrip = down.rowRange(from, to)
+                Imgproc.cvtColor(upStrip, strip3, Imgproc.COLOR_GRAY2RGB)
+                Core.add(target, strip3, target)
+                Imgproc.cvtColor(downStrip, strip3, Imgproc.COLOR_GRAY2RGB)
+                Core.subtract(target, strip3, target)
+                target.release(); upStrip.release(); downStrip.release()
+            }
             return rgb
         } finally {
-            listOf(gray, blurred, sharp, up, down, up3, down3).forEach(Mat::release)
+            listOf(gray, blurred, sharp, strip3).forEach(Mat::release)
         }
     }
 
@@ -459,7 +458,7 @@ internal object MatFilters {
      * The estimate is made at low resolution from text-free (dilated), low-saturation pixels only, so coloured
      * blocks such as logos and photos keep their colour instead of being washed out to white.
      */
-    internal fun removeShadows(rgb: Mat): Mat {
+    internal fun removeShadows(rgb: Mat, inPlace: Boolean = false): Mat {
         val small = Mat(); val dilated = Mat(); val paper = Mat(); val hsv = Mat()
         val saturation = Mat(); val mask = Mat(); val maskF = Mat(); val paperF = Mat(); val masked = Mat()
         val den = Mat(); val den3 = Mat(); val bgF = Mat(); val fallback = Mat(); val fallbackF = Mat()
@@ -491,9 +490,13 @@ internal object MatFilters {
             fallbackF.copyTo(bgF, sparse)
             bgF.convertTo(background, org.opencv.core.CvType.CV_8UC3)
             Core.max(background, org.opencv.core.Scalar(1.0, 1.0, 1.0), background)
+            // The small estimate's buffers go before the full-size map is made (T87).
+            listOf(small, dilated, paper, hsv, saturation, mask, maskF, paperF, masked, den, den3, bgF, fallback, fallbackF, sparse).forEach(Mat::release)
             Imgproc.resize(background, full, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
-            Core.divide(rgb, full, out, 255.0)
-            return out
+            // In place (T87) when the caller hands the page over: one full-size map instead of the map and a copy.
+            val target = if (inPlace) rgb else out
+            Core.divide(rgb, full, target, 255.0)
+            return target
         } catch (error: Throwable) {
             out.release()
             throw error
@@ -544,7 +547,7 @@ internal object MatFilters {
             if (!found) return rgb
             // Grow the mask to cover the finger's soft edge and shadow, then fill it from the paper around it.
             Imgproc.dilate(keep, keep, close)
-            org.opencv.photo.Photo.inpaint(small, keep, filled, 7.0, org.opencv.photo.Photo.INPAINT_TELEA)
+            paperFill(small, keep, filled)
             Imgproc.resize(filled, filledFull, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
             Imgproc.resize(keep, maskFull, rgb.size(), 0.0, 0.0, Imgproc.INTER_NEAREST)
             filledFull.copyTo(rgb, maskFull)
@@ -552,6 +555,55 @@ internal object MatFilters {
         } finally {
             listOf(small, ycc, skin, labels, stats, centroids, keep, part, filled, filledFull, maskFull, open, close)
                 .forEach(Mat::release)
+        }
+    }
+
+    /**
+     * [out] is [image] with the pixels under [mask] replaced by the paper around them (T74b): a normalised blur of the
+     * bright, unmasked pixels (strokes and the mask itself weigh nothing), wide where the hole is deep. Inpainting
+     * (TELEA) smeared the edge of a large hole, a finger 100 px across, into grey streaks; text under the mask is lost
+     * either way, but the paper stays paper.
+     */
+    private fun paperFill(image: Mat, mask: Mat, out: Mat) {
+        val gray = Mat(); val keepMask = Mat(); val weight = Mat(); val weightF = Mat(); val imageF = Mat(); val weighted = Mat()
+        val narrow = Mat(); val narrowW = Mat(); val wide = Mat(); val wideW = Mat(); val fill = Mat(); val w3 = Mat(); val ww3 = Mat(); val alpha = Mat()
+        try {
+            Imgproc.cvtColor(image, gray, Imgproc.COLOR_RGB2GRAY)
+            val bright = percentileOfGray(image, 0.9)
+            Core.bitwise_not(mask, keepMask)
+            // 1 for paper-bright pixels, falling to 0 for ink, and 0 under the mask.
+            gray.convertTo(weightF, CvType.CV_32F, 1.0 / max(1.0, 0.45 * bright), -0.55 / 0.45)
+            Core.max(weightF, Scalar(0.0), weightF); Core.min(weightF, Scalar(1.0), weightF)
+            keepMask.convertTo(weight, CvType.CV_32F, 1.0 / 255.0)
+            Core.multiply(weightF, weight, weightF)
+            image.convertTo(imageF, CvType.CV_32FC3)
+            Core.merge(listOf(weightF, weightF, weightF), w3)
+            Core.multiply(imageF, w3, weighted)
+            for ((sigma, color, weightOut) in listOf(Triple(18.0, narrow, narrowW), Triple(70.0, wide, wideW))) {
+                Imgproc.GaussianBlur(weighted, color, Size(0.0, 0.0), sigma)
+                Imgproc.GaussianBlur(weightF, weightOut, Size(0.0, 0.0), sigma)
+            }
+            // The narrow estimate where it has enough paper behind it, the wide one elsewhere, blended between.
+            val share = Mat(); Core.multiply(narrowW, Scalar(1.0 / 0.25), share)
+            Core.min(share, Scalar(1.0), share); Core.max(share, Scalar(0.0), share)
+            val share3 = Mat(); Core.merge(listOf(share, share, share), share3)
+            Core.max(narrowW, Scalar(1e-4), narrowW); Core.max(wideW, Scalar(1e-4), wideW)
+            Core.merge(listOf(narrowW, narrowW, narrowW), w3); Core.merge(listOf(wideW, wideW, wideW), ww3)
+            Core.divide(narrow, w3, narrow); Core.divide(wide, ww3, wide)
+            // T74c: the "1" is a scalar now; the full Mat of ones this made was never released.
+            val inv = Mat(); Core.subtract(share3, Scalar(1.0, 1.0, 1.0), inv); Core.multiply(inv, Scalar(-1.0, -1.0, -1.0), inv)
+            Core.multiply(narrow, share3, narrow); Core.multiply(wide, inv, wide); Core.add(narrow, wide, fill)
+            fill.convertTo(fill, CvType.CV_8UC3)
+            // Feathered edge: the fill fades in over a few pixels at the mask's border.
+            mask.convertTo(alpha, CvType.CV_32F, 1.0 / 255.0)
+            Imgproc.GaussianBlur(alpha, alpha, Size(0.0, 0.0), 3.0)
+            val a3 = Mat(); Core.merge(listOf(alpha, alpha, alpha), a3)
+            val fillF = Mat(); fill.convertTo(fillF, CvType.CV_32FC3)
+            val diff = Mat(); Core.subtract(fillF, imageF, diff); Core.multiply(diff, a3, diff); Core.add(imageF, diff, diff)
+            diff.convertTo(out, CvType.CV_8UC3)
+            listOf(share, share3, inv, a3, fillF, diff).forEach(Mat::release)
+        } finally {
+            listOf(gray, keepMask, weight, weightF, imageF, weighted, narrow, narrowW, wide, wideW, fill, w3, ww3, alpha).forEach(Mat::release)
         }
     }
 
@@ -585,23 +637,67 @@ internal object MatFilters {
         }
     }
 
+    /** [colorMatrix] written back into [rgb] a strip at a time (T87: no full-size copy); returns [rgb]. */
+    internal fun colorMatrixInPlace(rgb: Mat, saturation: Float, contrast: Float, brightness: Float): Mat {
+        val inv = 1f - saturation
+        val r = 0.213f * inv; val g = 0.715f * inv; val b = 0.072f * inv
+        val t = 128f * (1f - contrast) + brightness
+        val transform = Mat(3, 4, org.opencv.core.CvType.CV_32F)
+        val strip = Mat()
+        try {
+            transform.put(
+                0, 0,
+                floatArrayOf(
+                    contrast * (r + saturation), contrast * g, contrast * b, t,
+                    contrast * r, contrast * (g + saturation), contrast * b, t,
+                    contrast * r, contrast * g, contrast * (b + saturation), t
+                )
+            )
+            forEachStrip(rgb.rows()) { from, to ->
+                val rows = rgb.rowRange(from, to)
+                Core.transform(rows, strip, transform)
+                strip.copyTo(rows)
+                rows.release()
+            }
+            return rgb
+        } finally {
+            transform.release(); strip.release()
+        }
+    }
+
+    /** Rows per strip for full-size per-pixel work (T87): a few MB at 4,600 px wide. */
+    private const val STRIP_ROWS = 256
+
+    /** [block] on consecutive row ranges [from, to) of an image [rows] high. */
+    private inline fun forEachStrip(rows: Int, block: (from: Int, to: Int) -> Unit) {
+        var from = 0
+        while (from < rows) {
+            val to = min(rows, from + STRIP_ROWS)
+            block(from, to)
+            from = to
+        }
+    }
+
     /** Lifts the paper towards white while keeping pen strokes: a small boost everywhere, a larger one on bright pixels. */
     internal fun whiteboard(rgb: Mat): Mat {
-        val channels = mutableListOf<Mat>()
+        // T87: in place on [rgb], one channel at a time instead of a split into three full-size planes.
         val darkest = Mat()
+        val channel = Mat()
         val bright = Mat()
-        val boosted = Mat()
         try {
-            Core.split(rgb, channels)
-            Core.min(channels[0], channels[1], darkest)
-            Core.min(darkest, channels[2], darkest)
+            Core.extractChannel(rgb, darkest, 0)
+            Core.extractChannel(rgb, channel, 1)
+            Core.min(darkest, channel, darkest)
+            Core.extractChannel(rgb, channel, 2)
+            Core.min(darkest, channel, darkest)
+            channel.release()
             Imgproc.threshold(darkest, bright, 150.0, 255.0, Imgproc.THRESH_BINARY)
-            Core.add(rgb, org.opencv.core.Scalar(16.0, 16.0, 16.0), boosted)
-            Core.add(boosted, org.opencv.core.Scalar(26.0, 26.0, 26.0), boosted, bright)
-            return colorMatrix(boosted, saturation = 1.08f, contrast = 1.28f, brightness = 6f)
+            darkest.release()
+            Core.add(rgb, org.opencv.core.Scalar(16.0, 16.0, 16.0), rgb)
+            Core.add(rgb, org.opencv.core.Scalar(26.0, 26.0, 26.0), rgb, bright)
+            return colorMatrixInPlace(rgb, saturation = 1.08f, contrast = 1.28f, brightness = 6f)
         } finally {
-            channels.forEach(Mat::release)
-            darkest.release(); bright.release(); boosted.release()
+            darkest.release(); channel.release(); bright.release()
         }
     }
 

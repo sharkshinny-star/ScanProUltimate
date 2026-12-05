@@ -54,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
@@ -64,6 +66,7 @@ import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.work.KeptScan
+import com.example.scanpro.core.designsystem.cappedFontScale
 
 @Composable
 fun KeptScansRoute(
@@ -105,7 +108,7 @@ internal fun KeptScansScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text(stringResource(R.string.kept_title)) },
+                title = { Text(stringResource(R.string.kept_title), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))

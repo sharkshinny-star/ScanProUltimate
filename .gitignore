@@ -48,3 +48,10 @@ __pycache__/
 scripts/scan-bench/photos/
 scripts/scan-bench/real-photos/
 scripts/scan-bench/**/labels.json
+
+# Blind A/B kit (T88): real photos, the other app's exports, the sheet and the choices are never committed.
+scripts/ab-kit/photos/
+scripts/ab-kit/other/
+scripts/ab-kit/out/
+scripts/ab-kit/**/choices.json
+scripts/ab-kit/**/key.json

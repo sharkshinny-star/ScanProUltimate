@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_read_aloud">Read aloud</string>
+    <string name="doc_read_aloud_stop">Stop reading</string>
+    <string name="doc_read_aloud_unavailable">Read aloud is not available on this phone. Check its text-to-speech settings.</string>
+    <string name="doc_read_aloud_language">This phone has no voice installed for your language. Install one in the phone\'s text-to-speech settings.</string>
+</resources>

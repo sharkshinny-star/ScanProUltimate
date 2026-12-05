@@ -109,6 +109,20 @@ class FilterQualityT74Test {
     }
 
     @Test
+    fun blackAndWhiteKeepsAMidToneBlockToItsEdge() {
+        // T74 review: on the golden page the red block (x 170 to 214, luminance about 91) lost its last 5 px, because
+        // inside it the closing check's "paper" was the block itself. Every column of it must stay black.
+        val out = MatFilters.blackWhiteDocument(SyntheticPage.create())
+        for (x in 172..212) {
+            val column = out.submat(244, 286, x, x + 1)
+            val mean = Core.mean(column).`val`[0]
+            column.release()
+            assertTrue("column $x of the red block is $mean", mean < 10.0)
+        }
+        out.release()
+    }
+
+    @Test
     fun blackAndWhiteStillFillsASolidBlock() {
         val source = page(white, ink = 40)
         Imgproc.rectangle(source, org.opencv.core.Rect(100, 520, 120, 30), Scalar(30.0, 30.0, 34.0), -1)

@@ -259,3 +259,20 @@ internal class RegionalShutterSound {
         runCatching { sound?.release() }
     }
 }
+
+/**
+ * T78: [quad] with its top and bottom edges bent as the text lines of the photo in [file] show, when the page is
+ * clearly curved (a book page, a bent receipt); otherwise [quad] unchanged. Read on a copy of at most 1,600 px.
+ */
+internal suspend fun proposedCurve(file: java.io.File, quad: CropQuad): CropQuad =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        runCatching {
+            check(com.example.scanpro.imaging.OpenCvRuntime.ensureLoaded())
+            val bitmap = com.example.scanpro.imaging.ImageProcessor.decodeOrientedScaled(file.absolutePath, 1600) ?: return@runCatching quad
+            try {
+                com.example.scanpro.imaging.ImageProcessor.proposeCurve(bitmap, quad)
+            } finally {
+                bitmap.recycle()
+            }
+        }.getOrDefault(quad)
+    }
