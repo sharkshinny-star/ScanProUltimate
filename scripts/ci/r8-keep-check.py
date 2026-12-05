@@ -14,7 +14,7 @@ Each entry below must appear in mapping.txt as "name -> name:" (kept with its ow
   - PDFBox: encryption handlers, FDF annotations, filters and fonts are looked up through registries of class names;
     PDPageLabelRange and PDParentTreeValue are created through their constructors by PDNumberTreeNode.
   - LiteRT: the native library throws and inspects these classes over JNI.
-  - jaudiotagger and Adobe XMP: tag formats and the XMP reader are found by class name.
+  - Adobe XMP: the XMP reader is found by class name (jaudiotagger was removed in F417, R187).
 """
 import re
 import sys
@@ -44,7 +44,7 @@ MUST_KEEP = [
     "com.adobe.internal.xmp.impl.XMPMetaImpl",
 ]
 # Packages kept whole: at least one class must be present and none renamed (R8's own $$ExternalSynthetic helpers aside).
-KEEP_WHOLE = ["com.google.ai.edge.litert.", "org.jaudiotagger.", "com.adobe.internal.xmp."]
+KEEP_WHOLE = ["com.google.ai.edge.litert.", "com.adobe.internal.xmp."]
 # ML Kit registrars, by class-name suffix: at least this many must be kept under their own names.
 MIN_REGISTRARS = 3
 
