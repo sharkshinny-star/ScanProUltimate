@@ -30,7 +30,7 @@ Not god objects: `data/PageEditor.kt` 496, `data/DocumentStore.kt` 473, `imaging
 | Finding | Evidence | Severity |
 |---|---|---|
 | `data` has no Compose and no `feature` imports | grep: 0 | good |
-| `imaging` has no Compose, no `feature`/`data` imports | grep: 0 | good |
+| `imaging` has no Compose and no `feature`/`ui` imports, but imports `data` model types (`ScanPage`, `CropQuad`, `PdfQuality`, `OcrWord` ...) while `data` imports `imaging` | 40 import lines (corrected in step 1; the first pass missed them) | medium: package cycle data <-> imaging; fix by moving the pure model types to a `model` package (new step 2b) |
 | `imaging` imports `core.ui` (`COPY_BUFFER`, `formatBytes`, `findActivity`) | 9 imports in `HtmlToPdf`, `PdfToolsEngine`, `PdfExporter` | low: UI-named package holds non-UI helpers; move to `core/util` |
 | `imaging/PdfCleanupTools.kt` imports `scanner.BlankPage` | upward: imaging depends on scanner | low, move `BlankPage` down |
 | `data/PageOrganiser`, `data/DocumentImporter` import `scanner.OpenCvScanProcessor` | data depends on scanner | medium: scanner mixes pipeline and UI |
@@ -74,7 +74,8 @@ full unit suite + lint. Add scan-bench whenever a `scanner/` or `imaging/` file 
 
 | # | Step | Scope (files) | What moves/splits | Tests | Size | Wait? |
 |---|---|---|---|---|---|---|
-| 1 | Add an architecture test | new test only | Unit test that greps imports to enforce the rules in section 2 with a baseline of today's violations | unit suite | S | none |
+| 1 | Add an architecture test (DONE, not yet run: Gradle cannot resolve plugins in the cloud container) | `ArchitectureRulesTest` + `test/resources/architecture/baseline.txt` (53 known violations) | Unit test that greps imports to enforce the rules in section 2 with a baseline of today's violations | unit suite | S | none |
+| 2b | Move pure model types out of `data` | `ScanPage`, `CropQuad`, `NormalizedPoint`, `PdfQuality`, `PdfPageSize`, `OcrWord`, `OcrScript`, `PageAdjustments`, `PageFilter`, `PageAnnotation`, `AnnotationType`, `StorageSpace`, `MAX_PAGES` | New `model` package; removes the data/imaging cycle and about 40 baseline lines; no Room entity moves | unit + lint | M | check none is a Room entity/converter first |
 | 2 | Neutral helpers out of `core.ui` | `core/ui/UiUtils.kt` (+9 imports in `imaging`) | `COPY_BUFFER`, `formatBytes`, `findActivity` to `core/util` | unit + lint | S | none |
 | 3 | Lower `BlankPage` | `scanner/BlankPage*`, `imaging/PdfCleanupTools.kt` | Move `BlankPage` into `imaging` | unit + scan-bench | S | after scanner work quiet |
 | 4 | Shared dialogs to `core/ui` | `CropEditorDialog`, `DiscardEditsDialog`, `SignaturePadDialog`, `FolderPickerDialog`, feedback sheets, `withoutHidden` | Move out of sibling features | unit + layout tests + lint | M | `feature/document` is busy |
