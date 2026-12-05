@@ -35,6 +35,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,13 +75,20 @@ import kotlinx.coroutines.launch
 
 private const val STAGE_ASK = 0
 private const val STAGE_PROBLEM = 1
-private const val STAGE_THANKS = 2
+
+/**
+ * The step after a rating: the thanks, which offer Google Play, for every rating from one to five (F392, no review
+ * gating); a low rating reaches the issue form only from there, by choice. Null while nothing is rated.
+ */
+internal fun stageAfterRating(rating: Int): Int? = if (followUpFor(rating) != null) STAGE_THANKS else null
+internal const val STAGE_THANKS = 2
 
 /**
  * The rating sheet, shown after a scan was saved (see [com.example.scanpro.data.FeedbackSchedule]) and from Settings.
- * It asks one thing first: five stars. Four or five are thanked at once, with the Google Play listing on offer. One to
- * three open "Tell us the problem you encountered" (the issue form: topics, a description, screenshots), whose Submit
- * opens the user's email app with everything filled in; the app sends nothing itself. Every way out calls [onClose].
+ * It asks one thing first: five stars. Every rating is thanked and offered the Google Play listing alike (F392: Play
+ * forbids sending only happy users to Play). After one to three stars the thanks also offer "Tell us the problem you
+ * encountered" (the issue form: topics, a description, screenshots), whose Submit opens the user's email app with
+ * everything filled in; the app sends nothing itself. Every way out calls [onClose].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,10 +106,10 @@ fun RateExperienceSheet(onClose: () -> Unit) {
 
     // The stars fill and are seen for a moment before the sheet moves on; another tap in that moment starts it again.
     LaunchedEffect(rating) {
-        val next = followUpFor(rating) ?: return@LaunchedEffect
+        val next = stageAfterRating(rating) ?: return@LaunchedEffect
         if (stage != STAGE_ASK) return@LaunchedEffect
         delay(if (motion) STARS_SHOWN_MS else 120L)
-        stage = if (next == RatingFollowUp.THANKS) STAGE_THANKS else STAGE_PROBLEM
+        stage = next
     }
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
@@ -135,7 +144,8 @@ fun RateExperienceSheet(onClose: () -> Unit) {
                         openPlayStoreListing(context)
                         onClose()
                     },
-                    onDone = hide
+                    onDone = hide,
+                    onReportProblem = { stage = STAGE_PROBLEM }
                 )
             }
         }
@@ -242,11 +252,18 @@ private fun StarRow(rating: Int, onRate: (Int) -> Unit) {
 }
 
 /**
- * The last step. After four or five stars: "Thank you for your rating!" and the Google Play listing. After a problem
- * report: thanks, and [confirmation] saying what happened to the message.
+ * The last step, for every rating: thanks and the Google Play listing, offered the same way whatever the stars (Play
+ * policy: no review gating, F392). After one to three stars, before a report, [onReportProblem] is offered too; after a
+ * report, [confirmation] says what happened to the message.
  */
 @Composable
-fun RateThanksContent(rating: Int, confirmation: String?, onRateOnPlay: () -> Unit, onDone: () -> Unit) {
+fun RateThanksContent(
+    rating: Int,
+    confirmation: String?,
+    onRateOnPlay: () -> Unit,
+    onDone: () -> Unit,
+    onReportProblem: (() -> Unit)? = null
+) {
     val happy = followUpFor(rating) == RatingFollowUp.THANKS
     Column(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
@@ -292,17 +309,18 @@ fun RateThanksContent(rating: Int, confirmation: String?, onRateOnPlay: () -> Un
             )
         }
         Spacer(Modifier.height(18.dp))
-        if (happy) {
-            Button(onClick = onRateOnPlay, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.feedback_rate_on_play), fontWeight = FontWeight.Bold)
-            }
-            TextButton(onClick = onDone) { Text(stringResource(R.string.feedback_done)) }
-        } else {
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text(stringResource(R.string.feedback_done), fontWeight = FontWeight.Bold)
+        // The same Play button for every rating.
+        Button(onClick = onRateOnPlay, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.feedback_rate_on_play), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+        if (!happy && confirmation == null && onReportProblem != null) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onReportProblem, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.feedback_form_issue_heading), textAlign = TextAlign.Center)
             }
         }
+        TextButton(onClick = onDone) { Text(stringResource(R.string.feedback_done)) }
     }
 }
