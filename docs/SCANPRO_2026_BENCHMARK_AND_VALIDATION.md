@@ -88,7 +88,7 @@ only; no detector change was made, and `test` must not be used to choose one.
 
 | Metric | Target | Baseline | Current | Device | n | Procedure | Status |
 |---|---|---|---|---|---|---|---|
-| Detection, taps to PDF, time, size, OCR CER vs Adobe Scan, Google, CamScanner, Genius Scan, vFlat | — | — | — | — | 0 | R171 protocol | NOT STARTED (protocol), then BLOCKED (phone) |
+| Detection, taps to PDF, time, size, OCR CER vs Adobe Scan, Google, CamScanner, Genius Scan, vFlat | — | — | — | — | 0 | `docs/COMPETITOR_BENCHMARK.md`, kit `scripts/competitor-bench/compare.py`, AS-6 | Kit IMPLEMENTED — UNVERIFIED (self-test 14/14 on synthetic inputs only); numbers BLOCKED (phone) |
 
 ## R167b phone procedure (for the owner's Mac agent)
 
