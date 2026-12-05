@@ -50,7 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, U5 / F394 share in 3 taps + U2 / F395 auto-capture default, on `537a328`, Linux cloud container)
+## Latest results (2026-12-05, U6 / F396, U7 / F397, U9 / F398, on `281111e`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,899 tests in 317 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- Not run: release builds, device tests, CI; the U7 shared transition was not measured (R166, R167, R168).
+
+### Previous results (2026-12-05, U5 / F394 share in 3 taps + U2 / F395 auto-capture default, on `537a328`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
   `:app:testDebugUnitTest` 1,890 tests in 314 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 105 warnings.

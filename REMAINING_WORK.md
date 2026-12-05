@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-82 open items: 1 P0, 20 P1, 39 P2, 22 P3.
+85 open items: 1 P0, 20 P1, 39 P2, 25 P3.
 
 ### P0
 
@@ -175,6 +175,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R168** (Device check (U9 sheet header, F398); `core/designsystem/Components.kt`, `feature/document/SharePdfSheet.kt`). Robolectric only. On a phone (PHONE_PASS S33b): the Export sheet and the Share PDF card start with the same header and Close works; TalkBack reads the title as a heading, then Close.
+  - Next: Owner or a session with a device
+- **R167** (Device check (U7 motion, F397); `core/designsystem/Motion.kt`, `navigation/ScanProNavHost.kt`). Not measured: on a release build (PHONE_PASS S31a), open documents from Files and Home: the title travels into the title bar and back without a flash or jump, Back and the predictive back gesture still work, `dumpsys gfxinfo` shows no new janky frames; with Remove animations on, screens change at… (more in the row)
+  - Next: Owner or a session with a device
+- **R166** (Device check (U6 thumb reach, F396); `scanner/ScanReviewScreen.kt`, `feature/document/DocumentScreen.kt`). Robolectric only. On a 6.7-inch phone held in one hand (PHONE_PASS S27a): Retake, Delete, Rotate and Save reachable with the thumb; the document bar's three actions too; the bar clears the gesture bar; TalkBack reads the bar left to right; landscape unchanged except the review's round buttons… (more in the row)
+  - Next: Owner or a session with a device
 - **R164** (Device check (U5 share in 3 taps, F394); `feature/document/DocumentScreen.kt`). Robolectric only. On a phone (PHONE_PASS S33a): from a saved document, share icon → Share PDF → a messaging app sends the PDF with the document's quality and page size; "Choose pages and quality…" still opens the card.
   - Next: Owner or a session with a device
 - **R163** (Device check (U8 empty states, F393); `feature/library/LibraryScreen.kt`, `feature/tools/ToolsLanding.kt`). Robolectric only. On a phone (PHONE_PASS S32a): Files search for nonsense, then Favourites and a tag with nothing in them: "Clear filters" brings the library back; Tools search with no hits: "Show all tools" brings the tools back; both at the largest font.
