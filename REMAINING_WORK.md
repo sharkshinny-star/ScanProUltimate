@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-97 open items: 2 P0, 24 P1, 40 P2, 31 P3.
+98 open items: 2 P0, 25 P1, 40 P2, 31 P3.
 
 ### P0
 
@@ -57,6 +57,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Record the image revision the words belong to; mark words stale (unpositioned) when it changes; show "text out of date" (Phase 2)
 - **R186** (Manual OCR correction discards word geometry (T102); `data/PageEditor.kt:310`, `imaging/PdfExporter.kt:212`). Saving corrected text keeps only a page-level string; the searchable PDF then puts all of it in the edge strip, so selection and search hits no longer sit under the printed words.
   - Next: Token-level corrections that keep boxes; unpositioned only when unknown (Phase 2/6)
+- **R187** (Release licence: Jaudiotagger 3.0.1 is LGPL-2.1-or-later (owner's external review, 2026-12-05); `gradle/libs.versions.toml:15`, `app/build.gradle.kts:205`, `imaging/metadata/FileMetadataEngine.kt`). LGPL allows commercial use but asks that users can replace the library (relinking) and that its source/notice is offered; R8 shrinking and obfuscation inside the APK make that hard to show.
+  - Next: Before 1.0: replace Jaudiotagger or drop the audio-metadata path from the Play build (preferred), or document an LGPL-compliant distribution (keep the library unobfuscated, notice + source offer). Then external prompt A (THIRD_PARTY_NOTICES.md + offline licences screen from one manifest).
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
