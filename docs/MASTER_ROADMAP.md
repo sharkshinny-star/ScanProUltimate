@@ -114,3 +114,5 @@ Upcoming: curved pages R172 Opus; UI/UX audit Sonnet; tools reliability Sonnet; 
 **Small tasks first (owner, 2026-12-05):** within each priority, start the smallest items first (size S before M before L), e.g. R156 Office export check, LiteRT removal once T95 reports, docs sync; large items (R172 dewarp, UI/UX audit, R173) after.
 
 14. MakeACopy master task (owner, 2026-12-05): spec `docs/MASTER_TASK_MAKEACOPY.md`, 12 phases. Phase 1 audit T102 (Sonnet). Then Phase 2 data-correctness and redaction security (P0, jumps the queue as bugs-first), Phase 3 OCR abstraction, Phase 7 DocQuadNet bench, Phases 4-5 NCNN/PaddleOCR after the owner decides the model-size strategy (Paddle assets 94 MB vs 40 MB sideload budget).
+
+**Owner decisions (2026-12-05, MakeACopy):** 40 MB sideload limit dropped (R161 closed; LiteRT stays). Arabic, Persian, Russian, Thai and Greek PaddleOCR out of scope. Text recognition = A + B: PaddleOCR detection + Latin + Devanagari models bundled in the app (fully offline), ML Kit kept as Fast mode (CJK); further languages may later be optional Play asset packs (explicit, checksum-verified, no user data).

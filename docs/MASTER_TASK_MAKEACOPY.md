@@ -84,3 +84,7 @@ document scanner". Every agent working on any phase reads this file, CLAUDE.md a
 Clean Latin WER ≤ 5%; clean-document detection ≥ 95%; median corner error ≤ 1.5%; page OCR ≈ 2.5 s; live detection
 p95 ≈ 100 ms; 10-page export ≈ 10 s on the reference phone; zero silent truncation; zero redaction leakage; zero
 crashes/ANRs in 100-page stress.
+
+## Owner decisions
+
+See the last paragraph of `docs/MASTER_ROADMAP.md` (2026-12-05): 40 MB limit dropped; no Arabic, Persian, Russian, Thai or Greek PaddleOCR; Latin + Devanagari bundled, optional Play packs later.
