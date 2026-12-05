@@ -219,6 +219,8 @@ running): janky under **10 %**, p99 under **32 ms**, no frozen frame; the phone 
 on the codes; several codes in one frame; history; gallery save; CSV share; batch mode and beep; date picker). Closes:
 R60 (QR in landscape), R52 (QR items), R44 (QR items), R101 (QR from a large photo).
 
+**S25b. Book page-turn capture (R151 / F399, R178).** Book mode with Auto capture on, an open book on a desk. Turn 20 pages, some at normal speed and some slowly. Expect one capture per new page, none while a hand passes without turning, none after a small camera bump. Record missed pages, double captures and how long after the turn it fires; if wrong, tune `PageTurnDetector` constants.
+
 **S25a. Auto-capture by default (U2, F395).** Fresh install (after S10's clear): the camera opens with the shutter-row
 pill saying Auto; one tap makes it Manual and it stays so after closing the camera. The first time a page is held, the
 guidance reads "Hold still: capturing automatically · tap the shutter any time" (wraps cleanly, also at the largest font);
@@ -553,6 +555,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S32a empty results | R163 | | | |
 | S32 Files | R67, R91, R101, R87, R95, R110 | | | |
 | S33 Settings, themes, language | R85, R19, R72 | | | |
+| S25b book page-turn capture (20 pages) | R178 | | | |
 | S33a share in 3 taps | R164 | | | |
 | S34 Tools tab, tool pages | R82, R88, R72 | | | |
 | S35 widget and shortcuts | R70, R83, R52 | | | |
