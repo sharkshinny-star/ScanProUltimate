@@ -151,6 +151,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T91 (cloud, session_011qXVFuinCHpGn3sb1L7Fyj) | T91: R151 / F399 page-turn capture in Book mode | `scanner/CameraScannerScreen.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, new `scanner/PageTurnDetector.kt`, `scanner/PageSignature.kt` (if needed), their tests | 2026-12-05 | done, pushed 383535b9 |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97: F411 classical detector on real photos (DocScanner val); widened: no-page crops, hard scenes | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt` (bezel checks), `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`9041b5b`); files free |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`dc4cfea`); files free |
+| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 3: F415 open-book gutter (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, new gutter helper in `scanner/`, `scripts/scan-bench/**` | 2026-12-05 | active |
 | T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | done, in review; files released |
 
 ## Messages
