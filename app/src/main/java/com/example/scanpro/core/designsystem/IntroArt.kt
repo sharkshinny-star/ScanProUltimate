@@ -9,6 +9,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallMerge
+import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -17,6 +23,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -30,6 +37,8 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -61,6 +70,7 @@ private val ScanBlue = Color(0xFF2F7BFF)
 private val IdGreen = Color(0xFF1D8A57)
 private val Skin = Color(0xFFE9B892)
 private val SkinShade = Color(0xFFC68B66)
+private val PdfRed = Color(0xFFD9472B)
 
 /** Book mode's letters for the (left, right) halves of a spread: A marks the page saved first. */
 fun bookHalfLetters(leftFirst: Boolean): Pair<String, String> = if (leftFirst) "A" to "B" else "B" to "A"
@@ -111,6 +121,93 @@ fun PhoneScanArt(modifier: Modifier = Modifier) {
             drawCircle(Color.White, screen.width * 0.1f, shutter)
             drawCircle(Color(0xFF3A3F47), screen.width * 0.08f, shutter, style = Stroke(screen.width * 0.012f))
         }
+    }
+}
+
+/** Welcome page 2: four scanned receipts laid out in a grid on the desk, numbered 01 to 04. */
+@Composable
+fun ReceiptGridArt(modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    Canvas(modifier.fillMaxSize()) {
+        drawDesk()
+        val cellH = size.height * 0.42f
+        val cellW = min(cellH * 0.72f, size.width * 0.34f)
+        val gap = cellW * 0.16f
+        val gridW = cellW * 2 + gap
+        val gridH = cellH * 2 + gap * 0.6f
+        val origin = Offset((size.width - gridW) / 2f, (size.height - gridH) / 2f)
+        val tilts = floatArrayOf(-3f, 2.5f, 2f, -2.5f)
+        for (i in 0 until 4) {
+            val col = i % 2
+            val row = i / 2
+            val rect = Rect(Offset(origin.x + col * (cellW + gap), origin.y + row * (cellH + gap * 0.6f)), Size(cellW, cellH))
+            rotate(tilts[i], rect.center) {
+                drawPaperShadow(rect, cellW * 0.04f)
+                drawReceipt(rect, seed = i)
+                // Number badge.
+                val badge = cellW * 0.16f
+                val centre = Offset(rect.left + badge * 0.95f, rect.top + badge * 0.95f)
+                drawCircle(ScanBlue, badge * 0.78f, centre)
+                drawCentredText(measurer, "0${i + 1}", centre, badge * 0.72f, Color.White, FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** Welcome page 3: a PDF with tool chips around it and a shield: everything happens on the phone. */
+@Composable
+fun PrivateToolsArt(modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val tools = listOf(
+        rememberVectorPainter(Icons.AutoMirrored.Rounded.CallMerge) to Color(0xFF4457E6),
+        rememberVectorPainter(Icons.Rounded.Draw) to Color(0xFF7D4CDB),
+        rememberVectorPainter(Icons.Rounded.Compress) to Color(0xFF0E9C8A),
+        rememberVectorPainter(Icons.Rounded.Lock) to Color(0xFFDB7B12)
+    )
+    val offline = rememberVectorPainter(Icons.Rounded.WifiOff)
+    val pulseLoop = loop("tools", 2_000)
+    Canvas(modifier.fillMaxSize()) {
+        val pulse = pulseLoop()
+        drawDesk()
+        val docH = min(size.height * 0.7f, size.width * 0.46f / 0.76f)
+        val doc = Rect(Offset(size.width / 2f - docH * 0.38f, size.height * 0.13f), Size(docH * 0.76f, docH))
+        drawPaperShadow(doc, docH * 0.03f)
+        drawBill(doc)
+        // PDF tag.
+        val tag = Rect(Offset(doc.left - doc.width * 0.1f, doc.bottom - doc.height * 0.26f), Size(doc.width * 0.5f, doc.height * 0.15f))
+        drawRoundRect(PdfRed, tag.topLeft, tag.size, CornerRadius(tag.height * 0.18f))
+        drawCentredText(measurer, "PDF", tag.center, tag.height * 0.6f, Color.White, FontWeight.Black)
+        // Tool chips at the four corners.
+        val chip = min(size.height * 0.15f, size.width * 0.13f)
+        val spots = listOf(
+            Offset(doc.left - chip * 0.9f, doc.top + chip * 0.6f),
+            Offset(doc.right + chip * 0.9f, doc.top + chip * 0.6f),
+            Offset(doc.left - chip * 0.9f, doc.center.y + chip * 0.2f),
+            Offset(doc.right + chip * 0.9f, doc.center.y + chip * 0.2f)
+        )
+        tools.forEachIndexed { i, (painter, colour) ->
+            val c = spots[i]
+            val r = chip / 2f * (1f + 0.04f * pulse * (if (i % 2 == 0) 1f else -1f))
+            drawCircle(Color.Black.copy(alpha = 0.25f), r, c + Offset(0f, r * 0.12f))
+            drawCircle(Color.White, r, c)
+            val icon = r * 1.05f
+            translate(c.x - icon / 2f, c.y - icon / 2f) { with(painter) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(colour)) } }
+        }
+        // The shield: nothing leaves the phone.
+        val shieldW = size.height * 0.26f
+        val sc = Offset(doc.right - shieldW * 0.1f, doc.bottom - shieldW * 0.35f)
+        val shield = Path().apply {
+            moveTo(sc.x, sc.y - shieldW * 0.55f)
+            lineTo(sc.x + shieldW * 0.45f, sc.y - shieldW * 0.38f)
+            cubicTo(sc.x + shieldW * 0.45f, sc.y + shieldW * 0.15f, sc.x + shieldW * 0.25f, sc.y + shieldW * 0.42f, sc.x, sc.y + shieldW * 0.58f)
+            cubicTo(sc.x - shieldW * 0.25f, sc.y + shieldW * 0.42f, sc.x - shieldW * 0.45f, sc.y + shieldW * 0.15f, sc.x - shieldW * 0.45f, sc.y - shieldW * 0.38f)
+            close()
+        }
+        translate(0f, shieldW * 0.06f) { drawPath(shield, Color.Black.copy(alpha = 0.3f)) }
+        drawPath(shield, Brush.verticalGradient(listOf(Color(0xFF22C38E), Color(0xFF0E8F68)), sc.y - shieldW * 0.55f, sc.y + shieldW * 0.58f))
+        drawPath(shield, Color.White.copy(alpha = 0.9f), style = Stroke(shieldW * 0.04f))
+        val icon = shieldW * 0.5f
+        translate(sc.x - icon / 2f, sc.y - icon / 2f) { with(offline) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(Color.White)) } }
     }
 }
 
@@ -279,6 +376,58 @@ private fun DrawScope.drawBill(rect: Rect) {
     if (footer > y + line * 3f) {
         bar(pad, footer, w * 0.7f, InkFaint)
         bar(pad, footer + line * 1.8f, w * 0.5f, InkFaint)
+    }
+}
+
+/** A till receipt: narrow, zig-zag torn bottom, centred heading, dashed separators and a bold total. */
+private fun DrawScope.drawReceipt(rect: Rect, seed: Int) {
+    val w = rect.width
+    val teeth = 9
+    val tooth = w / teeth
+    val body = Path().apply {
+        moveTo(rect.left, rect.top)
+        lineTo(rect.right, rect.top)
+        lineTo(rect.right, rect.bottom - tooth * 0.5f)
+        for (i in teeth downTo 1) {
+            lineTo(rect.left + (i - 0.5f) * tooth, rect.bottom)
+            lineTo(rect.left + (i - 1) * tooth, rect.bottom - tooth * 0.5f)
+        }
+        close()
+    }
+    drawPath(body, Paper)
+    val line = w * 0.045f
+    val pad = w * 0.12f
+    fun bar(x: Float, y: Float, width: Float, colour: Color, h: Float = line) =
+        drawRoundRect(colour, Offset(rect.left + x, rect.top + y), Size(width, h), CornerRadius(h / 2f))
+    bar((w - w * 0.44f) / 2f + w * 0.08f, w * 0.12f, w * 0.44f, Ink, line * 1.4f)
+    bar((w - w * 0.5f) / 2f, w * 0.24f, w * 0.5f, InkSoft)
+    fun dashed(y: Float) = drawLine(
+        InkSoft, Offset(rect.left + pad, rect.top + y), Offset(rect.right - pad, rect.top + y), w * 0.012f,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.04f, w * 0.03f))
+    )
+    dashed(w * 0.36f)
+    var y = w * 0.44f
+    val rows = 4 + seed % 3
+    repeat(rows) { i ->
+        bar(pad, y, w * (0.32f + ((i + seed) % 3) * 0.08f), InkSoft)
+        bar(w * 0.66f, y, w * 0.22f, Ink.copy(alpha = 0.7f))
+        y += line * 2f
+    }
+    dashed(y + line * 0.2f)
+    y += line * 1.3f
+    bar(pad, y, w * 0.28f, Ink, line * 1.4f)
+    bar(w * 0.6f, y, w * 0.28f, Ink, line * 1.4f)
+    // Barcode at the foot.
+    y += line * 3f
+    if (rect.top + y + w * 0.16f < rect.bottom - tooth) {
+        var x = pad
+        var k = seed
+        while (x < w - pad) {
+            val bw = w * (0.008f + (k % 3) * 0.008f)
+            drawRect(Ink, Offset(rect.left + x, rect.top + y), Size(bw, w * 0.14f))
+            x += bw + w * (0.01f + (k % 2) * 0.008f)
+            k = (k * 7 + 3) % 11
+        }
     }
 }
 

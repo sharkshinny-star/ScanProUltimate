@@ -45,12 +45,16 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -58,8 +62,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -67,7 +73,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
@@ -158,6 +166,80 @@ fun ScanProAnimatedHeader(
     }
 }
 
+/**
+ * Interactive live demo header for testing SnakeBoatRace and RoyalProcession.
+ * Cycles between SnakeBoatRace and RoyalProcession every 8 seconds, or tap to switch immediately!
+ */
+@Composable
+fun ScanProBoatChariotDemoHeader(
+    modifier: Modifier = Modifier,
+    palette: ScenePalette = scanProScenePalette(),
+) {
+    val activeScene = remember { mutableStateOf(HeaderScene.SnakeBoatRace) }
+    val transition = rememberInfiniteTransition(label = "BoatChariot demo")
+    val progress = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(durationMillis = SCENE_DURATION_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "Pass",
+    )
+    val lastP = remember { mutableFloatStateOf(0f) }
+    if (progress.value < lastP.floatValue) {
+        activeScene.value = when(activeScene.value) {
+            HeaderScene.SnakeBoatRace -> HeaderScene.RoyalProcession
+            HeaderScene.RoyalProcession -> HeaderScene.ArmyMarch
+            HeaderScene.ArmyMarch -> HeaderScene.Kathakali
+            HeaderScene.Kathakali -> HeaderScene.KiteDuel
+            HeaderScene.KiteDuel -> HeaderScene.Dabbawala
+            HeaderScene.Dabbawala -> HeaderScene.CamelCaravan
+            HeaderScene.CamelCaravan -> HeaderScene.Postman
+            HeaderScene.Postman -> HeaderScene.TigerProwl
+            HeaderScene.TigerProwl -> HeaderScene.Kambala
+            HeaderScene.Kambala -> HeaderScene.BullockCart
+            HeaderScene.BullockCart -> HeaderScene.IndianBus
+            HeaderScene.IndianBus -> HeaderScene.TractorTrolley
+            else -> HeaderScene.SnakeBoatRace
+        }
+    }
+    lastP.floatValue = progress.value
+    val scratch = remember { SceneScratch() }
+    val interaction = remember { MutableInteractionSource() }
+    Canvas(
+        modifier
+            .height(52.dp)
+            .clipToBounds()
+            .clickable(interactionSource = interaction, indication = null) {
+                activeScene.value = when(activeScene.value) {
+                    HeaderScene.SnakeBoatRace -> HeaderScene.RoyalProcession
+                    HeaderScene.RoyalProcession -> HeaderScene.ArmyMarch
+                    HeaderScene.ArmyMarch -> HeaderScene.Kathakali
+                    HeaderScene.Kathakali -> HeaderScene.KiteDuel
+                    HeaderScene.KiteDuel -> HeaderScene.Dabbawala
+                    HeaderScene.Dabbawala -> HeaderScene.CamelCaravan
+                    HeaderScene.CamelCaravan -> HeaderScene.Postman
+                    HeaderScene.Postman -> HeaderScene.TigerProwl
+                    HeaderScene.TigerProwl -> HeaderScene.Kambala
+                    HeaderScene.Kambala -> HeaderScene.BullockCart
+                    HeaderScene.BullockCart -> HeaderScene.IndianBus
+                    HeaderScene.IndianBus -> HeaderScene.TractorTrolley
+                    else -> HeaderScene.SnakeBoatRace
+                }
+            }
+            .clearAndSetSemantics { }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    ) {
+        val p = progress.value
+        renderScene(sceneTravelX(p, activeScene.value), p, palette, activeScene.value, scratch)
+        drawRect(
+            Brush.horizontalGradient(0f to Color.Transparent, 0.07f to Color.Black, 0.93f to Color.Black, 1f to Color.Transparent),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+}
+
 /** Anchor in actual canvas pixels, NOT dp. Each scene has bespoke kinematics and motion profiles. */
 fun DrawScope.sceneTravelX(p: Float, scene: HeaderScene): Float {
     if (size.height <= 0f || size.width <= 0f) return 0f
@@ -244,6 +326,9 @@ fun DrawScope.sceneTravelX(p: Float, scene: HeaderScene): Float {
     }
 }
 
+fun DrawScope.myScene(x: Float, p: Float, palette: ScenePalette) =
+    drawRoyalProcession(x, p, palette)
+
 fun DrawScope.drawSnakeBoatRace(x: Float, p: Float, palette: ScenePalette) =
     renderScene(x, p, palette, HeaderScene.SnakeBoatRace, SceneScratch())
 
@@ -282,6 +367,9 @@ fun DrawScope.drawIndianBus(x: Float, p: Float, palette: ScenePalette) =
 
 fun DrawScope.drawTractorTrolley(x: Float, p: Float, palette: ScenePalette) =
     renderScene(x, p, palette, HeaderScene.TractorTrolley, SceneScratch())
+
+fun DrawScope.drawChariot(x: Float, p: Float, palette: ScenePalette) =
+    drawRoyalProcession(x, p, palette)
 
 private const val TAU = 6.283185307f
 private const val RAD_TO_DEG = 57.2957795f
