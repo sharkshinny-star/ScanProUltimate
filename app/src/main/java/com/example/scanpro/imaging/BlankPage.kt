@@ -1,4 +1,4 @@
-package com.example.scanpro.scanner
+package com.example.scanpro.imaging
 
 /**
  * Whether a photographed page is probably blank (PRD 10.2: blank-page detection for batch scans). Judged on 8-bit
