@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="err_page_not_found">ఈ పేజీ ఇప్పుడు లేదు</string>
+    <string name="err_page_changed">ఈ పేజీని మరో మార్పు మార్చింది. మీ మార్పు సేవ్ కాలేదు; మళ్లీ ప్రయత్నించండి.</string>
     <string name="err_document_not_found">ఈ డాక్యుమెంట్ ఇప్పుడు లేదు</string>
     <string name="err_choose_different_document">వేరే డాక్యుమెంట్ ఎంచుకోండి</string>
     <string name="err_could_not_decode_page">పేజీ చిత్రాన్ని చదవలేకపోయాం</string>

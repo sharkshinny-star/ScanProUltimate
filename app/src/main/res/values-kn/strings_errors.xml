@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="err_page_not_found">ಈ ಪುಟ ಈಗ ಇಲ್ಲ</string>
+    <string name="err_page_changed">ಈ ಪುಟವನ್ನು ಬೇರೊಂದು ಬದಲಾವಣೆ ಬದಲಿಸಿದೆ. ನಿಮ್ಮ ಬದಲಾವಣೆ ಉಳಿಸಲಾಗಿಲ್ಲ; ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="err_document_not_found">ಈ ಡಾಕ್ಯುಮೆಂಟ್ ಈಗ ಇಲ್ಲ</string>
     <string name="err_choose_different_document">ಬೇರೆ ಡಾಕ್ಯುಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="err_could_not_decode_page">ಪುಟದ ಚಿತ್ರ ಓದಲು ಆಗಲಿಲ್ಲ</string>

@@ -76,6 +76,7 @@ data class PageEntity(
     @ColumnInfo(name = "ocr_text") val ocrText: String,
     @ColumnInfo(name = "ocr_edited", defaultValue = "0") val ocrEdited: Boolean = false,
     @ColumnInfo(name = "ocr_words_json", defaultValue = "") val ocrWordsJson: String = "",
+    @ColumnInfo(name = "image_revision", defaultValue = "0") val imageRevision: Int = 0,
     val filter: String,
     @ColumnInfo(name = "rotation_degrees") val rotationDegrees: Int,
     @ColumnInfo(name = "crop_json") val cropJson: String,
@@ -287,7 +288,17 @@ internal interface ScanDao {
 }
 
 private const val DATABASE_NAME = "scanpro-room.db"
-private const val DATABASE_VERSION = 5
+private const val DATABASE_VERSION = 6
+
+/**
+ * Version 6 (R185): a revision counter per page image, so a slow text recognition or re-read saves its result only
+ * if the page was not redrawn meanwhile. Existing pages start at 0; nothing else changes.
+ */
+internal val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `pages` ADD COLUMN `image_revision` INTEGER NOT NULL DEFAULT 0")
+    }
+}
 
 /**
  * Version 5 (R95): a sort key beside each title, so sorting by name puts "Émile" among the E's (SQLite's NOCASE put
@@ -463,7 +474,7 @@ class DocumentDatabase internal constructor(
         setAsideNewerDatabase(context, databaseName, DATABASE_VERSION)
         Room.databaseBuilder(context, ScanRoomDatabase::class.java, databaseName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
     }
 
@@ -496,7 +507,7 @@ class DocumentDatabase internal constructor(
     fun restoreMovedAsideLibrary(library: MovedAsideLibrary): Int {
         val source = Room.databaseBuilder(appContext, ScanRoomDatabase::class.java, library.fileName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         var added = 0
         try {
@@ -799,7 +810,8 @@ private fun ScanPage.toEntity() = PageEntity(
     imagePath = imagePath,
     ocrText = ocrText,
     ocrEdited = ocrEdited,
-    ocrWordsJson = if (ocrEdited) "" else JsonCodec.encodeWords(ocrWords),
+    ocrWordsJson = JsonCodec.encodeWords(ocrWords),
+    imageRevision = imageRevision,
     filter = filter.name,
     rotationDegrees = rotationDegrees,
     cropJson = JsonCodec.encodeCrop(crop),
@@ -816,6 +828,7 @@ private fun PageEntity.toModel() = ScanPage(
     ocrText = ocrText,
     ocrEdited = ocrEdited,
     ocrWords = JsonCodec.decodeWords(ocrWordsJson),
+    imageRevision = imageRevision,
     filter = enumValueOrDefault(filter, PageFilter.ORIGINAL),
     rotationDegrees = rotationDegrees,
     crop = JsonCodec.decodeCrop(cropJson),

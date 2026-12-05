@@ -209,7 +209,7 @@ object PdfExporter {
                             canvas.drawText(run.text, 2f + run.column * columnWidth, run.y, hiddenPaint)
                         }
                     }
-                    if (words.isNotEmpty() && !pageModel.ocrEdited) {
+                    if (words.isNotEmpty()) {
                         // Each recognised word is placed under the printed word, so selection and highlights line up.
                         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = hiddenColor }
                         // Words whose box is too small to place (R175) are not dropped: they join the strip.
@@ -228,8 +228,10 @@ object PdfExporter {
                             canvas.drawText(text, placed.x, placed.baseline, paint)
                         }
                         if (unplaced.isNotEmpty()) drawStrip(unplaced.toString())
-                    } else {
-                        // No word positions (older scans) or hand-corrected text: a small text strip along the page edge.
+                    } else if (!pageModel.ocrEdited) {
+                        // No word positions (older scans): a small text strip along the page edge. Hand-corrected text
+                        // whose words could not be mapped onto the old boxes has no position and is left out of the
+                        // page rather than piled into this strip (R186); it stays in the app's text and search.
                         drawStrip(pageModel.ocrText)
                     }
                 }

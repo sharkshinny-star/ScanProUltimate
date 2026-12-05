@@ -14,6 +14,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
 internal const val MAX_TITLE_LENGTH = 120
@@ -61,6 +62,10 @@ internal class DocumentStore(
      * older than the pages, and a long rebuild of one document doesn't block edits to another.
      */
     internal val pdfLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+    /** One page edit per document at a time, so two edits never draw the same image at once (R185). */
+    private val editLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+    internal fun editLock(documentId: String): Mutex = editLocks.computeIfAbsent(documentId) { Mutex() }
 
     internal val history = EditHistory()
 
@@ -167,16 +172,19 @@ internal class DocumentStore(
             adjustments = page.adjustments,
             annotations = page.annotations
         )
+        // The image is new, so the page's revision moves on; a slow step that started from the old one is discarded (R185).
+        val drawn = page.copy(imageRevision = page.imageRevision + 1)
         val hasRedaction = page.annotations.any { it.hidesContent }
-        // Corrected text is the user's work: keep it through edits, unless a redaction changed.
-        if (page.ocrEdited && !redactionChanged) return page
+        // Corrected text is the user's work: keep it through edits, unless a redaction changed. Its word boxes
+        // belong to the old image, though, so a redraw that may move the words leaves the text unpositioned (R184).
+        if (page.ocrEdited && !redactionChanged) return if (runOcr) drawn.copy(ocrWords = emptyList()) else drawn
         return if (runOcr || redactionChanged) {
             // A document being created has no row yet; its builder passes the script it will be saved with.
             val script = script ?: db.loadOcrScript(page.documentId) ?: OcrScript.LATIN
-            // Recognition runs on the flattened image, where covered text is gone. If it fails, a redacted page
-            // must end up with no text rather than keep the old text that includes what was covered.
-            // Not runCatching: that would swallow a cancellation (Stop, or the system stopping an import worker)
-            // and the edit or import would be saved anyway.
+            // Recognition runs on the flattened image, where covered text is gone. If it fails, the page must not keep
+            // the old text and word boxes: they describe the previous image, and after a redaction they include what
+            // was covered (R184). Not runCatching: that would swallow a cancellation (Stop, or the system stopping an
+            // import worker) and the edit or import would be saved anyway.
             val read = try {
                 ocr.recognizeDetailed(File(page.imagePath), script)
             } catch (cancelled: CancellationException) {
@@ -185,12 +193,48 @@ internal class DocumentStore(
                 null
             }
             when {
-                read != null -> page.copy(ocrEdited = false, ocrText = read.text, ocrWords = read.words)
-                hasRedaction -> page.copy(ocrEdited = false, ocrText = "", ocrWords = emptyList())
-                else -> page.copy(ocrEdited = false)
+                read != null -> drawn.copy(ocrEdited = false, ocrText = read.text, ocrWords = read.words)
+                else -> drawn.copy(ocrEdited = false, ocrText = "", ocrWords = emptyList())
             }
-        } else page
+        } else drawn
     }
+
+    /** One page's result from a step that began with [snapshot]; [imageEdit] is false for a step that only reads text. */
+    internal class PageChange(val snapshot: ScanPage, val updated: ScanPage, val imageEdit: Boolean = true)
+
+    /** The page was redrawn by someone else since this edit read it; [current] is the page as saved now. */
+    internal class PageChangedException(val current: ScanPage) : RuntimeException("page changed during edit")
+
+    /** What [commitPages] did: the document as it was, as it is now, and the pages whose text result was dropped. */
+    internal class Commit(val before: ScanDocument, val saved: ScanDocument, val dropped: List<String>)
+
+    /**
+     * Saves [changes] into the document as it is now, not as the step first read it (R185): a rename, favourite,
+     * move or edit to another page made meanwhile stays. A change applies only while the page's image revision still
+     * matches its snapshot; a text-only change from a stale snapshot is dropped, and an image edit fails with
+     * [PageChangedException] rather than overwrite a newer image. [transform] adjusts the current document first.
+     */
+    internal fun commitPages(documentId: String, changes: List<PageChange>, transform: (ScanDocument) -> ScanDocument = { it }): Commit =
+        synchronized(pdfLock(documentId)) {
+            val current = requireDocument(documentId)
+            val byId = changes.associateBy { it.snapshot.id }
+            val dropped = mutableListOf<String>()
+            val pages = current.pages.map { page ->
+                val change = byId[page.id] ?: return@map page
+                if (page.imageRevision != change.snapshot.imageRevision) {
+                    if (change.imageEdit) throw PageChangedException(page)
+                    dropped += page.id
+                    return@map page
+                }
+                var next = change.updated
+                val ocrUntouched = next.ocrText == change.snapshot.ocrText && next.ocrEdited == change.snapshot.ocrEdited &&
+                    next.ocrWords == change.snapshot.ocrWords
+                // The step did not read the page's text, so a correction made meanwhile stays.
+                if (ocrUntouched) next = next.copy(ocrText = page.ocrText, ocrEdited = page.ocrEdited, ocrWords = page.ocrWords)
+                next.copy(position = page.position)
+            }
+            Commit(current, saveWithStalePdf(transform(current).copy(pages = pages, updatedAt = now())), dropped)
+        }
 
     internal suspend fun mutateDocument(id: String, block: suspend (ScanDocument) -> ScanDocument) =
         withContext(Dispatchers.IO) {
