@@ -50,6 +50,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T109 F419 on top of `4018fdf`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,003 tests in 336 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: device check of the HD switch, release build.
 ## Latest results (2026-12-05, T108 F418, on `4d4ef95` plus the T108 code commit, Linux cloud container, Android SDK 37.1 installed in the session)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, daemons stopped first, tests and lint as separate runs: `:app:testDebugUnitTest` 2,012 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. `pdftotext -bbox` (poppler) read the exported PDF's words and positions. Not run: release builds, a phone, other PDF viewers, CI.

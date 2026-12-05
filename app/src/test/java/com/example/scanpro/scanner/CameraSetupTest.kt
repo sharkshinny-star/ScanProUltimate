@@ -27,7 +27,7 @@ class CameraSetupTest {
     fun `only the full setup asks for high-resolution photos, and only two streams drops one`() {
         assertTrue(CameraSetup.FULL.highResolution)
         assertFalse(CameraSetup.STANDARD_PHOTO.highResolution)
-        assertFalse(CameraSetup.TWO_STREAMS.highResolution)
+        assertTrue(CameraSetup.TWO_STREAMS.highResolution)
         assertTrue(CameraSetup.FULL.allStreams)
         assertTrue(CameraSetup.STANDARD_PHOTO.allStreams)
         assertFalse(CameraSetup.TWO_STREAMS.allStreams)

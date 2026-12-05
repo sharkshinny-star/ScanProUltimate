@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,5 +27,35 @@ class CaptureSizesTest {
     @Test
     fun `no sizes known means no HD`() {
         assertFalse(CaptureSizes.offersHd(emptyList()))
+    }
+
+    // R191: the switch rule is the size list alone, whatever setup the camera fell back to.
+    private val twelveMp = listOf(4096 to 3072, 4096 to 2304, 3840 to 2160, 3456 to 2592, 1920 to 1080)
+    private val fiftyMp = listOf(4096 to 3072, 4096 to 2304, 8192 to 6144)
+
+    @Test
+    fun `hd switch rule for realistic size lists`() {
+        assertFalse(CaptureSizes.hdOffer(twelveMp))
+        assertTrue(CaptureSizes.hdOffer(fiftyMp))
+        assertTrue("sizes unreadable: keep the switch", CaptureSizes.hdOffer(emptyList()))
+    }
+
+    @Test
+    fun `a fallback setup keeps the switch and can try hd again`() {
+        // The offer ignores the setup; the setups that may ask for HD are the full one and the photo-only two streams.
+        assertTrue(CaptureSizes.hdOffer(fiftyMp))
+        assertTrue(CameraSetup.TWO_STREAMS.highResolution)
+        assertFalse(CameraSetup.STANDARD_PHOTO.highResolution)
+        // A refusal in the smallest setup switches HD off instead of showing the error.
+        val recovery = CameraErrorRecovery()
+        val stream = androidx.camera.core.CameraState.ERROR_STREAM_CONFIG
+        recovery.onStateError(CameraSetup.TWO_STREAMS, hdCapture = true, errorCode = stream)
+        assertEquals(CameraErrorRecovery.Step.DropHd, recovery.onStateError(CameraSetup.TWO_STREAMS, hdCapture = true, errorCode = stream))
+    }
+
+    @Test
+    fun `the device log line lists the largest sizes`() {
+        assertEquals("8192x6144, 4096x3072, 4096x2304, 3456x2592, 3840x2160, 1920x1080", CaptureSizes.describe(fiftyMp + twelveMp))
+        assertEquals("none", CaptureSizes.describe(emptyList()))
     }
 }

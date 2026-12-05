@@ -25,8 +25,11 @@ internal enum class CameraSetup {
      */
     TWO_STREAMS;
 
-    /** Whether HD's high-resolution photo may be asked for. */
-    val highResolution: Boolean get() = this == FULL
+    /**
+     * Whether HD's high-resolution photo may be asked for: with three streams, and with two when the photo is one of them
+     * (R191: a phone that fell back keeps its HD switch; a refusal there drops HD, see [CameraErrorRecovery.Step.DropHd]).
+     */
+    val highResolution: Boolean get() = this == FULL || this == TWO_STREAMS
 
     /** Whether the photo, the preview and the detection frames all run together. */
     val allStreams: Boolean get() = this != TWO_STREAMS
@@ -63,6 +66,8 @@ internal class CameraErrorRecovery {
         data object RetrySame : Step
         /** Bind [setup], a smaller one. */
         data class StepDown(val setup: CameraSetup) : Step
+        /** HD itself was refused in the smallest setup: switch it off and bind again. */
+        data object DropHd : Step
         /** Nothing a new binding can fix: show the error. */
         data object ShowError : Step
     }
@@ -73,6 +78,7 @@ internal class CameraErrorRecovery {
     fun onStateError(setup: CameraSetup, hdCapture: Boolean, errorCode: Int): Step {
         if (!CameraSetup.canStepDownFrom(errorCode)) return Step.ShowError
         if (retried.add(setup)) return Step.RetrySame
-        return setup.next(hdCapture)?.let { Step.StepDown(it) } ?: Step.ShowError
+        return setup.next(hdCapture)?.let { Step.StepDown(it) }
+            ?: if (hdCapture && setup.highResolution) Step.DropHd else Step.ShowError
     }
 }

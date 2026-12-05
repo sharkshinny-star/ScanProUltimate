@@ -34,6 +34,28 @@ internal object CaptureSizes {
         short > 0 && kotlin.math.abs(long / short - 4.0 / 3.0) < 0.02 && w.toLong() * h > STANDARD_PIXELS * 13 / 10
     }
 
+    /**
+     * Whether the HD switch is shown (R191/F419): the camera has photos above standard, or its sizes could not be read.
+     * It no longer depends on the [CameraSetup] in use: a camera that once refused HD with three streams must not lose
+     * the switch for the rest of the process; turning HD on tries the full setup again.
+     */
+    fun hdOffer(sizes: List<Pair<Int, Int>>): Boolean = sizes.isEmpty() || offersHd(sizes)
+
+    /** The largest JPEG sizes, for the device log: "4096x3072, 8160x6120". */
+    fun describe(sizes: List<Pair<Int, Int>>): String =
+        sizes.distinct().sortedByDescending { it.first.toLong() * it.second }.take(6).joinToString { "${it.first}x${it.second}" }.ifEmpty { "none" }
+
+    /** JPEG sizes of the sensor's maximum-resolution mode (Android 12+); logged only, CameraX cannot bind them. */
+    @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+    fun maxResolutionSizes(provider: ProcessCameraProvider, selector: CameraSelector): List<Pair<Int, Int>> = runCatching {
+        if (android.os.Build.VERSION.SDK_INT < 31) return emptyList()
+        val info = selector.filter(provider.availableCameraInfos).firstOrNull() ?: return emptyList()
+        val map = Camera2CameraInfo.from(info)
+            .getCameraCharacteristic(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION)
+            ?: return emptyList()
+        map.getOutputSizes(ImageFormat.JPEG).orEmpty().map { it.width to it.height }
+    }.getOrDefault(emptyList())
+
     /** Every JPEG size the camera [selector] picks offers apps, including the slow high-resolution ones. */
     @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
     fun jpegSizes(provider: ProcessCameraProvider, selector: CameraSelector): List<Pair<Int, Int>> = runCatching {
