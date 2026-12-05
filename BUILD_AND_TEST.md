@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T113 / F421, on `1857c89` plus the T113 test and docs, Linux cloud container, SDK 37 installed in the session, Google Maven Central mirror)
+
+- `:app:testDebugUnitTest` (run alone; with lint in parallel a test worker was killed for memory): 2,028 tests, 0 failed. `:app:lintDebug`: exit 0. New: `BackupFixtureTest` (v1 and v2 samples). Not run: device checks, release build.
+
 ## Latest results (2026-12-05, T115 repair, tree `1857c89`, Linux cloud container, SDK 37.1 installed in the session, Google Maven Central mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,027 run, 0 failed, 165 skipped (test heap 3 GB); `:app:lintDebug` 0 errors, 106 warnings; `:app:assembleDebug` OK. Not run: release builds, device tests, CI.
