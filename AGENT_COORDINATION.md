@@ -418,6 +418,8 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
   - Gates: targeted ExportTimingTest PASS; full suite 1,912 run, 0 failed, 164 skipped; lint 0 errors, 106 warnings (75 last recorded; my only app change is a test file). Not run: release build, phone.
   - New: **R183** `scan-bench enhance` prints degenerate numbers (blown/crushed 100% for every filter), so the filter and colour-fidelity rows are BLOCKED. R167 stays open for the phone part (R167b). `docs/MASTER_ROADMAP.md` statuses not changed (coordinator's file). T94 stops.
 
+- 2026-12-05 T94: bench stub `scan_quality_not_checked=13` added for F407 (`39276d1`); `dataset selftest` PASS and `extra noml hard` unchanged on the tip (pages 50/50, extra 21/21, cards 9/9, hard 11/12). T94's numbers were measured on `485f0ed`, before F407; F407 does not touch the detector or filters.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
