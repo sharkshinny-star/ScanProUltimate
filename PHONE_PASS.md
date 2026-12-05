@@ -219,6 +219,8 @@ running): janky under **10 %**, p99 under **32 ms**, no frozen frame; the phone 
 on the codes; several codes in one frame; history; gallery save; CSV share; batch mode and beep; date picker). Closes:
 R60 (QR in landscape), R52 (QR items), R44 (QR items), R101 (QR from a large photo).
 
+**S25b. Book page-turn capture (R151 / F399, R178).** Book mode with Auto capture on, an open book on a desk. Turn 20 pages, some at normal speed and some slowly. Expect one capture per new page, none while a hand passes without turning, none after a small camera bump. Record missed pages, double captures and how long after the turn it fires; if wrong, tune `PageTurnDetector` constants.
+
 **S25a. Auto-capture by default (U2, F395).** Fresh install (after S10's clear): the camera opens with the shutter-row
 pill saying Auto; one tap makes it Manual and it stays so after closing the camera. The first time a page is held, the
 guidance reads "Hold still: capturing automatically · tap the shutter any time" (wraps cleanly, also at the largest font);
@@ -240,7 +242,7 @@ sheet only on Files in a later session. Note the haptic's strength. Closes: R162
 **S27a. Thumb reach (U6, F396).** One-handed on the largest phone: on the review screen Retake, Delete, Rotate and Save
 are in the bottom row (the top bar has Back, Undo, More); on a saved document the bottom bar has Share, Page options and
 Add page, clear of the gesture bar; with TalkBack the bar reads left to right. Largest font: nothing cut off except
-Save's page count. Landscape still works. Closes: R166.
+Save's page count. Landscape still works. Closes: R179.
 
 **S27. Review panels.** A 3-page scan: switch Crop, Filters, Adjust and Reorder in portrait and landscape (the page glides,
 no jump); pick each filter (no cut border); drag the sliders on a 12 MP photo; delete a captured page then capture (no Undo
@@ -318,7 +320,7 @@ font size: the buttons are whole and on screen. Closes: R163.
 **S31a. Motion (U7, F397; release build).** Open five documents from Files and two from Home: the title moves from the
 card into the title bar, and back on Back and on the predictive back gesture, with no flash, double title or jump;
 `adb shell dumpsys gfxinfo com.scanpro.app framestats` before and after shows no new janky frames. With Settings >
-Accessibility > Remove animations on, screens change at once. Closes: R167.
+Accessibility > Remove animations on, screens change at once. Closes: R180.
 
 **S32. Files tab.** Files on a big library (rename, move 50 documents, recycle bin); the storage overview, Folders in and out
 (and Back), grid and list; the **search pill** beside "My files" keeps its size (not cramped at large font sizes), typing
@@ -329,7 +331,7 @@ account: `BLOCKED` if not signed in). Pass: no layout glitch; Files with 100+ do
 
 **S33b. One sheet style (U9, F398).** On a saved document open Share, then "Choose pages and quality…": both sheets
 start with the same header (title, Close at the end); Close shuts each; with TalkBack the title is read as a heading,
-then Close. Closes: R168.
+then Close. Closes: R181.
 
 **S33a. Share in 3 taps (U5, F394).** Open a saved document, tap the share icon, then Share PDF, then a messaging
 app: the PDF arrives with the quality and page size shown under Share PDF. "Choose pages and quality…" opens the pages and
@@ -555,7 +557,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S25a auto-capture by default | R165 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
 | S26a scan saved and the asks | R162 | | | |
-| S27a thumb reach | R166 | | | |
+| S27a thumb reach | R179 | | | |
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |
@@ -565,12 +567,13 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S29 recover missing documents | R43 | | | |
 | S30 Home, idle PSS (MB) | R60, R89 | | | |
 | S31 tabs | R88, R60 | | | |
-| S31a motion | R167 | | | |
+| S31a motion | R180 | | | |
 | S32a empty results | R163 | | | |
 | S32 Files | R67, R91, R101, R87, R95, R110 | | | |
 | S33 Settings, themes, language | R85, R19, R72 | | | |
+| S25b book page-turn capture (20 pages) | R178 | | | |
 | S33a share in 3 taps | R164 | | | |
-| S33b one sheet style | R168 | | | |
+| S33b one sheet style | R181 | | | |
 | S34 Tools tab, tool pages | R82, R88, R72 | | | |
 | S35 widget and shortcuts | R70, R83, R52 | | | |
 | S40 one tool per group, every tool on release | R80, R52, R44, R104, R2 | | | |

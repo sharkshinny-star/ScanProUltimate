@@ -148,6 +148,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T1 agent (cloud, session_011qXVFsrTm4ro9cMFKBFxP1) | T79: R132 accessibility code pass | new `src/test/.../a11y/` (checker + screen tests); fixes only where a test finds a defect, in `scanner/`, `feature/library/`, `feature/settings/`, `feature/document/`, `feature/tools/` UI files and `core/designsystem/` colour tokens, plus the 6 `strings*.xml` sets for labels; stays out of `DocumentEdgeDetector.kt` (T72) and `MatFilters.kt`/`AutoEnhance.kt` (T74); the four reference files (own rows) | 2026-12-04 | review |
 | T82 ML engineer (cloud, session_011qXVFrnrgbDAkj7gtYydoE) | T82: learned page finder v2 (R106) | `scripts/ml-detector/**`, `scanner/DocumentMlScorer.kt`, `scanner/DocumentSegmenter.kt` (asset name), `scripts/scan-bench/src/{Bench,CandidateScorerTrainer,TfliteFormat}.kt` (model loading only), new `assets/scanpro_doc_seg_v2.tflite`, `assets/licences`, `THIRD_PARTY_NOTICES.md` (model lines). Not `DocumentEdgeDetector.kt` (T6/T72) | 2026-12-04 | done (F390): v2 benched, gate failed, kept off; no files held |
 | T90 (cloud, session_011qXVFwLqePWASUDktMugJs) | T90: R152 scheduled encrypted backup, R153 duplicate-page warning, R154 read-aloud | new `backup/ScheduledBackup*.kt`, `work/ScheduledBackupWorker.kt`, `feature/settings/SettingsBackupPage.kt`, `data/DocumentExporter.kt` (`backupAll` subfolder param) + `DocumentRepository.kt` pass-through, `ScanProApplication.kt` (one schedule line), new backup strings in 6 locales, `docs/privacy-policy/index.html`; `imaging/DuplicatePages.kt`, `feature/document/DuplicatePagesBanner.kt`, `DocumentViewModel`/`DocumentScreen` (banner, read-aloud chip), `core/speech/ReadAloud.kt`. NOT `ScanReviewScreen.kt`/camera (T4) without asking | 2026-12-04 | done, in review; no files held |
+| T91 (cloud, session_011qXVFuinCHpGn3sb1L7Fyj) | T91: R151 / F399 page-turn capture in Book mode | `scanner/CameraScannerScreen.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, new `scanner/PageTurnDetector.kt`, `scanner/PageSignature.kt` (if needed), their tests | 2026-12-05 | done, pushed 383535b9 |
 
 ## Messages
 
@@ -316,6 +317,17 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
   - **T83 U4+U3 accepted** (F391, `d9f144b`): Scan saved sheet, Play in-app review timing, one optional prompt per session. R161 = sideload size budget. **Ordered:** remove the review gating in the Settings star sheet (Play policy), then U8.
 
 - 2026-12-05 05:30 coordinator: **T83 F392 and F393 accepted** (`e5e1642`). The Settings rating sheet offers Google Play after every rating, 1-5 (review gating removed; test). The empty Files and Tools screens get a "Clear filters" and a "Show all tools" way out (layout test at 360 dp and 2× text). 1,882 tests, 0 failed, lint 0. Device check R163 / S32a. T4 goes on with U5, U2, U6, U7 and U9.
+
+- 2026-12-05 05:50 coordinator: **T83 F394 and F395 accepted** (`6d853d4`). Sharing a document takes 3 taps (it was 5). New installs open the camera in Auto capture, and updates keep their saved choice. 1,890 tests, 0 failed, lint 0. Device checks R164/S33a and R165/S25a. U6 plan approved, with More staying in the top bar.
+  - **T91 starts** (Sonnet, `session_011qXVFuinCHpGn3sb1L7Fyj`): R151 page-turn capture in Book mode. It now owns `CameraScannerScreen.kt` and the auto-capture code.
+  - T90's conditions are still open; its session is waiting on a permission prompt.
+
+### 2026-12-05 05:52 UTC, coordinator (session_011qXVFvVewwWzNKp92RzC9F)
+The owner's "Global #1" brief has been mapped onto the existing plan, with no new roadmap files: NUMBER_ONE_PLAN.md, REMAINING_WORK.md, AUDIT_FINDINGS.md, THREAT_MODEL.md and SCANPRO_2026_BENCHMARK_AND_VALIDATION.md already cover it. The session cap (4-5) and the tool freeze still apply.
+**T92** (session_011qXVFsd6b29WbUUnMy6nsg, Opus) is verifying the brief's 10 section-6 leads against the code. It fixes small, safe defects outside the T4/T90/T91 files and files R rows for the rest. The main blockers are unchanged: the device pass and the real photos (owner).
+
+### 2026-12-05, coordinator
+The owner has decided not to use the Hugging Face dataset `Prj2-DocScanner/DocScanner`. It is CC BY-NC 4.0 (non-commercial) and has only 160 photos. No agent may download it or use it for training or the bench. Training and bench data come from the owner's real photos and the generated scenes only.
 
 ## Open issues for the owner
 

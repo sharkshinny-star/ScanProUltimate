@@ -34,6 +34,10 @@ class OpenCvDocumentAnalyzer(
     // R32: what the page just captured looked like, and the sharpness of the recent steady frames.
     private var capturedSignature: FloatArray? = null
     private val recentBlur = ArrayDeque<Double>()
+    // R151: Book mode only. The book stays put when a page is turned, so the outline never moves; the turn is read
+    // from the page content instead (large change from the captured spread, then steady).
+    private val pageTurn = PageTurnDetector()
+    private var previousSignature: FloatArray? = null
 
     /** The scan mode the finder works in (T70): the camera screen sets it, so the live outline is the one that is cropped. */
     @Volatile
@@ -191,6 +195,15 @@ class OpenCvDocumentAnalyzer(
                     val differentPage = captured != null && current != null && result.isReady &&
                         (averageCornerMovement(captured, current) > 0.12f)
                     if (lostFrames >= 8 || differentPage) armed = true
+                    if (PageTurnDetector.watchesMode(mode)) {
+                        val sig = result.quad?.let { runCatching { PageSignature.of(gray, it) }.getOrNull() }
+                        val captured = capturedSignature
+                        val from = if (sig != null && captured != null) PageSignature.distance(sig, captured) else null
+                        val prev = previousSignature
+                        val since = if (sig != null && prev != null) PageSignature.distance(sig, prev) else null
+                        previousSignature = sig
+                        if (!armed && pageTurn.update(now, from, since)) armed = true
+                    }
                 }
                 val candidate = autoCaptureEnabled && armed && stable && result.isReady && now - lastAutoCaptureAt > 2200L
                 var duplicate = false
@@ -208,6 +221,8 @@ class OpenCvDocumentAnalyzer(
                     armed = false
                     capturedQuad = result.quad
                     capturedSignature = signature
+                    previousSignature = signature
+                    if (PageTurnDetector.watchesMode(mode)) pageTurn.onCaptured(now) else pageTurn.reset()
                     lastAutoCaptureAt = now
                     steadiness.reset()
                     recentBlur.clear()

@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-85 open items: 1 P0, 20 P1, 39 P2, 25 P3.
+98 open items: 1 P0, 22 P1, 44 P2, 31 P3.
 
 ### P0
 
@@ -51,6 +51,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). There is no OCR accuracy benchmark: no CER, WER or reading-order score per script, and no latency. The app has no fully supported / experimental / unsupported label per language, so OCR language support is claimed without evidence.
+  - Next: Build an instrumented benchmark (ML Kit runs only on Android) with rendered and photographed pages, with ground-truth text for Latin, Devanagari, Chinese, Japanese and Korean and the Indic scripts T86 adds. Report CER, WER and latency. Label each language in Settings by measured tier. Goes before T86 ships.
+- **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
+  - Next: First, a JVM timing harness for frame analysis, enhancement and export on fixed fixtures (desktop numbers, labelled as such; not device claims). Second, the owner's Mac agent runs `macrobenchmark` and a camera-ready trace on the phone (release build) and records device, Android version, sample count and thermal state. Set device-tier budgets from that.
 - **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
   - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
@@ -94,6 +98,16 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R177** (Page-quality check has no unknown state (owner brief lead 3); `scanner/OpenCvScanProcessor.kt:72,84`, `scanner/PageInspector.kt:28`, …). When the photo can't be decoded or the inspector throws, the result is `emptySet()` or null, and callers turn null into `emptySet()`.
+  - Next: Make the result a sealed type `Checked(issues)` or `Unknown(reason)`. Show "Quality not checked" in review for Unknown, and treat an unreadable first shot as not sharp. The fix spans T91's camera file and the review screen, so do it after T91 and T4 release them. Add unit tests for each failure path.
+- **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
+  - Next: Write a fair protocol: the same 20 physical documents, phone and lighting; measure detection, taps to PDF, time, file size, OCR CER and blinded readability. The owner runs it on the phone. Never invent competitor numbers.
+- **R170** (Reliability (owner brief §12, §16, §20); `data/DocumentRepository.kt`, `pdf/PdfExporter.kt`, import paths). There is no low-storage handling: one `StatFs` use in main code. There is no large-document stress test (the brief's gate is 100 pages, its target 500).
+  - Next: Before a save, import or export, check free space against an estimate and show a clear message, never leaving a half-written file. Add a JVM test that exports 100 and then 500 pages with a heap bound, and a test that fills the disk mid-export, checking the original is untouched and the temp file is cleaned up.
+- **R169** (Dataset governance (owner brief §17); `REAL_PHOTO_SET.md`, bench fixtures). The real-photo set has no manifest recording licence or consent, provenance, device, capture condition, ground-truth polygon, and train/validation/test split.
+  - Next: Add a manifest file (CSV or JSON) and a check in the bench that refuses images without a polygon or split, and that keeps test images out of training. Fill it as the owner's photos arrive.
+- **R166** (Scorecard and status vocabulary (owner brief §18, §25); `REMAINING_WORK.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`). There is no single scorecard listing each brief metric with its baseline, current value, device and pass/fail. Items are not tagged NOT STARTED / IMPLEMENTED — UNVERIFIED / VERIFIED / BLOCKED.
+  - Next: Add a scorecard section to the existing benchmark doc (no new roadmap file), filled only from measured runs (R167, R168, R171). Use the brief's statuses in the scorecard.
 - **R160** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
   - Next: Owner or a session with a device
 - **R165** (Device check (U2 auto-capture by default, F395); `scanner/CameraScannerScreen.kt`). Robolectric only (the camera cannot run there). On a phone (PHONE_PASS S25a): a fresh install opens in Auto, the pill says Auto and one tap gives Manual; an updated install with no saved choice stays Manual; the first lock shows the long hint, which wraps cleanly at 360 dp and the largest font… (more in the row)
@@ -175,11 +189,23 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R168** (Device check (U9 sheet header, F398); `core/designsystem/Components.kt`, `feature/document/SharePdfSheet.kt`). Robolectric only. On a phone (PHONE_PASS S33b): the Export sheet and the Share PDF card start with the same header and Close works; TalkBack reads the title as a heading, then Close.
+- **R178** (Book page-turn capture on a phone (F399, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.
+  - Next: Open: phone check (S25b).
+- **R176** (Live outline mapping (owner brief lead 2; T91's files); `scanner/CameraScannerScreen.kt:1288` (front-camera fallback), overlay mapping ~l.3188). The outline over the preview is never mirrored. On a device with no back camera (some tablets and Chromebooks) the front camera is used, and CameraX mirrors its preview, so the outline would be drawn flipped left to right.
+  - Next: T91: mirror the overlay's x-axis when the bound camera faces the front, and log or fit when the preview and analysis aspect ratios differ. Robolectric test for the mapping function.
+- **R175** (Searchable PDF text layer caps (owner brief lead 4); `imaging/PdfExporter.kt:40,181` (`MAX_WORDS_PER_PAGE = 6000`), …). The hidden OCR text silently stops after 6,000 words per page (or 4,000 lines of up to 100 characters in the text-strip fallback).
+  - Next: Keep the caps (they bound memory), but add the overflow words to the text strip, or add a test that shows a capped page and a debug log line saying how many words were dropped.
+- **R174** (Auto-capture pacing (owner brief lead 8; T91's files); `scanner/OpenCvDocumentAnalyzer.kt:195`). The auto-capture cooldown is a bare literal, `now - lastAutoCaptureAt > 2200L`, the same in every mode. It works alongside the re-arm rule (8 lost frames or 12% corner movement, l.193).
+  - Next: T91 (owns the file): make it a named constant per mode, shorter in Book mode once F399 re-arms on a page turn, and add a unit test. Check on a phone with PHONE_PASS auto-capture rows.
+- **R173** (Engineering quality (owner brief §22); `.github/workflows/release-check.yml`, `scripts/`). There is no secret scan, no dependency-vulnerability check and no Kotlin static analysis beyond Android lint.
+  - Next: Add one local script, run in the clean-room release check rather than per push to save CI minutes: a secret scan, an OSV check of the resolved dependencies, and optionally detekt with a baseline. Tell the owner before changing any workflow.
+- **R172** (Restoration gap (owner brief §8); `scanner/`, `imaging/`). No book-curvature dewarping exists in code: dewarping is mentioned only in plans. Book mode crops flat, so curved lines near the gutter stay bent.
+  - Next: Build after R150 (real book photos). Use a text-line or page-boundary dewarp with a classical method first, ML only if measured better. Bench against synthetic curved pages and real book photos. Never invent content.
+- **R181** (Device check (U9 sheet header, F398); `core/designsystem/Components.kt`, `feature/document/SharePdfSheet.kt`). Robolectric only. On a phone (PHONE_PASS S33b): the Export sheet and the Share PDF card start with the same header and Close works; TalkBack reads the title as a heading, then Close.
   - Next: Owner or a session with a device
-- **R167** (Device check (U7 motion, F397); `core/designsystem/Motion.kt`, `navigation/ScanProNavHost.kt`). Not measured: on a release build (PHONE_PASS S31a), open documents from Files and Home: the title travels into the title bar and back without a flash or jump, Back and the predictive back gesture still work, `dumpsys gfxinfo` shows no new janky frames; with Remove animations on, screens change at… (more in the row)
+- **R180** (Device check (U7 motion, F397); `core/designsystem/Motion.kt`, `navigation/ScanProNavHost.kt`). Not measured: on a release build (PHONE_PASS S31a), open documents from Files and Home: the title travels into the title bar and back without a flash or jump, Back and the predictive back gesture still work, `dumpsys gfxinfo` shows no new janky frames; with Remove animations on, screens change at… (more in the row)
   - Next: Owner or a session with a device
-- **R166** (Device check (U6 thumb reach, F396); `scanner/ScanReviewScreen.kt`, `feature/document/DocumentScreen.kt`). Robolectric only. On a 6.7-inch phone held in one hand (PHONE_PASS S27a): Retake, Delete, Rotate and Save reachable with the thumb; the document bar's three actions too; the bar clears the gesture bar; TalkBack reads the bar left to right; landscape unchanged except the review's round buttons… (more in the row)
+- **R179** (Device check (U6 thumb reach, F396); `scanner/ScanReviewScreen.kt`, `feature/document/DocumentScreen.kt`). Robolectric only. On a 6.7-inch phone held in one hand (PHONE_PASS S27a): Retake, Delete, Rotate and Save reachable with the thumb; the document bar's three actions too; the bar clears the gesture bar; TalkBack reads the bar left to right; landscape unchanged except the review's round buttons… (more in the row)
   - Next: Owner or a session with a device
 - **R164** (Device check (U5 share in 3 taps, F394); `feature/document/DocumentScreen.kt`). Robolectric only. On a phone (PHONE_PASS S33a): from a saved document, share icon → Share PDF → a messaging app sends the PDF with the document's quality and page size; "Choose pages and quality…" still opens the card.
   - Next: Owner or a session with a device
@@ -191,8 +217,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Keep the last 5 live frames with their sharpness score and use the sharpest one when auto-capture fires; unit test on scores; phone check of shutter delay (target under 1.0 s, ROADMAP section 0).
 - **R150** (Competitive gap, value M, size M (T80); `imaging/MatFilters.kt`, `imaging/AutoEnhance.kt`). Glare and bleed-through are not treated on their own (AutoEnhance F360 evens shadows and contrast). Adobe Scan removes glare and shadows, CamScanner removes glare, creases and bleed-through (A4, C1). **T74b (F385):** prototypes of both steps improved the synthetic scenes but fired on clean pages… (more in the row)
   - Next: Add glare and show-through steps to AutoEnhance, scored with the existing `scripts/scan-bench enhance` scenes (the glare band scene exists); keep off unless the score improves.
-- **R151** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt` (`ScanMode.BOOK`, auto-capture)). Page-turn capture was not checked: auto-capture waits for a steady page. vFlat captures when a page is turned, hands-free, which reviewers praise (G12, G13).
-  - Next: Check what auto-capture does when a page is turned in Book mode; if it does not fire, add a turn detector (large change then steady) with a test on recorded frame sequences; phone check.
+- **R151** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt` (`ScanMode.BOOK`, auto-capture)). Code fixed (F399, `383535b9`); device check is R178.
+  - Next: See the row.
 - **R152** (Competitive gap, value M, size M (T80); `backup/`, `work/`, Settings). No sync across devices. Adobe, CamScanner, Genius (paid) and Drive sync through an account; ScanPro is offline-first with no account and has a portable encrypted backup file.
   - Next: **Built in F387; phone check open.** Do not add an account or server. Offer a scheduled encrypted backup to a folder the user chooses with the system picker (Drive or OneDrive folders work through it); document it in the privacy policy and Data safety form first (architectural decision).
 - **R153** (Competitive gap, value L, size S (T80); scanner session, `scanner/ScanReviewScreen.kt`). No duplicate-page warning while scanning a batch. Google Drive detects duplicate pages (C5).
