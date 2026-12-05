@@ -151,7 +151,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T91 (cloud, session_011qXVFuinCHpGn3sb1L7Fyj) | T91: R151 / F399 page-turn capture in Book mode | `scanner/CameraScannerScreen.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, new `scanner/PageTurnDetector.kt`, `scanner/PageSignature.kt` (if needed), their tests | 2026-12-05 | done, pushed 383535b9 |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97: F411 classical detector on real photos (DocScanner val); widened: no-page crops, hard scenes | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt` (bezel checks), `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`9041b5b`); files free |
 | T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`dc4cfea`); files free |
-| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 3: F415 open-book gutter (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, new gutter helper in `scanner/`, `scripts/scan-bench/**` | 2026-12-05 | active |
+| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 3: F415 open-book gutter (DocScanner val); F414 review fix | `scanner/DocumentEdgeDetector.kt`, `scanner/GutterFinder.kt`, `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`2bcf92f`); files free |
 | T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | done, in review; files released |
 
 ## Messages
@@ -614,6 +614,21 @@ Follow-ups, not blocking:
 
    T97's own step 15 shows the margin is thin: ruled lines and margins reached 0.80–0.88 support against folds at 0.95–1.00, with the threshold at 0.9, all set on 4 folds from 2 booklets. A form, a hole-punched sheet or a mostly blank page with a printed margin rule loses real content, which is worse than the loose crop F415 fixes. Run the cut only in **Book mode** (where the user says it is a book), or require evidence of a facing page beyond the fold (the strip outside differs from the paper inside: shading, a second page edge, curl). Add the flat page with a margin rule as a bench scene.
 2. Process: the held-out split was scored a fifth time ("third look") after the request to stop. Do not score `test` again in this release.
+### T97 round 3 report (F415) and F414 review fix
+
+- Commits: `5b8d9de` (`GutterFinder`, gutter cut, `GutterFinderTest`), `2bcf92f` (F414 review: far-page gate's own object check in every mode; bench `mode=`); results `scripts/scan-bench/results/t97-f415-*`, steps in `t97-steps.txt`. Full suite 1,971 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+- Diagnosis (val, per-corner errors): booklet outlines ran along the outer edge on the binding side (both corners there 50-110 px out, the other two within 0.7 %). `GutterFinder` cuts at a fold only on one long side, on Canny edges ≥ 90 %, none on another side, never on a side along the frame border (that rule cost D21-S4, whose booklet touches the frame, and kept `r_cut_two_corners` at 0.13 %).
+
+  | Measure | Before round 3 (`dc4cfea`) | After (`2bcf92f`) |
+  |---|---|---|
+  | val under 2 % (textbook) | 93/112 (18/28) | 94/112 (19/28) |
+  | held-out (third look) | 32/48 (textbook 4/12) | 32/48, every photo identical: the cut fired on no test photo |
+  | synthetic (Document) | pages 50/50, extra 21/21, ID 9/9, hard 12/12, no-page 0/12, small 0/7 | unchanged |
+  | frame p50, alternating runs | 15.58 / 15.11 ms | 14.79 / 15.39 ms (this machine ran slower than earlier) |
+
+- F414 review (T96): item 1 answered by measurement. Pre-T97 vs now in Receipt, Book, Whiteboard and Text modes: val 61 → 94/112 in each; synthetic no count worse (no-page 6/12 and hard 10/12 in those modes predate T97: the T72 object check and hidden-corner recovery are Document-only, left as they were), page IoU 0.986 → 0.991, small light objects 1/7 → 0/7. The far-page gate now checks `looksLikeObject` itself in every mode it runs in. Item 2: noted; the held-out split was scored five times in all (F411 ×3, F414, F415, the last before I read the review), all 32-33/48. I will not score it again.
+- **Breakage for the owner-photo agent:** the 14 owner-* rows in `datasets/manifest.csv` (`083af0c`) fail `dataset check` (split `owner-test` is not train/val/test, no polygons), so `docscanner` refuses to run on the tip. I measured with a temporary copy without those rows and did not edit them.
+- Honest result: round 3 is a narrow gain (two val sheets of one booklet layout). T97 stops.
 
 ## Open issues for the owner
 

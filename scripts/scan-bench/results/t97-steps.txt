@@ -228,3 +228,16 @@ after: val 94/112 (textbook 19/28; handwritten 28, printed 26, receipts 21), fou
   Timing, alternating pre-round-3 / round 3: p50 15.58 / 14.79 / 15.11 / 15.39 ms (the machine ran slower than earlier runs).
 third look, DocScanner test (held out, run once for F415, never tuned on): 32/48, every photo identical to the second look
   (textbook 4/12): the gutter cut fired on no test photo. Test photos were not inspected.
+
+== T96 review of F414 (RETURN: rules apply in every mode but ID card, benches ran Document only)
+fix: the far-page gate now needs PageLikeness.looksLikeObject false in every mode it runs in (the general object check stays
+  Document-only, as T72 left it). scan-bench takes mode= (scenes and docscanner). Pre-T97 detector ('orig') vs now, per mode:
+  synthetic (extra noml hard smallobj), Receipt / Book / Whiteboard / Text identical to one another:
+    orig: pages 50/50, extra 21/21, cards 9/9, hard 10/12 (cropped 11/12), no-page 6/12, small light objects 1/7, page IoU 0.986
+    now:  pages 50/50, extra 21/21, cards 9/9, hard 10/12 (cropped 11/12), no-page 6/12, small light objects 0/7, page IoU 0.991
+    (Document: orig hard 11/12, no-page 2/12; now 12/12, 0/12. The other modes' 6/12 and 10/12 predate T97: the T72 object check
+    and hidden-corner recovery are Document-only.)
+  DocScanner val, every non-card mode: orig 61/112 under 2 %, IoU 0.728 -> now 94/112, IoU 0.899 (found 107-108/112 unchanged).
+  Run with a temporary manifest without the owner-* rows (they fail `dataset check`: split owner-test, no polygons); restored.
+held-out: not run again (T96 item 2). It was scored five times in all: F411 x3, F414 second look, F415 third look (the last
+  before the review was read); every score 32-33/48.

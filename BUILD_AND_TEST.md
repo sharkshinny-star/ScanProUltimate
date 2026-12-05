@@ -65,6 +65,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Competitor benchmark kit (2026-12-05, T100, R171)
 
 `python3 -I scripts/competitor-bench/compare.py selftest`: 14 checks, SELFTEST OK (synthetic inputs, no network). Not run: any competitor app or real export (BLOCKED (phone), AS-6). No Gradle build or app test run for this change (docs and Python only).
+## Latest results (2026-12-05, T97 / F415 open-book gutter + F414 review fix, tree `2bcf92f`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Scanner tests + `MatFiltersGoldenTest` 339 run, 0 failed. Full `:app:testDebugUnitTest` 1,971 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- `scan-bench`: `docscanner split=val` 94/112 in Document, Receipt, Book, Whiteboard and Text modes (pre-T97 61/112 in each); `extra noml hard smallobj` Document: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7; other modes no count worse than pre-T97. Held-out third look 32/48. Timing within noise of the pre-round-3 detector.
+- Known problem: the owner-* rows added to `datasets/manifest.csv` in `083af0c` fail `dataset check` (split `owner-test`, no polygon), so `docscanner` and `dataset check` refuse to run on the tip; T97 measured with a temporary copy without those rows.
+- Not run: release builds, any device test.
+
 ## Latest results (2026-12-05, T97 / F414 detector round 2, tree `dc4cfea`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
 
 - Scanner tests + `MatFiltersGoldenTest` 336 run, 0 failed (one intermediate run failed `ScanModeFinderTest` when the new steps were keyed to document mode only; fixed before the push). Full `:app:testDebugUnitTest` 1,965 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
