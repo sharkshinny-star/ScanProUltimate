@@ -44,6 +44,21 @@ This file is how the **cloud coordinator** (Claude, which has no phone) and the 
 
 ---
 
+## Before any task: clean working tree (added 2026-12-05 after the Studio agent's report)
+
+The branch at `36fe691d` and later compiles in the cloud (1,924 unit tests passed at T4's merge). The errors the Mac
+reported (`HomeTourDialog`, `prepareKey` holding `writePackage`'s body, `d.title_sort`) come from **uncommitted local
+edits on the Mac**, not from the branch: `HomeTourDialog` does not exist anywhere on the branch. In Terminal:
+
+```
+git status --short | head        # see the stale edits
+git stash push -u -m "mac-local-edits-before-36fe691d"   # keeps them, does not delete them
+git checkout claude/awesome-clarke-ussjo3 && git pull
+```
+
+Then build. Run the AS tasks from an agent that has a shell, adb and the `run-scanproultimate` skill (Claude Code in
+Terminal on the Mac). An IDE agent without a shell cannot run them: report BLOCKED rather than guess.
+
 ## Open tasks
 
 ### AS-1 · Crash and data-safety check · P0 · Status: OPEN
@@ -145,3 +160,4 @@ _(none yet)_
 | Date (UTC) | Who | What |
 |---|---|---|
 | 2026-12-05 | Coordinator | Created; tasks AS-1 to AS-5 opened |
+- 2026-12-05 07:15 UTC, coordinator: Studio agent (no shell) reported a broken local build and could not run AS-1 to AS-5. Cause: stale uncommitted Mac edits; branch is clean. Added the clean-tree step; tasks stay OPEN for a terminal agent.
