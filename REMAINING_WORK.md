@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-95 open items: 1 P0, 22 P1, 41 P2, 31 P3.
+97 open items: 1 P0, 22 P1, 41 P2, 33 P3.
 
 ### P0
 
@@ -245,6 +245,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the phone: Tools in light and dark, large text (two wide cards per row), the other four languages.
 - **R59** (Limitation / owner decision; `scanner/PageFraming.kt` (F177)). Measured limits of the framed-object check (F178): (1) a dark frame printed right at the paper's edge (full-bleed certificates) is held back from auto-capture; (2) a silver laptop on a darker desk is still taken for a page; (3) a tablet or monitor showing a document is held back.
   - Next: Decide (3); check (1) and (2) with real objects on the phone before changing anything.
+- **R189** (Shutter taps that add no page (Mac terminal agent, phone pass on `eb12f1e0`, 2026-12-05; reported there as local "R185"); `scanner/CameraScannerScreen.kt`). Seen with `adb input tap` on the OnePlus CPH2569; not confirmed with a finger.
+  - Next: Device check with a real finger; if real, trace the shutter debounce.
+- **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
+  - Next: Bounded width and a landscape layout test (CLAUDE.md UI rule), then device check.
 
 <!-- END open-items -->
 
