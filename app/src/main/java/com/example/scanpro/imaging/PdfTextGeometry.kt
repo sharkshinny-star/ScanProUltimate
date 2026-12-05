@@ -66,11 +66,13 @@ internal data class PdfPageText(
          * text that has no box. Null when there is nothing to write.
          */
         fun from(page: ScanPage): PdfPageText? {
-            val redactions = page.annotations.filter { it.hidesContent }.mapNotNull { mark ->
-                // The mark's own box; a quarter-turned mark has the same footprint (see ImageProcessor's annotation drawing).
-                PdfOcrBox.of(mark.x, mark.y, mark.x + mark.width, mark.y + mark.height)
-            }
-            val hasMarks = page.annotations.any { it.hidesContent }
+            val marks = page.annotations.filter { it.hidesContent }
+            // The mark's own box; a quarter-turned mark has the same footprint (see ImageProcessor's annotation drawing).
+            val redactions = marks.map { PdfOcrBox.of(it.x, it.y, it.x + it.width, it.y + it.height) }
+            // A mark whose footprint cannot be mapped cannot be checked against the words: fail closed with no text layer
+            // for this page (the export itself goes on).
+            if (redactions.any { it == null }) return null
+            val hasMarks = marks.isNotEmpty()
             val tokens = ArrayList<PdfOcrToken>()
             if (page.ocrWords.isNotEmpty()) {
                 page.ocrWords.forEach { word ->
@@ -85,7 +87,7 @@ internal data class PdfPageText(
                 if (text.isNotBlank()) tokens += PdfOcrToken(text, null)
             }
             if (tokens.isEmpty()) return null
-            return PdfPageText(tokens, redactions, hasMarks).takeIf { it.safeTokens().isNotEmpty() }
+            return PdfPageText(tokens, redactions.filterNotNull(), hasMarks).takeIf { it.safeTokens().isNotEmpty() }
         }
 
         /** Drops NUL, other control characters (a line break becomes a space) and unpaired surrogates. */

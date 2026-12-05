@@ -147,6 +147,16 @@ class InvisiblePdfTextLayerTest {
     }
 
     @Test
+    fun aRedactionMarkThatCannotBeMappedDropsThePagesTextInsteadOfFailingTheExport() {
+        val offPage = PageAnnotation(type = AnnotationType.REDACT, x = 1.5f, y = .1f, width = .1f, height = .1f)
+        val page = ScanPage(
+            id = "p", documentId = "d", position = 0, sourcePath = "s", imagePath = "i", ocrText = "SECRET",
+            ocrWords = listOf(OcrWord("SECRET", .4f, .1f, .65f, .13f)), annotations = listOf(offPage)
+        )
+        assertEquals(null, PdfPageText.from(page))
+    }
+
+    @Test
     fun unpositionedTextIsKeptInOrderInsideThePictureWithoutPiling() {
         val words = (1..400).map { "word$it" }
         val (text, positions) = extract(write(PdfPageText(listOf(PdfOcrToken(words.joinToString(" "), null)))))
