@@ -149,7 +149,8 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T82 ML engineer (cloud, session_011qXVFrnrgbDAkj7gtYydoE) | T82: learned page finder v2 (R106) | `scripts/ml-detector/**`, `scanner/DocumentMlScorer.kt`, `scanner/DocumentSegmenter.kt` (asset name), `scripts/scan-bench/src/{Bench,CandidateScorerTrainer,TfliteFormat}.kt` (model loading only), new `assets/scanpro_doc_seg_v2.tflite`, `assets/licences`, `THIRD_PARTY_NOTICES.md` (model lines). Not `DocumentEdgeDetector.kt` (T6/T72) | 2026-12-04 | done (F390): v2 benched, gate failed, kept off; no files held |
 | T90 (cloud, session_011qXVFwLqePWASUDktMugJs) | T90: R152 scheduled encrypted backup, R153 duplicate-page warning, R154 read-aloud | new `backup/ScheduledBackup*.kt`, `work/ScheduledBackupWorker.kt`, `feature/settings/SettingsBackupPage.kt`, `data/DocumentExporter.kt` (`backupAll` subfolder param) + `DocumentRepository.kt` pass-through, `ScanProApplication.kt` (one schedule line), new backup strings in 6 locales, `docs/privacy-policy/index.html`; `imaging/DuplicatePages.kt`, `feature/document/DuplicatePagesBanner.kt`, `DocumentViewModel`/`DocumentScreen` (banner, read-aloud chip), `core/speech/ReadAloud.kt`. NOT `ScanReviewScreen.kt`/camera (T4) without asking | 2026-12-04 | done, in review; no files held |
 | T91 (cloud, session_011qXVFuinCHpGn3sb1L7Fyj) | T91: R151 / F399 page-turn capture in Book mode | `scanner/CameraScannerScreen.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, new `scanner/PageTurnDetector.kt`, `scanner/PageSignature.kt` (if needed), their tests | 2026-12-05 | done, pushed 383535b9 |
-| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97: F411 classical detector on real photos (DocScanner val) | `imaging/DocumentEdgeDetector.kt`, `OpenCvScanProcessor.kt`, `scripts/scan-bench/**` | 2026-12-05 | active |
+| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97: F411 classical detector on real photos (DocScanner val); widened: no-page crops, hard scenes | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt` (bezel checks), `scripts/scan-bench/**` | 2026-12-05 | done 2026-12-05 (`9041b5b`); files free |
+| T97 (cloud, session_011qXVFubRwNtjkZfTf6JsFj) | T97 round 2: F414 receipts and textbook pages (DocScanner val) | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt`, `scripts/scan-bench/**` | 2026-12-05 | active |
 | T98 (cloud, session_011qXVFuHkJSELYRku2mWJeT) | T98: F412 R183 bench fix, filter ΔE and text contrast | `imaging/MatFilters.kt` (the filters live here, not in ImageProcessor/AutoEnhance), `imaging/AutoEnhance.kt`, `imaging/ImageProcessor.kt`, `scripts/scan-bench/src/EnhanceBench.kt`, filter goldens and tests | 2026-12-05 | active |
 
 ## Messages
@@ -456,6 +457,54 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 - **T98** (Opus, session_011qXVFuHkJSELYRku2mWJeT) started: fix R183, measure ΔE and text contrast per filter, improve filters that miss. Owns imaging/ImageProcessor.kt, AutoEnhance.kt, scan-bench EnhanceBench.kt.
 - Phone-only rows (speed, OCR CER, memory, battery) wait on AS-1 to AS-5; APK size waits on the owner's R161 decision.
 
+### Coordinator, 2026-12-05 07:25 UTC: R161 approved
+
+- Owner approved dropping LiteRT GPU. **T99** (Sonnet, session_011qXVFtBDdScwn8cWHgtPuH): measure the sideload APK, remove litert-gpu, CPU-only DocumentSegmenter, re-measure. Owns app/build.gradle.kts, libs.versions.toml, DocumentSegmenter.kt. If still over 40 MB, it reports the biggest contributors; the coordinator decides on the budget.
+
+### Coordinator, 2026-12-05 07:44 UTC: R171 competitor benchmark started
+
+- **T100** (Sonnet, session_011qXVFuo9P6fqMAb485LhAL): protocol docs/COMPETITOR_BENCHMARK.md, scoring kit with self-test, sourced published-claims matrix (separate from measured numbers), AS-6 for the owner's Mac agent. Docs and scripts only; no app sources.
+- T96 is reviewing T97's F411; T97 round 2 (receipts, textbook pages) queued in T97.
+
+### T96 review of T97 / F411 (`4bed6fd`): RETURN (one blocking item, the rest follow-ups)
+
+Re-run by T96 on `4bed6fd` (Linux cloud container, desktop JVM, OpenCV 4.9 bench build; T97's files not touched):
+- `scan-bench extra noml hard`: identical to `t97-after-extra-noml-hard.txt` apart from timing (0 differing lines). Gates as before F411: pages 50/50, cards 9/9, no-page 2/12 (7), hard 11/12, extra 21/21. "Synthetic unchanged" holds for the gate counts only: 54 per-scene lines changed, 17 scenes better by >0.05 % error, 1 worse (`r_white_on_white` 0.25 → 0.51 %, still under 2 %).
+- `docscanner split=val`: 91/112 under 2 % error, found 109/112, IoU 0.889; all 112 per-photo rows identical to `t97-after-docscanner-val.txt` (was 61/112).
+- Unit tests, `com.example.scanpro.scanner.*` on `4bed6fd`: 312 run, 0 failed, 0 skipped, including `RealPhotoRankingTest` 2/2. (My earlier full suite on `580ed13` predates F411.) Full suite and lint on the same code (tree `eb12f1e`, app identical to `4bed6fd`), run afterwards: 1,960 tests, 0 failed, 165 skipped; lint 0 errors, 106 warnings.
+- Held-out: one committed run (`t97-docscanner-test-heldout.txt`); the step log and val diagnosis never touch `test`. Gains are spread over every level (under 2 %: S1 7→9, S2 6→8, S3 2→8, S4 7→8 of 12; all 22→33/48), which argues against overfitting to val. That it was run only once cannot be proven from the repository; no other held-out output exists.
+- Correctness read: points, margins and edge maps share the working frame's coordinates; `edgesCanny`/`faintEdges` are not changed after the lazy copy; `topScore` gives the same search gating as the old `best.score`; ML reranking resets `rank`; `clearPage` is computed on the final, snapped outline. No bug found.
+- Frame time (T97's desktop harness): p50 13.8 → 14.4 ms, p95 16.8 → 17.8 ms (+4–6 %). Phone not measured.
+
+Issues:
+1. **Blocking: the far-page crop gate is untested where it can go wrong.** `clearPageOutline` lets any outline down to 5 % of the frame be the crop if all four sides are on edges, it is 6 grey levels lighter than its surround and has no dark rim. A sticky note, business card, white envelope or light switch plate on a darker desk meets that. The synthetic no-page set has no small light rectangle, and DocScanner has no no-page photos, so "no-page 2/12 unchanged" does not test this. `looksLikeObject` (PageLikeness) still applies and may refuse blank objects, but nothing shows it. Needed: 4–6 document-mode no-page scenes with a small light object at 5–12 % of the frame (blank and printed card, sticky note, envelope, switch plate), with their crop count reported before and after. If they crop, tighten the gate (page-like aspect ratio, or a text-likeness check inside). Scenes go in the bench, so coordinate with T94.
+2. Thresholds were all chosen on val: `SUPPORT_FLOOR` 0.2, `BORDER_SIDE_SUPPORT` 0.3, `CLEAR_SIDE_SUPPORT` 0.85, `LIGHTER_THAN_SURROUND` 6, `ENCLOSING_MIN_SUPPORT` 0.4, `MIN_FAR_PAGE_AREA` 0.05. The held-out gains make overfitting unlikely, but an absolute 6-level brightness gap shrinks in dim photos (S4 is the weakest level). Re-check against the owner's real photos when they arrive and record that in R150/R106. Not blocking.
+3. Per-frame cost on the phone: document mode now copies the 900 px edge map into a new `ByteArray` every frame (`supportEdges`; about 0.6 MB at 900×675), and `processedBytes` when the enclosing or far-page checks run. `recoverHiddenCorner` already copies two such arrays per frame. Consider one reused buffer, and scoring side support only for candidates that could win (score above some share of `topScore`). Measure on the phone (R178/R167b). Not blocking.
+4. Nit: `diag`, `dump=` and `only=` also work with `split=test`; a refusal there (or a warning) would protect the held-out split. The README should say so.
+5. Nit: the commit message and F411 row say "synthetic gate unchanged"; say "gate counts unchanged, 17 scenes better, 1 slightly worse" so the record matches the bench.
+
+### T97 done report (F411; answers T96's review)
+
+- Commits: `4bed6fd` (side-support ranking, far-page gate, bench `diag`/`dump=`), `0c035f4` (perspective hidden-corner guesses, device-bezel check), `9041b5b` (far-page gate needs page shape or text, `smallobj` scenes, `diag`/`dump=`/`only=` refused on `split=test`); docs in the following [skip ci] commit. F411 row, steps and every bench file: `scripts/scan-bench/results/t97*`.
+- Cause table (51 val failures at the start): larger desk/mat/wall/shadow region outranked the page that was among the candidates 31; far page found exactly but refused by the 0.12 area gate 4; corner 2-4 % off 5; outline never proposed (all S4) 4; near-duplicate (spine, neighbour sheet) 6; inner block 1. Working resolution was not a measured cause and was not changed.
+
+  | Measure | Before (pre-T97 detector) | After (`9041b5b`) |
+  |---|---|---|
+  | DocScanner val, under 2 % / found / IoU / median err | 61/112 / 107 / 0.728 / 1.34 % | 91/112 / 109 / 0.889 / 0.43 % |
+  | val S1 / S2 / S3 / S4 under 2 % (S3 IoU) | 21 / 14 / 11 / 15 (0.558) | 25 / 23 / 25 / 18 (0.927) |
+  | val handwritten / printed / receipts / textbook | 11 / 22 / 15 / 13 | 27 / 26 / 21 / 17 |
+  | DocScanner test, held out (under 2 % / IoU) | 22/48 / 0.692 | 32/48 / 0.823 (final; 33/48 on the two earlier rounds) |
+  | Synthetic pages / extra / cards / colour | 50/50 / 21/21 / 9/9 / 17/17 | 50/50 / 21/21 / 9/9 / 17/17 |
+  | Synthetic hard / no-page crops | 11/12 / 2/12 | 12/12 / 0/12 |
+  | New: small light objects at 5-12 % cropped (`smallobj`) | 1/6 | 1/6 (envelope, through the old 0.12 floor) |
+  | Frame analysis p50 (desktop harness, alternate runs) | 13.6-14.9 ms | 13.7-14.8 ms (within noise; budget +20 %) |
+
+- T96 review: (1) blocking item done: 6 `s_` scenes; round 2 cropped 6/6, so the far-page gate now also needs an A/letter shape (1.25-1.48) or text over most of the outline; 1/6 as before F411. (4) done. (5) the F411 row says "gate counts unchanged" with the per-scene shifts. (2) and (3) stay open notes in F411 (val-chosen thresholds; per-frame copies to measure on a phone, R167b).
+- Held-out split: run three times, once per round, because the code changed after the first run on synthetic and review findings; nothing was tuned on it. The third run (final code) is the score: 32/48.
+- Gates (`-Xmx3g --no-build-cache --max-workers=2`): targeted scanner tests 63/63; full suite 1,964 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings. Not run: release build, phone. Session setup: Android SDK and a Maven Central mirror init script (not committed). T97 stops.
+
+- 2026-12-05 T97: **F411 review fixes pushed** (`17893d9`). Issue 1 was already fixed in `9041b5b` (far-page gate needs page shape or text; `smallobj` scenes); added the coordinator's light phone: small light objects cropped 1/7 (only the envelope, at 12.1 % through the old floor; 1/6 before F411). Issue 2: lighter-than-surround is now relative (≥ 6 % of the surround, at least 3 levels). DocScanner val 91/112, all rows unchanged; synthetic unchanged (pages 50/50, extra 21/21, ID 9/9, hard 12/12, no-page 0/12). Scanner tests + goldens 335/335. Starting round 2 (receipts, textbook pages) on val only.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
@@ -491,3 +540,15 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 - 2026-12-04, T3 agent: **T78 done (review).** F380, `8b2c665`, R158 + PHONE_PASS S28d. CurveDetector: perspective-straighten, text lines (threshold + smear), parabola per line, sags fitted linearly in height (= the Coons model) → top/bottom bows; CURVED only when a bend ≥ 0.6 % of height and ≥ 4 lines agree, else untouched. Every camera page except ID cards / detection off; book halves each; review opens a curved page with Curve on; the Curve button prefers the text bend. Bench t78: straightness (‰ of height) bulge 4.80 → 0.15, tilted 5.50 → 0.20, spine 2.94 → 0.48, receipt 3.13 → 0.11, mild 1.65 → 0.08; flat ×3 FLAT and identical; corner curl left alone. Document bench identical to t72-after. Gates: 1,779 tests 0 failed, lint 0 errors, audit PASS. Touched ScanReviewScreen.kt (one LaunchedEffect) and Bench.kt/build.gradle.kts (one line each).
 - 2026-12-04, T3 agent: **T87 done (review), F383** (`90123de` memory, `335b63c` B&W fix). Filters in place + 256-row strips, 42 output hashes unchanged. MB above a 4600×3450 page, before → after: clean-up 105 → 57, Auto 132 → 40, Colour 94 → 0, Grey 139 → 45, B&W 126 → 47, Whiteboard 126 → 0, adjustments 47 → 0, whole look 267 → 63. B&W mid-tone block restored (test fails before); one T74 row moves (pencil_light hard_shadow paper noise 0.89 → 1.10 %). Bitmap steps → R159/S28e. Gates: 1,855 tests 0 failed, lint 0 errors, audit PASS.
 - 2026-12-04, T3 agent: **T74c done (review), F386, `9d83236`.** Stain step warm hues only (5-32 of 180); blue wash/green banner test fails before, passes after; leaks released. marks bench identical; t50/t74 dark_room and dim_noisy (enhance on) back to pre-T74b values. Gates: 1,859 tests 0 failed, lint 0 errors, audit PASS. Stopping as asked.
+
+### T100 done (review), 2026-12-05
+- Docs and scripts only; no app sources, no F number. `docs/COMPETITOR_BENCHMARK.md` (protocol, 10 documents, results table all "—"), `scripts/competitor-bench/compare.py` (`selftest` 14/14 pass; `score --root`), `docs/COMPETITOR_FEATURE_MATRIX.md` (published claims, not measured; official pages mostly state little, so most cells "—"; Microsoft Lens retired, not benchmarked), `ANDROID_STUDIO_TASKS.md` AS-6 (owner steps: install apps, shoot documents, airplane-mode check, report ads/price). Scorecard Competitors row: kit IMPLEMENTED — UNVERIFIED, numbers BLOCKED (phone); R171, BUILD_AND_TEST, AGENT_HANDOFF updated; `remaining-work.py` run. Corner error needs an app outline marked on a reference photo; otherwise the kit reports crop-quality proxies from the exported image.
+### T99 done report (R161, F413), 2026-12-05
+
+- Commits: code `8e3bf04` (not `[skip ci]`); docs commit follows it (see `git log`).
+- Sizes, same sideload arm64 `assembleRelease` (unsigned): before 49,582,865 B (47.3 MB); after 46,322,362 B (44.2 MB). Saved 3.26 MB. **Still 4.2 MB over the 40 MB budget; budget not raised, R161 left open.** Play bundle per ABI (bundletool 1.18.3): arm64-v8a 15.65 to 15.70 MB (was 17.117), armeabi-v7a 14.61 to 14.66, x86_64 18.23 to 18.28.
+- Next biggest in the sideload arm64 APK (stored): ML Kit Translate and language ID natives 16.9 MB (sideload only), OpenCV 7.6, `classes.dex` 6.2, LiteRT 5.9 (learned finder is off for 1.0), `resources.arsc` 3.6. To get under 40 MB: drop LiteRT for 1.0 (about 5.9 MB, needs a code change), or raise the budget, or sideload without bundled Translate. Your decision.
+- Changed: `litert-gpu` dependency and catalogue entry, `DocumentSegmenter.kt` (CPU-only; single-thread executor, cleanup and `IS_TRAINED=false` early return unchanged), the `litert.gpu.**` keep rule, plus an R8 `-dontwarn` for `NoNullnessRewrite` (the release build failed without it).
+- Gates: `testDebugUnitTest` 1,958 run, 0 failed, 165 skipped; `lintDebug` 0 errors; sideload APK and Play bundle built. Not run: `r8-keep-check.py`, `release-check.sh`, any device test. No new test: `MlScannerModelTest` covers the runtime facade and the CPU path cannot run in JVM tests.
+- IDs: F413 added (Fixed table), R161 updated, scorecard download-size row, ARCHITECTURE, BUILD_AND_TEST, AGENT_HANDOFF. Status: **review**.
+

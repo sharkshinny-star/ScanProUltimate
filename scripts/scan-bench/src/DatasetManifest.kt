@@ -1,5 +1,6 @@
 // R169 / F404: the dataset manifest, its guard, and the DocScanner bench. See README.md ("Datasets").
 import com.example.scanpro.data.ScanMode
+import com.example.scanpro.scanner.DocumentEdgeDetector
 import java.io.File
 import com.example.scanpro.scanner.DocumentMlScorer
 import java.security.MessageDigest
@@ -138,6 +139,8 @@ object DocScannerBench {
     fun run(args: Array<String>) {
         val split = args.firstOrNull { it.startsWith("split=") }?.removePrefix("split=") ?: error("usage: docscanner split=val | docscanner split=test heldout [out=<file>]")
         require(split == "val" || split == "test") { "split must be val or test" }
+        require(split != "test" || args.none { it == "diag" || it.startsWith("dump=") || it.startsWith("only=") }) {
+            "diag, dump= and only= are for the val split: looking into the held-out photos would be tuning on them" }
         require(split != "test" || "heldout" in args) { "the test split is the held-out score: add `heldout`, run it once, and never tune on it" }
         val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { File(it).apply { absoluteFile.parentFile?.mkdirs(); writeText("") } }
         val log: (String) -> Unit = { println(it); outFile?.appendText(it + "\n") }
@@ -150,9 +153,15 @@ object DocScannerBench {
         require(model == null || DocumentMlScorer.IS_TRAINED) { "model= given but this build has the finder off; rebuild with -PexperimentFinder=pageonly" }
         val finderMs = mutableListOf<Double>()
         val rows = checked.rows.filter { it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == split && (ids == null || it.id in ids) }
+            .filter { r -> args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")?.split(',')?.any { it in r.id } ?: true }
         require(rows.isNotEmpty()) { "no DocScanner rows in split $split" }
         require(ids == null || rows.size == ids.size) { "ids= lists ${ids!!.size} photos but ${rows.size} are in split $split" }
         val root = File("datasets")
+        // T97 diagnosis aids: `dump=<dir>` writes each photo with the true outline (green) and the found one (red; orange when
+        // the post-capture gate refuses it) to an ignored folder; `diag` prints, per photo, the winner's score and the closest
+        // candidate the detector had (its error and score), which tells a missing candidate from a wrongly ranked one.
+        val dumpDir = args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")?.let { File(it).apply { mkdirs() } }
+        val diag = "diag" in args
         class R(val row: ManifestRow, val found: Boolean, val err: Double, val iou: Double, val ms: Double)
         val results = rows.map { row ->
             val f = File(root, row.file)
@@ -163,6 +172,8 @@ object DocScannerBench {
             val det = RealBench.detect(analysed, ScanMode.DOCUMENT, model, finderMs)
             val w = analysed.cols(); val h = analysed.rows()
             val truth = truthShares.map { P(it.x * w, it.y * h) }
+            if (dumpDir != null) dumpOverlay(dumpDir, row, analysed, truth, det)
+            if (diag) diagnose(row, analysed, truth, det, log)
             bgr.release(); analysed.release()
             if (!det.usable || det.corners == null) R(row, false, Double.NaN, 0.0, det.ms)
             else R(row, true, RealBench.cornerErrorPct(truth, det.corners, w, h), RealBench.quadIou(truth, det.corners, w, h), det.ms)
@@ -189,6 +200,71 @@ object DocScannerBench {
         log("\ndetect time (second call per photo, 1280 px long side): median %.1f ms, max %.1f ms; desktop JVM, not a device claim".format(ms[ms.size / 2], ms.last()))
         if (finderMs.isNotEmpty()) finderMs.sorted().let { f -> log("finder time (MlPreprocess + bench interpreter, second call per photo): median %.1f ms, p95 %.1f ms; desktop JVM, not a device claim".format(f[f.size / 2], f[(f.size * 95 / 100).coerceAtMost(f.size - 1)])) }
     }
+}
+
+private fun dumpOverlay(dir: File, row: ManifestRow, analysed: org.opencv.core.Mat, truth: List<P>, det: RealDetection) {
+    val img = analysed.clone()
+    fun draw(c: List<P>, colour: org.opencv.core.Scalar) = org.opencv.imgproc.Imgproc.polylines(img,
+        listOf(org.opencv.core.MatOfPoint(*c.map { org.opencv.core.Point(it.x, it.y) }.toTypedArray())), true, colour, 2)
+    draw(truth, org.opencv.core.Scalar(0.0, 200.0, 0.0))
+    det.corners?.let { draw(it, if (det.usable) org.opencv.core.Scalar(0.0, 0.0, 255.0) else org.opencv.core.Scalar(0.0, 140.0, 255.0)) }
+    org.opencv.imgcodecs.Imgcodecs.imwrite(File(dir, row.id + ".jpg").path, img)
+    img.release()
+}
+
+private fun oracle0(l: List<Triple<Double, Float, List<P>>>) = l.minByOrNull { it.first }
+
+/** `diag`: the winner against the closest candidate the detector produced (collectOnly path: before enclosing/snap steps). */
+private fun diagnose(row: ManifestRow, analysed: org.opencv.core.Mat, truth: List<P>, det: RealDetection, log: (String) -> Unit) {
+    val gray = org.opencv.core.Mat(); org.opencv.imgproc.Imgproc.cvtColor(analysed, gray, org.opencv.imgproc.Imgproc.COLOR_BGR2GRAY)
+    val rgba = org.opencv.core.Mat(); org.opencv.imgproc.Imgproc.cvtColor(analysed, rgba, org.opencv.imgproc.Imgproc.COLOR_BGR2RGBA)
+    val small = DocumentEdgeDetector.downscaledForMaps(rgba)
+    val chroma = DocumentEdgeDetector.chromaMap(small ?: rgba); val planes = DocumentEdgeDetector.colourPlanes(small ?: rgba)
+    val cands = DocumentEdgeDetector.collectCandidatesForTraining(gray, chroma, planes, null)
+    listOf(gray, rgba, chroma, planes).forEach { it.release() }; small?.release()
+    val w = analysed.cols().toDouble(); val h = analysed.rows().toDouble()
+    val scored = cands.map { c ->
+        val pts = c.points.map { P(it.x / c.analysisWidth * w, it.y / c.analysisHeight * h) }
+        Triple(RealBench.cornerErrorPct(truth, pts, w.toInt(), h.toInt()), c.heuristicScore, pts)
+    }
+    val bestScore = scored.maxOfOrNull { it.second } ?: 0f
+    // Per-side edge support: share of 40 samples along a side with a brightness step across it of at least 12 levels
+    // (3 px either side), and the mean step sign (inside brighter = +). Frame-border sides print as "B".
+    val g = org.opencv.core.Mat(); org.opencv.imgproc.Imgproc.cvtColor(analysed, g, org.opencv.imgproc.Imgproc.COLOR_BGR2GRAY)
+    org.opencv.imgproc.Imgproc.GaussianBlur(g, g, org.opencv.core.Size(5.0, 5.0), 0.0)
+    fun px(x: Double, y: Double): Double = g.get(y.toInt().coerceIn(0, g.rows() - 1), x.toInt().coerceIn(0, g.cols() - 1))[0]
+    fun sides(q: List<P>): String = (0 until 4).joinToString(" ") { i ->
+        val a = q[i]; val b = q[(i + 1) % 4]
+        val m = 0.012 * maxOf(w, h)
+        fun near(p: P) = p.x < m || p.y < m || p.x > w - m || p.y > h - m
+        if (near(a) && near(b)) return@joinToString "B"
+        val len = Math.hypot(b.x - a.x, b.y - a.y); val nx = -(b.y - a.y) / len; val ny = (b.x - a.x) / len
+        val cx = q.sumOf { it.x } / 4; val cy = q.sumOf { it.y } / 4
+        val sgn = if ((cx - (a.x + b.x) / 2) * nx + (cy - (a.y + b.y) / 2) * ny > 0) 1.0 else -1.0
+        var hit = 0; var n = 0
+        for (k in 2 until 38) { val t = k / 40.0; val x = a.x + (b.x - a.x) * t; val y = a.y + (b.y - a.y) * t
+            if (x < 3 || y < 3 || x > w - 4 || y > h - 4) continue; n++
+            var bestStep = 0.0
+            for (o in -3..3) { val ox = x + nx * o * sgn; val oy = y + ny * o * sgn
+                val st = px(ox + nx * sgn * 3, oy + ny * sgn * 3) - px(ox - nx * sgn * 3, oy - ny * sgn * 3)
+                if (Math.abs(st) > Math.abs(bestStep)) bestStep = st }
+            if (Math.abs(bestStep) >= 12) hit++ }
+        if (n == 0) "B" else "%.2f".format(hit.toDouble() / n)
+    }
+    fun areaShare(q: List<P>) = RealBench.quadIou(q, listOf(P(0.0, 0.0), P(w, 0.0), P(w, h), P(0.0, h)), w.toInt(), h.toInt())
+    if (System.getProperty("diag.all") != null) scored.sortedByDescending { it.second }.forEach { log("   cand err %.2f score %.3f area %.3f".format(it.first, it.second, areaShare(it.third))) }
+    val winC = scored.maxByOrNull { it.second }
+    if (winC != null && oracle0(scored) != null) {
+        val o = oracle0(scored)!!
+        log("  win  area %.2f sides %s | oracle area %.2f sides %s".format(areaShare(winC.third), sides(winC.third), areaShare(o.third), sides(o.third)))
+    }
+    g.release()
+    val oracle = scored.minByOrNull { it.first }
+    val truthArea = RealBench.quadIou(truth, listOf(P(0.0, 0.0), P(w, 0.0), P(w, h), P(0.0, h)), w.toInt(), h.toInt())
+    val rank = oracle?.let { o -> scored.count { it.second > o.second } + 1 } ?: 0
+    log("DIAG %s | truthArea %.2f | win conf %.3f | n %d | oracle err %s score %.3f rank %d | win err %s".format(row.id, truthArea, bestScore, scored.size,
+        oracle?.let { "%.2f".format(it.first) } ?: "-", oracle?.second ?: 0f, rank,
+        if (det.corners != null) "%.2f".format(RealBench.cornerErrorPct(truth, det.corners, w.toInt(), h.toInt())) else "-"))
 }
 
 /** `dataset selftest`: the guard refuses what it must and accepts a good manifest. */

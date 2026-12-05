@@ -44,7 +44,61 @@ object PageLikeness {
      */
     fun looksLikeObject(points: List<Point>, gray: Mat, framedSides: Int): Boolean {
         val m = measure(points, gray) ?: return false
-        return (framedSides >= DocumentDetection.FRAMED_OBJECT_SIDES && !m.texty) || m.blankAndDull
+        return (framedSides >= DocumentDetection.FRAMED_OBJECT_SIDES && !m.texty) || m.blankAndDull ||
+            screenInBezel(points, gray) || (!m.texty && blankInsideBezel(points, gray))
+    }
+
+    /** T97 (F411): a band this dark (grey level, median) and this much darker than what lies beyond it is a device's bezel. */
+    const val BEZEL_DARK = 50
+    const val BEZEL_STEP = 40
+
+    /**
+     * T97 (F411): the outline is a screen in a device: on at least three sides a near-black band lies just outside it
+     * (4 to 14 px) with a clearly lighter surface beyond (30 to 46 px out), as round a tablet's screen. A page on a dark
+     * desk has dark on both, and a page on a lighter desk has no dark band.
+     */
+    fun screenInBezel(points: List<Point>, gray: Mat): Boolean = bandSides(points, gray, 4..14, 30..46, outward = true) >= 3
+
+    /**
+     * T97 (F411): the outline is a device's body with nothing text-like inside: a lighter rim (4 to 14 px in) round a near-black
+     * band (26 to 40 px in) on at least three sides, as a silver laptop's lid round its dark bezel. Used only when the
+     * inside is not text-like ([Measure.texty]): a page with a thick printed border inset from its edge has the same rings
+     * but text inside.
+     */
+    fun blankInsideBezel(points: List<Point>, gray: Mat): Boolean = bandSides(points, gray, 26..40, 4..14, outward = false) >= 3
+
+    /** Sides where the median at distances [dark] (px from the outline, out or in) is at most [BEZEL_DARK] and the one at [light] at least [BEZEL_STEP] more. */
+    private fun bandSides(points: List<Point>, gray: Mat, dark: IntRange, light: IntRange, outward: Boolean): Int {
+        val width = gray.cols(); val height = gray.rows()
+        if (width <= 0 || height <= 0) return 0
+        val buffer = ByteArray(width * height)
+        gray.get(0, 0, buffer)
+        val cx = points.sumOf { it.x } / 4; val cy = points.sumOf { it.y } / 4
+        var sides = 0
+        for (s in 0 until 4) {
+            val a = points[s]; val b = points[(s + 1) % 4]
+            val length = hypot(b.x - a.x, b.y - a.y)
+            if (length < 8.0) continue
+            var nx = -(b.y - a.y) / length; var ny = (b.x - a.x) / length
+            if (nx * (cx - (a.x + b.x) / 2) + ny * (cy - (a.y + b.y) / 2) > 0) { nx = -nx; ny = -ny } // outwards
+            if (!outward) { nx = -nx; ny = -ny }
+            fun median(range: IntRange): Int? {
+                val values = ArrayList<Int>(200)
+                for (k in 0..24) {
+                    val t = 0.12 + 0.76 * k / 24
+                    val x = a.x + (b.x - a.x) * t; val y = a.y + (b.y - a.y) * t
+                    for (d in range step 2) {
+                        val xi = (x + nx * d).toInt(); val yi = (y + ny * d).toInt()
+                        if (xi in 0 until width && yi in 0 until height) values += buffer[yi * width + xi].toInt() and 255
+                    }
+                }
+                return if (values.size < 40) null else values.sorted()[values.size / 2]
+            }
+            val darkLevel = median(dark) ?: continue
+            val lightLevel = median(light) ?: continue
+            if (darkLevel <= BEZEL_DARK && lightLevel >= darkLevel + BEZEL_STEP) sides++
+        }
+        return sides
     }
 
     fun measure(points: List<Point>, gray: Mat): Measure? {

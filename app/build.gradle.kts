@@ -224,9 +224,8 @@ dependencies {
     // Built from unmodified sources by scripts/opencv/build-opencv-android.sh (see scripts/opencv/README.md).
     implementation(project(":opencv"))
 
-    // Bundled LiteRT runtime + GPU accelerator for offline neural document segmentation (works with or without Play Services).
+    // Bundled LiteRT runtime (CPU only; the GPU accelerator was dropped in R161) for offline neural document segmentation (works with or without Play Services).
     implementation(libs.litert)
-    implementation(libs.litert.gpu)
 
     // Google scanner remains as a compatibility fallback.
     implementation(libs.play.services.mlkit.document.scanner)

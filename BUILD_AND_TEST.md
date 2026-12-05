@@ -50,15 +50,40 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, T98 / F412 filter fidelity, R183, on `1358707`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+## Latest results (2026-12-05, T98 / F412 filter fidelity, R183, on `1358707`, Linux cloud container, SDK 37 installed in the session, local Maven mirror; gates on the T98 tree before merging T97/T99/T100, see the merge check below)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:compileDebugKotlin` PASS; full `:app:testDebugUnitTest` 1,961 tests, 0 failed, 165 skipped (new `FilterFidelityT98Test` 4; 10 filter goldens regenerated on purpose with `-Pscanpro.updateGoldens=true`, mean change 1.7-2.8 of 255, checked by eye; the old whiteboard equivalence check removed, its rule changed); `:app:lintDebug` 0 errors, 106 warnings.
 - `scan-bench` before/after (`results/t98-*.txt`): `enhance` (rewritten metrics, synthetic + DocScanner dev, never test), `t50`, `t74`, `marks`, `timing` (filters p50 within +20 %; Whiteboard enhance-on +17 %). Not run: `bundleRelease`, any phone (filter look and speed on a device), the DocScanner test split (filters were not tuned on it and it was not measured).
 
+## Competitor benchmark kit (2026-12-05, T100, R171)
+
+`python3 -I scripts/competitor-bench/compare.py selftest`: 14 checks, SELFTEST OK (synthetic inputs, no network). Not run: any competitor app or real export (BLOCKED (phone), AS-6). No Gradle build or app test run for this change (docs and Python only).
+## Latest results (2026-12-05, T97 / F411 classical detector on real photos, tree `9041b5b`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Targeted scanner tests (`RealPhotoRankingTest`, `PageLikenessTest`, `ScanModeFinderTest`, `DetectorMapSizeTest`, `LiveChromaTest`, `PageQualityTest`, `MlScannerModelTest`, `MatFiltersGoldenTest`) 63 run, 0 failed. Full `:app:testDebugUnitTest` 1,964 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS. One earlier full run was killed by the container's memory limit; re-run after stopping the Gradle daemons.
+- `scan-bench`: `docscanner split=val` 91/112 under 2 % (was 61); `extra noml hard smallobj`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 1/6; `docscanner split=test heldout` 32/48 on the final code; `timing` frame p50 13.65 / 14.84 ms (desktop JVM, not a device claim). Files in `scripts/scan-bench/results/t97*`.
+- Build notes: Maven Central 429 again; a session-only init script in `~/.gradle/init.d/` points Central at `maven-central.storage-download.googleapis.com` (not committed). Android SDK installed with cmdline-tools 13114758 (`platforms;android-37.0`, `build-tools;36.0.0`, platform-tools; licences accepted, as in earlier sessions).
+- Not run: release builds, any device test.
+
+## Latest results (2026-12-05, T99 / F413 R161 LiteRT GPU dropped, tree `8e3bf04`, Linux cloud container, SDK 37.1 installed in the session, `--max-workers=2`, `-Xmx3g`)
+
+- `:app:testDebugUnitTest` 1,958 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- Sideload `-Pscanpro.sideload=true :app:assembleRelease` (unsigned): arm64-v8a 49,582,865 B (47.3 MB) before, 46,322,362 B (44.2 MB) after. Over the 40 MB budget in `size-report.sh`, which was not raised.
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: 46.3 MB bundle (unsigned). `bundletool-all` 1.18.3 `build-apks` (throw-away key) then `get-size total --dimensions=ABI`: arm64-v8a 15.65 to 15.70 MB, armeabi-v7a 14.61 to 14.66 MB, x86_64 18.23 to 18.28 MB (base only).
+- Build notes: the baseline release build first failed in R8 on `com.google.android.gms.common.annotation.NoNullnessRewrite` (fixed with a `-dontwarn`). Maven Central answered 429 for the 165 MB Robolectric `nativeruntime-dist-compat` jar; an init script adding `maven-central.storage-download.googleapis.com` as a repository fixed it (not committed).
+- Not run: `r8-keep-check.py`, `release-check.sh`, any device test.
+
+## Latest results (2026-12-05, F411 code (`4bed6fd`, T97), run by T96 for the F411 review, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- Tree: `eb12f1e`, whose app and build files are identical to `4bed6fd` (only board commits on top).
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:testDebugUnitTest` 1,960 tests in 331 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- Not run: release builds, device tests, CI.
+
 ### Previous results (2026-12-05, T96 / F410 OCR benchmark (R168), gates on `0607583`, rebased unchanged as `f145118`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:compileDebugUnitTestKotlin` and `:app:compileDebugAndroidTestKotlin` PASS; targeted `OcrScoringTest` 10, `OcrBenchReportTest` 10, `OcrLanguageTierLayoutTest` 2 PASS, `OcrSavedOutputScoringTest` skipped (no run folder; it was run once by hand on a made-up folder and wrote its table). Full `:app:testDebugUnitTest` 1,957 tests, 0 failed, 164 skipped; `:app:lintDebug` 0 errors, 106 warnings.
-- On the rebased tree (adds T94's `ExportTimingTest`): the OCR tests above plus `ExportTimingTest` (1, skipped by its own switch) PASS; the full suite was not re-run there.
+- On the rebased tree (adds T94's `ExportTimingTest`): the OCR tests above plus `ExportTimingTest` (1, skipped by its own switch) PASS.
+- Full suite re-run on the branch tip `580ed13` (R168 code plus T94, T95, T97, T98 and board commits since): `:app:testDebugUnitTest` 1,958 tests in 330 classes, 0 failed, 165 skipped. Lint not re-run.
 - Not run: `OcrAccuracyBenchmarkTest` (needs the phone; every OCR number is BLOCKED (phone)), release builds, CI.
 
 ### Previous results (2026-12-05, T94 / F403-F405 measurement, on `499261c`, Linux cloud container, Android SDK installed in the session)

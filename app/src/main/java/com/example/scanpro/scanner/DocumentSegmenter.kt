@@ -7,7 +7,6 @@ import android.util.Log
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.Environment
-import com.google.ai.edge.litert.LiteRtException
 import com.google.ai.edge.litert.TensorBuffer
 import org.opencv.android.Utils
 import org.opencv.core.Mat
@@ -23,10 +22,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * All construction, warm-up, inference, and [close] calls are thread-confined through [DocumentMlRuntime] on a single
  * dedicated executor thread and reuse allocated [TensorBuffer] handles cleanly.
  */
-class DocumentSegmenter(
-    context: Context,
-    val accelerator: Accelerator
-) : AutoCloseable {
+class DocumentSegmenter(context: Context) : AutoCloseable {
+
+    /** The CPU (XNNPACK) path is the only one: the GPU accelerator was dropped to save download size (R161). */
+    val accelerator: Accelerator = Accelerator.CPU
 
     private val model: CompiledModel
     private val inputs = mutableListOf<TensorBuffer>()
@@ -34,15 +33,11 @@ class DocumentSegmenter(
 
     init {
         val stagedFile = stageModelAsset(context)
-        val options = when (accelerator) {
-            Accelerator.CPU -> memoryOptions(context, accelerator)
-            else -> CompiledModel.Options(accelerator)
-        }
-        model = CompiledModel.create(stagedFile.path, options, environment)
+        model = CompiledModel.create(stagedFile.path, cpuOptions(context), environment)
         try {
             inputs += model.createInputBuffers()
             outputs += model.createOutputBuffers()
-            // Warm up once in init so GPU shader compilation or XNNPACK weight packing doesn't stall first frame.
+            // Warm up once in init so XNNPACK weight packing doesn't stall first frame.
             segmentRaw(FloatArray(MlPreprocess.INPUT_FLOATS))
         } catch (t: Throwable) {
             close()
@@ -96,10 +91,7 @@ class DocumentSegmenter(
             return target
         }
 
-        private fun memoryOptions(
-            context: Context,
-            accelerator: Accelerator
-        ): CompiledModel.Options = CompiledModel.Options(accelerator).apply {
+        private fun cpuOptions(context: Context): CompiledModel.Options = CompiledModel.Options(Accelerator.CPU).apply {
             val cacheDir = context.codeCacheDir
             cacheDir.mkdirs()
             val prefix = "$MODEL_ASSET-"
@@ -121,8 +113,7 @@ class DocumentSegmenter(
 /**
  * Process-wide single-thread coordinator for [DocumentSegmenter].
  *
- * Guarantees single-thread confinement for LiteRT GPU/CPU handles, GPU-to-CPU fallback with clean resource
- * cleanup, and graceful null fallback when running in JVM unit tests without native LiteRT runtime binaries.
+ * Guarantees single-thread confinement for LiteRT CPU handles with clean resource cleanup, and graceful null fallback when running in JVM unit tests without native LiteRT runtime binaries.
  */
 object DocumentMlRuntime {
     private const val TAG = "ScanProMlRuntime"
@@ -244,31 +235,19 @@ object DocumentMlRuntime {
         segmenter?.let { return it }
         if (unavailable) return null
         return try {
-            DocumentSegmenter(context, Accelerator.GPU).also {
+            DocumentSegmenter(context).also {
                 segmenter = it
                 loadedAccelerator = it.accelerator
                 readyOrUnavailable = true
-                Log.d(TAG, "Initialized neural document segmenter on GPU")
+                Log.d(TAG, "Initialized neural document segmenter on CPU (XNNPACK)")
             }
-        } catch (gpuError: Throwable) {
-            if (gpuError is LiteRtException || gpuError is Exception) {
-                Log.d(TAG, "GPU delegate unavailable for document segmenter, falling back to CPU", gpuError)
-            }
-            try {
-                DocumentSegmenter(context, Accelerator.CPU).also {
-                    segmenter = it
-                    loadedAccelerator = it.accelerator
-                    readyOrUnavailable = true
-                    Log.d(TAG, "Initialized neural document segmenter on CPU (XNNPACK)")
-                }
-            } catch (cpuError: Throwable) {
-                // Host JVM unit tests or unsupported environments fall back cleanly to calibrated OpenCV.
-                unavailable = true
-                loadedAccelerator = null
-                readyOrUnavailable = true
-                Log.w(TAG, "LiteRT document segmenter unavailable; using OpenCV fallback", cpuError)
-                null
-            }
+        } catch (cpuError: Throwable) {
+            // Host JVM unit tests or unsupported environments fall back cleanly to calibrated OpenCV.
+            unavailable = true
+            loadedAccelerator = null
+            readyOrUnavailable = true
+            Log.w(TAG, "LiteRT document segmenter unavailable; using OpenCV fallback", cpuError)
+            null
         }
     }
 }

@@ -81,3 +81,24 @@ Each item needs a measured accuracy before it ships. Deferred until scan quality
 3. The R161 app-size choice.
 4. The author's written permission for DocScanner training.
 5. The signing key and Play Console steps.
+
+## Execution order agreed with the owner (2026-12-05 07:50 UTC)
+
+Start each item when a session slot frees (at most about 5 to 6 sessions); every batch is reviewed by another session.
+
+1. Scan quality round 2: receipts, textbook pages, no-page false crops (T97; review T96).
+2. Filters: R183 bench fix, ΔE and text contrast, then improve B&W and Whiteboard if they miss (T98).
+3. App size R161: drop LiteRT GPU (T99); if still over 40 MB, cut the next biggest part (OpenCV modules, OCR language packs on demand), not raise the budget.
+4. Learned page finder: decide ship as a fallback, collect data, or remove (T95 result).
+5. Curved pages R172: start on DocScanner textbook photos (text-line straightness), confirm on owner's book photos.
+6. Speed from code reading: main-thread start-up work, full-size decodes, baseline profile for camera and Home; unverified until AS-2.
+7. Reliability: 100/500-page stress and kill-mid-save checks in the cloud; AS-1 on the phone.
+8. Engineering quality R173: lint, dead code, file splits, camera and save test gaps.
+9. Competitor benchmark R171 (T100): kit now, numbers from AS-6.
+10. Phone-only rows (speed, OCR CER, memory, battery, R157-R182 device checks): AS-1 to AS-6 from the owner's Mac agent.
+11. UI/UX audit (owner asked 2026-12-05): Robolectric renders of every screen at phone and small-phone sizes, dark mode, 200% font, RTL; 48 dp targets, contrast, TalkBack labels; heuristic review against the leading apps; fixes ship with layout tests (FilesTopBarLayoutTest pattern) and a device-check row. U1-U9 device checks (R160, R162-R165, R179-R181) run in AS-5.
+12. Tools reliability: every PDF and image tool end to end with large, encrypted, corrupt and 500-page inputs; time per tool; clear errors, no half-written files.
+13. Tool gaps: R150 glare and bleed-through, R156 Office export check, R155 more OCR scripts (owner decision: bundled packs cost app size; downloads would break offline-first).
+
+
+**Bugs first (owner, 2026-12-05):** any P0/P1 bug (phone results BUG-n, reviews, crashes) jumps ahead of items 1-13; P2/P3 bugs are fixed in the batch that owns those files.

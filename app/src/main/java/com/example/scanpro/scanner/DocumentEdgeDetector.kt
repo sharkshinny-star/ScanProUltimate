@@ -47,7 +47,12 @@ data class DocumentDetection(
      * T72: with no ML score, document mode only: the inside does not look like a written page ([PageLikeness]), so a
      * photo is not cropped to it (a laptop, a keyboard, a notebook cover).
      */
-    val looksLikeObject: Boolean = false
+    val looksLikeObject: Boolean = false,
+    /**
+     * T97: document mode: every side of the outline lies along an edge and its inside is lighter than the surface round
+     * it, as a page photographed from far away is. Such an outline is used as a photo's crop down to [MIN_FAR_PAGE_AREA].
+     */
+    val clearPageOutline: Boolean = false
 ) {
     val isBlurry: Boolean get() = blurScore < PageQuality.BLUR_LIMIT
     val isDark: Boolean get() = brightness < PageQuality.DARK_LIMIT
@@ -79,13 +84,19 @@ data class DocumentDetection(
      * cut it down. [minArea] 0 keeps even small outlines, for modes whose subject is small (an ID card).
      */
     fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
-        quad != null && confidence >= MIN_OUTLINE_CONFIDENCE && areaRatio >= minArea && !fillsFrame &&
+        quad != null && confidence >= MIN_OUTLINE_CONFIDENCE &&
+            areaRatio >= (if (clearPageOutline) minOf(minArea, MIN_FAR_PAGE_AREA) else minArea) && !fillsFrame &&
             (if (mlPageScore >= 0f) mlPageScore >= 0.42f && (!isFramedObject || mlPageScore >= 0.72f) else !looksLikeObject)
 
     companion object {
         const val MIN_READY_AREA = 0.2f
         /** The smallest share of a photo's frame its outline may cover to be used as the crop (the smallest page in the benchmark is 0.17). */
         const val MIN_PAGE_AREA = 0.12f
+        /**
+         * T97: the smallest share for a [clearPageOutline]: on DocScanner's far shots (S3) the page covers 6 to 12% of the
+         * frame and was found exactly, then refused by [MIN_PAGE_AREA].
+         */
+        const val MIN_FAR_PAGE_AREA = 0.05f
         const val MIN_OUTLINE_CONFIDENCE = 0.34f
         /** Three, not four: an object at the frame edge has a side with no surface outside it to compare. */
         const val FRAMED_OBJECT_SIDES = 3
@@ -170,6 +181,36 @@ object DocumentEdgeDetector {
      * just over the old gate, so the whole object was never searched for.
      */
     private const val LINE_SEARCH_BELOW = 0.56f
+    /**
+     * T97 (F411), side support: in document mode the winner is chosen by its score times
+     * `SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * support` (the score itself stays the reported confidence), where
+     * support is the mean, over its four sides, of the share of each side with a brightness or faint edge within
+     * [SUPPORT_REACH] px. On real photos (DocScanner val) the page was usually among the candidates but lost to a larger
+     * region of desk, mat or wall: an outline closed by the frame border or running across texture, with two or more
+     * sides on no edge at all, which the area term (0.46 of the score) favoured. A side lying along the frame border has
+     * no edge to check and counts [BORDER_SIDE_SUPPORT] (a page cut off by the frame keeps three real sides).
+     */
+    private const val SUPPORT_FLOOR = 0.2
+    private const val BORDER_SIDE_SUPPORT = 0.3
+    private const val SUPPORT_REACH = 2
+    private const val SUPPORT_SAMPLES = 32
+    /**
+     * T97: when side support overturns the plain-score winner, the new winner must be lighter than what surrounds it
+     * (mean of a strip [SURROUND_OFFSET] px inside its sides against one as far outside) by [LIGHTER_SHARE] of the
+     * surround's level and at least [LIGHTER_MIN] grey levels (relative, T96 review: a fixed gap shrinks in dim photos):
+     * paper on a desk is, while a photo or a text block printed on a page (strongly edged, darker than the paper
+     * round it) is not, and the page that the plain score chose stays.
+     */
+    private const val LIGHTER_SHARE = 0.06
+    private const val LIGHTER_MIN = 3.0
+    /** T97: the least mean side support of an enclosing plain-score winner that keeps its place (desk regions: 0.1 to 0.25). */
+    private const val ENCLOSING_MIN_SUPPORT = 0.4
+    /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
+    private val FAR_PAGE_ASPECT = 1.25..1.48
+    private const val FAR_PAGE_INK_SPREAD = 0.75
+    /** T97: the least support of every side for [DocumentDetection.clearPageOutline] (no side may lie along the frame border). */
+    private const val CLEAR_SIDE_SUPPORT = 0.85
+    private const val SURROUND_OFFSET = 4.0
     /**
      * F175, colour source: the least gap between the mean colour strengths of the two sides of the Otsu split
      * (chroma map units: chromaticity distance from neutral times [CHROMA_SCALE]) for the split to count as page
@@ -293,6 +334,7 @@ object DocumentEdgeDetector {
         val chromaWork = Mat()
         val chromaHigh = Mat()
         val chromaLow = Mat()
+        val supportMap = Mat()
 
         try {
             Imgproc.GaussianBlur(working, processed, Size(5.0, 5.0), 0.0)
@@ -355,6 +397,69 @@ object DocumentEdgeDetector {
             // the heavily closed maps would fuse into one blob; it is searched with every contour, not just outer ones.
             Imgproc.morphologyEx(edgesCanny, thinEdges, Imgproc.MORPH_CLOSE, kernel)
 
+            // T97: the edge maps as bytes, for [sideSupport]; read once per frame, and only when a candidate is scored.
+            val supportEdges by lazy {
+                Core.bitwise_or(edgesCanny, faintEdges, supportMap)
+                ByteArray(supportMap.cols() * supportMap.rows()).also { supportMap.get(0, 0, it) }
+            }
+            /** T97: share of each of the four sides of [ordered] with an edge nearby; a side along the frame border counts [BORDER_SIDE_SUPPORT]. */
+            fun sideSupports(ordered: List<Point>): DoubleArray {
+                val edges = supportEdges
+                val cols = working.cols(); val rows = working.rows()
+                val margin = 0.012 * max(frameWidth, frameHeight)
+                fun edgeNear(x: Double, y: Double): Boolean {
+                    val xi = x.toInt(); val yi = y.toInt()
+                    for (dy in -SUPPORT_REACH..SUPPORT_REACH) for (dx in -SUPPORT_REACH..SUPPORT_REACH) {
+                        val px = xi + dx; val py = yi + dy
+                        if (px < 0 || py < 0 || px >= cols || py >= rows) continue
+                        if (edges[py * cols + px].toInt() != 0) return true
+                    }
+                    return false
+                }
+                return DoubleArray(4) { i ->
+                    val a = ordered[i]; val b = ordered[(i + 1) % 4]
+                    val alongBorder = (a.x < margin && b.x < margin) || (a.y < margin && b.y < margin) ||
+                        (a.x > frameWidth - margin && b.x > frameWidth - margin) || (a.y > frameHeight - margin && b.y > frameHeight - margin)
+                    if (alongBorder) BORDER_SIDE_SUPPORT
+                    else (0 until SUPPORT_SAMPLES).count { k ->
+                        val t = 0.1 + 0.8 * k / (SUPPORT_SAMPLES - 1)
+                        edgeNear(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+                    }.toDouble() / SUPPORT_SAMPLES
+                }
+            }
+
+            val processedBytes by lazy { ByteArray(processed.cols() * processed.rows()).also { processed.get(0, 0, it) } }
+            /** T97: mean brightness just inside the sides of [ordered] minus that just outside (samples off the frame skipped). */
+            /** Mean brightness just inside and just outside the sides of [ordered]. */
+            fun surroundMeans(ordered: List<Point>): Pair<Double, Double> {
+                val bytes = processedBytes
+                val cols = processed.cols(); val rows = processed.rows()
+                val cx = ordered.sumOf { it.x } / 4; val cy = ordered.sumOf { it.y } / 4
+                var inside = 0.0; var outside = 0.0; var n = 0
+                for (i in 0 until 4) {
+                    val a = ordered[i]; val b = ordered[(i + 1) % 4]
+                    val len = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(1e-6)
+                    var nx = -(b.y - a.y) / len; var ny = (b.x - a.x) / len
+                    if ((cx - a.x) * nx + (cy - a.y) * ny < 0) { nx = -nx; ny = -ny } // (nx, ny) points inward
+                    for (k in 0 until SUPPORT_SAMPLES) {
+                        val t = 0.1 + 0.8 * k / (SUPPORT_SAMPLES - 1)
+                        val x = a.x + (b.x - a.x) * t; val y = a.y + (b.y - a.y) * t
+                        val ix = (x + nx * SURROUND_OFFSET).toInt(); val iy = (y + ny * SURROUND_OFFSET).toInt()
+                        val ox = (x - nx * SURROUND_OFFSET).toInt(); val oy = (y - ny * SURROUND_OFFSET).toInt()
+                        if (ix !in 0 until cols || iy !in 0 until rows || ox !in 0 until cols || oy !in 0 until rows) continue
+                        inside += bytes[iy * cols + ix].toInt() and 0xFF
+                        outside += bytes[oy * cols + ox].toInt() and 0xFF
+                        n++
+                    }
+                }
+                return if (n == 0) 0.0 to 0.0 else inside / n to outside / n
+            }
+            /** T97 review: lighter than the surround by [LIGHTER_SHARE] of the surround's level, and by [LIGHTER_MIN] levels at least. */
+            fun lighterThanSurround(ordered: List<Point>): Boolean {
+                val (inside, outside) = surroundMeans(ordered)
+                return inside - outside >= max(LIGHTER_MIN, LIGHTER_SHARE * outside)
+            }
+
             /** The shared page score for four corners, or null when they cannot be a page. */
             fun scoreOf(points: Array<Point>, weight: Double): CandidateSpecs? {
                 val ordered = order(points)
@@ -386,11 +491,18 @@ object DocumentEdgeDetector {
             }
             // Every plausible outline is kept, so a part of the page that narrowly outscores the whole can be told apart below.
             val candidates = ArrayList<Candidate>()
+            // T97: the best plain score so far, which decides (as before) whether the fallback and straight-edge searches run;
+            // the winner itself is chosen by rank (score times side support in document mode).
+            var topScore = 0f
+            val ranksBySupport = mode == com.example.scanpro.data.ScanMode.DOCUMENT
             fun consider(points: Array<Point>, weight: Double, precise: Boolean, snapRange: Int = SNAP_RANGE) {
                 val spec = scoreOf(points, weight) ?: return
+                val rank = if (ranksBySupport) (spec.score * (SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * sideSupports(spec.ordered).average())).toFloat() else spec.score
+                if (spec.score > topScore) topScore = spec.score
                 val found = Candidate(
                     points = spec.ordered,
                     score = spec.score,
+                    rank = rank,
                     precise = precise,
                     snapRange = snapRange,
                     heuristicScore = spec.score,
@@ -402,7 +514,7 @@ object DocumentEdgeDetector {
                 )
                 candidates += found
                 val current = best
-                if (current == null || found.score > current.score) best = found
+                if (current == null || found.rank > current.rank) best = found
             }
 
             fun searchSources(sources: List<Source>) = sources.forEach { (map, weight, retrieval, precise) ->
@@ -435,7 +547,7 @@ object DocumentEdgeDetector {
             // pays for them (F170; on the benchmark no scene's winner comes from them at a score under the gate).
             // Method 2: adaptive threshold for low-contrast edges on light or dark backgrounds, merged with the
             // Canny map; and the dark counterpart of the Otsu mask.
-            if ((best?.score ?: 0f) < LINE_SEARCH_BELOW) {
+            if (topScore < LINE_SEARCH_BELOW) {
                 Imgproc.adaptiveThreshold(
                     processed,
                     edgesAdaptive,
@@ -491,12 +603,21 @@ object DocumentEdgeDetector {
             // outline is then only the lit part of the page, or nothing. Rebuild the page from its straight sides,
             // weighted by how much of the perimeter really has an edge. Only when no confident outline closed: a
             // clean page keeps exactly the result, and the time, it had before.
-            if ((best?.score ?: 0f) < LINE_SEARCH_BELOW) {
+            if (topScore < LINE_SEARCH_BELOW) {
                 LineQuadFinder.find(edgesCanny, faintEdges, frameArea * MIN_DOCUMENT_AREA_RATIO).forEach { line ->
                     // Both line passes end with corners from full-resolution line fits, but a pass2 line can sit on
                     // the blurred map's thick edge, so its corners get the same snap as the coarse sources.
                     consider(line.points, LINE_WEIGHT * line.support, precise = false)
                 }
+            }
+
+            // T97: side support does not overturn a plain-score winner that encloses the new one and is itself on edges
+            // (a white page round a photo printed on it), unless the new one is lighter than its surroundings (a page on a mat).
+            if (ranksBySupport) best?.let { chosen ->
+                val plain = candidates.maxByOrNull { it.score }
+                if (plain != null && plain !== chosen && plain.score > chosen.score && encloses(plain.points, chosen.points) &&
+                    sideSupports(plain.points).average() >= ENCLOSING_MIN_SUPPORT &&
+                    !lighterThanSurround(chosen.points)) best = plain
             }
 
             // ML feature evaluation & learned candidate reranking across all hypotheses.
@@ -529,7 +650,7 @@ object DocumentEdgeDetector {
                         val preciseBonus = if (c.precise) 0.055f else 0f
                         val rankScore = (c.heuristicScore * 0.52f + pred.fitProb * 0.48f + preciseBonus).coerceAtMost(1.0f) *
                             (0.20f + 0.80f * pred.isPageProb)
-                        c.copy(score = rankScore, features = feats, mlPageScore = pred.isPageProb)
+                        c.copy(score = rankScore, rank = rankScore, features = feats, mlPageScore = pred.isPageProb)
                     } else {
                         c.copy(features = feats)
                     }
@@ -563,7 +684,9 @@ object DocumentEdgeDetector {
             if (mode == com.example.scanpro.data.ScanMode.DOCUMENT) best?.let { chosen ->
                 recoverHiddenCorner(chosen.points, edgesCanny, faintEdges, frameWidth, frameHeight)?.let { (points, support) ->
                     scoreOf(points.toTypedArray(), LINE_WEIGHT * support)?.let { spec ->
-                        if (spec.score > chosen.score) best = chosen.copy(points = spec.ordered, score = spec.score, heuristicScore = spec.score,
+                        // T97: compared like the winners, by score times side support.
+                        val rank = (spec.score * (SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * sideSupports(spec.ordered).average())).toFloat()
+                        if (rank > chosen.rank) best = chosen.copy(points = spec.ordered, score = spec.score, rank = rank, heuristicScore = spec.score,
                             precise = false, areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
                             edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
                     }
@@ -609,6 +732,13 @@ object DocumentEdgeDetector {
             val framed = if (candidate == null) 0 else runCatching { PageFraming.framedSides(candidate.points, processed) }.getOrDefault(0)
             val looksLikeObject = candidate != null && mlPageScore < 0f && mode == com.example.scanpro.data.ScanMode.DOCUMENT &&
                 runCatching { PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
+            // T97: a far page: every side on an edge, lighter than what is round it, no dark rim, and shaped or written like
+            // a page (a sticky note, a business card or a switch plate at that size is not one; T97 review, `s_` bench scenes).
+            // Only below the usual area floor, where it is used: a larger outline never pays for it.
+            val clearPage = candidate != null && mode == com.example.scanpro.data.ScanMode.DOCUMENT && framed == 0 &&
+                quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
+                sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && lighterThanSurround(candidate.points) &&
+                farPageLike(candidate.points, working)
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {
@@ -635,7 +765,8 @@ object DocumentEdgeDetector {
                 glareShare = glare,
                 framedSides = framed,
                 mlPageScore = mlPageScore,
-                looksLikeObject = looksLikeObject
+                looksLikeObject = looksLikeObject,
+                clearPageOutline = clearPage
             ) to emptyList()
         } finally {
             if (working !== grayInput) working.release()
@@ -646,6 +777,7 @@ object DocumentEdgeDetector {
             chromaWork.release()
             chromaHigh.release()
             chromaLow.release()
+            supportMap.release()
             brightMask.release()
             darkMask.release()
             cannyClosed.release()
@@ -1066,6 +1198,8 @@ object DocumentEdgeDetector {
     private data class Candidate(
         val points: List<Point>,
         val score: Float,
+        /** T97: what the winner is chosen by; [score] stays the reported confidence. */
+        val rank: Float = score,
         val precise: Boolean,
         val snapRange: Int = SNAP_RANGE,
         val heuristicScore: Float = score,
@@ -1093,8 +1227,22 @@ object DocumentEdgeDetector {
         val k = border[0]
         val prev = points[(k + 3) % 4]; val next = points[(k + 1) % 4]; val opposite = points[(k + 2) % 4]
         if (listOf(prev, next, opposite).any { it.x < 3 * margin || it.y < 3 * margin || it.x > frameWidth - 3 * margin || it.y > frameHeight - 3 * margin }) return null
-        val guess = Point(prev.x + next.x - opposite.x, prev.y + next.y - opposite.y)
-        if (guess.x < 2 * margin || guess.y < 2 * margin || guess.x > frameWidth - 2 * margin || guess.y > frameHeight - 2 * margin) return null
+        // Parallelogram completion, and (T97/F411) two guesses that keep one of the corner's sides as a line and draw the
+        // other through its far corner parallel to the side opposite it: under strong perspective the parallelogram lands
+        // far off (r_white_on_white_tilted), while one of the two sides through the hidden corner is usually still right.
+        fun cross(a: Point, da: Point, b: Point, db: Point): Point? {
+            val det = da.x * db.y - da.y * db.x
+            if (abs(det) < 1e-9) return null
+            val t = ((b.x - a.x) * db.y - (b.y - a.y) * db.x) / det
+            return Point(a.x + da.x * t, a.y + da.y * t)
+        }
+        val hidden = points[k]
+        val guesses = listOfNotNull(
+            Point(prev.x + next.x - opposite.x, prev.y + next.y - opposite.y),
+            cross(next, Point(hidden.x - next.x, hidden.y - next.y), prev, Point(next.x - opposite.x, next.y - opposite.y)),
+            cross(prev, Point(hidden.x - prev.x, hidden.y - prev.y), next, Point(prev.x - opposite.x, prev.y - opposite.y))
+        ).filter { !(it.x < 2 * margin || it.y < 2 * margin || it.x > frameWidth - 2 * margin || it.y > frameHeight - 2 * margin) }
+        if (guesses.isEmpty()) return null
         val cols = edgesCanny.cols(); val rows = edgesCanny.rows()
         val canny = ByteArray(cols * rows); edgesCanny.get(0, 0, canny)
         val faint = ByteArray(cols * rows); faintEdges.get(0, 0, faint)
@@ -1114,12 +1262,41 @@ object DocumentEdgeDetector {
             edgeNear(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
         } / 40.0
         val old = (support(prev, points[k]) + support(points[k], next)) / 2
+        val guess = guesses.maxByOrNull { (support(prev, it) + support(it, next)) / 2 }!!
         val new = (support(prev, guess) + support(guess, next)) / 2
         if (new < old + HIDDEN_CORNER_GAIN || new < HIDDEN_CORNER_MIN_SUPPORT) return null
         val recovered = points.toMutableList().also { it[k] = guess }
         // Weighted like a LineQuadFinder outline: by the share of the whole perimeter that has an edge.
         val perimeter = (0 until 4).sumOf { support(recovered[it], recovered[(it + 1) % 4]) } / 4
         return recovered to perimeter
+    }
+
+    /**
+     * T97 review: a small outline is taken for a far page only when it has a page's shape (long side over short side in
+     * [FAR_PAGE_ASPECT], ISO A and US letter under mild perspective; on DocScanner's far shots 1.38 to 1.43, the
+     * handwriting there too faint to count as text) or text over most of it ([PageLikeness.Measure.texty] with ink in at
+     * least [FAR_PAGE_INK_SPREAD] of its cells: the far receipts 0.83 to 0.88, a business card's few lines 0.63).
+     */
+    private fun farPageLike(points: List<Point>, gray: Mat): Boolean {
+        val across = hypot(points[1].x - points[0].x, points[1].y - points[0].y) + hypot(points[2].x - points[3].x, points[2].y - points[3].y)
+        val down = hypot(points[3].x - points[0].x, points[3].y - points[0].y) + hypot(points[2].x - points[1].x, points[2].y - points[1].y)
+        if (min(across, down) <= 0.0) return false
+        if (max(across, down) / min(across, down) in FAR_PAGE_ASPECT) return true
+        val m = PageLikeness.measure(points, gray) ?: return false
+        return m.texty && m.inkSpread >= FAR_PAGE_INK_SPREAD
+    }
+
+    /** T97: every corner of [inner] inside the convex quadrilateral [outer] (or within 2 px of it). */
+    private fun encloses(outer: List<Point>, inner: List<Point>): Boolean {
+        val cx = outer.sumOf { it.x } / 4.0; val cy = outer.sumOf { it.y } / 4.0
+        return inner.all { p ->
+            (0 until 4).all { i ->
+                val a = outer[i]; val b = outer[(i + 1) % 4]
+                val side = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+                val centre = (b.x - a.x) * (cy - a.y) - (b.y - a.y) * (cx - a.x)
+                side * centre >= 0 || lineDistance(p, a, b) <= 2.0
+            }
+        }
     }
 
     private fun quadArea(points: List<Point>): Double {

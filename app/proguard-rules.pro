@@ -65,11 +65,13 @@
 -dontwarn com.adobe.internal.xmp.**
 -keep class com.adobe.internal.xmp.** { *; }
 
-# LiteRT 2.3.0 (F292): upstream consumer rules only preserve @UsedByReflection, and litert-gpu ships none.
-# Native liblitert_jni.so / libLiteRt.so throw LiteRtException and inspect enums, tensor descriptors, and
-# accelerator options over JNI, so keep the runtime & GPU wrapper classes unobfuscated in release builds.
+# LiteRT 2.3.0 (F292): upstream consumer rules only preserve @UsedByReflection.
+# Native liblitert_jni.so / libLiteRt.so throw LiteRtException and inspect enums, tensor descriptors and
+# accelerator options over JNI, so keep the runtime wrapper classes unobfuscated in release builds.
 -keep class com.google.ai.edge.litert.* { *; }
--keep class com.google.ai.edge.litert.gpu.** { *; }
 -keep class com.google.ai.edge.litert.impl.** { *; }
 -dontwarn com.google.ai.edge.litert.deployment.**
 -dontwarn com.google.android.play.core.ai.**
+
+# Play In-App Review ktx references a gms compile-time annotation that is not on the classpath (R8 reports it missing).
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite

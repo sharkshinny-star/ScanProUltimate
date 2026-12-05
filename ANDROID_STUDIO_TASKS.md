@@ -150,6 +150,21 @@ _(Android Studio agent writes here)_
 
 ---
 
+### AS-6 · Competitor benchmark (R171) · P1 · Status: OPEN
+Run from Claude Code in Terminal on the Mac (adb needed). Protocol: `docs/COMPETITOR_BENCHMARK.md`. Kit: `scripts/competitor-bench/compare.py`. **Never invent a number; unmeasured cells stay "—".** Working folder `~/ScanProCompetitors` (outside the repo; commit no photos or exports).
+1. Agent: `python3 -I scripts/competitor-bench/compare.py selftest` must print `SELFTEST OK`. Create `~/ScanProCompetitors/truth.json` and `truth/<doc>.txt` per the script's docstring (aspect 1.414 for A4, 1.586 for a card).
+2. **Owner:** install from Google Play by hand: Adobe Scan, Google Drive, CamScanner, Genius Scan, vFlat (Microsoft Lens is retired, skip). Sign in only where the app forces it and note that. Tell the agent each app's package name (`adb shell pm list packages | grep -i <name>`).
+3. **Owner:** print the 10 documents (list in the protocol), same lighting. For each app, one document at a time, default settings, shoot and export as image or PDF. Agent stopwatch note: the owner says "start" and "saved"; the agent logs seconds and counts taps (or uses `adb shell screenrecord` and reads the frames). Five sheets as one PDF per app (`multipage5.pdf`).
+4. **Owner:** repeat one scan per app in airplane mode (works offline yes/no); say whether there are ads, a watermark, an account prompt and the price shown.
+5. Agent: pull exports (`adb pull` from each app's Documents/Download folder, or the share target) into `~/ScanProCompetitors/<app>/<doc>.jpg|pdf`; write each `<app>/app.json` (taps, seconds, offline, account, ads, watermark, price, version).
+6. Agent: `python3 -I scripts/competitor-bench/compare.py score --root ~/ScanProCompetitors`, paste the table and summary into `docs/COMPETITOR_BENCHMARK.md` (results and summary sections), with phone, Android version and app versions. Optional: outlines marked on a reference photo in `<app>/corners.json`.
+7. Agent: commit the docs only (`[skip ci]`), `git pull --rebase`, push. Do not run the competitor numbers through any estimate.
+
+**Result:**
+_(Android Studio agent writes here)_
+
+---
+
 ## Answered tasks (the coordinator moves tasks here after review)
 
 _(none yet)_

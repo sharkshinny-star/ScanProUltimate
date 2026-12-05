@@ -62,7 +62,7 @@ only; no detector change was made, and `test` must not be used to choose one.
 | Janky frames: Home, Files, Organise / camera preview | under 5% / under 10%; p99 under 32 ms | — | — | — | 0 | R167b step 5 | BLOCKED (phone) |
 | Memory: imaging steps above the page | under 64 MB | 0-63 MB above a 4600 × 3450 page (F383, `ImagingMemoryCeilingTest`, Linux /proc) | same | desktop JVM | per step | unit test | IMPLEMENTED — UNVERIFIED (bitmap steps on a phone, R159) |
 | Memory: idle / 10-page scan peak | under 250 / 400 MB | — | — | — | 0 | R167b step 7 | BLOCKED (phone) |
-| Download size per ABI (bundle) | under 25 MB | arm64-v8a 17.117 MB (T84, bundletool 1.18.3) | not re-measured | bundle | 1 | `bundletool get-size` | VERIFIED (at T84's commit; sideload APK 47.2 MB is over its 40 MB budget, R159) |
+| Download size per ABI (bundle) | under 25 MB | arm64-v8a 15.65 to 15.70 MB (T99 `8e3bf04`, bundletool 1.18.3; was 17.117 MB at T84) | not re-measured | bundle | 1 | `bundletool get-size` | VERIFIED (LiteRT GPU dropped; sideload arm64 APK 44.2 MB, was 47.3 MB, still over its 40 MB budget, R161) |
 | Battery in a 50-page session | under 6% | — | — | — | 0 | PHONE_PASS | BLOCKED (phone) |
 
 ### OCR
@@ -89,7 +89,7 @@ only; no detector change was made, and `test` must not be used to choose one.
 
 | Metric | Target | Baseline | Current | Device | n | Procedure | Status |
 |---|---|---|---|---|---|---|---|
-| Detection, taps to PDF, time, size, OCR CER vs Adobe Scan, Google, CamScanner, Genius Scan, vFlat | — | — | — | — | 0 | R171 protocol | NOT STARTED (protocol), then BLOCKED (phone) |
+| Detection, taps to PDF, time, size, OCR CER vs Adobe Scan, Google, CamScanner, Genius Scan, vFlat | — | — | — | — | 0 | `docs/COMPETITOR_BENCHMARK.md`, kit `scripts/competitor-bench/compare.py`, AS-6 | Kit IMPLEMENTED — UNVERIFIED (self-test 14/14 on synthetic inputs only); numbers BLOCKED (phone) |
 
 ## R167b phone procedure (for the owner's Mac agent)
 
