@@ -89,7 +89,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 6. `scripts/ci/r8-keep-check.py`: PASS (13,182 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
 7. `check-room-schema.sh --after-build`: the exported schemas match the committed files (version 5).
 8. `-Pscanpro.sideload=true :app:assembleRelease`: built; arm64-v8a 47.2 MB, armeabi-v7a 36.3 MB, x86_64 55.8 MB, universal 114.1 MB (unsigned).
-9. `scripts/ci/size-report.sh`: **FAILED**: the arm64 sideload APK is 47.2 MB, over the script's 40 MB budget (R159). It was 34.2 MB on `d2dfded` (2026-11-12); when it passed 40 MB was not traced. CI runs this step, so a CI run on this commit would fail here.
+9. `scripts/ci/size-report.sh`: **FAILED**: the arm64 sideload APK is 47.2 MB, over the script's 40 MB budget (R161). It was 34.2 MB on `d2dfded` (2026-11-12); when it passed 40 MB was not traced. CI runs this step, so a CI run on this commit would fail here.
 10. 16 KB pages: all 22 64-bit `.so` files in the bundle have LOAD alignment 0x4000 or more (ELF program headers read with a short Python script; no NDK here, so `release-check.sh` itself was not run).
 
 Not run: a signed bundle, `bundletool get-size` (the Play download size), `zipalign -c -P 16` on the APKs, the opt-in tests, any phone. The branch has app or build changes after `cf7154a` (38 files by the time this was recorded); they are not covered.
