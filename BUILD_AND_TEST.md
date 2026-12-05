@@ -50,7 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, U1 / F379 camera-first first run, on `a4a700b`, Linux cloud container, local Maven mirror)
+## Latest results (2026-12-05, U4+U3 / F391 "Scan saved" and the prompt budget, on `d41a94c`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, local Maven mirror: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,876 tests in 310 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 104 warnings.
+- Not run: release builds, device tests, CI; Play's review card cannot show in Robolectric (R162).
+
+### Previous results (2026-12-05, U1 / F379 camera-first first run, on `a4a700b`, Linux cloud container, local Maven mirror)
 
 - `:app:compileDebugKotlin` PASS; `:app:testDebugUnitTest` 1,770 tests in 296 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 99 warnings.
 - Found on the way: `LaunchSmokeTest` "survives being recreated" hung (SDK 24, over 50 min) once a fresh start showed the welcome, whose

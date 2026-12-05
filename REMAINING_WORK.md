@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-78 open items: 1 P0, 20 P1, 37 P2, 20 P3.
+79 open items: 1 P0, 20 P1, 38 P2, 20 P3.
 
 ### P0
 
@@ -95,6 +95,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 ### P2
 
 - **R160** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
+  - Next: Owner or a session with a device
+- **R162** (Device check (U4+U3, F391); `feature/document/ScanSavedSheet.kt`, `ui/ScanProApp.kt`, `feature/feedback/PlayReview.kt`). Robolectric only. On the OnePlus (PHONE_PASS S26a): the success haptic's strength and timing; the tick with animations on and off; Share first at normal and largest font; over three scans on a Play build count the sheets: no rating ask before the 3rd scan or on the install day, then Play's card… (more in the row)
   - Next: Owner or a session with a device
 - **R161** (Sideload APK over the size budget (full gate on `cf7154a`); `scripts/ci/size-report.sh`, `app/build.gradle.kts` (sideload splits)). The arm64-v8a sideload APK is 47.2 MB, over the script's 40 MB budget (34.2 MB on `d2dfded`, 2026-11-12; when it passed 40 MB was not traced).
   - Next: Owner choosing the fix with T55 (see `AGENT_COORDINATION.md`)
