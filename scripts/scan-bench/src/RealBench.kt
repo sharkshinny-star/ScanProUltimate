@@ -166,16 +166,22 @@ object RealBench {
     }
 
     /** Detects the page in [analysed] (BGR) as the app treats a captured photo: grey plus colour maps, no learned finder (`noml`). */
-    fun detect(analysed: Mat, mode: ScanMode): RealDetection {
+    /** T95: `model` (default none, as the app) runs the learned finder on the photo first; `finderMs` gets its time. */
+    fun detect(analysed: Mat, mode: ScanMode, model: TfliteFormat.ParsedModel? = null, finderMs: MutableList<Double>? = null): RealDetection {
         val gray = Mat(); Imgproc.cvtColor(analysed, gray, Imgproc.COLOR_BGR2GRAY)
         val rgba = Mat(); Imgproc.cvtColor(analysed, rgba, Imgproc.COLOR_BGR2RGBA)
         val small = DocumentEdgeDetector.downscaledForMaps(rgba)
         val chroma = DocumentEdgeDetector.chromaMap(small ?: rgba)
         val planes = DocumentEdgeDetector.colourPlanes(small ?: rgba)
         try {
-            DocumentEdgeDetector.detect(gray, chroma, planes, null, mode)
+            val seg = if (model == null) null else {
+                inferBenchSeg(model, gray, planes)
+                val t0 = System.nanoTime()
+                inferBenchSeg(model, gray, planes).also { finderMs?.add((System.nanoTime() - t0) / 1e6) }
+            }
+            DocumentEdgeDetector.detect(gray, chroma, planes, seg, mode)
             val t = System.nanoTime()
-            val det = DocumentEdgeDetector.detect(gray, chroma, planes, null, mode)
+            val det = DocumentEdgeDetector.detect(gray, chroma, planes, seg, mode)
             val ms = (System.nanoTime() - t) / 1e6
             val q = det.quad
             // The app's own post-capture gate: cards are exempt from the area floor, pages are not.

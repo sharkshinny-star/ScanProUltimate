@@ -1,6 +1,7 @@
 // R169 / F404: the dataset manifest, its guard, and the DocScanner bench. See README.md ("Datasets").
 import com.example.scanpro.data.ScanMode
 import java.io.File
+import com.example.scanpro.scanner.DocumentMlScorer
 import java.security.MessageDigest
 
 
@@ -142,8 +143,15 @@ object DocScannerBench {
         val log: (String) -> Unit = { println(it); outFile?.appendText(it + "\n") }
         val checked = DatasetManifest.check(DatasetManifest.defaultFile().readText())
         if (checked.problems.isNotEmpty()) { checked.problems.forEach { log("REFUSED: $it") }; error("manifest check failed; nothing measured") }
-        val rows = checked.rows.filter { it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == split }
+        // T95: `ids=<file>` scores only the listed photos (one cross-validation fold); `model=<file>` adds the learned
+        // finder (used by the detector only in a `-PexperimentFinder` build; the app keeps it off).
+        val ids = args.firstOrNull { it.startsWith("ids=") }?.removePrefix("ids=")?.let { File(it).readLines().map(String::trim).filter(String::isNotEmpty).toSet() }
+        val model = if (benchModelPath != null) loadBenchTflite(false) else null
+        require(model == null || DocumentMlScorer.IS_TRAINED) { "model= given but this build has the finder off; rebuild with -PexperimentFinder=pageonly" }
+        val finderMs = mutableListOf<Double>()
+        val rows = checked.rows.filter { it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == split && (ids == null || it.id in ids) }
         require(rows.isNotEmpty()) { "no DocScanner rows in split $split" }
+        require(ids == null || rows.size == ids.size) { "ids= lists ${ids!!.size} photos but ${rows.size} are in split $split" }
         val root = File("datasets")
         class R(val row: ManifestRow, val found: Boolean, val err: Double, val iou: Double, val ms: Double)
         val results = rows.map { row ->
@@ -152,14 +160,15 @@ object DocScannerBench {
             require(DatasetManifest.sha256(f) == row.sha256) { "${row.id}: file differs from the manifest (SHA-256); refusing to measure it" }
             val truthShares = requireNotNull(row.polygon) { "${row.id}: no polygon" }
             val bgr = RealBench.loadUpright(f); val analysed = RealBench.scaledForAnalysis(bgr)
-            val det = RealBench.detect(analysed, ScanMode.DOCUMENT)
+            val det = RealBench.detect(analysed, ScanMode.DOCUMENT, model, finderMs)
             val w = analysed.cols(); val h = analysed.rows()
             val truth = truthShares.map { P(it.x * w, it.y * h) }
             bgr.release(); analysed.release()
             if (!det.usable || det.corners == null) R(row, false, Double.NaN, 0.0, det.ms)
             else R(row, true, RealBench.cornerErrorPct(truth, det.corners, w, h), RealBench.quadIou(truth, det.corners, w, h), det.ms)
         }
-        log("DocScanner $split split (${rows.size} photos, ${rows.map { it.group }.distinct().size} sheets), classical detector, document mode, no learned finder")
+        val finder = if (model == null) "no learned finder" else "learned finder ${File(benchModelPath!!).name} (experiment build)"
+        log("DocScanner $split split (${rows.size} photos, ${rows.map { it.group }.distinct().size} sheets${if (ids != null) ", ids from ${File(ids.let { args.first { a -> a.startsWith("ids=") }.removePrefix("ids=") }).name}" else ""}), classical detector, document mode, $finder")
         log("source ${rows.first().source}; licence: ${rows.first().licence}")
         log("desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)")
         log("err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0")
@@ -178,6 +187,7 @@ object DocScannerBench {
         results.forEach { r -> log("%s | %s | %s | %.3f | %.1f".format(r.row.id, r.found, if (r.found) "%.2f".format(r.err) else "-", r.iou, r.ms)) }
         val ms = results.map { it.ms }.sorted()
         log("\ndetect time (second call per photo, 1280 px long side): median %.1f ms, max %.1f ms; desktop JVM, not a device claim".format(ms[ms.size / 2], ms.last()))
+        if (finderMs.isNotEmpty()) finderMs.sorted().let { f -> log("finder time (MlPreprocess + bench interpreter, second call per photo): median %.1f ms, p95 %.1f ms; desktop JVM, not a device claim".format(f[f.size / 2], f[(f.size * 95 / 100).coerceAtMost(f.size - 1)])) }
     }
 }
 

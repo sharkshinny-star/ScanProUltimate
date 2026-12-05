@@ -406,11 +406,14 @@ def cmd_finetune(a):
     import importlib.util
     spec = importlib.util.spec_from_file_location("dataset_guard", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scan-bench", "dataset_guard.py"))
     guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
-    guard.require_clean(a.photos)
+    # T95: --experiment-docscanner is the only way DocScanner val photos (training_allowed=no) get through; it is logged.
+    os.makedirs(a.out, exist_ok=True)
+    guard.require_clean(a.photos, experiment_docscanner=a.experiment_docscanner,
+                        log_file=os.path.join(a.out, "experiment_override.log"))
     photos = load_photos(a.photos, a.labels)
-    rng = np.random.default_rng(1)
+    rng = np.random.default_rng(a.seed)
     order = rng.permutation(len(photos))
-    held = set(order[: max(1, len(photos) // 5)].tolist())
+    held = set(order[: max(1, round(len(photos) * a.holdout_share))].tolist()) if a.holdout_share > 0 else set()
     xs, ys, cls = [], [], []
     for k, (bgr, corners, c) in enumerate(photos):
         if k in held:
@@ -431,8 +434,10 @@ def cmd_finetune(a):
     xs, ys, cls = np.stack(xs)[perm], np.stack(ys)[perm], np.array(cls)[perm]
     model = tf.keras.models.load_model(a.model, compile=False)
     print(f"real photos: {len(photos)} ({len(held)} held out), training samples {len(xs)}")
-    before = evaluate(model, np.stack(hx), np.stack(hy), np.array(hc))
-    train_loop(model, xs, ys, cls, a.out, a.epochs, a.lr, a.batch, val_share=0.0 if False else 0.06)
+    before = evaluate(model, np.stack(hx), np.stack(hy), np.array(hc)) if held else None
+    train_loop(model, xs, ys, cls, a.out, a.epochs, a.lr, a.batch, seed=a.seed, val_share=0.06)
+    if not held:
+        return
     best = tf.keras.models.load_model(os.path.join(a.out, "best.keras"), compile=False)
     after = evaluate(best, np.stack(hx), np.stack(hy), np.array(hc))
     print(f"held-out real photos: page IoU {before[0]:.3f} -> {after[0]:.3f}, empty frames clear {before[1]:.3f} -> {after[1]:.3f}")
@@ -469,6 +474,10 @@ def main():
     p.add_argument("--model", required=True); p.add_argument("--out", required=True); p.add_argument("--npz")
     p.add_argument("--epochs", type=int, default=12); p.add_argument("--lr", type=float, default=5e-4)
     p.add_argument("--batch", type=int, default=32); p.add_argument("--repeat", type=int, default=4)
+    p.add_argument("--holdout-share", type=float, default=0.2, help="share of photos held out and reported (0: none)")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--experiment-docscanner", action="store_true",
+                   help="T95 only: let DocScanner val photos (manifest training_allowed=no) be trained on; logged")
     p = sub.add_parser("check"); p.add_argument("--image", required=True); p.add_argument("--prefix", required=True)
     p.add_argument("--model", required=True)
     a = ap.parse_args()
