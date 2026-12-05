@@ -50,6 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, branch tip `ef0a895` (includes F414 fix, F415), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB, idle daemons stopped first: `:app:testDebugUnitTest` 1,972 tests in 333 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.
+- Not run: release builds, device tests, CI.
+
 ## Latest results (2026-12-05, branch tip `a6ffecb` (includes F410, F411 rounds 1-4, F413), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:testDebugUnitTest` 1,967 tests in 332 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.
