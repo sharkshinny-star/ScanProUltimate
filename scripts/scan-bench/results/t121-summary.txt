@@ -37,3 +37,5 @@ Verdict: DO NOT SHIP
   - 3 epochs is too few. Real data (2,754 samples) is dwarfed by synthetic (12k) so the
     model hasn't learned enough from real photos.
   - Next: more epochs, larger real-data fraction, or fine-tune T106's best on real data.
+
+Stopped at owner's request; full 30-epoch training not run. Resume: cd scripts/ml-detector && PYTHONPATH=. python3 train_seg.py train --npz /tmp/combined.npz --out /tmp/t121-v2 --epochs 30
