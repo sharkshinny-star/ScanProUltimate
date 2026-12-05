@@ -114,6 +114,26 @@ class RepositoryStaleSnapshotTest : RepositoryTestBase() {
         assertTrue(withContext(Dispatchers.IO) { db.search("needle") }.isEmpty())
     }
 
+    @Test fun aFilterThatFailsToReadKeepsTheTextAndBoxesBecauseNoWordMoved() = runBlocking {
+        val doc = newDocument(1)
+        val page = doc.page(0)
+        runBlocking(Dispatchers.IO) { db.saveDocument(doc.copy(pages = listOf(page.copy(ocrText = "alpha beta", ocrWords = BOX)))) }
+        ocr.failing = true
+        repository.applyFilter(doc.id, page.id, PageFilter.BW)
+        val after = load(doc.id)!!.page(0)
+        assertEquals("alpha beta", after.ocrText)
+        assertEquals(BOX, after.ocrWords)
+    }
+
+    @Test fun aFilterKeepsTheBoxesOfACorrectedPage() = runBlocking {
+        val doc = newDocument(1)
+        val page = doc.page(0)
+        runBlocking(Dispatchers.IO) { db.saveDocument(doc.copy(pages = listOf(page.copy(ocrText = "alpha beta", ocrWords = BOX)))) }
+        repository.updatePageOcrText(doc.id, page.id, "Alpha Beta")
+        repository.applyFilter(doc.id, page.id, PageFilter.BW)
+        assertEquals(listOf("Alpha", "Beta"), load(doc.id)!!.page(0).ocrWords.map { it.text })
+    }
+
     @Test fun croppingACorrectedPageKeepsTheUsersTextButNotTheOldBoxes() = runBlocking {
         val doc = newDocument(1)
         val page = doc.page(0)

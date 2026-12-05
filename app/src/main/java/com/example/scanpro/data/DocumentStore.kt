@@ -157,11 +157,12 @@ internal class DocumentStore(
     }
 
     /**
-     * Renders the page and, when [runOcr], reads its text again. [redactionChanged] means a redaction was added,
+     * Renders the page and, when [runOcr], reads its text again. [wordsMoved] is false for an edit that leaves every
+     * word where it was (filter, adjustments, a signature), so earlier word boxes stay valid. [redactionChanged] means a redaction was added,
      * moved or removed: the page is then always read again, even over hand-corrected text, because the old text
      * may include words that are now covered.
      */
-    internal suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null): ScanPage {
+    internal suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true): ScanPage {
         ThumbnailStore.forget(context, page.imagePath)
         pageRenderer.render(
             source = File(page.sourcePath),
@@ -177,13 +178,14 @@ internal class DocumentStore(
         val hasRedaction = page.annotations.any { it.hidesContent }
         // Corrected text is the user's work: keep it through edits, unless a redaction changed. Its word boxes
         // belong to the old image, though, so a redraw that may move the words leaves the text unpositioned (R184).
-        if (page.ocrEdited && !redactionChanged) return if (runOcr) drawn.copy(ocrWords = emptyList()) else drawn
+        if (page.ocrEdited && !redactionChanged) return if (runOcr && wordsMoved) drawn.copy(ocrWords = emptyList()) else drawn
         return if (runOcr || redactionChanged) {
             // A document being created has no row yet; its builder passes the script it will be saved with.
             val script = script ?: db.loadOcrScript(page.documentId) ?: OcrScript.LATIN
-            // Recognition runs on the flattened image, where covered text is gone. If it fails, the page must not keep
-            // the old text and word boxes: they describe the previous image, and after a redaction they include what
-            // was covered (R184). Not runCatching: that would swallow a cancellation (Stop, or the system stopping an
+            // Recognition runs on the flattened image, where covered text is gone. If it fails and the words may have
+            // moved (crop, rotate, reset) or a redaction was added, the page must not keep the old text and word boxes:
+            // they describe the previous image, and after a redaction they include what was covered (R184). A filter,
+            // an adjustment or a signature leaves every word where it was, so a failed read keeps what the page had. Not runCatching: that would swallow a cancellation (Stop, or the system stopping an
             // import worker) and the edit or import would be saved anyway.
             val read = try {
                 ocr.recognizeDetailed(File(page.imagePath), script)
@@ -194,7 +196,8 @@ internal class DocumentStore(
             }
             when {
                 read != null -> drawn.copy(ocrEdited = false, ocrText = read.text, ocrWords = read.words)
-                else -> drawn.copy(ocrEdited = false, ocrText = "", ocrWords = emptyList())
+                wordsMoved || hasRedaction -> drawn.copy(ocrEdited = false, ocrText = "", ocrWords = emptyList())
+                else -> drawn.copy(ocrEdited = false)
             }
         } else drawn
     }

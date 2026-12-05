@@ -39,13 +39,14 @@ internal class PageEditor(private val store: DocumentStore) {
     }
 
     private suspend fun <T> allOrNothing(block: suspend (touched: MutableList<ScanPage>) -> T): T = store.allOrNothing(block)
-    private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null) =
-        store.renderAndOcr(page, runOcr, redactionChanged, script)
+    private suspend fun renderAndOcr(
+        page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true
+    ) = store.renderAndOcr(page, runOcr, redactionChanged, script, wordsMoved)
 
     suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter) =
         editSinglePage(documentId, pageId) { page ->
             val updated = page.copy(filter = filter)
-            renderAndOcr(updated)
+            renderAndOcr(updated, wordsMoved = false)
         }
 
     /** Applies [filter] to every page whose filter differs, as one undoable step. */
@@ -56,7 +57,7 @@ internal class PageEditor(private val store: DocumentStore) {
             val pages = doc.pages.map { page ->
                 if (page.filter == filter) page else {
                     touched += page
-                    renderAndOcr(page.copy(filter = filter))
+                    renderAndOcr(page.copy(filter = filter), wordsMoved = false)
                 }
             }
             commitEdits(doc, pages)
@@ -87,7 +88,7 @@ internal class PageEditor(private val store: DocumentStore) {
 
     suspend fun applyAdjustments(documentId: String, pageId: String, adjustments: PageAdjustments) =
         editSinglePage(documentId, pageId) { page ->
-            renderAndOcr(page.copy(adjustments = adjustments.normalized()))
+            renderAndOcr(page.copy(adjustments = adjustments.normalized()), wordsMoved = false)
         }
 
     /** [adjustments] on [pageId]; every other page gets only its shadow and finger clean-up switches. */
@@ -103,7 +104,7 @@ internal class PageEditor(private val store: DocumentStore) {
                 val updated = adjustmentsFor(page)
                 if (updated == page.adjustments) page else {
                     touched += page
-                    renderAndOcr(page.copy(adjustments = updated))
+                    renderAndOcr(page.copy(adjustments = updated), wordsMoved = false)
                 }
             }
             commitEdits(doc, pages)
@@ -282,7 +283,7 @@ internal class PageEditor(private val store: DocumentStore) {
                 assetPath = asset.absolutePath
             )
             try {
-                renderAndOcr(page.copy(annotations = page.annotations + annotation))
+                renderAndOcr(page.copy(annotations = page.annotations + annotation), wordsMoved = false)
             } catch (error: Throwable) {
                 asset.delete()
                 throw error
