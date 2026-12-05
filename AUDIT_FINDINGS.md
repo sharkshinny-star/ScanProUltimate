@@ -121,6 +121,7 @@ Last updated: 2026-11-19: F229 snake loading strip reverted to the F221 bar at t
 ## Fixed
 
 
+| F423 | P2 | RESERVED (T120): stack rule (prefer the top sheet of nested outlines) and curved-aware bench score | `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/` | In progress. | | |
 | F422 | P3 | R190 camera hint pill wraps and is bounded in landscape; P3 triage (T112) | `scanner/CameraScannerScreen.kt` (`GuidancePillRow`, `CameraHintStack` width), `scanner/CameraHintLandscapeLayoutTest.kt`, `docs/P3_TRIAGE_2026-12-05.md` | FIXED (JVM) — device UNVERIFIED (R190 stays open for the check). The pill text takes the width left after its icon and wraps; the size-change animation no longer clips it; the stack is bounded at 480 dp. Layout test renders the real pill row in landscape (780 dp wide, 244 dp panel clearance, 1x and 2x font). The exact clipping cause was not reproduced in Robolectric (a plain pill passed before the change): the fix is the bounded, unclipped layout. Triage: `docs/P3_TRIAGE_2026-12-05.md`. |
 | R151 | P3 | Competitive gap, value M, size M (T80) | `scanner/CameraScannerScreen.kt` (`ScanMode.BOOK`, auto-capture) | CLOSED as stale (T112, F422): code in F399 (`383535b9`); device check is R178. |
 | R174 | P3 | Auto-capture pacing (owner brief lead 8; T91's files) | `scanner/OpenCvDocumentAnalyzer.kt:195` | CLOSED as stale (T112, F422): code in F409; device check is R178. |

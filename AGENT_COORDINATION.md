@@ -162,6 +162,7 @@ new languages; undo across sessions (`UNDO_PERSISTENCE_DESIGN.md`); R20–R22 (l
 | T113 (cloud, Sonnet) | T113: P2 triage and fixes (F421) | `docs/P2_TRIAGE_2026-12-05.md`, `docs/BACKUP_FORMAT` section in `ARCHITECTURE.md`, new `backup/BackupFixtureTest.kt` + `app/src/test/resources/backup/*`, `REMAINING_WORK.md`/`AUDIT_FINDINGS.md` P2 rows only (R95, R132, R138) | 2026-12-05 | active |
 | T112 (cloud, Sonnet) | T112: P3 triage and fixes (F422) | `docs/P3_TRIAGE_2026-12-05.md`, `scanner/CameraScannerScreen.kt` (hint pill only), new `scanner/CameraHintLandscapeLayoutTest.kt` | 2026-12-05 | done |
 | T114 (cloud docs, 2026-12-05) | AS-9 P1 device checks; R50 closed (dropped) | `ANDROID_STUDIO_TASKS.md` (AS-9 before Answered tasks), `AUDIT_FINDINGS.md` (R50 row), `REMAINING_WORK.md` (generated), `AGENT_HANDOFF.md` (Last updated) | 2026-12-05 | done 2026-12-05 (docs only) |
+| T120 (cloud, Opus) | T120: F423 stack rule (top sheet) + curved-aware bench score | `scanner/DocumentEdgeDetector.kt`, `scanner/PageLikeness.kt`, `scripts/scan-bench/` (src, manifest, results, README) | 2026-12-05 | in progress |
 
 ## Messages
 
