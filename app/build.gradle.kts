@@ -132,6 +132,8 @@ android {
             it.systemProperty("scanpro.updateGoldens", (project.findProperty("scanpro.updateGoldens") ?: "false").toString())
             // -Pscanpro.photoDir=<folder of photos> enables RealPhotoEquivalenceTest.
             it.systemProperty("scanpro.photoDir", (project.findProperty("scanpro.photoDir") ?: "").toString())
+            // -Pscanpro.ocrBenchDir=<pulled ocr-bench folder> rescores phone OCR runs offline (OcrSavedOutputScoringTest, R168).
+            it.systemProperty("scanpro.ocrBenchDir", (project.findProperty("scanpro.ocrBenchDir") ?: "").toString())
         }
     }
 

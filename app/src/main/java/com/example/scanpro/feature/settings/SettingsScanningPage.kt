@@ -29,6 +29,8 @@ import com.example.scanpro.data.ReviewMode
 import com.example.scanpro.data.ScanMode
 import com.example.scanpro.data.ScannerEngine
 import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.ocr.OcrLanguageTiers
+import com.example.scanpro.ocr.OcrTier
 
 /** Scanning: how the camera starts, how scans are saved, and (under Advanced) the name pattern. */
 @Composable
@@ -50,7 +52,9 @@ internal fun ScanningPage(
     namePattern: String,
     onNamePatternChange: (String) -> Unit,
     defaultOcrScript: OcrScript,
-    onDefaultOcrScriptChange: (OcrScript) -> Unit
+    onDefaultOcrScriptChange: (OcrScript) -> Unit,
+    /** Measured quality tier per language (R168); null shows no label. Empty until a phone run is recorded. */
+    ocrTierOf: (OcrScript) -> OcrTier? = OcrLanguageTiers::tierOf
 ) = SettingsPageColumn {
     SettingsGroup(header = stringResource(R.string.settings_group_camera)) {
         // Scanner engine: Google AI ML Kit or Native OpenCV Camera
@@ -120,7 +124,7 @@ internal fun ScanningPage(
             selected = defaultOcrScript,
             onSelect = onDefaultOcrScriptChange,
             summary = stringResource(R.string.settings_ocr_language_subtitle, stringResource(defaultOcrScript.labelRes))
-        ) { stringResource(it.labelRes) }
+        ) { ocrScriptLabel(it, ocrTierOf(it)) }
     }
 
     SettingsGroup(header = stringResource(R.string.settings_group_advanced)) {
@@ -168,4 +172,11 @@ internal fun EnhanceNewPagesRow(store: SettingsStore? = null) {
         checked = enhance,
         onCheckedChange = { on -> scope.launch { settings.setEnhanceNewPages(on) } }
     )
+}
+
+/** A language name in the OCR picker, followed by its measured tier when there is one ("Latin · Experimental"). */
+@Composable
+internal fun ocrScriptLabel(script: OcrScript, tier: OcrTier?): String {
+    val name = stringResource(script.labelRes)
+    return if (tier == null) name else stringResource(R.string.ocr_script_with_tier, name, stringResource(tier.labelRes))
 }
