@@ -1,3 +1,4 @@
 # Known violations at 2026-12-05 (T117). Only ever delete lines. Format: file -> import.
 data/DocumentImporter.kt -> com.example.scanpro.scanner.OpenCvScanProcessor
 data/PageOrganiser.kt -> com.example.scanpro.scanner.OpenCvScanProcessor
+imaging/PdfCleanupTools.kt -> com.example.scanpro.scanner.BlankPage

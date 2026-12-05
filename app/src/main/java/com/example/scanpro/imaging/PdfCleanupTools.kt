@@ -14,6 +14,7 @@ import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
+import com.example.scanpro.scanner.BlankPage
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
