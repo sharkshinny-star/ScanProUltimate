@@ -35,6 +35,7 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 - **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.app`, minSdk 24, targetSdk 37, compileSdk 37.
 
 ## 2. Completed work (newest first)
+- 2026-12-05 T91 (F399, R151): Book mode page-turn capture. `scanner/PageTurnDetector.kt` (pure logic) re-arms auto-capture after a large change then a steady different page; wired in `OpenCvDocumentAnalyzer` for Book mode only. Synthetic-sequence tests incl. 20 pages once each. Phone timing unmeasured: R178 / S25b.
 - 2026-12-04 T82 (F390, R106): learned page finder v2 trained (`scripts/ml-detector/train_seg.py`, `generate.py --v2`, model in `scripts/ml-detector/models`, not shipped); bench gate failed (pages 48/50, patterned-mat and dark-border regressions; no-page false crops 6/12 to 0/12, hard 10/12 to 11/12); `IS_TRAINED` stays false. Real-photo fine-tune is one command (`train_seg.py finetune`).
 
 - **F379, U1 camera first (T83)** (2026-12-04): picker only for unsupported phone languages, one welcome page with "Scan your first page" (camera in 1 tap from the welcome), no permission page or Home tour, notifications asked once after the first saved scan. Robolectric and renders only; device check R160.
@@ -73,6 +74,7 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R178 (F399):** Book page-turn thresholds are untested on a phone; PHONE_PASS S25b.
 - **R165 (F395):** U2 auto-capture default and hint need the camera on a phone; PHONE_PASS S25a.
 
 - **R164 (F394):** U5 share in 3 taps tested in Robolectric only; PHONE_PASS S33a.

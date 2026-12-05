@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T91 / F399 page-turn capture on `383535b9`, Linux cloud container, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 1,898 tests, 0 failed, 163 skipped (run before rebasing onto docs-only changes); `:app:lintDebug` 0 errors. Not run: any phone check (R178 / S25b), release build.
+
+### Previous results
+
 ## Latest results (2026-12-05, U5 / F394 share in 3 taps + U2 / F395 auto-capture default, on `537a328`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
