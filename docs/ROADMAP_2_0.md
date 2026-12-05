@@ -9,7 +9,7 @@ work verified only by unit tests), P2 42, P3 33. Bugs first: any P0/P1 found on 
    low-confidence "Check the page edges" (F420), R189 shutter taps, R190 landscape hint.
 3. All files access update with the Play declaration and video (owner decision); off again if rejected.
 4. Phone numbers into the scorecard: speed (AS-2), OCR CER per script (F410), competitors (AS-6); fix the worst speed number.
-5. Native read of non-English strings, or ship English only until read.
+5. Native read of non-English strings: done (owner confirmed 2026-12-04); a new read is needed only for strings added since.
 
 ## 1.2 (weeks 3-4): scan quality to target
 1. Gated hybrid page finder (classical + licence-clean learned finder, T106); target 90% under 2% on real photos;
@@ -92,8 +92,7 @@ fix the worst speed number first. Measured by: the scorecard rows for cold start
 script, competitor table go from "not run" to VERIFIED. Owner: photographed pages with typed truth, the printed
 documents for AS-6, installs the competitor apps.
 
-**1.1.5 Native read of translations.** `ROADMAP.md:109` records the native review of hi, kn, ml, ta, te as done by the owner on 2026-12-04, but
-R95 (6) still lists it (unverified which is right). Action: Cloud Haiku asks the owner and edits the row. Owner: confirms.
+**1.1.5 Native read of translations.** Done: the owner confirmed the hi, kn, ml, ta, te review (2026-12-04, again 2026-12-05); R95 (6) is struck. Only strings added later need a new read.
 
 ## 1.2: scan quality to target
 
