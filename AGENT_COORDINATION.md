@@ -386,6 +386,13 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 - The resulting weights are **not** committed to `app/src/main/assets`, not shipped, and `IS_TRAINED` stays false until the owner saves the author's written permission naming commercial use.
 - Starts as T95 (Opus) once T94 posts the DocScanner baseline and a session slot is free.
 
+### T93 done report (R170, R175)
+
+- **F401** (R170) and **F402** (R175), code in `2e1e402`: free-space check before PDF export/save and import (existing `err_no_space` message, so no new strings and no layout test needed; nothing for the owner to read in hi/kn/ml/ta/te); atomic PDF export (temp file then rename, scratch cleaned, original untouched on a full disk); text-layer caps removed in `PdfExporter` and `PdfTextLayer`.
+- Tests added: `PdfExportStorageTest` (100 and 500 pages with heap bound, disk full mid-layout and mid-save, refusal), `PdfTextCompleteTest` (3), `ImportLowStorageTest` (2). Note `PdfExporter.writeStep`/`saveStep` and `StorageSpace.availableBytes` are test hooks; `RepositoryTestBase` sets a large free space because Robolectric's StatFs reports a nearly empty volume.
+- Gates (`-Xmx3g --no-build-cache --max-workers=2`): full `:app:testDebugUnitTest` 1,921 tests, 0 failed, 163 skipped; `:app:lintDebug` exit 0. Not run: device check, release build.
+- Limits: `PdfDocument` does not run under Robolectric, so the strip is checked through its layout plan and the export through a PDFBox stand-in; estimate thresholds unmeasured on a phone. Also touched `imaging/PdfTextLayer.kt` (same R175 cap, listed in the finding) and `data/DocumentStore.kt`/`DocumentImporter.kt` (import pre-check).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

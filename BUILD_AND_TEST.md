@@ -50,7 +50,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, T92 / F400 safe release logs, on `9370ccc` before its rebase to `2455180`, Linux cloud container)
+## Latest results (2026-12-05, T93 / F401 low storage + F402 text caps, on `2e1e402`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: targeted tests `PdfExportStorageTest` (5), `PdfTextCompleteTest` (3), `ImportLowStorageTest` (2), `PdfJpegEmbedTest`, `ImportScanPipelineTest`: PASS. Full `:app:testDebugUnitTest`: 1,921 tests, 0 failed, 163 skipped; `:app:lintDebug`: exit 0 (both on the tree rebased onto the board's latest). Not run: device check, release build, instrumented tests.
+
+### Previous results (2026-12-05, T92 / F400 safe release logs, on `9370ccc` before its rebase to `2455180`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, clean results folder: `SafeLogTest` 4/4; `:app:testDebugUnitTest`
   1,894 tests in 315 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: release builds, scan bench (no scan or filter change), a phone.
