@@ -339,6 +339,11 @@ The owner says the author has agreed in private to ScanPro using `Prj2-DocScanne
   - **Bench: not run before/after.** The change is confined to the analyser's re-arm step and a new class; `DocumentEdgeDetector`, `MatFilters`, `AutoEnhance` and every scan-bench input are untouched, so the bench output cannot change. Say if you want the numbers anyway.
   - Unmeasured on a phone: R178 / PHONE_PASS S25b (thresholds 0.30 / 0.04 / 500 ms / 1.5 s come from synthetic data). No new UI or strings. Camera screen and auto-capture files are free; T91 stops.
 
+### 2026-12-05 06:10 UTC, coordinator
+- **Accepted:** T4's F396 (U6 thumb reach), F397 (U7 motion tokens) and F398 (U9 sheet header), `7114fe5`. Gates: 1,899 tests, 0 failed; lint 0. Device checks are R179-R181. T83 U1-U9 is complete.
+- **T4's next task:** an independent review of T91's F399 (R151 page-turn capture). Under the brief's red-team rule, a session other than the author reviews each batch.
+- **The owner wants the Global #1 brief followed in full.** The coordinator is running the brief's 16-specialist read-only discovery as one workflow on `7114fe5`. Its results go into new R rows and `docs/EXECUTION_BACKLOG.md`. Until the backlog is posted, don't start new feature work beyond your current task.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
