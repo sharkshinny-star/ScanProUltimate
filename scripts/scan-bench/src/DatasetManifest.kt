@@ -16,7 +16,9 @@ class ManifestRow(
 object DatasetManifest {
     val REQUIRED = listOf("id", "source", "licence", "consent_permission", "device", "capture_condition", "category",
         "ground_truth_polygon", "split", "group", "training_allowed", "file", "sha256")
-    val SPLITS = setOf("train", "val", "test")
+    val SPLITS = setOf("train", "val", "test", "owner-test")
+    /** Splits that are scored but never trained or tuned on: the DocScanner test split and the owner's own photos. */
+    val HELD_OUT = setOf("test", "owner-test")
     private val IMAGE = Regex(".*\\.(jpe?g|png|webp|bmp|heic)$", RegexOption.IGNORE_CASE)
 
     fun defaultFile(): File = File("datasets/manifest.csv")
@@ -65,7 +67,7 @@ object DatasetManifest {
             val id = v("id").ifEmpty { "line $line" }
             listOf("id", "source", "licence", "consent_permission", "file", "sha256").forEach { if (v(it).isEmpty()) problems += "$id: no $it" }
             val split = v("split")
-            if (split !in SPLITS) problems += "$id: split must be train, val or test (is \"$split\")"
+            if (split !in SPLITS) problems += "$id: split must be train, val, test or owner-test (is \"$split\")"
             val polyText = v("ground_truth_polygon")
             var polygon: List<P>? = null
             when {
@@ -108,6 +110,7 @@ object DatasetManifest {
             val r = bySha[sha256(f)] ?: return@mapNotNull null
             when {
                 r.split == "test" -> "${f.name} is held-out test image ${r.id}"
+                r.split == "owner-test" -> "${f.name} is held-out owner test image ${r.id}"
                 r.split == "val" -> "${f.name} is validation image ${r.id}"
                 !r.trainingAllowed -> "${f.name} is ${r.id}, whose licence does not allow training"
                 else -> null
@@ -138,10 +141,13 @@ object DatasetManifest {
 object DocScannerBench {
     fun run(args: Array<String>) {
         val split = args.firstOrNull { it.startsWith("split=") }?.removePrefix("split=") ?: error("usage: docscanner split=val | docscanner split=test heldout [out=<file>]")
-        require(split == "val" || split == "test") { "split must be val or test" }
-        require(split != "test" || args.none { it == "diag" || it.startsWith("dump=") || it.startsWith("only=") }) {
+        require(split == "val" || split in DatasetManifest.HELD_OUT) { "split must be val, test or owner-test" }
+        val heldOut = split in DatasetManifest.HELD_OUT
+        require(!heldOut || args.none { it == "diag" || it.startsWith("dump=") || it.startsWith("only=") }) {
             "diag, dump= and only= are for the val split: looking into the held-out photos would be tuning on them" }
-        require(split != "test" || "heldout" in args) { "the test split is the held-out score: add `heldout`, run it once, and never tune on it" }
+        require(!heldOut || "heldout" in args) { "the $split split is a held-out score: add `heldout`, run it once, and never tune on it" }
+        // owner-test: the owner's own photos (any source in that split), scored like the DocScanner test split.
+        val owner = split == "owner-test"
         val outFile = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=")?.let { File(it).apply { absoluteFile.parentFile?.mkdirs(); writeText("") } }
         val log: (String) -> Unit = { println(it); outFile?.appendText(it + "\n") }
         val checked = DatasetManifest.check(DatasetManifest.defaultFile().readText())
@@ -152,7 +158,7 @@ object DocScannerBench {
         val model = if (benchModelPath != null) loadBenchTflite(false) else null
         require(model == null || DocumentMlScorer.IS_TRAINED) { "model= given but this build has the finder off; rebuild with -PexperimentFinder=pageonly" }
         val finderMs = mutableListOf<Double>()
-        val rows = checked.rows.filter { it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == split && (ids == null || it.id in ids) }
+        val rows = checked.rows.filter { (owner || it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner")) && it.split == split && (ids == null || it.id in ids) }
             .filter { r -> args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")?.split(',')?.any { it in r.id } ?: true }
         require(rows.isNotEmpty()) { "no DocScanner rows in split $split" }
         require(ids == null || rows.size == ids.size) { "ids= lists ${ids!!.size} photos but ${rows.size} are in split $split" }
@@ -179,7 +185,7 @@ object DocScannerBench {
             else R(row, true, RealBench.cornerErrorPct(truth, det.corners, w, h), RealBench.quadIou(truth, det.corners, w, h), det.ms)
         }
         val finder = if (model == null) "no learned finder" else "learned finder ${File(benchModelPath!!).name} (experiment build)"
-        log("DocScanner $split split (${rows.size} photos, ${rows.map { it.group }.distinct().size} sheets${if (ids != null) ", ids from ${File(ids.let { args.first { a -> a.startsWith("ids=") }.removePrefix("ids=") }).name}" else ""}), classical detector, document mode, $finder")
+        log("${if (owner) "Owner photos" else "DocScanner"} $split split (${rows.size} photos, ${rows.map { it.group }.distinct().size} sheets${if (ids != null) ", ids from ${File(ids.let { args.first { a -> a.startsWith("ids=") }.removePrefix("ids=") }).name}" else ""}), classical detector, document mode, $finder")
         log("source ${rows.first().source}; licence: ${rows.first().licence}")
         log("desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)")
         log("err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0")
@@ -193,7 +199,7 @@ object DocScannerBench {
         }
         line("all", results)
         results.groupBy { it.row.category }.toSortedMap().forEach { (k, v) -> line("category $k", v) }
-        results.groupBy { it.row.id.substringAfterLast('-') }.toSortedMap().forEach { (k, v) -> line("level $k", v) }
+        if (!owner) results.groupBy { it.row.id.substringAfterLast('-') }.toSortedMap().forEach { (k, v) -> line("level $k", v) }
         log("\nper photo: id | found | err% | IoU | ms")
         results.forEach { r -> log("%s | %s | %s | %.3f | %.1f".format(r.row.id, r.found, if (r.found) "%.2f".format(r.err) else "-", r.iou, r.ms)) }
         val ms = results.map { it.ms }.sorted()
@@ -281,8 +287,9 @@ object DatasetSelfTest {
         "$id,src,\"CC BY-NC 4.0; x\",owner,phone,\"S1 near, straight on\",receipts,$poly,$split,$group,$train,f/$id.jpg,$sha\n"
 
     fun run() {
-        val good = DatasetManifest.check(HEAD + row("a") + row("b", split = "test") + row("c", poly = "NOPAGE", split = "train", train = "yes"))
-        check(good.problems.isEmpty() && good.rows.size == 3, "a good manifest passes (quoted commas, NOPAGE, all splits)")
+        val good = DatasetManifest.check(HEAD + row("a") + row("b", split = "test") + row("c", poly = "NOPAGE", split = "train", train = "yes") +
+            row("d", split = "owner-test", train = "yes"))
+        check(good.problems.isEmpty() && good.rows.size == 4, "a good manifest passes (quoted commas, NOPAGE, all splits)")
         check(good.rows[0].condition == "S1 near, straight on" && good.rows[0].polygon!![2].let { it.x == 0.9 && it.y == 0.9 }, "quoted fields and polygons are read")
         check(DatasetManifest.check(HEAD + row("a", poly = "")).problems.any { "polygon" in it }, "an image with no polygon is refused")
         check(DatasetManifest.check(HEAD + row("a", split = "")).problems.any { "split" in it }, "an image with no split is refused")
@@ -300,6 +307,8 @@ object DatasetSelfTest {
             check(m.problems.isEmpty(), "manifest with a test and a train image passes")
             val leaks = DatasetManifest.trainingLeaks(m.rows, dir)
             check(leaks.size == 1 && "held-out test image t" in leaks[0], "a test image in the training folder is caught, even renamed")
+            val own = DatasetManifest.check(HEAD + row("w", split = "owner-test", train = "yes", sha = DatasetManifest.sha256(test)))
+            check(DatasetManifest.trainingLeaks(own.rows, dir).any { "held-out owner test image w" in it }, "an owner-test image in the training folder is caught, though training is allowed")
             test.delete()
             check(DatasetManifest.trainingLeaks(m.rows, dir).isEmpty(), "a training folder with only train images passes")
         } finally { dir.deleteRecursively() }
