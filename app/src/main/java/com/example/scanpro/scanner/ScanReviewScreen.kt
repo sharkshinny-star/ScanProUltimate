@@ -63,6 +63,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
@@ -518,7 +519,8 @@ fun ScanReviewScreen(
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()) {
-        // Top bar: Back · title · Undo · Retake · Delete · overflow; Save is the large button at the bottom.
+        // Top bar: Back · title · Undo · overflow. Retake and Delete sit in the bottom row beside Rotate and Save (U6,
+        // F396), within reach of a thumb; Save is the large button there.
         var menu by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(enabled = !blocked, onClick = onBack) {
@@ -530,15 +532,6 @@ fun ScanReviewScreen(
             Box(Modifier.weight(1f).semantics { heading(); contentDescription = screenTitle })
             IconButton(enabled = !blocked && canUndo, onClick = ::undo) {
                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.scan_review_undo))
-            }
-            if (onRetake != null) {
-                IconButton(enabled = !blocked, onClick = onRetake) {
-                    // A camera, not a circular arrow: the arrow read as Rotate, which is the round button by Save.
-                    Icon(Icons.Default.CameraAlt, contentDescription = stringResource(R.string.scan_review_retake_page))
-                }
-            }
-            IconButton(enabled = !blocked, onClick = { confirmDelete = true }) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.scan_review_delete_page))
             }
             // No Save here: the large Save button at the bottom does the same, and two primary buttons for one action
             // made the screen read as if they did different things.
@@ -1087,6 +1080,13 @@ fun ScanReviewScreen(
                 )
             }
         }
+        // Retake (a camera, not a circular arrow: the arrow read as Rotate) and Delete, round like Rotate.
+        val retakeButton: @Composable () -> Unit = {
+            if (onRetake != null) RoundOutlineButton(Icons.Default.CameraAlt, stringResource(R.string.scan_review_retake_page), !blocked, primary, onRetake)
+        }
+        val deleteButton: @Composable () -> Unit = {
+            RoundOutlineButton(Icons.Default.Delete, stringResource(R.string.scan_review_delete_page), !blocked, MaterialTheme.colorScheme.error) { confirmDelete = true }
+        }
         val saveButton: @Composable (Modifier) -> Unit = { buttonModifier ->
             Button(
                 enabled = !blocked,
@@ -1121,8 +1121,10 @@ fun ScanReviewScreen(
                         Row(
                             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.End
+                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
                         ) {
+                            retakeButton()
+                            deleteButton()
                             rotateButton()
                         }
                     }
@@ -1139,10 +1141,29 @@ fun ScanReviewScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                retakeButton()
+                deleteButton()
                 rotateButton()
                 saveButton(Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** A 48 dp round outlined icon button, the shape of Rotate, for the bottom row (U6). */
+@Composable
+private fun RoundOutlineButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, tint: Color, onClick: () -> Unit) {
+    val outline = MaterialTheme.colorScheme.outline
+    Box(
+        Modifier
+            .requiredSize(48.dp)
+            .clip(RoundedCornerShape(50))
+            .border(BorderStroke(1.dp, if (enabled) outline else outline.copy(alpha = 0.38f)), RoundedCornerShape(50))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = if (enabled) tint else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
     }
 }
 

@@ -73,6 +73,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R166 (F396):** U6 thumb reach tested in Robolectric only; PHONE_PASS S27a.
+
 - **R165 (F395):** U2 auto-capture default and hint need the camera on a phone; PHONE_PASS S25a.
 
 - **R164 (F394):** U5 share in 3 taps tested in Robolectric only; PHONE_PASS S33a.

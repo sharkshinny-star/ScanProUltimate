@@ -237,6 +237,11 @@ the date a day ahead for the check, then back); after that Google Play's own rev
 a minute after "Scan saved" (Play may show nothing: its quota); never two asks in one session; the default-PDF-viewer
 sheet only on Files in a later session. Note the haptic's strength. Closes: R162.
 
+**S27a. Thumb reach (U6, F396).** One-handed on the largest phone: on the review screen Retake, Delete, Rotate and Save
+are in the bottom row (the top bar has Back, Undo, More); on a saved document the bottom bar has Share, Page options and
+Add page, clear of the gesture bar; with TalkBack the bar reads left to right. Largest font: nothing cut off except
+Save's page count. Landscape still works. Closes: R166.
+
 **S27. Review panels.** A 3-page scan: switch Crop, Filters, Adjust and Reorder in portrait and landscape (the page glides,
 no jump); pick each filter (no cut border); drag the sliders on a 12 MP photo; delete a captured page then capture (no Undo
 beside "captured"); rotate a page in a document (no Stop row). Measure slider smoothness with `gfxinfo` as in S24.
@@ -541,6 +546,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S25a auto-capture by default | R165 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
 | S26a scan saved and the asks | R162 | | | |
+| S27a thumb reach | R166 | | | |
 | S27 review panels | R88, R60, R110, R64, R82 | | | |
 | S28 filters and after scan | R64, R36 | | | |
 | S28b Enhance switch, large font, no Play services, review speed | R144 | | | |

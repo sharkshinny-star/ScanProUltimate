@@ -97,7 +97,9 @@ shows a notice with Retake above a flagged page and a mark on its thumbnail.
 When a camera scan opens as a document, `DocumentScreen` shows `ScanSavedSheet` once: pages, size and a Searchable PDF
 badge once text is read, the name, a smart action from `scanHighlight` (business card → Add to contacts via
 `BusinessCardParser`; receipt/invoice with a total → Copy total via `DocumentIntelligenceEngine.total`), Share as PDF /
-Copy text / Add pages, the other exports, and Scan another (camera, new document). All offline.
+Copy text / Add pages, the other exports, and Scan another (camera, new document). All offline. On a phone the document screen has
+a bottom bar (`DocumentActionBar`: Share, Page options, Add page; F396), whose Share opens the export sheet with Share PDF
+first (F394); a wide window keeps Share in the top bar.
 
 ## 3. Manual crop
 

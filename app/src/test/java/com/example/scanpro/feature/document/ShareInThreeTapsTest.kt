@@ -10,7 +10,6 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -31,7 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * U5 (F394): from a saved document, the share icon opens the export sheet whose first row is Share PDF, which shares
+ * U5 (F394): from a saved document, Share (the bottom bar on a phone since U6) opens the export sheet whose first row is Share PDF, which shares
  * at once with the document's settings: 2 taps in the app, then the app to share to (3 in all). Pages and quality are
  * one row down.
  */
@@ -111,7 +110,7 @@ class ShareInThreeTapsTest {
     fun aSavedDocumentIsSharedInTwoTapsPlusTheApp() {
         show()
         var taps = 0
-        rule.onNodeWithContentDescription(text(R.string.doc_export)).performClick().also { taps++ }
+        rule.onNodeWithText(text(R.string.common_share)).performClick().also { taps++ }
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.doc_share_pdf)).performClick().also { taps++ }
         rule.waitForIdle()
@@ -123,7 +122,7 @@ class ShareInThreeTapsTest {
     @Test
     fun optionsOpenThePagesAndQualityCard() {
         show()
-        rule.onNodeWithContentDescription(text(R.string.doc_export)).performClick()
+        rule.onNodeWithText(text(R.string.common_share)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.doc_share_pdf_options)).performClick()
         rule.waitForIdle()
@@ -134,7 +133,7 @@ class ShareInThreeTapsTest {
     @Config(fontScale = 2.0f)
     fun theSheetFitsAt360dpWithDoubleTextInDark() {
         show(dark = true)
-        rule.onNodeWithContentDescription(text(R.string.doc_export)).performClick()
+        rule.onNodeWithText(text(R.string.common_share)).performClick()
         rule.waitForIdle()
         for (id in listOf(R.string.doc_share_pdf, R.string.doc_share_pdf_options)) {
             val b = rule.onNodeWithText(text(id)).getBoundsInRoot()
