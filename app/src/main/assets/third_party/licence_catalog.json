@@ -1,0 +1,3570 @@
+{
+ "schema": 1,
+ "texts": {
+  "Gelasio-OFL-1.1": "Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+  "Inter-OFL-1.1": "Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION AND CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+  "Manrope-OFL-1.1": "Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION AND CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+  "Montserrat-OFL-1.1": "Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+  "android-sdk-licence": "This is the Android Software Development Kit License Agreement\n\n1. Introduction\n1.1 The Android Software Development Kit (referred to in the License Agreement as the \"SDK\" and specifically including the Android system files, packaged APIs, and Google APIs add-ons) is licensed to you subject to the terms of the License Agreement. The License Agreement forms a legally binding contract between you and Google in relation to your use of the SDK.\n\n1.2 \"Android\" means the Android software stack for devices, as made available under the Android Open Source Project, which is located at the following URL: https://source.android.com , as updated from time to time.\n\n1.3 A \"compatible implementation\" means any Android device that (i) complies with the Android Compatibility Definition document, which can be found at the Android compatibility website (https://source.android.com/compatibility) and which may be updated from time to time; and (ii) successfully passes the Android Compatibility Test Suite (CTS).\n\n1.4 \"Google\" means Google LLC, organized under the laws of the State of Delaware, USA, and operating under the laws of the USA with principal place of business at 1600 Amphitheatre Parkway, Mountain View, CA 94043, USA.\n\n2. Accepting this License Agreement\n2.1 In order to use the SDK, you must first agree to the License Agreement. You may not use the SDK if you do not accept the License Agreement.\n\n2.2 By clicking to accept and/or using this SDK, you hereby agree to the terms of the License Agreement.\n\n2.3 You may not use the SDK and may not accept the License Agreement if you are a person barred from receiving the SDK under the laws of the United States or other countries, including the country in which you are resident or from which you use the SDK.\n\n2.4 If you are agreeing to be bound by the License Agreement on behalf of your employer or other entity, you represent and warrant that you have full legal authority to bind your employer or such entity to the License Agreement. If you do not have the requisite authority, you may not accept the License Agreement or use the SDK on behalf of your employer or other entity.\n\n3. SDK License from Google\n3.1 Subject to the terms of the License Agreement, Google grants you a limited, worldwide, royalty-free, non-assignable, non-exclusive, and non-sublicensable license to use the SDK solely to develop applications for compatible implementations of Android.\n\n3.2 You may not use this SDK to develop applications for other platforms (including non-compatible implementations of Android) or to develop another SDK. You are of course free to develop applications for other platforms, including non-compatible implementations of Android, provided that this SDK is not used for that purpose.\n\n3.3 You agree that Google or third parties own all legal right, title and interest in and to the SDK, including any Intellectual Property Rights that subsist in the SDK. \"Intellectual Property Rights\" means any and all rights under patent law, copyright law, trade secret law, trademark law, and any and all other proprietary rights. Google reserves all rights not expressly granted to you.\n\n3.4 You may not use the SDK for any purpose not expressly permitted by the License Agreement. Except to the extent required by applicable third party licenses, you may not copy (except for backup purposes), modify, adapt, redistribute, decompile, reverse engineer, disassemble, or create derivative works of the SDK or any part of the SDK.\n\n3.5 Use, reproduction and distribution of components of the SDK licensed under an open source software license are governed solely by the terms of that open source software license and not the License Agreement.\n\n3.6 You agree that the form and nature of the SDK that Google provides may change without prior notice to you and that future versions of the SDK may be incompatible with applications developed on previous versions of the SDK. You agree that Google may stop (permanently or temporarily) providing the SDK (or any features within the SDK) to you or to users generally at Google's sole discretion, without prior notice to you.\n\n3.7 Nothing in the License Agreement gives you a right to use any of Google's trade names, trademarks, service marks, logos, domain names, or other distinctive brand features.\n\n3.8 You agree that you will not remove, obscure, or alter any proprietary rights notices (including copyright and trademark notices) that may be affixed to or contained within the SDK.\n\n4. Use of the SDK by You\n4.1 Google agrees that it obtains no right, title or interest from you (or your licensors) under the License Agreement in or to any software applications that you develop using the SDK, including any intellectual property rights that subsist in those applications.\n\n4.2 You agree to use the SDK and write applications only for purposes that are permitted by (a) the License Agreement and (b) any applicable law, regulation or generally accepted practices or guidelines in the relevant jurisdictions (including any laws regarding the export of data or software to and from the United States or other relevant countries).\n\n4.3 You agree that if you use the SDK to develop applications for general public users, you will protect the privacy and legal rights of those users. If the users provide you with user names, passwords, or other login information or personal information, you must make the users aware that the information will be available to your application, and you must provide legally adequate privacy notice and protection for those users. If your application stores personal or sensitive information provided by users, it must do so securely. If the user provides your application with Google Account information, your application may only use that information to access the user's Google Account when, and for the limited purposes for which, the user has given you permission to do so.\n\n4.4 You agree that you will not engage in any activity with the SDK, including the development or distribution of an application, that interferes with, disrupts, damages, or accesses in an unauthorized manner the servers, networks, or other properties or services of any third party including, but not limited to, Google or any mobile communications carrier.\n\n4.5 You agree that you are solely responsible for (and that Google has no responsibility to you or to any third party for) any data, content, or resources that you create, transmit or display through Android and/or applications for Android, and for the consequences of your actions (including any loss or damage which Google may suffer) by doing so.\n\n4.6 You agree that you are solely responsible for (and that Google has no responsibility to you or to any third party for) any breach of your obligations under the License Agreement, any applicable third party contract or Terms of Service, or any applicable law or regulation, and for the consequences (including any loss or damage which Google or any third party may suffer) of any such breach.\n\n5. Your Developer Credentials\n5.1 You agree that you are responsible for maintaining the confidentiality of any developer credentials that may be issued to you by Google or which you may choose yourself and that you will be solely responsible for all applications that are developed under your developer credentials.\n\n6. Privacy and Information\n6.1 In order to continually innovate and improve the SDK, Google may collect certain usage statistics from the software including but not limited to a unique identifier, associated IP address, version number of the software, and information on which tools and/or services in the SDK are being used and how they are being used. Before any of this information is collected, the SDK will notify you and seek your consent. If you withhold consent, the information will not be collected.\n\n6.2 The data collected is examined in the aggregate to improve the SDK and is maintained in accordance with Google's Privacy Policy, which is located at the following URL: https://policies.google.com/privacy\n\n6.3 Anonymized and aggregated sets of the data may be shared with Google partners to improve the SDK.\n\n7. Third Party Applications\n7.1 If you use the SDK to run applications developed by a third party or that access data, content or resources provided by a third party, you agree that Google is not responsible for those applications, data, content, or resources. You understand that all data, content or resources which you may access through such third party applications are the sole responsibility of the person from which they originated and that Google is not liable for any loss or damage that you may experience as a result of the use or access of any of those third party applications, data, content, or resources.\n\n7.2 You should be aware the data, content, and resources presented to you through such a third party application may be protected by intellectual property rights which are owned by the providers (or by other persons or companies on their behalf). You may not modify, rent, lease, loan, sell, distribute or create derivative works based on these data, content, or resources (either in whole or in part) unless you have been specifically given permission to do so by the relevant owners.\n\n7.3 You acknowledge that your use of such third party applications, data, content, or resources may be subject to separate terms between you and the relevant third party. In that case, the License Agreement does not affect your legal relationship with these third parties.\n\n8. Using Android APIs\n8.1 Google Data APIs\n\n8.1.1 If you use any API to retrieve data from Google, you acknowledge that the data may be protected by intellectual property rights which are owned by Google or those parties that provide the data (or by other persons or companies on their behalf). Your use of any such API may be subject to additional Terms of Service. You may not modify, rent, lease, loan, sell, distribute or create derivative works based on this data (either in whole or in part) unless allowed by the relevant Terms of Service.\n\n8.1.2 If you use any API to retrieve a user's data from Google, you acknowledge and agree that you will retrieve data only with the user's explicit consent and only when, and for the limited purposes for which, the user has given you permission to do so. If you use the Android Recognition Service API, documented at the following URL: https://developer.android.com/reference/android/speech/RecognitionService, as updated from time to time, you acknowledge that the use of the API is subject to the Data Processing Addendum for Products where Google is a Data Processor, which is located at the following URL: https://privacy.google.com/businesses/gdprprocessorterms/, as updated from time to time. By clicking to accept, you hereby agree to the terms of the Data Processing Addendum for Products where Google is a Data Processor.\n\n9. Terminating this License Agreement\n9.1 The License Agreement will continue to apply until terminated by either you or Google as set out below.\n\n9.2 If you want to terminate the License Agreement, you may do so by ceasing your use of the SDK and any relevant developer credentials.\n\n9.3 Google may at any time, terminate the License Agreement with you if:\n(A) you have breached any provision of the License Agreement; or\n(B) Google is required to do so by law; or\n(C) the partner with whom Google offered certain parts of SDK (such as APIs) to you has terminated its relationship with Google or ceased to offer certain parts of the SDK to you; or\n(D) Google decides to no longer provide the SDK or certain parts of the SDK to users in the country in which you are resident or from which you use the service, or the provision of the SDK or certain SDK services to you by Google is, in Google's sole discretion, no longer commercially viable.\n\n9.4 When the License Agreement comes to an end, all of the legal rights, obligations and liabilities that you and Google have benefited from, been subject to (or which have accrued over time whilst the License Agreement has been in force) or which are expressed to continue indefinitely, will be unaffected by this cessation, and the provisions of paragraph 14.7 will continue to apply to such rights, obligations and liabilities indefinitely.\n\n10. DISCLAIMER OF WARRANTIES\n10.1 YOU EXPRESSLY UNDERSTAND AND AGREE THAT YOUR USE OF THE SDK IS AT YOUR SOLE RISK AND THAT THE SDK IS PROVIDED \"AS IS\" AND \"AS AVAILABLE\" WITHOUT WARRANTY OF ANY KIND FROM GOOGLE.\n\n10.2 YOUR USE OF THE SDK AND ANY MATERIAL DOWNLOADED OR OTHERWISE OBTAINED THROUGH THE USE OF THE SDK IS AT YOUR OWN DISCRETION AND RISK AND YOU ARE SOLELY RESPONSIBLE FOR ANY DAMAGE TO YOUR COMPUTER SYSTEM OR OTHER DEVICE OR LOSS OF DATA THAT RESULTS FROM SUCH USE.\n\n10.3 GOOGLE FURTHER EXPRESSLY DISCLAIMS ALL WARRANTIES AND CONDITIONS OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO THE IMPLIED WARRANTIES AND CONDITIONS OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.\n\n11. LIMITATION OF LIABILITY\n11.1 YOU EXPRESSLY UNDERSTAND AND AGREE THAT GOOGLE, ITS SUBSIDIARIES AND AFFILIATES, AND ITS LICENSORS WILL NOT BE LIABLE TO YOU UNDER ANY THEORY OF LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR EXEMPLARY DAMAGES THAT MAY BE INCURRED BY YOU, INCLUDING ANY LOSS OF DATA, WHETHER OR NOT GOOGLE OR ITS REPRESENTATIVES HAVE BEEN ADVISED OF OR SHOULD HAVE BEEN AWARE OF THE POSSIBILITY OF ANY SUCH LOSSES ARISING.\n\n12. Indemnification\n12.1 To the maximum extent permitted by law, you agree to defend, indemnify and hold harmless Google, its affiliates and their respective directors, officers, employees and agents from and against any and all claims, actions, suits or proceedings, as well as any and all losses, liabilities, damages, costs and expenses (including reasonable attorneys fees) arising out of or accruing from (a) your use of the SDK, (b) any application you develop on the SDK that infringes any copyright, trademark, trade secret, trade dress, patent or other intellectual property right of any person or defames any person or violates their rights of publicity or privacy, and (c) any non-compliance by you with the License Agreement.\n\n13. Changes to the License Agreement\n13.1 Google may make changes to the License Agreement as it distributes new versions of the SDK. When these changes are made, Google will make a new version of the License Agreement available on the website where the SDK is made available.\n\n14. General Legal Terms\n14.1 The License Agreement constitutes the whole legal agreement between you and Google and governs your use of the SDK (excluding any services which Google may provide to you under a separate written agreement), and completely replaces any prior agreements between you and Google in relation to the SDK.\n\n14.2 You agree that if Google does not exercise or enforce any legal right or remedy which is contained in the License Agreement (or which Google has the benefit of under any applicable law), this will not be taken to be a formal waiver of Google's rights and that those rights or remedies will still be available to Google.\n\n14.3 If any court of law, having the jurisdiction to decide on this matter, rules that any provision of the License Agreement is invalid, then that provision will be removed from the License Agreement without affecting the rest of the License Agreement. The remaining provisions of the License Agreement will continue to be valid and enforceable.\n\n14.4 You acknowledge and agree that each member of the group of companies of which Google is the parent will be third party beneficiaries to the License Agreement and that such other companies will be entitled to directly enforce, and rely upon, any provision of the License Agreement that confers a benefit on (or rights in favor of) them. Other than this, no other person or company will be third party beneficiaries to the License Agreement.\n\n14.5 EXPORT RESTRICTIONS. THE SDK IS SUBJECT TO UNITED STATES EXPORT LAWS AND REGULATIONS. YOU MUST COMPLY WITH ALL DOMESTIC AND INTERNATIONAL EXPORT LAWS AND REGULATIONS THAT APPLY TO THE SDK. THESE LAWS INCLUDE RESTRICTIONS ON DESTINATIONS, END USERS AND END USE.\n\n14.6 The rights granted in the License Agreement may not be assigned or transferred by either you or Google without the prior written approval of the other party. Neither you nor Google will be permitted to delegate their responsibilities or obligations under the License Agreement without the prior written approval of the other party.\n\n14.7 The License Agreement, and your relationship with Google under the License Agreement, will be governed by the laws of the State of California without regard to its conflict of laws provisions. You and Google agree to submit to the exclusive jurisdiction of the courts located within the county of Santa Clara, California to resolve any legal matter arising from the License Agreement. Notwithstanding this, you agree that Google will still be allowed to apply for injunctive remedies (or an equivalent type of urgent legal relief) in any jurisdiction.\n",
+  "apache-2.0": "Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n",
+  "bouncy-castle": "Bouncy Castle License\n\nCopyright (c) 2000 - 2026 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+  "bsd-3-clause": "Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n",
+  "mlkit-terms": "ML KIT Terms of Service\n\nThe following terms apply to your use of ML Kit APIs. These terms incorporate\nand are subject to the Google APIs Terms of Service.\n\nGeneral Terms\n\nFor purposes of these terms, machine learning models will be considered\nrelated software.\n\nML Kit APIs run on-device. When using the ML Kit APIs, you may not reverse\nengineer or attempt to extract the source code or any related software, except\nto the extent that this restriction is expressly prohibited by applicable law.\n\nYour use of the ML Kit GenAI API is subject to the ML Kit GenAI API\nAdditional Terms of Service.\n\nPrivacy\n\nWhen you use ML Kit APIs, processing of the input data (e.g. images, video,\ntext) fully happens on-device, and ML Kit does not send that data and the\nresultant outputs to Google servers.\n\nThe ML Kit APIs may contact Google servers from time to time in order to receive\nthings like bug fixes, updated models and hardware accelerator compatibility\ninformation. The ML Kit APIs also send metrics about the performance and\nutilization of the APIs in your app to Google. Google uses this metrics data to\nmeasure performance, debug, maintain and improve the APIs, and detect misuse or\nabuse, as further described in our Privacy Policy.\n\nYou are responsible for informing users of your app about Google's processing\nof ML Kit metrics data as required by applicable law.\n\nFor additional details to help support your Google Play and Apple App Store\ndisclosures requirements, please refer to:\n\nGoogle Play’s data disclosure requirements\n\nApple’s App Store data disclosure requirements\n",
+  "play-core-sdk-terms": "Play Core Software Development Kit Terms of Service\n\nLast modified: September 24, 2020\n\nBy using the Play Core Software Development Kit, you agree to these terms in addition to the Google APIs Terms of Service (\"API ToS\"). If these terms are ever in conflict, these terms will take precedence over the API ToS. Please read these terms and the API ToS carefully.\n\nFor purposes of these terms, \"APIs\" means Google's APIs, other developer services, and associated software, including any Redistributable Code.\n\n“Redistributable Code” means Google-provided object code or header files that call the APIs.\n\nSubject to these terms and the terms of the API ToS, you may copy and distribute Redistributable Code solely for inclusion as part of your API Client. Google and its licensors own all right, title and interest, including any and all intellectual property and other proprietary rights, in and to Redistributable Code. You will not modify, translate, or create derivative works of Redistributable Code.\n\nGoogle may make changes to these terms at any time with notice and the opportunity to decline further use of the Play Core Software Development Kit. Google will post notice of modifications to the terms at https://developer.android.com/guide/playcore/license. Changes will not be retroactive.\n"
+ },
+ "entries": [
+  {
+   "id": "ndk:libc++_shared",
+   "name": "Android NDK C++ runtime (libc++_shared.so)",
+   "version": "NDK r27 or newer (per scripts/opencv/README.md)",
+   "licence": "Apache-2.0 with LLVM exceptions",
+   "notice": "Copyright the LLVM Project contributors. Licensed under the Apache License v2.0 with LLVM Exceptions; the exception only widens what is allowed, so the Apache text applies in full.",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.activity:activity",
+   "name": "androidx.activity:activity",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.activity:activity-compose",
+   "name": "androidx.activity:activity-compose",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.activity:activity-ktx",
+   "name": "androidx.activity:activity-ktx",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.annotation:annotation",
+   "name": "androidx.annotation:annotation",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.annotation:annotation-experimental",
+   "name": "androidx.annotation:annotation-experimental",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.annotation:annotation-jvm",
+   "name": "androidx.annotation:annotation-jvm",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.appcompat:appcompat",
+   "name": "androidx.appcompat:appcompat",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.appcompat:appcompat-resources",
+   "name": "androidx.appcompat:appcompat-resources",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.arch.core:core-common",
+   "name": "androidx.arch.core:core-common",
+   "version": "2.2.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.arch.core:core-runtime",
+   "name": "androidx.arch.core:core-runtime",
+   "version": "2.2.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.autofill:autofill",
+   "name": "androidx.autofill:autofill",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.biometric:biometric",
+   "name": "androidx.biometric:biometric",
+   "version": "1.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera.featurecombinationquery:featurecombinationquery",
+   "name": "androidx.camera.featurecombinationquery:featurecombinationquery",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera.viewfinder:viewfinder-core",
+   "name": "androidx.camera.viewfinder:viewfinder-core",
+   "version": "1.5.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera:camera-camera2",
+   "name": "androidx.camera:camera-camera2",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera:camera-camera2-pipe",
+   "name": "androidx.camera:camera-camera2-pipe",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera:camera-common",
+   "name": "androidx.camera:camera-common",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera:camera-core",
+   "name": "androidx.camera:camera-core",
+   "version": "1.7.0",
+   "licence": "Apache-2.0 and BSD-3-Clause",
+   "notice": "",
+   "texts": [
+    "apache-2.0",
+    "bsd-3-clause"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera:camera-lifecycle",
+   "name": "androidx.camera:camera-lifecycle",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera:camera-video",
+   "name": "androidx.camera:camera-video",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.camera:camera-view",
+   "name": "androidx.camera:camera-view",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.collection:collection",
+   "name": "androidx.collection:collection",
+   "version": "1.6.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.collection:collection-jvm",
+   "name": "androidx.collection:collection-jvm",
+   "version": "1.6.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.collection:collection-ktx",
+   "name": "androidx.collection:collection-ktx",
+   "version": "1.6.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.animation:animation",
+   "name": "androidx.compose.animation:animation",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.animation:animation-android",
+   "name": "androidx.compose.animation:animation-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.animation:animation-core",
+   "name": "androidx.compose.animation:animation-core",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.animation:animation-core-android",
+   "name": "androidx.compose.animation:animation-core-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.foundation:foundation",
+   "name": "androidx.compose.foundation:foundation",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.foundation:foundation-android",
+   "name": "androidx.compose.foundation:foundation-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.foundation:foundation-layout",
+   "name": "androidx.compose.foundation:foundation-layout",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.foundation:foundation-layout-android",
+   "name": "androidx.compose.foundation:foundation-layout-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material3:material3-android",
+   "name": "androidx.compose.material3:material3-android",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material3:material3-ripple",
+   "name": "androidx.compose.material3:material3-ripple",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material3:material3-ripple-android",
+   "name": "androidx.compose.material3:material3-ripple-android",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material:material-icons-core",
+   "name": "androidx.compose.material:material-icons-core",
+   "version": "1.7.8",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material:material-icons-core-android",
+   "name": "androidx.compose.material:material-icons-core-android",
+   "version": "1.7.8",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material:material-icons-extended-android",
+   "name": "androidx.compose.material:material-icons-extended-android",
+   "version": "1.7.8",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material:material-ripple",
+   "name": "androidx.compose.material:material-ripple",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.material:material-ripple-android",
+   "name": "androidx.compose.material:material-ripple-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime",
+   "name": "androidx.compose.runtime:runtime",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime-android",
+   "name": "androidx.compose.runtime:runtime-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime-annotation",
+   "name": "androidx.compose.runtime:runtime-annotation",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime-annotation-android",
+   "name": "androidx.compose.runtime:runtime-annotation-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime-retain",
+   "name": "androidx.compose.runtime:runtime-retain",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime-retain-android",
+   "name": "androidx.compose.runtime:runtime-retain-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime-saveable",
+   "name": "androidx.compose.runtime:runtime-saveable",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.runtime:runtime-saveable-android",
+   "name": "androidx.compose.runtime:runtime-saveable-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui",
+   "name": "androidx.compose.ui:ui",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-android",
+   "name": "androidx.compose.ui:ui-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-geometry",
+   "name": "androidx.compose.ui:ui-geometry",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-geometry-android",
+   "name": "androidx.compose.ui:ui-geometry-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-graphics",
+   "name": "androidx.compose.ui:ui-graphics",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-graphics-android",
+   "name": "androidx.compose.ui:ui-graphics-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-text",
+   "name": "androidx.compose.ui:ui-text",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-text-android",
+   "name": "androidx.compose.ui:ui-text-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-tooling-preview-android",
+   "name": "androidx.compose.ui:ui-tooling-preview-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-unit",
+   "name": "androidx.compose.ui:ui-unit",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-unit-android",
+   "name": "androidx.compose.ui:ui-unit-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-util",
+   "name": "androidx.compose.ui:ui-util",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose.ui:ui-util-android",
+   "name": "androidx.compose.ui:ui-util-android",
+   "version": "1.13.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.compose:compose-bom",
+   "name": "androidx.compose:compose-bom",
+   "version": "2026.11.01",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.concurrent:concurrent-futures",
+   "name": "androidx.concurrent:concurrent-futures",
+   "version": "1.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.concurrent:concurrent-futures-ktx",
+   "name": "androidx.concurrent:concurrent-futures-ktx",
+   "version": "1.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.core:core",
+   "name": "androidx.core:core",
+   "version": "1.19.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.core:core-backported-fixes",
+   "name": "androidx.core:core-backported-fixes",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.core:core-ktx",
+   "name": "androidx.core:core-ktx",
+   "version": "1.19.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.core:core-splashscreen",
+   "name": "androidx.core:core-splashscreen",
+   "version": "1.2.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.core:core-viewtree",
+   "name": "androidx.core:core-viewtree",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.cursoradapter:cursoradapter",
+   "name": "androidx.cursoradapter:cursoradapter",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.customview:customview",
+   "name": "androidx.customview:customview",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.customview:customview-poolingcontainer",
+   "name": "androidx.customview:customview-poolingcontainer",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore",
+   "name": "androidx.datastore:datastore",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-android",
+   "name": "androidx.datastore:datastore-android",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-core",
+   "name": "androidx.datastore:datastore-core",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-core-android",
+   "name": "androidx.datastore:datastore-core-android",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-core-okio",
+   "name": "androidx.datastore:datastore-core-okio",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-core-okio-jvm",
+   "name": "androidx.datastore:datastore-core-okio-jvm",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-preferences",
+   "name": "androidx.datastore:datastore-preferences",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-preferences-android",
+   "name": "androidx.datastore:datastore-preferences-android",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-preferences-core",
+   "name": "androidx.datastore:datastore-preferences-core",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-preferences-core-android",
+   "name": "androidx.datastore:datastore-preferences-core-android",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-preferences-external-protobuf",
+   "name": "androidx.datastore:datastore-preferences-external-protobuf",
+   "version": "1.3.0",
+   "licence": "BSD-3-Clause",
+   "notice": "",
+   "texts": [
+    "bsd-3-clause"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.datastore:datastore-preferences-proto",
+   "name": "androidx.datastore:datastore-preferences-proto",
+   "version": "1.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.drawerlayout:drawerlayout",
+   "name": "androidx.drawerlayout:drawerlayout",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.emoji2:emoji2",
+   "name": "androidx.emoji2:emoji2",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.emoji2:emoji2-views-helper",
+   "name": "androidx.emoji2:emoji2-views-helper",
+   "version": "1.7.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.exifinterface:exifinterface",
+   "name": "androidx.exifinterface:exifinterface",
+   "version": "1.4.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.fragment:fragment",
+   "name": "androidx.fragment:fragment",
+   "version": "1.9.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.fragment:fragment-ktx",
+   "name": "androidx.fragment:fragment-ktx",
+   "version": "1.9.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.graphics:graphics-path",
+   "name": "androidx.graphics:graphics-path",
+   "version": "1.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.graphics:graphics-shapes",
+   "name": "androidx.graphics:graphics-shapes",
+   "version": "1.0.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.graphics:graphics-shapes-android",
+   "name": "androidx.graphics:graphics-shapes-android",
+   "version": "1.0.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.hilt:hilt-common",
+   "name": "androidx.hilt:hilt-common",
+   "version": "1.4.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.hilt:hilt-lifecycle-viewmodel",
+   "name": "androidx.hilt:hilt-lifecycle-viewmodel",
+   "version": "1.4.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.hilt:hilt-lifecycle-viewmodel-compose",
+   "name": "androidx.hilt:hilt-lifecycle-viewmodel-compose",
+   "version": "1.4.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.hilt:hilt-navigation-compose",
+   "name": "androidx.hilt:hilt-navigation-compose",
+   "version": "1.4.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.hilt:hilt-work",
+   "name": "androidx.hilt:hilt-work",
+   "version": "1.4.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.interpolator:interpolator",
+   "name": "androidx.interpolator:interpolator",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-common",
+   "name": "androidx.lifecycle:lifecycle-common",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-common-java8",
+   "name": "androidx.lifecycle:lifecycle-common-java8",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-common-jvm",
+   "name": "androidx.lifecycle:lifecycle-common-jvm",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-livedata",
+   "name": "androidx.lifecycle:lifecycle-livedata",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-livedata-core",
+   "name": "androidx.lifecycle:lifecycle-livedata-core",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-livedata-core-ktx",
+   "name": "androidx.lifecycle:lifecycle-livedata-core-ktx",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-livedata-ktx",
+   "name": "androidx.lifecycle:lifecycle-livedata-ktx",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-process",
+   "name": "androidx.lifecycle:lifecycle-process",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-runtime",
+   "name": "androidx.lifecycle:lifecycle-runtime",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-runtime-android",
+   "name": "androidx.lifecycle:lifecycle-runtime-android",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-runtime-compose",
+   "name": "androidx.lifecycle:lifecycle-runtime-compose",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-runtime-compose-android",
+   "name": "androidx.lifecycle:lifecycle-runtime-compose-android",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-runtime-ktx",
+   "name": "androidx.lifecycle:lifecycle-runtime-ktx",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-runtime-ktx-android",
+   "name": "androidx.lifecycle:lifecycle-runtime-ktx-android",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-service",
+   "name": "androidx.lifecycle:lifecycle-service",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-viewmodel",
+   "name": "androidx.lifecycle:lifecycle-viewmodel",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-viewmodel-android",
+   "name": "androidx.lifecycle:lifecycle-viewmodel-android",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-viewmodel-compose",
+   "name": "androidx.lifecycle:lifecycle-viewmodel-compose",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-viewmodel-compose-android",
+   "name": "androidx.lifecycle:lifecycle-viewmodel-compose-android",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+   "name": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+   "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
+   "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
+   "version": "2.11.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.loader:loader",
+   "name": "androidx.loader:loader",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.media3:media3-common",
+   "name": "androidx.media3:media3-common",
+   "version": "1.9.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.media3:media3-container",
+   "name": "androidx.media3:media3-container",
+   "version": "1.9.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.media3:media3-muxer",
+   "name": "androidx.media3:media3-muxer",
+   "version": "1.9.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigation:navigation-common",
+   "name": "androidx.navigation:navigation-common",
+   "version": "2.10.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigation:navigation-common-android",
+   "name": "androidx.navigation:navigation-common-android",
+   "version": "2.10.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigation:navigation-compose",
+   "name": "androidx.navigation:navigation-compose",
+   "version": "2.10.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigation:navigation-compose-android",
+   "name": "androidx.navigation:navigation-compose-android",
+   "version": "2.10.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigation:navigation-runtime",
+   "name": "androidx.navigation:navigation-runtime",
+   "version": "2.10.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigation:navigation-runtime-android",
+   "name": "androidx.navigation:navigation-runtime-android",
+   "version": "2.10.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigationevent:navigationevent",
+   "name": "androidx.navigationevent:navigationevent",
+   "version": "1.1.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigationevent:navigationevent-android",
+   "name": "androidx.navigationevent:navigationevent-android",
+   "version": "1.1.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigationevent:navigationevent-compose",
+   "name": "androidx.navigationevent:navigationevent-compose",
+   "version": "1.1.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.navigationevent:navigationevent-compose-android",
+   "name": "androidx.navigationevent:navigationevent-compose-android",
+   "version": "1.1.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.paging:paging-common",
+   "name": "androidx.paging:paging-common",
+   "version": "3.5.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.paging:paging-common-android",
+   "name": "androidx.paging:paging-common-android",
+   "version": "3.5.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.paging:paging-common-ktx",
+   "name": "androidx.paging:paging-common-ktx",
+   "version": "3.5.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.paging:paging-compose",
+   "name": "androidx.paging:paging-compose",
+   "version": "3.5.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.paging:paging-compose-android",
+   "name": "androidx.paging:paging-compose-android",
+   "version": "3.5.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.paging:paging-runtime",
+   "name": "androidx.paging:paging-runtime",
+   "version": "3.5.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.profileinstaller:profileinstaller",
+   "name": "androidx.profileinstaller:profileinstaller",
+   "version": "1.4.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.recyclerview:recyclerview",
+   "name": "androidx.recyclerview:recyclerview",
+   "version": "1.2.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.resourceinspection:resourceinspection-annotation",
+   "name": "androidx.resourceinspection:resourceinspection-annotation",
+   "version": "1.0.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.room:room-common",
+   "name": "androidx.room:room-common",
+   "version": "2.8.5",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.room:room-common-jvm",
+   "name": "androidx.room:room-common-jvm",
+   "version": "2.8.5",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.room:room-ktx",
+   "name": "androidx.room:room-ktx",
+   "version": "2.8.5",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.room:room-paging",
+   "name": "androidx.room:room-paging",
+   "version": "2.8.5",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.room:room-paging-android",
+   "name": "androidx.room:room-paging-android",
+   "version": "2.8.5",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.room:room-runtime",
+   "name": "androidx.room:room-runtime",
+   "version": "2.8.5",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.room:room-runtime-android",
+   "name": "androidx.room:room-runtime-android",
+   "version": "2.8.5",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.savedstate:savedstate",
+   "name": "androidx.savedstate:savedstate",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.savedstate:savedstate-android",
+   "name": "androidx.savedstate:savedstate-android",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.savedstate:savedstate-compose",
+   "name": "androidx.savedstate:savedstate-compose",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.savedstate:savedstate-compose-android",
+   "name": "androidx.savedstate:savedstate-compose-android",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.savedstate:savedstate-ktx",
+   "name": "androidx.savedstate:savedstate-ktx",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.sqlite:sqlite",
+   "name": "androidx.sqlite:sqlite",
+   "version": "2.6.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.sqlite:sqlite-android",
+   "name": "androidx.sqlite:sqlite-android",
+   "version": "2.6.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.sqlite:sqlite-framework",
+   "name": "androidx.sqlite:sqlite-framework",
+   "version": "2.6.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.sqlite:sqlite-framework-android",
+   "name": "androidx.sqlite:sqlite-framework-android",
+   "version": "2.6.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.startup:startup-runtime",
+   "name": "androidx.startup:startup-runtime",
+   "version": "1.1.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.tracing:tracing",
+   "name": "androidx.tracing:tracing",
+   "version": "2.0.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.tracing:tracing-android",
+   "name": "androidx.tracing:tracing-android",
+   "version": "2.0.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.tracing:tracing-ktx",
+   "name": "androidx.tracing:tracing-ktx",
+   "version": "2.0.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.vectordrawable:vectordrawable",
+   "name": "androidx.vectordrawable:vectordrawable",
+   "version": "1.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.vectordrawable:vectordrawable-animated",
+   "name": "androidx.vectordrawable:vectordrawable-animated",
+   "version": "1.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.versionedparcelable:versionedparcelable",
+   "name": "androidx.versionedparcelable:versionedparcelable",
+   "version": "1.1.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.viewpager:viewpager",
+   "name": "androidx.viewpager:viewpager",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.window:window",
+   "name": "androidx.window:window",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.window:window-core",
+   "name": "androidx.window:window-core",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.window:window-core-android",
+   "name": "androidx.window:window-core-android",
+   "version": "1.5.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.work:work-runtime",
+   "name": "androidx.work:work-runtime",
+   "version": "2.12.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "androidx.work:work-runtime-ktx",
+   "name": "androidx.work:work-runtime-ktx",
+   "version": "2.12.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.adobe.xmp:xmpcore",
+   "name": "com.adobe.xmp:xmpcore",
+   "version": "6.1.11",
+   "licence": "BSD-3-Clause",
+   "notice": "",
+   "texts": [
+    "bsd-3-clause"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.drewnoakes:metadata-extractor",
+   "name": "com.drewnoakes:metadata-extractor",
+   "version": "2.22.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.ai.edge.litert:litert",
+   "name": "com.google.ai.edge.litert:litert",
+   "version": "2.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.ai.edge.litert:litert-api",
+   "name": "com.google.ai.edge.litert:litert-api",
+   "version": "2.3.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.datatransport:transport-api",
+   "name": "com.google.android.datatransport:transport-api",
+   "version": "2.2.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.datatransport:transport-backend-cct",
+   "name": "com.google.android.datatransport:transport-backend-cct",
+   "version": "2.3.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.datatransport:transport-runtime",
+   "name": "com.google.android.datatransport:transport-runtime",
+   "version": "2.2.6",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-base",
+   "name": "com.google.android.gms:play-services-base",
+   "version": "18.5.0",
+   "licence": "Android Software Development Kit License (vendor terms)",
+   "notice": "",
+   "texts": [
+    "android-sdk-licence"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-basement",
+   "name": "com.google.android.gms:play-services-basement",
+   "version": "18.9.0",
+   "licence": "Android Software Development Kit License (vendor terms)",
+   "notice": "",
+   "texts": [
+    "android-sdk-licence"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-barcode-scanning",
+   "name": "com.google.android.gms:play-services-mlkit-barcode-scanning",
+   "version": "18.3.1",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-document-scanner",
+   "name": "com.google.android.gms:play-services-mlkit-document-scanner",
+   "version": "16.0.0",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-text-recognition",
+   "name": "com.google.android.gms:play-services-mlkit-text-recognition",
+   "version": "19.0.2",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-text-recognition-chinese",
+   "name": "com.google.android.gms:play-services-mlkit-text-recognition-chinese",
+   "version": "16.0.2",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-text-recognition-common",
+   "name": "com.google.android.gms:play-services-mlkit-text-recognition-common",
+   "version": "19.1.1",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-text-recognition-devanagari",
+   "name": "com.google.android.gms:play-services-mlkit-text-recognition-devanagari",
+   "version": "16.0.2",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-text-recognition-japanese",
+   "name": "com.google.android.gms:play-services-mlkit-text-recognition-japanese",
+   "version": "16.0.2",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-mlkit-text-recognition-korean",
+   "name": "com.google.android.gms:play-services-mlkit-text-recognition-korean",
+   "version": "16.0.2",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.gms:play-services-tasks",
+   "name": "com.google.android.gms:play-services-tasks",
+   "version": "18.2.0",
+   "licence": "Android Software Development Kit License (vendor terms)",
+   "notice": "",
+   "texts": [
+    "android-sdk-licence"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.odml:image",
+   "name": "com.google.android.odml:image",
+   "version": "1.0.0-beta1",
+   "licence": "Android Software Development Kit License (vendor terms)",
+   "notice": "",
+   "texts": [
+    "android-sdk-licence"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.play:ai-delivery",
+   "name": "com.google.android.play:ai-delivery",
+   "version": "0.1.1-alpha01",
+   "licence": "Play Core SDK Terms of Service (vendor terms)",
+   "notice": "",
+   "texts": [
+    "play-core-sdk-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.play:asset-delivery",
+   "name": "com.google.android.play:asset-delivery",
+   "version": "2.3.0",
+   "licence": "Play Core SDK Terms of Service (vendor terms)",
+   "notice": "",
+   "texts": [
+    "play-core-sdk-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.play:core-common",
+   "name": "com.google.android.play:core-common",
+   "version": "2.0.4",
+   "licence": "Play Core SDK Terms of Service (vendor terms)",
+   "notice": "",
+   "texts": [
+    "play-core-sdk-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.play:feature-delivery",
+   "name": "com.google.android.play:feature-delivery",
+   "version": "2.1.0",
+   "licence": "Play Core SDK Terms of Service (vendor terms)",
+   "notice": "",
+   "texts": [
+    "play-core-sdk-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.play:review",
+   "name": "com.google.android.play:review",
+   "version": "2.0.2",
+   "licence": "Play Core SDK Terms of Service (vendor terms)",
+   "notice": "",
+   "texts": [
+    "play-core-sdk-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.android.play:review-ktx",
+   "name": "com.google.android.play:review-ktx",
+   "version": "2.0.2",
+   "licence": "Play Core SDK Terms of Service (vendor terms)",
+   "notice": "",
+   "texts": [
+    "play-core-sdk-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.auto.value:auto-value-annotations",
+   "name": "com.google.auto.value:auto-value-annotations",
+   "version": "1.6.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.code.findbugs:jsr305",
+   "name": "com.google.code.findbugs:jsr305",
+   "version": "3.0.2",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.dagger:dagger",
+   "name": "com.google.dagger:dagger",
+   "version": "2.60.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.dagger:dagger-lint-aar",
+   "name": "com.google.dagger:dagger-lint-aar",
+   "version": "2.60.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.dagger:hilt-android",
+   "name": "com.google.dagger:hilt-android",
+   "version": "2.60.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.dagger:hilt-core",
+   "name": "com.google.dagger:hilt-core",
+   "version": "2.60.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.errorprone:error_prone_annotations",
+   "name": "com.google.errorprone:error_prone_annotations",
+   "version": "2.41.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.firebase:firebase-annotations",
+   "name": "com.google.firebase:firebase-annotations",
+   "version": "16.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.firebase:firebase-components",
+   "name": "com.google.firebase:firebase-components",
+   "version": "16.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.firebase:firebase-encoders",
+   "name": "com.google.firebase:firebase-encoders",
+   "version": "16.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.firebase:firebase-encoders-json",
+   "name": "com.google.firebase:firebase-encoders-json",
+   "version": "17.1.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.guava:failureaccess",
+   "name": "com.google.guava:failureaccess",
+   "version": "1.0.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.guava:guava",
+   "name": "com.google.guava:guava",
+   "version": "33.5.0-android",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.guava:listenablefuture",
+   "name": "com.google.guava:listenablefuture",
+   "version": "9999.0-empty-to-avoid-conflict-with-guava",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.j2objc:j2objc-annotations",
+   "name": "com.google.j2objc:j2objc-annotations",
+   "version": "3.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.mlkit:barcode-scanning-common",
+   "name": "com.google.mlkit:barcode-scanning-common",
+   "version": "17.0.0",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.mlkit:common",
+   "name": "com.google.mlkit:common",
+   "version": "18.11.0",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.mlkit:language-id",
+   "name": "com.google.mlkit:language-id",
+   "version": "17.0.6",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.mlkit:language-id-common",
+   "name": "com.google.mlkit:language-id-common",
+   "version": "16.1.0",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.mlkit:translate",
+   "name": "com.google.mlkit:translate",
+   "version": "17.0.3",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.mlkit:vision-common",
+   "name": "com.google.mlkit:vision-common",
+   "version": "17.3.0",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.mlkit:vision-interfaces",
+   "name": "com.google.mlkit:vision-interfaces",
+   "version": "16.3.0",
+   "licence": "Google ML Kit Terms of Service (vendor terms)",
+   "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
+   "texts": [
+    "mlkit-terms"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.google.zxing:core",
+   "name": "com.google.zxing:core",
+   "version": "3.5.4",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.squareup.okhttp3:okhttp",
+   "name": "com.squareup.okhttp3:okhttp",
+   "version": "3.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "translate"
+   ]
+  },
+  {
+   "id": "com.squareup.okio:okio",
+   "name": "com.squareup.okio:okio",
+   "version": "3.17.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.squareup.okio:okio-jvm",
+   "name": "com.squareup.okio:okio-jvm",
+   "version": "3.17.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "com.tom-roush:pdfbox-android",
+   "name": "com.tom-roush:pdfbox-android",
+   "version": "2.0.27.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:gelasio",
+   "name": "Gelasio (document font)",
+   "version": "bundled TTFs",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright 2022 The Gelasio Project Authors.",
+   "texts": [
+    "Gelasio-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:inter",
+   "name": "Inter (document font)",
+   "version": "bundled TTFs",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright (c) 2016 The Inter Project Authors.",
+   "texts": [
+    "Inter-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "jakarta.inject:jakarta.inject-api",
+   "name": "jakarta.inject:jakarta.inject-api",
+   "version": "2.0.1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "javax.inject:javax.inject",
+   "name": "javax.inject:javax.inject",
+   "version": "1",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:manrope",
+   "name": "Manrope (app typeface)",
+   "version": "variable font",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright 2018 The Manrope Project Authors.",
+   "texts": [
+    "Manrope-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:montserrat",
+   "name": "Montserrat (document font)",
+   "version": "bundled TTFs",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright 2024 The Montserrat.Git Project Authors.",
+   "texts": [
+    "Montserrat-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.opencv",
+   "name": "OpenCV (native libopencv_java4.so and Java bindings)",
+   "version": "4.14.0",
+   "licence": "Apache-2.0",
+   "notice": "Copyright OpenCV contributors. Built from unmodified upstream sources, trimmed to core, imgproc and photo (scripts/opencv). No image-codec libraries (libpng, libjpeg, libtiff, libwebp) are linked into the build.",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.bouncycastle:bcpkix-jdk15to18",
+   "name": "org.bouncycastle:bcpkix-jdk15to18",
+   "version": "1.87",
+   "licence": "Bouncy Castle Licence (MIT-style)",
+   "notice": "",
+   "texts": [
+    "bouncy-castle"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.bouncycastle:bcprov-jdk15to18",
+   "name": "org.bouncycastle:bcprov-jdk15to18",
+   "version": "1.87",
+   "licence": "Bouncy Castle Licence (MIT-style)",
+   "notice": "",
+   "texts": [
+    "bouncy-castle"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.bouncycastle:bcutil-jdk15to18",
+   "name": "org.bouncycastle:bcutil-jdk15to18",
+   "version": "1.87",
+   "licence": "Bouncy Castle Licence (MIT-style)",
+   "notice": "",
+   "texts": [
+    "bouncy-castle"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlin:kotlin-bom",
+   "name": "org.jetbrains.kotlin:kotlin-bom",
+   "version": "1.8.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlin:kotlin-stdlib",
+   "name": "org.jetbrains.kotlin:kotlin-stdlib",
+   "version": "2.4.21",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlin:kotlin-stdlib-common",
+   "name": "org.jetbrains.kotlin:kotlin-stdlib-common",
+   "version": "2.4.21",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+   "name": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+   "version": "1.8.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:atomicfu",
+   "name": "org.jetbrains.kotlinx:atomicfu",
+   "version": "0.28.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:atomicfu-jvm",
+   "name": "org.jetbrains.kotlinx:atomicfu-jvm",
+   "version": "0.28.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+   "name": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
+   "name": "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+   "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+   "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-coroutines-guava",
+   "name": "org.jetbrains.kotlinx:kotlinx-coroutines-guava",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-coroutines-play-services",
+   "name": "org.jetbrains.kotlinx:kotlinx-coroutines-play-services",
+   "version": "1.11.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-serialization-bom",
+   "name": "org.jetbrains.kotlinx:kotlinx-serialization-bom",
+   "version": "1.7.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-serialization-core",
+   "name": "org.jetbrains.kotlinx:kotlinx-serialization-core",
+   "version": "1.7.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+   "name": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+   "version": "1.7.3",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jetbrains:annotations",
+   "name": "org.jetbrains:annotations",
+   "version": "23.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "org.jspecify:jspecify",
+   "name": "org.jspecify:jspecify",
+   "version": "1.0.0",
+   "licence": "Apache-2.0",
+   "notice": "",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:roboto",
+   "name": "Roboto (document font)",
+   "version": "bundled TTFs",
+   "licence": "Apache-2.0",
+   "notice": "Copyright 2011 Google Inc.",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  }
+ ]
+}

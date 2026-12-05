@@ -211,3 +211,63 @@ after: val 93/112 (handwritten 28, printed 26, receipts 21, textbook 18; found 1
   Timing p50 13.27 / 14.04 ms (two runs).
 second look, DocScanner test (held out, run once for F414, never tuned on): 32/48 under 2 % (before F414: 32/48), found 44/48,
   IoU 0.824 (0.823); receipts 7/12 (7/12), textbook 4/12 (4/12), handwritten 11/12, printed 10/12.
+
+== F415 (round 3: open-book gutter), val only; start = dc4cfea (val 93/112, textbook 18/28)
+diagnosis: per-corner errors (diag 'corners' line): in D21-S1/S2/S4 and D22-S1/S2/S4 both corners on the binding (left) side are
+  50-110 px too far out, the other two within 0.7 %: the outline runs along the booklet's outer edge and takes in the curled
+  facing page. D26-S3 (loose sheet, left side on the desk) and D28-S2 (bottom corners) are other causes.
+step 15 GutterFinder: on the winner, per side, the inner line 3-18 % in (each end on its own, tilt <= 4 %) with most length on a
+  Canny edge (within 1 px); cut there when exactly one side reaches 0.8 and no other 0.6.
+  val 88/112: the 4 real folds cut (support 0.95-1.00), but 7 false cuts on ruled notebook lines and margins (0.80-0.88).
+step 16 support >= 0.9 and only along one of the two longer sides: val 95/112 (textbook 20/28), only the 4 folds cut.
+  synthetic: r_cut_two_corners 0.13 -> 2.63 % (hard 11/12): a line along the bottom side, which lies on the frame border.
+step 17 sides along the frame border are not searched: hard 12/12; val 94/112 (D21-S4 lost: that booklet touches the frame).
+step 18 coarse-to-fine search (2 % steps, then 0.5 % round the best): val and synthetic identical.
+after: val 94/112 (textbook 19/28; handwritten 28, printed 26, receipts 21), found 107/112. Synthetic: pages 50/50 (IoU 0.991),
+  extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7.
+  Timing, alternating pre-round-3 / round 3: p50 15.58 / 14.79 / 15.11 / 15.39 ms (the machine ran slower than earlier runs).
+third look, DocScanner test (held out, run once for F415, never tuned on): 32/48, every photo identical to the second look
+  (textbook 4/12): the gutter cut fired on no test photo. Test photos were not inspected.
+
+== T96 review of F414 (RETURN: rules apply in every mode but ID card, benches ran Document only)
+fix: the far-page gate now needs PageLikeness.looksLikeObject false in every mode it runs in (the general object check stays
+  Document-only, as T72 left it). scan-bench takes mode= (scenes and docscanner). Pre-T97 detector ('orig') vs now, per mode:
+  synthetic (extra noml hard smallobj), Receipt / Book / Whiteboard / Text identical to one another:
+    orig: pages 50/50, extra 21/21, cards 9/9, hard 10/12 (cropped 11/12), no-page 6/12, small light objects 1/7, page IoU 0.986
+    now:  pages 50/50, extra 21/21, cards 9/9, hard 10/12 (cropped 11/12), no-page 6/12, small light objects 0/7, page IoU 0.991
+    (Document: orig hard 11/12, no-page 2/12; now 12/12, 0/12. The other modes' 6/12 and 10/12 predate T97: the T72 object check
+    and hidden-corner recovery are Document-only.)
+  DocScanner val, every non-card mode: orig 61/112 under 2 %, IoU 0.728 -> now 94/112, IoU 0.899 (found 107-108/112 unchanged).
+  Run with a temporary manifest without the owner-* rows (they fail `dataset check`: split owner-test, no polygons); restored.
+held-out: not run again (T96 item 2). It was scored five times in all: F411 x3, F414 second look, F415 third look (the last
+  before the review was read); every score 32-33/48.
+
+== T96 review of F415 (RETURN: the gutter cut drops a margin strip on flat pages)
+step 19 bench `marginrule` (m_, 5 flat pages with a printed rule along the long left side at 8-14 %, grey/red, blank or with text):
+  before the fix 4/5 cut (rule support 1.00, strip shade 0.0), 4/5 under 2 %.
+step 20 the cut also needs the strip beyond the fold darker than the band as wide inside it by >= 12 grey levels (the facing
+  page, curled and shaded; val folds 24.7-28.7, flat rules 0.0); the grey picture is copied only when a fold line is found.
+  after: margin-rule pages 5/5 under 2 %, none cut; val 94/112 (rows unchanged); synthetic unchanged (pages 50/50, extra 21/21,
+  cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7).
+  timing, alternating pre-round-3 / now: p50 14.53 / 14.91 / 14.45 / 15.85 ms (+3 %, +10 %; vs T94's 13.65 ms +9 %, +16 %, cap +20 %).
+  Held-out split not scored (T96 item 2). Full suite 1,972 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+
+== correction: the owner-* manifest rows were fixed by T95 in 9f83189 before T97's mode runs; T97's checkout predated it. On ef0a895
+   `dataset check` passes (174 rows, 0 problems) and `docscanner split=val` gives 94/112 with the real manifest. owner-14 is left out
+   on purpose (byte-identical to owner-13).
+
+== owner-test (owner's 14 photos, held out, measurement only; detector frozen), docscanner split=owner-test heldout
+   pre-T97 detector: found 13/14, under 2 % 5/14, IoU 0.674 (t97-owner-test-pre-t97-detector.txt)
+   final detector (6b5d24a, code unchanged on 9f4276c): found 13/14, under 2 % 5/14, median 2.71 %, IoU 0.705 (t97-owner-test-final-detector.txt;
+   same as T96 measured on 2bcf92f). Per photo: owner-05 18.51 -> 3.74 %, owner-01 12.48 -> 12.09 %, the rest within 0.2 points;
+   no photo crosses the 2 % line either way. Worst: multi-page stacks 0/3, printed_a4 0/1 (17.92 %), owner-06 27.7 %, owner-08 not found.
+
+== T96 final word on F415 (RETURN: shadow or tinted margin band beside a margin rule still cut): gutter cut Book mode only
+   marginrule group +5 (hard shadow over the left edge at 8 / 14 %, soft 40-level shadow, tinted margin band at 8 / 14 %).
+   Document mode: val 93/112 (the booklet photo reverts), synthetic gates unchanged; Book mode: val 94/112.
+   m_ pages 8/10 under 2 % in both modes: the two hard-shadow pages are 15.98 % off with the pre-T97 detector too (a hard shadow
+   over the page edge, a pre-existing limit, not the gutter cut); tinted and soft-shadow pages 0.05-0.11 %.
+   Scanner tests 340/340; full suite 1,987 run, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+
+== owner-test in Book mode (owner's request; measurement only) on 20f7ead: found 13/14, under 2 % 5/14, IoU 0.705, every photo
+   identical to Document mode (t97-owner-test-final-detector-book.txt): the Book-only gutter cut fires on none of the owner's photos.

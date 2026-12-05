@@ -731,6 +731,18 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // F415: an open book's outline that runs along its outer edge on the binding side is cut at the gutter. Book mode
+            // only (T96 final review): on a flat page a shadow over the edge or a tinted margin band next to a printed margin
+            // rule looks like a shaded facing page, and the cut would drop real content.
+            if (mode == com.example.scanpro.data.ScanMode.BOOK) best?.let { chosen ->
+                val cannyBytes = ByteArray(edgesCanny.cols() * edgesCanny.rows()).also { edgesCanny.get(0, 0, it) }
+                // The grey picture is copied only when a fold line is found, for the facing-page check (T96 review).
+                val grayBytes = { ByteArray(processed.cols() * processed.rows()).also { processed.get(0, 0, it) } }
+                GutterFinder.find(chosen.points, cannyBytes, edgesCanny.cols(), edgesCanny.rows(), grayBytes)?.let { cut ->
+                    best = chosen.copy(points = cut.points)
+                }
+            }
+
             val candidate = best
             val confidence = candidate?.score ?: 0f
             val mlPageScore = candidate?.mlPageScore ?: -1f
@@ -766,7 +778,10 @@ object DocumentEdgeDetector {
             val clearPage = candidate != null && mode != com.example.scanpro.data.ScanMode.ID_CARD && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
                 sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && lighterThanSurround(candidate.points) &&
-                farPageLike(candidate.points, working)
+                farPageLike(candidate.points, working) &&
+                // T96 review of F414: the general object check is Document-only, so the far-page gate carries its own in every
+                // mode it runs in (a laptop, a tablet or a cover is never a far page).
+                !looksLikeObject && runCatching { !PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {

@@ -32,8 +32,8 @@ import kotlinx.coroutines.withContext
  * - JPEG, PNG, WebP: EXIF description, artist, copyright, comment, camera, software, date taken (Android's EXIF editor);
  *   location and personal details removed, including their XMP and IPTC copies; Remove all strips every block losslessly;
  * - Word, Excel, PowerPoint (DOCX, XLSX, PPTX): the document properties;
- * - MP3, M4A, FLAC, Ogg, WAV, AIFF, WMA, DSF: the common tags (jaudiotagger, Android 8 and later).
- * Everything else is read only, and says so.
+ * Audio and video are read only (Android's media reader; R187: the LGPL audio tagger jaudiotagger was removed). Everything
+ * else is read only, and says so.
  */
 object FileMetadataEngine {
     /** Tag values longer than this are cut when shown (an embedded thumbnail, a long XMP packet). */
@@ -42,8 +42,6 @@ object FileMetadataEngine {
     private const val MAX_TEXT_BYTES = 20L * 1024 * 1024
     /** Files up to this size get a SHA-256 checksum. */
     private const val MAX_HASH_BYTES = 512L * 1024 * 1024
-    /** Audio formats whose tags jaudiotagger reads and writes. */
-    private val AUDIO_TAG_EXTENSIONS = setOf("mp3", "m4a", "m4b", "m4p", "ogg", "oga", "flac", "wav", "aif", "aiff", "aifc", "wma", "dsf")
     private val EXIF_WRITABLE = setOf("JPEG", "PNG", "WebP")
 
     /** The EXIF fields offered for editing: id, EXIF tag, name, and what it says of a person. */
@@ -77,14 +75,6 @@ object FileMetadataEngine {
         PdfField("pdf.title", "Title"), PdfField("pdf.author", "Author", Sensitivity.PERSONAL), PdfField("pdf.subject", "Subject"),
         PdfField("pdf.keywords", "Keywords"), PdfField("pdf.creator", "Created with"), PdfField("pdf.producer", "PDF producer"),
     )
-
-    /** Audio tags offered for editing (jaudiotagger's names), and the two Remove personal takes out. */
-    private val AUDIO_FIELDS = listOf(
-        "TITLE" to "Title", "ARTIST" to "Artist", "ALBUM" to "Album", "ALBUM_ARTIST" to "Album artist", "YEAR" to "Year",
-        "GENRE" to "Genre", "TRACK" to "Track", "DISC_NO" to "Disc", "COMPOSER" to "Composer", "COMMENT" to "Comment",
-        "LYRICIST" to "Lyricist", "ENCODER" to "Encoded by"
-    )
-    private val AUDIO_PERSONAL = setOf("COMMENT", "ENCODER")
 
     // ---------------------------------------------------------------------------------------------------------------
     // Reading
@@ -147,7 +137,7 @@ object FileMetadataEngine {
         when (format.family) {
             FileFamily.PDF -> abilities = readPdf(file, fields)
             FileFamily.IMAGE, FileFamily.RAW_IMAGE -> abilities = readImage(file, format, fields)
-            FileFamily.AUDIO -> abilities = readAudio(file, format, fields)
+            FileFamily.AUDIO -> abilities = readAudio(file, fields)
             FileFamily.VIDEO -> { readMedia(file, fields, video = true); readTagDirectories(file, fields); abilities = MetadataAbilities(readOnlyReason = R.string.meta_readonly_video) }
             FileFamily.OFFICE -> runCatching { OfficeMetadata.readOoxml(file) }.getOrNull()?.let { (found, writable) ->
                 fields += found
@@ -271,42 +261,10 @@ object FileMetadataEngine {
     }
     private val PERSONAL_TAG_WORDS = listOf("Artist", "Author", "Copyright", "Owner", "Serial", "By-line", "Creator", "Contact", "Credit", "Unique ID", "User Comment", "Writer", "Caption Writer", "Person")
 
-    private fun readAudio(file: File, format: DetectedFormat, fields: MutableList<MetaField>): MetadataAbilities {
+    /** Audio is read through Android's media reader only; tags are not editable (R187: no LGPL tagger in the Play build). */
+    private fun readAudio(file: File, fields: MutableList<MetaField>): MetadataAbilities {
         readMedia(file, fields, video = false)
-        val ext = file.extension.lowercase()
-        val canTag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ext in AUDIO_TAG_EXTENSIONS
-        if (!canTag) {
-            return MetadataAbilities(readOnlyReason = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && ext in AUDIO_TAG_EXTENSIONS) R.string.meta_readonly_audio_old_android else R.string.meta_readonly_audio_format)
-        }
-        quietTagger()
-        val audio = runCatching { org.jaudiotagger.audio.AudioFileIO.read(file) }.getOrNull()
-            ?: return MetadataAbilities(readOnlyReason = R.string.meta_readonly_unreadable)
-        // The tagger's view replaces Android's: it knows every tag, Android only the common ones.
-        fields.removeAll { it.group == MetaGroup.AUDIO && it.id.startsWith("media.tag.") }
-        runCatching {
-            val header = audio.audioHeader
-            fields += MetaField("audio.encoding", MetaGroup.AUDIO, "Encoding", header.encodingType.orEmpty(), source = "Audio")
-            fields += MetaField("audio.bitrate", MetaGroup.AUDIO, "Bitrate", "${header.bitRate} kbps${if (header.isVariableBitRate) " (variable)" else ""}", source = "Audio")
-            fields += MetaField("audio.sampleRate", MetaGroup.AUDIO, "Sample rate", "${header.sampleRate} Hz", source = "Audio")
-            fields += MetaField("audio.channels", MetaGroup.AUDIO, "Channels", header.channels.orEmpty(), source = "Audio")
-            if (header.bitsPerSample > 0) fields += MetaField("audio.bits", MetaGroup.AUDIO, "Bits per sample", header.bitsPerSample.toString(), source = "Audio")
-            fields += MetaField("audio.lossless", MetaGroup.AUDIO, "Lossless", if (header.isLossless) "Yes" else "No", source = "Audio")
-        }
-        val tag = audio.tag
-        AUDIO_FIELDS.forEach { (key, label) ->
-            val v = runCatching { tag?.getFirst(org.jaudiotagger.tag.FieldKey.valueOf(key)) }.getOrNull()?.trim().orEmpty()
-            fields += MetaField("audio.tag.$key", MetaGroup.AUDIO, label, v.take(MAX_VALUE_CHARS), editable = true,
-                sensitivity = if (v.isNotEmpty() && key in AUDIO_PERSONAL) Sensitivity.PERSONAL else Sensitivity.NONE, source = tag?.javaClass?.simpleName ?: "Tags")
-        }
-        runCatching { tag?.artworkList?.size ?: 0 }.getOrDefault(0).takeIf { it > 0 }?.let {
-            fields += MetaField("audio.artwork", MetaGroup.AUDIO, "Cover pictures", it.toString(), source = "Tags")
-        }
-        return MetadataAbilities(canEdit = true, canRemovePersonal = true, canRemoveAll = true)
-    }
-
-    private fun quietTagger() {
-        // jaudiotagger logs every frame it reads; nothing of it is wanted in logcat.
-        java.util.logging.Logger.getLogger("org.jaudiotagger").level = java.util.logging.Level.OFF
+        return MetadataAbilities(readOnlyReason = R.string.meta_readonly_audio_format)
     }
 
     /** What Android's media reader says of a sound or film: length, quality, tracks and codecs, and the common tags. */
@@ -448,7 +406,6 @@ object FileMetadataEngine {
                 meta.format.family == FileFamily.PDF -> writePdf(picked.file, output, edit)
                 meta.format.family == FileFamily.IMAGE && meta.format.name in EXIF_WRITABLE -> writeImage(picked.file, output, meta.format, edit)
                 meta.format.family == FileFamily.OFFICE -> OfficeMetadata.writeOoxml(picked.file, output, edit)
-                meta.format.family == FileFamily.AUDIO -> writeAudio(picked.file, output, edit)
                 else -> error("Read only")
             }
             PdfToolResult(
@@ -529,24 +486,6 @@ object FileMetadataEngine {
             EXIF_PERSONAL_EXTRA.forEach { exif.setAttribute(it, null) }
         }
         exif.saveAttributes()
-    }
-
-    private fun writeAudio(source: File, output: File, edit: MetadataEdit) {
-        require(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) { "Audio tags need Android 8" }
-        quietTagger()
-        source.copyTo(output, overwrite = true)
-        val audio = org.jaudiotagger.audio.AudioFileIO.read(output)
-        if (edit.removeAll) {
-            org.jaudiotagger.audio.AudioFileIO.delete(audio)
-            return
-        }
-        val tag = audio.tagOrCreateAndSetDefault
-        edit.values.forEach { (id, value) ->
-            val key = id.removePrefix("audio.tag.").takeIf { id.startsWith("audio.tag.") }?.let { runCatching { org.jaudiotagger.tag.FieldKey.valueOf(it) }.getOrNull() } ?: return@forEach
-            if (value.isNullOrBlank()) runCatching { tag.deleteField(key) } else tag.setField(key, value.trim())
-        }
-        if (edit.removePersonal) AUDIO_PERSONAL.forEach { k -> runCatching { tag.deleteField(org.jaudiotagger.tag.FieldKey.valueOf(k)) } }
-        audio.commit()
     }
 
     // ---------------------------------------------------------------------------------------------------------------

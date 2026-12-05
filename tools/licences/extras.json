@@ -1,0 +1,103 @@
+{
+ "schema": 1,
+ "entries": [
+  {
+   "id": "org.opencv",
+   "name": "OpenCV (native libopencv_java4.so and Java bindings)",
+   "version": "4.14.0",
+   "licence": "Apache-2.0",
+   "notice": "Copyright OpenCV contributors. Built from unmodified upstream sources, trimmed to core, imgproc and photo (scripts/opencv). No image-codec libraries (libpng, libjpeg, libtiff, libwebp) are linked into the build.",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "ndk:libc++_shared",
+   "name": "Android NDK C++ runtime (libc++_shared.so)",
+   "version": "NDK r27 or newer (per scripts/opencv/README.md)",
+   "licence": "Apache-2.0 with LLVM exceptions",
+   "notice": "Copyright the LLVM Project contributors. Licensed under the Apache License v2.0 with LLVM Exceptions; the exception only widens what is allowed, so the Apache text applies in full.",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:manrope",
+   "name": "Manrope (app typeface)",
+   "version": "variable font",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright 2018 The Manrope Project Authors.",
+   "texts": [
+    "Manrope-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:inter",
+   "name": "Inter (document font)",
+   "version": "bundled TTFs",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright (c) 2016 The Inter Project Authors.",
+   "texts": [
+    "Inter-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:gelasio",
+   "name": "Gelasio (document font)",
+   "version": "bundled TTFs",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright 2022 The Gelasio Project Authors.",
+   "texts": [
+    "Gelasio-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:montserrat",
+   "name": "Montserrat (document font)",
+   "version": "bundled TTFs",
+   "licence": "SIL Open Font License 1.1",
+   "notice": "Copyright 2024 The Montserrat.Git Project Authors.",
+   "texts": [
+    "Montserrat-OFL-1.1"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  },
+  {
+   "id": "font:roboto",
+   "name": "Roboto (document font)",
+   "version": "bundled TTFs",
+   "licence": "Apache-2.0",
+   "notice": "Copyright 2011 Google Inc.",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app",
+    "translate"
+   ]
+  }
+ ]
+}

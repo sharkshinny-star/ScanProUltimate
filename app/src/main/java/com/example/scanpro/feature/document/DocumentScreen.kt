@@ -1518,8 +1518,8 @@ internal fun DocumentDetailScreen(
     if (editTextOpen && currentPage != null) {
         EditTextDialog(
             imagePath = currentPage.imagePath,
-            // Positions from hand-corrected text no longer match the words, so there are none to tap then.
-            words = if (currentPage.ocrEdited) emptyList() else currentPage.ocrWords,
+            // A corrected page keeps its boxes only where each word was edited in place; otherwise there are none to tap.
+            words = currentPage.ocrWords,
             onDismiss = { editTextOpen = false },
             onApply = { edit ->
                 editTextOpen = false

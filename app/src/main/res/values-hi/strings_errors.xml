@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="err_page_not_found">यह पेज अब मौजूद नहीं है</string>
+    <string name="err_page_changed">इस पेज को किसी दूसरे बदलाव ने बदल दिया। आपका बदलाव सहेजा नहीं गया; फिर कोशिश करें।</string>
     <string name="err_document_not_found">यह डॉक्यूमेंट अब मौजूद नहीं है</string>
     <string name="err_choose_different_document">कोई दूसरा डॉक्यूमेंट चुनें</string>
     <string name="err_could_not_decode_page">पेज की इमेज पढ़ी नहीं जा सकी</string>

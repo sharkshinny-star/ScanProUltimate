@@ -66,6 +66,37 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, daemons stopped first, tests and lint as separate runs: `:app:testDebugUnitTest` 2,012 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. After merge `adf938a` reverted `PdfExporter.kt` (tip did not compile), T108 restored it on `328ec23`: full `:app:testDebugUnitTest` 1,992 tests in 336 classes, 0 failed, 165 skipped (fewer than 2,016 because the tip no longer contains `RepositoryStaleSnapshotTest`, `RepositoryStructureMergeTest`, `LicenceScreenTest`, `GutterFinderTest`: other merge losses, not touched by T108); `:app:lintDebug` 0 errors, 105 warnings. Re-run on the earlier tip `2c623ef` (after the review fix for an unmappable redaction mark, clean tree): `:app:testDebugUnitTest` 2,016 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. `pdftotext -bbox` (poppler) read the exported PDF's words and positions. Not run: release builds, a phone, other PDF viewers, CI.
 
+## Latest results (2026-12-05, branch tips `114c561`, `ef087f1` and `1a5ee0f`, run one after another by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB, idle daemons stopped before each run. `:app:testDebugUnitTest` / `:app:lintDebug`:
+  - `114c561` (T104 R185/R184/R186 first round, F415 shade check): 1,987 tests in 334 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+  - `ef087f1` (adds T105 F417, Jaudiotagger removed, licences screen): 1,992 tests in 335 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+  - `1a5ee0f` (adds T104's correction-race fix and R188, F415 in Book mode only): 2,000 tests in 336 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+- Not run: release builds, device tests, CI.
+
+## Latest results (2026-12-05, T104 T96 fix and R188, tree `5ca3459` on `f1dddc3`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first: full `:app:testDebugUnitTest` **1,995 tests in 335 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**. This full run was on the tree before the last rebase onto `f1dddc3` (F417, Jaudiotagger removal, other files); after the rebase the `Repository*`, `DocumentRepositoryRedrawTest`, `MigrationChainTest` and `EditHistoryTest` classes were run again: 86 tests, 0 failed. The full suite was then run on the pushed tip `6647468` (clean tree, idle daemons stopped first): **2,000 tests in 336 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**. Not run: release builds, a phone, CI.
+- New: `RepositoryStaleSnapshotTest` 18 (4 for T96's correction races: filter, crop, re-read, and a redaction still replacing a correction), `RepositoryStructureMergeTest` 4. A first run of the crop race failed because the test cropped to the default quad (no word moves); the test now uses a real crop.
+- Not run: release builds, a phone, CI.
+
+## Latest results (2026-12-05, T105 / F417 licences and R187, tree `f1dddc3` (rebased onto T104), Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, tests and lint as separate runs (a first combined run lost its daemon): `:app:testDebugUnitTest` 1,992 tests, 0 failed, 165 skipped (includes the 5 new `LicenceScreenTest` cases); `:app:lintDebug` and `:translate:compileReleaseKotlin` BUILD SUCCESSFUL (lint has no error-level results; the SARIF holds 105 warnings, as before).
+- `python3 -I tools/licence-catalog.py check` passes (asset and `THIRD_PARTY_NOTICES.md` match the manifest). Regenerate with `resolve` then `build` after any dependency change.
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=1 :app:bundleRelease -Pscanpro.allowMissingPolicy=true` (R8 on, unsigned test bundle, with `:translate`) BUILD SUCCESSFUL in 8 m 30 s: `app-release.aab` 62,462,244 B (62.5 MB; not compared with earlier bundles, other trees, and no size gate was run). It contains `base/assets/third_party/licence_catalog.json` (123,996 B).
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (12,665 classes in `mapping.txt`, 22 named classes, 2 packages, 7 ML Kit registrars). It first failed because it still required `org.jaudiotagger.*`; that expectation is removed (the package has 0 entries in `mapping.txt`, as intended for R187).
+- Not run: device tests (including the licences screen on a phone), CI, the bundle's `inventory` command, `size-report.sh`.
+## Latest results (2026-12-05, T104 R185/R184/R186, tree `d5bbbb3` rebased on `d9793aa`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first (a run with a 5 GB leftover JVM resident was SIGKILLed with exit 137 and is not counted): `:app:testDebugUnitTest` **1,987 tests in 334 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**.
+- Targeted: `RepositoryStaleSnapshotTest` 14, `MigrationChainTest` 5, `RepositoryEditsTest` 12 pass; on the pre-change tree 4 of the 7 new tests that compile there failed. An earlier full run (before the rebase) had 2 failures, `DocumentRepositoryRedrawTest.anOrdinaryEditKeepsTheOldTextWhenReadingFails` and `RepositoryBugFixesTest.aFailedReadStillSavesTheEditWithoutNewText`, from clearing text after any failed read; fixed by `wordsMoved`.
+- Not run: release builds, a phone, CI.
+
+## Latest results (2026-12-05, branch tip `ef0a895` (includes F414 fix, F415), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB, idle daemons stopped first: `:app:testDebugUnitTest` 1,972 tests in 333 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.
+- Not run: release builds, device tests, CI.
 ## Latest results (2026-12-05, Android Studio agent, Mac, `e5c7f145` (code as `2ee8d594`), `scripts/phone-release.sh`)
 
 - `:app:assembleRelease -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true`: BUILD SUCCESSFUL, about 70 min on the Mac (R8 and `lintVitalRelease` the longest), no local R8 rule needed. Universal APK 110,262,421 bytes, signed with the shared QA key, `apksigner verify` passes.
@@ -93,6 +124,19 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Competitor benchmark kit (2026-12-05, T100, R171)
 
 `python3 -I scripts/competitor-bench/compare.py selftest`: 14 checks, SELFTEST OK (synthetic inputs, no network). Not run: any competitor app or real export (BLOCKED (phone), AS-6). No Gradle build or app test run for this change (docs and Python only).
+## Latest results (2026-12-05, T97 / F415 review fix, tree `6b5d24a`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Scanner tests + `MatFiltersGoldenTest` 340 run, 0 failed. Full `:app:testDebugUnitTest` 1,972 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- `scan-bench`: `extra noml hard smallobj marginrule`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7, flat pages with a margin rule 5/5 (none cut); `docscanner split=val` 94/112 (measured with a temporary manifest copy without the owner-* rows; the same 94/112 with the real manifest on `ef0a895`, where `dataset check` passes: T95 fixed the rows in `9f83189`). Frame p50 alternating pre-round-3 / now: 14.53 / 14.91 / 14.45 / 15.85 ms (vs T94's 13.65 ms: +9 %, +16 %, cap +20 %). Held-out split not scored.
+- Not run: release builds, any device test.
+
+## Latest results (2026-12-05, T97 / F415 open-book gutter + F414 review fix, tree `2bcf92f`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Scanner tests + `MatFiltersGoldenTest` 339 run, 0 failed. Full `:app:testDebugUnitTest` 1,971 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- `scan-bench`: `docscanner split=val` 94/112 in Document, Receipt, Book, Whiteboard and Text modes (pre-T97 61/112 in each); `extra noml hard smallobj` Document: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7; other modes no count worse than pre-T97. Held-out third look 32/48. Timing within noise of the pre-round-3 detector.
+- Correction (later the same day): the owner-* rows were already fixed by T95 in `9f83189` (labels, `owner-test` split in the check, guard and bench); T97's failing runs used a checkout from before it. On `ef0a895` `dataset check` passes (174 rows, 0 problems) and `docscanner split=val` gives the same 94/112.
+- Not run: release builds, any device test.
+
 ## Latest results (2026-12-05, T97 / F414 detector round 2, tree `dc4cfea`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
 
 - Scanner tests + `MatFiltersGoldenTest` 336 run, 0 failed (one intermediate run failed `ScanModeFinderTest` when the new steps were keyed to document mode only; fixed before the push). Full `:app:testDebugUnitTest` 1,965 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.

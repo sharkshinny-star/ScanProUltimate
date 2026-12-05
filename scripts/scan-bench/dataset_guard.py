@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """R169 / F404 training-side leak guard (the bench side is `gradle -q run --args="dataset check train=<folder>"`).
 
-Refuses a training folder that holds any image the manifest (scan-bench/datasets/manifest.csv) puts in `val` or `test`,
+Refuses a training folder that holds any image the manifest (scan-bench/datasets/manifest.csv) puts in `val`, `test` or
+`owner-test` (the owner's own photos, held out even though training is allowed),
 or whose licence does not allow training (every DocScanner photo, until written permission). Matched by SHA-256, so a
 renamed copy is caught. Standard library only.
 
@@ -48,7 +49,7 @@ def leaks(folder, manifest=MANIFEST, experiment_docscanner=False, allowed=None):
                 if allowed is not None:
                     allowed.append(r["id"])
                 continue
-            if r["split"] in ("val", "test"):
+            if r["split"] in ("val", "test", "owner-test"):
                 found.append(f"{name} is {r['split']} image {r['id']}")
             elif r["training_allowed"].lower() != "yes":
                 found.append(f"{name} is {r['id']}, whose licence does not allow training")

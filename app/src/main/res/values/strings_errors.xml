@@ -4,6 +4,7 @@
 
     <!-- Documents and pages -->
     <string name="err_page_not_found">This page no longer exists</string>
+    <string name="err_page_changed">This page was changed by another edit. Your change was not saved; try again.</string>
     <string name="err_document_not_found">This document no longer exists</string>
     <string name="err_choose_different_document">Choose a different document</string>
     <string name="err_could_not_decode_page">The page image couldn\'t be read</string>

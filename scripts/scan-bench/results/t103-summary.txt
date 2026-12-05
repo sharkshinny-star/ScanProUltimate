@@ -1,0 +1,41 @@
+T103 (2026-12-05): learned page finder (T95 v2 network) trained on synthetic scenes, then fine-tuned on UVDoc.
+Rescoped by the coordinator: DocQuadNet bench dropped (MakeACopy integration parked). No app code changed; no weights or
+datasets committed. Bench tree: 75bb239 (re-run after F415's GutterFinder change; first runs on 7d74616 differed by 1-2 photos).
+Desktop JVM, scripts/scan-bench; finder runs use -PexperimentFinder=pageonly with model=<tflite>.
+
+Candidates
+  classical   current detector, no finder (shipping)
+  base        train_seg.py: generate.py --v2 --count 16000 --size 512; prep; train --epochs 30 (val pageIoU 0.937)
+  uvdoc       base + finetune --photos <3,000 UVDoc photos> --npz v2.npz --holdout-share 0.1 --seed 1 (12 epochs, 1:1
+              synthetic mix); UVDoc held-out 300 photos page IoU 0.870 -> 0.957
+
+Results (<2% = mean corner error under 2% of the diagonal)
+                         DocScanner val (112)          owner-test (14, held out)    synthetic extra/hard/no-page
+                         found  <2%    IoU   med err   found  <2%   IoU   med err   extra   hard   no-page crops
+  classical              107    93     0.896 0.39      13     5     0.705 2.71      21/21   12/12  0/12
+  base                   110    82     0.897 0.51      14     5     0.718 5.63      20/21   11/12  0/12
+  uvdoc                  110    85     0.905 0.45      14     9     0.802 1.51      21/21   11/12  1/12 (tablet showing a page)
+  val by category, <2%:  classical handwritten 28, printed 26, receipts 21, textbook 18
+                         uvdoc     handwritten 22, printed 21, receipts 27, textbook 15
+  Per photo, classical vs uvdoc: val both 77, either 101 (90%), classical only 16, uvdoc only 8;
+                                 owner-test both 5, either 9, classical only 0, uvdoc only 4.
+  DocScanner test split not used (kept unspent: no candidate beat classical on val).
+
+Latency: finder alone 0.97 ms median (1 thread), 0.70 ms (4 threads), desktop CPU, not a phone; bench pipeline with the
+finder median 37 ms vs detect-only 18 ms per photo (desktop JVM).
+
+Weights (not committed)
+  base.tflite   932,128 B  sha256 ac4ec4cdb3adaa0829819b856f0846fb47edcac9505ce7e881daea19fe5e075f
+  uvdoc.tflite  932,128 B  sha256 cfe33ccc373a1ce711dd145e851895ae015bf7d81bdf8ee5652963e660fef390
+  base best.keras 1,536,476 B sha256 7d11c523...; uvdoc best.keras 1,530,630 B sha256 32e86df6...
+  ops CONV_2D, DEPTHWISE_CONV_2D, ADD, RESIZE_BILINEAR, LOGISTIC; input 1x96x128x4; 224,978 params; 34.8 M MACs
+Data (not committed): synthetic v2 16,000 scenes (403 MB, 1.9 GB npz); UVDoc subset: t103-uvdoc-subset.txt.
+
+Licence: UVDoc code and dataset repositories state MIT (the brief said CC BY 4.0). UVDoc backgrounds come from the
+Describable Textures Dataset (research-use terms), textures include pages of ACM TOG papers and Project Gutenberg books.
+Same commercial flag as DocQuadNet (T102): weights trained on UVDoc should not ship until the DTD terms are cleared.
+
+Recommendation: do NOT ship. uvdoc loses 8 val photos to classical (85 vs 93) and adds a no-page crop. It wins on
+receipts (27 vs 21) and the owner-test (9 vs 5, held out, 14 photos), and classical+uvdoc are right on 101/112 val,
+so a gated hybrid (finder only where classical is unsure) is the promising follow-up; its rule must be tuned on val, never on
+owner-test, and it stays blocked by the DTD licence flag.

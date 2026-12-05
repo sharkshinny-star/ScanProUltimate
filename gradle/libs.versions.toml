@@ -12,7 +12,6 @@ biometric = "1.1.0"
 exifinterface = "1.4.2"
 # File info and metadata (F243): deeper reading (Apache 2.0) and audio tag writing (LGPL 2.1, see THIRD_PARTY_NOTICES.md)
 metadataExtractor = "2.22.0"
-jaudiotagger = "3.0.1"
 camerax = "1.7.0"
 mlkitDocumentScanner = "16.0.0"
 mlkitTextRecognition = "16.0.1"
@@ -65,7 +64,6 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 metadata-extractor = { group = "com.drewnoakes", name = "metadata-extractor", version.ref = "metadataExtractor" }
-jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }

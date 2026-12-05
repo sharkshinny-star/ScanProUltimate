@@ -232,6 +232,44 @@ fun switchPlate(g: Graphics2D) { g.color = Color(236, 234, 226); g.fillRoundRect
 /** A light phone lying face down: white back with rounded corners and a camera bump. */
 fun lightPhone(g: Graphics2D) { g.color = Color(236, 236, 232); g.fillRoundRect(560, 300, 180, 360, 36, 36)
     g.color = Color(60, 60, 64); g.fillRoundRect(580, 320, 60, 90, 18, 18) }
+/**
+ * T96 review of F415: a flat page (the A4 outline) with a printed rule along its long left side, at [inset] of the width
+ * in; [ink] the rule's grey (or red), [text] a few text lines. A margin rule is not a book's fold: nothing may be cut off.
+ */
+fun ruledPage(inset: Double, rule: Color, text: Boolean, width: Float = 2f): (Graphics2D) -> Unit = { g ->
+    val xs = A4.map { it.x.toInt() }.toIntArray(); val ys = A4.map { it.y.toInt() }.toIntArray()
+    g.color = Color(246, 245, 240); g.fillPolygon(xs, ys, 4)
+    fun along(a: P, b: P, t: Double) = P(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    val top = along(A4[0], A4[1], inset); val bottom = along(A4[3], A4[2], inset)
+    g.color = rule; g.stroke = BasicStroke(width); g.drawLine(top.x.toInt(), top.y.toInt(), bottom.x.toInt(), bottom.y.toInt())
+    if (text) { g.color = Color(50, 50, 55); for (r in 0 until 18) g.fillRect(480, 170 + r * 36, 250 + (r * 47 % 140), 8) }
+}
+/** T96 final review of F415: a shadow over the page's left edge (a hand or a phone), [alpha] its darkness, [soft] a blurred edge. */
+fun edgeShadow(alpha: Int, soft: Boolean): (Graphics2D) -> Unit = { g ->
+    val x0 = A4[0].x.toInt() - 60; val x1 = A4[0].x.toInt() + 70
+    if (soft) for (k in 0 until 20) { g.color = Color(0, 0, 0, alpha / 20); g.fillRect(x0, 0, x1 - x0 + k * 4, H) }
+    else { g.color = Color(0, 0, 0, alpha); g.fillRect(x0, 0, x1 - x0, H) }
+}
+/** A printed tinted band between the page's left edge and its margin rule at [inset]. */
+fun tintedMargin(inset: Double): (Graphics2D) -> Unit = { g ->
+    fun along(a: P, b: P, t: Double) = P(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    val t0 = along(A4[0], A4[1], inset); val b0 = along(A4[3], A4[2], inset)
+    g.color = Color(214, 226, 240)
+    g.fillPolygon(intArrayOf(A4[0].x.toInt(), t0.x.toInt(), b0.x.toInt(), A4[3].x.toInt()), intArrayOf(A4[0].y.toInt(), t0.y.toInt(), b0.y.toInt(), A4[3].y.toInt()), 4)
+    g.color = Color(60, 60, 64); g.stroke = BasicStroke(2f); g.drawLine(t0.x.toInt(), t0.y.toInt(), b0.x.toInt(), b0.y.toInt())
+}
+fun marginRuleScenes(): List<Scene> = listOf(
+    scene("m_hard_shadow_rule_8pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(60, 60, 64), true), edgeShadow(90, false))),
+    scene("m_hard_shadow_rule_14pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), true), edgeShadow(90, false))),
+    scene("m_soft_shadow_rule_14pct_wood", Desk.WOOD, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), true), edgeShadow(40, true))),
+    scene("m_tinted_margin_8pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(60, 60, 64), true), tintedMargin(0.08))),
+    scene("m_tinted_margin_14pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), true), tintedMargin(0.14))),
+    scene("m_blank_rule_8pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(60, 60, 64), false))),
+    scene("m_blank_rule_14pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.14, Color(60, 60, 64), false))),
+    scene("m_blank_red_rule_8pct_wood", Desk.WOOD, A4, noPage = true, objects = listOf(ruledPage(0.08, Color(200, 60, 60), false))),
+    scene("m_text_rule_10pct_grey", Desk.GREY, A4, noPage = true, objects = listOf(ruledPage(0.10, Color(60, 60, 64), true))),
+    scene("m_blank_rule_10pct_dark", Desk.DARK, A4, noPage = true, objects = listOf(ruledPage(0.10, Color(40, 40, 44), false, 3f))),
+)
 fun smallObjectScenes(): List<Scene> = listOf(
     scene("s_light_phone_wood", Desk.WOOD, A4, noPage = true, objects = listOf(::lightPhone)),
     scene("s_sticky_note_wood", Desk.WOOD, A4, noPage = true, objects = listOf(::stickyNote)),
@@ -435,14 +473,16 @@ fun main(args: Array<String>) {
     val only = args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")
     log("scene | found | err% | IoU | ms | conf | mlPage")
     class Gate { var total = 0; var kept = 0; var keptBefore = 0 }
-    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate(); val gateHard = Gate(); val gateSmall = Gate()
+    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate(); val gateHard = Gate(); val gateSmall = Gate(); val gateMargin = Gate()
     val rows = mutableListOf<Triple<String, Double, Double>>()
     val colourRows = mutableListOf<Triple<String, Double, Double>>()
     // T72: "hard" adds the r_ scenes (HardScenes.kt), counted on their own.
-    (scenes(extra) + (if ("hard" in args) hardScenes() else emptyList()) + (if ("smallobj" in args) smallObjectScenes() else emptyList())).filter { only == null || only in it.name }.forEach { s ->
+    (scenes(extra) + (if ("hard" in args) hardScenes() else emptyList()) + (if ("smallobj" in args) smallObjectScenes() else emptyList()) + (if ("marginrule" in args) marginRuleScenes() else emptyList())).filter { only == null || only in it.name }.forEach { s ->
         val segGrey = inferBenchSeg(benchModel, s.gray, null)
         // T70: ID-card scenes (k_) run in ID-card mode, as the camera does; "docmode" runs them in document mode (the old numbers).
-        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.data.ScanMode.ID_CARD else com.example.scanpro.data.ScanMode.DOCUMENT
+        // T96 review of F414: `mode=RECEIPT` (BOOK, WHITEBOARD, TEXT, DOCUMENT) runs every scene but the ID cards in that mode.
+        val otherMode = args.firstOrNull { it.startsWith("mode=") }?.removePrefix("mode=")?.let { com.example.scanpro.data.ScanMode.valueOf(it) } ?: com.example.scanpro.data.ScanMode.DOCUMENT
+        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.data.ScanMode.ID_CARD else otherMode
         DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
         var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
         val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
@@ -451,6 +491,7 @@ fun main(args: Array<String>) {
         val gate = when {
             s.name.startsWith("n_") -> gateNegatives
             s.name.startsWith("s_") -> gateSmall
+            s.name.startsWith("m_") -> gateMargin
             s.name.startsWith("k_") -> gateCards
             s.name.startsWith("r_") -> gateHard
             else -> gatePages
@@ -470,7 +511,7 @@ fun main(args: Array<String>) {
             val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
             log("    colour: NEG usable ${c.isUsableOutline()} conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
-        if (s.name.startsWith("s_")) { log("${s.name} | SMALL conf ${"%.2f".format(det.confidence)} area ${"%.3f".format(det.areaRatio)} clear ${det.clearPageOutline} object ${det.looksLikeObject} framed ${det.framedSides} usable ${det.isUsableOutline()}"); return@forEach }
+        if (s.name.startsWith("s_")) { log("${s.name} | SMALL conf ${"%.2f".format(det.confidence)} area ${"%.3f".format(det.areaRatio)} object ${det.looksLikeObject} framed ${det.framedSides} usable ${det.isUsableOutline()}"); return@forEach }
         if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
         log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}${if (det.looksLikeObject) " | OBJECT" else ""}")
         var colourFound: List<P>? = null
@@ -506,8 +547,10 @@ fun main(args: Array<String>) {
     if (colour) { val kc = colourRows.filter { it.first.startsWith("k_") }; if (kc.isNotEmpty()) log("card cases (colour): mean IoU ${"%.3f".format(kc.map { it.third }.average())}, under 2% err: ${kc.count { it.second < 2.0 }}/${kc.size}") }
     val rRows = rows.filter { it.first.startsWith("r_") }
     if (rRows.isNotEmpty()) log("hard cases (T72): mean IoU ${"%.3f".format(rRows.map { it.third }.average())}, under 2% err: ${rRows.count { it.second < 2.0 }}/${rRows.size}, cropped ${gateHard.kept}/${gateHard.total}")
+    val mRows = rows.filter { it.first.startsWith("m_") }
+    if (mRows.isNotEmpty()) log("flat pages with a margin rule (F415 review): under 2% err: ${mRows.count { it.second < 2.0 }}/${mRows.size}, mean IoU ${"%.3f".format(mRows.map { it.third }.average())}, cropped ${gateMargin.kept}/${gateMargin.total}")
     if (gateSmall.total > 0) log("small light objects (T97, no page, 5-12% of the frame): cropped ${gateSmall.kept}/${gateSmall.total} (confidence only: ${gateSmall.keptBefore})")
-    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_") }
+    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_") }
     if (bench.isEmpty()) return
     log("post-capture gate (area >= ${DocumentDetection.MIN_PAGE_AREA}, cards 0): pages cropped ${gatePages.kept}/${gatePages.total} (confidence only: ${gatePages.keptBefore}), cards cropped ${gateCards.kept}/${gateCards.total} (${gateCards.keptBefore}), no-page scenes cropped ${gateNegatives.kept}/${gateNegatives.total} (${gateNegatives.keptBefore})")
     log("bench: mean IoU ${"%.3f".format(bench.map { it.third }.average())}, worst err ${"%.2f".format(bench.maxOf { it.second })}")
@@ -516,7 +559,7 @@ fun main(args: Array<String>) {
     if (colour) {
         val cc = colourRows.filter { it.first.startsWith("c_") }
         if (cc.isNotEmpty()) log("colour cases (colour): mean IoU ${"%.3f".format(cc.map { it.third }.average())}, under 2% err: ${cc.count { it.second < 2.0 }}/${cc.size}")
-        val cb = colourRows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_") }
+        val cb = colourRows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_") }
         val cx = colourRows.filter { it.first.startsWith("x_") }
         log("colour bench: mean IoU ${"%.3f".format(cb.map { it.third }.average())}, worst err ${"%.2f".format(cb.maxOf { it.second })}")
         if (cx.isNotEmpty()) log("colour extra: mean IoU ${"%.3f".format(cx.map { it.third }.average())}, under 2% err: ${cx.count { it.second < 2.0 }}/${cx.size}")

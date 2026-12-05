@@ -18,8 +18,8 @@ import org.robolectric.annotation.Config
 
 /**
  * R137: every released schema (the exported `app/schemas` 1 to 4) is rebuilt with a document, a page and its text,
- * opened by this build, and must come out as version 5 with the data intact and searchable: the automatic 1→2 and
- * 2→3 steps, 3→4 (page text index rebuilt) and 4→5 (sort keys filled), singly and chained.
+ * opened by this build, and must come out as version 6 with the data intact and searchable: the automatic 1→2 and
+ * 2→3 steps, 3→4 (page text index rebuilt), 4→5 (sort keys filled) and 5→6 (page image revision), singly and chained.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -87,7 +87,7 @@ class MigrationChainTest {
         val name = "chain_v$version.db"
         buildLibrary(name, version)
         val library = DocumentDatabase(context, name)
-        val found = io { library.search("dogs") } // opens the library: Room runs every step and validates against 5.json
+        val found = io { library.search("dogs") } // opens the library: Room runs every step and validates against 6.json
         val loaded = io { library.loadDocument("doc1") }
         val searchWord = io { library.search("договор") }
         library.close()
@@ -99,14 +99,20 @@ class MigrationChainTest {
         assertEquals(2, loaded.pages.size)
         assertEquals(listOf("tax"), loaded.tags)
         SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READONLY).use { sql ->
-            assertEquals(5, sql.version)
+            assertEquals(6, sql.version)
+            sql.rawQuery("SELECT image_revision FROM pages WHERE id = 'p1'", null).use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("v$version: old pages start at revision 0", 0, c.getInt(0))
+            }
             sql.rawQuery("SELECT title_sort FROM documents WHERE id = 'doc1'", null).use { c ->
                 assertTrue(c.moveToFirst())
-                assertTrue("v$version: the sort key is filled", c.getString(0).isNotEmpty())
+                // Only a library older than version 5 had no keys; the fixture row for version 5 is written without one.
+                if (version < 5) assertTrue("v$version: the sort key is filled", c.getString(0).isNotEmpty())
             }
         }
     }
 
+    @Test fun version5Upgrades() = check(5)
     @Test fun version1Upgrades() = check(1)
     @Test fun version2Upgrades() = check(2)
     @Test fun version3Upgrades() = check(3)

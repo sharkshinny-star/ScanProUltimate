@@ -113,7 +113,7 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         userRequire(doc.ocrText.isNotBlank(), R.string.err_no_text_to_export)
         val sheets = doc.pages.sortedBy { it.position }.mapIndexed { index, page ->
-            val rows = if (!page.ocrEdited && page.ocrWords.isNotEmpty()) OcrLayout.table(page.ocrWords)
+            val rows = if (page.ocrWords.isNotEmpty()) OcrLayout.table(page.ocrWords)
             else page.ocrText.lines().filter { it.isNotBlank() }.map { listOf(it.trim()) }
             XlsxExporter.Sheet("Page ${index + 1}", rows)
         }

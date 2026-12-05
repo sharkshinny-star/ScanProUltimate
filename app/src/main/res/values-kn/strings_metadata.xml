@@ -36,7 +36,6 @@
     <string name="meta_read_only">ಓದಲು ಮಾತ್ರ</string>
     <string name="meta_readonly_archive">ಈ ಆರ್ಕೈವ್ ಪ್ರಕಾರದ ವಿಷಯಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದಿಲ್ಲ; ಅದರ ಸ್ವಂತ ವಿವರಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ.</string>
     <string name="meta_readonly_audio_format">ಈ ಧ್ವನಿ ಫಾರ್ಮ್ಯಾಟ್‌ನ ಟ್ಯಾಗ್‌ಗಳನ್ನು ಓದಬಹುದು, ಆದರೆ ಬದಲಾಯಿಸಲಾಗುವುದಿಲ್ಲ.</string>
-    <string name="meta_readonly_audio_old_android">ಸಂಗೀತ ಟ್ಯಾಗ್‌ಗಳನ್ನು ಬದಲಾಯಿಸಲು Android 8 ಅಥವಾ ನಂತರದ ಆವೃತ್ತಿ ಬೇಕು. ಟ್ಯಾಗ್‌ಗಳನ್ನು ಓದಬಹುದು.</string>
     <string name="meta_readonly_format">ಈ ಬಗೆಯ ಫೈಲ್‌ನ ವಿವರಗಳನ್ನು ಓದಬಹುದು, ಆದರೆ ಇಲ್ಲಿ ಬದಲಾಯಿಸಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="meta_readonly_image_format">JPEG, PNG ಮತ್ತು WebP ಚಿತ್ರಗಳನ್ನು ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು; ಈ ಚಿತ್ರದ ವಿವರಗಳು ಓದಲು ಮಾತ್ರ.</string>
     <string name="meta_readonly_legacy_office">Word, Excel ಮತ್ತು PowerPoint 97-2003 ಫೈಲ್‌ಗಳು: ಫೈಲ್‌ನ ಸ್ವಂತ ವಿವರಗಳನ್ನು ಮಾತ್ರ ಓದಬಹುದು. ಡಾಕ್ಯುಮೆಂಟ್ ಗುಣಲಕ್ಷಣಗಳನ್ನು ನೋಡಲು ಮತ್ತು ಬದಲಾಯಿಸಲು ಅದನ್ನು DOCX, XLSX ಅಥವಾ PPTX ಆಗಿ ಉಳಿಸಿ.</string>

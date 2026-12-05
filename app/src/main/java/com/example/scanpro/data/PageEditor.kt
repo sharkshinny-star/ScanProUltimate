@@ -12,6 +12,7 @@ import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Edits to one page or its look: filters, crop, markup, text, signature, watermark, OCR and Undo/Redo (R9). */
@@ -22,14 +23,30 @@ internal class PageEditor(private val store: DocumentStore) {
     private val history get() = store.history
     private fun requireDocument(id: String) = store.requireDocument(id)
     private fun saveWithStalePdf(document: ScanDocument) = store.saveWithStalePdf(document)
+
+    /**
+     * Saves the pages that differ from [doc]'s into the document as it is now (R185), so a step that read [doc] a while
+     * ago does not undo a rename, a favourite mark or an edit to another page made since. Fails, changing nothing,
+     * if one of the pages was redrawn meanwhile.
+     */
+    private fun commitEdits(doc: ScanDocument, pages: List<ScanPage>): ScanDocument {
+        val changes = doc.pages.mapIndexedNotNull { i, old -> pages[i].takeIf { it != old }?.let { DocumentStore.PageChange(old, it) } }
+        return try {
+            store.commitPages(doc.id, changes).saved
+        } catch (changed: DocumentStore.PageChangedException) {
+            userError(R.string.err_page_changed)
+        }
+    }
+
     private suspend fun <T> allOrNothing(block: suspend (touched: MutableList<ScanPage>) -> T): T = store.allOrNothing(block)
-    private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null) =
-        store.renderAndOcr(page, runOcr, redactionChanged, script)
+    private suspend fun renderAndOcr(
+        page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true
+    ) = store.renderAndOcr(page, runOcr, redactionChanged, script, wordsMoved)
 
     suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter) =
         editSinglePage(documentId, pageId) { page ->
             val updated = page.copy(filter = filter)
-            renderAndOcr(updated)
+            renderAndOcr(updated, wordsMoved = false)
         }
 
     /** Applies [filter] to every page whose filter differs, as one undoable step. */
@@ -40,10 +57,10 @@ internal class PageEditor(private val store: DocumentStore) {
             val pages = doc.pages.map { page ->
                 if (page.filter == filter) page else {
                     touched += page
-                    renderAndOcr(page.copy(filter = filter))
+                    renderAndOcr(page.copy(filter = filter), wordsMoved = false)
                 }
             }
-            saveWithStalePdf(doc.copy(pages = pages, updatedAt = now()))
+            commitEdits(doc, pages)
         }.also { history.record(doc.id, doc.pages) }
     }
 
@@ -71,7 +88,7 @@ internal class PageEditor(private val store: DocumentStore) {
 
     suspend fun applyAdjustments(documentId: String, pageId: String, adjustments: PageAdjustments) =
         editSinglePage(documentId, pageId) { page ->
-            renderAndOcr(page.copy(adjustments = adjustments.normalized()))
+            renderAndOcr(page.copy(adjustments = adjustments.normalized()), wordsMoved = false)
         }
 
     /** [adjustments] on [pageId]; every other page gets only its shadow and finger clean-up switches. */
@@ -87,10 +104,10 @@ internal class PageEditor(private val store: DocumentStore) {
                 val updated = adjustmentsFor(page)
                 if (updated == page.adjustments) page else {
                     touched += page
-                    renderAndOcr(page.copy(adjustments = updated))
+                    renderAndOcr(page.copy(adjustments = updated), wordsMoved = false)
                 }
             }
-            saveWithStalePdf(doc.copy(pages = pages, updatedAt = now()))
+            commitEdits(doc, pages)
         }.also { history.record(doc.id, doc.pages) }
     }
 
@@ -266,7 +283,7 @@ internal class PageEditor(private val store: DocumentStore) {
                 assetPath = asset.absolutePath
             )
             try {
-                renderAndOcr(page.copy(annotations = page.annotations + annotation))
+                renderAndOcr(page.copy(annotations = page.annotations + annotation), wordsMoved = false)
             } catch (error: Throwable) {
                 asset.delete()
                 throw error
@@ -300,16 +317,23 @@ internal class PageEditor(private val store: DocumentStore) {
                 // The watermark is drawn over the page; the text underneath stays readable, so OCR is kept.
                 renderAndOcr(page.copy(annotations = page.annotations + annotation), runOcr = false)
             }
-            saveWithStalePdf(doc.copy(pages = pages, updatedAt = now()))
+            commitEdits(doc, pages)
         }.also { history.record(doc.id, doc.pages) }
     }
 
     suspend fun updatePageOcrText(documentId: String, pageId: String, text: String) = withContext(Dispatchers.IO) {
         val doc = requireDocument(documentId)
+        val page = doc.pages.firstOrNull { it.id == pageId } ?: userError(R.string.err_page_not_found)
+        val corrected = text.trim()
         // Marked as hand-corrected so filters, crops and rotations afterwards do not read the page again and replace it.
-        val pages = doc.pages.map { page -> if (page.id == pageId) page.copy(ocrText = text.trim(), ocrEdited = true) else page }
-        userRequire(pages.any { it.id == pageId }, R.string.err_page_not_found)
-        saveWithStalePdf(doc.copy(pages = pages, updatedAt = now())).also { history.record(doc.id, doc.pages) }
+        // The word boxes follow the corrected words where that is reliable, and are dropped otherwise (R186).
+        val updated = page.copy(ocrText = corrected, ocrEdited = true, ocrWords = correctedWords(page.ocrText, page.ocrWords, corrected))
+        val saved = try {
+            store.commitPages(documentId, listOf(DocumentStore.PageChange(page, updated))).saved
+        } catch (changed: DocumentStore.PageChangedException) {
+            userError(R.string.err_page_changed)
+        }
+        saved.also { history.record(doc.id, doc.pages) }
     }
 
     /** Reads every page again. Returns how many pages could not be read (they keep their old text). */
@@ -319,7 +343,8 @@ internal class PageEditor(private val store: DocumentStore) {
         // Fails with a clear message when the script's model can't be fetched, instead of silently blanking every page.
         ocr.prepare(selected)
         var failed = 0
-        val pages = doc.pages.map { page ->
+        val changes = mutableListOf<DocumentStore.PageChange>()
+        doc.pages.forEach { page ->
             coroutineContext.ensureActive()
             // Re-running recognition is an explicit request to read the pages again, so it replaces corrections.
             // Not runCatching: that would swallow a cancellation (Stop), counting it as a failed page and saving anyway.
@@ -330,15 +355,14 @@ internal class PageEditor(private val store: DocumentStore) {
             } catch (_: Exception) {
                 null
             }
-            if (read == null) {
-                failed++
-                page
-            } else {
-                page.copy(ocrText = read.text, ocrWords = read.words, ocrEdited = false)
-            }
+            if (read == null) failed++
+            else changes += DocumentStore.PageChange(page, page.copy(ocrText = read.text, ocrWords = read.words, ocrEdited = false), imageEdit = false)
         }
-        saveWithStalePdf(doc.copy(pages = pages, ocrScript = selected, updatedAt = now())).also { history.record(doc.id, doc.pages) }
-        failed
+        // Merged into the document as it is now. A page redrawn while it was being read keeps the result of its own
+        // edit: these words describe the old image (R185), so that page counts as not read.
+        val commit = store.commitPages(id, changes) { it.copy(ocrScript = selected) }
+        history.record(doc.id, commit.before.pages)
+        failed + commit.dropped.size
     }
 
     private suspend fun addAnnotation(documentId: String, pageId: String, annotation: PageAnnotation) =
@@ -380,7 +404,14 @@ internal class PageEditor(private val store: DocumentStore) {
                     }
                     page
                 }
-                saveWithStalePdf(doc.copy(pages = restored, updatedAt = now()))
+                try {
+                    store.commitStructure(doc, restored)
+                } catch (changed: DocumentStore.PageSetChangedException) {
+                    // Someone changed the pages while this step was drawn: redraw them as saved now, and the step no longer fits.
+                    touched.clear()
+                    touched += changed.currentPages
+                    userError(R.string.err_page_changed)
+                }
             }
             true
         } catch (error: Throwable) {
@@ -388,10 +419,6 @@ internal class PageEditor(private val store: DocumentStore) {
             throw error
         }
     }
-
-    private fun sameRendering(a: ScanPage, b: ScanPage) =
-        a.sourcePath == b.sourcePath && a.filter == b.filter && a.rotationDegrees == b.rotationDegrees &&
-            a.crop == b.crop && a.adjustments == b.adjustments && a.annotations == b.annotations
 
     /**
      * Deletes signature images that neither the document nor any undo step uses. Removing a signature keeps its
@@ -413,14 +440,25 @@ internal class PageEditor(private val store: DocumentStore) {
         pageId: String,
         block: suspend (ScanPage) -> ScanPage
     ) = withContext(Dispatchers.IO) {
-        val doc = requireDocument(documentId)
-        val target = doc.pages.firstOrNull { it.id == pageId } ?: userError(R.string.err_page_not_found)
-        allOrNothing { touched ->
-            touched += target
-            val updatedPage = block(target)
-            val pages = doc.pages.map { if (it.id == pageId) updatedPage else it }
-            saveWithStalePdf(doc.copy(pages = pages, updatedAt = now()))
-        }.also { history.record(doc.id, doc.pages) }
+        // One edit per document at a time: the page is read inside the lock, so it is never a step behind an edit
+        // that finished while this one waited.
+        store.editLock(documentId).withLock {
+            val doc = requireDocument(documentId)
+            val target = doc.pages.firstOrNull { it.id == pageId } ?: userError(R.string.err_page_not_found)
+            allOrNothing { touched ->
+                touched += target
+                val updatedPage = block(target)
+                // Saved into the document as it is now, if the page's image is still the one this edit started from (R185).
+                try {
+                    store.commitPages(documentId, listOf(DocumentStore.PageChange(target, updatedPage)))
+                } catch (changed: DocumentStore.PageChangedException) {
+                    // Redraw the page as it is saved now, not as this edit read it.
+                    touched.clear()
+                    touched += changed.current
+                    userError(R.string.err_page_changed)
+                }
+            }.also { history.record(doc.id, it.before.pages) }.saved
+        }
     }
 
     private fun redactions(list: List<PageAnnotation>) =
@@ -441,4 +479,18 @@ internal fun newMarkup(type: AnnotationType): PageAnnotation? = when (type) {
     AnnotationType.HIGHLIGHT -> newHighlight()
     AnnotationType.REDACT -> newRedaction()
     else -> null
+}
+
+/**
+ * [corrected] text's word boxes (R186): the old boxes with each word's text replaced, when the correction has exactly as
+ * many words as the old text and boxes, so every word is the same word edited. Anything else (words added, removed,
+ * merged or split) has no reliable mapping, and the text is left without positions rather than guessed at.
+ */
+internal fun correctedWords(oldText: String, oldWords: List<OcrWord>, corrected: String): List<OcrWord> {
+    if (oldWords.isEmpty()) return emptyList()
+    val split = Regex("\\s+")
+    val before = oldText.trim().split(split).filter { it.isNotEmpty() }
+    val after = corrected.trim().split(split).filter { it.isNotEmpty() }
+    if (before.size != oldWords.size || after.size != oldWords.size) return emptyList()
+    return oldWords.mapIndexed { i, word -> word.copy(text = after[i]) }
 }

@@ -293,8 +293,16 @@ data class ScanPage(
     val ocrText: String = "",
     /** True once the user has corrected [ocrText] by hand; later edits to the page must keep it. */
     val ocrEdited: Boolean = false,
-    /** Word positions for [ocrText] on the rendered page; empty when unknown, and stale once [ocrEdited]. */
+    /**
+     * Word positions for [ocrText] on the rendered page. Empty when unknown: for an [ocrEdited] page that means the
+     * correction could not be mapped onto the old words (R186), so the text is not positioned.
+     */
     val ocrWords: List<OcrWord> = emptyList(),
+    /**
+     * Counts the times this page's image was redrawn (R185). A slow step that read the page earlier (a text
+     * recognition, a re-read) saves its result only while this still matches what it started from.
+     */
+    val imageRevision: Int = 0,
     val filter: PageFilter = PageFilter.ORIGINAL,
     val rotationDegrees: Int = 0,
     val crop: CropQuad = CropQuad.DEFAULT,

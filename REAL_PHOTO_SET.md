@@ -46,6 +46,7 @@ a third of them (the finder must ignore clutter).
 - **Non-private documents only:** printed pages you own, a blank or sample form, a receipt with the name and card
   digits covered or from a shop you do not mind, a sample or expired ID card. No bank statements, letters with your
   address, real IDs, other people's documents or faces.
+- **Exception (owner, 2026-12-05):** the owner uploaded 15 of their own photos and said they may be used, including for training, with no privacy issues; they are committed under `scripts/scan-bench/datasets/owner/` (manifest split `owner-test`, `training_allowed=yes`). New photos still follow the rule below unless the owner says otherwise.
 - **Never committed to git.** The photos live only on the Mac, outside the repository, and are not uploaded to any
   service or sent to any cloud agent. Only the anonymised numbers (section 5) are committed.
 - Delete a photo you realise is private, from the phone and from the Mac, before running anything.
