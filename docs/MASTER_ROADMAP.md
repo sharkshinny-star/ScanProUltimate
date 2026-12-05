@@ -102,3 +102,11 @@ Start each item when a session slot frees (at most about 5 to 6 sessions); every
 
 
 **Bugs first (owner, 2026-12-05):** any P0/P1 bug (phone results BUG-n, reviews, crashes) jumps ahead of items 1-13; P2/P3 bugs are fixed in the batch that owns those files.
+
+## Model policy (owner: optimise tokens, 2026-12-05)
+
+At most 3 sessions at once. Pick the cheapest model that can do the job:
+- **Opus:** computer vision and ML (page finder, filters, dewarp, training), hard bugs with no error message, final review of those.
+- **Sonnet:** ordinary app code (UI/UX, tools, reliability, size, OCR plumbing), code reviews of Sonnet work, the code-quality pass.
+- **Haiku:** docs-only edits, board notes, reference-file sync, running a known test command and reporting totals.
+Upcoming: curved pages R172 Opus; UI/UX audit Sonnet; tools reliability Sonnet; speed from code reading Sonnet; R173 Sonnet; LiteRT removal (if chosen) Sonnet; reviews of Opus work Opus only for the detector, otherwise Sonnet.
