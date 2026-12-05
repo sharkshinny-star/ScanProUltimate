@@ -145,6 +145,7 @@
     <string name="scan_qr_downloading">QR ரீடர் இன்னும் டவுன்லோடு ஆகிறது. இணையத்துடன் இணைத்து மீண்டும் முயலுங்கள்.</string>
     <string name="scan_qr_point">QR கோடு அல்லது பார்கோடை நோக்கிக் காட்டுங்கள்</string>
     <string name="scan_guidance_hold_capturing">அசையாதீர்கள்… படம் எடுக்கப்படுகிறது</string>
+    <string name="scan_guidance_auto_first">அசையாதீர்கள்: தானாகப் படம் எடுக்கப்படுகிறது · எப்போது வேண்டுமானாலும் ஷட்டரைத் தட்டலாம்</string>
     <string name="scan_quit_title">ஸ்கேனிங்கை நிறுத்தவா?</string>
     <string name="scan_quit_body">இப்போது வெளியேறினால், நீங்கள் எடுத்த ஃபோட்டோக்கள் நிராகரிக்கப்படும்.</string>
     <string name="scan_quit_discard">நிராகரி</string>

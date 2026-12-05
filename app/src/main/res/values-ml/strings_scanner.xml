@@ -145,6 +145,7 @@
     <string name="scan_qr_downloading">QR റീഡർ ഇപ്പോഴും ഡൗൺലോഡ് ചെയ്യുന്നു. ഇന്റർനെറ്റുമായി കണക്റ്റ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="scan_qr_point">QR കോഡിനോ ബാർകോഡിനോ നേരെ പിടിക്കുക</string>
     <string name="scan_guidance_hold_capturing">അനങ്ങരുത്… എടുക്കുന്നു</string>
+    <string name="scan_guidance_auto_first">അനങ്ങരുത്: സ്വയം എടുക്കുന്നു · എപ്പോൾ വേണമെങ്കിലും ഷട്ടർ അമർത്താം</string>
     <string name="scan_quit_title">സ്കാനിംഗ് നിർത്തണോ?</string>
     <string name="scan_quit_body">ഇപ്പോൾ നിർത്തിയാൽ, എടുത്ത ഫോട്ടോകൾ ഉപേക്ഷിക്കും.</string>
     <string name="scan_quit_discard">ഉപേക്ഷിക്കുക</string>

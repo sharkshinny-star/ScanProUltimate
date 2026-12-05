@@ -219,6 +219,12 @@ running): janky under **10 %**, p99 under **32 ms**, no frozen frame; the phone 
 on the codes; several codes in one frame; history; gallery save; CSV share; batch mode and beep; date picker). Closes:
 R60 (QR in landscape), R52 (QR items), R44 (QR items), R101 (QR from a large photo).
 
+**S25a. Auto-capture by default (U2, F395).** Fresh install (after S10's clear): the camera opens with the shutter-row
+pill saying Auto; one tap makes it Manual and it stays so after closing the camera. The first time a page is held, the
+guidance reads "Hold still: capturing automatically · tap the shutter any time" (wraps cleanly, also at the largest font);
+after the first automatic capture it is the short "Hold… capturing". Ten pages on a desk: no capture before the page is
+steady. On an updated install that never chose: Manual. Closes: R165.
+
 **S26. After capture: save sheet and quality messages.** Scan a receipt, a business card and a letter: check the *Scan saved*
 sheet and the page-quality messages (blur, glare, dark). Pass: the messages fit the page (a clear page is not flagged);
 record any false flag on glossy covers or white-on-white pages. Closes: R36, R25.
@@ -532,6 +538,7 @@ Pass date: ____  Commit: ____  APK: ____ MB  Phone: ____ (Android __)  Agent: __
 | S23 ID card and book | R81, R53, R101, R112 | | | |
 | S24 live outline steadiness, gfxinfo | R81, R64, R55 | | | |
 | S25 capture modes and QR | R60, R52, R44, R101 | | | |
+| S25a auto-capture by default | R165 | | | |
 | S26 save sheet, quality messages | R36, R25 | | | |
 | S26a scan saved and the asks | R162 | | | |
 | S27 review panels | R88, R60, R110, R64, R82 | | | |

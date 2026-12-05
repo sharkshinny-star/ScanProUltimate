@@ -145,6 +145,7 @@
     <string name="scan_qr_downloading">QR रीडर अभी डाउनलोड हो रहा है। इंटरनेट से जुड़ें, फिर से कोशिश करें।</string>
     <string name="scan_qr_point">QR कोड या बारकोड की ओर कैमरा करें</string>
     <string name="scan_guidance_hold_capturing">रुकें… फ़ोटो ली जा रही है</string>
+    <string name="scan_guidance_auto_first">रुकें: फ़ोटो अपने-आप ली जा रही है · शटर कभी भी दबा सकते हैं</string>
     <string name="scan_quit_title">स्कैन करना बंद करें?</string>
     <string name="scan_quit_body">अभी बंद करने पर ली गई फ़ोटो हटा दी जाएंगी।</string>
     <string name="scan_quit_discard">हटाएं</string>

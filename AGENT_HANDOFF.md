@@ -73,6 +73,8 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 
 ## 3. Unresolved issues
 
+- **R165 (F395):** U2 auto-capture default and hint need the camera on a phone; PHONE_PASS S25a.
+
 - **R164 (F394):** U5 share in 3 taps tested in Robolectric only; PHONE_PASS S33a.
 
 - **R163 (F393):** U8 empty-state buttons tested in Robolectric only; PHONE_PASS S32a.

@@ -195,6 +195,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** How the live preview helps: Auto captures by itself, Manual only outlines the page, No detect does neither. */
+private const val AUTO_HINT_SEEN = "auto_hint_seen"
+
+/**
+ * The detect mode the camera opens in (U2, F395): a valid [saved] choice wins; with none, Auto on a new install and
+ * Manual for anyone updating from a version whose default was Manual. [known] is every mode's name.
+ */
+internal fun initialDetectMode(saved: String?, freshInstall: Boolean, known: List<String>): String =
+    saved?.takeIf { it in known } ?: if (freshInstall) "AUTO" else "MANUAL"
+
+/**
+ * The guidance line while Auto holds a page: the one-time explanation until the first automatic capture, then the
+ * short "Hold… capturing"; null (the live framing guidance) otherwise, including in Manual.
+ */
+internal fun autoGuidanceRes(found: Boolean, autoCaptureActive: Boolean, firstTimeHint: Boolean): Int? = when {
+    !found || !autoCaptureActive -> null
+    firstTimeHint -> R.string.scan_guidance_auto_first
+    else -> R.string.scan_guidance_hold_capturing
+}
+
+/** Installed and never updated since: the first install time is the last update time. */
+internal fun isFreshInstall(context: android.content.Context): Boolean = runCatching {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    info.firstInstallTime == info.lastUpdateTime
+}.getOrDefault(false)
+
 private enum class DetectMode(@StringRes val label: Int) { AUTO(R.string.scan_detect_auto), MANUAL(R.string.scan_detect_manual), NO_DETECT(R.string.scan_detect_no_detect) }
 
 private var oldSessionsCleaned = false
@@ -317,9 +342,16 @@ fun CameraScannerScreen(
         prefs.edit { putString("flash", mode.name) }
     }
     var detectMode by rememberSaveable {
-        // Manual by default (owner decision): auto-capture surprised people; it is one tap away in the top menu.
-        mutableStateOf(runCatching { DetectMode.valueOf(prefs.getString("detect", null).orEmpty()) }.getOrDefault(DetectMode.MANUAL))
+        // U2 (F395): a new install starts in Auto, named on the shutter row's Auto / Manual pill (one tap to switch);
+        // anyone updating keeps their saved choice, or Manual (the earlier default) if they never chose. The default
+        // is saved the first time, so a later update cannot flip it.
+        val saved = prefs.getString("detect", null)
+        val name = initialDetectMode(saved, freshInstall = isFreshInstall(context), known = DetectMode.entries.map { it.name })
+        if (saved != name) prefs.edit { putString("detect", name) }
+        mutableStateOf(DetectMode.valueOf(name))
     }
+    // The first time Auto locks on to a page, the guidance says what is happening (once, until the first auto capture).
+    var autoHintDue by remember { mutableStateOf(!prefs.getBoolean(AUTO_HINT_SEEN, false)) }
     // Grid and spirit level are off unless switched on in the menu: the live outline is guidance enough.
     var showGrid by remember { mutableStateOf(prefs.getBoolean("grid", false)) }
     var showLevel by remember { mutableStateOf(prefs.getBoolean("level", false)) }
@@ -1147,6 +1179,10 @@ fun CameraScannerScreen(
 
     LaunchedEffect(autoCaptureSignal) {
         if (autoCaptureSignal > 0 && autoCapture && !capturing && !reviewing && (retaking || pages.size < pageLimit)) {
+            if (autoHintDue) {
+                autoHintDue = false
+                prefs.edit { putBoolean(AUTO_HINT_SEEN, true) }
+            }
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             capturePage()
         }
@@ -1801,7 +1837,7 @@ fun CameraScannerScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
                     val state = detection
                     // In manual mode, do not announce auto-capture; a tilted page gets an advisory rather than "ready".
-                    val guidance = if (found && autoCaptureActive) stringResource(R.string.scan_guidance_hold_capturing) else liveGuidance
+                    val guidance = autoGuidanceRes(found, autoCaptureActive, autoHintDue)?.let { stringResource(it) } ?: liveGuidance
                     val ready = found
                     val hintIcon = when {
                         ready -> Icons.Default.TaskAlt

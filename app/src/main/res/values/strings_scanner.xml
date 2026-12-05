@@ -166,6 +166,7 @@
     <string name="scan_qr_from_image">Scan a code from a picture</string>
     <string name="scan_qr_none_in_image">No QR code or barcode found in that picture</string>
     <string name="scan_guidance_hold_capturing">Hold… capturing</string>
+    <string name="scan_guidance_auto_first">Hold still: capturing automatically · tap the shutter any time</string>
     <string name="scan_quit_title">Quit scanning?</string>
     <string name="scan_quit_body">If you quit now, the photos you took will be discarded.</string>
     <string name="scan_quit_discard">Discard</string>
