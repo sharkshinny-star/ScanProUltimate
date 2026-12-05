@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DRV="$ROOT/.claude/skills/run-scanproultimate/driver.sh"
 LOC="${1:?usage: store/screenshots.sh <en|hi|kn|ml|ta|te>}"
 case "$LOC" in en|hi|kn|ml|ta|te) ;; *) echo "unknown locale $LOC" >&2; exit 2;; esac
-export PKG=com.scanpro.app          # the release build, not com.scanpro.app.debug
+export PKG=com.scanpro.android          # the release build, not com.scanpro.android.debug
 DEST="$HOME/ScanProStoreShots/$LOC"; mkdir -p "$DEST"
 export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
 

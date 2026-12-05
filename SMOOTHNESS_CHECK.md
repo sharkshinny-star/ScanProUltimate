@@ -2,7 +2,7 @@
 
 Status: **not done.** Frames cannot be measured in the cloud container (see `AGENTS.md`). The fixes F165 and F166 are
 unverified until someone runs this on a phone. Judge on a **release** build: a debug build of a Compose app is several
-times slower. Package names: release `com.scanpro.app`, debug `com.scanpro.app.debug`.
+times slower. Package names: release `com.scanpro.android`, debug `com.scanpro.android.debug`.
 
 ## Get a release build onto the phone
 Release builds are unsigned unless the signing variables are set (see `app/build.gradle.kts`). Either set
@@ -23,11 +23,11 @@ adb install -r app/build/outputs/apk/release/app-universal-release.apk
 Run before and after each scenario. Slow frames are the "Janky frames" line.
 
 ```bash
-adb shell dumpsys gfxinfo com.scanpro.app reset
+adb shell dumpsys gfxinfo com.scanpro.android reset
 ```
 
 ```bash
-adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th"
+adb shell dumpsys gfxinfo com.scanpro.android | grep -E "Total frames|Janky frames|50th|90th|95th|99th"
 ```
 
 Record the 90th and 99th percentile frame times and the janky percentage. Under 16.6 ms is smooth on a 60 Hz screen

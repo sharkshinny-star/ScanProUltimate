@@ -35,7 +35,7 @@ incoming URIs limited to `content://` from other authorities); `ScanTileService`
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` | WorkManager 2.12 | ScanPro does not start a dataSync FGS from boot (forbidden at target 35+) |
 | `ACCESS_NETWORK_STATE`, `INTERNET` | ML Kit / Play services transport | |
 | `USE_FINGERPRINT` | androidx.biometric 1.1.0 | Deprecated alias; harmless |
-| `com.scanpro.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature) | androidx.core | |
+| `com.scanpro.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature) | androidx.core | |
 
 Verify with the Release check workflow's section 3 or Android Studio's merged-manifest view before filing declarations.
 

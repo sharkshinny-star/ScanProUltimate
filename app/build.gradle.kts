@@ -28,7 +28,7 @@ android {
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.scanpro.app"
+        applicationId = "com.scanpro.android"
         minSdk = 24
         //noinspection EditedTargetSdkVersion
         targetSdk = 37

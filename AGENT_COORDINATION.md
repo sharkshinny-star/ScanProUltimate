@@ -442,8 +442,8 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 - Numbers: none. Every CER, WER, reading-order and latency cell is BLOCKED (phone) in the OCR table and in the scorecard's OCR rows.
 - Phone run (owner's Mac agent; also in `BUILD_AND_TEST.md`, "OCR benchmark (R168)"):
   1. `./gradlew :app:installDebug :app:installDebugAndroidTest` (phone on Wi-Fi so Play services can fetch the models).
-  2. `adb shell am instrument -w -e class com.example.scanpro.ocr.OcrAccuracyBenchmarkTest com.scanpro.app.debug.test/androidx.test.runner.AndroidJUnitRunner` (about 5–10 min), then run it again for latency with the models already on the phone.
-  3. `adb logcat -d -s OCRBENCH:I` and `adb pull /sdcard/Android/data/com.scanpro.app.debug/files/ocr-bench ./ocr-bench`.
+  2. `adb shell am instrument -w -e class com.example.scanpro.ocr.OcrAccuracyBenchmarkTest com.scanpro.android.debug.test/androidx.test.runner.AndroidJUnitRunner` (about 5–10 min), then run it again for latency with the models already on the phone.
+  3. `adb logcat -d -s OCRBENCH:I` and `adb pull /sdcard/Android/data/com.scanpro.android.debug/files/ocr-bench ./ocr-bench`.
   4. Paste the second run's `summary.md` into the OCR table with the device and date; only then fill `OcrLanguageTiers.measured` and update `OcrBenchReportTest.noTierIsShownBeforeAPhoneRun`.
 - Open: photographed OCR pages from the owner (a second fixture set); native read of the new tier strings in hi/kn/ml/ta/te (R19); T86 can score Tesseract on the saved Indic fixtures with the same scorer.
 
@@ -877,3 +877,4 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - T119 (2026-12-05): real-photo training sets surveyed, `docs/TRAINING_DATA_SOURCES.md`. Usable for a paid app: 2 (SmartDoc 2015 Ch. 1, CC BY 4.0, ~24,000 frames, 4 corners; CORD v2, CC BY 4.0, 1,000 receipts, roi quad).
   Unclear until written permission: MIDV-500/2019/2020, DIW, WarpDoc, DocUNet, Roboflow/Kaggle uploads, Open Images (boxes only). Blocked: Inv3D, Karya, FUNSD (non-commercial).
   Caveat: SmartDoc is 30 A4 sheets on 4-5 desks, CORD is receipts only; public data alone is unlikely to reach 90%. Owner photos stay the main lever. Nothing downloaded.
+- T118: F423 application ID `com.scanpro.android` (debug `.debug`) applied; see commit.

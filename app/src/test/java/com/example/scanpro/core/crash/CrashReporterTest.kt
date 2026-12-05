@@ -25,9 +25,9 @@ class CrashReporterTest {
 
     @Test
     fun `private paths in the trace are redacted before the report is stored`() {
-        val error = java.io.FileNotFoundException("/data/user/0/com.scanpro.app/cache/exports/share_1/Divorce papers.pdf")
+        val error = java.io.FileNotFoundException("/data/user/0/com.scanpro.android/cache/exports/share_1/Divorce papers.pdf")
         val file = files().write("", error, "20261030-120001") { text ->
-            com.example.scanpro.core.diagnostics.AppDiagnostics.redactPaths(text, emptyList(), "com.scanpro.app")
+            com.example.scanpro.core.diagnostics.AppDiagnostics.redactPaths(text, emptyList(), "com.scanpro.android")
         }
         val text = file.readText()
         assertTrue(text.contains("<app>/cache/exports/<file>"))

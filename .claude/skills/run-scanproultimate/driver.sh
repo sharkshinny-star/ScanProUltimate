@@ -16,8 +16,8 @@ if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/java" ]; then
   [ -n "$JAVA_HOME" ] || echo "warning: no JDK found; set JAVA_HOME to a JDK (e.g. Android Studio's Contents/jbr/Contents/Home)" >&2
 fi
 export JAVA_HOME
-# The package to drive: the debug app by default; PKG=com.scanpro.app drives the release build (PHONE_PASS.md).
-PKG=${PKG:-com.scanpro.app.debug}
+# The package to drive: the debug app by default; PKG=com.scanpro.android drives the release build (PHONE_PASS.md).
+PKG=${PKG:-com.scanpro.android.debug}
 ACTIVITY=com.example.scanpro.MainActivity
 TEST_PKG=$PKG.test
 OUT=/tmp/scanpro-run
@@ -136,7 +136,7 @@ case "$cmd" in
   pull-raw)      # [count=20] [dir=~/ScanProRealPhotos]  copies the raw source JPEGs of the newest pages off the phone (debug build only)
     n="${1:-20}"; dest="${2:-$HOME/ScanProRealPhotos}"
     case "$n" in ''|*[!0-9]*) die "count must be a number, got '$n'" ;; esac
-    adb shell "run-as $PKG true" >/dev/null 2>&1 || die "run-as $PKG failed: only the debug build (com.scanpro.app.debug) lets the Mac read its files"
+    adb shell "run-as $PKG true" >/dev/null 2>&1 || die "run-as $PKG failed: only the debug build (com.scanpro.android.debug) lets the Mac read its files"
     mkdir -p "$dest"
     # files/documents/<document>/source/source_<position>_<page>.jpg: the capture as saved before any crop, filter or rotation.
     list=$(adb exec-out "run-as $PKG sh -c 'ls -t files/documents/*/source/*.jpg 2>/dev/null | head -n $n'" | tr -d '\r')
@@ -165,7 +165,7 @@ case "$cmd" in
   log-start) adb logcat -c; (nohup adb logcat -v time > "$OUT/logcat.txt" 2>&1 &); echo "$OUT/logcat.txt" ;;
   log-stop) pkill -f "adb logcat -v time"; echo "$(wc -l < "$OUT/logcat.txt") lines" ;;
   crashes)       # ScanPro's own crashes and ANRs in the capture (uiautomator and other processes are ignored)
-    # Exact package: com.scanpro.app is a prefix of com.scanpro.app.debug, so a release capture must not count debug crashes.
+    # Exact package: com.scanpro.android is a prefix of com.scanpro.android.debug, so a release capture must not count debug crashes.
     c=$(grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -c "Process: $PKG,")
     a=$(grep -cE "ANR in $PKG( |$)" "$OUT/logcat.txt")
     echo "ScanPro crashes: $c, ANRs: $a (other processes' crashes ignored)"

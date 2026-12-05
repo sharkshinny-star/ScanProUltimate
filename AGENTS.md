@@ -13,7 +13,7 @@ Gradle needs `JAVA_HOME` set to Android Studio's bundled JDK:
 ## Installing on the phone (any agent)
 
 - **Release build on the phone: `bash scripts/phone-release.sh --serial <serial>`** (add `--debug-too` for
-  `com.scanpro.app.debug`). Do not use `:app:installRelease`: without the upload key it does not exist and Gradle answers
+  `com.scanpro.android.debug`). Do not use `:app:installRelease`: without the upload key it does not exist and Gradle answers
   `Ambiguous task name`. The script signs with the shared QA key in `~/ScanProQA` (never with a new one-off key, which
   makes the next install fail with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`), and exits 3 instead of uninstalling (stop rule 7).
 - **Android Studio (Gemini or Claude) agents:** the IDE tools stop waiting after about 3 minutes, and a release build or
@@ -32,7 +32,7 @@ Gradle needs `JAVA_HOME` set to Android Studio's bundled JDK:
   measured, and record it as unverified (a device-check item, e.g. R55, in `AUDIT_FINDINGS.md`).
 - **If particular tools still stutter after a fix, the owner reports which tools and where** (for example, "while the
   Merge progress dialog runs" or "when Organise pages scrolls"). Another agent with a device, or the owner's phone, then
-  traces them (Perfetto, or `adb shell dumpsys gfxinfo com.scanpro.app.debug framestats`). Ask for that detail rather
+  traces them (Perfetto, or `adb shell dumpsys gfxinfo com.scanpro.android.debug framestats`). Ask for that detail rather
   than guessing again.
 - **Judge smoothness on a release build.** A debug build of a Compose app runs several times slower (no R8, no baseline
   profile, extra checks), so stutter seen only in a debug build may not exist in release. Compare both before

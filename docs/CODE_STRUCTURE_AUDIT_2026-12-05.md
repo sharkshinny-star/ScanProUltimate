@@ -4,7 +4,7 @@
 
 Date 2026-12-05. Docs only: nothing was moved or changed. Measured with `wc -l`, `git ls-files` and grep on imports;
 nothing was compiled or run. "Candidate" means unverified. Namespace `com.example.scanpro` vs applicationId
-`com.scanpro.app`: noted only, renaming is risky (Hilt, Room, WorkManager, manifest, saved data) and is not proposed.
+`com.scanpro.android`: noted only, renaming is risky (Hilt, Room, WorkManager, manifest, saved data) and is not proposed.
 
 ## 1. What was measured
 

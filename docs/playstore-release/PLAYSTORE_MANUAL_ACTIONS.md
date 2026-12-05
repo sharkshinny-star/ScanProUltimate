@@ -11,7 +11,7 @@ Roughly in order. Some Console forms (Data safety, content rating, target audien
 
 1. **Developer account and identity.** Confirm the Play developer account's identity verification is complete and note
    whether it is a *personal* account created after 13 Nov 2023 (then action 11 applies). [Developer verification](https://developer.android.com/developer-verification).
-2. **Create the app** in Play Console with package `com.scanpro.app` (this registers the package for developer
+2. **Create the app** in Play Console with package `com.scanpro.android` (this registers the package for developer
    verification). If the sideload APK will be distributed outside Play, register it too and decide its key (action 7).
 3. **Trader status (EEA/UK).** Declare trader or non-trader ([Trader status](https://support.google.com/googleplay/android-developer/answer/17594752));
    a trader's address and phone become public from 1 Mar 2027. Legal decision.

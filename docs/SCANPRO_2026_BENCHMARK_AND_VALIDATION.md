@@ -101,13 +101,13 @@ in the scorecard above (the Device column then names the phone) and in `BUILD_AN
 1. **Prepare.** Charged above 50%, screen on and unlocked, Wi-Fi on, no other apps running, phone cool (thermal status
    0; wait if not). Aim the camera at a printed A4 page on a desk for the camera steps. `adb devices` shows one device.
 2. **Macrobenchmark (cold start, Files scroll, shutter to review).**
-   `./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest` (5 iterations each; installs `com.scanpro.app`, its
+   `./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest` (5 iterations each; installs `com.scanpro.android`, its
    data may be reset; the debug app is untouched). Take `timeToInitialDisplayMs` median (cold start),
    `frameDurationCpuMs` P50/P90/P99 and `frameOverrunMs` P90 (Files scroll), and the `ScanPro.shutterToReview` median
    (from the JSON in `macrobenchmark/build/outputs/connected_android_test_additional_output/`). Run it twice; report both
    runs if they differ by more than 10%.
 3. **Camera ready (manual trace, 10 samples).** With the benchmark-release app installed:
-   `adb shell am force-stop com.scanpro.app`, open the app, then record a 10 s system trace with
+   `adb shell am force-stop com.scanpro.android`, open the app, then record a 10 s system trace with
    `adb shell perfetto -o /data/misc/perfetto-traces/cam.pftrace -t 10s sched gfx view camera input am wm` while you tap
    Scan once. `adb pull` the file and open it in ui.perfetto.dev. Camera ready = from the tap's `deliverInputEvent` slice
    on the main thread to the first frame queued on the camera preview's surface (the first `queueBuffer` on the
@@ -120,13 +120,13 @@ in the scorecard above (the Device column then names the phone) and in `BUILD_AN
    (needs a trace section) rather than estimate.
 5. **Frame timing (gfxinfo framestats).** For each of Home scroll, Files fling (10 s), Organise pages scroll, and the
    camera preview held on a page for 30 s:
-   `adb shell dumpsys gfxinfo com.scanpro.app reset`, do the action, then
-   `adb shell dumpsys gfxinfo com.scanpro.app framestats > gfx_<screen>.txt` and
-   `adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Report janky %,
+   `adb shell dumpsys gfxinfo com.scanpro.android reset`, do the action, then
+   `adb shell dumpsys gfxinfo com.scanpro.android framestats > gfx_<screen>.txt` and
+   `adb shell dumpsys gfxinfo com.scanpro.android | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Report janky %,
    p50/p90/p99 and frames over 700 ms (from the HISTOGRAM line). Three runs each; report the median run.
 6. **10-page export.** Scan 10 pages, open the document, Export PDF at Balanced with searchable text on; time from the
    tap on Export to the share sheet with a stopwatch or a screen recording (frame-count), 5 times. Note the PDF size.
-7. **Memory.** `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL PSS|TOTAL RSS"` idle on Home after 30 s, and
+7. **Memory.** `adb shell dumpsys meminfo com.scanpro.android | grep -E "TOTAL PSS|TOTAL RSS"` idle on Home after 30 s, and
    just before tapping Done in a 10-page scan.
 8. **Hand back.** Paste the numbers, device line and commit hash into the board (`AGENT_COORDINATION.md`); a cloud
    session moves them into this scorecard. Never round a missing number into a guess.

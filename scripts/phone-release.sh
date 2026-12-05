@@ -11,7 +11,7 @@
 # repo). Every agent on this Mac uses that same QA key, so later installs update the app in place.
 # The QA key is never written to gradle.properties: a Play bundle must never be signed with it.
 #
-# Never prints key paths or passwords. Never uninstalls or clears data: if the phone has com.scanpro.app signed
+# Never prints key paths or passwords. Never uninstalls or clears data: if the phone has com.scanpro.android signed
 # with another key, it stops (PHONE_PASS.md stop rule 7) and leaves the decision to the owner.
 #
 # Exit codes: 0 installed, 2 build/sign failure, 3 stop rule 7 (signature mismatch), 4 device problem, 5 crash.
@@ -38,7 +38,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 OUT="$ROOT/build/phone-release"
 mkdir -p "$OUT"
-PKG=com.scanpro.app
+PKG=com.scanpro.android
 
 die() { echo "phone-release: $*" >&2; exit "${2:-2}"; }
 
@@ -148,7 +148,7 @@ sleep 6
 CRASH="$("${A[@]}" logcat -d -b crash 2>/dev/null | grep -c "$PKG" || true)"
 
 if [ "$DEBUG_TOO" = 1 ]; then
-    echo "phone-release: also installing the debug build (com.scanpro.app.debug)"
+    echo "phone-release: also installing the debug build (com.scanpro.android.debug)"
     ANDROID_SERIAL="$SERIAL" ./gradlew -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:installDebug \
         >"$OUT/gradle-debug.log" 2>&1 || die "installDebug failed; see build/phone-release/gradle-debug.log"
 fi

@@ -18,7 +18,7 @@ Labels are the English UI text; if `tapt` says "no element", run `$D dump` and c
    `adb shell input` does not, so never use it on ScanPro's screens). Wait, run `$D focus`, and continue only when
    ScanPro is in front.
 3. **A crash or an ANR is reported at once**: post on the board and message the coordinator with the step, the time and
-   the lines from `$D crashes` (and `grep -B2 -A14 "Process: com.scanpro.app" /tmp/scanpro-run/logcat.txt | head -60`).
+   the lines from `$D crashes` (and `grep -B2 -A14 "Process: com.scanpro.android" /tmp/scanpro-run/logcat.txt | head -60`).
    Then restart the app and go on with the next step; do not repeat the crashing step more than twice.
 4. **Never run `connectedDebugAndroidTest`** (Gradle uninstalls the app and wipes its data). `$D bench` installs and runs
    the test APK safely.
@@ -27,8 +27,8 @@ Labels are the English UI text; if `tapt` says "no element", run `$D dump` and c
    The system picker and the share sheet show the owner's recent files and contacts: use `$D pick`, take no screenshot
    while a picker or share sheet shows their things, and `$D back` out of a share sheet. Do not photograph people.
 7. **Never clear the app's data or uninstall it without the owner's yes on the board.** The release package
-   `com.scanpro.app` may be the owner's daily app holding their real scans. Before S02, run
-   `adb shell pm list packages | grep -x package:com.scanpro.app`: if it is installed, post on the board and ask whether it
+   `com.scanpro.android` may be the owner's daily app holding their real scans. Before S02, run
+   `adb shell pm list packages | grep -x package:com.scanpro.android`: if it is installed, post on the board and ask whether it
    holds anything to keep. If the install stops with `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (a different signing key), stop:
    do not uninstall. Steps that need a cleared app (S10, S66) are `BLOCKED (owner data)` until the owner says yes.
 8. **Do not disable system apps, change system settings (other than those named here) or leave the phone changed.**
@@ -53,9 +53,9 @@ is a **P1 R row with the numbers** (step, screen, the measured values, logcat or
 | Camera leak check: open and close the camera 10 times | PSS grows by **at most 30 MB** | `meminfo` before and after (S21) |
 
 ```bash
-adb shell dumpsys gfxinfo com.scanpro.app reset
-adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th|HISTOGRAM"
-adb shell dumpsys meminfo com.scanpro.app | grep -i -E "TOTAL PSS|^ *TOTAL"
+adb shell dumpsys gfxinfo com.scanpro.android reset
+adb shell dumpsys gfxinfo com.scanpro.android | grep -E "Total frames|Janky frames|50th|90th|95th|99th|HISTOGRAM"
+adb shell dumpsys meminfo com.scanpro.android | grep -i -E "TOTAL PSS|^ *TOTAL"
 ```
 
 (`reset` before the scenario, the second command right after it.) `SMOOTHNESS_CHECK.md` has the same measuring method and a
@@ -100,22 +100,22 @@ adb install -r app/build/outputs/apk/release/app-universal-release.apk
 ```
 
 If Gradle stops at a privacy-policy check, add `-Pscanpro.allowMissingPolicy=true` (a test build is never uploaded).
-Pass: `Success`; `adb shell pm list packages | grep -x package:com.scanpro.app` prints the package. Note the commit
-(`git rev-parse --short HEAD`) and the APK size in the results table. The release package is `com.scanpro.app`; the debug
-package `com.scanpro.app.debug` is a separate app with separate data (used only by S92, driven without `PKG`).
+Pass: `Success`; `adb shell pm list packages | grep -x package:com.scanpro.android` prints the package. Note the commit
+(`git rev-parse --short HEAD`) and the APK size in the results table. The release package is `com.scanpro.android`; the debug
+package `com.scanpro.android.debug` is a separate app with separate data (used only by S92, driven without `PKG`).
 Closes: nothing; every step below is judged on this build (a debug build is several times slower).
 
 **S03. Point the driver at the release package.** `driver.sh` drives the package in `PKG` (default: the debug app). For this
 pass:
 
 ```bash
-D="env PKG=com.scanpro.app bash .claude/skills/run-scanproultimate/driver.sh"
+D="env PKG=com.scanpro.android bash .claude/skills/run-scanproultimate/driver.sh"
 ```
 
-Pass: `$D doctor` prints `com.scanpro.app installed`. Two limits of a release build: **`run-as` does not work** (the app is not
+Pass: `$D doctor` prints `com.scanpro.android installed`. Two limits of a release build: **`run-as` does not work** (the app is not
 debuggable), so a tool's output file cannot be read from private storage: judge results on screen with `$D dump`, and for file
 content use the app's Share / Save a copy into `Documents/scanpro-test` and `adb pull` it (or run that one step on the debug
-package, `PKG=com.scanpro.app.debug`, after S92's install); and `$D bench` works only on the debug package (it refuses
+package, `PKG=com.scanpro.android.debug`, after S92's install); and `$D bench` works only on the debug package (it refuses
 otherwise). `$D crashes` counts the chosen package only.
 
 **S04. Start logcat and the crash counter.**
@@ -160,7 +160,7 @@ early, because it needs hours to prove itself.
 ### A. First run and launch (fresh state)
 
 **S10. Clear the app's data once and open it.** **Only after the owner's yes from stop rule 7.** Then
-`adb shell pm clear com.scanpro.app` (release data only; the debug app is untouched) and `$D launch`. Without the yes: mark
+`adb shell pm clear com.scanpro.android` (release data only; the debug app is untouched) and `$D launch`. Without the yes: mark
 `BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: launch animation, the single welcome page (since U1, F379: no permission page and no Home tour); app lock off.
 Pass: the welcome can be dismissed ("Not now" or Back) and asks for nothing. For the **Play build there
 must be no "All files access" question** (R70 (1) and R53 apply to a build made with `-Pscanpro.allFilesAccess=true`, which
@@ -196,7 +196,7 @@ Run `$D bench` before any detector change (S92). Closes: R81, R56, R25, R84 (rec
 **S21. Camera open and close.** From Home open the camera five times (cold, then warm); close by the X, by the Back button
 and by the back gesture, with and without captured pages: `$D tapt "<camera tile>" 2`, `$D frames 6 cam-open` to catch
 the open, `$D back`. Pass: no black gap, no freeze, no shrinking card, no hint-pill flicker. **Leak check (section 1a):** after one warm
-open and close, read `adb shell dumpsys meminfo com.scanpro.app | grep -i -E "TOTAL PSS|^ *TOTAL"`; open and close the camera
+open and close, read `adb shell dumpsys meminfo com.scanpro.android | grep -i -E "TOTAL PSS|^ *TOTAL"`; open and close the camera
 **10 more times**, wait 10 s, read it again: total PSS grows by **at most 30 MB**. Record both numbers. Closes: R55, R60 (camera from
 Home, no blank flash), R61 (record the guidance pill and corner-dot flicker as seen).
 
@@ -215,8 +215,8 @@ how many give the whole-card outline; the bench has 6 of 9 so 6 or more is a pas
 
 **S24. Steadiness and speed of the live outline.** A page lying still for 20 s: no trembling, no blinking off on a blurred
 frame, follows a moved phone without lag; the camera over one minute: frame rate and heat. Measure:
-`adb shell dumpsys gfxinfo com.scanpro.app reset`, scan for 60 s, then
-`adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Pass (section 1a, camera preview
+`adb shell dumpsys gfxinfo com.scanpro.android reset`, scan for 60 s, then
+`adb shell dumpsys gfxinfo com.scanpro.android | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Pass (section 1a, camera preview
 running): janky under **10 %**, p99 under **32 ms**, no frozen frame; the phone is not hot. Closes: R81 (3)(4), R64 (5), R55.
 
 **S25. Capture modes and QR.** Document, ID card, Book, Whiteboard if present; QR mode in portrait and landscape (outlines
@@ -300,7 +300,7 @@ shutter (it reads the page's text lines in the background). Closes: R158.
 
 **S28e. Memory on the largest pages (T87, F383, R159).** Release build, HD capture on if the phone offers it. Scan a
 page in a dim room with Auto, then save the same page as B&W, Grey and Whiteboard, and export a 20-page PDF of HD pages.
-While each save runs: `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Native Heap|Graphics"` (every 2 s).
+While each save runs: `adb shell dumpsys meminfo com.scanpro.android | grep -E "TOTAL|Native Heap|Graphics"` (every 2 s).
 Record the highest Native Heap and TOTAL. Pass: no out-of-memory, no "Unsaved scans" left behind, and the Native Heap
 peak stays within about 150 MB above its level before the save (the filters were measured at under 64 MB above the page
 on the desktop; the perspective warp and the export decode use Android bitmaps and were not measured). On a 3 GB or
@@ -327,7 +327,7 @@ font size: the buttons are whole and on screen. Closes: R163.
 
 **S31a. Motion (U7, F397; release build).** Open five documents from Files and two from Home: the title moves from the
 card into the title bar, and back on Back and on the predictive back gesture, with no flash, double title or jump;
-`adb shell dumpsys gfxinfo com.scanpro.app framestats` before and after shows no new janky frames. With Settings >
+`adb shell dumpsys gfxinfo com.scanpro.android framestats` before and after shows no new janky frames. With Settings >
 Accessibility > Remove animations on, screens change at once. Closes: R180.
 
 **S32. Files tab.** Files on a big library (rename, move 50 documents, recycle bin); the storage overview, Folders in and out
@@ -444,7 +444,7 @@ under the fingers. Sign PDF: drag a signature to each edge and corner, it stays 
 
 **S60. Long export, then the app to the background.** Start a long Merge or Compress (the 150-page file), then
 `adb shell input keyevent KEYCODE_HOME`, wait 60 s, reopen with `$D launch`. Check the foreground service while it runs:
-`adb shell dumpsys activity services com.scanpro.app | grep -i -E "foreground|OperationForegroundService"`. Pass: the
+`adb shell dumpsys activity services com.scanpro.android | grep -i -E "foreground|OperationForegroundService"`. Pass: the
 operation finishes or reports a clear message; a long tool finished in the background takes the "Working…" notification
 down; **no crash or ANR** (`$D crashes`). R109 asks for the Android 15 data-sync limit (about 6 hours of data-sync
 foreground time per 24 h): the budget cannot be used up on demand, so run three long exports back to back while backgrounded
@@ -463,7 +463,7 @@ PDF viewer on a 100-page PDF (fling, then pinch zoom) and the Crop editor (drag 
 files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNESS_CHECK.md` scenarios 1–13).
 
 **S63. A 50-page document.** Capture or merge 50 pages: scroll, export a PDF, Merge it with another. Peak memory:
-`adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL|Java Heap|Native Heap"` during the export; also capture 10 photos
+`adb shell dumpsys meminfo com.scanpro.android | grep -E "TOTAL|Java Heap|Native Heap"` during the export; also capture 10 photos
 in a row and record the peak. Pass: no crash, no out-of-memory message; **peak total PSS under 400 MB during a 10-page scan** (section 1a; for the 50-page
 export only record the number). **Also record battery and heat** (R131): note `adb shell dumpsys battery | grep -E "level|temperature"` (temperature is in tenths of a degree) before the 50-page document and again at its end, plus the phone's own battery percentage. Pass: no thermal warning, temperature under 42.0 °C (420), and no more than about 10 percentage points of battery for the whole step; record the numbers, a miss becomes a new R row. Closes: R110 (memory), R101, R131.
 

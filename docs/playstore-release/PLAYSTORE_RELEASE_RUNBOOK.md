@@ -18,7 +18,7 @@ Related: [Manual actions](PLAYSTORE_MANUAL_ACTIONS.md) · [Declarations](PLAYSTO
 
 1. Play Console > **Create app**: name `ScanPro: Scanner & PDF Tools` (or `ScanPro`), default language English (United
    Kingdom or as chosen), App, Free, accept the declarations.
-2. Confirm on Console Home that `com.scanpro.app` is registered (developer verification) once the first bundle is uploaded.
+2. Confirm on Console Home that `com.scanpro.android` is registered (developer verification) once the first bundle is uploaded.
 3. Complete account-level items if prompted: trader status, contact details.
 
 ## 3. App content (Policy and programmes > App content)

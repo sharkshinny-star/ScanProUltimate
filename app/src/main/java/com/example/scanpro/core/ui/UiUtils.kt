@@ -409,7 +409,7 @@ private class PdfFilePrintAdapter(
 }
 
 /** The app's Play Store package, the release applicationId (debug builds add a ".debug" suffix). */
-const val PLAY_STORE_PACKAGE = "com.scanpro.app"
+const val PLAY_STORE_PACKAGE = "com.scanpro.android"
 
 /** Hands the Play listing link to the share sheet, for recommending the app. */
 fun sharePlayStoreListing(context: Context) {

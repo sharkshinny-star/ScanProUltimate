@@ -1,6 +1,6 @@
 ---
 name: run-scanproultimate
-description: Build, install, run, launch, drive, test and screenshot the ScanPro Android app (com.scanpro.app.debug) on a phone connected over adb from this Mac. Use to start the app, tap through screens by label, run a PDF tool end to end, take screenshots or frame bursts, capture logcat crashes, measure cold start, run unit tests or the on-device edge-detection benchmark.
+description: Build, install, run, launch, drive, test and screenshot the ScanPro Android app (com.scanpro.android.debug) on a phone connected over adb from this Mac. Use to start the app, tap through screens by label, run a PDF tool end to end, take screenshots or frame bursts, capture logcat crashes, measure cold start, run unit tests or the on-device edge-detection benchmark.
 ---
 
 # Run ScanPro
@@ -61,8 +61,8 @@ $D dump | head -5                 # "scanpro-table.xlsx", "XLSX · 2.2 kB", "Pag
 Read a tool's output file from the app's private storage:
 
 ```bash
-adb shell "run-as com.scanpro.app.debug ls cache/exports"
-adb exec-out "run-as com.scanpro.app.debug cat cache/exports/scanpro-table.xlsx" > /tmp/scanpro-run/out.xlsx
+adb shell "run-as com.scanpro.android.debug ls cache/exports"
+adb exec-out "run-as com.scanpro.android.debug cat cache/exports/scanpro-table.xlsx" > /tmp/scanpro-run/out.xlsx
 ```
 
 Other commands (`$D help` lists them all):
@@ -94,7 +94,7 @@ Android Studio: select the `app` run configuration and the phone, press Run. Sam
 
 - **Never run Gradle's `connectedDebugAndroidTest`.** It uninstalls the app afterwards and wipes its data (documents,
   settings). Install the test APK and run `am instrument` (what `bench` does).
-- The package is `com.scanpro.app.debug` but the activity class is `com.example.scanpro.MainActivity`. A second
+- The package is `com.scanpro.android.debug` but the activity class is `com.example.scanpro.MainActivity`. A second
   launcher entry (LeakCanary) makes `resolve-activity` return the chooser, so always start the explicit component.
 - **Taps are guarded:** `tap`, `tapt`, `type` and `swipe` refuse unless ScanPro or a system picker or chooser is in
   front, so a stray tap never lands in a chat or a phone call. The notification shade counts as "not ScanPro";
@@ -118,8 +118,8 @@ Android Studio: select the `app` run configuration and the phone, press Run. Sam
 - The USB link drops for a few seconds now and then ("adb: no devices/emulators found"); wait and run `doctor` again.
 - After a reset of the app's data the first launch shows the language picker, welcome and permission screens, and the
   camera shows a first-use dialog ("Start now") per mode; dismiss them before driving.
-- **Release build:** `PKG` selects the app to drive (default `com.scanpro.app.debug`). `PKG=com.scanpro.app $D launch` (or
-  `D="env PKG=com.scanpro.app bash .claude/skills/run-scanproultimate/driver.sh"`) drives the release build; installing it
+- **Release build:** `PKG` selects the app to drive (default `com.scanpro.android.debug`). `PKG=com.scanpro.android $D launch` (or
+  `D="env PKG=com.scanpro.android bash .claude/skills/run-scanproultimate/driver.sh"`) drives the release build; installing it
   needs signing settings that must never be printed or committed (`PHONE_PASS.md` step S02). Differences: `run-as` does not
   work on a release build (it is not debuggable), so read results on screen with `dump` or save a copy and `adb pull` it;
   `crashes` counts only the chosen package (the release name is a prefix of the debug one); `bench` refuses to run unless

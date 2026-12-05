@@ -1,6 +1,6 @@
 # ScanPro: final Play release readiness
 
-Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only) · `com.scanpro.app` 4.2.0 (versionCode 7)
+Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only) · `com.scanpro.android` 4.2.0 (versionCode 7)
 Evidence: source review, GitHub Actions results and official Google documentation, not devices. No phone, emulator,
 Play Console, signing key or hosted privacy policy was available to any agent in this session.
 

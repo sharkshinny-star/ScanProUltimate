@@ -24,20 +24,20 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class CodeScanningFixesTest {
 
-    private val own = "com.scanpro.app"
+    private val own = "com.scanpro.android"
 
     @Test
     fun ownProvidersAreRefusedEvenWithAUserPrefixPortOrCapitals() {
         listOf(
-            "content://0@com.scanpro.app.files/locked/a.pdf",
-            "content://10@com.scanpro.app.fileprovider/x",
-            "content://com.scanpro.app.files/x",
-            "content://com.scanpro.app/x",
-            "content://COM.ScanPro.App.files/x",
-            "content://com.scanpro.app.files:80/x",
-            "content://user:pw@com.scanpro.app.files/x",
-            "content://0%40com.scanpro.app.files/x",
-            "file:///data/data/com.scanpro.app/files/a.pdf",
+            "content://0@com.scanpro.android.files/locked/a.pdf",
+            "content://10@com.scanpro.android.fileprovider/x",
+            "content://com.scanpro.android.files/x",
+            "content://com.scanpro.android/x",
+            "content://COM.ScanPro.Android.files/x",
+            "content://com.scanpro.android.files:80/x",
+            "content://user:pw@com.scanpro.android.files/x",
+            "content://0%40com.scanpro.android.files/x",
+            "file:///data/data/com.scanpro.android/files/a.pdf",
             "content:///x"
         ).forEach { assertFalse(it, isForeignContentUri(Uri.parse(it), own)) }
     }

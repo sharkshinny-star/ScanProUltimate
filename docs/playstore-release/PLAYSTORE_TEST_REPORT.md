@@ -111,10 +111,10 @@ Core vitals: crash 1.09 %, ANR 0.47 % (8 % per phone model), excessive partial w
 
 | # | Test | Tool | Pass mark | Status |
 |---|---|---|---|---|
-| P1 | Anonymous RSS + swap while compressing a 200-page PDF with the app in the background (FGS) | `adb shell dumpsys meminfo com.scanpro.app` | Below the tier's "user-perceived services" limit | NOT VERIFIED |
+| P1 | Anonymous RSS + swap while compressing a 200-page PDF with the app in the background (FGS) | `adb shell dumpsys meminfo com.scanpro.android` | Below the tier's "user-perceived services" limit | NOT VERIFIED |
 | P2 | Bitmap memory during a 20-page batch scan and during OCR | Android Studio memory profiler | < 200 MB while in the background | NOT VERIFIED |
 | P3 | Cold start | `adb shell am start -W`, Macrobenchmark | Note value; compare with baseline profile | NOT VERIFIED |
-| P4 | Frame timing on Library scroll, Organise pages, camera open/close (R55) | `dumpsys gfxinfo com.scanpro.app framestats`, Perfetto | No sustained jank | NOT VERIFIED |
+| P4 | Frame timing on Library scroll, Organise pages, camera open/close (R55) | `dumpsys gfxinfo com.scanpro.android framestats`, Perfetto | No sustained jank | NOT VERIFIED |
 | P5 | ANR risk: large PDF opened from another app; OCR of 50 pages | Strict mode / Perfetto | No main-thread work > 5 s | NOT VERIFIED |
 | P6 | DEX size and optimisation | Play Console App bundle explorer after upload | ≥ 25 % if DEX > 10 MB | NOT VERIFIED |
 | P7 | Low-memory device (4 GB, Android 8–10) full flow | Manual | No crash, no OOM | NOT VERIFIED |

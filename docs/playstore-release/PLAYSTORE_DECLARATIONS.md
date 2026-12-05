@@ -132,4 +132,4 @@ the user's browser (after a preview) and has no in-app browser. **OWNER** answer
 | Advertising ID | Not used (no ads or analytics SDK) | Checked 2026-11-19: the base manifest of the bundle built for F225 has no `AD_ID` permission |
 | Trader status (EEA/UK) | **OWNER/LEGAL**: trader or non-trader. A trader's address and phone become public from 1 Mar 2027 | Required for new accounts at creation; existing accounts by 1 Feb 2027 |
 | Privacy policy URL | `https://sharkshinny-star.github.io/scanpro-privacy/` (`docs/privacy-policy/index.html`, fields filled in F218 except the developer name) | **Not hosted yet** (PS-01) |
-| Developer verification / app registration | Creating the app registers `com.scanpro.app` | **OWNER** |
+| Developer verification / app registration | Creating the app registers `com.scanpro.android` | **OWNER** |

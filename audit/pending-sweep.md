@@ -40,7 +40,7 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| PC:7 | Replace `com.example.scanpro` application ID | done | `app/build.gradle.kts:31` `applicationId = "com.scanpro.app"` (debug suffix `.debug`, l.72). Kotlin package/namespace is still `com.example.scanpro` (source dirs); harmless for Play. |
+| PC:7 | Replace `com.example.scanpro` application ID | done | `app/build.gradle.kts:31` `applicationId = "com.scanpro.android"` (debug suffix `.debug`, l.72). Kotlin package/namespace is still `com.example.scanpro` (source dirs); harmless for Play. |
 | PC:8 | Final product name/branding, no CamScanner assets | owner | Branding decision; the original icon and graphics are in LG:28. |
 | PC:9 | Create and protect upload keystore | owner | Script exists (`scripts/setup-upload-key.sh`, F220); only the owner can run it on their computer. Same as LG:23. |
 | PC:10 | Production versionCode/versionName, monotonic | done (set) / owner (check) | `app/build.gradle.kts:35-36` versionCode 7, versionName 4.2.0. That 7 exceeds every earlier upload needs the Console: see LG:29. |

@@ -393,7 +393,7 @@ class EncryptedDocumentPackageTest {
     @Test
     fun `annotation file paths from a backup never point outside it`() {
         val annotations = JSONArray()
-            .put(JSONObject().put("type", "TEXT").put("text", "hi").put("asset", "/data/data/com.scanpro.app/databases/library.db"))
+            .put(JSONObject().put("type", "TEXT").put("text", "hi").put("asset", "/data/data/com.scanpro.android/databases/library.db"))
             .put(JSONObject().put("type", "SIGNATURE").put("asset", "../../outside.png"))
             .toString()
         val page = JSONObject().put("file", PAGES_0000_JPG).put("source", "sources/0000").put("annotations", annotations)

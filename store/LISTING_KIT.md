@@ -48,7 +48,7 @@ text claims more than the English does.
 | Not claimed (not true or unverified) | Cloud sync, Excel or PowerPoint export (R156), stain removal (R147), launch speed or size numbers, ratings, "fastest" | Left out on purpose |
 
 ## Screenshot shot list (8, from the release build, one message each)
-Made with `store/screenshots.sh <locale>` (uses `.claude/skills/run-scanproultimate/driver.sh`, `PKG=com.scanpro.app`).
+Made with `store/screenshots.sh <locale>` (uses `.claude/skills/run-scanproultimate/driver.sh`, `PKG=com.scanpro.android`).
 Run it once per language: en hi kn ml ta te (48 images). It asks you to show each screen, then captures it; output goes to
 `~/ScanProStoreShots/<locale>/`, outside the repository. **Not run yet:** this cloud session has no phone.
 

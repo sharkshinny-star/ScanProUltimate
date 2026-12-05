@@ -12,7 +12,7 @@ Read this when a bug "has no error" or a fix attempt keeps going in circles. Add
 
 1. **Do not stop at "no crash".** An agent read the code, found nothing wrong, and guessed. A dialog that vanishes without an exception is being dismissed by code, so find the caller.
 2. **Prove the symptom first.** Poll the window count right after the tap:
-   `adb shell dumpsys window windows | grep -c "Window #.*com.scanpro.app.debug"`.
+   `adb shell dumpsys window windows | grep -c "Window #.*com.scanpro.android.debug"`.
    It showed 2 windows, then 1 within 0.6 s: the dialog opened and was removed. That ruled out "tap not received".
 3. **Put a stack trace on the dismiss path.** Temporarily change the callback to
    `onDismiss = { android.util.Log.w("Dbg", "dismissed", Throwable()); cropOpen = false }`,
@@ -37,7 +37,7 @@ Read this when a bug "has no error" or a fix attempt keeps going in circles. Add
 
 **Symptom.** The "Scan saved" sheet said "1 page · 16 MB". Nothing was broken, so no log, test or crash pointed at it.
 
-**How it was found.** Measure the artefact, not the code. `adb exec-out run-as com.scanpro.app.debug ls -la files/documents/<id>` showed a 3 MB page JPEG but a 15.6 MB `document.pdf`. `grep -a -c DCTDecode` gave 0 and `FlateDecode` 53, so the page pictures were lossless. Android's `PdfDocument` never writes JPEG for a drawn bitmap.
+**How it was found.** Measure the artefact, not the code. `adb exec-out run-as com.scanpro.android.debug ls -la files/documents/<id>` showed a 3 MB page JPEG but a 15.6 MB `document.pdf`. `grep -a -c DCTDecode` gave 0 and `FlateDecode` 53, so the page pictures were lossless. Android's `PdfDocument` never writes JPEG for a drawn bitmap.
 
 **Fix.** `PdfExporter` keeps `PdfDocument` for layout and the invisible text layer, then PDFBox places each page picture as a JPEG underneath (`embedJpegs`), with a fallback to the old method. 15.6 MB became 1.1 MB.
 

@@ -24,7 +24,7 @@ OCR and barcode use the Google Play services (unbundled) artifacts by default, w
 | 1a | New apps and updates must target API 36 or higher (phones) | [Target API level requirements](https://support.google.com/googleplay/android-developer/answer/11926878) | 31 Aug 2026 (extension possible to 1 Nov 2026) | Yes, already met (target 37) | None; keep target 37 | VERIFIED |
 | 1b | Android 17 (API 37) released | [Android 17 is here (blog)](https://android-developers.googleblog.com/2026/06/Android-17.html) | 16 Jun 2026 | Yes | Test the API 37 behaviour changes (1c) | VERIFIED (the post doesn't use the word "stable") |
 | 1c | API 36/37 behaviour changes: edge-to-edge opt-out gone, predictive back on, large-screen orientation and resizability ignored (no opt-out at 37), native DCL read-only, CT on by default, local network blocked by default | [Android 16](https://developer.android.com/about/versions/16/behavior-changes-16), [Android 17](https://developer.android.com/about/versions/17/behavior-changes-17) | On targeting 36 / 37 | Yes | Check on a tablet or foldable that UI works in every orientation and size; keep edge-to-edge and predictive back | VERIFIED |
-| 2 | Android developer verification: Play apps must be registered in Play Console | [Policy deadlines](https://support.google.com/googleplay/android-developer/table/12921780), [developer verification](https://developer.android.com/developer-verification) | 30 Sep 2026 (registration); regional protections 30 Sep 2026; global 2027 | Yes | Check Play Console Home that `com.scanpro.app` is registered; also register the sideload build if it is shipped outside Play | VERIFIED |
+| 2 | Android developer verification: Play apps must be registered in Play Console | [Policy deadlines](https://support.google.com/googleplay/android-developer/table/12921780), [developer verification](https://developer.android.com/developer-verification) | 30 Sep 2026 (registration); regional protections 30 Sep 2026; global 2027 | Yes | Check Play Console Home that `com.scanpro.android` is registered; also register the sideload build if it is shipped outside Play | VERIFIED |
 | 3a | Local Network permission policy (`ACCESS_LOCAL_NETWORK`) | [Policy announcement 29 Oct 2026](https://support.google.com/googleplay/android-developer/answer/18100766), [Policy deadlines](https://support.google.com/googleplay/android-developer/table/12921780) | 25 Aug 2027 | No (ScanPro doesn't request it) | Don't add `ACCESS_LOCAL_NETWORK` | VERIFIED |
 | 3b | Contacts (`READ_CONTACTS` 27 Jan 2027) and Manage Contacts (25 Aug 2027) | same | 27 Jan 2027 / 25 Aug 2027 | No | None | VERIFIED |
 | 3c | All Files Access: "reiterated minimum scope principles" | [Policy announcement 29 Oct 2026](https://support.google.com/googleplay/android-developer/answer/18100766) | 29 Oct 2026 (clarification, enforcement unchanged) | **Yes** | See 6 | VERIFIED |
@@ -134,7 +134,7 @@ Requirements" (announced 2026-07-15):
 > in Play Console. While 99% of apps on Play have been registered automatically, you should check your Play Console Home
 > page and register any remaining apps … to avoid global removal from Google Play".
 
-**Applies:** yes. **Must do:** create the app in Play Console (this registers `com.scanpro.app`). If the sideload APK is
+**Applies:** yes. **Must do:** create the app in Play Console (this registers `com.scanpro.android`). If the sideload APK is
 shipped outside Play, register it too and make sure its signing key matches what is registered. The global 2027 date has
 no exact day published: **NOT VERIFIED**.
 

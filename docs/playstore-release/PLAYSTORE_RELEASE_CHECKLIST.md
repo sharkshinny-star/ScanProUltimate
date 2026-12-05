@@ -126,7 +126,7 @@ Related: [Compliance audit](PLAYSTORE_COMPLIANCE_AUDIT.md) · [Manual actions](P
 | Check | Status | Evidence |
 |---|---|---|
 | Developer account identity verified | NOT VERIFIED | Owner |
-| App created; `com.scanpro.app` registered | NOT VERIFIED | Owner |
+| App created; `com.scanpro.android` registered | NOT VERIFIED | Owner |
 | Sideload build registered / key strategy decided | NOT VERIFIED | Owner |
 
 ## Gate N: testing tracks

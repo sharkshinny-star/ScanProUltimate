@@ -451,7 +451,7 @@ All dependency coordinates live in `gradle/libs.versions.toml` (F71, 2026-11-08)
 
 | Module | Purpose |
 |---|---|
-| `:app` | The application (`com.scanpro.app`), package `com.example.scanpro` |
+| `:app` | The application (`com.scanpro.android`), package `com.example.scanpro` |
 | `:opencv` | Trimmed OpenCV build (Java wrappers + native libs), built by `scripts/opencv` |
 | `:translate` | Play Feature Delivery on-demand module for ML Kit translation (built into the APK when `scanpro.sideload=true`) |
 | `:baselineprofile` | Baseline profile generator |

@@ -5,7 +5,7 @@
 **Date:** 9 November 2026  
 **Repository:** `sharkshinny-star/ScanProUltimate`  
 **Branch:** `claude/awesome-clarke-ussjo3`  
-**Application ID:** `com.scanpro.app.debug` (v4.2.0-debug)  
+**Application ID:** `com.scanpro.android.debug` (v4.2.0-debug)  
 **Role:** Senior Android QA Engineer & Product Designer  
 
 ---

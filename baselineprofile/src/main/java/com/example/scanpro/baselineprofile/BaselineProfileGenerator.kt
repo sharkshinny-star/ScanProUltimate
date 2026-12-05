@@ -43,7 +43,7 @@ class BaselineProfileGenerator {
     }
 }
 
-internal const val PACKAGE = "com.scanpro.app"
+internal const val PACKAGE = "com.scanpro.android"
 private const val TIMEOUT = 5_000L
 
 internal fun MacrobenchmarkScope.tapIfShown(text: String) {

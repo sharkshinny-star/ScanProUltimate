@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T118 F423 application ID change to com.scanpro.android, tip after `247c3bab`)
+
+- `:app:testDebugUnitTest` 2,029 run, 0 failed; `:app:lintDebug` exit 0; `bundleRelease` (R8, `allowMissingPolicy`) OK; `r8-keep-check.py` PASS. Bundle manifest confirms `com.scanpro.android` only. Not run: device checks.
+
 ## Latest results (2026-12-05, T118 re-verification of T117 steps 1-11 on tip `caa77e69`, Linux cloud container)
 
 - Compile and unit-test compile clean, no fixes needed; `:app:testDebugUnitTest` 2,029 run, 0 failed, 165 skipped; `:app:lintDebug` exit 0; scan-bench gates unchanged (50/50, 9/9, no-page 0/12, extra 21/21, hard 12/12); `bundleRelease` (R8, `allowMissingPolicy`) OK; `r8-keep-check.py` PASS. Suite, lint and bundle run separately with Gradle stopped between. Not run: device checks, CI.
@@ -120,13 +124,13 @@ Steps 1 to 11 of `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md` (step 12 not started;
 ## Latest results (2026-12-05, Android Studio agent, Mac, `e5c7f145` (code as `2ee8d594`), `scripts/phone-release.sh`)
 
 - `:app:assembleRelease -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true`: BUILD SUCCESSFUL, about 70 min on the Mac (R8 and `lintVitalRelease` the longest), no local R8 rule needed. Universal APK 110,262,421 bytes, signed with the shared QA key, `apksigner verify` passes.
-- Install on OnePlus CPH2569 (`dc6b0551`): NOT installed. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the phone's `com.scanpro.app` (eb12f1e0) has a throwaway key whose password is lost; stopped under stop rule 7, waiting for the owner. Not run: launch, logcat check, `installDebug`, unit tests (docs and script only).
+- Install on OnePlus CPH2569 (`dc6b0551`): NOT installed. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the phone's `com.scanpro.android` (eb12f1e0) has a throwaway key whose password is lost; stopped under stop rule 7, waiting for the owner. Not run: launch, logcat check, `installDebug`, unit tests (docs and script only).
 
 ## Latest results (2026-12-05, Mac terminal agent, release build on the Mac, commit `eb12f1e0` in a separate clean worktree, local-only R8 rule)
 
 - `-Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease` **FAILED in R8 on the plain commit**: missing class `com.google.android.gms.common.annotation.NoNullnessRewrite` (R184). With AGP's generated `-dontwarn` rule added locally (not committed) it **succeeded** (EXIT 0; about 12 minutes on a Mac that was also running another session's Gradle; the first two attempts were killed when IDE shell calls timed out, so use a fully detached process).
 - APK sizes (unsigned): universal 119.7 MB, arm64-v8a 49.6 MB, armeabi-v7a 38.1 MB, x86_64 58.6 MB (T84 had arm64-v8a 47.2 MB). `zipalign -c -P 16 4` accepted the universal APK. Signed with a throw-away key kept outside the repo (`apksigner verify` OK), installed on the OnePlus CPH2569 with `adb install` (Success).
-- On the phone: `AS-1` to `AS-5` results are in `ANDROID_STUDIO_TASKS.md`; 0 crashes and 0 ANRs for `com.scanpro.app` over the session.
+- On the phone: `AS-1` to `AS-5` results are in `ANDROID_STUDIO_TASKS.md`; 0 crashes and 0 ANRs for `com.scanpro.android` over the session.
 - **Not run:** unit tests, lint, `bundleRelease`, the macrobenchmark module, any run on a second phone, the baseline-profile task.
 
 ## Latest results (2026-12-05, branch tip `a6ffecb` (includes F410, F411 rounds 1-4, F413), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
@@ -307,13 +311,13 @@ Not run: a signed bundle, `bundletool get-size` (the Play download size), `zipal
 
 ## Macrobenchmark (T88 / F384): cold start, Files scroll, shutter to review
 
-Module `:macrobenchmark` (`ScanProBenchmarks`), release-like app `com.scanpro.app` (variant `benchmarkRelease`: R8 on, profileable, shipped baseline profile). **It cannot run in a cloud session (no phone); it compiles there.** One command, for the Mac agent, OnePlus connected, app **not** being used by the owner, screen on and unlocked, charged, aimed at a page:
+Module `:macrobenchmark` (`ScanProBenchmarks`), release-like app `com.scanpro.android` (variant `benchmarkRelease`: R8 on, profileable, shipped baseline profile). **It cannot run in a cloud session (no phone); it compiles there.** One command, for the Mac agent, OnePlus connected, app **not** being used by the owner, screen on and unlocked, charged, aimed at a page:
 
 ```bash
 ./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest
 ```
 
-It installs the benchmark-release app (`com.scanpro.app`, its data may be reset; the debug app `com.scanpro.app.debug` is untouched) and runs 5 iterations of each test. Results: `macrobenchmark/build/outputs/connected_android_test_additional_output/.../*.json` and the console. Record the three numbers in the table below with the **commit hash, device and date** (a cloud session never fills this table):
+It installs the benchmark-release app (`com.scanpro.android`, its data may be reset; the debug app `com.scanpro.android.debug` is untouched) and runs 5 iterations of each test. Results: `macrobenchmark/build/outputs/connected_android_test_additional_output/.../*.json` and the console. Record the three numbers in the table below with the **commit hash, device and date** (a cloud session never fills this table):
 
 | Metric (test) | Number to take | OnePlus (build, date) | 3-4 GB phone (build, date) |
 |---|---|---|---|
@@ -336,11 +340,11 @@ OnePlus connected by USB, screen on and unlocked:
 # 2. Let Play services fetch the models once (prepare times then show the download only on the first run).
 #    Wi-Fi on. Run the benchmark (about 5-10 minutes; all 10 scripts, 16 recognitions per ML Kit script):
 adb shell am instrument -w -e class com.example.scanpro.ocr.OcrAccuracyBenchmarkTest \
-  com.scanpro.app.debug.test/androidx.test.runner.AndroidJUnitRunner
+  com.scanpro.android.debug.test/androidx.test.runner.AndroidJUnitRunner
 #    Optional: -e ocrBenchScripts latin,devanagari to run only some scripts.
 # 3. Read the summary and pull the run (images, truth and output text, cases.tsv, summary.md):
 adb logcat -d -s OCRBENCH:I
-adb pull /sdcard/Android/data/com.scanpro.app.debug/files/ocr-bench ./ocr-bench
+adb pull /sdcard/Android/data/com.scanpro.android.debug/files/ocr-bench ./ocr-bench
 # 4. Run it a second time (models now on the phone) for clean cold/warm latency; keep both runs.
 # 5. Optional, on the Mac: rescore the pulled runs with the current scorer (writes summary-rescored.md):
 ./gradlew :app:testDebugUnitTest --tests '*OcrSavedOutputScoringTest' -Pscanpro.ocrBenchDir=$PWD/ocr-bench

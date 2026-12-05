@@ -95,7 +95,7 @@ The bundle to upload is `app/build/outputs/bundle/release/app-release.aab`.
 
 Internal testing has no Google review, so the build is on your phone within minutes. Menu names may differ slightly in Play Console.
 
-1. Open play.google.com/console and select ScanPro. If it is not there, choose Create app: name it, pick App and Free. The package name is `com.scanpro.app`.
+1. Open play.google.com/console and select ScanPro. If it is not there, choose Create app: name it, pick App and Free. The package name is `com.scanpro.android`.
 2. Go to Testing > Internal testing.
 3. On the Testers tab, create an email list with the Google account on your phone, tick it and save.
 4. On the Releases tab, choose Create new release.

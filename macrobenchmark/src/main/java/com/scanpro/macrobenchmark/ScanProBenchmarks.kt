@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The three numbers of T88, on the release app (com.scanpro.app). Needs a connected phone; the document scan must not be
+ * The three numbers of T88, on the release app (com.scanpro.android). Needs a connected phone; the document scan must not be
  * mid-way and the phone should be charged and idle. The app is compiled the way a Play install is
  * ([CompilationMode.Partial] with the shipped baseline profile) so figures match what users get.
  */
@@ -99,7 +99,7 @@ class ScanProBenchmarks {
     }
 }
 
-private const val PACKAGE = "com.scanpro.app"
+private const val PACKAGE = "com.scanpro.android"
 private const val TIMEOUT = 5_000L
 private val SHIPPED = CompilationMode.Partial()
 private const val SHUTTER = "Take photo"

@@ -99,7 +99,7 @@ Run it on the release build at Gate 2 and record the result in `BUILD_AND_TEST.m
    `aapt2 dump xmltree <apk> --file AndroidManifest.xml` (or Android Studio's APK analyser) and list `exported=true`
    components: only `MainActivity`, `ScanTileService`, `ScanWidgetProvider` and permission-guarded library components.
 2. **Intents.** On a phone, with the app lock on and a locked folder closed:
-   `adb shell am start -n com.scanpro.app/.MainActivity -a <each custom action> --es <document id extra> <an id in the locked folder>`.
+   `adb shell am start -n com.scanpro.android/.MainActivity -a <each custom action> --es <document id extra> <an id in the locked folder>`.
    The app must show the unlock first, never the document. Send a `VIEW` and a `SEND` with a hostile file (empty file,
    truncated PDF, 1 GB sparse file, a zip bomb renamed `.pdf`): a message, no crash, no leftover files.
 3. **FileProvider.** Check `content://<package>.files/` links cannot be guessed or listed: `adb shell content query --uri

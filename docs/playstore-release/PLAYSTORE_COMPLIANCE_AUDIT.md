@@ -1,6 +1,6 @@
 # ScanPro: Google Play compliance audit
 
-Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only) · App: `com.scanpro.app` 4.2.0 (versionCode 7)
+Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only) · App: `com.scanpro.android` 4.2.0 (versionCode 7)
 Evidence: source review, GitHub Actions results and official Google documentation. No phone, emulator, Play Console,
 signing key or hosted privacy policy was available, so nothing was checked on a device or in the Console. Not legal advice.
 

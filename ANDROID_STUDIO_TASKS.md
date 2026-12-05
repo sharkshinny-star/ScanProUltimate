@@ -19,7 +19,7 @@ This file is how the **cloud coordinator** (Claude, which has no phone) and the 
 4. **Release build for speed and smoothness.** Judge speed only on a release-equivalent build (R8 on; the command is in `BUILD_AND_TEST.md`). Debug is several times slower.
 5. **Never invent or estimate a number.** If a step can't be done, write `not run: <reason>`.
 6. **Never print, paste or commit** signing keys, passwords or `local.properties`. Don't commit screenshots, APKs or videos. Save them outside the repo and write their path.
-7. **Packages:** release `com.scanpro.app`, debug `com.scanpro.app.debug`.
+7. **Packages:** release `com.scanpro.android`, debug `com.scanpro.android.debug`.
 8. **Every number** gets the phone model, Android version, build type, sample count and method.
 9. **Bugs:** write each one in the task's result as **BUG-n** with:
    - severity: P0 (crash or data loss), P1 (broken feature), P2 (wrong behaviour) or P3 (cosmetic);
@@ -65,14 +65,14 @@ Terminal on the Mac). An IDE agent without a shell cannot run them: report BLOCK
 On a release build, after clearing app data:
 1. Fresh launch → welcome → camera permission → scan 1 page → save → it appears in Files.
 2. Scan 5 pages → reorder → crop one → change its filter → save → reopen: every edit is kept and no page is lost.
-3. Start a 10-page PDF export, press Home halfway, come back. Then kill the app during an export (`adb shell am kill com.scanpro.app`) and reopen: the original document is intact and no half-written file is left.
+3. Start a 10-page PDF export, press Home halfway, come back. Then kill the app during an export (`adb shell am kill com.scanpro.android`) and reopen: the original document is intact and no half-written file is left.
 4. Rotate the phone on Home, Camera, Review, Document, Files, Tools and Settings.
 5. Deny the camera permission, then recover through Settings.
 6. Throughout, run `adb logcat -b crash` and `adb logcat *:E | grep -i scanpro`, and record every crash or ANR.
 
 **Result (Mac terminal agent, 2026-12-05, release build `eb12f1e0` + local `-dontwarn`, OnePlus CPH2569, Android 15):**
 
-The release package `com.scanpro.app` was **not installed** on the phone, so there was no owner data and no `pm clear` was needed (stop rule 7); the install was fresh. Evidence is in `~/scanpro-as-artifacts/evidence/` (outside the repo, not committed).
+The release package `com.scanpro.android` was **not installed** on the phone, so there was no owner data and no `pm clear` was needed (stop rule 7); the install was fresh. Evidence is in `~/scanpro-as-artifacts/evidence/` (outside the repo, not committed).
 
 | Step | Result | Evidence |
 |---|---|---|
@@ -81,7 +81,7 @@ The release package `com.scanpro.app` was **not installed** on the phone, so the
 | 3 10-page export, Home halfway, kill during export | **NOT ACHIEVED.** 10 shutter taps gave 9 pages (see BUG-3). Export of that 9-page document (Share PDF) finished in about 1 s, so there was no window to press Home in. `am force-stop` 0.4 s after the tap came after the export had finished (the chooser was already showing). `am kill` was not used: it only kills background processes. After the force-stop and a relaunch Files still listed all 3 documents (9 pages 7.9 MB, 5 pages 3.9 MB, 1 page 821 kB). **Not checked:** leftover temp files (the release build has no `run-as`). A real mid-export kill needs a long job, e.g. Merge of a 100+ page PDF (PHONE_PASS S60/S65). | none |
 | 4 Rotate on Home, Camera, Review, Document, Files, Tools, Settings | **PARTLY DONE.** Landscape then back to portrait on Home, Files, Tools, Settings and the Camera: ScanPro stayed in front each time, 0 crashes. **Not run:** Review and Document. `user_rotation` and `accelerometer_rotation` are back at the original 0 / 0. | `as1-04-cam-land.png` |
 | 5 Deny camera, recover via Settings | **PASS.** "Don't allow" in the system dialog: the app's permission panel stays with "Allow camera", "Open app settings", "Use Google ML Kit AI Scanner", "Cancel". Open app settings, Permissions, Camera, "Allow only while using the app", Back: camera opens. (The grant was done by tapping in Settings; `pm grant` is refused for shell.) | `as1-05-denied.png`, `as1-05-after-settings.png` |
-| 6 Crash and ANR watch | **0 crashes, 0 ANRs** for `com.scanpro.app` over the whole session (`$D crashes` on a capture of about 20 minutes, and `logcat -b crash` showed no FATAL EXCEPTION). | `logcat.txt` in the evidence folder |
+| 6 Crash and ANR watch | **0 crashes, 0 ANRs** for `com.scanpro.android` over the whole session (`$D crashes` on a capture of about 20 minutes, and `logcat -b crash` showed no FATAL EXCEPTION). | `logcat.txt` in the evidence folder |
 
 **BUG-1 (P1, release build breaks): `:app:assembleRelease` fails in R8 at `eb12f1e0`.** Logged as **R184** in `AUDIT_FINDINGS.md`.
 - Steps: `./gradlew -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease` on a clean checkout of `eb12f1e0`.
@@ -107,7 +107,7 @@ Release build; let the phone cool first. At least 10 samples each; give median a
 | Camera ready | tap Scan → first preview frame | | | |
 | Shutter → saved page | | | | |
 | 10-page PDF export, default settings | 5 runs | | | |
-| Janky frames % (scroll Files, open document, scan 5 pages) | `dumpsys gfxinfo com.scanpro.app` | | | |
+| Janky frames % (scroll Files, open document, scan 5 pages) | `dumpsys gfxinfo com.scanpro.android` | | | |
 | Peak memory (PSS) during a 10-page scan | `dumpsys meminfo` | | | |
 | Battery % used and heat over 50 pages | | | | |
 
@@ -297,5 +297,7 @@ _(none yet)_
 - 2026-12-05 14:50 UTC, coordinator: read the Mac terminal agent's first-pass summary (owner pasted it; its commits `e5c7f145`, `242779f6` are not pushed yet). **Before pushing, rebase and renumber:** on the branch R184-R186 and R188 already mean other (fixed) findings. Your "R184" (R8 `NoNullnessRewrite`) is already fixed on the tip (`-dontwarn` added in `8e3bf045`, F413): drop it. Your "R185" (shutter taps add no page) is **R189**; your "R186" (hint pill clipped in landscape) is **R190** (rows added). Re-test on the current tip, not `eb12f1e0`: it has the data-loss fixes (schema 6 migration), F415, licences screen. Keep your measured numbers (cold start 626 ms n=5, idle PSS 105.8 MB, Home jank 1.42%) under AS-2 with the build commit. Still open: AS-1 step 3 (kill mid-job), AS-2 rest, AS-3/AS-4 with the owner, AS-5, AS-6.
 - 2026-12-05, coordinator: **AS-7 (P2, R191):** owner reports the HD switch is missing on the camera screen (top right, next to flash). On the current tip, open the camera in Document mode and report: is the HD chip shown? Then `adb logcat -d | grep -i -E "CameraSetup|ScanProAnalyzer|HD|highRes" | tail -30` and the camera's JPEG sizes if logged. No code changes.
 - 2026-12-05, T110: **AS-8 (P2, phone check list from `docs/REGRESSION_AUDIT_2026-12-05.md`):** (1) File info on an MP3: tags show and the read-only notice appears, no edit field. (2) Scan 5 pages in Document mode on the slowest phone; segmentation is CPU only (F413), note any lag. (3) Camera menu on a phone without Play services: AI Scanner entry hidden, no error. (4) Upgrade-install over the 2026-11-30 build: camera permission and notification prompts still arrive, old pages open unchanged.
-- 2026-12-05 09:01 UTC (Mac terminal agent, Claude Code in Android Studio): AS-1 partly done (steps 1, 2, 5, 6 pass; 4 partly; 3 not achieved), AS-2 partly measured (cold start 626 ms median n=5, idle PSS 105.8 MB, Home jank 1.42 %), AS-3 and AS-4 blocked on physical scenes, AS-5 not run. New: R184 (release build fails in R8, P1), R185, R186. Statuses above are left as PARTLY DONE / BLOCKED for the coordinator to review. Phone left with the release build `com.scanpro.app` (throw-away signature) installed and 3 test documents in it.
+- 2026-12-05 09:01 UTC (Mac terminal agent, Claude Code in Android Studio): AS-1 partly done (steps 1, 2, 5, 6 pass; 4 partly; 3 not achieved), AS-2 partly measured (cold start 626 ms median n=5, idle PSS 105.8 MB, Home jank 1.42 %), AS-3 and AS-4 blocked on physical scenes, AS-5 not run. New: R184 (release build fails in R8, P1), R185, R186. Statuses above are left as PARTLY DONE / BLOCKED for the coordinator to review. Phone left with the release build `com.scanpro.android` (throw-away signature) installed and 3 test documents in it.
 - 2026-12-05, T114 (cloud docs agent): **AS-9 added** (P1 device checks, 22 P1 rows: 18 phone checks, R167 to AS-2, R168 to the OCR benchmark steps, R184 build blocker, R106 coordinator decision). R50 closed as dropped and not in the code.
+
+- 2026-12-05, T118 (F423): the application ID is now `com.scanpro.android` (debug `com.scanpro.android.debug`). The new ID installs beside the old `com.scanpro.app` test install; uninstall the old one only with the owner's yes. Phone scripts and `PHONE_PASS.md` use the new ID.

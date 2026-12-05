@@ -36,7 +36,7 @@ import kotlin.math.sin
  * Synthetic scenes are not a replacement for real photographs (no lens blur, rolling shutter or real paper texture):
  * they measure the detector against geometry and lighting problems with a known answer, and let a change be judged by
  * numbers. Run it with `adb shell am instrument -w -e class com.example.scanpro.scanner.ScanDetectionBenchmarkTest
- * com.scanpro.app.debug.test/androidx.test.runner.AndroidJUnitRunner` (see BUILD_AND_TEST.md).
+ * com.scanpro.android.debug.test/androidx.test.runner.AndroidJUnitRunner` (see BUILD_AND_TEST.md).
  */
 @RunWith(AndroidJUnit4::class)
 class ScanDetectionBenchmarkTest {
