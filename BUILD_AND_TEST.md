@@ -50,9 +50,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, T107 / F420 crop safety net, tree `0b4455b` on `2116b55`, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
+## Latest results (2026-12-05, T107 / F420 crop safety net, tree `56838e8` on `57f13bc`, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
 
-- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,022 run, 0 failed, 165 skipped on the merged tree (tip `2116b55` + this change; a first combined suite+lint run lost its Gradle daemon and was repeated separately); `:app:lintDebug` 0 errors, 105 warnings (an earlier lint run failed MissingTranslation until the five locale rows were added). Not run: device, scan-bench (no detector change), release build.
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,024 run, 0 failed, 165 skipped on the merged tree (tip `57f13bc` + this change, incl. the T111 flag-clearing fix; a first combined suite+lint run lost its Gradle daemon and was repeated separately); `:app:lintDebug` 0 errors, 105 warnings (an earlier lint run failed MissingTranslation until the five locale rows were added). Not run: device, scan-bench (no detector change), release build.
 
 ## Latest results (2026-12-05, T109 F419 on top of `4018fdf`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 

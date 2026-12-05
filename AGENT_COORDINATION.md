@@ -667,3 +667,7 @@ Follow-ups, not blocking:
 - **T107 `61c23d6`/`ff6d70f`: RETURN.** (1) Fix now: CHECK_EDGES is never cleared after the user edits the crop (`quality` map, CameraScannerScreen ~505; review gets it read-only), so the amber notice and strip badge stay on a page the user has fixed, and Done/FastSave (`issues.isNotEmpty()`) keeps sending it to review; clear it on the first crop change or Adjust-crop confirm, with a test. Confident path unchanged, flag is in-memory only (no migration), button/layout test follow the bounded-size rule.
 - **T108 `ddbc6bd`+`2c623ef`: ACCEPT.** Render mode 3, one CID per scalar + ToUnicode, redaction filter fails closed, encrypted/merged/split test present. Notes: word-box vs annotation frame equality not independently verified (same-frame assumption; check once on a device scan with a black-out); a text-layer error (flow overflow, size `require`) fails the whole export by design.
 - **Not run:** targeted tests (Gradle plugins cannot resolve in this sandbox); verdicts are from the diffs and the authors' reported 2,015/2,022 passes.
+
+### T107 done report (F420 review return), 2026-12-05
+- Fix `56838e8`: `onCropEdited` (handles, Auto-detect, No crop, straighten) clears `CHECK_EDGES` in `quality[key]`; test `editingTheCropClearsTheNoticeAndTheBadge`. The merge `adf938a` had dropped the F420 row and T107 handoff entry; both restored.
+- Gates: 2,024 tests 0 failed, 165 skipped; lint 0 errors, 105 warnings. R192 device check open (no phone here). Status: **review**.
