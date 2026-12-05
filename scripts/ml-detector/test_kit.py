@@ -6,6 +6,7 @@ import numpy as np
 
 from labels import canonical_order, spine_order
 from score import corner_error, iou, score
+from import_labelstudio import assign_parts, convert, time_groups
 
 
 class LabelsTest(unittest.TestCase):
@@ -134,3 +135,30 @@ class ModelHelpersTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ImportLabelStudioTest(unittest.TestCase):
+    def test_file_name_is_url_decoded(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "my photo.jpg"), "wb").close()
+            task = {"data": {"image": "/data/upload/1/ab12cd34-my%20photo.jpg"}, "annotations": [{"result": [
+                {"type": "choices", "value": {"choices": ["none"]}, "original_width": 4, "original_height": 3}]}]}
+            row, problem = convert(task, d)
+            self.assertIsNone(problem)
+            self.assertEqual(row["file"], "my photo.jpg")
+
+    def test_shots_within_the_gap_share_a_group(self):
+        rows = [{"time": t} for t in (0, 20, 50, 500, 520, 2000)] + [{"time": None}]
+        groups = sorted(sorted(g) for g in time_groups(rows, 60))
+        self.assertEqual(groups, [[0, 1, 2], [3, 4], [5], [6]])
+
+    def test_split_never_separates_a_group(self):
+        rows = [{"time": base + k * 10} for base in range(0, 100000, 1000) for k in range(5)]
+        parts = assign_parts(rows, 0.3, 0.1, 0, 60)
+        self.assertEqual(sum(len(v) for v in parts.values()), len(rows))
+        where = {i: name for name, idx in parts.items() for i in idx}
+        for g in time_groups(rows, 60):
+            self.assertEqual(len({where[i] for i in g}), 1)
+        self.assertGreaterEqual(len(parts["test"]), int(len(rows) * 0.3))

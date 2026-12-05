@@ -16,7 +16,7 @@ How to collect and label photos: see `scripts/ml-detector/README.md` and the hea
 - (Done 2026-12-05, T117: the `ML_DETECTION_PLAN.md` wording on Colab and Drive.)
 - The code review of the kit (workflow `review-ml-detector-kit`) was stopped before it finished; nothing from it was
   applied. Re-run a review of `scripts/ml-detector/` and fix confirmed findings.
-- `import_labelstudio.py`: add `--draw` preview pictures of the labels; make `--split` keep shots taken within a
+- (Done 2026-12-05, T117.) `import_labelstudio.py`: add `--draw` preview pictures of the labels; make `--split` keep shots taken within a
   minute of each other in the same part (read EXIF capture time with Pillow during import); URL-decode file names.
 - `ML_DETECTION_PLAN.md` still says photos never leave the owner's computer; with Colab they go to the owner's own
   Google Drive. Correct the wording.

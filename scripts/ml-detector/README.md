@@ -7,7 +7,7 @@ on any computer. Not part of the app build; the app does not use the model yet (
 | File | What it does |
 |---|---|
 | `generate.py` | Synthetic scenes with exact labels: pages, receipts, ID cards, open books (curved, gutter shadow) on desks, plus empty desks with clutter (laptop, keyboard, phone, tablet showing a page, mug, notebook cover). Shadows, uneven light, glare, colour cast, blur, noise, JPEG, fingers over an edge. `--preview` draws the true outline. |
-| `import_labelstudio.py` | Real photos labelled in Label Studio (run locally) to `labels.jsonl`; `--split` makes train/val/test. The labelling setup is in the file's header. |
+| `import_labelstudio.py` | Real photos labelled in Label Studio (run locally) to `labels.jsonl`; `--draw` saves label previews; `--split` makes train/val/test and keeps shots taken within 60 s together (EXIF time). The labelling setup is in the file's header. |
 | `labels.py` | The label format (one JSON line per image) and the corner-order rule the app must also use. |
 | `model.py` | The network: MobileNetV3-Small (minimalistic) with a small decoder, 256 x 256 input, outputs class, page mask and 6 heatmaps (4 corners, 2 spine ends); losses that do not depend on which corner is called first. About 0.58 M parameters. |
 | `train.py` | Training with augmentation (quarter turns, flips, zoom, colour); BatchNorm statistics are recomputed before each validation so checkpoints work in inference mode. `--resume` continues after adding photos. |
