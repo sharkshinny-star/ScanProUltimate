@@ -1,4 +1,4 @@
-package com.example.scanpro.scanner
+package com.example.scanpro.imaging
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -2,6 +2,7 @@ package com.example.scanpro.scanner
 
 import android.graphics.Bitmap
 import com.example.scanpro.model.CropQuad
+import com.example.scanpro.imaging.BlankPage
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 
