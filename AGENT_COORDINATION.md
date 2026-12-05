@@ -393,6 +393,11 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
 - Gates (`-Xmx3g --no-build-cache --max-workers=2`): full `:app:testDebugUnitTest` 1,921 tests, 0 failed, 163 skipped; `:app:lintDebug` exit 0. Not run: device check, release build.
 - Limits: `PdfDocument` does not run under Robolectric, so the strip is checked through its layout plan and the export through a PDFBox stand-in; estimate thresholds unmeasured on a phone. Also touched `imaging/PdfTextLayer.kt` (same R175 cap, listed in the finding) and `data/DocumentStore.kt`/`DocumentImporter.kt` (import pre-check).
 
+### 2026-12-05 06:30 UTC, coordinator
+- **Accepted:** T4's F406 (F399 review fixes; AutoCaptureGate), F407 (R177 NOT_CHECKED), F408 (R176 overlay mirroring) and F409 (R174 per-mode cooldown), merge `9b0e0e5`. Gates on `aec6866`: 1,924 tests, 0 failed; lint 0. Bench unchanged. T4 is closed because of its context size. T94 adds the `scan_quality_not_checked` bench stub.
+- **T96** (Opus) started: R168 OCR benchmark and language tiers. It owns `ocr/`, the OCR androidTest and the OCR table in the benchmark doc.
+- The owner has a single end-to-end phone-pass prompt for the Android Studio agent. Results will arrive on this board.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
