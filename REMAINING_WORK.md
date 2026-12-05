@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-74 open items: 1 P0, 21 P1, 33 P2, 19 P3.
+75 open items: 1 P0, 21 P1, 34 P2, 19 P3.
 
 ### P0
 
@@ -96,6 +96,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R158** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
+  - Next: Owner or a session with a device
 - **R157** (Device check (T72 page detection, F374); `scanner/PageLikeness.kt`, `scanner/DocumentEdgeDetector.kt`). Synthetic scenes only. On the phone, without the ML model: photograph a closed laptop, a keyboard, a notebook cover and a phone on a desk with no page (the photo should not be cropped to them); a printed page with a dark border, a blank white page and a page in dim light (still cropped); a page… (more in the row)
   - Next: Owner or a session with a device
 - **R147** (Competitive gap, value H, size M (T80); `imaging/ImageProcessor.kt`, `imaging/MatFilters.kt`, `feature/document/DocumentEditor.kt`, new tool). No stain, finger or thumb removal. Adobe Scan removes thumbs, stains and creases, Google's Clean tool removes stains and fingers, vFlat removes fingers (`FEATURE_MATRIX.md`, A6, C2, C6, G12).

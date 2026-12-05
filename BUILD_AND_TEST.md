@@ -50,6 +50,15 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, U1 / F379 camera-first first run, on `a4a700b`, Linux cloud container, local Maven mirror)
+
+- `:app:compileDebugKotlin` PASS; `:app:testDebugUnitTest` 1,770 tests in 296 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 99 warnings.
+- Found on the way: `LaunchSmokeTest` "survives being recreated" hung (SDK 24, over 50 min) once a fresh start showed the welcome, whose
+  picture looped forever and kept Robolectric's `recreate()` from going idle. Fixed in `a4a700b` (no endless intro-art loop when animations are
+  off; the smoke test turns animations off): 70 cases in 130 s. An earlier run was killed by the container's memory limit (a stale Gradle daemon
+  and an orphaned test JVM; both stopped).
+- Not run: release builds, device tests, CI. The U1 change was not checked on a phone (R158).
+
 ## Latest results (2026-12-04, T81 / F378 Indic OCR feasibility, Linux cloud container)
 
 - `python3 scripts/ocr-indic-bench/bench.py --out ...`: 153 pages, Tesseract 5.3.4; results in `scripts/ocr-indic-bench/results/ocr-indic-2026-12-04.txt` (summary in `OCR_INDIC_FEASIBILITY.md`). Docs and bench only: the app's tests, lint and builds were not run; nothing on a phone.
