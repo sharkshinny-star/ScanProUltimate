@@ -649,6 +649,19 @@ Follow-ups, not blocking:
 
 - 2026-12-05 T97: **owner-test bench on the final detector** (owner's request; measurement only, nothing tuned): `6b5d24a` found 13/14, under 2 % 5/14, median 2.71 %, IoU 0.705 (same as T96 on `2bcf92f`). Pre-T97 detector on the same photos: 13/14, 5/14, IoU 0.674. T97's work moves owner-05 (18.5 → 3.7 %) but no photo crosses the 2 % line. Weakest: multi-page stacks 0/3, the printed A4 photo (17.9 %), owner-06 (27.7 %), owner-08 not found. Files `scripts/scan-bench/results/t97-owner-test-*.txt`.
 
+### T96 review of T104 / R185, R184, R186 (`10f35d8`..`ae9b9f8`): RETURN
+
+1. Migration safe: `MIGRATION_5_6` is `ADD COLUMN image_revision INTEGER NOT NULL DEFAULT 0`, matching the entity default; no destructive fallback; `MigrationChainTest` opens every old schema with data and checks the column and search after the upgrade.
+2. **Blocking: data loss.** `updatePageOcrText` takes no `editLock` and does not bump `imageRevision`, and `commitPages` checks only the revision. Throwaway test (not committed): a hand correction saved while `applyFilter` or `reOcrDocument` is reading that page is **silently replaced by the machine text**; both calls report success.
+3. Fix: in `commitPages`, when the page's current `ocrText`/`ocrEdited`/`ocrWords` differ from the snapshot's, keep the current text (for an image edit, drop only the boxes if words moved; for a re-read, count the page as dropped). Add both races to `RepositoryStaleSnapshotTest`.
+4. The rest reads correctly: per-document edit lock, an image edit on a redrawn page fails without saving, a stale re-read is dropped, `wordsMoved` clearing (R184), word-for-word box mapping (R186). Bulk edits take no lock, but a clash fails rather than overwrites.
+5. Device check of the "page changed" message and the Text tab during an edit: not done (phone).
+
+### T96 final word on T97 / F415 answer (`6b5d24a`): RETURN
+
+1. The new rule (strip beyond the fold at least 12 levels darker) fixes my plain case, but a throwaway test (not committed, Document mode, flat A4, 2 px margin rule at 8 or 14 %) still cuts the margin strip off in 5 of 6 variants: a hard shadow over the left edge (both insets), a soft 40-level shadow (14 %), and a printed tinted margin band (both insets). Shadows from a hand or phone at the page edge are common.
+2. The gain stays 1 DocScanner photo and 0 owner photos, against a content-loss risk on flat pages. Final: run the gutter cut **only in Book mode**, and add the shadowed and tinted variants to the `marginrule` group. Bench numbers in `6b5d24a` were not re-run by me.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
