@@ -50,7 +50,17 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-05, T92 / F400 safe release logs, on `9370ccc` before its rebase to `2455180`, Linux cloud container)
+## Latest results (2026-12-05, F406–F409: F399 review fixes, R177, R176, R174, on `aec6866`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,924 tests in 322 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- scan-bench `extra noml hard` before (F399 review, unchanged inputs) and after: pages 50/50, extra 21/21, ID 9/9,
+  no-page 2/12, hard 11/12 both times. The after run needed `scan_quality_not_checked` in the bench stub `R.kt`, added
+  locally and reverted (T94 owns the bench); without it the bench does not compile.
+- Not run: release builds, device tests, CI (R178, R182).
+
+### Previous results
+### Previous results (2026-12-05, T92 / F400 safe release logs, on `9370ccc` before its rebase to `2455180`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, clean results folder: `SafeLogTest` 4/4; `:app:testDebugUnitTest`
   1,894 tests in 315 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: release builds, scan bench (no scan or filter change), a phone.
