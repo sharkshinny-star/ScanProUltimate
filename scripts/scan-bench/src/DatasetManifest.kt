@@ -168,6 +168,9 @@ object DocScannerBench {
         // candidate the detector had (its error and score), which tells a missing candidate from a wrongly ranked one.
         val dumpDir = args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")?.let { File(it).apply { mkdirs() } }
         val diag = "diag" in args
+        // T96 review of F414: `mode=RECEIPT` (BOOK, WHITEBOARD, TEXT) scores the photos in that scan mode; Document by default.
+        val benchMode = args.firstOrNull { it.startsWith("mode=") }?.removePrefix("mode=")?.let { ScanMode.valueOf(it) } ?: ScanMode.DOCUMENT
+        if (benchMode != ScanMode.DOCUMENT) log("scan mode: $benchMode")
         class R(val row: ManifestRow, val found: Boolean, val err: Double, val iou: Double, val ms: Double)
         val results = rows.map { row ->
             val f = File(root, row.file)
@@ -175,7 +178,7 @@ object DocScannerBench {
             require(DatasetManifest.sha256(f) == row.sha256) { "${row.id}: file differs from the manifest (SHA-256); refusing to measure it" }
             val truthShares = requireNotNull(row.polygon) { "${row.id}: no polygon" }
             val bgr = RealBench.loadUpright(f); val analysed = RealBench.scaledForAnalysis(bgr)
-            val det = RealBench.detect(analysed, ScanMode.DOCUMENT, model, finderMs)
+            val det = RealBench.detect(analysed, benchMode, model, finderMs)
             val w = analysed.cols(); val h = analysed.rows()
             val truth = truthShares.map { P(it.x * w, it.y * h) }
             if (dumpDir != null) dumpOverlay(dumpDir, row, analysed, truth, det)

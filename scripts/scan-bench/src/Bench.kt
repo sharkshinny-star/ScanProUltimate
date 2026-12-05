@@ -442,7 +442,9 @@ fun main(args: Array<String>) {
     (scenes(extra) + (if ("hard" in args) hardScenes() else emptyList()) + (if ("smallobj" in args) smallObjectScenes() else emptyList())).filter { only == null || only in it.name }.forEach { s ->
         val segGrey = inferBenchSeg(benchModel, s.gray, null)
         // T70: ID-card scenes (k_) run in ID-card mode, as the camera does; "docmode" runs them in document mode (the old numbers).
-        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.data.ScanMode.ID_CARD else com.example.scanpro.data.ScanMode.DOCUMENT
+        // T96 review of F414: `mode=RECEIPT` (BOOK, WHITEBOARD, TEXT, DOCUMENT) runs every scene but the ID cards in that mode.
+        val otherMode = args.firstOrNull { it.startsWith("mode=") }?.removePrefix("mode=")?.let { com.example.scanpro.data.ScanMode.valueOf(it) } ?: com.example.scanpro.data.ScanMode.DOCUMENT
+        val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.data.ScanMode.ID_CARD else otherMode
         DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
         var det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode)
         val times = List(7) { val t = System.nanoTime(); det = DocumentEdgeDetector.detect(s.gray, segmentation = segGrey, mode = sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
@@ -470,7 +472,7 @@ fun main(args: Array<String>) {
             val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
             log("    colour: NEG usable ${c.isUsableOutline()} conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
-        if (s.name.startsWith("s_")) { log("${s.name} | SMALL conf ${"%.2f".format(det.confidence)} area ${"%.3f".format(det.areaRatio)} clear ${det.clearPageOutline} object ${det.looksLikeObject} framed ${det.framedSides} usable ${det.isUsableOutline()}"); return@forEach }
+        if (s.name.startsWith("s_")) { log("${s.name} | SMALL conf ${"%.2f".format(det.confidence)} area ${"%.3f".format(det.areaRatio)} object ${det.looksLikeObject} framed ${det.framedSides} usable ${det.isUsableOutline()}"); return@forEach }
         if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
         log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}${if (det.looksLikeObject) " | OBJECT" else ""}")
         var colourFound: List<P>? = null

@@ -774,7 +774,10 @@ object DocumentEdgeDetector {
             val clearPage = candidate != null && mode != com.example.scanpro.data.ScanMode.ID_CARD && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
                 sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && lighterThanSurround(candidate.points) &&
-                farPageLike(candidate.points, working)
+                farPageLike(candidate.points, working) &&
+                // T96 review of F414: the general object check is Document-only, so the far-page gate carries its own in every
+                // mode it runs in (a laptop, a tablet or a cover is never a far page).
+                !looksLikeObject && runCatching { !PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {

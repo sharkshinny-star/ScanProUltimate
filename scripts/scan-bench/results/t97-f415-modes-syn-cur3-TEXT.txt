@@ -1,0 +1,112 @@
+scene | found | err% | IoU | ms | conf | mlPage
+clean_a4_desk | true | 0.06 | 0.990 | 9.6 | 0.65 | framed 0 | mlPage -1.00
+strong_perspective | true | 0.09 | 0.989 | 8.9 | 0.58 | framed 0 | mlPage -1.00
+rotated_20deg | true | 0.13 | 1.000 | 8.9 | 0.58 | framed 0 | mlPage -1.00
+page_near_frame_edge | true | 0.03 | 0.997 | 9.0 | 0.76 | framed 0 | mlPage -1.00
+receipt_dark_desk | true | 0.11 | 0.998 | 7.0 | 0.58 | framed 0 | mlPage -1.00
+low_contrast_grey_desk | true | 0.40 | 0.983 | 7.6 | 0.63 | framed 0 | mlPage -1.00
+white_page_white_table | true | 0.58 | 0.974 | 8.0 | 0.61 | framed 0 | mlPage -1.00
+busy_patterned_mat | true | 0.12 | 0.990 | 10.7 | 0.65 | framed 0 | mlPage -1.00
+hard_shadow_across_page | true | 0.04 | 0.996 | 12.3 | 0.57 | framed 0 | mlPage -1.00
+noisy_and_soft | true | 0.13 | 0.988 | 8.7 | 0.64 | framed 0 | mlPage -1.00
+book_spread | true | 0.08 | 0.995 | 9.2 | 0.72 | framed 0 | mlPage -1.00
+dim_light | true | 0.07 | 0.987 | 6.5 | 0.65 | framed 0 | mlPage -1.00
+x_shadow_band_lower_half | true | 0.05 | 0.987 | 11.4 | 0.63 | framed 0 | mlPage -1.00
+x_shadow_corner_wedge | true | 0.61 | 0.970 | 14.6 | 0.38 | framed 0 | mlPage -1.00
+x_shadow_on_desk_too | true | 0.07 | 0.987 | 8.0 | 0.65 | framed 0 | mlPage -1.00
+x_shadow_grey_desk | true | 0.42 | 0.982 | 7.2 | 0.63 | framed 0 | mlPage -1.00
+x_shadow_white_desk | true | 0.41 | 0.981 | 7.4 | 0.60 | framed 0 | mlPage -1.00
+x_shadow_dark_desk | true | 0.05 | 0.991 | 7.7 | 0.65 | framed 0 | mlPage -1.00
+x_shadow_mat | true | 0.12 | 0.987 | 20.6 | 0.54 | framed 0 | mlPage -1.00
+x_shadow_rotated | true | 0.11 | 1.000 | 8.6 | 0.57 | framed 0 | mlPage -1.00
+x_shadow_light | true | 0.07 | 0.992 | 7.4 | 0.65 | framed 0 | mlPage -1.00
+x_shadow_two_sides | true | 0.64 | 0.966 | 7.1 | 0.62 | framed 0 | mlPage -1.00
+x_shadow_on_tilted_page | true | 0.10 | 0.986 | 12.5 | 0.53 | framed 0 | mlPage -1.00
+x_shadow_noisy | true | 0.09 | 0.996 | 16.6 | 0.52 | framed 0 | mlPage -1.00
+x_shadow_sharp | true | 0.20 | 0.987 | 11.5 | 0.46 | framed 0 | mlPage -1.00
+x_shadow_sharp_band | true | 0.07 | 0.994 | 12.2 | 0.62 | framed 0 | mlPage -1.00
+x_shadow_sharp_desk_too | true | 0.07 | 0.987 | 7.6 | 0.65 | framed 0 | mlPage -1.00
+x_shadow_sharp_grey | true | 0.10 | 0.987 | 6.9 | 0.67 | framed 0 | mlPage -1.00
+x_shadow_most_of_left | true | 0.08 | 0.992 | 11.9 | 0.63 | framed 0 | mlPage -1.00
+x_shadow_most_of_top | true | 0.05 | 0.991 | 11.3 | 0.63 | framed 0 | mlPage -1.00
+x_shadow_most_of_right_sharp | true | 0.08 | 0.990 | 11.3 | 0.61 | framed 0 | mlPage -1.00
+x_shadow_most_of_left_grey | true | 0.38 | 0.981 | 6.7 | 0.63 | framed 0 | mlPage -1.00
+x_shadow_most_of_bottom_white | true | 0.37 | 0.984 | 6.7 | 0.60 | framed 0 | mlPage -1.00
+c_yellow_paper_wood | true | 0.06 | 0.990 | 7.3 | 0.65 | framed 0 | mlPage -1.00
+c_blue_paper_wood | true | 0.06 | 0.990 | 6.7 | 0.65 | framed 0 | mlPage -1.00
+c_yellow_paper_shadow_left | true | 0.11 | 0.991 | 9.9 | 0.56 | framed 0 | mlPage -1.00
+c_photo_on_page_grey | true | 0.11 | 0.991 | 6.3 | 0.65 | framed 0 | mlPage -1.00
+c_photo_on_page_wood | true | 0.07 | 0.987 | 6.4 | 0.65 | framed 0 | mlPage -1.00
+c_photo_on_page_white | true | 0.58 | 0.974 | 7.4 | 0.61 | framed 0 | mlPage -1.00
+c_warm_lamp_wood | true | 0.07 | 0.987 | 6.6 | 0.65 | framed 0 | mlPage -1.00
+c_warm_lamp_grey | true | 0.09 | 0.994 | 6.6 | 0.64 | framed 0 | mlPage -1.00
+c_warm_lamp_shadow_left | true | 0.61 | 0.972 | 6.5 | 0.61 | framed 0 | mlPage -1.00
+c_cream_paper_cream_desk | true | 0.40 | 0.980 | 6.9 | 0.62 | framed 0 | mlPage -1.00
+c_white_page_green_desk | true | 0.07 | 0.987 | 6.9 | 0.65 | framed 0 | mlPage -1.00
+c_green_desk_shadow_left | true | 0.07 | 0.990 | 7.1 | 0.65 | framed 0 | mlPage -1.00
+c_page_beside_phone | true | 0.05 | 0.991 | 7.0 | 0.65 | framed 0 | mlPage -1.00
+c_dark_border_at_edge | true | 0.12 | 0.991 | 6.6 | 0.67 | framed 4 | mlPage -1.00
+c_dark_border_inset | true | 0.04 | 0.996 | 6.7 | 0.67 | framed 0 | mlPage -1.00
+c_dark_border_white_desk | true | 0.09 | 0.994 | 6.7 | 0.67 | framed 4 | mlPage -1.00
+c_dark_border_shadow_left | true | 0.11 | 0.994 | 7.0 | 0.67 | framed 4 | mlPage -1.00
+k_card_blue_wood | true | 0.54 | 0.976 | 4.7 | 0.39 | framed 0 | mlPage -1.00
+k_card_white_grey | true | 0.37 | 0.981 | 4.7 | 0.59 | framed 1 | mlPage -1.00
+k_card_green_dark | true | 0.53 | 0.967 | 4.6 | 0.61 | framed 0 | mlPage -1.00
+k_card_blue_white | true | 0.53 | 0.961 | 4.7 | 0.60 | framed 1 | mlPage -1.00
+k_card_far_wood | true | 0.52 | 0.940 | 6.3 | 0.45 | framed 0 | mlPage -1.00
+k_card_tilted_wood | true | 1.55 | 0.898 | 9.7 | 0.45 | framed 0 | mlPage -1.00
+k_card_in_guide_wood | true | 0.67 | 0.982 | 7.1 | 0.74 | framed 0 | mlPage -1.00
+k_card_shadow_wood | true | 0.14 | 0.994 | 7.8 | 0.51 | framed 1 | mlPage -1.00
+k_card_warm_wood | true | 0.99 | 0.926 | 5.1 | 0.49 | framed 0 | mlPage -1.00
+GATE-FAIL n_wood_only conf 0.29 area 1.00 fills true framed 0
+n_wood_only | NEG conf 0.29 convincing false mlPage -1.00 area 1.00 framed 0
+GATE-FAIL n_mat_only conf 0.17 area 0.94 fills true framed 0
+n_mat_only | NEG conf 0.17 convincing false mlPage -1.00 area 0.94 framed 0
+GATE-FAIL n_white_only conf 0.29 area 1.00 fills true framed 0
+n_white_only | NEG conf 0.29 convincing false mlPage -1.00 area 1.00 framed 0
+GATE-FAIL n_dark_only conf 0.29 area 1.00 fills true framed 0
+n_dark_only | NEG conf 0.29 convincing false mlPage -1.00 area 1.00 framed 0
+n_laptop_wood | NEG conf 0.68 convincing false mlPage -1.00 area 0.32 framed 4
+n_keyboard_grey | NEG conf 0.63 convincing false mlPage -1.00 area 0.21 framed 4
+GATE-FAIL n_phone_wood conf 0.52 area 0.06 fills false framed 4
+n_phone_wood | NEG conf 0.52 convincing false mlPage -1.00 area 0.06 framed 4
+GATE-FAIL n_mug_pen_wood conf 0.29 area 1.00 fills true framed 0
+n_mug_pen_wood | NEG conf 0.29 convincing false mlPage -1.00 area 1.00 framed 0
+n_notebook_cover_wood | NEG conf 0.63 convincing true mlPage -1.00 area 0.29 framed 0
+n_laptop_warm | NEG conf 0.68 convincing false mlPage -1.00 area 0.32 framed 4
+n_silver_laptop_dark_desk | NEG conf 0.68 convincing true mlPage -1.00 area 0.32 framed 0
+n_tablet_showing_page | NEG conf 0.65 convincing true mlPage -1.00 area 0.27 framed 0
+r_finger_corner | true | 0.05 | 0.990 | 14.9 | 0.61 | framed 0 | mlPage -1.00
+r_finger_edge | true | 0.07 | 0.990 | 15.8 | 0.54 | framed 0 | mlPage -1.00
+GATE-FAIL r_finger_corner_white conf 0.27 area 0.44 fills false framed 0
+r_finger_corner_white | true | 5.23 | 0.725 | 17.4 | 0.27 | framed 0 | mlPage -1.00
+r_cut_one_corner | true | 0.07 | 0.989 | 9.5 | 0.63 | framed 0 | mlPage -1.00
+r_cut_two_corners | true | 0.13 | 0.996 | 9.5 | 0.80 | framed 0 | mlPage -1.00
+r_white_on_white | true | 0.51 | 0.974 | 9.1 | 0.54 | framed 0 | mlPage -1.00
+r_white_on_white_tilted | true | 2.23 | 0.916 | 21.3 | 0.45 | framed 0 | mlPage -1.00
+r_glare_across_edge | true | 0.11 | 0.994 | 14.5 | 0.62 | framed 0 | mlPage -1.00
+r_glare_on_page | true | 0.09 | 0.989 | 8.8 | 0.58 | framed 0 | mlPage -1.00
+r_busy_newsprint | true | 0.12 | 0.990 | 11.3 | 0.64 | framed 0 | mlPage -1.00
+r_low_light_noisy | true | 0.12 | 0.990 | 7.8 | 0.64 | framed 0 | mlPage -1.00
+r_low_light_tilted | true | 0.17 | 0.987 | 22.1 | 0.56 | framed 0 | mlPage -1.00
+GATE-FAIL s_light_phone_wood conf 0.52 area 0.05 fills false framed 0
+s_light_phone_wood | SMALL conf 0.52 area 0.052 object false framed 0 usable false
+GATE-FAIL s_sticky_note_wood conf 0.55 area 0.05 fills false framed 0
+s_sticky_note_wood | SMALL conf 0.55 area 0.051 object false framed 0 usable false
+GATE-FAIL s_blank_card_dark conf 0.56 area 0.06 fills false framed 0
+s_blank_card_dark | SMALL conf 0.56 area 0.055 object false framed 0 usable false
+GATE-FAIL s_blank_card_wood conf 0.56 area 0.06 fills false framed 0
+s_blank_card_wood | SMALL conf 0.56 area 0.055 object false framed 0 usable false
+GATE-FAIL s_printed_card_grey conf 0.52 area 0.07 fills false framed 0
+s_printed_card_grey | SMALL conf 0.52 area 0.071 object false framed 0 usable false
+GATE-FAIL s_envelope_wood conf 0.59 area 0.12 fills false framed 0
+s_envelope_wood | SMALL conf 0.59 area 0.119 object false framed 0 usable false
+GATE-FAIL s_switch_plate_grey_wall conf 0.54 area 0.06 fills false framed 0
+s_switch_plate_grey_wall | SMALL conf 0.54 area 0.056 object false framed 0 usable false
+card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+hard cases (T72): mean IoU 0.961, under 2% err: 10/12, cropped 11/12
+small light objects (T97, no page, 5-12% of the frame): cropped 0/7 (confidence only: 7)
+post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 6/12 (7)
+bench: mean IoU 0.991, worst err 0.58
+colour cases (grey-only): mean IoU 0.988, under 2% err: 17/17
+extra: mean IoU 0.987, under 2% err: 21/21
