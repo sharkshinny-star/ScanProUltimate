@@ -307,6 +307,10 @@ Older messages: `docs/archive/coordination-messages-to-2026-12-04.md` (history o
 - 2026-12-04 22:55 coordinator: **T74c accepted** (F386, merge `52e8537`). The stain step now takes only warm hues, so a soft-edged pale blue wash keeps its colour (it turned grey before; new test). Two Mat leaks fixed. The marks bench is identical, and the dark_room and dim_noisy enhance rows return to their pre-T74b values. 1,859 tests, 0 failed, lint 0. T3 is done and stops.
   - **R150 (glare, show-through) is on hold until the owner's real photos arrive.** T74b's prototypes fired on clean pages, and synthetic scenes cannot fix that. The filter files are free.
 
+- 2026-12-05 00:50 coordinator: **T83 U1 accepted** (F379, `df1a40e`). Camera-first first run: one welcome page, 1 tap to the camera, no permission page, the Home tour is removed, and notifications are asked once after the first saved scan. 1,871 tests, 0 failed, lint 0. Device check R160 / PHONE_PASS S10a. The new hi/kn/ml/ta/te strings need the owner's native read. T4 continues with U4+U3.
+  - **R159 is used twice** (T87 memory, and the sideload APK over the 40 MB size budget at 47.2 MB). T4 gives the size issue a new R number. The owner is choosing the size fix with T55 (drop LiteRT's GPU part, raise the budget, or remove LiteRT until ML v2 earns its place).
+  - **T82 and T90 are waiting** on permission prompts to report.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
