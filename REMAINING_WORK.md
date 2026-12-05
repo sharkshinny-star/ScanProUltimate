@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-94 open items: 1 P0, 22 P1, 41 P2, 30 P3.
+93 open items: 1 P0, 22 P1, 40 P2, 30 P3.
 
 ### P0
 
@@ -98,8 +98,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
-- **R177** (Page-quality check has no unknown state (owner brief lead 3); `scanner/OpenCvScanProcessor.kt:72,84`, `scanner/PageInspector.kt:28`, …). When the photo can't be decoded or the inspector throws, the result is `emptySet()` or null, and callers turn null into `emptySet()`.
-  - Next: Code fixed (F407); a phone cannot easily make an unreadable photo, so no device step.
 - **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
   - Next: Write a fair protocol: the same 20 physical documents, phone and lighting; measure detection, taps to PDF, time, file size, OCR CER and blinded readability. The owner runs it on the phone. Never invent competitor numbers. **T100 (2026-12-05):** protocol `docs/COMPETITOR_BENCHMARK.md` (10 documents, not 20; the file is named `COMPETITOR_BENCHMARK.md`, singular), scoring kit `scripts/competitor-bench/compare.py` (self-test 14 checks pass; Pillow/numpy, poppler optional; corner error only when an app outline is marked on a reference photo, otherwise crop-quality proxies from the exported image), published-claims matrix `docs/COMPETITOR_FEATURE_MATRIX.md` (official pages, mostly unstated, Microsoft Lens retired), task AS-6. Kit UNVERIFIED on real exports; every competitor number BLOCKED (phone). Microsoft Lens is not measured (retired).
 - **R160** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
