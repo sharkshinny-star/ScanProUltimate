@@ -50,6 +50,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-05, T94 / F403-F405 measurement, on `499261c`, Linux cloud container, Android SDK installed in the session)
+
+- Gates (`-Dorg.gradle.jvmargs=-Xmx3g`, test heap 3 GB, `--no-build-cache --max-workers=2`, Maven Central through Google's mirror by a temporary init script, not committed): targeted `SCANPRO_TIMING=1 :app:testDebugUnitTest --tests '*ExportTimingTest*'` PASS; full `:app:testDebugUnitTest` 1,912 run, 0 failed, 164 skipped (ExportTimingTest skips without its variable, as intended); `:app:lintDebug` 0 errors, 106 warnings (the last record said 75; T94's only app change is a test file, which `lintDebug` does not check, so the rise comes from other commits or the lint version). The first full run was killed by the container's memory limit (orphaned test worker); re-run after stopping it.
+- Bench (desktop JVM, not a device claim): `timing` (two runs, `results/t94-timing.txt`, `t94-timing-run1.txt`), `docscanner split=val` and, once, `split=test heldout` (`results/t94-docscanner-*.txt`), `extra noml hard` (`results/t94-extra-noml-hard.txt`, summary identical to `t72-after.txt`), `dataset selftest` 12/12, `dataset check` 160 rows 0 problems, `real selftest` PASS. `enhance` ran but its output is degenerate (R183), not used.
+- Not run: `bundleRelease`, any phone step (R167b procedure in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`).
+
 ## Latest results (2026-12-05, F406–F409: F399 review fixes, R177, R176, R174, on `aec6866`, Linux cloud container)
 
 - `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;

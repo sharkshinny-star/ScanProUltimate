@@ -4,6 +4,132 @@
 
 Date: 12 November 2026. **Evidence levels matter:** the public source and product documentation were reviewed; the APKs installed on the owner's phone were not accessible in this environment. The patch was written against publicly inspected source fragments and validated on reconstructed anchors, not cloned Git history. It is an **engineering increment**, not a production certification or a claim of superior image quality.
 
+## Scorecard (R166, live; T94, 2026-12-05)
+
+> **This section is current;** the rest of this file is the historical 12 November review. Every value below comes
+> from a run recorded in `scripts/scan-bench/results/` or `BUILD_AND_TEST.md`. "Desktop JVM" means the bench machine
+> (Intel Xeon @ 2.30 GHz, 4 cores visible, Linux, Kotlin/JVM, desktop OpenCV 4.9): **desktop JVM, not a device claim.**
+> Accuracy rows do not depend on the machine (same code, same inputs), apart from small differences between desktop
+> OpenCV 4.9 and the app's 4.14 build; timing rows do.
+>
+> The brief's own text is not in the repository. The metric list was taken from R166-R171 (owner brief §10, §12, §13,
+> §16-§20) and the targets in `NUMBER_ONE_PLAN.md`; the coordinator should add any brief metric that is missing.
+>
+> Status: **VERIFIED** = measured by the stated procedure on the stated device (a desktop row is never a phone claim);
+> **IMPLEMENTED — UNVERIFIED** = the code or harness exists but the metric was not measured where it counts;
+> **NOT STARTED**; **BLOCKED** = cannot be measured until the named thing arrives.
+> Baseline = the first measured value (2026-12-05 for everything T94 measured). App sources at `485f0ed` (T94 changed no
+> detector, filter or exporter code).
+
+### Scan quality
+
+| Metric | Target | Baseline | Current | Device | n | Procedure | Status |
+|---|---|---|---|---|---|---|---|
+| Page found / corner error, synthetic page scenes | pages 100%, err under 2% | found 50/50; bench mean IoU 0.986, worst err 0.58%; extra 21/21 under 2% | same | desktop JVM | 50 page scenes (standard and extra sets) | `scan-bench extra noml hard` → `results/t94-extra-noml-hard.txt` (identical to `t72-after.txt`) | VERIFIED (synthetic only) |
+| ID cards, synthetic | 100% under 2% | 9/9 under 2%, mean IoU 0.958 | same | desktop JVM | 9 | same run | VERIFIED (synthetic only) |
+| Hard scenes (finger, cut-off, glare, newsprint, low light), synthetic | — | 11/12 under 2%, mean IoU 0.978 | same | desktop JVM | 12 | same run | VERIFIED (synthetic only) |
+| False crops on no-page scenes, synthetic | 0 | 2/12 cropped (post-capture gate) | same | desktop JVM | 12 | same run | VERIFIED (synthetic only) |
+| **Real photos, DocScanner `dev` split** (all) | found ≥ 95%, err under 2% on ≥ 90% (NUMBER_ONE_PLAN "ready") | found 107/112 (95.5%); under 2% err 61/112 (54%); median err 1.34%; mean IoU (miss = 0) 0.728; IoU > 0.9 63/112 | same | desktop JVM | 112 photos, 28 sheets | `scan-bench docscanner split=val` → `results/t94-docscanner-dev.txt` | VERIFIED (fails the target) |
+| — by category (dev) | as above | handwritten 25/28 found, 11/28 under 2%, IoU 0.588 · printed A4 28/28, 22/28, 0.901 · receipts 26/28, 15/28, 0.617 · textbook pages 28/28, 13/28, 0.806 | same | desktop JVM | 28 each | same run | VERIFIED |
+| — by level (dev) | as above | S1 near 28/28 found, 21/28 under 2%, IoU 0.882 · S2 tilt 28/28, 14/28, 0.780 · S3 far 24/28, 11/28, 0.558 · S4 poor light/clutter 27/28, 15/28, 0.692 | same | desktop JVM | 28 each | same run | VERIFIED |
+| **Real photos, DocScanner `test` split (held out, run once)** | as above | found 45/48; under 2% err 22/48 (46%); median err 2.08%; mean IoU 0.692; S3 far 9/12 found, 2/12 under 2% | — (never re-run for tuning) | desktop JVM | 48 photos, 12 sheets | `scan-bench docscanner split=test heldout` → `results/t94-docscanner-test-heldout.txt` | VERIFIED (held-out; fails the target) |
+| Real photos, owner's set (`REAL_PHOTO_SET.md`) | as above | — | — | — | 0 | `scan-bench real photos=…` | BLOCKED (owner's photos not taken) |
+| Page detection on the phone (live camera) | — | — | — | — | 0 | PHONE_PASS | BLOCKED (phone) |
+| Filter readability / colour fidelity (Lab ΔE under 6) | ΔE under 6; no filter lowers text contrast | — | — | — | — | `scan-bench enhance`, `t50` | BLOCKED (the `enhance` bench printed 100% blown and crushed for every filter on 2026-12-05, R183; not trusted until fixed) |
+| Blind A/B preference vs a leading app | ScanPro preferred 7 in 10 | — | — | — | 0 | `scripts/ab-kit/` | BLOCKED (owner's photos and judges) |
+| Curved pages: text lines straight within 1% of height | 9 of 10 book photos | — | — | — | 0 | `scan-bench t78` on real book photos | BLOCKED (real book photos) |
+
+Reading the real-photo result: the classical detector is accurate when it locks onto the page (median error 1.34% on
+dev) but misses the target overall. The worst groups are far shots (S3) and handwritten and receipt pages, where the
+error is mostly a wrong outline rather than a slightly-off corner (mean far above median). This is a measurement
+only; no detector change was made, and `test` must not be used to choose one.
+
+### Performance
+
+| Metric | Target | Baseline | Current | Device | n | Procedure | Status |
+|---|---|---|---|---|---|---|---|
+| Frame analysis (`DocumentEdgeDetector.detect`, 1280 × 960, live path) | p95 under 40 ms on a phone | p50 13.65 ms, p95 16.10 ms (run 1: 13.09 / 15.84) | same | desktop JVM | 360 (12 scenes × 30, warm-up 5) | `scan-bench timing` → `results/t94-timing.txt` (`t94-timing-run1.txt`) | VERIFIED (desktop only) |
+| Frame analysis on the phone | p95 under 40 ms | — | — | — | 0 | R167b step 4 below | BLOCKED (phone) |
+| Page enhancement per filter, 12 MP page, enhance on (default) | — | p50 ms: Auto 237, Colour 262, Grey 280, B&W 204, Whiteboard 266 (Original 0) | same | desktop JVM | 30 each, warm-up 5 | `scan-bench timing` | VERIFIED (desktop only) |
+| — enhance off | — | p50 ms: Auto 185, Colour 202, Grey 207, B&W 149, Whiteboard 223 | same | desktop JVM | 30 each | same | VERIFIED (desktop only) |
+| Page enhancement on the phone | — | — | — | — | 0 | R167b | BLOCKED (phone) |
+| 10-page Balanced export (app code minus the PdfDocument layout step, no text layer) | — | p50 662 ms, p95 724 ms; PDF 2.99 MB | same | desktop JVM (Robolectric native graphics) | 30, warm-up 3 | `SCANPRO_TIMING=1 ./gradlew :app:testDebugUnitTest --tests '*ExportTimingTest*'` → `results/t94-export-timing.txt` | VERIFIED (desktop, partial path) |
+| 10-page export on the phone (whole path) | — | — | — | — | 0 | R167b step 6 | BLOCKED (phone) |
+| Cold start (`timeToInitialDisplayMs`) | under 1.5 s, then 1.0 s | — | — | — | 0 | R167b step 2 | BLOCKED (phone) |
+| Camera ready (tap Scan → first preview frame) | under 1.2 s warm | — | — | — | 0 | R167b step 3 | BLOCKED (phone) |
+| Shutter to review | under 1.5 s, then 1.0 s | — | — | — | 0 | R167b step 2 (`shutterToReview`) | BLOCKED (phone) |
+| Janky frames: Home, Files, Organise / camera preview | under 5% / under 10%; p99 under 32 ms | — | — | — | 0 | R167b step 5 | BLOCKED (phone) |
+| Memory: imaging steps above the page | under 64 MB | 0-63 MB above a 4600 × 3450 page (F383, `ImagingMemoryCeilingTest`, Linux /proc) | same | desktop JVM | per step | unit test | IMPLEMENTED — UNVERIFIED (bitmap steps on a phone, R159) |
+| Memory: idle / 10-page scan peak | under 250 / 400 MB | — | — | — | 0 | R167b step 7 | BLOCKED (phone) |
+| Download size per ABI (bundle) | under 25 MB | arm64-v8a 17.117 MB (T84, bundletool 1.18.3) | not re-measured | bundle | 1 | `bundletool get-size` | VERIFIED (at T84's commit; sideload APK 47.2 MB is over its 40 MB budget, R159) |
+| Battery in a 50-page session | under 6% | — | — | — | 0 | PHONE_PASS | BLOCKED (phone) |
+
+### OCR
+
+| Metric | Target | Baseline | Current | Device | n | Procedure | Status |
+|---|---|---|---|---|---|---|---|
+| CER / WER per script (Latin, Devanagari, CJK, Indic) | CER under 8% (Indic, T86) | — | — | — | 0 | R168 (instrumented ML Kit benchmark) | BLOCKED (R168 not built; ML Kit runs only on Android, needs a device or emulator) |
+| Reading order | — | — | — | — | 0 | R168 | BLOCKED (as above) |
+| OCR latency per page | 3 s or less | — | — | — | 0 | R168 | BLOCKED (as above) |
+| Language tier label in Settings | every language labelled by measured tier | — | — | — | — | R168 | NOT STARTED |
+
+### Reliability
+
+| Metric | Target | Baseline | Current | Device | n | Procedure | Status |
+|---|---|---|---|---|---|---|---|
+| Low storage before save, import, export | clear message, no half-written file | — | — | — | — | R170 (T93) | NOT STARTED (T93 in progress) |
+| 100-page / 500-page document stress | gate 100, target 500 | — | — | — | — | R170 (T93) | NOT STARTED (T93 in progress) |
+| Disk full mid-export | original untouched, temp cleaned | — | — | — | — | R170 (T93) | NOT STARTED (T93 in progress) |
+| Kill tests (save, import, export, backup) | 0 lost in 20 kills | — | — | — | 0 | PHONE_PASS | BLOCKED (phone) |
+| Crash / ANR | under 0.5% / 0.2% closed test | — | — | — | 0 | Play Console vitals | BLOCKED (closed test) |
+| Dataset governance: manifest and leak guard | every image with licence, polygon and split; 0 leaks | 160 rows (val 112, test 48), 0 problems; selftest 12/12 | same | desktop JVM | 160 | `scan-bench dataset check`, `dataset selftest`, `dataset_guard.py` | VERIFIED |
+
+### Competitors
+
+| Metric | Target | Baseline | Current | Device | n | Procedure | Status |
+|---|---|---|---|---|---|---|---|
+| Detection, taps to PDF, time, size, OCR CER vs Adobe Scan, Google, CamScanner, Genius Scan, vFlat | — | — | — | — | 0 | R171 protocol | NOT STARTED (protocol), then BLOCKED (phone) |
+
+## R167b phone procedure (for the owner's Mac agent)
+
+Release-like build only (debug Compose is several times slower). OnePlus CPH2569 first, then a 3-4 GB phone if one is
+available. Record for every number: **commit hash, device model, Android version, sample count, battery %, thermal
+state** (`adb shell dumpsys thermalservice | grep -i "Thermal Status"`, 0 = none) and whether charging. Put the results
+in the scorecard above (the Device column then names the phone) and in `BUILD_AND_TEST.md`'s macrobenchmark table.
+
+1. **Prepare.** Charged above 50%, screen on and unlocked, Wi-Fi on, no other apps running, phone cool (thermal status
+   0; wait if not). Aim the camera at a printed A4 page on a desk for the camera steps. `adb devices` shows one device.
+2. **Macrobenchmark (cold start, Files scroll, shutter to review).**
+   `./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest` (5 iterations each; installs `com.scanpro.app`, its
+   data may be reset; the debug app is untouched). Take `timeToInitialDisplayMs` median (cold start),
+   `frameDurationCpuMs` P50/P90/P99 and `frameOverrunMs` P90 (Files scroll), and the `ScanPro.shutterToReview` median
+   (from the JSON in `macrobenchmark/build/outputs/connected_android_test_additional_output/`). Run it twice; report both
+   runs if they differ by more than 10%.
+3. **Camera ready (manual trace, 10 samples).** With the benchmark-release app installed:
+   `adb shell am force-stop com.scanpro.app`, open the app, then record a 10 s system trace with
+   `adb shell perfetto -o /data/misc/perfetto-traces/cam.pftrace -t 10s sched gfx view camera input am wm` while you tap
+   Scan once. `adb pull` the file and open it in ui.perfetto.dev. Camera ready = from the tap's `deliverInputEvent` slice
+   on the main thread to the first frame queued on the camera preview's surface (the first `queueBuffer` on the
+   `SurfaceView`/`TextureView` layer after the tap). Repeat 10 times (warm: app already open; and once cold after
+   force-stop), report median and max. (The app has no trace section for this yet; adding `ScanPro.cameraReady` would
+   make it automatic, but it belongs in the camera file, owned by T4.)
+4. **Frame analysis on the phone.** In the same trace, the analyser runs on the camera executor thread: take the
+   duration of its `analyze` work per frame from the thread's CPU slices over 30 s of steady aiming (or add a trace
+   section in a later change). Report p50/p95 and the frame count. If the trace cannot isolate it, mark it BLOCKED
+   (needs a trace section) rather than estimate.
+5. **Frame timing (gfxinfo framestats).** For each of Home scroll, Files fling (10 s), Organise pages scroll, and the
+   camera preview held on a page for 30 s:
+   `adb shell dumpsys gfxinfo com.scanpro.app reset`, do the action, then
+   `adb shell dumpsys gfxinfo com.scanpro.app framestats > gfx_<screen>.txt` and
+   `adb shell dumpsys gfxinfo com.scanpro.app | grep -E "Total frames|Janky frames|50th|90th|95th|99th"`. Report janky %,
+   p50/p90/p99 and frames over 700 ms (from the HISTOGRAM line). Three runs each; report the median run.
+6. **10-page export.** Scan 10 pages, open the document, Export PDF at Balanced with searchable text on; time from the
+   tap on Export to the share sheet with a stopwatch or a screen recording (frame-count), 5 times. Note the PDF size.
+7. **Memory.** `adb shell dumpsys meminfo com.scanpro.app | grep -E "TOTAL PSS|TOTAL RSS"` idle on Home after 30 s, and
+   just before tapping Done in a 10-page scan.
+8. **Hand back.** Paste the numbers, device line and commit hash into the board (`AGENT_COORDINATION.md`); a cloud
+   session moves them into this scorecard. Never round a missing number into a guess.
+
 ## Observed competitor journeys (published sources, NOT phone tests)
 
 | Step | Adobe Scan (official public description) | iLovePDF (official public description) | ScanPro differentiator |

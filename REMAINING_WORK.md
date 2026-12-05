@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-97 open items: 1 P0, 22 P1, 43 P2, 31 P3.
+96 open items: 1 P0, 22 P1, 41 P2, 32 P3.
 
 ### P0
 
@@ -54,7 +54,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). There is no OCR accuracy benchmark: no CER, WER or reading-order score per script, and no latency. The app has no fully supported / experimental / unsupported label per language, so OCR language support is claimed without evidence.
   - Next: Build an instrumented benchmark (ML Kit runs only on Android) with rendered and photographed pages, with ground-truth text for Latin, Devanagari, Chinese, Japanese and Korean and the Indic scripts T86 adds. Report CER, WER and latency. Label each language in Settings by measured tier. Goes before T86 ships.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
-  - Next: First, a JVM timing harness for frame analysis, enhancement and export on fixed fixtures (desktop numbers, labelled as such; not device claims). Second, the owner's Mac agent runs `macrobenchmark` and a camera-ready trace on the phone (release build) and records device, Android version, sample count and thermal state. Set device-tier budgets from that.
+  - Next: R167a done (F403, `499261c`): desktop numbers in the scorecard. Open: R167b, the phone run (procedure in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`, "R167b phone procedure"); then set device-tier budgets.
 - **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
   - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.
@@ -102,10 +102,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Code fixed (F407); a phone cannot easily make an unreadable photo, so no device step.
 - **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
   - Next: Write a fair protocol: the same 20 physical documents, phone and lighting; measure detection, taps to PDF, time, file size, OCR CER and blinded readability. The owner runs it on the phone. Never invent competitor numbers.
-- **R169** (Dataset governance (owner brief §17); `REAL_PHOTO_SET.md`, bench fixtures). The real-photo set has no manifest recording licence or consent, provenance, device, capture condition, ground-truth polygon, and train/validation/test split.
-  - Next: Add a manifest file (CSV or JSON) and a check in the bench that refuses images without a polygon or split, and that keeps test images out of training. Fill it as the owner's photos arrive.
-- **R166** (Scorecard and status vocabulary (owner brief §18, §25); `REMAINING_WORK.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`). There is no single scorecard listing each brief metric with its baseline, current value, device and pass/fail. Items are not tagged NOT STARTED / IMPLEMENTED — UNVERIFIED / VERIFIED / BLOCKED.
-  - Next: Add a scorecard section to the existing benchmark doc (no new roadmap file), filled only from measured runs (R167, R168, R171). Use the brief's statuses in the scorecard.
 - **R160** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
   - Next: Owner or a session with a device
 - **R165** (Device check (U2 auto-capture by default, F395); `scanner/CameraScannerScreen.kt`). Robolectric only (the camera cannot run there). On a phone (PHONE_PASS S25a): a fresh install opens in Auto, the pill says Auto and one tap gives Manual; an updated install with no saved choice stays Manual; the first lock shows the long hint, which wraps cleanly at 360 dp and the largest font… (more in the row)
@@ -187,6 +183,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R183** (`scan-bench enhance` output degenerate (found by T94, 2026-12-05); `scripts/scan-bench/src/EnhanceBench.kt`). On `485f0ed` the `enhance` bench printed blown% 100 and crushed% 97-100 for every filter on every degraded page, with bgStd 0.0, while its clean-original line looked normal (blown 0%).
+  - Next: Find why (compare with `enhance dump=` images), fix the bench, re-run, and fill the scorecard's filter-readability and colour-fidelity (ΔE) rows.
 - **R182** (Front-camera outline on a device without a back camera (F408); `scanner/OverlayMapping.kt`, `scanner/CameraScannerScreen.kt`). Robolectric only. On a tablet or Chromebook whose only camera faces the front (PHONE_PASS S25c): the outline sits on the page, not mirrored beside it; logcat shows no "differ in shape" line, or the outline is visibly offset if it does.
   - Next: Owner or a session with such a device
 - **R178** (Book page-turn capture on a phone (F399, F406, F409, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.
