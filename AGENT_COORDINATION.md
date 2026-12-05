@@ -594,6 +594,13 @@ Follow-ups, not blocking:
   - Per photo, classical → finder (err%): better 02 curved 11.05→0.94, 05 3.74→1.00, 06 stack 27.72→1.35, 10 4.02→1.53, 08 missed→12.11 (found, but wrong); worse **04 brochure held in a hand 0.36→9.41**, 15 curved 0.29→1.38; about the same elsewhere. 01 (stack, about 12%) and 09 (about 17%) are wrong both ways.
   - Read: same direction as the DocScanner test (finder helps), with one clear new regression (04) and only 14 photos. Recommendation unchanged: **needs more data**. T95 stops.
 
+### Coordinator, 2026-12-05 09:27 UTC check-in
+
+- Accepted: T98 F412 (T96 ACCEPT); T95 experiment and owner-photo labels (needs more data; learned finder not shipped in 1.0). T95, T98 archived.
+- T97: F414 fix 2bcf92f and F415 under T96 re-review.
+- **T101** (Sonnet, session_011qXVFtyCLsQKtBUemEcuwn): R161, remove LiteRT from 1.0 behind a stub (about 5.9 MB) to get the sideload APK under 40 MB.
+- Sessions: T96, T97, T101 (cap 3). Next check-in 11:58 UTC.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
