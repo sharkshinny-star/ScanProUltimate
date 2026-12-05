@@ -56,7 +56,7 @@ Also 2026-12-04 (T84 first batch: baseline-profile rules extended to the Files, 
 - **Builds (latest full run, see `BUILD_AND_TEST.md` "Latest results"):** 2026-11-27, F295: `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS; `:app:testDebugUnitTest` (`1,053 passed, 207 skipped, 0 failed`).
 - **Device verification (OnePlus CPH2569, Android 15, 2026-11-10):** Successfully deployed and launched; verified Recent document page cell opening CropEditorDialog with Auto-detect, Full/No crop, and Curve toggles; resolved nested scrolling touch conflicts in DocumentScreen.
 - **Figma review board:** "ScanPro UI review (real app screens)", https://www.figma.com/design/iHjKny6T0cokWhVhglDkTB, the owner's Starter-plan file.
-- **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.android`, minSdk 24, targetSdk 37, compileSdk 37. F423 (2026-12-05): applicationId was `com.scanpro.app` before; the code namespace is still `com.example.scanpro`.
+- **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.android`, minSdk 24, targetSdk 37, compileSdk 37. F424 (2026-12-05): applicationId was `com.scanpro.app` before; the code namespace is still `com.example.scanpro`.
 
 ## 2. Completed work (newest first)
 - **T107 / F420** (2026-12-05): `CropConfidence` (confidence < 0.48 on a usable outline = guess) keeps the full frame and flags `PageIssue.CHECK_EDGES`; review notice with Adjust crop, strip badge, a lone page opens in the crop panel; batch not interrupted. 2,022 tests 0 failed, lint 0 errors. Device check R192 open; flag is not cleared when the crop is edited.
