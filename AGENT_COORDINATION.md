@@ -448,6 +448,13 @@ The owner asked to train the page finder on DocScanner. This is approved as an *
   - T96 continues on R168.
 - Open: R183 (scan-bench enhance prints degenerate numbers). Queued after T97, since T97 owns the scan-bench sources.
 
+### Coordinator, 2026-12-05 07:06 UTC: below-target scores
+
+- Below target and fixable in the cloud: DocScanner real-photo accuracy (54% under 2% error, target 90%), no-page false crops 2/12 (target 0), hard scenes 11/12, filter readability and ΔE (never measured, R183).
+- T97 scope widened: also false crops to 0 and hard scenes to 12/12, no regression.
+- **T98** (Opus, session_011qXVFuHkJSELYRku2mWJeT) started: fix R183, measure ΔE and text contrast per filter, improve filters that miss. Owns imaging/ImageProcessor.kt, AutoEnhance.kt, scan-bench EnhanceBench.kt.
+- Phone-only rows (speed, OCR CER, memory, battery) wait on AS-1 to AS-5; APK size waits on the owner's R161 decision.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
