@@ -50,9 +50,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-06, T125 F427 dialog keyboards, on `a0bf85e4`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
+## Latest results (2026-12-06, T125 F427 dialog keyboards, on `ff169bd7`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
-- `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,039 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Not run: release build, device checks, CI.
+- `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,039 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Both ran on the tree before the rebase onto `65f360d6` (T123, two imaging files); not re-run after it. Not run: release build, device checks, CI.
 
 ## Latest results (2026-12-06, T124 / F426 Home tour restored + camera-first hand-off, on `4c407b32`, Linux cloud container, SDK 37 installed in the session, Maven Central via Google mirror)
 
