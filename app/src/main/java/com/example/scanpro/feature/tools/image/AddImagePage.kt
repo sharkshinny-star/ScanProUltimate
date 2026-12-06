@@ -246,11 +246,12 @@ internal fun AddImagePageContent(
         ToolHint(stringResource(R.string.add_image_drag_hint))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.add_image_size), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
+            val sizeName = stringResource(R.string.add_image_size)
             Slider(
                 value = markWidth,
                 onValueChange = { width = it },
                 valueRange = PdfAddImageTools.MIN_WIDTH..PdfAddImageTools.MAX_WIDTH,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).semantics { contentDescription = sizeName }
             )
         }
 
@@ -311,7 +312,8 @@ internal fun AddImagePageContent(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.width(132.dp)
             )
-            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f, modifier = Modifier.weight(1f))
+            val opacityName = stringResource(R.string.add_image_opacity, (opacity * 100).roundToInt())
+            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f, modifier = Modifier.weight(1f).semantics { contentDescription = opacityName })
         }
 
         ToolSection(stringResource(R.string.add_image_section_pages)) {

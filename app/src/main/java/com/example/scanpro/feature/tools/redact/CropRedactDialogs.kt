@@ -255,7 +255,8 @@ private fun MillimetreSlider(label: String, value: Float, range: ClosedFloatingP
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = { onChange(it.roundToInt().toFloat()) },
-            valueRange = range
+            valueRange = range,
+            modifier = Modifier.semantics { contentDescription = label }
         )
     }
 }

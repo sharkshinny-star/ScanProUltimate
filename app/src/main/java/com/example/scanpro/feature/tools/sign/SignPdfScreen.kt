@@ -198,21 +198,23 @@ fun SignPdfScreen(
                             )
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.sign_size), modifier = Modifier.width(72.dp), style = MaterialTheme.typography.labelLarge)
+                                val sizeName = stringResource(R.string.sign_size)
+                                Text(sizeName, modifier = Modifier.width(72.dp), style = MaterialTheme.typography.labelLarge)
                                 Slider(
                                     value = placement.widthFraction,
                                     onValueChange = { viewModel.resize(selected, it) },
                                     valueRange = SignPdfViewModel.MIN_WIDTH..SignPdfViewModel.MAX_WIDTH,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).semantics { contentDescription = sizeName }
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.sign_rotate), modifier = Modifier.width(72.dp), style = MaterialTheme.typography.labelLarge)
+                                val rotateName = stringResource(R.string.sign_rotate)
+                                Text(rotateName, modifier = Modifier.width(72.dp), style = MaterialTheme.typography.labelLarge)
                                 Slider(
                                     value = placement.rotationDegrees.coerceIn(-180f, 180f),
                                     onValueChange = { viewModel.rotate(selected, it) },
                                     valueRange = -180f..180f,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).semantics { contentDescription = rotateName }
                                 )
                             }
                             TextButton(onClick = { viewModel.remove(selected) }) { Text(stringResource(R.string.sign_remove)) }

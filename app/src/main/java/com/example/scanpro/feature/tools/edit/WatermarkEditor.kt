@@ -369,9 +369,11 @@ internal fun WatermarkEditor(
                             }
 
                             Text("${stringResource(R.string.tools_watermark_size_label)}: ${sizePt.toInt()} pt", style = MaterialTheme.typography.bodyMedium)
-                            Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = 16f..120f, modifier = Modifier.fillMaxWidth())
+                            val sizeName = stringResource(R.string.tools_watermark_size_label)
+                            Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = 16f..120f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = sizeName })
                             Text(stringResource(R.string.tools_watermark_opacity_label, opacity.toInt()), style = MaterialTheme.typography.bodyMedium)
-                            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 10f..90f, modifier = Modifier.fillMaxWidth())
+                            val opacityName = stringResource(R.string.tools_watermark_opacity_label, opacity.toInt())
+                            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 10f..90f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = opacityName })
 
                             LabelledRow(stringResource(R.string.tools_watermark_angle)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

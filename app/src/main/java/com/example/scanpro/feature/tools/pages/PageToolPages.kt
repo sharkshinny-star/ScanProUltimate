@@ -897,10 +897,12 @@ private fun NumberStyleControls(
         Text(stringResource(R.string.pages_numbers_size), style = label, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.pages_numbers_size_value, sizePt.roundToInt()), style = MaterialTheme.typography.labelLarge)
     }
+    val sizeName = stringResource(R.string.pages_numbers_size)
     Slider(
         value = sizePt,
         onValueChange = { onSize(it.roundToInt().toFloat()) },
-        valueRange = PdfToolsEngine.MIN_PAGE_NUMBER_PT..PdfToolsEngine.MAX_PAGE_NUMBER_PT
+        valueRange = PdfToolsEngine.MIN_PAGE_NUMBER_PT..PdfToolsEngine.MAX_PAGE_NUMBER_PT,
+        modifier = Modifier.semantics { contentDescription = sizeName }
     )
 
     Text(stringResource(R.string.pages_numbers_colour), style = label)
