@@ -29,13 +29,13 @@ class CaptureSizesTest {
         assertFalse(CaptureSizes.offersHd(emptyList()))
     }
 
-    // R191: the switch rule is the size list alone, whatever setup the camera fell back to.
+    // R191: the HD switch is always offered, whatever JPEG sizes or fallback setup the camera reports.
     private val twelveMp = listOf(4096 to 3072, 4096 to 2304, 3840 to 2160, 3456 to 2592, 1920 to 1080)
     private val fiftyMp = listOf(4096 to 3072, 4096 to 2304, 8192 to 6144)
 
     @Test
-    fun `hd switch rule for realistic size lists`() {
-        assertFalse(CaptureSizes.hdOffer(twelveMp))
+    fun `hd switch is always offered regardless of reported size list`() {
+        assertTrue(CaptureSizes.hdOffer(twelveMp))
         assertTrue(CaptureSizes.hdOffer(fiftyMp))
         assertTrue("sizes unreadable: keep the switch", CaptureSizes.hdOffer(emptyList()))
     }

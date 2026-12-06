@@ -41,8 +41,15 @@ object PdfExporter {
      * already in the PDF and only [text] is to be added). [text] is the page's invisible text; [pageWidth] is 0 when unknown.
      */
     internal class PageImage(
-        val index: Int, val file: File?, val left: Float, val top: Float, val width: Float, val height: Float, val pageHeight: Int,
-        val text: PdfPageText? = null, val pageWidth: Float = 0f
+        val index: Int,
+        val file: File?,
+        val left: Float,
+        val top: Float,
+        val width: Float,
+        val height: Float,
+        val pageHeight: Int,
+        val text: PdfPageText? = null,
+        val pageWidth: Float = 0f,
     )
 
     /**
@@ -75,7 +82,7 @@ object PdfExporter {
         beforePage: (number: Int, total: Int) -> Unit = { _, _ -> },
         pointSizes: List<Pair<Int, Int>>? = null,
         /** The white border around each picture, in points (Images to PDF lets the person choose it). */
-        margin: Float = MARGIN
+        margin: Float = MARGIN,
     ) {
         userRequire(pages.isNotEmpty(), R.string.err_document_has_no_pages)
         val folder = destination.absoluteFile.parentFile
@@ -91,12 +98,36 @@ object PdfExporter {
         val scratch = File(folder, ".pdf_jpeg_${UUID.randomUUID()}")
         try {
             scratch.mkdirs()
-            val images = writeStep(pages, work, quality, pageSize, searchable, pageNumbers, decode, beforePage, scratch, pointSizes, margin)
+            val images = writeStep(
+                pages,
+                work,
+                quality,
+                pageSize,
+                searchable,
+                pageNumbers,
+                decode,
+                beforePage,
+                scratch,
+                pointSizes,
+                margin,
+            )
             runCatching { embedJpegs(work, images, saveStep) }.getOrElse { failure ->
                 // A full disk will not get better with a larger retry: stop and let the caller report it.
                 if (isOutOfSpace(failure)) throw failure
                 android.util.Log.w("PdfExporter", "JPEG embedding failed; wrote the larger lossless PDF instead", failure)
-                val lossless = writeStep(pages, work, quality, pageSize, searchable, pageNumbers, decode, beforePage, null, pointSizes, margin)
+                val lossless = writeStep(
+                    pages,
+                    work,
+                    quality,
+                    pageSize,
+                    searchable,
+                    pageNumbers,
+                    decode,
+                    beforePage,
+                    null,
+                    pointSizes,
+                    margin,
+                )
                 // The text layer is added to the finished picture-only PDF exactly once. It never falls back to a lossy
                 // layout: if it cannot be written the export fails and nothing is shared (F418).
                 if (lossless.any { it.text != null }) embedJpegs(work, lossless, saveStep)
@@ -117,7 +148,7 @@ object PdfExporter {
     /** Lays out the pages into a file; a property so tests can stand in for android.graphics.pdf, which Robolectric cannot run. */
     internal var writeStep: (
         pages: List<ScanPage>, destination: File, quality: PdfQuality, pageSize: PdfPageSize, searchable: Boolean, pageNumbers: Boolean,
-        decode: (String, Int) -> Bitmap?, beforePage: (Int, Int) -> Unit, jpegDir: File?, pointSizes: List<Pair<Int, Int>>?, margin: Float
+        decode: (String, Int) -> Bitmap?, beforePage: (Int, Int) -> Unit, jpegDir: File?, pointSizes: List<Pair<Int, Int>>?, margin: Float,
     ) -> List<PageImage> = ::write
 
     /** Places [images] under each page's text, as JPEG, and rewrites [pdf] in place. */
@@ -137,7 +168,7 @@ object PdfExporter {
                     item.text?.let { text ->
                         val shownWidth = if (item.pageWidth > 0f) item.pageWidth else page.cropBox.width
                         InvisiblePdfTextLayer.append(
-                            doc, page, PdfImagePlacement(item.left, item.top, item.width, item.height, shownWidth, item.pageHeight.toFloat()), text
+                            doc, page, PdfImagePlacement(item.left, item.top, item.width, item.height, shownWidth, item.pageHeight.toFloat()), text,
                         )
                     }
                 }
@@ -165,12 +196,11 @@ object PdfExporter {
         beforePage: (number: Int, total: Int) -> Unit,
         jpegDir: File?,
         pointSizes: List<Pair<Int, Int>>?,
-        margin: Float = MARGIN
-    ): List<PageImage> {
-        val placed = ArrayList<PageImage>()
+        margin: Float = MARGIN,
+    ): List<PageImage> = buildList {
         val pdf = PdfDocument()
         try {
-            pages.sortedBy { it.position }.forEachIndexed { index, pageModel ->
+            pages.sortedBy(ScanPage::position).forEachIndexed { index, pageModel ->
                 beforePage(index + 1, pages.size)
                 // Fail loudly: silently skipping a page would produce a short PDF with wrong page numbers.
                 val bitmap = decode(pageModel.imagePath, quality.maxImageDimension)
@@ -196,18 +226,18 @@ object PdfExporter {
                         bitmap,
                         null,
                         RectF(left, top, left + drawWidth, top + drawHeight),
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
                     )
                     // The page is drawn; free the decoded bitmap now instead of holding every page until GC.
                     bitmap.recycle()
-                    if (text != null) placed += PageImage(index, null, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat())
+                    text?.let { add(PageImage(index, null, left, top, drawWidth, drawHeight, pageHeight, it, pageWidth.toFloat())) }
                 } else {
                     // JPEG has no alpha: anything transparent is laid on white first, as the drawn page would show it.
                     val flat = onWhite(bitmap)
                     val file = File(jpegDir, "page_$index.jpg")
                     ImageProcessor.saveBitmapJpeg(flat, file, jpegQualityFor(quality))
                     flat.recycle()
-                    placed += PageImage(index, file, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat())
+                    add(PageImage(index, file, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat()))
                 }
 
                 if (pageNumbers) {
@@ -220,7 +250,7 @@ object PdfExporter {
                         "${index + 1} / ${pages.size}",
                         pageWidth / 2f,
                         pageHeight - 7f,
-                        numberPaint
+                        numberPaint,
                     )
                 }
                 pdf.finishPage(page)
@@ -229,7 +259,6 @@ object PdfExporter {
         } finally {
             pdf.close()
         }
-        return placed
     }
 
     /**
@@ -239,7 +268,7 @@ object PdfExporter {
      */
     fun decodePicture(path: String, maxDimension: Int): Bitmap? =
         // A tall or wide picture may keep its short side: the budget is 1.5 times the pixels of a square at the cap (C02).
-        ImageProcessor.decodeOrientedScaled(path, maxDimension, pixelBudget = maxDimension.toLong() * maxDimension * 3 / 2)?.let(::onWhite)
+        ImageProcessor.decodeOrientedScaled(path, maxDimension, pixelBudget = (maxDimension.toLong() * maxDimension * 3) / 2)?.let(::onWhite)
 
     /**
      * [bitmap] composited onto white and marked opaque, as it looks on a white page, so the PDF holds a plain picture
@@ -265,7 +294,7 @@ object PdfExporter {
                 documentId = "export",
                 position = index,
                 sourcePath = file.absolutePath,
-                imagePath = file.absolutePath
+                imagePath = file.absolutePath,
             )
         }
         export(pages, destination, quality, PdfPageSize.A4, searchable = false, pageNumbers = false)
@@ -279,12 +308,14 @@ object PdfExporter {
      * PDF's own pages); otherwise [pageSize] decides and the picture is centred inside the margin.
      */
     internal fun layoutPage(pageSize: PdfPageSize, pointSize: Pair<Int, Int>?, imageWidth: Int, imageHeight: Int, pageNumbers: Boolean, border: Float = MARGIN): PageLayout {
-        val (pageWidth, pageHeight) = pointSize ?: pageDimensions(pageSize, imageWidth, imageHeight)
+        val dims = pointSize ?: pageDimensions(pageSize, imageWidth, imageHeight)
+        val pageWidth = dims.component1()
+        val pageHeight = dims.component2()
         val margin = if (pointSize != null) 0f else border.coerceIn(0f, 72f)
         val bottomReserve = if (pageNumbers) 18f else 0f
         val scale = min(
-            (pageWidth - margin * 2) / imageWidth.toFloat(),
-            (pageHeight - margin * 2 - bottomReserve) / imageHeight.toFloat()
+            (pageWidth - (margin * 2)) / imageWidth.toFloat(),
+            (pageHeight - (margin * 2) - bottomReserve) / imageHeight.toFloat(),
         )
         val drawWidth = imageWidth * scale
         val drawHeight = imageHeight * scale

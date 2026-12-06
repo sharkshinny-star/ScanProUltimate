@@ -35,11 +35,12 @@ internal object CaptureSizes {
     }
 
     /**
-     * Whether the HD switch is shown (R191/F419): the camera has photos above standard, or its sizes could not be read.
-     * It no longer depends on the [CameraSetup] in use: a camera that once refused HD with three streams must not lose
-     * the switch for the rest of the process; turning HD on tries the full setup again.
+     * Whether the HD switch is shown (R191/F419): always offered so the user stays in control even on devices
+     * (such as the OnePlus CPH2569) whose 48/50 MP mode lives in the maximum-resolution map rather than standard
+     * CameraX output sizes. Turning HD on asks for [HD_WIDTH]x[HD_HEIGHT] (`PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE`)
+     * with JPEG quality 98, and a stream refusal drops HD without hiding the switch.
      */
-    fun hdOffer(sizes: List<Pair<Int, Int>>): Boolean = sizes.isEmpty() || offersHd(sizes)
+    fun hdOffer(@Suppress("UNUSED_PARAMETER") sizes: List<Pair<Int, Int>>): Boolean = true
 
     /** The largest JPEG sizes, for the device log: "4096x3072, 8160x6120". */
     fun describe(sizes: List<Pair<Int, Int>>): String =
