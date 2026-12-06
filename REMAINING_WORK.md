@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-93 open items: 1 P0, 22 P1, 40 P2, 30 P3.
+95 open items: 1 P0, 22 P1, 42 P2, 30 P3.
 
 ### P0
 
@@ -98,6 +98,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R194** (Device check (T125 / F427); password, go-to-page, folder and confirm dialogs). RESERVED: Robolectric only, never seen on a phone.
+  - Next: Open.
+- **R193** (Device check (T124 / F426: Home tour back, then the camera); `ui/HomeTour.kt`, `ui/ScanProApp.kt`, `data/FirstRunHints.kt`). Robolectric only, unverified on a phone. On a cleared phone: welcome, "Get started" (not "Scan your first page"), Home tour on the first Home visit with Skip on every step, then the camera opens once.
+  - Next: Open: PHONE_PASS S10a.
 - **R171** (Competitive benchmark (owner brief §19); new `docs/COMPETITOR_BENCHMARKS.md`). There is no written protocol and no measured comparison with Adobe Scan, Google Drive and ML Kit, CamScanner, Genius Scan or vFlat.
   - Next: Write a fair protocol: the same 20 physical documents, phone and lighting; measure detection, taps to PDF, time, file size, OCR CER and blinded readability. The owner runs it on the phone. Never invent competitor numbers. **T100 (2026-12-05):** protocol `docs/COMPETITOR_BENCHMARK.md` (10 documents, not 20; the file is named `COMPETITOR_BENCHMARK.md`, singular), scoring kit `scripts/competitor-bench/compare.py` (self-test 14 checks pass; Pillow/numpy, poppler optional; corner error only when an app outline is marked on a reference photo, otherwise crop-quality proxies from the exported image), published-claims matrix `docs/COMPETITOR_FEATURE_MATRIX.md` (official pages, mostly unstated, Microsoft Lens retired), task AS-6. Kit UNVERIFIED on real exports; every competitor number BLOCKED (phone). Microsoft Lens is not measured (retired).
 - **R160** (Device check (U1 camera-first first run, F379); `ui/WelcomeScreen.kt`, `ui/ScanProApp.kt`). Robolectric only. On a phone after clearing data (PHONE_PASS S10, S10a): a phone in English, Hindi, Tamil, Telugu, Kannada or Malayalam gets no language picker, a French phone does; one welcome page; "Scan your first page" opens the camera and its permission panel; after the first scan is saved and… (more in the row)
