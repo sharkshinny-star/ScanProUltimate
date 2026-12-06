@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-100 open items: 1 P0, 22 P1, 45 P2, 32 P3.
+99 open items: 1 P0, 22 P1, 44 P2, 32 P3.
 
 ### P0
 
@@ -102,8 +102,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Open.
 - **R197** (Device check (T128 / F430); Tools page). Robolectric only, never seen on a phone. Check: PDF/Images tabs switch and are remembered after leaving the app; Most used shows eight tiles; Advanced opens, closes and is remembered; each of the seven chooser tiles lists two tools and opens the right one; search finds Redact areas, Rotate, PDF to… (more in the row)
   - Next: Open.
-- **R199** (Device check (T128 / F432); Edit PDF mode bar). Not needed: F432 was not shipped.
-  - Next: Closed (nothing to check).
 - **R194** (Device check (T125 / F427); password dialogs (Protect, Unlock, Merge, viewer, PDF import), viewer Go to page, folder dialog, …). Robolectric only, never seen on a phone. Check: Done on the keyboard opens/imports/protects/jumps/confirms; the eye shows and hides the password and the keyboard still offers no suggestions; Go to page opens the number pad; Delete, Empty bin, Discard, Remove folder and Clear all are red in light… (more in the row)
   - Next: Open.
 - **R193** (Device check (T124 / F426: Home tour back, then the camera); `ui/HomeTour.kt`, `ui/ScanProApp.kt`, `data/FirstRunHints.kt`). Robolectric only, unverified on a phone. On a cleared phone: welcome, "Get started" (not "Scan your first page"), Home tour on the first Home visit with Skip on every step, then the camera opens once.
