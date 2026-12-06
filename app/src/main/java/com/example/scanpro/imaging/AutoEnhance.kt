@@ -117,7 +117,7 @@ internal object AutoEnhance {
         val balanced = balanced(small)
         try {
             val page = MatFilters.paperFraction(balanced) >= MatFilters.DOCUMENT_PAPER_FRACTION
-            return if (page) enhancePage(rgb, small, balanced) else enhancePicture(rgb, small)
+            return if (page || shadedPage(balanced)) enhancePage(rgb, small, balanced) else enhancePicture(rgb, small)
         } finally {
             small.release()
             balanced.release()
@@ -131,10 +131,37 @@ internal object AutoEnhance {
     internal fun isPage(small: Mat): Boolean {
         val probe = balanced(small)
         try {
-            return MatFilters.paperFraction(probe) >= MatFilters.DOCUMENT_PAPER_FRACTION
+            return MatFilters.paperFraction(probe) >= MatFilters.DOCUMENT_PAPER_FRACTION || shadedPage(probe)
         } finally {
             probe.release()
         }
+    }
+
+    /**
+     * A page a large soft shadow (a hand, a phone, a lamp's edge) keeps from passing the global paper test (T123, F425): some
+     * paper exists (at least [SHADED_RAW_MIN]) and after the local light is divided out nearly everything is paper
+     * ([SHADED_NORMALISED_MIN]). Pictures with colour fail the second test; a picture is never flattened on this rule alone.
+     */
+    internal fun shadedPage(balanced: Mat): Boolean =
+        MatFilters.paperFraction(balanced) >= SHADED_RAW_MIN && shadeTolerantFraction(balanced) >= SHADED_NORMALISED_MIN
+
+    private const val SHADED_RAW_MIN = 0.15
+    private const val SHADED_NORMALISED_MIN = 0.90
+
+    /**
+     * Share of paper after each pixel is divided by the closed (stroke-free) brightness around it: a page partly in a
+     * hand's shadow still counts as a page, which the global test of [MatFilters.paperFraction] does not allow.
+     */
+    internal fun shadeTolerantFraction(balanced: Mat): Double {
+        val closed = Mat()
+        Imgproc.GaussianBlur(balanced, closed, Size(5.0, 5.0), 0.0)
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(CLOSE_SIZE, CLOSE_SIZE))
+        Imgproc.morphologyEx(closed, closed, Imgproc.MORPH_CLOSE, kernel)
+        kernel.release()
+        val flat = Mat()
+        Core.divide(balanced, closed, flat, 235.0)
+        closed.release()
+        try { return MatFilters.paperFraction(flat) } finally { flat.release() }
     }
 
     /** A copy of [small] with each channel scaled so its 95th percentile is 235: the light's level and colour taken out. */

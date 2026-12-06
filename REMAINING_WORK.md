@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-95 open items: 1 P0, 22 P1, 42 P2, 30 P3.
+96 open items: 1 P0, 22 P1, 42 P2, 31 P3.
 
 ### P0
 
@@ -207,6 +207,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Estimate the page surface from the text lines and edges and warp it flat; measure with book photos from the real-photo set (T75) before and after. Large and risky: after launch unless the set shows many failures.
 - **R149** (Competitive gap, value M, size M (T80); `scanner/CameraScannerScreen.kt`, `scanner/` auto-capture). No best-frame pick: the shutter keeps the frame it fires on. Google's scanner swaps a blurry capture for a sharper recent one (C5).
   - Next: Keep the last 5 live frames with their sharpness score and use the sharpest one when auto-capture fires; unit test on scores; phone check of shutter delay (target under 1.0 s, ROADMAP section 0).
+- **R193** (Phone look of T123 (F425): shoot a page with a hand or phone shadow across half of it; Auto and Colour should come out evenly white, ink dark, with no grey patch, and a photo or whiteboard must still look as before; `imaging/AutoEnhance.kt`). Desktop only so far.
+  - Next: Check on the OnePlus; if a picture is flattened by mistake, raise `SHADED_NORMALISED_MIN`.
 - **R150** (Competitive gap, value M, size M (T80); `imaging/MatFilters.kt`, `imaging/AutoEnhance.kt`). Glare and bleed-through are not treated on their own (AutoEnhance F360 evens shadows and contrast). Adobe Scan removes glare and shadows, CamScanner removes glare, creases and bleed-through (A4, C1). **T74b (F385):** prototypes of both steps improved the synthetic scenes but fired on clean pages… (more in the row)
   - Next: Add glare and show-through steps to AutoEnhance, scored with the existing `scripts/scan-bench enhance` scenes (the glare band scene exists); keep off unless the score improves.
 - **R152** (Competitive gap, value M, size M (T80); `backup/`, `work/`, Settings). No sync across devices. Adobe, CamScanner, Genius (paid) and Drive sync through an account; ScanPro is offline-first with no account and has a portable encrypted backup file.

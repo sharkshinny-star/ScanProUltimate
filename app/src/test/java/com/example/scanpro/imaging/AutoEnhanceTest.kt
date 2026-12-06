@@ -83,6 +83,17 @@ class AutoEnhanceTest {
     }
 
     @Test
+    fun aPageMostlyInASoftShadowIsStillFlattened() {
+        // T123: 70% of the page at 45% of the light, with a soft edge: too little bright paper for the global page test.
+        val shaded = page(ink = 215, light = { fx -> val k = ((fx - 0.3) / 0.15).coerceIn(0.0, 1.0); val g = 1.0 - 0.55 * k; doubleArrayOf(g, g, g * 0.98) })
+        assertTrue("taken for a page", AutoEnhance.isPage(shaded))
+        val out = AutoEnhance.apply(shaded)
+        val ratio = paperAt(out, 0.8) / paperAt(out, 0.1)
+        assertTrue("shaded and lit paper now match ($ratio)", ratio in 0.95..1.05)
+        out.release()
+    }
+
+    @Test
     fun aDimWarmRoomGetsWhitePaperAndDarkInk() {
         val dim = page(light = { doubleArrayOf(0.36, 0.30, 0.22) }, noise = 5.0)
         val out = AutoEnhance.apply(dim)

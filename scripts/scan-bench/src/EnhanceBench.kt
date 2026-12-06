@@ -17,6 +17,7 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.util.Random
 import kotlin.math.max
+import kotlin.math.min
 
 /*
  * Enhancement and readability benchmark for the app's page filters (MatFilters.kt, compiled unchanged), the
@@ -368,8 +369,9 @@ private fun docScannerFilters() {
         println("\nDocScanner dev: skipped (${present.size}/${rows.size} photos present, ${manifest.problems.size} manifest problems; run python3 -I fetch-docscanner.py)")
         return
     }
-    class R(val id: String, val contrast: Double, val dC: Double, val dE: Double)
+    class R(val id: String, val contrast: Double, val dC: Double, val dE: Double, val blind: BlindScores)
     val results = ENHANCE_FILTERS.associateWith { ArrayList<R>() }
+    val inputBlind = ArrayList<BlindScores>()
     var colourPhotos = 0
     present.forEach { row ->
         val f = java.io.File("datasets", row.file)
@@ -397,8 +399,14 @@ private fun docScannerFilters() {
         }
         val hasColour = Core.countNonZero(chroma) >= 0.005 * chroma.total()
         if (hasColour) colourPhotos++
+        val flatMasks = RealBench.Masks(masks.flatPaper, masks.ink, masks.mid, masks.flatPaper, masks.textArea)
+        inputBlind += RealBench.blindScores(page, flatMasks)
         ENHANCE_FILTERS.forEach { filter ->
             val out = MatFilters.look(page.clone(), filter, PageAdjustments.DEFAULT)
+            System.getenv("T123_DUMP")?.let { d -> if (filter == PageFilter.AUTO && Regex(System.getenv("T123_IDS") ?: "x").containsMatchIn(row.id)) {
+                val b = Mat(); Imgproc.cvtColor(out, b, Imgproc.COLOR_RGB2BGR); Imgcodecs.imwrite("$d/${row.id}-auto.png", b)
+                val e = com.example.scanpro.imaging.AutoEnhance.apply(page.clone()); Imgproc.cvtColor(e, b, Imgproc.COLOR_RGB2BGR); Imgcodecs.imwrite("$d/${row.id}-enh.png", b); e.release()
+                Imgproc.cvtColor(page, b, Imgproc.COLOR_RGB2BGR); Imgcodecs.imwrite("$d/${row.id}-in.png", b); b.release() } }
             val c = if (hasInk) localContrast(out, ink) else Double.NaN
             val dE = if (!hasColour) Double.NaN else {
                 val blurred = Mat()
@@ -411,7 +419,7 @@ private fun docScannerFilters() {
                 val sum = Mat(); Core.add(ch[0], ch[1], sum); Core.add(sum, ch[2], sum); Core.sqrt(sum, sum)
                 Core.mean(sum, chroma).`val`[0].also { (ch + listOf(blurred, lab, diff, sq, sum)).forEach(Mat::release) }
             }
-            results.getValue(filter) += R(row.id, c, c - base, dE)
+            results.getValue(filter) += R(row.id, c, c - base, dE, RealBench.blindScores(out, flatMasks))
             out.release()
         }
         listOf(page, ref, refLab, chroma, ink).forEach(Mat::release)
@@ -426,6 +434,17 @@ private fun docScannerFilters() {
         val valid = r.filter { !it.contrast.isNaN() }
         println("%-10s | %5.1f | %+5.1f | %+5.1f | %d/%d | %5.1f | %5.1f".format(f.name, med(valid.map { it.contrast }), med(valid.map { it.dC }),
             valid.minOf { it.dC }, valid.count { it.dC < -0.5 }, valid.size, med(dEs), if (dEs.isEmpty()) Double.NaN else dEs[(dEs.size * 9) / 10]))
+    }
+    println("real-photo blind measures (median / p90 over the photos; paper σL* lower is better, noise and sharp as t50)")
+    fun q(xs: List<Double>, p: Double) = xs.filter { !it.isNaN() }.sorted().let { if (it.isEmpty()) Double.NaN else it[min(it.size - 1, (it.size * p).toInt())] }
+    fun blindRow(name: String, b: List<BlindScores>) = println("%-10s | σL %5.2f / %5.2f | noise %5.2f / %5.2f | sharp %6.0f / %6.0f | cast %4.1f".format(name,
+        q(b.map { it.paperSigmaL }, 0.5), q(b.map { it.paperSigmaL }, 0.9), q(b.map { it.noise }, 0.5), q(b.map { it.noise }, 0.9), q(b.map { it.sharp }, 0.5), q(b.map { it.sharp }, 0.9), q(b.map { it.cast }, 0.5)))
+    blindRow("input", inputBlind)
+    ENHANCE_FILTERS.forEach { f -> blindRow(f.name, results.getValue(f).map { it.blind }) }
+    run {
+        val auto = results.getValue(PageFilter.AUTO)
+        println("worst paper σL with Auto (photo: input → output, noise): " + auto.indices.sortedByDescending { auto[it].blind.paperSigmaL }.take(6).joinToString { i ->
+            "%s %.1f→%.1f n%.1f".format(auto[i].id, inputBlind[i].paperSigmaL, auto[i].blind.paperSigmaL, auto[i].blind.noise) })
     }
     ENHANCE_FILTERS.forEach { f ->
         val lower = results.getValue(f).filter { it.dC < -0.5 }

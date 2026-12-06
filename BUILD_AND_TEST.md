@@ -54,6 +54,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - `:app:testDebugUnitTest` 2,032 tests in 344 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 96 warnings. New: `FirstRunHintsTest` (2 cases), `HomeTourLayoutTest`. Note: `-Xmx3g` must come before the task name (`-Dorg.gradle.jvmargs=-Xmx3g`). Device check R193.
 
+## Latest results (2026-12-06, T123 / F425 stage 1, tree `da3499eb` plus the T123 change, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
+- `:app:testDebugUnitTest`: 2,030 tests, 0 failed, 165 skipped (goldens unchanged, memory ceiling passes). `:app:lintDebug`: 0 errors, 105 warnings. `scan-bench enhance`, `t50`, `t74` before/after in `scripts/scan-bench/results/t123-*.txt`: DocScanner dev Auto paper σL p90 5.94 → 3.58, local text contrast median 68.5 → 75.4, 0/112 lower than original; synthetic and t50/t74 unchanged. Not run: phone, bundleRelease, DocScanner test split.
+
 ## Latest results (2026-12-05, T118 F423 application ID change to com.scanpro.android, tip after `247c3bab`)
 
 - `:app:testDebugUnitTest` 2,029 run, 0 failed; `:app:lintDebug` exit 0; `bundleRelease` (R8, `allowMissingPolicy`) OK; `r8-keep-check.py` PASS. Bundle manifest confirms `com.scanpro.android` only. Not run: device checks.
