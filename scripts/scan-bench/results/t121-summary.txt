@@ -38,4 +38,6 @@ Verdict: DO NOT SHIP
     model hasn't learned enough from real photos.
   - Next: more epochs, larger real-data fraction, or fine-tune T106's best on real data.
 
-Stopped at owner's request; full 30-epoch training not run. Resume: cd scripts/ml-detector && PYTHONPATH=. python3 train_seg.py train --npz /tmp/combined.npz --out /tmp/t121-v2 --epochs 30
+Stopped at owner's request; full 30-epoch training not run.
+
+BLOCKER (2026-12-06): Zenodo (zenodo.org) returns 504 from the cloud container's proxy — SmartDoc Ch.1 cannot be downloaded. CORD v2 via HuggingFace may work but SmartDoc is 2,555 of 2,754 real samples. Resume requires either: (1) adding zenodo.org to the environment's allowed hosts, or (2) running from a session with unrestricted network, or (3) pre-downloading SmartDoc to a shared location. Once data is available: cd scripts/ml-detector && PYTHONPATH=. python3 train_seg.py train --npz <combined.npz> --out <dir> --epochs 30, then export and bench.
