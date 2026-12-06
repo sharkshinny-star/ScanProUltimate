@@ -79,12 +79,13 @@ internal class ToolSection(
      */
     val tiles: List<PdfToolCard>
         get() = tools.mapNotNull { tool ->
+            val chooser = TOOL_CHOOSERS.entries.firstOrNull { tool.id in it.value }
             when {
                 tool.id in SEARCH_ONLY_TOOL_IDS || tool.id in ADVANCED_TOOL_IDS -> null
-                tool.id == TOOL_CHOOSERS.getValue(REDACT_TILE.id).first() -> REDACT_TILE
-                tool.id == TOOL_CHOOSERS.getValue(FILL_TILE.id).first() -> FILL_TILE
-                TOOL_CHOOSERS.values.any { tool.id in it } -> null
-                else -> tool
+                chooser == null -> tool
+                // The chooser's tile stands where the first of its tools stood; the others give up their tiles.
+                chooser.value.first() == tool.id -> CHOOSER_TILES.first { it.id == chooser.key }
+                else -> null
             }
         }
 }
@@ -106,17 +107,34 @@ internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "pdf2excel")
 internal val MOST_USED_TOOL_IDS = listOf("merge", "compress", "img2pdf", "sign", "split", "ocr", "protect", "organize")
 
 /** The "Advanced" group at the foot of the PDF tab (folded until opened), in the owner's order. */
-internal val ADVANCED_TOOL_IDS = listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "sanitise", "invert_pdf", "batch")
+internal val ADVANCED_TOOL_IDS = listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "batch")
 
-/** One "Redact" tile for Redact text and Redact areas, and one "Fill form" tile for Fill form and Fill scanned form. */
+/**
+ * Tiles that stand for two existing tools and open a short chooser between them (owner, 2026-12-06): fewer tiles, the
+ * same tools. Nothing about the tools changes, and search still finds each under its own name.
+ */
 internal val REDACT_TILE = PdfToolCard("redact_choice", R.string.tools_tile_redact, Icons.Default.VisibilityOff, TileTone.Rose)
 internal val FILL_TILE = PdfToolCard("fill_choice", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck, TileTone.Violet)
-internal val CHOOSER_TILES = listOf(REDACT_TILE, FILL_TILE)
+internal val PDF_TO_IMAGES_TILE = PdfToolCard("pdf2img_choice", R.string.tools_card_pdf2img, Icons.Default.PictureAsPdf, TileTone.Coral)
+internal val HEADERS_TILE = PdfToolCard(
+    "headers_choice", R.string.tools_card_headers_numbers, Icons.Default.FormatListNumbered, TileTone.Sky, label = R.string.tools_tile_headers_numbers
+)
+internal val COLOURS_TILE = PdfToolCard("colours_choice", R.string.tools_card_change_colours, Icons.Default.Contrast, TileTone.Slate)
+internal val INFO_TILE = PdfToolCard("info_choice", R.string.tools_card_info_privacy, Icons.Default.Info, TileTone.Slate)
+internal val IMAGE_SIZE_TILE = PdfToolCard(
+    "image_choice", R.string.tools_card_compress_convert_img, Icons.Default.Compress, TileTone.Amber, label = R.string.tools_tile_compress_convert_img
+)
+internal val CHOOSER_TILES = listOf(REDACT_TILE, FILL_TILE, PDF_TO_IMAGES_TILE, HEADERS_TILE, COLOURS_TILE, INFO_TILE, IMAGE_SIZE_TILE)
 
 /** Chooser tile id to the ids of the existing tools it offers, in the order they are listed. */
 internal val TOOL_CHOOSERS: Map<String, List<String>> = mapOf(
     REDACT_TILE.id to listOf("redact", "redact_box"),
-    FILL_TILE.id to listOf("fill", "fill_scan")
+    FILL_TILE.id to listOf("fill", "fill_scan"),
+    PDF_TO_IMAGES_TILE.id to listOf("pdf2img", "extract_images"),
+    HEADERS_TILE.id to listOf("page_numbers", "header_footer"),
+    COLOURS_TILE.id to listOf("greyscale", "invert_pdf"),
+    INFO_TILE.id to listOf("pdf_info", "sanitise"),
+    IMAGE_SIZE_TILE.id to listOf("compress_img", "convert_img")
 )
 
 /** The existing tools a chooser tile offers; empty for any other tile. */

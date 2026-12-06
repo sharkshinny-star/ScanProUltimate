@@ -8,4 +8,10 @@
     <string name="tools_subtitle_advanced">कम इस्तेमाल होने वाले काम</string>
     <string name="tools_advanced_show">उन्नत टूल दिखाएँ</string>
     <string name="tools_advanced_hide">उन्नत टूल छिपाएँ</string>
+    <string name="tools_card_headers_numbers">हेडर, फ़ुटर और पेज नंबर</string>
+    <string name="tools_tile_headers_numbers">हेडर और नंबर</string>
+    <string name="tools_card_change_colours">रंग बदलें</string>
+    <string name="tools_card_info_privacy">फ़ाइल जानकारी और निजता</string>
+    <string name="tools_card_compress_convert_img">इमेज कंप्रेस और कनवर्ट करें</string>
+    <string name="tools_tile_compress_convert_img">कंप्रेस और कनवर्ट</string>
 </resources>

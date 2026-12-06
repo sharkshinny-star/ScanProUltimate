@@ -8,4 +8,10 @@
     <string name="tools_subtitle_advanced">Less common jobs</string>
     <string name="tools_advanced_show">Show advanced tools</string>
     <string name="tools_advanced_hide">Hide advanced tools</string>
+    <string name="tools_card_headers_numbers">Headers, footers and page numbers</string>
+    <string name="tools_tile_headers_numbers">Headers and numbers</string>
+    <string name="tools_card_change_colours">Change colours</string>
+    <string name="tools_card_info_privacy">File info and privacy</string>
+    <string name="tools_card_compress_convert_img">Compress and convert image</string>
+    <string name="tools_tile_compress_convert_img">Compress and convert</string>
 </resources>

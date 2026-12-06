@@ -8,4 +8,10 @@
     <string name="tools_subtitle_advanced">ಕಡಿಮೆ ಬಳಸುವ ಕೆಲಸಗಳು</string>
     <string name="tools_advanced_show">ಸುಧಾರಿತ ಪರಿಕರಗಳನ್ನು ತೋರಿಸಿ</string>
     <string name="tools_advanced_hide">ಸುಧಾರಿತ ಪರಿಕರಗಳನ್ನು ಮರೆಮಾಡಿ</string>
+    <string name="tools_card_headers_numbers">ಹೆಡರ್, ಫೂಟರ್ ಮತ್ತು ಪುಟ ಸಂಖ್ಯೆಗಳು</string>
+    <string name="tools_tile_headers_numbers">ಹೆಡರ್ ಮತ್ತು ಸಂಖ್ಯೆ</string>
+    <string name="tools_card_change_colours">ಬಣ್ಣ ಬದಲಿಸಿ</string>
+    <string name="tools_card_info_privacy">ಫೈಲ್ ಮಾಹಿತಿ ಮತ್ತು ಗೋಪ್ಯತೆ</string>
+    <string name="tools_card_compress_convert_img">ಚಿತ್ರ ಕುಗ್ಗಿಸಿ ಮತ್ತು ಪರಿವರ್ತಿಸಿ</string>
+    <string name="tools_tile_compress_convert_img">ಕುಗ್ಗಿಸಿ, ಪರಿವರ್ತಿಸಿ</string>
 </resources>

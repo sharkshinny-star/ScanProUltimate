@@ -8,4 +8,10 @@
     <string name="tools_subtitle_advanced">అరుదుగా అవసరమయ్యే పనులు</string>
     <string name="tools_advanced_show">అధునాతన సాధనాలను చూపించు</string>
     <string name="tools_advanced_hide">అధునాతన సాధనాలను దాచు</string>
+    <string name="tools_card_headers_numbers">హెడర్, ఫుటర్, పేజీ సంఖ్యలు</string>
+    <string name="tools_tile_headers_numbers">హెడర్, సంఖ్యలు</string>
+    <string name="tools_card_change_colours">రంగులు మార్చండి</string>
+    <string name="tools_card_info_privacy">ఫైల్ సమాచారం, గోప్యత</string>
+    <string name="tools_card_compress_convert_img">చిత్రాన్ని కుదించండి, మార్చండి</string>
+    <string name="tools_tile_compress_convert_img">కుదించు, మార్చు</string>
 </resources>

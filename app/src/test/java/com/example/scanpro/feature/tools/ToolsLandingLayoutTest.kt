@@ -86,7 +86,7 @@ class ToolsLandingLayoutTest {
 
     private fun checkImagesTab() {
         rule.onNodeWithTag("tools-tab-images").performClick()
-        listOf("crop_img", "compress_img", "convert_img", "resize_img").forEach { id ->
+        listOf("crop_img", IMAGE_SIZE_TILE.id, "resize_img").forEach { id ->
             scrollTo("image-$id")
             rule.onNodeWithTag("image-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
@@ -135,7 +135,8 @@ class ToolsLandingLayoutTest {
         mapOf(
             "Redact text" to "redact", "Redact areas" to "redact_box", "Fill scanned form" to "fill_scan", "Rotate" to "rotate",
             "Extract pages" to "extract", "PDF to Excel" to "pdf2excel", "Repair" to "repair", "Compare" to "compare",
-            "Resize" to "resize_img", "Crop image" to "crop_img"
+            "Resize" to "resize_img", "Crop image" to "crop_img", "Invert PDF colours" to "invert_pdf", "Remove hidden data" to "sanitise",
+            "Extract images" to "extract_images", "Header and footer" to "header_footer", "Convert Image" to "convert_img", "Greyscale" to "greyscale"
         ).forEach { (typed, id) ->
             assertTrue("\"$typed\" should find $id", searchTools(typed, res).take(3).any { it.tool.id == id })
         }

@@ -23,7 +23,7 @@ class ToolCatalogueTest {
 
     @Test
     fun theImageToolsAreTilesOfTheImagesTabAndConvertHasNoImageToolsTile() {
-        assertEquals(listOf("crop_img", "compress_img", "convert_img", "resize_img"), imageTileIds)
+        assertEquals(listOf("crop_img", IMAGE_SIZE_TILE.id, "resize_img"), imageTileIds)
         assertFalse("image_tools" in tileIds)
         assertTrue(pdfTileIds.none { it in imageTileIds })
     }
@@ -36,11 +36,12 @@ class ToolCatalogueTest {
     }
 
     @Test
-    fun advancedHoldsTheOwnersNineAndTheyLeaveTheirGroups() {
-        assertEquals(listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "sanitise", "invert_pdf", "batch"), ADVANCED_TOOL_IDS)
+    fun advancedHoldsTheOwnersListAndTheyLeaveTheirGroups() {
+        // Remove hidden data and Invert colours left Advanced for the "File info and privacy" and "Change colours" tiles.
+        assertEquals(listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "batch"), ADVANCED_TOOL_IDS)
         assertEquals(ADVANCED_TOOL_IDS, toolsById(ADVANCED_TOOL_IDS).map { it.id })
         ADVANCED_TOOL_IDS.forEach { assertFalse("$it should only be in Advanced", it in pdfTileIds) }
-        assertTrue("greyscale" in TOOL_SECTIONS.first { it.id == "optimise" }.tiles.map { it.id })
+        assertTrue(COLOURS_TILE.id in TOOL_SECTIONS.first { it.id == "optimise" }.tiles.map { it.id })
     }
 
     @Test
@@ -51,7 +52,17 @@ class ToolCatalogueTest {
         val edit = TOOL_SECTIONS.first { it.id == "edit" }.tiles.map { it.id }
         assertEquals(1, edit.count { it == REDACT_TILE.id })
         assertEquals(1, edit.count { it == FILL_TILE.id })
-        listOf("redact", "redact_box", "fill", "fill_scan").forEach { assertFalse("$it has no tile of its own", it in tileIds) }
+        assertEquals(listOf("pdf2img", "extract_images"), chooserTools(PDF_TO_IMAGES_TILE.id).map { it.id })
+        assertEquals(listOf("page_numbers", "header_footer"), chooserTools(HEADERS_TILE.id).map { it.id })
+        assertEquals(listOf("greyscale", "invert_pdf"), chooserTools(COLOURS_TILE.id).map { it.id })
+        assertEquals(listOf("pdf_info", "sanitise"), chooserTools(INFO_TILE.id).map { it.id })
+        assertEquals(listOf("compress_img", "convert_img"), chooserTools(IMAGE_SIZE_TILE.id).map { it.id })
+        assertEquals(CHOOSER_TILES.map { it.id }.toSet(), TOOL_CHOOSERS.keys)
+        // Each chooser has exactly one tile, and none of its tools keeps a tile of its own.
+        CHOOSER_TILES.forEach { tile -> assertEquals(tile.id, 1, tileIds.count { it == tile.id }) }
+        TOOL_CHOOSERS.values.flatten().forEach { assertFalse("$it has no tile of its own", it in tileIds) }
+        assertEquals(TOOL_CHOOSERS.values.flatten().size, TOOL_CHOOSERS.values.flatten().toSet().size)
+        assertTrue(MOST_USED_TOOL_IDS.none { id -> TOOL_CHOOSERS.values.any { id in it } })
     }
 
     @Test

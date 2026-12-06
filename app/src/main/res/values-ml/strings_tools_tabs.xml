@@ -8,4 +8,10 @@
     <string name="tools_subtitle_advanced">അപൂർവമായി വേണ്ട ജോലികൾ</string>
     <string name="tools_advanced_show">വിപുലമായ ടൂളുകൾ കാണിക്കുക</string>
     <string name="tools_advanced_hide">വിപുലമായ ടൂളുകൾ മറയ്ക്കുക</string>
+    <string name="tools_card_headers_numbers">ഹെഡർ, ഫൂട്ടർ, പേജ് നമ്പറുകൾ</string>
+    <string name="tools_tile_headers_numbers">ഹെഡറും നമ്പറും</string>
+    <string name="tools_card_change_colours">നിറം മാറ്റുക</string>
+    <string name="tools_card_info_privacy">ഫയൽ വിവരവും സ്വകാര്യതയും</string>
+    <string name="tools_card_compress_convert_img">ചിത്രം ചുരുക്കുക, മാറ്റുക</string>
+    <string name="tools_tile_compress_convert_img">ചുരുക്കുക, മാറ്റുക</string>
 </resources>

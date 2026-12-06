@@ -8,4 +8,10 @@
     <string name="tools_subtitle_advanced">அரிதாகத் தேவைப்படும் வேலைகள்</string>
     <string name="tools_advanced_show">மேம்பட்ட கருவிகளைக் காட்டு</string>
     <string name="tools_advanced_hide">மேம்பட்ட கருவிகளை மறை</string>
+    <string name="tools_card_headers_numbers">தலைப்பு, அடிக்குறிப்பு, பக்க எண்கள்</string>
+    <string name="tools_tile_headers_numbers">தலைப்பும் எண்ணும்</string>
+    <string name="tools_card_change_colours">நிறங்களை மாற்று</string>
+    <string name="tools_card_info_privacy">கோப்பு தகவலும் தனியுரிமையும்</string>
+    <string name="tools_card_compress_convert_img">படத்தைச் சுருக்கு, மாற்று</string>
+    <string name="tools_tile_compress_convert_img">சுருக்கு, மாற்று</string>
 </resources>
