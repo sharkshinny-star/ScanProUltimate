@@ -1,6 +1,6 @@
 # ScanPro Ultimate architecture
 
-Last updated: 2026-12-02 (F310–F312 tool features and editor saving, section "Tools and Settings UI structure"). Earlier: 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
+Last updated: 2026-12-06 (T126 docs pass: PDF to PowerPoint classes marked deleted). Earlier: 2026-12-02 (F310–F312 tool features and editor saving, section "Tools and Settings UI structure"). Earlier: 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
 Last updated: 2026-12-02 (F308: phone-maker compatibility and smoothness: force-dark opt-out, worker pools at nice 9, `core/memory/MemoryTrim`, `scanner/CameraSetup`). Before that 2026-11-05, after the security hardening commit. See also `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`.
 
 
@@ -585,7 +585,7 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - `imaging/PdfRepairEngine.kt`: Repair PDF (forgiving re-parse and rewrite, else rebuild readable pages as pictures).
 - `imaging/PdfToTextEngine.kt`: a third output, Excel; word positions come from a position-aware PDFBox stripper or OCR, and `intelligence/OcrLayout.table` rebuilds the columns for `XlsxExporter`.
 - `imaging/OfficeToHtml.kt` (`Pptx`): PowerPoint to PDF, one page per slide in slide order. Since F291 each picture's data is written once as a CSS rule (`MediaSheet`, `img.mN{content:url(data:...)}`) and every use is an `<img>` naming it; slide tables, DOCX text boxes and XLSX dates (from `styles.xml`, 1900 and 1904 systems) are rendered.
-- `imaging/PptxExporter.kt`, `imaging/PdfToPptEngine.kt`: PDF to PowerPoint, one picture slide per page; a dependency-free .pptx writer (master, layout, theme).
+- `imaging/PptxExporter.kt`, `imaging/PdfToPptEngine.kt` (deleted; no longer in the source tree, see the Tools note below): PDF to PowerPoint, one picture slide per page; a dependency-free .pptx writer (master, layout, theme).
 - `core/ui/UiUtils.kt` `openFile`: a tool result opens with an "Open with" app chooser, not a share sheet.
 - `feature/tools`: the processing card is a large ring with the real percentage; `ToolResultDialog` plays a short success burst (skipped when animations are off); Compress PDF remembers its last level in the `tools_ui` preferences.
 - Decision: competitor studies (Adobe Scan, iLovePDF) informed patterns only; no proprietary assets or code. ScanPro stays offline: no cloud conversion, accounts or usage limits.

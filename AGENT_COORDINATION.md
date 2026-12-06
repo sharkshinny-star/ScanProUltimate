@@ -723,6 +723,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 
 - 2026-12-06, T124 session: **Home tour restored + camera-first hand-off (review).** F426, R193. `HomeTour.kt` and its `ScanProApp.kt` block restored from `0c92e908^`; one-shot `CAMERA_FIRST` flag after the tour/Skip; welcome's "Scan your first page" and Show introductions again spend it. No filter code touched.
 
+- 2026-12-06, T126 agent (docs): **stale-facts pass on the root and `docs/` Markdown.** Fixed what the repo proves: R93 (all 931 closed on GitHub, 0 open, confirmed with the search API) was already fixed by `05209b5`, so this pass left it as is; ARCHITECTURE marks PptxExporter/PdfToPptEngine as deleted. Not changed because the repo disagrees with the brief: applicationId (`build.gradle.kts` says `com.scanpro.app`), litert-gpu (still a dependency), GPU segmenter path, and the commit `c8b595e6`, F426, R161, R193, T123 and `docs/ROADMAP_2_0.md` (none in this branch). No code, test or Gradle file touched.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
