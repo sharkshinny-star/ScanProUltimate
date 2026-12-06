@@ -11,6 +11,7 @@ class ManifestRow(
     val id: String, val source: String, val licence: String, val permission: String, val device: String,
     val condition: String, val category: String, val polygon: List<P>?, val split: String, val group: String,
     val trainingAllowed: Boolean, val file: String, val sha256: String,
+    val curved: Boolean = false, val outline: List<P>? = null,
 )
 
 object DatasetManifest {
@@ -83,8 +84,17 @@ object DatasetManifest {
             }
             val allowed = when (v("training_allowed").lowercase()) { "yes" -> true; "no" -> false; else -> { problems += "$id: training_allowed must be yes or no"; false } }
             if (split == "train" && !allowed) problems += "$id: in train, but its licence or permission does not allow training"
+            val pageShape = if ("page_shape" in col) v("page_shape") else ""
+            val isCurved = pageShape.equals("curved", ignoreCase = true)
+            val curvedOutline: List<P>? = if ("curved_outline" in col) {
+                val raw = v("curved_outline")
+                if (raw.isBlank()) null else runCatching {
+                    raw.split(';').map { pt -> pt.trim().split(Regex("\\s+")).map { it.toDouble() }.let { P(it[0], it[1]) } }
+                }.getOrNull()
+            } else null
             rows += ManifestRow(id, v("source"), v("licence"), v("consent_permission"), v("device"), v("capture_condition"),
-                v("category"), polygon, split, v("group").ifEmpty { id }, allowed, v("file"), v("sha256").lowercase())
+                v("category"), polygon, split, v("group").ifEmpty { id }, allowed, v("file"), v("sha256").lowercase(),
+                isCurved, curvedOutline)
         }
         rows.groupBy { it.id }.filter { it.value.size > 1 }.keys.forEach { problems += "duplicate id: $it" }
         rows.groupBy { it.sha256 }.filter { it.key.isNotEmpty() && it.value.size > 1 }.values.forEach { dup ->
@@ -171,7 +181,8 @@ object DocScannerBench {
         // T96 review of F414: `mode=RECEIPT` (BOOK, WHITEBOARD, TEXT) scores the photos in that scan mode; Document by default.
         val benchMode = args.firstOrNull { it.startsWith("mode=") }?.removePrefix("mode=")?.let { ScanMode.valueOf(it) } ?: ScanMode.DOCUMENT
         if (benchMode != ScanMode.DOCUMENT) log("scan mode: $benchMode")
-        class R(val row: ManifestRow, val found: Boolean, val err: Double, val iou: Double, val ms: Double)
+        class R(val row: ManifestRow, val found: Boolean, val err: Double, val iou: Double, val ms: Double,
+                val cErr: Double = Double.NaN, val cIou: Double = Double.NaN)
         val results = rows.map { row ->
             val f = File(root, row.file)
             require(f.isFile) { "${row.id}: not downloaded; run python3 -I fetch-docscanner.py" }
@@ -185,7 +196,15 @@ object DocScannerBench {
             if (diag) diagnose(row, analysed, truth, det, log)
             bgr.release(); analysed.release()
             if (!det.usable || det.corners == null) R(row, false, Double.NaN, 0.0, det.ms)
-            else R(row, true, RealBench.cornerErrorPct(truth, det.corners, w, h), RealBench.quadIou(truth, det.corners, w, h), det.ms)
+            else {
+                val err = RealBench.cornerErrorPct(truth, det.corners, w, h)
+                val iou = RealBench.quadIou(truth, det.corners, w, h)
+                val cErr = if (row.curved && row.outline != null) {
+                    val outlinePx = row.outline.map { P(it.x * w, it.y * h) }
+                    RealBench.curvedCornerErrorPct(truth, outlinePx, det.corners, w, h)
+                } else Double.NaN
+                R(row, true, err, iou, det.ms, cErr)
+            }
         }
         val finder = if (model == null) "no learned finder" else "learned finder ${File(benchModelPath!!).name} (experiment build)"
         log("${if (owner) "Owner photos" else "DocScanner"} $split split (${rows.size} photos, ${rows.map { it.group }.distinct().size} sheets${if (ids != null) ", ids from ${File(ids.let { args.first { a -> a.startsWith("ids=") }.removePrefix("ids=") }).name}" else ""}), classical detector, document mode, $finder")
@@ -208,6 +227,12 @@ object DocScannerBench {
         val ms = results.map { it.ms }.sorted()
         log("\ndetect time (second call per photo, 1280 px long side): median %.1f ms, max %.1f ms; desktop JVM, not a device claim".format(ms[ms.size / 2], ms.last()))
         if (finderMs.isNotEmpty()) finderMs.sorted().let { f -> log("finder time (MlPreprocess + bench interpreter, second call per photo): median %.1f ms, p95 %.1f ms; desktop JVM, not a device claim".format(f[f.size / 2], f[(f.size * 95 / 100).coerceAtMost(f.size - 1)])) }
+        // T120: curved-aware scores (pages with page_shape=curved in the manifest).
+        val curved = results.filter { it.row.curved && !it.cErr.isNaN() }
+        if (curved.isNotEmpty()) {
+            log("\ncurved-aware scores (${curved.size} curved pages): strict <2% err ${curved.count { it.err < 2.0 }}/${curved.size}, curved-aware <2% err ${curved.count { it.cErr < 2.0 }}/${curved.size}")
+            curved.forEach { r -> log("  %s strict %.2f curved-aware %.2f".format(r.row.id, r.err, r.cErr)) }
+        }
     }
 }
 

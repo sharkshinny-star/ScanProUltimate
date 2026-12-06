@@ -205,6 +205,10 @@ object DocumentEdgeDetector {
     private const val LIGHTER_MIN = 3.0
     /** T97: the least mean side support of an enclosing plain-score winner that keeps its place (desk regions: 0.1 to 0.25). */
     private const val ENCLOSING_MIN_SUPPORT = 0.4
+    // T120 (F423), stacks: when sheets overlap, prefer the top sheet over the outer stack outline.
+    private const val STACK_INNER_MIN_AREA = 0.45
+    private const val STACK_INNER_MAX_AREA = 0.85
+    private const val STACK_INNER_MIN_SIDE = 0.55
     /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
     private val FAR_PAGE_ASPECT = 1.25..1.48
     private const val FAR_PAGE_INK_SPREAD = 0.75
@@ -696,6 +700,26 @@ object DocumentEdgeDetector {
                     TrainingCandidate(c.points, working.cols(), working.rows(), c.heuristicScore, f)
                 }
                 return null to trainedOut
+            }
+
+            // T120 (F423), stacks: when sheets overlap, the outline that closes round the whole pile
+            // can outscore the top sheet. Prefer the top sheet (brightest, text-like, fully enclosed, strong
+            // edge support) over the outer stack outline. Runs before preferEnclosing so the preferred
+            // enclosing outline is not mistaken for a stack.
+            if (ranksBySupport) best?.let { chosen ->
+                val chosenArea = quadArea(chosen.points)
+                val outerOnBorder = sideSupports(chosen.points).any { it == BORDER_SIDE_SUPPORT }
+                val outerLighter = lighterThanSurround(chosen.points)
+                val outerFramed = runCatching { PageFraming.framedSides(chosen.points, processed) }.getOrDefault(0) >= 3
+                val top = if (outerOnBorder || outerLighter || outerFramed) null else candidates.filter { c ->
+                    c !== chosen && encloses(chosen.points, c.points) &&
+                        quadArea(c.points).let { it >= chosenArea * STACK_INNER_MIN_AREA && it <= chosenArea * STACK_INNER_MAX_AREA } &&
+                        sideSupports(c.points).let { sup -> sup.none { it == BORDER_SIDE_SUPPORT } && sup.min() >= STACK_INNER_MIN_SIDE } &&
+                        lighterThanSurround(c.points) &&
+                        runCatching { PageLikeness.measure(c.points.toList(), working)?.texty == true }.getOrDefault(false)
+                }.maxByOrNull { quadArea(it.points) }
+                if (top != null) best = scoreOf(top.points.toTypedArray(), sideSupports(top.points).average())
+                    ?.takeIf { it.score > top.score }?.let { top.copy(score = it.score, heuristicScore = it.score) } ?: top
             }
 
             // 2026-11-19: the whole before its part. A card's face below its coloured header band, the lit part of a

@@ -19,6 +19,7 @@ import org.opencv.core.Size
 import org.opencv.imgcodecs.Imgcodecs
 import org.opencv.imgproc.Imgproc
 import java.io.File
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -63,6 +64,41 @@ object RealBench {
     /** Mean distance between matching corners as a share of the diagonal, in percent (the `err%` column of the bench). */
     fun cornerErrorPct(truth: List<P>, found: List<P>, width: Int, height: Int): Double =
         truth.indices.map { hypot(found[it].x - truth[it].x, found[it].y - truth[it].y) }.average() / hypot(width.toDouble(), height.toDouble()) * 100
+
+    /**
+     * T120: curved-aware corner error. For bent pages a straight quad cannot reach 2%. Each found corner is measured
+     * against a zone (parallelogram) between the chord through the real corners and the line touching the bow's
+     * deepest point. Inside the zone = 0 error; outside = distance to nearest zone edge.
+     */
+    fun curvedCornerErrorPct(truth: List<P>, outline: List<P>, found: List<P>, width: Int, height: Int): Double {
+        val diag = hypot(width.toDouble(), height.toDouble())
+        return truth.indices.map { i ->
+            val corner = truth[i]
+            val fc = found[i]
+            val nearest = nearestPointOnOutline(outline, corner)
+            val bow = hypot(nearest.x - corner.x, nearest.y - corner.y)
+            if (bow < 1.0) return@map hypot(fc.x - corner.x, fc.y - corner.y)
+            val nx = (nearest.x - corner.x) / bow; val ny = (nearest.y - corner.y) / bow
+            val proj = (fc.x - corner.x) * nx + (fc.y - corner.y) * ny
+            val along = when { proj < 0.0 -> 0.0; proj > bow -> proj - bow; else -> 0.0 }
+            val perp = abs((fc.x - corner.x) * (-ny) + (fc.y - corner.y) * nx)
+            hypot(along, perp)
+        }.average() / diag * 100
+    }
+
+    private fun nearestPointOnOutline(outline: List<P>, target: P): P {
+        var bestDist = Double.MAX_VALUE; var best = outline[0]
+        for (i in outline.indices) {
+            val a = outline[i]; val b = outline[(i + 1) % outline.size]
+            val dx = b.x - a.x; val dy = b.y - a.y; val len2 = dx * dx + dy * dy
+            val t = if (len2 < 1e-9) 0.0 else ((target.x - a.x) * dx + (target.y - a.y) * dy) / len2
+            val tc = t.coerceIn(0.0, 1.0)
+            val px = a.x + tc * dx; val py = a.y + tc * dy
+            val d = hypot(px - target.x, py - target.y)
+            if (d < bestDist) { bestDist = d; best = P(px, py) }
+        }
+        return best
+    }
 
     /** Intersection over union of two quadrilaterals drawn on a [width] x [height] image (computed on a quarter-size mask). */
     fun quadIou(a: List<P>, b: List<P>, width: Int, height: Int): Double {

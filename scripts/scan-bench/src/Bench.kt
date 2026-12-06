@@ -473,11 +473,11 @@ fun main(args: Array<String>) {
     val only = args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")
     log("scene | found | err% | IoU | ms | conf | mlPage")
     class Gate { var total = 0; var kept = 0; var keptBefore = 0 }
-    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate(); val gateHard = Gate(); val gateSmall = Gate(); val gateMargin = Gate()
+    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate(); val gateHard = Gate(); val gateSmall = Gate(); val gateMargin = Gate(); val gateStack = Gate()
     val rows = mutableListOf<Triple<String, Double, Double>>()
     val colourRows = mutableListOf<Triple<String, Double, Double>>()
     // T72: "hard" adds the r_ scenes (HardScenes.kt), counted on their own.
-    (scenes(extra) + (if ("hard" in args) hardScenes() else emptyList()) + (if ("smallobj" in args) smallObjectScenes() else emptyList()) + (if ("marginrule" in args) marginRuleScenes() else emptyList())).filter { only == null || only in it.name }.forEach { s ->
+    (scenes(extra) + (if ("hard" in args) hardScenes() else emptyList()) + (if ("smallobj" in args) smallObjectScenes() else emptyList()) + (if ("marginrule" in args) marginRuleScenes() else emptyList()) + (if ("stack" in args) stackScenes() else emptyList())).filter { only == null || only in it.name }.forEach { s ->
         val segGrey = inferBenchSeg(benchModel, s.gray, null)
         // T70: ID-card scenes (k_) run in ID-card mode, as the camera does; "docmode" runs them in document mode (the old numbers).
         // T96 review of F414: `mode=RECEIPT` (BOOK, WHITEBOARD, TEXT, DOCUMENT) runs every scene but the ID cards in that mode.
@@ -494,6 +494,7 @@ fun main(args: Array<String>) {
             s.name.startsWith("m_") -> gateMargin
             s.name.startsWith("k_") -> gateCards
             s.name.startsWith("r_") -> gateHard
+            s.name.startsWith("t_") -> gateStack
             else -> gatePages
         }
         gate.total++
@@ -550,7 +551,9 @@ fun main(args: Array<String>) {
     val mRows = rows.filter { it.first.startsWith("m_") }
     if (mRows.isNotEmpty()) log("flat pages with a margin rule (F415 review): under 2% err: ${mRows.count { it.second < 2.0 }}/${mRows.size}, mean IoU ${"%.3f".format(mRows.map { it.third }.average())}, cropped ${gateMargin.kept}/${gateMargin.total}")
     if (gateSmall.total > 0) log("small light objects (T97, no page, 5-12% of the frame): cropped ${gateSmall.kept}/${gateSmall.total} (confidence only: ${gateSmall.keptBefore})")
-    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_") }
+    val tRows = rows.filter { it.first.startsWith("t_") }
+    if (tRows.isNotEmpty()) log("stack scenes (T120): under 2% err: ${tRows.count { it.second < 2.0 }}/${tRows.size}, mean IoU ${"%.3f".format(tRows.map { it.third }.average())}, cropped ${gateStack.kept}/${gateStack.total}")
+    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_", "t_") }
     if (bench.isEmpty()) return
     log("post-capture gate (area >= ${DocumentDetection.MIN_PAGE_AREA}, cards 0): pages cropped ${gatePages.kept}/${gatePages.total} (confidence only: ${gatePages.keptBefore}), cards cropped ${gateCards.kept}/${gateCards.total} (${gateCards.keptBefore}), no-page scenes cropped ${gateNegatives.kept}/${gateNegatives.total} (${gateNegatives.keptBefore})")
     log("bench: mean IoU ${"%.3f".format(bench.map { it.third }.average())}, worst err ${"%.2f".format(bench.maxOf { it.second })}")
