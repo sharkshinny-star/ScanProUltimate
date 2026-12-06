@@ -60,3 +60,10 @@ reflow across a page; this cannot be promised.
 Known limit kept visible: letters inside nested drawings are covered by a white box, not removed (the editor already says so).
 
 Plan in steps: (1) one Edit PDF shell with a mode bar (Edit text, Add text, Mark up, Image or stamp, Watermark) that opens the existing editors, old tiles opening it in their mode; (2) Save / Save a copy with the replace question; (3) one undo history across modes.
+
+Part D was dropped on 2026-12-06 before any code was pushed (F432 withdrawn). Notes for the next agent:
+- Mode switching needs no engine work: `startTool(toolId, uri)` in `PdfToolsScreen.kt` opens any editor on any PDF, and the result dialog's `onContinue` already chains a saved result into the next tool with `Uri.fromFile(result.outputFile)`.
+- "Save and continue" can ride on the existing save: set a "continue in tool" state before calling `viewModel.editPdfText` / `viewModel.annotate`, and when `lastResult` arrives open the next tool on it instead of `ResultDialog`. Clear that state when the `savingEditor` effect settles without a result, and close the editor yourself before `clearResult()` (otherwise `saveOutcome` reads REOPEN and the editor comes back with its work).
+- A bar of four chips (56 dp, sideways scroll) fitted under the text editor's header and under Annotate's top bar in Robolectric at portrait, landscape and 2x text; Add image and Watermark are option pages and had no bar yet.
+- Every save writes a new file to the tool results; replacing the original is not built. It is only safe for a `content://` source whose provider allows writing, never for an unlocked copy of a password PDF (it would drop the password), and the original bytes must be copied to the results first.
+- The full suite ran out of memory once in a cloud container right after a targeted test run (test worker killed, 54 results written): rerun, it is not a test failure.
