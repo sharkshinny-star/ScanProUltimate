@@ -56,12 +56,14 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     }
 
     /** Every document in the folder goes back to the top level; the folder then no longer exists. */
-    suspend fun deleteFolder(name: String) = withContext(Dispatchers.IO) {
+    /** Takes every document out of the folder; returns their ids, so the removal can be undone (F433). */
+    suspend fun deleteFolder(name: String): List<String> = withContext(Dispatchers.IO) {
         val target = name.trim()
         userRequire(target.isNotBlank(), R.string.err_folder_name_required)
         db.loadHeaders(includeTrashed = true)
             .filter { doc -> doc.folderName.equals(target, ignoreCase = true) }
-            .forEach { doc -> db.saveDocumentMetadata(doc.copy(folderName = "", updatedAt = now())) }
+            .onEach { doc -> db.saveDocumentMetadata(doc.copy(folderName = "", updatedAt = now())) }
+            .map { it.id }
     }
 
     /** True when a folder of this name (in any case) already exists, for the rename dialog's merge warning. */

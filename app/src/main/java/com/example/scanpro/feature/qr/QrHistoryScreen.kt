@@ -126,6 +126,7 @@ internal fun QrHistoryScreen(
     val scope = rememberCoroutineScope()
     val deletedLabel = stringResource(R.string.qrhist_deleted)
     val undoLabel = stringResource(R.string.qrhist_undo)
+    val clearedLabel = stringResource(R.string.qrhist_cleared)
     // Deleting is one tap, so it can always be undone for a few seconds.
     val removeWithUndo: (ScanHistoryEntry) -> Unit = { entry ->
         val index = entries.indexOfFirst { it.raw == entry.raw }
@@ -290,7 +291,16 @@ internal fun QrHistoryScreen(
             onDismiss = { confirmClear = false },
             onConfirm = {
                 confirmClear = false
+                // Undo (F433): what was listed is put back as it was. Not offered while the history is locked away:
+                // then there is nothing on screen to put back.
+                val snapshot = if (storageAvailable) entries.toList() else emptyList()
                 onClear()
+                if (snapshot.isNotEmpty()) scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    if (snackbar.showSnackbar(clearedLabel, actionLabel = undoLabel, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                        snapshot.forEachIndexed { index, entry -> onRestore(entry, index) }
+                    }
+                }
             }
         )
     }

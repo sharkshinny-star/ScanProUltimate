@@ -66,4 +66,21 @@ class ToolResultsStoreTest {
         assertEquals("x.tar (2).gz", ToolResultsStore.freeName(dir, "x.tar.gz").name)
         assertEquals("notes (2)", ToolResultsStore.freeName(dir, "notes").name)
     }
+
+    @Test
+    fun `a result deleted with Undo leaves the list but stays on disk until the delete is settled`() {
+        val kept = store.keep(output("undo.pdf"))
+        val other = store.keep(output("other.pdf"))
+        store.hide(kept)
+        assertEquals(listOf(other.name), store.items.value.map { it.name })
+        assertTrue("still on disk while Undo is offered", kept.exists())
+        store.refresh()
+        assertEquals("a refresh does not bring it back", listOf(other.name), store.items.value.map { it.name })
+        store.unhide(kept)
+        assertEquals(setOf(kept.name, other.name), store.items.value.map { it.name }.toSet())
+        store.hide(kept)
+        assertTrue(store.delete(kept))
+        assertFalse(kept.exists())
+        assertEquals(listOf(other.name), store.items.value.map { it.name })
+    }
 }

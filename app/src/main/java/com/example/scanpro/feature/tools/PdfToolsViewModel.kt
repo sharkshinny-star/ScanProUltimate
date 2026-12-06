@@ -101,6 +101,15 @@ class PdfToolsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { results.delete(file) }
     }
 
+    /** Deleting a result with Undo (F433): off the list at once, deleted for good only when Undo was not taken. */
+    fun hideResult(file: File) {
+        viewModelScope.launch(Dispatchers.IO) { results.hide(file) }
+    }
+
+    fun unhideResult(file: File) {
+        viewModelScope.launch(Dispatchers.IO) { results.unhide(file) }
+    }
+
     init {
         // A recent file may have been deleted, or its access revoked, since it was opened.
         viewModelScope.launch(Dispatchers.IO) { recents.prune() }

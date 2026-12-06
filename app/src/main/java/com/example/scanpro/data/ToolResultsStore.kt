@@ -64,13 +64,30 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
     fun delete(file: File): Boolean {
         val inside = file.parentFile?.canonicalPath == dir().canonicalPath
         val gone = inside && file.delete()
+        hidden -= file.absolutePath
         refresh()
         return gone
     }
 
+    /** Files the user deleted but can still bring back with Undo: off the list, still on disk (F433). */
+    private val hidden = HashSet<String>()
+
+    /** Takes [file] off the list without deleting it; [delete] or [unhide] settles it. */
+    @Synchronized
+    fun hide(file: File) {
+        hidden += file.absolutePath
+        refresh()
+    }
+
+    @Synchronized
+    fun unhide(file: File) {
+        hidden -= file.absolutePath
+        refresh()
+    }
+
     @Synchronized
     fun refresh() {
-        _items.value = dir().listFiles { f -> f.isFile && !f.name.startsWith(".") }
+        _items.value = dir().listFiles { f -> f.isFile && !f.name.startsWith(".") && f.absolutePath !in hidden }
             .orEmpty()
             .map { ToolResultFile(it, it.length(), it.lastModified()) }
             .sortedByDescending { it.modifiedAt }

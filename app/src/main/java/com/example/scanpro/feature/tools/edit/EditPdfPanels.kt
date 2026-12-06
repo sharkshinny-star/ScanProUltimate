@@ -616,11 +616,11 @@ private fun ListsSheet(current: PdfTextEditor.Edit, onClose: () -> Unit, onApply
         Label(stringResource(R.string.tools_edit_indentation))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stepper(
-                stringResource(R.string.tools_edit_size_value, number(draft.indentLeft)), modifier = Modifier.weight(1f).height(54.dp), lead = stringResource(R.string.tools_edit_indent_left), stacked = true,
+                stringResource(R.string.tools_edit_size_value, number(draft.indentLeft)), modifier = Modifier.weight(1f).heightIn(min = 54.dp), lead = stringResource(R.string.tools_edit_indent_left), stacked = true,
                 onMinus = { draft = draft.copy(indentLeft = (draft.indentLeft - 6f).coerceAtLeast(0f)) }, onPlus = { draft = draft.copy(indentLeft = (draft.indentLeft + 6f).coerceAtMost(144f)) }
             )
             Stepper(
-                stringResource(R.string.tools_edit_size_value, number(draft.indentRight)), modifier = Modifier.weight(1f).height(54.dp), lead = stringResource(R.string.tools_edit_indent_right), stacked = true,
+                stringResource(R.string.tools_edit_size_value, number(draft.indentRight)), modifier = Modifier.weight(1f).heightIn(min = 54.dp), lead = stringResource(R.string.tools_edit_indent_right), stacked = true,
                 onMinus = { draft = draft.copy(indentRight = (draft.indentRight - 6f).coerceAtLeast(0f)) }, onPlus = { draft = draft.copy(indentRight = (draft.indentRight + 6f).coerceAtMost(144f)) }
             )
         }
@@ -642,12 +642,12 @@ private fun PositionSheet(current: PdfTextEditor.Edit, box: PageBox?, onClose: (
         val y = (box?.top ?: draft.y) + (draft.dy - current.dy)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stepper(
-                stringResource(R.string.tools_edit_size_value, number(Math.round(x * 10f) / 10f)), modifier = Modifier.weight(1f).height(54.dp), lead = stringResource(R.string.tools_edit_pos_x), stacked = true,
+                stringResource(R.string.tools_edit_size_value, number(Math.round(x * 10f) / 10f)), modifier = Modifier.weight(1f).heightIn(min = 54.dp), lead = stringResource(R.string.tools_edit_pos_x), stacked = true,
                 minusLabel = stringResource(R.string.tools_edit_move_left), plusLabel = stringResource(R.string.tools_edit_move_right),
                 onMinus = { draft = draft.copy(dx = draft.dx - 1f) }, onPlus = { draft = draft.copy(dx = draft.dx + 1f) }
             )
             Stepper(
-                stringResource(R.string.tools_edit_size_value, number(Math.round(y * 10f) / 10f)), modifier = Modifier.weight(1f).height(54.dp), lead = stringResource(R.string.tools_edit_pos_y), stacked = true,
+                stringResource(R.string.tools_edit_size_value, number(Math.round(y * 10f) / 10f)), modifier = Modifier.weight(1f).heightIn(min = 54.dp), lead = stringResource(R.string.tools_edit_pos_y), stacked = true,
                 minusLabel = stringResource(R.string.tools_edit_move_up), plusLabel = stringResource(R.string.tools_edit_move_down),
                 onMinus = { draft = draft.copy(dy = draft.dy - 1f) }, onPlus = { draft = draft.copy(dy = draft.dy + 1f) }
             )
@@ -939,11 +939,11 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChang
 private fun SpacingSteppers(draft: PdfTextEditor.Edit, onDraft: (PdfTextEditor.Edit) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Stepper(
-            stringResource(R.string.tools_edit_size_value, number(draft.spaceBefore)), modifier = Modifier.weight(1f).height(54.dp), lead = stringResource(R.string.tools_edit_before), stacked = true,
+            stringResource(R.string.tools_edit_size_value, number(draft.spaceBefore)), modifier = Modifier.weight(1f).heightIn(min = 54.dp), lead = stringResource(R.string.tools_edit_before), stacked = true,
             onMinus = { onDraft(draft.copy(spaceBefore = (draft.spaceBefore - 2f).coerceAtLeast(0f))) }, onPlus = { onDraft(draft.copy(spaceBefore = (draft.spaceBefore + 2f).coerceAtMost(72f))) }
         )
         Stepper(
-            stringResource(R.string.tools_edit_size_value, number(draft.spaceAfter)), modifier = Modifier.weight(1f).height(54.dp), lead = stringResource(R.string.tools_edit_after), stacked = true,
+            stringResource(R.string.tools_edit_size_value, number(draft.spaceAfter)), modifier = Modifier.weight(1f).heightIn(min = 54.dp), lead = stringResource(R.string.tools_edit_after), stacked = true,
             onMinus = { onDraft(draft.copy(spaceAfter = (draft.spaceAfter - 2f).coerceAtLeast(0f))) }, onPlus = { onDraft(draft.copy(spaceAfter = (draft.spaceAfter + 2f).coerceAtMost(72f))) }
         )
     }

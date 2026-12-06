@@ -174,6 +174,9 @@ fun PdfToolsScreen(
     val recentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
     val toolResults by viewModel.toolResults.collectAsStateWithLifecycle()
     val recentScope = rememberCoroutineScope()
+    val resultUndoScope = rememberCoroutineScope()
+    val resultDeletedLabel = stringResource(R.string.tools_results_deleted)
+    val undoLabel = stringResource(R.string.common_undo)
     val formSession by viewModel.form.collectAsStateWithLifecycle()
     val formWithoutFields by viewModel.formWithoutFields.collectAsStateWithLifecycle()
     val signViewModel: SignPdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
@@ -738,7 +741,21 @@ fun PdfToolsScreen(
         },
         onSaveResult = { saveCopy(it.file) },
         onUseResultWithTool = { item, tool -> startTool(tool.id, Uri.fromFile(item.file)) },
-        onDeleteResult = { viewModel.deleteResult(it.file) },
+        onDeleteResult = { item ->
+            // Undo (F433): the file leaves the list at once and is deleted when the message goes without Undo, also
+            // when this screen is left first (the finally runs on cancellation), so nothing hidden is left behind.
+            viewModel.hideResult(item.file)
+            resultUndoScope.launch {
+                var undone = false
+                try {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    undone = snackbarHostState.showSnackbar(resultDeletedLabel, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long) ==
+                        androidx.compose.material3.SnackbarResult.ActionPerformed
+                } finally {
+                    if (undone) viewModel.unhideResult(item.file) else viewModel.deleteResult(item.file)
+                }
+            }
+        },
         bottomBar = bottomBar,
         snackbarHostState = snackbarHostState,
         // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open

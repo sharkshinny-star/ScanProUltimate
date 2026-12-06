@@ -243,15 +243,27 @@ class LibraryViewModel @Inject constructor(
     }
 
     /** Takes every document out of the folder; the folder is gone once it holds nothing. */
-    fun deleteFolder(name: String) = operations.run(
-        context.getString(R.string.lib_msg_removing_folder),
-        context.getString(R.string.lib_msg_folder_removed),
-    ) {
+    fun deleteFolder(name: String) = operations.run(context.getString(R.string.lib_msg_removing_folder), null) {
         if (com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, name)) {
             return@run
         }
-        repository.deleteFolder(name)
+        val wasLocked = folderLock.isLocked(name)
+        val ids = repository.deleteFolder(name)
         folderLock.setLocked(name, lock = false)
+        // Undo (F433): the documents go back into the folder, and it is locked again if it was.
+        operations.showMessage(
+            UiMessage(
+                context.getString(R.string.lib_msg_folder_removed),
+                actionLabel = if (ids.isEmpty()) null else context.getString(R.string.common_undo),
+                onAction = if (ids.isEmpty()) null else { -> restoreFolder(name, ids, wasLocked) }
+            )
+        )
+    }
+
+    private fun restoreFolder(name: String, ids: List<String>, lock: Boolean) = operations.enqueue(null, null) {
+        // A document deleted for ever in the meantime is skipped rather than failing the rest.
+        repository.existingIds(ids.toSet()).let { present -> ids.filter { it in present } }.forEach { repository.setFolder(it, name) }
+        if (lock) folderLock.setLocked(name, lock = true)
     }
 
     suspend fun folderExists(name: String): Boolean = repository.folderExists(name)

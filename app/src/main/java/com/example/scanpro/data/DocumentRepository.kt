@@ -83,7 +83,7 @@ class DocumentRepository @Inject constructor(
     suspend fun search(query: String): List<DocumentSummary> = catalog.search(query)
     suspend fun storageBytes(): Long = catalog.storageBytes()
     suspend fun rename(id: String, title: String): Boolean = catalog.rename(id, title)
-    suspend fun deleteFolder(name: String) = catalog.deleteFolder(name)
+    suspend fun deleteFolder(name: String): List<String> = catalog.deleteFolder(name)
     suspend fun folderExists(name: String): Boolean = catalog.folderExists(name)
     suspend fun setTags(id: String, tagsText: String) = catalog.setTags(id, tagsText)
     suspend fun setFolder(id: String, folder: String) = catalog.setFolder(id, folder)

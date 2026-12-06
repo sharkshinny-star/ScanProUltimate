@@ -21,6 +21,23 @@ import org.junit.Test
  */
 class DocumentRepositoryTest : RepositoryTestBase() {
 
+    /** F433: removing a folder says which documents it emptied out, so Undo can file exactly those again. */
+    @Test fun removingAFolderReturnsItsDocumentsSoItCanBeUndone() = runBlocking {
+        val inFolder = listOf(newDocument(1), newDocument(1))
+        val other = newDocument(1)
+        inFolder.forEach { repository.setFolder(it.id, "Bills") }
+        repository.setFolder(other.id, "Work")
+        val removed = repository.deleteFolder("bills")
+        assertEquals(inFolder.map { it.id }.toSet(), removed.toSet())
+        inFolder.forEach { assertEquals("", load(it.id)!!.folderName) }
+        assertEquals("Work", load(other.id)!!.folderName)
+        // Undo: the same documents go back, nothing else moves.
+        removed.forEach { repository.setFolder(it, "Bills") }
+        inFolder.forEach { assertEquals("Bills", load(it.id)!!.folderName) }
+        assertEquals("Work", load(other.id)!!.folderName)
+        assertEquals(emptyList<String>(), repository.deleteFolder("No such folder"))
+    }
+
     /** Renaming, tagging, filing and favouriting a document trims and de-duplicates what was typed and leaves the page order as it was. */
     @Test fun metadataEditsAreSavedWithoutTouchingPages() = runBlocking {
         val doc = newDocument(2)
