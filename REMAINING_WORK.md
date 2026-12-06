@@ -126,7 +126,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: None of it was measured on a phone; time shutter to review (under 2 s).
 - **R131** (Test matrix and thermals (T56 sweep); `PHONE_PASS.md` (S63, S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,143,155`). No step or owner covers Android 12–16, minSdk 24, or a low or mid-range 4–6 GB phone, and `connectedAndroidTest` has none either (PHONE_PASS rule 4 forbids running it on the owner's phone).
   - Next: S63 now records battery and temperature (pass: under 42.0 °C, about 10 points of battery); the device matrix is still an owner decision.
-- **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `UX_REVIEW.md` D7, …). Code pass done in F381 (`05fe071`): the real screens and five tools are scanned for unnamed controls, 48 dp targets, headings and contrast, light and dark, and every contentDescription string exists in all six locales; the move buttons now say why they cannot act.
+- **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `docs/archive/UX_REVIEW.md` D7, …). Code pass done in F381 (`05fe071`): the real screens and five tools are scanned for unnamed controls, 48 dp targets, headings and contrast, light and dark, and every contentDescription string exists in all six locales; the move buttons now say why they cannot act.
   - Next: Left: (1) text that does not fit at 200% font is reported in `app/build/a11y/*-200.txt` (84 nodes: top-bar titles, tab chips, fixed-height buttons, settings rows) but not failed, because Robolectric's font metrics are not a phone's; (2) the Settings and Tools top-bar titles, nav labels and fixed-height buttons need `cappedFontScale` or a taller box once the phone shows which are really cut; (3) TalkBack order and announcements are not testable here.
 - **R138** (Reliability audit (T56 sweep); `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, …). Writes and cancellation audited (table in `ARCHITECTURE.md`, F354) and the `img2pdf_order_*` leftover is swept at start-up (already by `CacheCleaner`, now tested).
   - Next: Backup format now documented (`ARCHITECTURE.md`) and v1/v2 samples restored in `BackupFixtureTest` (F421). Left: no backup from a released build is kept (none was ever saved); the Settings storage card is not rechecked after the sweep.
@@ -310,6 +310,6 @@ recorded as done.
 
 ## 5. PDF Tools backlog
 
-See `TOOLS_IMPROVEMENTS.md`.
+See `docs/archive/TOOLS_IMPROVEMENTS.md`.
 
 Fixed items and their evidence are in the "Fixed" table of `AUDIT_FINDINGS.md`; build and test results in `BUILD_AND_TEST.md`.

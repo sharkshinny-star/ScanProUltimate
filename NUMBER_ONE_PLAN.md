@@ -229,7 +229,7 @@ and `AGENT_HANDOFF.md` first.
    scene list in `REAL_PHOTO_SET.md`; label with `scripts/scan-bench/labeller.html`; run the bench and record the
    four detection figures. Photos are never committed.
 3. **Phone pass on the release build (Mac agent).** Install the signed or debug-signed release build of the current
-   green commit; run `PHONE_PASS.md` and `PHONE_CHECKLIST.md`, including the open device checks from F361 to F375,
+   green commit; run `PHONE_PASS.md` and `docs/archive/PHONE_CHECKLIST.md`, including the open device checks from F361 to F375,
    once with the network off. Record every step as pass, fail or not run.
 4. **Macrobenchmark (cloud to write, Mac agent to run).** Add a `:macrobenchmark` module measuring cold start,
    shutter to review and Files scroll; no change to app behaviour. Done when three numbers per device are in

@@ -7,8 +7,8 @@ Checked read-only by three helper passes (grep and file reads; nothing built or 
 | Part | Files | done | tracked | owner | after launch | phone | NEW rows |
 |---|---|---|---|---|---|---|---|
 | A | `PLAY_STORE_CHECKLIST.md`, `LAUNCH_GUIDE.md`, `PLAYSTORE_*.md` | 16 | 17 | 20 | 2 | 27 | 12 |
-| B | `ROADMAP.md`, `PENDING_TASKS.md`, `ML_PENDING.md`, `TOOLS_IMPROVEMENTS.md`, `UX_REVIEW.md`, `SMOOTHNESS_CHECK.md`, `SCAN_QUALITY_TEST_PLAN.md`, `ARTEMIS_SCREEN_TEST_PLAN.md` | 9 | 13 | 15 | 19 | 51 | 18 |
-| C | `TRANSLATION_REVIEW.md`, `FULL_AUDIT_REPORT.md`, `REVIEW_REPORT.md`, `docs/SCANNER_QUALITY_UPGRADE.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` | 7 | 12 | 3 | 6 | 5 | 8 (+3 stale) |
+| B | `ROADMAP.md`, `PENDING_TASKS.md`, `ML_PENDING.md`, `docs/archive/TOOLS_IMPROVEMENTS.md`, `docs/archive/UX_REVIEW.md`, `SMOOTHNESS_CHECK.md`, `SCAN_QUALITY_TEST_PLAN.md`, `docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md` | 9 | 13 | 15 | 19 | 51 | 18 |
+| C | `TRANSLATION_REVIEW.md`, `docs/archive/FULL_AUDIT_REPORT.md`, `REVIEW_REPORT.md`, `docs/SCANNER_QUALITY_UPGRADE.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` | 7 | 12 | 3 | 6 | 5 | 8 (+3 stale) |
 
 Many NEW rows are the same gap seen in several files, so they collapse into 12 R rows.
 
@@ -32,7 +32,7 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 ## Notes for the owner
 
 - Owner confirmed 2026-12-04: the native-speaker read is done (`PENDING_TASKS.md` and `ROADMAP.md` updated) and the closed test uses 12 testers (`ROADMAP.md:64` updated).
-- UX_REVIEW R12–R17 are in the Fixed section of `AUDIT_FINDINGS.md`. "Delete-page undo" (`UX_REVIEW.md:14`) could not be confirmed in code and is under `phone`.
+- UX_REVIEW R12–R17 are in the Fixed section of `AUDIT_FINDINGS.md`. "Delete-page undo" (`docs/archive/UX_REVIEW.md:14`) could not be confirmed in code and is under `phone`.
 - REVIEW_REPORT's finding IDs R43–R46 are not the current R43–R46 rows.
 - "Done" for build, test and lint (`PLAY_STORE_CHECKLIST.md:152-154`) comes from `BUILD_AND_TEST.md` dated 2026-11-27, not re-run.
 
@@ -168,13 +168,13 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | ROADMAP.md:60 | Every file write atomic, every long job cancellable and resumable, every import journaled | NEW | P2 / reliability / `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, `data/LibraryRecovery.kt` / pieces exist (`renameTo` used in many files, F328 foreground stop, F323/R104 fixes, Batch cancel in T42b) but there is no audit that lists every writer and no R row; "resumable" and "journaled" are not met by design / run a one-off audit of all `FileOutputStream`/`writeBytes` sites for temp+rename and record gaps as R rows. |
 | ROADMAP.md:61 | Process-death testing on every screen with user input | phone | PHONE_PASS S65 ("Don't keep activities", force-stop mid-export); tracked R55, R88, R107. Rotation state loss was fixed in F38 and R38. |
 | ROADMAP.md:64 | Tracks: internal, closed beta (20+), staged 10/50/100% | owner | RELEASE_PLAN Phases 3 and 4 (Play Console). Note: ROADMAP says 20+ testers, RELEASE_PLAN says Play's 12 testers for 14 days; pick one. |
-| ROADMAP.md:65 | Semantic versions, changelog per release, signed only by CI | owner | `app/build.gradle.kts:35-36` versionName 4.2.0, `CHANGELOG_4.0.1.md`, `CHANGELOG_4.2.0.md` exist. Signing is by the owner's local upload key (`scripts/setup-upload-key.sh`, PENDING_TASKS section 1), not CI; CI signing would put the key in GitHub secrets, an owner decision. Never validated (REMAINING_WORK 1.7). |
+| ROADMAP.md:65 | Semantic versions, changelog per release, signed only by CI | owner | `app/build.gradle.kts:35-36` versionName 4.2.0, `docs/archive/CHANGELOG_4.0.1.md`, `CHANGELOG_4.2.0.md` exist. Signing is by the owner's local upload key (`scripts/setup-upload-key.sh`, PENDING_TASKS section 1), not CI; CI signing would put the key in GitHub secrets, an owner decision. Never validated (REMAINING_WORK 1.7). |
 | ROADMAP.md:66 | Release checklist gated on green CI, device pass, translations reviewed | owner | `PLAY_STORE_CHECKLIST.md` exists; gating is a release decision (RELEASE_PLAN Gates 0 to 3). |
 | ROADMAP.md:69 | Threat model kept in the repo; security review of every sensitive change | NEW | P2 / security docs / repo root, `PLAY_STORE_CHECKLIST.md:135` / no threat model file exists (grep finds the word only in the Play checklist and ROADMAP); R20, R21, R22 decisions live in AUDIT_FINDINGS "Deliberately not changed" / write `THREAT_MODEL.md` (assets, entry points: exported activity, FileProvider, backups, share intents; decisions R20-R22) and link it from ARCHITECTURE.md. |
 | ROADMAP.md:70 | Data safety form from the code's real behaviour; no network permission in the manifest | NEW | P3 / policy docs / `app/src/main/AndroidManifest.xml:12` declares `INTERNET` (ML Kit Translate model download); `PLAY_STORE_CHECKLIST.md:35,68`, F88 (Data Safety submitted 2026-11-08) / the roadmap wording is false for the shipped manifest and conflicts with the offline-first rule unless read as "only for translation packs" / reword the item to "INTERNET only for translation model download, stated in the policy and form" or decide to drop it; R103 does not cover this. |
 | ROADMAP.md:71-72 | Penetration checklist each release (exported components, intents, FileProvider paths, backups, lock bypasses) | NEW | P3 / security process / none / no checklist file; the PHONE_PASS lock steps (S66) cover only part / add a short checklist section to the threat model (above) and run it at Gate 2. |
 | ROADMAP.md:73 | Encrypted backup format versioned and documented; restore tested against older formats | NEW | P3 / backup docs / `backup/EncryptedDocumentPackage.kt:138-151,215`, `app/src/test/.../backup/EncryptedDocumentPackageTest.kt` / versioned (v1 single stream, v2 chunked) and tests mention legacy packages, but the format is documented nowhere (no hit in ARCHITECTURE.md) and no fixture from a released 4.x build is kept / document the format in ARCHITECTURE.md and commit one v1 and one v2 sample backup as test fixtures. |
-| ROADMAP.md:76 | TalkBack pass on every screen; 200% font; contrast AA; 48 dp targets; no colour-only information | NEW | P2 / accessibility / PHONE_PASS.md, UX_REVIEW.md D7 / code work was done (F40 touch targets, F72 contrast) but no PHONE_PASS step is a screen-by-screen TalkBack and 200% font pass (only S49 colour grid and S33 large font mentions); ARTEMIS prompt 16 is unrun / add a PHONE_PASS step (TalkBack on Home, camera, review, Files, Tools, Settings; font and display size at maximum) and an R row for the result. |
+| ROADMAP.md:76 | TalkBack pass on every screen; 200% font; contrast AA; 48 dp targets; no colour-only information | NEW | P2 / accessibility / PHONE_PASS.md, docs/archive/UX_REVIEW.md D7 / code work was done (F40 touch targets, F72 contrast) but no PHONE_PASS step is a screen-by-screen TalkBack and 200% font pass (only S49 colour grid and S33 large font mentions); ARTEMIS prompt 16 is unrun / add a PHONE_PASS step (TalkBack on Home, camera, review, Files, Tools, Settings; font and display size at maximum) and an R row for the result. |
 | ROADMAP.md:77 | Native-speaker review for hi, kn, ml, ta, te | owner | R52 and R53 and REMAINING_WORK 1.6 say the review was completed 2026-11-21; PENDING_TASKS section 3 and ROADMAP still list it open. Cannot be verified from code; owner to confirm so the three docs agree (`TRANSLATION_REVIEW.md`). |
 | ROADMAP.md:78 | Right-to-left layout check before adding Arabic or Hebrew | after launch | "More languages" is in the Parked list (AGENT_COORDINATION.md:116) and RELEASE_PLAN "After launch". `supportsRtl="true"` is set (AndroidManifest.xml:48). |
 
@@ -202,7 +202,7 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | PENDING_TASKS.md:58 | 3. R93 CodeAnt bot | tracked R93 | Owner. (File says 893 open; R93 row says 893 open of 931 raised; fine.) |
 | PENDING_TASKS.md:59 | 3. Native-speaker read of hi, kn, ml, ta, te | owner | R19 and R52/R53 say completed 2026-11-21; this line is stale or the completion is unconfirmed; owner to say which. |
 | PENDING_TASKS.md:63-64 | 4. `docs/wip-patches/` (E1, E4, E8): three untested patches | after launch | Parked list (AGENT_COORDINATION.md:116-117) names `docs/wip-patches/` (E1, E4, E8). Not an R row; see TOOLS_IMPROVEMENTS E1, E4, E8 below. |
-| PENDING_TASKS.md:65 | 4. `TOOLS_IMPROVEMENTS.md` N10-N13 and E1-E11 | after launch | Parked list. Stale: N10 done (F310), N11 partly done (F310), E9 done (F310), E11 partly (F312), N4-N9 built (F301-F306). |
+| PENDING_TASKS.md:65 | 4. `docs/archive/TOOLS_IMPROVEMENTS.md` N10-N13 and E1-E11 | after launch | Parked list. Stale: N10 done (F310), N11 partly done (F310), E9 done (F310), E11 partly (F312), N4-N9 built (F301-F306). |
 | PENDING_TASKS.md:66 | 4. Undo history across sessions | after launch | Parked; `UNDO_PERSISTENCE_DESIGN.md`; REMAINING_WORK 1.8. |
 | PENDING_TASKS.md:67 | 4. More languages (Marathi, Gujarati, Bengali, Punjabi) | after launch | Parked; REMAINING_WORK:219 "deliberately not added". |
 | PENDING_TASKS.md:68 | 4. Compose UI tests on an emulator in CI; golden comparison for screenshots (R7) | tracked R7 | Same as ROADMAP:30-33. |
@@ -221,47 +221,47 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | ML_PENDING.md:21-22 | Known gaps: no label for pages cut by the frame edge; int8 corner drift 0.57% | NEW | P3 / ML kit / `scripts/ml-detector/` / not in any R row; relevant to R97 acceptance / add both to R97's acceptance list (re-measure int8 on the trained model). |
 | ML_PENDING.md:23-24 | Phase 2: LiteRT dependency and `NeuralPageFinder` behind a setting, measure on two phones | tracked R97 | R97 recommendation ends with exactly this; R106 holds the launch decision (`IS_TRAINED = false`); parked after launch. |
 
-## 4. TOOLS_IMPROVEMENTS.md (N and E items, open checks)
+## 4. docs/archive/TOOLS_IMPROVEMENTS.md (N and E items, open checks)
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| TOOLS_IMPROVEMENTS.md:19 | N11b Page labels; Bates across several files | after launch | Parked ("TOOLS_IMPROVEMENTS.md N and E items"); Bates in one file done (F310). |
-| TOOLS_IMPROVEMENTS.md:20 | N12 Certificate signatures (PAdES) and check | after launch | Parked; needs a security review first. |
-| TOOLS_IMPROVEMENTS.md:21 | N13 PDF to PowerPoint | after launch | Parked. |
-| TOOLS_IMPROVEMENTS.md:27 | E1 Watermark remove: footers, vector paths, per-page review | after launch | Parked; unfinished patch `docs/wip-patches/E1-E3-watermark-edit-text.patch`. |
-| TOOLS_IMPROVEMENTS.md:28 | E3 Edit PDF text: reflow, form XObjects, replace images | after launch | Parked; same patch file name (E1-E3). |
-| TOOLS_IMPROVEMENTS.md:29 | E4 Office to PDF: fonts, charts, SmartArt, footnotes, headers | after launch | Parked; `docs/wip-patches/E4-E5-office-pdf-to-word.patch`. |
-| TOOLS_IMPROVEMENTS.md:30 | E5 PDF to Word keeping layout | after launch | Parked; same patch file. |
-| TOOLS_IMPROVEMENTS.md:31 | E6 Crop PDF: remove cut-away content | after launch | Parked. Hidden content today is noted in the tool. |
-| TOOLS_IMPROVEMENTS.md:32 | E7 Compress PDF: before/after preview; target size for every tool | after launch | Parked. Share-PDF size estimate and target exist (F73). |
-| TOOLS_IMPROVEMENTS.md:33 | E8 OCR: low-confidence review, reading order, more scripts | after launch | Parked; `docs/wip-patches/E8-E11-ocr-review-tool-history.patch`. |
-| TOOLS_IMPROVEMENTS.md:34 | E9 Split keeps the form | after launch | Parked. Rest of E9 done (F291 bookmarks, F310 chapter and size). |
-| TOOLS_IMPROVEMENTS.md:35 | E10b Redact: postal addresses and names | after launch | Parked; ROADMAP T9. Emails, phones, cards, Aadhaar, PAN, SSN, IBAN done (F310). |
-| TOOLS_IMPROVEMENTS.md:36 | E11 Open results and history per tool | after launch | Parked; "Same settings on another PDF" done (F312, memory only), history part unfinished (same patch as E8). |
-| TOOLS_IMPROVEMENTS.md:46 | Open check R28: no file-size estimate per quality when exporting | done F73 | F73 (AUDIT_FINDINGS.md:331): Share PDF card with High/Balanced/Small estimates, page ticks and size target. The line is stale. |
-| TOOLS_IMPROVEMENTS.md:47 | Open check R7: PDF tools never checked on a device; ScreenScreenshotTest lacks Tools screen | tracked R7 | R7; ToolsLanding screenshot test exists (`ToolsLandingScreenshotTest` per R82). |
-| TOOLS_IMPROVEMENTS.md:52-53 | F48 device check: transparent PNG, rotated photo, Cancel | phone | PHONE_PASS S44 (image tools) and S40-S42; no own R row, covered by R7. |
-| TOOLS_IMPROVEMENTS.md:54-55 | F49 device check: Merge with protected PDFs, background notice | phone | PHONE_PASS S47 (merge, split, Protect), S60; R99, R68. |
-| TOOLS_IMPROVEMENTS.md:56-57 | F50 device check: fresh install, launch, language, welcome, permissions | phone | PHONE_PASS S10; R70, R53, R24. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:19 | N11b Page labels; Bates across several files | after launch | Parked ("docs/archive/TOOLS_IMPROVEMENTS.md N and E items"); Bates in one file done (F310). |
+| docs/archive/TOOLS_IMPROVEMENTS.md:20 | N12 Certificate signatures (PAdES) and check | after launch | Parked; needs a security review first. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:21 | N13 PDF to PowerPoint | after launch | Parked. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:27 | E1 Watermark remove: footers, vector paths, per-page review | after launch | Parked; unfinished patch `docs/wip-patches/E1-E3-watermark-edit-text.patch`. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:28 | E3 Edit PDF text: reflow, form XObjects, replace images | after launch | Parked; same patch file name (E1-E3). |
+| docs/archive/TOOLS_IMPROVEMENTS.md:29 | E4 Office to PDF: fonts, charts, SmartArt, footnotes, headers | after launch | Parked; `docs/wip-patches/E4-E5-office-pdf-to-word.patch`. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:30 | E5 PDF to Word keeping layout | after launch | Parked; same patch file. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:31 | E6 Crop PDF: remove cut-away content | after launch | Parked. Hidden content today is noted in the tool. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:32 | E7 Compress PDF: before/after preview; target size for every tool | after launch | Parked. Share-PDF size estimate and target exist (F73). |
+| docs/archive/TOOLS_IMPROVEMENTS.md:33 | E8 OCR: low-confidence review, reading order, more scripts | after launch | Parked; `docs/wip-patches/E8-E11-ocr-review-tool-history.patch`. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:34 | E9 Split keeps the form | after launch | Parked. Rest of E9 done (F291 bookmarks, F310 chapter and size). |
+| docs/archive/TOOLS_IMPROVEMENTS.md:35 | E10b Redact: postal addresses and names | after launch | Parked; ROADMAP T9. Emails, phones, cards, Aadhaar, PAN, SSN, IBAN done (F310). |
+| docs/archive/TOOLS_IMPROVEMENTS.md:36 | E11 Open results and history per tool | after launch | Parked; "Same settings on another PDF" done (F312, memory only), history part unfinished (same patch as E8). |
+| docs/archive/TOOLS_IMPROVEMENTS.md:46 | Open check R28: no file-size estimate per quality when exporting | done F73 | F73 (AUDIT_FINDINGS.md:331): Share PDF card with High/Balanced/Small estimates, page ticks and size target. The line is stale. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:47 | Open check R7: PDF tools never checked on a device; ScreenScreenshotTest lacks Tools screen | tracked R7 | R7; ToolsLanding screenshot test exists (`ToolsLandingScreenshotTest` per R82). |
+| docs/archive/TOOLS_IMPROVEMENTS.md:52-53 | F48 device check: transparent PNG, rotated photo, Cancel | phone | PHONE_PASS S44 (image tools) and S40-S42; no own R row, covered by R7. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:54-55 | F49 device check: Merge with protected PDFs, background notice | phone | PHONE_PASS S47 (merge, split, Protect), S60; R99, R68. |
+| docs/archive/TOOLS_IMPROVEMENTS.md:56-57 | F50 device check: fresh install, launch, language, welcome, permissions | phone | PHONE_PASS S10; R70, R53, R24. |
 
-## 5. UX_REVIEW.md
+## 5. docs/archive/UX_REVIEW.md
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| UX_REVIEW.md:7, 20-31 | R12 editors lose work | done F38 | F38 (AUDIT_FINDINGS.md:366): mark-up, eraser, crop state, DiscardEditsDialog; R38 (Fixed) covers recreation. |
-| UX_REVIEW.md:12, 32-38 | R13 English in a localised app | done F39 | F39 (AUDIT_FINDINGS.md:365). |
-| UX_REVIEW.md:11, 39-61 | R14 scan flow | done F40 | F40 (AUDIT_FINDINGS.md:364) plus F38 and F63; F331 (T4) for later camera items. |
-| UX_REVIEW.md:12, 62-67 | R15 camera controls and landscape | done F39 | F39. Zoom and exposure item: pinch zoom and slider in F38. |
-| UX_REVIEW.md:11, 68-80 | R16 touch targets, screen readers, dialogs | done F40 | F40; contrast and drag leftovers in F72 and F44 (R17 leftovers). |
-| UX_REVIEW.md:11, 14 | R17 drag-to-reorder, contrast measurements | done F44, F72 | F44 (long-press drag in the review strip, AUDIT_FINDINGS.md:360); F72 (contrast by WCAG formula, AUDIT_FINDINGS.md:332). Contrast "on a device" is not done (see ROADMAP:76 NEW row). |
-| UX_REVIEW.md:14 | Delete page asks for confirmation instead of offering undo | phone | Not verified in code (grep of `ScanReviewScreen.kt` finds only crop/filter Undo, not page-delete undo). PHONE_PASS S27 (review panels) is the nearest step; also section D item 2 below. |
-| UX_REVIEW.md:101 | D1: five pages, back to page 1, "Save page": save or advance? | phone | S27 (review panels), S26 (save sheet); R60, R64. |
-| UX_REVIEW.md:102 | D2: delete a page, can it be recovered? | phone | S27; see the Delete-page row above. |
-| UX_REVIEW.md:103 | D3: mark-up, rotate the phone, is the work kept? | phone | S65 (rotate) and S11; R55, R88. |
-| UX_REVIEW.md:104 | D4: pinch zoom, camera rotation, retake overlap | phone | S21, S25; R60, R61. |
-| UX_REVIEW.md:105 | D5: save a scan, start a search: does the document open over it? | phone | S26; R36. |
-| UX_REVIEW.md:106 | D6: Hindi, Tamil, Telugu fallback titles and file sizes | phone | S33 (language) and S10; R19, R52. |
-| UX_REVIEW.md:107 | D7: TalkBack and 200% font on dialogs | NEW | Same gap as ROADMAP:76 (one NEW item, see summary). |
+| docs/archive/UX_REVIEW.md:7, 20-31 | R12 editors lose work | done F38 | F38 (AUDIT_FINDINGS.md:366): mark-up, eraser, crop state, DiscardEditsDialog; R38 (Fixed) covers recreation. |
+| docs/archive/UX_REVIEW.md:12, 32-38 | R13 English in a localised app | done F39 | F39 (AUDIT_FINDINGS.md:365). |
+| docs/archive/UX_REVIEW.md:11, 39-61 | R14 scan flow | done F40 | F40 (AUDIT_FINDINGS.md:364) plus F38 and F63; F331 (T4) for later camera items. |
+| docs/archive/UX_REVIEW.md:12, 62-67 | R15 camera controls and landscape | done F39 | F39. Zoom and exposure item: pinch zoom and slider in F38. |
+| docs/archive/UX_REVIEW.md:11, 68-80 | R16 touch targets, screen readers, dialogs | done F40 | F40; contrast and drag leftovers in F72 and F44 (R17 leftovers). |
+| docs/archive/UX_REVIEW.md:11, 14 | R17 drag-to-reorder, contrast measurements | done F44, F72 | F44 (long-press drag in the review strip, AUDIT_FINDINGS.md:360); F72 (contrast by WCAG formula, AUDIT_FINDINGS.md:332). Contrast "on a device" is not done (see ROADMAP:76 NEW row). |
+| docs/archive/UX_REVIEW.md:14 | Delete page asks for confirmation instead of offering undo | phone | Not verified in code (grep of `ScanReviewScreen.kt` finds only crop/filter Undo, not page-delete undo). PHONE_PASS S27 (review panels) is the nearest step; also section D item 2 below. |
+| docs/archive/UX_REVIEW.md:101 | D1: five pages, back to page 1, "Save page": save or advance? | phone | S27 (review panels), S26 (save sheet); R60, R64. |
+| docs/archive/UX_REVIEW.md:102 | D2: delete a page, can it be recovered? | phone | S27; see the Delete-page row above. |
+| docs/archive/UX_REVIEW.md:103 | D3: mark-up, rotate the phone, is the work kept? | phone | S65 (rotate) and S11; R55, R88. |
+| docs/archive/UX_REVIEW.md:104 | D4: pinch zoom, camera rotation, retake overlap | phone | S21, S25; R60, R61. |
+| docs/archive/UX_REVIEW.md:105 | D5: save a scan, start a search: does the document open over it? | phone | S26; R36. |
+| docs/archive/UX_REVIEW.md:106 | D6: Hindi, Tamil, Telugu fallback titles and file sizes | phone | S33 (language) and S10; R19, R52. |
+| docs/archive/UX_REVIEW.md:107 | D7: TalkBack and 200% font on dialogs | NEW | Same gap as ROADMAP:76 (one NEW item, see summary). |
 
 ## 6. SMOOTHNESS_CHECK.md
 
@@ -291,29 +291,29 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | SCAN_QUALITY_TEST_PLAN.md:132-139 | Accessibility and editor precision (handles at large font, loupe, TalkBack, contrast, 200% font) | NEW | Same gap as ROADMAP:76 (no PHONE_PASS step). |
 | SCAN_QUALITY_TEST_PLAN.md:141-153 | Regression record kept per release | NEW | Same as ROADMAP:41-42. |
 
-## 8. ARTEMIS_SCREEN_TEST_PLAN.md (nothing run; closes R7, R19, R24, R25, R36)
+## 8. docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md (nothing run; closes R7, R19, R24, R25, R36)
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| ARTEMIS_SCREEN_TEST_PLAN.md:3-4 | Whole plan "not run yet" (needs the `artemis` tool and a device) | tracked R7 | R7 and R19, R24, R25, R36 are all open. PHONE_PASS.md does not mention Artemis, so the two runbooks overlap without a link. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:33 | Prompt 1: launch, Welcome | phone | S10, S11; R24, R70. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:34 | Prompt 2: Home | phone | S30; R60. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:35 | Prompt 3: Camera modes, flash, landscape | phone | S21, S25; R60, R52. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:36 | Prompt 4: Review panels, blur and glare flags | phone | S27; R25. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:37 | Prompt 5: Scan saved sheet, receipt total, business card | phone | S26; R36. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:38 | Prompt 6: Files | phone | S32; R67, R91. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:39 | Prompt 7: Document editors, rotate inside each | phone | S65, S27; R88. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:40 | Prompt 8: PDF viewer | phone | S62 (viewer), S34. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:41 | Prompt 9: Tools, short Protect password refused | phone | S40-S42, S47; R80. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:42 | Prompt 10: Form fill | phone | S40; R80. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:43 | Prompt 11: QR (URL, Wi-Fi, UPI) | phone | S25; R44. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:44 | Prompt 12: Recycle bin, Kept scans | phone | S29, S31; R43. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:45 | Prompt 13: Settings, themes, languages | phone | S33; R19, R85. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:46 | Prompt 14: App lock | phone | S11, S66; R44. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:47 | Prompt 15: Backup, short password refused, restore | phone | S66; R44, R7. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:48 | Prompt 16: Accessibility, largest font and display size | NEW | Same gap as ROADMAP:76. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:49 | Prompt 17: Hindi and Tamil, leftover English | phone | S33, S10; R19, R52. |
-| ARTEMIS_SCREEN_TEST_PLAN.md:50 | Prompt 18: Stress, 10 pages quickly | phone | S63, S65; R110. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:3-4 | Whole plan "not run yet" (needs the `artemis` tool and a device) | tracked R7 | R7 and R19, R24, R25, R36 are all open. PHONE_PASS.md does not mention Artemis, so the two runbooks overlap without a link. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:33 | Prompt 1: launch, Welcome | phone | S10, S11; R24, R70. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:34 | Prompt 2: Home | phone | S30; R60. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:35 | Prompt 3: Camera modes, flash, landscape | phone | S21, S25; R60, R52. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:36 | Prompt 4: Review panels, blur and glare flags | phone | S27; R25. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:37 | Prompt 5: Scan saved sheet, receipt total, business card | phone | S26; R36. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:38 | Prompt 6: Files | phone | S32; R67, R91. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:39 | Prompt 7: Document editors, rotate inside each | phone | S65, S27; R88. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:40 | Prompt 8: PDF viewer | phone | S62 (viewer), S34. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:41 | Prompt 9: Tools, short Protect password refused | phone | S40-S42, S47; R80. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:42 | Prompt 10: Form fill | phone | S40; R80. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:43 | Prompt 11: QR (URL, Wi-Fi, UPI) | phone | S25; R44. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:44 | Prompt 12: Recycle bin, Kept scans | phone | S29, S31; R43. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:45 | Prompt 13: Settings, themes, languages | phone | S33; R19, R85. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:46 | Prompt 14: App lock | phone | S11, S66; R44. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:47 | Prompt 15: Backup, short password refused, restore | phone | S66; R44, R7. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:48 | Prompt 16: Accessibility, largest font and display size | NEW | Same gap as ROADMAP:76. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:49 | Prompt 17: Hindi and Tamil, leftover English | phone | S33, S10; R19, R52. |
+| docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md:50 | Prompt 18: Stress, 10 pages quickly | phone | S63, S65; R110. |
 
 ## 9. PENDING_TASKS and ML_PENDING coverage by R row or REMAINING_WORK item
 
@@ -347,11 +347,11 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | TRANSLATION_REVIEW.md:41 | Length: `settings_review_mode_subtitle`, `doc_share_pdf_will_shrink`, `scan_quality_blurry` may wrap to 3 lines at 360 dp, large font | phone | PHONE_PASS.md has large-font passes; REVIEW_REPORT F89 shows 2.0 font scale on device for Settings (RAN-PASS) |
 | TRANSLATION_REVIEW.md:42 | Document tab labels truncating in Hindi, Tamil, Telugu (R41 leftover) | done F89 (Tamil) / phone (hi, te) | REVIEW_REPORT.md F89: Tamil tabs fit on device with `FitText`. Hindi and Telugu not stated as device-checked; covered by the phone pass |
 | TRANSLATION_REVIEW.md:44-48 | "How to run the next pass" for strings added later | tracked R19 | Process note; the unreviewed later strings are R19 |
-| FULL_AUDIT_REPORT.md:109-110 (sec 4.2) | Play Console foreground-service declaration (`dataSync`) with demo video | tracked R103 | R103 (2): no record the FOREGROUND_SERVICE_DATA_SYNC declaration was filed. Owner action |
-| FULL_AUDIT_REPORT.md (sec 4.3, 6.2) | Data Safety form: disclose ML Kit diagnostics per PLAY_STORE_CHECKLIST.md | owner | Play Console task; R103 item (3) covers account/store items; RELEASE_PLAN.md lists Play Console as Owner |
-| FULL_AUDIT_REPORT.md (sec 6.3) | Release signing keystore via -Pscanpro.keystore | owner | RELEASE_PLAN.md: Owner owns signing key |
-| FULL_AUDIT_REPORT.md (sec 6.4) | Physical device passes: Android 17, tablet rotation, hardware camera | phone | PHONE_PASS.md S67 (Android 17 and a tablet, closes R2); R7 covers "nothing verified on a device" |
-| FULL_AUDIT_REPORT.md:1-12 | Verdict "Production Ready", 444 tests | n/a (stale) | Superseded: current gate 1,622 tests; R103 is a P0 Play blocker. Not an open item but the verdict is out of date |
+| docs/archive/FULL_AUDIT_REPORT.md:109-110 (sec 4.2) | Play Console foreground-service declaration (`dataSync`) with demo video | tracked R103 | R103 (2): no record the FOREGROUND_SERVICE_DATA_SYNC declaration was filed. Owner action |
+| docs/archive/FULL_AUDIT_REPORT.md (sec 4.3, 6.2) | Data Safety form: disclose ML Kit diagnostics per PLAY_STORE_CHECKLIST.md | owner | Play Console task; R103 item (3) covers account/store items; RELEASE_PLAN.md lists Play Console as Owner |
+| docs/archive/FULL_AUDIT_REPORT.md (sec 6.3) | Release signing keystore via -Pscanpro.keystore | owner | RELEASE_PLAN.md: Owner owns signing key |
+| docs/archive/FULL_AUDIT_REPORT.md (sec 6.4) | Physical device passes: Android 17, tablet rotation, hardware camera | phone | PHONE_PASS.md S67 (Android 17 and a tablet, closes R2); R7 covers "nothing verified on a device" |
+| docs/archive/FULL_AUDIT_REPORT.md:1-12 | Verdict "Production Ready", 444 tests | n/a (stale) | Superseded: current gate 1,622 tests; R103 is a P0 Play blocker. Not an open item but the verdict is out of date |
 | REVIEW_REPORT.md:1.3 | Physical tablet NOT-RUN | phone | PHONE_PASS.md S67 |
 | REVIEW_REPORT.md:1.3 | Android 17 emulator NOT-RUN | phone | PHONE_PASS.md S67; R2 |
 | REVIEW_REPORT.md:1.3 | Book double-page auto-split only PARTIAL | phone | R7/R64 device checks; no separate row. Curved-book de-warping is not implemented (see benchmark rows) |
@@ -391,7 +391,7 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 ## Per-report historical verdict
 
 - TRANSLATION_REVIEW.md: all items done or tracked (R19, phone pass). Safe to mark historical.
-- FULL_AUDIT_REPORT.md: all items tracked (R103, R7, S67) or owner actions; its "Production Ready" verdict is stale. Safe to mark historical, with a note that R103 supersedes it.
+- docs/archive/FULL_AUDIT_REPORT.md: all items tracked (R103, R7, S67) or owner actions; its "Production Ready" verdict is stale. Safe to mark historical, with a note that R103 supersedes it.
 - REVIEW_REPORT.md: NOT yet fully covered. Items still needing a row: finding R43 (single PhotoPicker), R44 (cache bloat), R46 (disabled move buttons, screen readers), translate model download progress. Several improvement ideas are feature backlog (after launch). Mark historical only after those NEW rows are added, or after the owner accepts them as dropped. Note its IDs R43-R46 collide with the current AUDIT_FINDINGS.md R43-R46.
 - docs/SCANNER_QUALITY_UPGRADE.md: all items tracked (R25, R7, R64). Safe to mark historical.
 - docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md: all items tracked (R25, R7, R19, R44, R97) or owner/after launch, but dewarping and OCR word boxes are untracked ideas; add them to the Parked list, then mark historical.

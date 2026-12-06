@@ -13,6 +13,7 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `AGENT_PRIORITY_RULES.md` | The owner's priority rules for every agent; read first, every session |
 | `PROJECT_CONTEXT_FOR_AGENTS.md` | The whole picture for any agent: rules, what breaks what, targets not met, recent changes |
 | `AGENTS.md`, `CLAUDE.md` | Project rules every agent must follow |
+| `docs/GITHUB_ACTIONS_BUDGET.md` | Workflow rules; read only before touching `.github/workflows/` |
 | `AGENT_HANDOFF.md` | Current state, completed work, open issues, next steps |
 | `AGENT_COORDINATION.md` | The board: who is doing what today |
 | `DOCS_INDEX.md` | This file |
@@ -100,18 +101,18 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 
 | File | What it was |
 |---|---|
-| `ROADMAP.md`, `NUMBER_ONE_PLAN.md`, `RELEASE_PLAN.md`, `UX_PLAN.md`, `TOOLS_IMPROVEMENTS.md` | Earlier plans, replaced by `docs/MASTER_ROADMAP.md` and `docs/ROADMAP_2_0.md` |
-| `COORDINATOR_HANDOFF.md` | Earlier coordinator's handover (2026-12-04) |
-| `FULL_AUDIT_REPORT.md`, `REVIEW_REPORT.md`, `UX_REVIEW.md` | Earlier audits; findings live in `AUDIT_FINDINGS.md` |
-| `SCAN_BENCHMARK_AND_ROADMAP.md`, `SCAN_QUALITY_TEST_PLAN.md`, `docs/SCANNER_QUALITY_UPGRADE.md` | Earlier scan-quality plans |
+| `ROADMAP.md`, `NUMBER_ONE_PLAN.md`, `RELEASE_PLAN.md`, `UX_PLAN.md`, `docs/archive/TOOLS_IMPROVEMENTS.md` | Earlier plans, replaced by `docs/MASTER_ROADMAP.md` and `docs/ROADMAP_2_0.md` |
+| `docs/archive/COORDINATOR_HANDOFF.md` | Earlier coordinator's handover (2026-12-04) |
+| `docs/archive/FULL_AUDIT_REPORT.md`, `REVIEW_REPORT.md`, `docs/archive/UX_REVIEW.md` | Earlier audits; findings live in `AUDIT_FINDINGS.md` |
+| `docs/archive/SCAN_BENCHMARK_AND_ROADMAP.md`, `SCAN_QUALITY_TEST_PLAN.md`, `docs/SCANNER_QUALITY_UPGRADE.md` | Earlier scan-quality plans |
 | `ML_DETECTION_PLAN.md`, `ML_PENDING.md` | Earlier plans for the learned page finder; see `docs/TECH_UPGRADE_PLAN.md` |
-| `OCR_INDIC_FEASIBILITY.md`, `RESEARCH_NOTES.md` | Research notes |
-| `PHONE_CHECKLIST.md`, `ARTEMIS_SCREEN_TEST_PLAN.md` | Earlier phone checklists, replaced by `PHONE_PASS.md` and AS tasks |
+| `OCR_INDIC_FEASIBILITY.md`, `docs/archive/RESEARCH_NOTES.md` | Research notes |
+| `docs/archive/PHONE_CHECKLIST.md`, `docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md` | Earlier phone checklists, replaced by `PHONE_PASS.md` and AS tasks |
 | `UNDO_PERSISTENCE_DESIGN.md` | Design note for undo (useful background for the approved undo work) |
-| `BUILD_STATUS.md`, `SOURCE_MAP.md` | Old status and source map (2026-10-31); `SOURCE_MAP.md` predates the T117 package moves |
-| `CHANGELOG_4.0.1.md` | Old change log |
+| `docs/archive/BUILD_STATUS.md`, `docs/archive/SOURCE_MAP.md` | Old status and source map (2026-10-31); `docs/archive/SOURCE_MAP.md` predates the T117 package moves |
+| `docs/archive/CHANGELOG_4.0.1.md` | Old change log |
 | `docs/MASTER_TASK_MAKEACOPY.md`, `docs/MAKEACOPY_INTEGRATION_REPORT.md`, `docs/SCANPRO_2_0_PLAN.md` | The MakeACopy brief and report (parked); earlier 2.0 plan |
-| `docs/archive/`, `docs/external/`, `audit/` | Archived boards and handoffs, material from other agents, old sweeps |
+| `docs/archive/`, `docs/external/`, `audit/` | Archived boards and handoffs, the history files moved out of the root on 2026-12-06, material from other agents, old sweeps |
 
 The "history" label is the coordinator's judgement from dates and content; if you find one of these is still relied
 on, move it up and say why.

@@ -80,7 +80,7 @@ a direct 100% release.
 
 ## After launch (not before)
 
-R97 ML page detector, new tools (`TOOLS_IMPROVEMENTS.md`), more languages, undo across sessions. Each of these is
+R97 ML page detector, new tools (`docs/archive/TOOLS_IMPROVEMENTS.md`), more languages, undo across sessions. Each of these is
 a big change that would reset the device checks above.
 
 ## Launch postponed until the app is fully ready (owner, 2026-12-04)
