@@ -1,0 +1,65 @@
+# Does the app work on every phone brand? (OEM compatibility)
+
+Last updated: 2026-12-06, by the coordinator session.
+
+## Honest answer
+
+**Not proven.** The app is written to standard Android (minSdk 24 = Android 7.0, targetSdk 37) and should run on any
+brand, but it has been run on exactly **one phone**: OnePlus CPH2569, Android 15, on an older build. "Compatible with
+all brands" cannot be claimed until the matrix below is filled in. Nothing here is a known bug; these are the places
+where brands differ and scanner apps usually break.
+
+## Where brands differ, and what to do
+
+| # | Area | What differs | Risk for ScanPro | State today | What to do |
+|---|---|---|---|---|---|
+| 1 | **Google Play services missing** (Huawei since 2019, many China-market phones, some custom ROMs) | No ML Kit downloads, no Google scanner | The Play build uses Play-services text recognition, so **text recognition and translation may not work**; the Google scanner is hidden (code checks `googlePlayServicesAvailable`) | Sideload build bundles the recognition models; Play build does not | Test on one such phone. Text recognition must fail with a clear message, never crash or hang. Decide with the owner whether to ship the bundled build to stores those phones use |
+| 2 | **Camera** | Supported sizes, focus and flash behaviour, sensor rotation, slow or missing features; CameraX has per-device fixes but not for everything | Wrong orientation, stretched preview, HD switch missing (expected on many), slow capture, torch not working | CameraX 1.7; one phone seen | On each test phone: preview shape, saved page the right way up in all four rotations, focus on a close page, torch, capture time |
+| 3 | **Background limits** (Xiaomi/MIUI and HyperOS, Oppo/ColorOS, Vivo, OnePlus, Huawei, Samsung "sleeping apps") | The system kills apps doing long work, ignores schedules | A long merge or OCR stops when the screen locks; scheduled backup never runs | Long jobs use a foreground service; backups use WorkManager | Test: start a long job, lock the screen for 5 minutes. If killed: keep the foreground notification visible and, only when a job was killed, show a short help card pointing to the phone's battery setting. Never ask to ignore battery optimisation up front |
+| 4 | **File picking and folders** | Each brand ships a different Files app; some hide Downloads or Documents, some return odd file addresses | "Save to device" or picking a PDF fails or returns no name | Uses the standard picker | Test pick, save, and re-open on each brand. Handle every picker result defensively (missing name, no size, read-only) |
+| 5 | **High refresh rate** | Some brands hold apps at 60 Hz unless the app asks | The app feels less smooth than it could | The app does not ask | `docs/PERFORMANCE_PLAN.md` item 1 |
+| 6 | **Screen shapes** | Punch-holes, notches, curved edges, foldables, tablets, gesture bars | Buttons under the camera hole or the gesture bar; wasted space on tablets | Edge-to-edge is on; tablet and landscape layouts are pending | Test insets on a notch phone and a gesture-navigation phone. Tablet and landscape work is in `docs/PENDING_ACTIONS.md` (P2-3) |
+| 7 | **Text size and display size** | Users set large fonts; some brands default larger | Clipped text, overlapping buttons | Partly fixed (F431), more pending | Test at the largest font and display size |
+| 8 | **Old and low-memory phones** (2 to 3 GB, Android 7 to 9) | Little memory, slow storage | Out-of-memory on large pages, slow filters | Not tested | Test one such phone: 10-page scan, export, a 50-page merge. Cap image sizes by device memory |
+| 9 | **New Android versions** | Android 15 and later: 16 KB memory pages on some devices, stricter foreground-service and background rules, forced edge-to-edge, predictive back | Native libraries (OpenCV, LiteRT) must be 16 KB-aligned or the app will not start on those devices | Predictive back is enabled; 16 KB alignment **not verified** | Check the release bundle's native libraries for 16 KB alignment (Android's `check_elf_alignment` script, or Play Console's pre-launch report). Run on an Android 15 or 16 emulator set to 16 KB pages. R2 covers the Android 17 target |
+| 10 | **Biometrics** | Fingerprint, face, or only PIN; quality classes differ | App lock fails to open or never offers the device PIN | Uses the standard biometric library | Test lock and unlock with fingerprint, with face only, and with no biometrics enrolled (must fall back to device PIN) |
+| 11 | **Notifications** | Android 13+ asks permission; some brands block by default | Long-job progress and "done" notices never appear | Permission is declared | Test with notifications refused: jobs must still work and show progress in the app |
+| 12 | **Share targets and default apps** | Different PDF viewers and share sheets | "Open with" finds nothing; share to some apps fails | Not tested widely | Share a PDF to WhatsApp, Gmail and the brand's own file app; open a PDF from another app into ScanPro |
+| 13 | **Languages and scripts, right-to-left** | Brand fonts differ | Clipped or mis-shaped text | Translations reviewed on paper only | Spot-check Hindi and one right-to-left language on a device |
+| 14 | **ChromeOS and x86 devices** | Different processor type, keyboard and mouse | Rare | An x86_64 build slice exists | Low priority; emulator check only |
+
+## The test matrix to fill in
+
+Minimum for "works on the main brands": one phone from each row. Borrowed phones and cloud device farms count;
+Play Console's **pre-launch report** runs the app on several real devices for free on every upload to a testing track
+and is the cheapest first step.
+
+| Brand / skin | Example | Android | Smoke test (`docs/PHONE_SMOKE_TEST.md`) | Camera (row 2) | Background (row 3) | Files (row 4) | Notes |
+|---|---|---|---|---|---|---|---|
+| OnePlus / OxygenOS | CPH2569 | 15 | old build only | | | | The owner's phone |
+| Samsung / One UI | | | | | | | Largest share worldwide |
+| Xiaomi, Redmi, Poco / HyperOS or MIUI | | | | | | | Strictest background limits; large share in India |
+| Oppo, Realme / ColorOS | | | | | | | |
+| Vivo, iQOO / Funtouch | | | | | | | |
+| Google Pixel | | | | | | | Reference Android; newest version first |
+| Motorola | | | | | | | Near-stock |
+| A phone with no Google services | | | | | | | Row 1 |
+| A low-memory phone (3 GB or less) | | | | | | | Row 8 |
+| A tablet or foldable | | | | | | | Row 6 |
+
+Record PASS, FAIL or NOT RUN with the build hash. A FAIL becomes an R row in `AUDIT_FINDINGS.md`.
+
+## Order of work
+
+1. Upload to a Play testing track and read the pre-launch report (owner; free; covers several brands at once).
+2. Row 9: check 16 KB alignment of the release bundle (cloud agent, small; it can block installs on new devices).
+3. Smoke test on a Samsung and a Xiaomi/Redmi phone (the two largest groups after the owner's own).
+4. Row 1 on a phone without Google services, if those markets matter to the owner.
+5. Fix what fails, one row at a time; each fix behind the standard gates.
+
+## Rules for fixes
+
+- Fix for the behaviour, not the brand name: no `if (manufacturer == "xiaomi")` unless there is no other way, and
+  then with a comment naming the device and the evidence.
+- Never request broad permissions or battery-optimisation exemptions to work around a brand.
+- Every brand-specific fix gets the device, Android version and build recorded in its F row.

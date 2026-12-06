@@ -14,6 +14,7 @@ Details are in `PROJECT_CONTEXT_FOR_AGENTS.md`; read it next, only the sections 
 ## Priorities, in order
 
 ### 1. Save tokens
+- Find your feature in `docs/FEATURE_MAP.md` and open only its files. Do not read other features to "understand the app".
 - Read only what the task needs: `grep` and line ranges, never whole large files. Start from `AGENT_HANDOFF.md`
   and `DOCS_INDEX.md`, not by exploring.
 - Short command output: totals and failures only, never full build or test logs.

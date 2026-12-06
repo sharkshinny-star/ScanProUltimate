@@ -80,6 +80,9 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `docs/SCANNER_OPTIONS_MAKEACOPY_VS_GOOGLE.md` | MakeACopy parts versus Google's scanner: what each needs |
 | `docs/PENDING_ACTIONS.md` | Planned or started work that is not done, with how to do it (Edit PDF editor in detail) |
 | `docs/SAVING_BEHAVIOUR_PLAN.md` | Owner decisions on where files are saved: one copy only, iLovePDF model, All files access after launch |
+| `docs/FEATURE_MAP.md` | Which files belong to which feature, so an agent reads only what its task needs; how to change one feature without breaking another |
+| `docs/PERFORMANCE_PLAN.md` | Smoothness at 60 and 120 Hz: targets, how to measure, changes in order |
+| `docs/OEM_COMPATIBILITY.md` | Where phone brands differ, what is untested, the device matrix to fill in |
 | `docs/CODE_SPLIT_PLAN.md` | Splitting the few very large files |
 | `docs/IMAGE_QUALITY_NEXT.md` | Next steps for filters and image quality |
 | `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md` | UI and UX audit, 24 rows, and their status |
