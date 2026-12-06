@@ -725,6 +725,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 
 - 2026-12-06, T126 agent (docs): **stale-facts pass on the root and `docs/` Markdown.** Fixed what the repo proves: R93 (all 931 closed on GitHub, 0 open, confirmed with the search API) was already fixed by `05209b5`, so this pass left it as is; ARCHITECTURE marks PptxExporter/PdfToPptEngine as deleted. Not changed because the repo disagrees with the brief: applicationId (`build.gradle.kts` says `com.scanpro.app`), litert-gpu (still a dependency), GPU segmenter path, and the commit `c8b595e6`, F426, R161, R193, T123 and `docs/ROADMAP_2_0.md` (none in this branch). No code, test or Gradle file touched.
 
+- 2026-12-06, T125 session: **Dialog keyboards + destructive colour (review).** F427, R194, `a0bf85e4`. Audit in `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md`. Touches `ScanProApp.kt` only at the PDF-import password block (moved to `ui/PdfImportPasswordDialog.kt`); no tour, filter or finder code. 2,039 tests 0 failed, lint 0 errors. Device check owed.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-06, T125 F427 dialog keyboards, on `a0bf85e4`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
+
+- `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,039 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Not run: release build, device checks, CI.
+
 ## Latest results (2026-12-06, T124 / F426 Home tour restored + camera-first hand-off, on `4c407b32`, Linux cloud container, SDK 37 installed in the session, Maven Central via Google mirror)
 
 - `:app:testDebugUnitTest` 2,032 tests in 344 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 96 warnings. New: `FirstRunHintsTest` (2 cases), `HomeTourLayoutTest`. Note: `-Xmx3g` must come before the task name (`-Dorg.gradle.jvmargs=-Xmx3g`). Device check R193.

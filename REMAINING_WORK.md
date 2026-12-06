@@ -98,7 +98,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
-- **R194** (Device check (T125 / F427); password, go-to-page, folder and confirm dialogs). RESERVED: Robolectric only, never seen on a phone.
+- **R194** (Device check (T125 / F427); password dialogs (Protect, Unlock, Merge, viewer, PDF import), viewer Go to page, folder dialog, …). Robolectric only, never seen on a phone. Check: Done on the keyboard opens/imports/protects/jumps/confirms; the eye shows and hides the password and the keyboard still offers no suggestions; Go to page opens the number pad; Delete, Empty bin, Discard, Remove folder and Clear all are red in light… (more in the row)
   - Next: Open.
 - **R193** (Device check (T124 / F426: Home tour back, then the camera); `ui/HomeTour.kt`, `ui/ScanProApp.kt`, `data/FirstRunHints.kt`). Robolectric only, unverified on a phone. On a cleared phone: welcome, "Get started" (not "Scan your first page"), Home tour on the first Home visit with Skip on every step, then the camera opens once.
   - Next: Open: PHONE_PASS S10a.
