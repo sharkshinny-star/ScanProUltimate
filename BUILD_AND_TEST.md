@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-06, T124 / F426 Home tour restored + camera-first hand-off, on `4c407b32`, Linux cloud container, SDK 37 installed in the session, Maven Central via Google mirror)
+
+- `:app:testDebugUnitTest` 2,032 tests in 344 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 96 warnings. New: `FirstRunHintsTest` (2 cases), `HomeTourLayoutTest`. Note: `-Xmx3g` must come before the task name (`-Dorg.gradle.jvmargs=-Xmx3g`). Device check R193.
+
 ## Latest results (2026-12-05, T118 F423 application ID change to com.scanpro.android, tip after `247c3bab`)
 
 - `:app:testDebugUnitTest` 2,029 run, 0 failed; `:app:lintDebug` exit 0; `bundleRelease` (R8, `allowMissingPolicy`) OK; `r8-keep-check.py` PASS. Bundle manifest confirms `com.scanpro.android` only. Not run: device checks.
