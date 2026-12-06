@@ -7,4 +7,6 @@ This file used to hold a stale task list. It is replaced by four self-contained 
 3. `docs/MAKEACOPY_REUSE_GUIDE.md`: what can be reused from MakeACopy (licences, sizes, steps, owner decisions).
 4. `docs/AFTER_LAUNCH_CHECKLIST.md`: everything switched off until launch, plus release-day steps.
 
+5. `docs/IMAGE_QUALITY_NEXT.md`: image-quality work (T123): rules, setup, measured state, dropped ideas, next steps with acceptance tests. Start here for "improve scan quality".
+
 Source of truth for open rows: `AUDIT_FINDINGS.md` ("Open"); by priority: `REMAINING_WORK.md`; phone checklists: `ANDROID_STUDIO_TASKS.md`.
