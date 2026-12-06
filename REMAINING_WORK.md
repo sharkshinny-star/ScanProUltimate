@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-98 open items: 1 P0, 22 P1, 44 P2, 31 P3.
+99 open items: 1 P0, 22 P1, 44 P2, 32 P3.
 
 ### P0
 
@@ -100,7 +100,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R196** (Device check (T125 / F429); Watermark, Add image, Sign, Page numbers, Crop PDF tools). Source check only, never heard on a phone. With TalkBack on, focus each slider: it must say its name (size, opacity, rotation, margin) and its value, once, and still adjust with volume keys or swipes.
   - Next: Open.
-- **R197** (Device check (T128 / F430); Tools page: PDF and Images tabs, Most used, Advanced, Redact and Fill form choosers). RESERVED.
+- **R197** (Device check (T128 / F430); Tools page). Robolectric only, never seen on a phone. Check: PDF/Images tabs switch and are remembered after leaving the app; Most used shows eight tiles; Advanced opens, closes and is remembered; each of the seven chooser tiles lists two tools and opens the right one; search finds Redact areas, Rotate, PDF to… (more in the row)
   - Next: Open.
 - **R194** (Device check (T125 / F427); password dialogs (Protect, Unlock, Merge, viewer, PDF import), viewer Go to page, folder dialog, …). Robolectric only, never seen on a phone. Check: Done on the keyboard opens/imports/protects/jumps/confirms; the eye shows and hides the password and the keyboard still offers no suggestions; Go to page opens the number pad; Delete, Empty bin, Discard, Remove folder and Clear all are red in light… (more in the row)
   - Next: Open.
@@ -191,6 +191,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R182** (Front-camera outline on a device without a back camera (F408); `scanner/OverlayMapping.kt`, `scanner/CameraScannerScreen.kt`). Robolectric only. On a tablet or Chromebook whose only camera faces the front (PHONE_PASS S25c): the outline sits on the page, not mirrored beside it; logcat shows no "differ in shape" line, or the outline is visibly offset if it does.
   - Next: Owner or a session with such a device
+- **R198** (Device check (T128 / F431); search keyboards, tool action buttons). Robolectric only. Check: the keyboard shows a magnifier on viewer search, On this phone search and QR history, and the key closes the keyboard; tool action buttons look unchanged at normal text and grow, not clip, at the largest text size.
+  - Next: Open.
 - **R178** (Book page-turn capture on a phone (F399, F406, F409, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.
   - Next: Open: phone check (S25b).
 - **R173** (Engineering quality (owner brief §22); `.github/workflows/release-check.yml`, `scripts/`). There is no secret scan, no dependency-vulnerability check and no Kotlin static analysis beyond Android lint.

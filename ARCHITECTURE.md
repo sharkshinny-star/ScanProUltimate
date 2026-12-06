@@ -602,6 +602,7 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 
 ### Second round 2026-11-16 (F160–F163)
 
+- Tools landing (F430, 2026-12-06): `ToolsTab` (PDF, Images; remembered in `ToolsMemory` with `advancedOpen`), `MOST_USED_TOOL_IDS`, `ADVANCED_TOOL_IDS`, `CHOOSER_TILES` + `TOOL_CHOOSERS` (a tile that opens `ToolChooser` between two existing tools). `TOOL_SECTIONS[].tools` is still the whole catalogue (search, pins, recents); `tiles` is what a group shows. `IMAGE_TOOLS_TILE` and `ImageToolsChooser` are gone.
 - Tools: `ToolSection.tiles` vs `tools`; `SEARCH_ONLY_TOOL_IDS`, `IMAGE_TOOLS_TILE` + `ImageToolsChooser`; `PdfToolCard.beta`. PDF to PowerPoint (`PdfToPptEngine`, `PptxExporter`) deleted.
 - Sheets: `core/designsystem/Components.kt` `SheetHeader` (F398): the shared title / optional line / Close header of core-journey sheets (Share PDF, Export); dialogs keep Material's dismiss-left, confirm-right order.
 - Motion: `core/designsystem/Motion.kt` (F397): `MotionTokens` (150/250/350 ms, emphasised easing) used by `navigation/ScanProNavHost.kt`; a `SharedTransitionLayout` around the NavHost with `LocalSharedTransitionScope` / `LocalNavAnimatedScope` lets `Modifier.sharedDocumentTitle(id)` carry a document's title from its card to the document screen (no-op with Remove animations).
