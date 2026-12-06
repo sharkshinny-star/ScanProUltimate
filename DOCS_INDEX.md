@@ -74,6 +74,7 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `docs/ROADMAP_2_0.md` | Builds 1.1, 1.2 and 2.0 |
 | `docs/TECH_UPGRADE_PLAN.md` | Four technology upgrades with detailed steps, risks, pros and cons |
 | `docs/SCANNER_OPTIONS_MAKEACOPY_VS_GOOGLE.md` | MakeACopy parts versus Google's scanner: what each needs |
+| `docs/PENDING_ACTIONS.md` | Planned or started work that is not done, with how to do it (Edit PDF editor in detail) |
 | `docs/SAVING_BEHAVIOUR_PLAN.md` | Owner decisions on where files are saved: one copy only, iLovePDF model, All files access after launch |
 | `docs/CODE_SPLIT_PLAN.md` | Splitting the few very large files |
 | `docs/IMAGE_QUALITY_NEXT.md` | Next steps for filters and image quality |
