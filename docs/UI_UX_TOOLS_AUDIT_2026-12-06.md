@@ -1,0 +1,42 @@
+# UI, UX and tools audit (T125, 2026-12-06)
+
+Scope: Home, scanner, crop/review, Files, viewer, PDF tools, Settings, recycle bin. Method: code and test reading only
+(targeted greps over `feature/`, `scanner/ui`, `core/ui`, `core/designsystem`, `ui/`); **nothing here was seen on a phone**.
+Compared with the habits of Adobe Scan, Microsoft Lens, CamScanner and Genius Scan (keyboard submits dialogs, long-press
+names icons, destructive buttons are red, numeric fields open the number pad). Counts at `08b0773`: 153 `IconButton`,
+0 tooltips; 64 text fields, 10 with an IME action, 9 with keyboard actions; 58 `AlertDialog`; 25 sliders.
+
+Already good, so not listed: tool search, pins and recents; Settings search; cancel with confirmation on long jobs
+(`ProcessingOverlay`); 7-day recycle bin with restore; adaptive grids in Files, phone PDFs and page pickers; the
+a11y baseline tests (`a11y/`). Out of scope for T125: filters (T123), Home tour and first run (T124), the page finder.
+
+Size: S under 1 hour, M half a day, L more. Rank 1 = highest user impact.
+
+| Rank | Screen / tool | Problem | Fix | Size | Risk | Status |
+|---|---|---|---|---|---|---|
+| 1 | Password dialogs (Protect/Unlock/Merge, viewer, PDF import) | The keyboard's action key does nothing; the user must close the keyboard or reach for Open/Import. Three extra taps on the most common blocked path. | `ImeAction.Done` + keyboard action that runs the same check as the button (Next on the first Protect field). | S | Low | Stage 2 |
+| 2 | PDF import and viewer password dialogs | No show/hide password eye (the tools dialog has one); a typo means retyping blind. | Add the same eye toggle, password keyboard type kept. | S | Low | Stage 2 |
+| 3 | Viewer "Go to page" | Opens the full letter keyboard for a number; no Done action; field not focused. | Number keyboard, Done submits, focus on open. | S | Low | Stage 2 |
+| 4 | All destructive confirmations (`ConfirmDialog`: delete page, delete for ever, empty bin, …) | Delete and Cancel look identical; the best apps colour the destructive action. | Optional `destructive` flag: confirm text in the error colour; set it at delete call sites. | S | Low | Stage 2 |
+| 5 | Every icon-only button (153, 0 tooltips) | Long-press on an icon says nothing; sighted users cannot learn what an icon does without trying it. | Shared `TooltipIconButton` (Material 3 `TooltipBox`, label = content description); adopt in top bars first. | M | Low-medium (experimental M3 API) | Stage 2 (top bars), rest proposal |
+| 6 | Folder dialog (move / new folder) | Done on the keyboard does not confirm; field not focused when the dialog opens. | Done confirms when the name is not blank; focus on open. | S | Low | Stage 2 |
+| 7 | Split by ranges, Insert pages range, Bates start, Compress target size | Range fields open the letter keyboard although only digits, commas and dashes are valid; no Done. | Number-friendly keyboard (`KeyboardType.Number` where only digits; ASCII + Done for ranges). | S | Low | Stage 2 |
+| 8 | Search fields: viewer text search, phone PDFs, QR history | Action key is a plain Enter; the keyboard stays up over results. | `ImeAction.Search` that hides the keyboard. | S | Low | Stage 2 |
+| 9 | Tool editors with text (Watermark, Header/footer, Bookmarks, Add text, Sign name, Batch names) | Single-line fields with no Done action; keyboard covers the Apply button. | Done hides the keyboard (does not apply: applying is a visible button). | S | Low | Stage 2 |
+| 10 | Document page grid | `GridCells.Fixed(2 or 4)`: on a 600 dp-wide landscape phone two huge tiles, on a large tablet four wide ones. Files uses `Adaptive`. | `GridCells.Adaptive(min 150 dp)` as in the tool page grids. | S | Medium (drag-reorder maths may assume column count) | Proposal unless reorder code is column-free |
+| 11 | Sliders (25) | Value is not always shown next to the slider and TalkBack reads a bare percentage on several (watermark opacity, compress quality). | One `LabelledSlider` with value text and `stateDescription`. | M | Low | Proposal after 1-9 |
+| 12 | Tool result dialog | After a tool finishes the next step differs per tool (Open, Share, Save a copy in varying order). | One fixed order: Open, Share, Save a copy, Done. | M | Low | Proposal: needs a per-tool read |
+| 13 | Dialog button wording | Confirm labels mix a verb ("Delete") with generic ones ("OK", "Done", "Apply"); 1 `common_ok` left. | Verb labels everywhere; replace the last OK. | S | Low | Stage 2 if time |
+| 14 | Feedback form, Edit text dialog | Multi-line fields: nothing to fix on IME, but no character counter or limit hint. | Supporting text with the count. | S | Low | Proposal |
+| 15 | Tool pages in landscape | Only 3 files read the window size; most tool pages are a tall column, so in landscape the action button is below the fold. | Sticky bottom action bar on tool pages. | L | Medium | Proposal |
+| 16 | Tablets | Rail exists for top-level screens, but the document and viewer screens stay single-pane. | List-detail on 840 dp+. | L | Medium (navigation) | Proposal (navigation redesign is out of scope) |
+| 17 | Scanner controls | 61 `Color.White/Black` literals in the camera files: right over the preview, but the review screen's 9 need a dark-theme look. | Device check in both themes; replace only those on themed surfaces. | S | Low | Device check first |
+| 18 | Hard-coded English | `LanguagePicker` "Choose your language" literal (deliberate before a language is chosen?), "JSON"/"CSV" chips. | Leave formats; confirm the picker text is intended. | S | Low | Question for the owner |
+| 19 | Long jobs: undo | Destructive document edits (delete pages, organise) rely on the recycle bin or `UNDO_PERSISTENCE_DESIGN.md`; tool outputs are new files, so safe. | Finish the undo design (separate task). | L | Medium (data) | Proposal |
+| 20 | Fixed heights (35 uses of 30-56 dp) | Rows with a fixed height can clip text at 200 % font scale. | Replace with `heightIn(min = …)` where the row holds text; layout test at fontScale 2. | M | Medium (many screens) | Proposal, one screen at a time |
+| 21 | Viewer top bar | Many icon actions and no labels (see 5); overflow order differs from the document screen. | Tooltips (5), then align overflow order. | M | Low | After 5 |
+| 22 | Empty states | Bin and Files have one; QR history and tool recent-file strips were not checked in this pass. | Check and add a one-line empty state with the primary action. | S | Low | Not audited |
+| 23 | Contrast | `ThemeContrastTest` covers theme roles; tinted chips and the pin icon (16 dp, primary on card) are outside it. | Extend the test to those pairs. | S | Low | Proposal |
+| 24 | Discoverability of tools from a document | Tools are reachable from the Tools tab; from an open document the route is the overflow menu. | "More tools" row in the document action bar. | M | Medium (bar width, needs layout test) | Proposal |
+
+Rows 22 and parts of 11, 12, 17 and 20 are marked where the pass did not read enough to be sure; they are leads, not findings.
