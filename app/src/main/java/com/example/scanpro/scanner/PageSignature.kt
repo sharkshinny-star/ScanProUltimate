@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import org.opencv.core.Mat
 import org.opencv.core.Rect
 import org.opencv.core.Size
@@ -76,7 +76,6 @@ object SharpnessGate {
     const val SHARE_OF_BEST = 0.9
 
     fun shouldFire(recentBlurScores: Collection<Double>, current: Double): Boolean {
-        if (recentBlurScores.size < 3) return true
-        return current >= recentBlurScores.max() * SHARE_OF_BEST
+        return recentBlurScores.size < 3 || current >= recentBlurScores.max() * SHARE_OF_BEST
     }
 }

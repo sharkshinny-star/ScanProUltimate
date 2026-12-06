@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_read_aloud">ഉറക്കെ വായിക്കുക</string>
+    <string name="doc_read_aloud_stop">വായന നിർത്തുക</string>
+    <string name="doc_read_aloud_unavailable">ഈ ഫോണിൽ ഉറക്കെ വായിക്കൽ ലഭ്യമല്ല. ഫോണിന്റെ ടെക്സ്റ്റ്-ടു-സ്പീച്ച് ക്രമീകരണം പരിശോധിക്കുക.</string>
+    <string name="doc_read_aloud_language">നിങ്ങളുടെ ഭാഷയ്ക്കുള്ള ശബ്ദം ഈ ഫോണിൽ ഇല്ല. ഫോണിന്റെ ടെക്സ്റ്റ്-ടു-സ്പീച്ച് ക്രമീകരണത്തിൽ ഒന്ന് ഇൻസ്റ്റാൾ ചെയ്യുക.</string>
+</resources>

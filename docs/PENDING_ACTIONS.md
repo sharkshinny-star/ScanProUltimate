@@ -1,0 +1,287 @@
+# Pending actions
+
+Last updated: 2026-12-06, by the coordinator session. Work that was planned or started and is **not done**. Each item
+says what to do and how, so another agent can pick it up. Read `AGENT_PRIORITY_RULES.md` first (rule 1: save tokens),
+then `PROJECT_CONTEXT_FOR_AGENTS.md`. Open bugs and phone checks are not repeated here: they live in
+`AUDIT_FINDINGS.md` and `docs/OPEN_ISSUES_GUIDE.md`.
+
+## How to use this file (any agent: Claude, Gemini, ChatGPT, Codex, others)
+
+1. Read `AGENT_PRIORITY_RULES.md` (one screen; rule 1 is save tokens), then only sections 3 to 5 of
+   `PROJECT_CONTEXT_FOR_AGENTS.md`.
+2. Pick **one** action below, highest priority first, that fits what you can do: cloud agents cannot see a phone;
+   the agent on the owner's Mac can.
+3. Check `AGENT_COORDINATION.md`: if another agent has that area today, pick another action.
+4. Do it as "How" says. It is finished only when "Done when" is true.
+5. Before pushing code: full unit suite, then lint (commands in `PROJECT_CONTEXT_FOR_AGENTS.md` section 4). Record
+   the result in `AUDIT_FINDINGS.md`. Tick the action off here in the same push.
+
+**Project in five lines:** ScanPro is an offline Android scanner with PDF tools (Kotlin, Compose). Branch
+`claude/awesome-clarke-ussjo3` only; `git pull --rebase`, never merge. Play build is commit `c8b595e6`; everything
+after it on the branch is tested by unit tests but **not seen on a phone and not independently reviewed**. The owner is
+not a developer: report in plain British English, briefly. Never claim something works unless you ran it.
+
+**Priority meanings:** P0 blocks release. P1 must be done before the app goes to production. P2 should be done in the
+next build or two. P3 is worthwhile but can wait.
+
+**Who:** *Owner* = only the owner can. *Phone* = agent on the Mac with the phone (see `GEMINI_TASKS.md`).
+*Cloud* = any coding agent. Model sizes: light (docs), mid (app code, reviews), top (hard design, security).
+
+## P0: blocks the release
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P0-1 | Play Console forms and upload (R103) | Owner | The app cannot be published until Play's declarations are filled in and a signed build is uploaded | Follow `docs/playstore-release/PLAYSTORE_RELEASE_RUNBOOK.md` and `PLAYSTORE_MANUAL_ACTIONS.md`. Build: `git checkout c8b595e6`, then `./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false`; sign with `scripts/setup-upload-key.sh`. Drafts for the listing and declarations are in the same folder. | The build is on a Play testing track |
+| P0-2 | Final privacy policy at a public web address | Owner + cloud (light) | Play requires it; only `PRIVACY_POLICY_TEMPLATE.md` exists. The app has internet permission only so Google's on-device libraries can download their parts; say that, not "no internet" (`SECURITY.md`). | Owner gives: name to publish under, contact email, where to host (a free GitHub Pages or Google Sites page is enough). Agent fills the template; owner publishes it and pastes the address into Play Console. | The address opens in a browser and is entered in Play Console |
+
+## P1: before production
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P1-1 | Independent review of the code pushed on 2026-12-06 | Cloud (mid) | Today's changes were tested by their authors but not reviewed by a second agent: F423 (stack rule), F425 (shadow removal), F426 (Home tour), F427, F429, F430 (Tools page), F431, F433 (undo) | `git log --oneline c8b595e6..HEAD -- app scripts` to list the commits. Read each diff for: behaviour changed beyond the F row's description, data or security touched, missing tests, a feature removed. Change no code; write findings as R rows. | A review row for each F number is on the board: accepted, or returned with a reason |
+| P1-2 | Phone smoke test of the branch tip | Phone | Nothing since `c8b595e6` has run on a device | `docs/PHONE_SMOKE_TEST.md` (14 steps, 10 minutes) on the release build installed with `scripts/phone-release.sh` | PARTLY DONE (2026-12-06, build a17b6ccb, OnePlus CPH2569): Steps 1-4 PASS, 14 PASS (0 crashes); Steps 5-13 NOT RUN (phone disconnected from ADB USB mid-session). Recorded in `ANDROID_STUDIO_TASKS.md`. |
+| P1-3 | Phone checks of today's work: R193 to R198, R200 | Phone | Each row in `AUDIT_FINDINGS.md` says exactly what to try: Home tour, password boxes, shadow removal, slider names, Tools page, search keys, undo | Do each row's steps on the release build; write the result into the row | Each row has a dated PASS or FAIL |
+| P1-4 | The 22 P1 phone checks (AS-9) and AS-1 to AS-8 | Phone | Features that pass unit tests but were never tried on a device; speed and text-recognition measurements | `ANDROID_STUDIO_TASKS.md`, tasks in order; order of work in `GEMINI_TASKS.md` | Each task has a status and per-step results; failures are listed as new problems for the coordinator to number |
+| P1-5 | Choose the next build commit | Coordinator or cloud (mid) | After P1-1 to P1-3 pass, the owner needs one commit to build for the next upload | Confirm the full suite and lint on the tip; `bundleRelease` once plus the R8 keep check (`BUILD_AND_TEST.md`); measure the Play download size per phone type if bundletool is available; write the change log since 2026-10-30 | Commit hash, test totals, size and change log are in `BUILD_AND_TEST.md` and told to the owner |
+| P1-6 | Repository made private; CodeAnt bot settings (R93) | Owner | The repo is still public; the bot could flood issues again | GitHub repo settings → visibility. In CodeAnt's dashboard exclude `opencv/` and tests, or remove the app | Repo shows as private |
+| P1-7 | The Mac agent's two unpushed commits | Phone | Its first phone pass results sit only on the Mac and use clashing R numbers | Renumber as `ANDROID_STUDIO_TASKS.md` says, `git pull --rebase`, push | The results are on the branch |
+
+## P2: next build or two
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P2-1 | Edit PDF: one editor, direct save, shared undo | Cloud (mid; top-model review of the save step) | Four separate editors today; owner wants one easy editor with Save. Started and dropped on 2026-12-06; nothing built. | Section 1 below, three steps, one push each | Section 1's tests pass; phone check listed there is recorded |
+| P2-2 | Remaining UI audit rows: 21 (viewer menu order), 24 ("More tools" from a document), 10 (adaptive page grid) | Cloud (mid) | Small usability fixes left over from T128 | `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md`, the rows' "fix" column. Row 10 needs a test that renders `DocumentScreen` first (about 60 parameters): build that harness, or leave row 10 as a proposal and say why | Rows marked fixed with an F number, or closed with a reason |
+| P2-3 | Landscape action bar (row 15) and tablet two-pane layout (row 16) | Cloud (mid, top review) | Owner approved. Phone portrait must stay exactly as it is. | New layouts chosen by window size or orientation only. Layout tests at phone portrait, phone landscape and tablet widths. One item per push. | Tests pass at all three sizes; device-check row added |
+| P2-4 | "Scan with Google" visible button | Cloud (mid) | Google's scanner is already built in (`scanner/CompatScanner.kt`) but only offered when our camera fails. It gives better page detection today with almost no work. | `docs/SCANNER_OPTIONS_MAKEACOPY_VS_GOOGLE.md`, option B2, nine listed changes | Button shown only where Play services exist; tests in that file pass |
+| P2-5 | Compare our scanner with Google's on 20 real pages | Phone | Decides whether a trained page model is worth building. Our finder: 93/112 practice, 5/14 owner photos. | Same file, section "Using B to decide" | The table is in `AUDIT_FINDINGS.md` |
+| P2-6 | Saving behaviour: one copy only, iLovePDF model | Phone first, then cloud (mid) | Owner rule: a file is never both in the app and on the phone. "Save to device" breaks that today. | `docs/SAVING_BEHAVIOUR_PLAN.md`. **The 13-check comparison with the iLovePDF app must be recorded first.** "All files access" only after 1.0 is live and the owner says go. | Comparison recorded; then the plan's "Must hold" list is tested |
+| P2-7 | Safety net: `scripts/check-before-push.sh`; split the large screen files | Cloud (mid) | Agents run gates by hand and have skipped re-running after a rebase. `CameraScannerScreen.kt` is one 2,500-line function. | `docs/CODE_SPLIT_PLAN.md`: script first, then one file per task, moves only | Script exists and the briefs require it; each split passes that file's checks |
+| P2-8 | Filters stage 2: glare, show-through of thin paper, faint ink in black and white | Cloud (mid) | Stage 1 (shadows) shipped as F425 | `docs/IMAGE_QUALITY_NEXT.md`, steps in order, each with its acceptance test | Each step meets its test with 0 photos made worse |
+| P2-10 | Smoothness at 60 and 120 Hz | Phone first (Flash), then cloud (mid/top) | No frame numbers exist for the current build; the app does not ask for a high refresh rate | `docs/PERFORMANCE_PLAN.md`: Step 0 measurement on the phone, then items 1 and 2, then the three worst scenarios | Before and after numbers recorded for each change |
+| P2-11 | Phone-brand compatibility | Owner + phone, small cloud task for row 9 | Run on one phone only so far; 16 KB alignment of native libraries not verified | `docs/OEM_COMPATIBILITY.md`: Play pre-launch report, 16 KB check, then Samsung and Xiaomi smoke tests | Matrix rows filled in; failures recorded as R rows |
+| P2-9 | Trim `AGENT_HANDOFF.md` (67 KB) | Cloud (light) | Every agent is told to start there, so its length costs tokens in every session | Move older "Completed work" entries and the long opening block to `docs/archive/handoff-history-…md`; keep current state, last week's work, open issues, next steps | File under about 15 KB; no information deleted, only moved |
+
+## P3: worthwhile, can wait
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P3-1 | New tools: Enhance photo, Rotate and flip, Remove shadow, Image to text, Delete pages, Add scan to PDF, Translate PDF, ID card scan | Cloud (mid) | Ideas agreed with the owner; mostly reuse existing code | Section 2 below. First check none already exists inside another screen. | Each tool has a tile, tests and a device-check row |
+| P3-2 | Later tool merges (Convert to PDF; page actions inside Organise) | Cloud (mid) | These change flows, not only tiles | Section 2 below | Old names still found by search; tests per flow |
+| P3-3 | Page detection to 90% with a ready-made model | Cloud (mid to measure, top to integrate) | Only if P2-5 shows a large gap. Training our own failed four times for lack of licensed real photos. | `docs/TECH_UPGRADE_PLAN.md`, Upgrade 1, Stage A then B | Stage A table recorded; a model ships only if it meets every acceptance line |
+| P3-4 | Verify PDF digital signature (Aadhaar and other signed PDFs) | Cloud (mid, top review) | A feature for the Indian market; no new library needed | Section 3 below | As section 3 says; `SECURITY.md` updated first |
+| P3-5 | True 50 MP capture; offline text recognition; PDF engine review | Cloud + phone | After-launch upgrades | `docs/TECH_UPGRADE_PLAN.md`, Upgrades 2 to 4 | Each upgrade's acceptance list |
+| P3-6 | Small documents: glossary, one-page status, owner's decision log, a testing guide; fix 21 old broken references; settle the two Play checklists | Cloud (light) | Make the records easier and cheaper to read. Keep each file under one screen; do not merge documents. | `DOCS_INDEX.md`, "Still missing" | Files exist and are listed in the index |
+| P3-7 | More of the owner's own photos (30 to 40) | Owner | Real photos are what page detection lacks most | Add to `scripts/scan-bench/datasets/owner/` as `REAL_PHOTO_SET.md` says; no private documents | Photos and their manifest are committed |
+| P3-8 | App size | Cloud (mid) | Play download was about 17 MB on an older build; not re-measured | Measure in P1-5 first. If needed: compress pictures, leave LiteRT out until the AI finder is switched on | Size recorded per phone type |
+
+## Which model for which action (Gemini, or any other family)
+
+Model names change often: use the newest of each tier that your tool offers. "Top" means the strongest reasoning
+model (Gemini **Pro**), "mid/fast" the quick everyday one (Gemini **Flash**), "light" the cheapest (Gemini
+**Flash-Lite**). Other families map the same way (for example a top, a standard and a mini model).
+
+| Kind of action | Actions | Tier | Why |
+|---|---|---|---|
+| Running the phone, following checklists, recording PASS or FAIL | P1-2, P1-3, P1-4, P1-7, P2-5, the comparison in P2-6 | Mid/fast (Flash) | Step-following, lots of tool calls; speed matters more than depth |
+| Documents and tidy-ups | P0-2 draft, P2-9, P3-6 | Mid/fast (Flash); light only for pure formatting | A light model misread this repo once (issue E2 in `docs/ISSUES_AND_LESSONS_LOG.md`) |
+| Ordinary app code with tests | P2-2, P2-4, P2-7, P2-8, P3-1, P3-2, P3-8 | Top (Pro) | Code that must pass 2,000 tests and not break neighbours |
+| Code review | P1-1, P1-5 | Top (Pro) | Needs judgement about what is missing |
+| Hard design, saving, security | P2-1 (the save step), P2-3, P2-6 build, P3-3, P3-4, P3-5 | Top (Pro), and have a second strong model or Claude review it before it ships | A mistake can lose a user's file or give a wrong "valid" |
+
+If a tool offers a "thinking" or "deep" setting: on for code and reviews, off for phone checklists.
+Whatever the model: one action at a time, and its "Done when" decides when it is finished, not the model's confidence.
+
+## Start here with Gemini (costs no Claude tokens)
+
+Paste this, changing the action ID each time:
+
+```
+Read AGENT_PRIORITY_RULES.md first. Then open docs/PENDING_ACTIONS.md and do action P1-2 only.
+Follow its "How", stop when its "Done when" is true, record the result where it says,
+commit, git pull --rebase, push, and tell me the result in a few lines.
+```
+
+| Order | Action | Model | Setting |
+|---|---|---|---|
+| 1 | P1-2: phone smoke test of the branch tip | Flash | thinking off |
+| 2 | P1-3: phone checks of the 2026-12-06 work | Flash | thinking off |
+| 3 | P1-1: independent review of the 2026-12-06 code | Pro | thinking on |
+| 4 | P1-4: the older phone checks (AS-1 to AS-9) | Flash | thinking off |
+| 5 | P2-5 and the comparison in P2-6 | Flash | thinking off |
+
+For phone actions the agent must run on the owner's Mac with the phone connected (`GEMINI_TASKS.md`). It observes and
+records; it does not change app code. For P1-1 it reads diffs and writes findings; it changes no code either.
+
+## Suggested order
+
+P0-1 and P0-2 (owner) → P1-1 → P1-2 and P1-3 → P1-5 → P2-4 → P2-1 → P2-2 → P2-7 → the rest. P1-4 runs alongside
+whenever the phone agent is free. One coding task at a time while the owner's token limit is tight.
+
+---
+
+## 1. Edit PDF: what to improve and how
+
+### Goal (owner's words)
+
+"Improve the Edit PDF tool to the best, like Microsoft Word editing; the user should be able to save the edited PDF
+directly; make it user friendly." Later: "better than Adobe's own editor".
+
+### What that can honestly mean
+
+A PDF is not a Word file. Each line of text is fixed in place; text does not flow from line to line or page to page.
+No phone editor, Adobe's included, changes that fully. **Never promise the owner or users Word-like reflow.**
+Where ScanPro can be better than Adobe's phone app: free, no account, offline, one simple screen, fewer taps, a clear
+Save. That is the target.
+
+### How it is today (read from code by T128 on 2026-12-06; nothing seen on a phone)
+
+There are **four separate editors**. Each has its own screen, its own undo and its own save, and each save writes a
+**new file** into Tools › Your results. The original is never changed.
+
+| Editor | Files (under `app/src/main/java/com/example/scanpro/feature/tools/edit/`) | Engine |
+|---|---|---|
+| Edit PDF text | `EditPdfTextEditor.kt`, `EditPdfTextViewModel.kt`, `EditPdfPanels.kt`, `PdfTextInsertDialogs.kt` | `PdfTextEditor` |
+| Annotate | `AnnotatePdfEditor.kt`, `AnnotatePdfViewModel.kt` | `PdfAnnotateTools` |
+| Add image or stamp | pages in `EditToolPages.kt` | `PdfAddImageTools` |
+| Watermark | `WatermarkEditor.kt` | watermark code in the tools engine |
+
+Shared pieces: `feature/tools/SavingEditor.kt` (save outcome), `feature/tools/ToolCatalogue.kt` (tiles and ids),
+`data/ToolResultsStore.kt` (where results are kept). Find engine classes with `grep -rn "object PdfTextEditor\|class PdfTextEditor" app/src/main/java`.
+
+What already works:
+
+| Ability | State |
+|---|---|
+| Tap a line and edit it in place, keeping font, size and colour (own font if it has the letters, else the nearest) | Works |
+| Add new text anywhere: font, size, colour, bold, italic, alignment, lists | Works |
+| Find and replace across the document | Works |
+| Drag text to move it; delete text; resize by font size | Works |
+| Highlight, underline, strike, pen, rectangle, arrow, note | Works, but only in the separate Annotate editor |
+| Undo and redo | Works per editor (text: 50 steps, survives the app being killed) |
+| Offline, no account | Yes |
+
+What is missing or weak (this is the work):
+
+| # | Problem for the user | Why it happens |
+|---|---|---|
+| P1 | To fix a word and add a highlight, the user must use two tools and save twice, getting two files | Four editors, four sessions |
+| P2 | No "Save". Every save makes another copy in Your results; the user's own file never changes | Save path always writes a new file |
+| P3 | Undo does not cross editors | Each editor keeps its own history |
+| P4 | Adding many words to a line only wraps that line and pushes the lines below down; it is not paragraph reflow | PDF text is line by line |
+| P5 | A new stamp or image is placed by presets, not by dragging; no alignment guides | Not built |
+| P6 | Pictures already inside the PDF cannot be moved, resized or deleted | Engine cannot do it: **leave out**, do not show a dead button |
+| P7 | Large files: one page is drawn at a time, preview capped at 10 megapixels; never measured on a phone | Unmeasured |
+| P8 | Known limit: in some PDFs (letters inside nested drawings) old words are covered by a white box, not removed. The editor already tells the user | Engine limit (S6 in `THREAT_MODEL.md`): **the message must stay visible** |
+
+### The changes, in three steps (each step is its own push)
+
+**Step 1: one Edit PDF screen with a mode bar** (fixes P1)
+
+- A single screen: the page in the middle; a page strip and zoom; one toolbar with modes
+  **Edit text · Add text · Mark up · Image or stamp · Watermark** (drop Watermark from the bar if it does not fit;
+  it can stay its own tool).
+- The screen is a *shell*: each mode hosts the existing editor's UI and logic. Do not rewrite the engines or the
+  editors' internals in this step.
+- One open document for the whole session. Switching mode must not lose changes made in another mode: either apply
+  each mode's changes to a working copy in the app's private storage when leaving the mode, or keep each mode's
+  pending changes and apply them all at save. Choose the one the existing save paths make simplest and say which in
+  `ARCHITECTURE.md`.
+- The active mode is clearly marked. Touch targets at least 48 dp. Bounded sizes for everything in the bar
+  (project rule; pattern `FilesTopBarLayoutTest`).
+- Old tiles keep working: "Annotate PDF" and "Add image or stamp" open this screen in their mode; search still finds
+  the old names; tool ids unchanged.
+- Leaving with unsaved changes asks: Save, Discard, Keep editing.
+- Tests: layout test of the real screen in portrait and landscape; unit tests for mode switching without losing
+  changes, for old tiles opening the right mode, and for the unsaved-changes question.
+
+**Step 2: Save and Save a copy** (fixes P2)
+
+- Two actions: **Save** and **Save a copy**.
+- **Save a copy** is the safe default and always available: writes a new file, original untouched.
+- **Save** (replace the original) only when the file's provider allows writing. The first time, ask once:
+  "Replace the original, or save a copy?" Remember the answer; let the user change it in Settings.
+- Replace safely: write the new file to a temporary place, check it opens and has the same page count, only then
+  swap it in; keep the previous version recoverable (the app's bin, or a `.bak` beside it that the next successful
+  save replaces). Never delete the original first. Never fail silently: on any error say so and offer Save a copy.
+- After saving: show where the file is, with Open and Share.
+- **Obey `docs/SAVING_BEHAVIOUR_PLAN.md`:** one copy only (owner rule). A "Save" that replaces the original must not
+  also leave a copy in Your results. Wider saving changes (phone folder, iLovePDF model) wait for the phone
+  comparison in that file: do not build them here.
+- Password-protected PDFs: keep the protection on save; never log or store the password.
+- Tests: replace keeps a recoverable original; failure in the middle leaves the original intact; read-only provider
+  offers only Save a copy; protected file stays protected; no duplicate is left behind.
+
+**Step 3: one undo history across modes** (fixes P3)
+
+- A single ordered list of changes for the session, whatever mode made them. Undo and Redo buttons always visible.
+- Keep the text editor's strength: history survives the app being killed (it does today for text; extend the same
+  mechanism rather than inventing a second one).
+- Tests: undo order across modes; redo cleared by a new change; history restored after process death.
+
+**After the three steps, if the owner wants more (each is separate, moderate work):**
+
+- P5: drag to place and resize a new stamp or image, with simple alignment guides (page centre, margins).
+- P4: re-wrap within a text block made of several original lines. Say plainly in the UI and to the owner that it
+  cannot be perfect.
+- P7: measure a 100-page file on a phone before promising anything about large files.
+
+### Do not
+
+- Do not promise or imitate Word-like reflow across a page.
+- Do not show controls for things the engine cannot do (P6).
+- Do not hide the S6 message.
+- Do not touch redaction or password engine code, add a dependency, or change saved data or the database.
+- Do not change how the four engines write PDF content in step 1.
+
+### Checks before each push
+
+Affected tests while working; then the full unit suite and lint, separately
+(`./gradlew -Xmx3g --no-build-cache --max-workers=2 :app:testDebugUnitTest`, then `:app:lintDebug`). An F row in
+`AUDIT_FINDINGS.md` (reserve the number first), a device-check R row (nothing here has been seen on a phone), docs as
+`AGENT_PRIORITY_RULES.md` priority 6 lists. Model: mid model for steps 1 and 3; have a top model review step 2,
+because a wrong "replace" can lose a user's file.
+
+### Phone check when built
+
+Edit a word, add a highlight and a stamp in one session; undo across them; Save a copy; Save (replace) on a file in
+Downloads and on a file from a read-only source; kill the app mid-edit and return; a protected PDF; a 100-page PDF;
+rotate the phone while editing. Record PASS, FAIL or NOT RUN in `AUDIT_FINDINGS.md`.
+
+---
+
+## 2. New tools and later merges (notes)
+
+First check each does not already exist inside another screen (`grep` the tool catalogue and the document screen
+menus), so nothing is built twice.
+
+- **Images tab:** Enhance photo (reuse the scanner's Auto, Colour, B&W filters on any picture), Rotate and flip,
+  Remove shadow (reuse `imaging/AutoEnhance.kt`, F425), Image to text (reuse the OCR entry point on one picture).
+- **PDF tab:** Delete pages (may exist inside Organise PDF: if so, a tile that opens Organise in delete mode), Add
+  scan to PDF (camera capture appended through the existing merge path), Translate PDF (reuse the existing
+  translation).
+- **ID card scan:** front and back on one page; medium; do last.
+- **Later merges:** Images to PDF + Office to PDF as one "Convert to PDF" that detects the file type; Rotate,
+  Extract, Remove blank pages and Crop pages as actions inside Organise PDF. These change flows, not only tiles:
+  each needs its own tests.
+
+## 3. Verify PDF digital signature (Aadhaar and other signed PDFs)
+
+- A general "Verify signature" tool: after the user opens a signed PDF (entering its password if it has one), check
+  on the phone that the document is unchanged since signing and that the signer's certificate chains to a trusted
+  root; show valid, altered or signer not recognised, with signer name and date.
+- Uses PDFBox-Android and BouncyCastle, both already in the app. No new dependency.
+- Revocation needs the internet: show "not checked" unless the user allows a one-off lookup.
+- Before building, confirm from official sources which certificates UIDAI signs with and where India's root
+  certificates are published; record them in `docs/UPSTREAM_PROVENANCE.md`.
+- Must say it is not affiliated with UIDAI or any government; no official logos. Never store or log the Aadhaar
+  number or the password. **No real Aadhaar file in the repository or in tests**: tests use sample PDFs signed with a
+  test key.
+- A wrong "valid" is a security bug: top-model review required. Update `SECURITY.md` and `THREAT_MODEL.md` first.
+
+## T128 hand-over (2026-12-06)
+
+- Shipped and fully tested: F430 (Tools page tabs and chooser tiles), F431 (audit rows 8, 20 part, 23), F433 (Undo for folder removal, QR clear-all, tool result delete; Edit PDF steppers). No untested patch is left over.
+- Not started: landscape action bar for the full-screen tool editors (audit row 15), tablet list-detail (row 16), audit rows 10 (needs a DocumentScreen test harness), 21 and 24. Rows 7 and 17 need a phone; row 18 is an owner question.
+- Fresh cloud container build fix: install cmdline-tools 13114758 into `~/android-sdk` and `sdkmanager "platforms;android-37.1" "build-tools;36.0.0" platform-tools`, export `ANDROID_HOME`, and add a `~/.gradle/init.d/` script that REPLACES `repo.maven.apache.org` with `maven-central.storage-download.googleapis.com/maven2/` (adding it as an extra repository still gets 429). Never commit it.
+- If the full suite's test worker is killed for memory right after a targeted run, rerun it (or use `--max-workers=1`); it is not a test failure.

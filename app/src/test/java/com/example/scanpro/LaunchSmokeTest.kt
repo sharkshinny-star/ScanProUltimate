@@ -12,6 +12,7 @@ import com.example.scanpro.core.text.AppLocale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +28,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37])
 class LaunchSmokeTest {
+
+    /**
+     * Animations off, as on a test device: since U1 (F379) a fresh start shows the welcome, whose picture otherwise
+     * loops forever, and Robolectric's recreate() waits for the app to go idle. With animations off it draws still.
+     */
+    @Before
+    fun animationsOff() {
+        val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        android.provider.Settings.Global.putFloat(resolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
 
     @Test
     fun `the app starts and reaches its first screen`() {

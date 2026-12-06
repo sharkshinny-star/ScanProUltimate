@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="err_page_not_found">ఈ పేజీ ఇప్పుడు లేదు</string>
+    <string name="err_page_changed">ఈ పేజీని మరో మార్పు మార్చింది. మీ మార్పు సేవ్ కాలేదు; మళ్లీ ప్రయత్నించండి.</string>
     <string name="err_document_not_found">ఈ డాక్యుమెంట్ ఇప్పుడు లేదు</string>
     <string name="err_choose_different_document">వేరే డాక్యుమెంట్ ఎంచుకోండి</string>
     <string name="err_could_not_decode_page">పేజీ చిత్రాన్ని చదవలేకపోయాం</string>
@@ -35,6 +36,8 @@
     <string name="err_could_not_decrypt_backup">బ్యాకప్‌ను డీక్రిప్ట్ చేయలేకపోయాం. పాస్‌వర్డ్, ఫైల్‌ను చెక్ చేయండి.</string>
     <string name="err_backup_wrong_password">ఈ పాస్‌వర్డ్‌తో బ్యాకప్ తెరవలేదు. మళ్లీ ప్రయత్నించండి, లేదా ఫైల్ పాడై ఉండవచ్చు.</string>
     <string name="err_backup_too_large">ఈ బ్యాకప్ రీస్టోర్ చేయడానికి చాలా పెద్దది</string>
+    <string name="err_backup_no_space">బ్యాకప్ కోసం ఈ ఫోన్‌లో తగినంత ఖాళీ స్థలం లేదు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="err_no_space">ఈ ఫోన్‌లో తగినంత ఖాళీ స్థలం లేదు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="err_could_not_decode_image">%1$s చిత్రాన్ని చదవలేకపోయాం</string>
     <string name="err_could_not_decode_source">పేజీ అసలు చిత్రాన్ని చదవలేకపోయాం</string>
     <string name="err_could_not_open_input_pdf">PDFని తెరవలేకపోయాం</string>
@@ -71,4 +74,9 @@
     <string name="err_translation_unknown_language">టెక్స్ట్ భాషను గుర్తించలేకపోయాం</string>
     <string name="err_translation_language_unsupported">గుర్తించిన భాషకు (%1$s) అనువాదం అందుబాటులో లేదు</string>
     <string name="err_translation_target_unsupported">ఈ భాషలోకి అనువాదం అందుబాటులో లేదు</string>
+    <string name="err_file_too_large_to_open">ఈ ఫైల్ తెరవడానికి చాలా పెద్దది (పరిమితి %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">షేర్ చేసిన %2$d ఫైల్‌లలో మొదటి %1$d మాత్రమే ఇంపోర్ట్ అవుతాయి</item>
+        <item quantity="other">షేర్ చేసిన %2$d ఫైల్‌లలో మొదటి %1$d మాత్రమే ఇంపోర్ట్ అవుతాయి</item>
+    </plurals>
 </resources>

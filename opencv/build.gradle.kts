@@ -33,3 +33,6 @@ android {
         }
     }
 }
+dependencies {
+    implementation(libs.androidx.annotation)
+}

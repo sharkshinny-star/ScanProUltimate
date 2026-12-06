@@ -33,7 +33,7 @@ class DocumentEditor @Inject constructor(
     private val operations: OperationRunner,
     @ApplicationScope private val scope: CoroutineScope
 ) {
-    private val journal = EditJournal(File(context.filesDir, JOURNAL_DIR))
+    private val journal by lazy { EditJournal(File(context.filesDir, JOURNAL_DIR)) }
     // One thread for every journal write, in call order, so a record is always on disk before its edit marks it started.
     @OptIn(ExperimentalCoroutinesApi::class)
     private val journalThread = Dispatchers.IO.limitedParallelism(1)
@@ -101,6 +101,7 @@ class DocumentEditor @Inject constructor(
             is DocumentEdit.SetPageNumbers -> s(R.string.msg_updating_page_numbers) to null
             is DocumentEdit.SetScanMode -> null to context.getString(R.string.msg_mode_set_to, s(edit.mode.labelRes))
             is DocumentEdit.ApplyFilter -> context.getString(R.string.msg_applying_filter, s(edit.filter.labelRes)) to null
+            is DocumentEdit.ApplyFilterToAll -> context.getString(R.string.msg_applying_filter, s(edit.filter.labelRes)) to null
             is DocumentEdit.RotatePage -> s(R.string.msg_rotating_page) to null
             is DocumentEdit.ApplyCrop -> s(R.string.msg_perspective_correcting) to s(R.string.msg_crop_applied)
             is DocumentEdit.ApplyAdjustments ->
@@ -143,6 +144,7 @@ class DocumentEditor @Inject constructor(
             is DocumentEdit.SetPageNumbers -> repository.setPageNumbers(id, edit.enabled)
             is DocumentEdit.SetScanMode -> repository.setScanMode(id, edit.mode)
             is DocumentEdit.ApplyFilter -> repository.applyFilter(id, edit.pageId, edit.filter)
+            is DocumentEdit.ApplyFilterToAll -> repository.applyFilterToAll(id, edit.filter)
             is DocumentEdit.RotatePage -> repository.rotatePage(id, edit.pageId)
             is DocumentEdit.ApplyCrop -> repository.applyCrop(id, edit.pageId, edit.crop)
             is DocumentEdit.ApplyAdjustments ->

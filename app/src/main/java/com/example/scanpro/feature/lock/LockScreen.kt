@@ -38,6 +38,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.AuroraBackground
 import com.example.scanpro.core.designsystem.BrandMark
@@ -91,7 +93,7 @@ fun LockScreen(onUnlock: () -> Unit, snackbarHostState: SnackbarHostState) {
                     }
                 }
                 Spacer(Modifier.height(28.dp))
-                Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.lock_message),

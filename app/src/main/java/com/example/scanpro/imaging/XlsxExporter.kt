@@ -34,7 +34,7 @@ object XlsxExporter {
     }
 
     internal fun sheetXml(rows: List<List<String>>): String = buildString {
-        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append(XML_PROLOG)
         append("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>""")
         rows.forEachIndexed { r, row ->
             append("""<row r="${r + 1}">""")
@@ -85,7 +85,7 @@ object XlsxExporter {
     }
 
     private fun workbook(names: List<String>) = buildString {
-        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append(XML_PROLOG)
         append("""<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>""")
         names.forEachIndexed { index, name ->
             append("""<sheet name="${DocxExporter.escape(name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>""")
@@ -94,7 +94,7 @@ object XlsxExporter {
     }
 
     private fun workbookRels(count: Int) = buildString {
-        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append(XML_PROLOG)
         append("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
         for (i in 1..count) {
             append("""<Relationship Id="rId$i" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet$i.xml"/>""")
@@ -104,7 +104,7 @@ object XlsxExporter {
     }
 
     private fun contentTypes(count: Int) = buildString {
-        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        append(XML_PROLOG)
         append("""<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">""")
         append("""<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>""")
         append("""<Default Extension="xml" ContentType="application/xml"/>""")
@@ -124,7 +124,9 @@ object XlsxExporter {
 
     private val NUMBER = Regex("^-?(\\d{1,3}(,\\d{3})+|\\d+)(\\.\\d+)?$")
 
-    private const val ROOT_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"""
+    private const val XML_PROLOG = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>"""
 
-    private const val STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>"""
+    private const val ROOT_RELS = """$XML_PROLOG<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"""
+
+    private const val STYLES = """$XML_PROLOG<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>"""
 }

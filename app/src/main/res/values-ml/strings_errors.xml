@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="err_page_not_found">ഈ പേജ് ഇപ്പോൾ നിലവിലില്ല</string>
+    <string name="err_page_changed">ഈ പേജ് മറ്റൊരു മാറ്റത്താൽ മാറിയിരിക്കുന്നു. നിങ്ങളുടെ മാറ്റം സേവ് ചെയ്തില്ല; വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="err_document_not_found">ഈ ഡോക്യുമെന്റ് ഇപ്പോൾ നിലവിലില്ല</string>
     <string name="err_choose_different_document">മറ്റൊരു ഡോക്യുമെന്റ് തിരഞ്ഞെടുക്കുക</string>
     <string name="err_could_not_decode_page">പേജ് ചിത്രം വായിക്കാനായില്ല</string>
@@ -35,6 +36,8 @@
     <string name="err_could_not_decrypt_backup">ബാക്കപ്പ് ഡീക്രിപ്റ്റ് ചെയ്യാനായില്ല. പാസ്‌വേഡും ഫയലും പരിശോധിക്കുക.</string>
     <string name="err_backup_wrong_password">ഈ പാസ്‌വേഡ് ഉപയോഗിച്ച് ബാക്കപ്പ് തുറന്നില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ഫയൽ കേടായിരിക്കാം.</string>
     <string name="err_backup_too_large">റീസ്റ്റോർ ചെയ്യാൻ ഈ ബാക്കപ്പ് വളരെ വലുതാണ്</string>
+    <string name="err_backup_no_space">ബാക്കപ്പിനായി ഈ ഫോണിൽ ആവശ്യത്തിന് ഒഴിഞ്ഞ സ്ഥലമില്ല. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="err_no_space">ഈ ഫോണിൽ ആവശ്യത്തിന് ഒഴിഞ്ഞ സ്ഥലമില്ല. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="err_could_not_decode_image">%1$s എന്ന ചിത്രം വായിക്കാനായില്ല</string>
     <string name="err_could_not_decode_source">പേജിന്റെ ഒറിജിനൽ ചിത്രം വായിക്കാനായില്ല</string>
     <string name="err_could_not_open_input_pdf">PDF തുറക്കാനായില്ല</string>
@@ -71,4 +74,9 @@
     <string name="err_translation_unknown_language">ടെക്സ്റ്റിന്റെ ഭാഷ തിരിച്ചറിയാനായില്ല</string>
     <string name="err_translation_language_unsupported">കണ്ടെത്തിയ ഭാഷയ്ക്ക് (%1$s) വിവർത്തനം ലഭ്യമല്ല</string>
     <string name="err_translation_target_unsupported">ഈ ഭാഷയിലേക്കുള്ള വിവർത്തനം ലഭ്യമല്ല</string>
+    <string name="err_file_too_large_to_open">തുറക്കാൻ ഈ ഫയൽ വളരെ വലുതാണ് (പരിധി %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">പങ്കിട്ട %2$d ഫയലുകളിൽ ആദ്യത്തെ %1$d എണ്ണം മാത്രമേ ഇംപോർട്ട് ചെയ്യൂ</item>
+        <item quantity="other">പങ്കിട്ട %2$d ഫയലുകളിൽ ആദ്യത്തെ %1$d എണ്ണം മാത്രമേ ഇംപോർട്ട് ചെയ്യൂ</item>
+    </plurals>
 </resources>

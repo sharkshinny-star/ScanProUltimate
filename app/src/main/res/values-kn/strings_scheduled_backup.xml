@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_auto_title">ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್</string>
+    <string name="settings_backup_auto_off">ಆಫ್. ನೀವು ಆಯ್ಕೆಮಾಡಿದ ಫೋಲ್ಡರ್‌ಗೆ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಪ್ರತಿಯನ್ನು ಉಳಿಸುತ್ತದೆ. ScanPro ತಾನು ಮಾಡಿದ ಹಳೆಯ ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್‌ಗಳನ್ನು, ಇತ್ತೀಚಿನ 3 ಬಿಟ್ಟು, ತೆಗೆಯುತ್ತದೆ.</string>
+    <string name="settings_backup_auto_on">ಆನ್: %1$s</string>
+    <string name="settings_backup_auto_every">ಎಷ್ಟು ಬಾರಿ</string>
+    <string name="settings_backup_auto_day">ಪ್ರತಿ ದಿನ</string>
+    <string name="settings_backup_auto_week">ಪ್ರತಿ ವಾರ</string>
+    <string name="settings_backup_auto_month">ಪ್ರತಿ ತಿಂಗಳು</string>
+    <string name="settings_backup_auto_turn_off">ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್ ಆಫ್ ಮಾಡಿ</string>
+    <string name="settings_backup_auto_status_never">ಮೊದಲ ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ.</string>
+    <string name="settings_backup_auto_status_ok">ಕೊನೆಯ ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್: %1$s.</string>
+    <string name="settings_backup_auto_status_folder">ಫೋಲ್ಡರ್ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್ ಆಫ್ ಮಾಡಿ ಮತ್ತೆ ಹೊಂದಿಸಿ.</string>
+    <string name="settings_backup_auto_status_password">ಉಳಿಸಿದ ಪಾಸ್‌ವರ್ಡ್ ಇನ್ನು ಓದಲಾಗುವುದಿಲ್ಲ. ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್ ಆಫ್ ಮಾಡಿ ಮತ್ತೆ ಹೊಂದಿಸಿ.</string>
+    <string name="settings_backup_auto_status_failed">ಕೊನೆಯ ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. ಮುಂದಿನ ಬಾರಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.</string>
+    <string name="settings_backup_auto_password_message">ಬ್ಯಾಕಪ್‌ಗಳು ತಾವಾಗಿ ನಡೆಯುವಂತೆ ScanPro ಈ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿ ಮುಚ್ಚಿ ಇಡುತ್ತದೆ. ಇದನ್ನು ಮತ್ತೆ ತೋರಿಸಲಾಗುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಬರೆದಿಟ್ಟುಕೊಳ್ಳಿ. ಇತ್ತೀಚಿನ 3 ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಇಡಲಾಗುತ್ತದೆ; ScanPro ಮಾಡಿದ ಹಳೆಯವುಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ.</string>
+    <string name="settings_backup_auto_start">ಆನ್ ಮಾಡಿ</string>
+</resources>

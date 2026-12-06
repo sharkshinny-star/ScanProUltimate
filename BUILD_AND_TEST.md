@@ -1,6 +1,6 @@
 # Build and test
 
-Last updated: 2026-11-09, `a352579` (unit tests rerun after F96; the other rows below keep the date and commit they were run on). Supersedes `BUILD_STATUS.md` (8 October 2026, written before the project
+Last updated: 2026-11-27 (F295: After-scan filters & tools improvements; `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `:app:testDebugUnitTest` 1,053 passed, 207 skipped, 0 failed; see Latest results). Earlier same day (F294: Launch-readiness & Play release hardening; `scanpro.allFilesAccess=false` by default in `gradle.properties`, LiteRT 2.3.0 R8 keep rules, `THIRD_PARTY_NOTICES.md` updated; `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `lint-results-debug.txt` 0 errors, `:app:testDebugUnitTest` 1,050/1,050 passed [207 skipped]; see Latest results). Earlier 2026-11-22 (F287: Scanning quality, detection & filters overhaul for dark documents and crop grid UI; compileDebugKotlin 0 errors, testDebugUnitTest 1032/1032 passed, assembleDebug succeeded; see Latest results). Earlier 2026-11-22 (F264: Play Store release readiness, live edge detection & subpixel perspective warping overhaul; compileDebugKotlin 0 errors, QuadMathTest 13/13 pass, scanner suite 45/45 pass, imaging suite 32/32 pass, tools suite 55/55 pass; see Latest results). Earlier 2026-11-20 (F250: static analysis duplicate string literal cleanup in test files and OpenCV public field rule suppressions; compileDebugKotlin 0 errors, assembleDebug 0 errors, targeted unit tests 123/123 pass. Earlier same day: F249 FIXME comment removal across 16 OpenCV classes; F248 duplicate strings in production code; F247 CameraX 1.7.0, KSP 2.3.14, LeakCanary in catalog; see Latest results). Earlier: 2026-11-17 (resolved CameraScannerScreen & ScanProApp compile errors, PageAreaDecodeTest destructuring, 800 tests 0 failed, lint 0 errors, assembleDebug passed). Supersedes `docs/archive/BUILD_STATUS.md` (8 October 2026, written before the project
 had ever been built).
 
 ## Toolchain
@@ -8,10 +8,10 @@ had ever been built).
 | Tool | Version |
 |---|---|
 | JDK | 17 or newer |
-| Gradle (wrapper) | 9.8.2 |
-| Android Gradle Plugin | 9.5.0 |
+| Gradle (wrapper) | 9.9.2 |
+| Android Gradle Plugin | 9.6.0-alpha06 |
 | Kotlin / Compose compiler | 2.4.21 |
-| KSP | 2.3.13 |
+| KSP | 2.3.14 |
 | Android SDK | platform 37 (`compileSdk 37`), `targetSdk 37`, `minSdk 24` |
 
 `local.properties` (gitignored) must contain `sdk.dir=<path to Android SDK>`.
@@ -23,8 +23,13 @@ had ever been built).
 ./gradlew :app:testDebugUnitTest                  # JVM unit tests
 ./gradlew :app:lintDebug                          # Android lint (config: app/lint.xml)
 ./gradlew :app:bundleRelease                      # Play bundle, R8 on, with :translate as on-demand module
+python3 -I scripts/ci/r8-keep-check.py            # after a release build: classes reached by name kept by R8 (F330)
+#   gradle.properties already defaults scanpro.allFilesAccess=false and scanpro.privacyPolicyUrl=https://... (F225/F294)
+#   a test bundle that will not be uploaded: -Pscanpro.allowMissingPolicy=true (what CI passes)
+bash scripts/setup-upload-key.sh                  # once, on the owner's computer: upload key + SCANPRO_* signing values (outside the repo)
 ./gradlew -Pscanpro.sideload=true :app:assembleRelease   # per-ABI + universal APKs, translation built in
 scripts/ci/size-report.sh app/build/outputs/apk/release app/build/outputs/bundle/release
+python3 -I scripts/remaining-work.py              # rewrite the open-items block of REMAINING_WORK.md from AUDIT_FINDINGS.md (--check: only compare)
 ```
 
 Gradle properties:
@@ -39,162 +44,408 @@ Gradle properties:
 | `-Pscanpro.composeMetrics=true` | Compose compiler metrics in `build/compose_metrics` |
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
-CI: `.github/workflows/android.yml` runs unit tests, lint, `bundleRelease`, the sideload build and the size report, on pushes to `main`, pull requests and manual runs (20-minute timeout; artifacts only on manual runs). Not yet run with the new limits; if the build exceeds 20 minutes, raise `timeout-minutes`.
+CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-11-09, working tree on branch claude/awesome-clarke-ussjo3)
 
-| Check | Result |
-|---|---|
-| CI run 119 on `5c791de` (item 5, moved-aside library restore, GitHub Actions, 2026-11-10) | Green: one `build` job, about 31 min from push to finish (the run was slower than 117 and 118). Includes `MovedAsideLibraryTest` (7). Nothing on a device; the Library-screen dialog has no UI test. |
-| CI run 120 on `35bbe79` (QR scanner, Sign PDF, PDF to text, Insert pages: F102 to F104; started by hand with `workflow_dispatch` because the push ended in `[skip ci]`, GitHub Actions, 2026-11-10) | Green on the first compile: one `build` job, about 23 min 51 s (tests, lint and Play bundle 16 min 18 s; sideload APKs 5 min 44 s). The unit-test task passed, so the new tests passed: `ScannedCodeTest`, `QrOverlayMathTest`, `ScanHistoryStoreTest`, `QrPayloadsTest`, `QrEncoderTest`, `SignGeometryTest`, `SignPdfEngineTest`, `PdfToTextTest`, `InsertPagesTest`. Test counts not read from the log. Not run: anything on a device; no UI test covers the new screens. |
-| CI run 118 on `6a275c1` (shared `now()` in `ea8a67e`, plus docs, 2026-11-10) | Green: one `build` job, about 22 min 50 s from push to finish (tests, lint and Play bundle 14 min 21 s; sideload APKs 6 min 33 s). Nothing run on a device. |
-| CI run 117 on `698d7bc` (new repository tests, GitHub Actions, 2026-11-10) | Green, first complete run of the single-job workflow: one `build` job, about 19 min from push to finish (Gradle step with unit tests, `lintDebug` and Play bundle 10 min 33 s; sideload APKs 6 min 38 s; the rest is setup and cache saving), so about 19 runner minutes. Includes the new tests `SetAsideNewerDatabaseTest`, `RepositoryEditsTest` (`reOcrDocument`, `appendImages`), `BookSplitTest` and `ImportBackupTest`. Test counts not read from the log. Not run: anything on a device. |
-| CI run 116 on `00004f0` (same tests, first push) | Failed: 506 tests, 2 failed (`BookSplitTest`, `RepositoryEditsTest`), both because the test wrote to Room on the main thread; fixed in `698d7bc`, which also drops a split test that could not reach its clean-up path. Run 115 (`b27ca31`) was cancelled by the next push and never finished. |
-| CI run 114 on `466546e` (Compose UI tests moved to the `junit4.v2` rules, GitHub Actions, 2026-11-10) | Green: `test` job (unit tests, `lintDebug`, Room schema checks) 5 min 20 s, `package` job (Play bundle, sideload APKs, size report) 17 min; about 22 runner minutes. No UI test needed a timing change. Nothing run on a device. |
-| CI run 113 on `ce8f057` (F101, GitHub Actions, 2026-11-10) | Green: `test` job (unit tests, `lintDebug`, Room schema checks) 11 min 40 s; `package` job (Play bundle, sideload APKs, size report) 13 min 40 s; the two ran in parallel, about 14 min from push to finish and about 25 runner minutes in total. Not run: anything on a device; `--warning-mode=all` printed no Gradle deprecation notice in either job (Gradle 9.8.2; no "incompatible with Gradle 10" line), so there was nothing to fix there. The only warnings were Kotlin ones in tests (`createComposeRule` / `createAndroidComposeRule`); all 15 test files were then moved to the `junit4.v2` rules (not run yet). |
-| CI run 112 on `b4461ae` (F101, GitHub Actions, 2026-11-10) | `:app:testDebugUnitTest`: 477 tests, 30 skipped, 1 failed (`DocumentRepositoryTest.deletePageRemovesItsFilesAndClearsHistory`: the app keeps a deleted page's files until the undo window closes; the test is corrected in the next commit and has not been re-run). Room schema check passed. `lintDebug` did not run (the test task failed first). The `package` job (bundle, sideload APKs, size report) was not inspected. Nothing run locally: the cloud container has no Gradle dependencies. |
-| `:app:testDebugUnitTest` (F100 Adobe Scan post-scan review experience overhaul) | 483 tests run, 0 failed; `ScanReviewCropControlsTest` passed; `ScanReviewSlidersTest`, `ScanReviewNamingTest`, `ScanReviewQualityTest`, `ScanReviewReorderTest` 100% passed; `:app:compileDebugKotlin` and `:app:assembleDebug` passed cleanly. |
-| `:app:testDebugUnitTest` (F99 Adaptive layout for small screens) | All UI and Library tests passed (`WelcomePermissionsTest`, `HomeScrollTest`, `ScanReviewCropControlsTest`). Verified `assertIsDisplayed()` for notifications permission and tip next action button; `:app:compileDebugKotlin` and tests clean. |
-| `:app:testDebugUnitTest` (F97 Convert tools overhaul) | 353 passed, 63 skipped, 0 failed; `PdfToolsFeaturesTest` 11 passed (empty image list rejection, password-protected PDF rejection, Office/HTML/Markdown MIME types detection); `:app:assembleDebug` passed. |
-| `:app:testDebugUnitTest` (F96, rebased tree at `2149caf`, 2026-11-09) | 413 tests, 30 skipped, 0 failed (412 before the rebase onto F91-F95); `:app:compileDebugKotlin` clean; not seen on a device |
-| Camera <-> Files 10-switch performance & freeze fix (F91) | Physical OnePlus CPH2569 (Android 15): 10 consecutive automated switches between Files and Camera via ADB. Freezes of 1,700 ms and 2,100 ms completely eliminated (0 frames > 250 ms across 881 rendered frames). 50th percentile: 12 ms; 90th percentile: 28 ms; 95th percentile: 40 ms; 99th percentile: 200 ms. High input latency frames dropped from 4,998 to 534. Janky frames reduced to 18.39% (from 25.86% + legacy 70.36%). 0 Camera HAL stream configuration failures during active binds. |
-| `:app:testDebugUnitTest` (F90–F95, run by the other agent, no counts or commit recorded) | Reported successful; superseded by the F96 row above, which reran the whole suite on the combined tree. |
-| `:app:assembleDebug` (2026-11-09, other agent, commit not recorded) | Full build with all 74 tasks executed: BUILD SUCCESSFUL in 8m 14s; debug APK generated cleanly and verified installable. |
-| `:app:connectedDebugAndroidTest` (earlier run, before F96; not rerun) | Ran on connected physical device OnePlus CPH2569 (Android 15, API 35): 6 passed, 0 failed, 0 ignored (`AppSmokeTest.smokeFlow`, `LanguageChangeDeviceTest.appLanguageChangeRestartsCleanly`, `LaunchDeviceTest.appLaunchesToRecentList`, `LaunchDeviceTest.backFromNewScanReturnsHome`, `IdCardDeviceTest.detectsIdCornersAndPerspectiveCorrects`, `IdCardDeviceTest.composedIdCardFitsA4`). |
-| `:app:lintDebug` (earlier run, before F92-F96; not rerun) | 0 errors, 1 warning (the Gradle 9.9.0 notice), 11 hints. |
-| Device checklist & smoke tests | Physical OnePlus CPH2569: (1) R42 search pill clipping checked across 10 tab switches (`r42_home_01.png` to `r42_home_10.png`), rounded top whole with zero clipping; (2) F81 refactor smoke test verified end-to-end: scan page, edit with filter, undo, delete page, merge two documents into "Strong + Strong copy", share PDF through system sharesheet, empty Recycle bin (`f81_recycle_bin_emptied.png`); (3) R38 rotation pass verified on device: camera adjustments (`r38_camera_adjustments_landscape.png`), Pen dialog (`r38_pen_dialog_landscape.png`), merge dialog (`r38_merge_dialog_landscape.png`), PDF viewer search (`r38_pdf_viewer_search_landscape.png`), state cleanly survived; (4) Document tab labels in Hindi, Tamil and Telugu verified on device under per-app locales, fitting within 360 px width without truncation; (5) R40/F82 password confirm-twice and R41/F84 QR sharing safety verified. |
-| Screenshot review (`docs/device-screens`, 33 files, read 2026-11-08) | **Supports:** R42 (the search pill is whole in all 10 Home shots; shot 3 has a OnePlus App Lock banner over it, the pill is unchanged), F81 (empty Recycle bin, which says documents wait 7 days, the real default), the R38 landscape dialogs (Pen, Merge, PDF viewer search, camera adjustments, Adjust page), the Hindi camera, capture, Files and document screens, and Hindi and Telugu document tabs fitting. **Does not show what its name says:** `r40_backup_all_dialog.png` is Android's folder picker ("Can't use this folder"), so the confirm-twice password dialog (R40) is not evidenced; `r39_lockscreen_landscape_font2.png` is Settings and `r39_welcome_landscape_font2.png` is Home, so the Lock and Welcome layouts at large font (R39) are not evidenced; `r39_app_lock_toggled.png` was taken mid-rotation. **Shows problems:** R43 to R46 in `AUDIT_FINDINGS.md`. |
-| GitHub Actions `Android CI` run 96 on `2149caf` (F96, 2026-11-08) | Success (about 25 min): the workflow runs unit tests, lint, `bundleRelease`, the sideload build and the size report; I read only the run's overall result, not per-step output or counts. |
-| Not run | After F96: `connectedDebugAndroidTest` (needs a device); on a device, print with an in-app language on Android 12 or older and share PNG pages (F96). Always: release signing; tablet and foldable hardware tests (R2). |
 
-Earlier results (2026-11-08, `18c89a5`):
 
-### Earlier (2026-11-08, `18c89a5` + CI memory limits, run in the cloud container with the Android SDK installed by hand)
 
-| Check | Result |
-|---|---|
-| `:app:compileDebugKotlin` | Passed, 0 warnings |
-| `:app:testDebugUnitTest` (with `--max-workers=2 -Pscanpro.testHeap=2560m`, the new CI limits) | 336 tests: 306 passed, 30 skipped (opt-in), 0 failed. Closes part (1) of R36 (the full run owed since F65) |
-| `:app:lintDebug` | 0 errors, 2 warnings (not inspected); the `UnrememberedMutableState` errors that failed CI runs 49 and 53 are gone |
-| Not run | `bundleRelease` and sideload `assembleRelease` (left to CI), device checks. CI run 72 on `18c89a5` stopped by a runner shutdown at about 12 minutes (same as runs 68, 70, 71); the memory limits are the attempted fix and are unverified on a CI runner until the next push |
+## Latest results (2026-12-06, T125 F429 slider names, on `5f0f7f99`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
-Earlier results (2026-11-05):
+- `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,041 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Ran before the final `git pull --rebase`. Not run: release build, device checks, CI. Known: with Material 3 `TooltipBox` on Home's icon buttons (F428, withdrawn) `LaunchSmokeTest` recreate never finishes.
 
-**2026-11-08, combined tree (merge `2dc8429` = F66–F68 committed, plus uncommitted F69/F70):** `:app:testDebugUnitTest` 356 tests, 297 passed, 59 skipped (opt-in), 0 failed; `:app:assembleDebug` passes. This is the first run with the fast save (F68) and the flash/review changes (F69) together. Not run: lint, release builds; the combined build is **not yet on the phone** (disconnected). Beware: the merge plus a stale editor save had reverted `AUDIT_FINDINGS.md`/`AGENT_HANDOFF.md`; both were reconstructed by hand afterwards (F68 row restored, mine renumbered F69/F70).
+## Latest results (2026-12-06, T128 F433, on `34d354f`, fresh Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
-**2026-11-08, local Mac, working tree on `259deeb` (uncommitted changes included):** `:app:testDebugUnitTest` 350 tests, 291 passed, 59 skipped (opt-in), 0 failed. **First device run:** `AppSmokeTest` passed (1/1) on a OnePlus CPH2569, Android 15 (API 35), arm64; installed with `adb install -r` and run with `am instrument`, not `connectedDebugAndroidTest`, which uninstalls the app and its data. The shell needs `JAVA_HOME` set to Android Studio's JBR (`/Applications/Android Studio.app/Contents/jbr/Contents/Home`); without it `./gradlew` fails at once, and old XML results look like a pass. ColorOS asks on the phone to allow each USB install. Not run: lint, release builds, manual device checks.
+- `:app:testDebugUnitTest` 2,059 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Not run: release builds, device tests.
 
-**2026-11-08, after the device layout pass (F70; this run predates the fast-save commit `c27ad4b`, whose F68 is unrelated), working tree on `6ddbdf5`:** `:app:assembleDebug` passed, no warnings in the touched files; `:app:testDebugUnitTest` 352 tests, 293 passed, 59 skipped, 0 failed. The layout pass itself (Home, Files, Tools, Settings, camera, launch screen; light and dark; 150 % font; landscape) ran on the previous build. The fixed build is **not yet installed or seen on the phone** (its install did not complete). Not run: lint, release builds.
+## Latest results (2026-12-06, T128 F430 + F431, on `5a14777f` rebased onto `f59a9a98`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
-**2026-11-08, scanning fixes (F69):** `ScanReview*` tests 13/13 on the final tree; `:app:assembleDebug` passes. On the phone (one build before the final polish): torch lights the moment it is picked, the flash button cycles Off/Auto/On/Torch, the review opens on the finished page, Crop restores the handles. The final build (Crop panel without sliders) is built but **not yet installed** (the phone disconnected). Full suite and lint not re-run after F69.
+- `:app:testDebugUnitTest` 2,055 run, 0 failed, 165 skipped (this is also the first full run that includes T120's F423 page-finder change: passes); `:app:lintDebug` run separately: 0 errors, 97 warnings. Not run: release builds, device tests.
 
-**2026-11-08, launch timing on the OnePlus (debug build):** first frame (`am start -W` TotalTime) 2.7 s uncompiled, 1.4-1.9 s after `cmd package compile -m speed-profile` (close to a Play install); the `ScanProLaunch` log shows the settings were ready each time (0.9-1.4 s), so the 1.5 s cap is not what ends the wait. A release build with R8 and the baseline profile should be faster; not measured (outputs unsigned). `LaunchIntroTest` 3/3 and `LaunchSmokeTest` 70/70 pass after the launch change.
+## Latest results (2026-12-06, T120 / F423 stack top-sheet rule + curved-aware bench, on tip + T120 changes, Linux cloud container, Android SDK installed in the session)
 
-## Latest results (2026-11-05, F48 review fix and uiautomator 2.4.1, run on `263325d` + that commit, before rebasing onto `959ce27`; the rebased tree compiles)
+- Scan-bench: pages 50/50, extra 21/21, ID 9/9, hard 12/12, no-page 0/12, small 0/7, stacks 3/4 <2% err (4/4 cropped). DocScanner val 93/112. Owner-test 12/12. Timing 12.39 ms p50 (baseline 13.65 ms). Scanner unit tests 326 pass. `:app:lintDebug` 0 errors. Full `:app:testDebugUnitTest` NOT RUN (Maven Central rate-limited Robolectric `nativeruntime-dist-compat-1.0.20.jar`; scanner tests pass, Robolectric UI tests not reached).
 
-| Check | Result |
-|---|---|
-| `:app:testDebugUnitTest` | 320 tests: 290 passed, 30 skipped (opt-in screenshot and real-photo tests), 0 failed. Includes `PdfPictureTest` (6), `MergePasswordTest` (6), `WelcomePermissionsTest` (5) from F48–F50 |
-| `:app:lintDebug` (analysis rerun) | 0 issues (the `GradleDependency` warning is gone with uiautomator 2.4.1) |
-## Latest results (2026-11-09, Images to PDF feature audit and overhaul, F92)
+## Latest results (2026-12-06, T125 F427 dialog keyboards, on `ff169bd7`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
-| Check | Result |
-|---|---|
-| `:app:compileDebugKotlin` | Passed, 0 errors |
-| `:app:testDebugUnitTest --tests "com.example.scanpro.feature.tools.PdfToolsFeaturesTest"` | Passed; includes `rotateImageFileProducesRotatedImageForPdf` (aspect ratio transformation verified) |
-| `:app:testDebugUnitTest` | Full suite passed; 0 failures (67 tasks up-to-date/executed) |
-| Release builds, device | Not run |
+- `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,039 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Both ran on the tree before the rebase onto `65f360d6` (T123, two imaging files); not re-run after it. Not run: release build, device checks, CI.
 
-## Earlier results (2026-11-09, camera/files switching freeze fix, F91)
+## Latest results (2026-12-06, T124 / F426 Home tour restored + camera-first hand-off, on `4c407b32`, Linux cloud container, SDK 37 installed in the session, Maven Central via Google mirror)
 
-## Earlier results (2026-11-05, after-scan sheet F65, on `f93c43c`)
+- `:app:testDebugUnitTest` 2,032 tests in 344 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 96 warnings. New: `FirstRunHintsTest` (2 cases), `HomeTourLayoutTest`. Note: `-Xmx3g` must come before the task name (`-Dorg.gradle.jvmargs=-Xmx3g`). Device check R193.
 
-| Check | Result |
-|---|---|
-| `:app:compileDebugUnitTestKotlin` | Passed, 0 compiler warnings |
-| `ScanSavedSheetTest` | 5 passed; `app/build/screenshots/scan_saved_receipt.png` and `scan_saved_card.png` looked at |
-| Full `:app:testDebugUnitTest`, `:app:lintDebug` | **Not completed**: the run was stopped by the owner (see R36). The last full run (331 tests, 0 failed; lint 0 errors) is the F64 entry below |
-| Release builds, device | Not run |
+## Latest results (2026-12-06, T123 / F425 stage 1, tree `da3499eb` plus the T123 change, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
+- `:app:testDebugUnitTest`: 2,030 tests, 0 failed, 165 skipped (goldens unchanged, memory ceiling passes). `:app:lintDebug`: 0 errors, 105 warnings. `scan-bench enhance`, `t50`, `t74` before/after in `scripts/scan-bench/results/t123-*.txt`: DocScanner dev Auto paper σL p90 5.94 → 3.58, local text contrast median 68.5 → 75.4, 0/112 lower than original; synthetic and t50/t74 unchanged. Not run: phone, bundleRelease, DocScanner test split.
 
-## Earlier results (2026-11-05, page quality check and glare hint, on `0d74480`)
+## Latest results (2026-12-05, T118 F423 application ID change to com.scanpro.android, tip after `247c3bab`)
 
-| Check | Result |
-|---|---|
-| `:app:testDebugUnitTest` | 331 tests, 301 passed, 30 skipped, 0 failed; 0 compiler warnings |
-| `PageQualityTest`, `ScanReviewQualityTest` | 7 + 3 passed; `app/build/screenshots/review_quality_notice.png` looked at (notice above the page, corner handles free) |
-| `:app:lintDebug` | 0 errors, 1 warning (`GradleDependency`, a newer library version; not from this change) |
-| Release builds, device | Not run |
+- `:app:testDebugUnitTest` 2,029 run, 0 failed; `:app:lintDebug` exit 0; `bundleRelease` (R8, `allowMissingPolicy`) OK; `r8-keep-check.py` PASS. Bundle manifest confirms `com.scanpro.android` only. Not run: device checks.
 
-## Earlier results (2026-11-05, launch animation from the Figma design, on `7eee16f`)
+## Latest results (2026-12-05, T118 re-verification of T117 steps 1-11 on tip `caa77e69`, Linux cloud container)
 
-| Check | Result |
-|---|---|
-| `:app:testDebugUnitTest` | 320 tests, 290 passed, 30 skipped, 0 failed (includes `LaunchSmokeTest`: 56 launches on Android 7-17, and `LaunchIntroTest`: 3); 0 compiler warnings |
-| `LaunchIntroTest` | Reveal at 1.18 s and end at 1.6 s, each once; a tap skips to the exit; 12 frames rendered to `app/build/screenshots/intro_*.png` and compared side by side with the Figma render (match; frame 0 deliberately has no icon shadow, matching the system launch screen) |
-| `:app:lintDebug` | 0 errors, 1 warning (`GradleDependency`, a newer library version; not from this change) |
-| Release builds, device | Not run |
+- Compile and unit-test compile clean, no fixes needed; `:app:testDebugUnitTest` 2,029 run, 0 failed, 165 skipped; `:app:lintDebug` exit 0; scan-bench gates unchanged (50/50, 9/9, no-page 0/12, extra 21/21, hard 12/12); `bundleRelease` (R8, `allowMissingPolicy`) OK; `r8-keep-check.py` PASS. Suite, lint and bundle run separately with Gradle stopped between. Not run: device checks, CI.
 
-## Earlier results (2026-11-05, security hardening commit on top of `10fa630`)
+## Latest results (2026-12-05, T118 verification of T117 steps 1-4 at `dbde60e8`, Linux cloud container)
 
-| Check | Result |
-|---|---|
-| `:app:compileDebugKotlin --rerun` | Passed, 0 Kotlin warnings in app code (one Gradle-script deprecation in `app/build.gradle.kts:100`, `srcDir`, predates this commit) |
-| `:app:testDebugUnitTest` | 313 tests: 283 passed, 30 skipped (28 `ScreenScreenshotTest` cases, opt-in; 2 `RealPhotoEquivalenceTest`), 0 failed. New in this commit: 5 in `EncryptedDocumentPackageTest`, 2 in `KeptScanStoreTest` |
-| `:app:lintDebug` | 0 errors, 1 warning (`GradleDependency`: uiautomator 2.4.1 available) |
-| `:app:bundleRelease` | Passed (R8); AAB 45.8 MB; merged release manifest has `android:taskAffinity=""` |
-| Gradle wrapper checksum | A fresh download (empty `GRADLE_USER_HOME`) was verified against the pinned `distributionSha256Sum`; `gradle-wrapper.jar` matches a published Gradle wrapper checksum |
-| Sideload `assembleRelease`, 16 KB alignment, `:opencv:lintDebug`, screenshots | Not run this time (last passed on `b76720c`, below) |
-| Instrumented tests, device checks (password keyboards, `taskAffinity`, backup speed with 600k rounds) | Not run: no emulator or device |
-| Release signing | Not validated: no secrets; outputs unsigned |
+- At `dbde60e8` (steps 1-4 only; later steps and the revert/re-apply were not run by T118): compile and unit-test compile clean with no source fixes, no persisted class names moved, `:app:testDebugUnitTest` 2,029 run, 0 failed, 165 skipped, `:app:lintDebug` exit 0, `assembleRelease` (R8) OK, `r8-keep-check.py` PASS, scan-bench gates unchanged (50/50, 9/9, 0/12 no-page, extra 21/21, hard 12/12). The scan-bench stub `R.kt` lacked `scan_quality_check_edges` (T107), so scan-bench did not compile; added in the next commit. Run suite and lint separately after `./gradlew --stop`, with `-Pscanpro.testHeap=3g -Pkotlin.compiler.execution.strategy=in-process` (daemons held ~8 GB; a test worker was OOM-killed). Not re-verified on the current tip.
 
-Older runs, kept for history:
+## Latest results (2026-12-05, T117 code-structure tidy-up, tree `a1297e9`, run locally by the owner)
 
-### 2026-11-05, colour themes / Home tips / What's new, rebased on `d2c1451`
+Steps 1 to 11 of `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md` (step 12 not started; steps 8 to 10 partial). Each step was re-applied one at a time and the owner ran the checks after it; the final tip `a1297e9` was checked as a whole. Reported by the owner (the agent has no working Gradle in the cloud container): `:app:compileDebugKotlin`, the full unit suite, `lintDebug` and the screenshot tests PASS. Intermediate steps also passed compile and the unit suite, with scan-bench after steps 2b, 3, 6 and 10, layout tests after steps 4, 7, 8 and 9. Test and warning totals were not reported to the agent, so none are recorded here. NOT run: a phone pass of camera, review, tools, library and document screens (the camera and review checks for step 6 and step 10 are still owed, see `PHONE_PASS.md`), `bundleRelease`. A first attempt of steps 2 to 11 in one batch failed to compile (step 8 lacked an `android.net.Uri` import) and was reverted before this series.
 
-| Check | Result |
-|---|---|
-| `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin` | Passed, 0 compiler warnings |
-| `:app:testDebugUnitTest` | 306 tests, 276 passed, 30 skipped, 0 failed (includes the new `ColourThemeScreenshotTest`, 2 tests, which always renders Home and Settings in several colour themes to `app/build/screenshots`; renders looked at) |
-| `:app:lintDebug` | 0 errors, 1 warning: `GradleDependency`, uiautomator 2.4.1 is available (not from this change). Fixed on the way: 47 `MissingTranslation` for the new strings, 5 `UnrememberedMutableState` in `ScanReviewNamingTest`/`ScanReviewSlidersTest` |
-| Release builds, `:translate`, `:opencv`, device | Not run |
+## Latest results (2026-12-05, T113 / F421, on `1857c89` plus the T113 test and docs, Linux cloud container, SDK 37 installed in the session, Google Maven Central mirror)
 
-## Earlier results (2026-11-04, `b76720c`, full run in a cloud container)
+- `:app:testDebugUnitTest` (run alone; with lint in parallel a test worker was killed for memory): 2,028 tests, 0 failed. `:app:lintDebug`: exit 0. New: `BackupFixtureTest` (v1 and v2 samples). Not run: device checks, release build.
 
-**Every check below was run on `b76720c` (screen-review fixes, F43) unless a row says otherwise.**
+## Latest results (2026-12-05, T115 repair, tree `1857c89`, Linux cloud container, SDK 37.1 installed in the session, Google Maven Central mirror)
 
-| Check | Result |
-|---|---|
-| `:app:compileDebugKotlin --rerun` | Passed, **0 compiler warnings** (the four older deprecation/inline warnings were fixed in `ab4e72d`) |
-| `:app:testDebugUnitTest` | 275 tests: 245 passed, 30 skipped (28 `ScreenScreenshotTest` cases, opt-in; 2 `RealPhotoEquivalenceTest`), 0 failed. New: `DocumentSearchSnippetTest` (3, real Room/FTS4 under Robolectric), one `OfficeToHtmlTest` case |
-| `ScreenScreenshotTest` (`-Pscanpro.screenshots=true`) | 28 renders (14 screens × light/dark, including the new landscape review and text-search hit), all looked at |
-| `:app:lintDebug`, `:opencv:lintDebug` | 0 issues each |
-| `:translate:testDebugUnitTest`, `:opencv:testDebugUnitTest` | No tests in those modules (NO-SOURCE) |
-| `:app:bundleRelease` | Passed; AAB 45.7 MB |
-| Sideload `assembleRelease` | Passed; arm64 33.5 MB, armeabi-v7a 25.5 MB, x86_64 39.3 MB, universal 82.6 MB (unsigned) |
-| 16 KB page alignment | arm64 and x86_64: all 8 `.so` files each have 16 KB `LOAD` alignment (`readelf`) |
-| Instrumented (`AppSmokeTest`), baseline profile, performance | Not run: no emulator or device |
-| Release signing | Not validated: no secrets; outputs unsigned |
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,027 run, 0 failed, 165 skipped (test heap 3 GB); `:app:lintDebug` 0 errors, 106 warnings; `:app:assembleDebug` OK. Not run: release builds, device tests, CI.
 
-**2026-11-02, screenshot tests and F41/F42 on top of `bd3cacd`:** `:app:testDebugUnitTest` 267 tests, 241 passed, 26 skipped (24 `ScreenScreenshotTest` cases, opt-in; 2 `RealPhotoEquivalenceTest`), 0 failed; `:app:lintDebug` 0 issues; 0 compiler warnings. `ScreenScreenshotTest` with `-Pscanpro.screenshots=true`: 24 PNGs, checked by eye. Release builds, `:translate`, `:opencv` not re-run.
+## Latest results (2026-12-05, T112 / F422 R190 hint pill + P3 triage, on `15cda07`, Linux cloud container, SDK 37.0 installed in the session, Google Maven Central mirror)
 
-**Re-run on `07293b0` (F38, F39 and F40 included) in a fresh cloud container, 2026-11-01:** compile, the unit tests and lint below. **Not re-run on it:** `:translate:compileDebugKotlin`, `:opencv:lintDebug`, both release builds and the 16 KB alignment check; those rows are from the commit before F38. None of the F38 to F40 screens has been seen on a device.
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 1,995 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors. **Re-run on the repaired tip `ef5c9566` (after T115's `1857c89`): 2,027 run, 0 failed, 165 skipped; lint 0 errors; the caveat below no longer applies.** Earlier caveat: the tip `15cda07` did not compile (`PdfExporter.kt:220` calls `planStrip`, which the merge `adf938a` dropped; T108's file, not touched here). Both gates ran with `PdfExporter.kt` and `PdfTextGeometry.kt` taken from `2c623ef` in the working tree only (not committed). Not run: device, scan-bench, release build.
 
-| Check | Result |
-|---|---|
-| `:app:compileDebugKotlin` | Passed on `07293b0`, 0 warnings. `:translate:compileDebugKotlin` not re-run |
-| `:app:testDebugUnitTest` | On `07293b0`: 243 tests: 241 passed, 2 skipped (`RealPhotoEquivalenceTest`, needs `-Pscanpro.photoDir`), 0 failed |
-| `:app:lintDebug` | On `07293b0`: 0 issues (`UseTomlInstead` ignored, see R37) |
-| `:opencv:lintDebug` | 0 issues (every check ignored by `opencv/lint.xml`) |
-| `:app:bundleRelease` | Passed; AAB 45.6 MB |
-| Sideload `assembleRelease` | Passed; arm64 33.4 MB unsigned (budget 40) |
-| 16 KB page alignment | arm64 and x86_64 `.so` aligned to `0x4000` (`readelf`) |
-| `-Pscanpro.bundledMl=true` build | Not run |
-| `LaunchSmokeTest` (Robolectric 4.17) | Passed, now 4 tests including the F37 Recents check (fails without the fix): on **API 24–37** (Android 7.0–17), 56/56: the app starts to its first screen, survives recreation, and applies a saved language while the Application is attached (F33 regression). JVM framework, not a device: camera, GPU, WebView printing and Play services are not exercised. Needs `-Xmx4g` and the two `--add-*` JVM flags in `app/build.gradle.kts` |
-| Instrumented tests (`AppSmokeTest`), performance | Not run: no emulator or device in the container |
-| Android 17 (targetSdk 37) on a device | Not run (see R2) |
-| IDE inspection with the shared profile | Not run: no Android Studio in the container |
-| Release signing | Not validated: no secrets available; outputs are unsigned |
-| Manual UI pass | Not on a device; screenshot review done 2026-11-02 (F41, F42, R18) |
+## Latest results (2026-12-05, T107 / F420 crop safety net, tree `56838e8` on `57f13bc`, Linux cloud container, SDK 37.1 installed in the session, Google Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,024 run, 0 failed, 165 skipped on the merged tree (tip `57f13bc` + this change, incl. the T111 flag-clearing fix; a first combined suite+lint run lost its Gradle daemon and was repeated separately); `:app:lintDebug` 0 errors, 105 warnings (an earlier lint run failed MissingTranslation until the five locale rows were added). Not run: device, scan-bench (no detector change), release build.
+
+## Latest results (2026-12-05, T109 F419 on top of `4018fdf`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 2,003 tests in 336 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: device check of the HD switch, release build.
+- Merged tree `2116b55` (T109 on top of T108 `ddbc6bd`): `:app:testDebugUnitTest` 2,015 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. One earlier run of the same tree aborted the test JVM (SIGABRT, `Class not found: java/nio/ShortBuffer`, native, after 83 tests); the identical re-run passed, cause not found.
+## Latest results (2026-12-05, T108 F418, on `4d4ef95` plus the T108 code commit, Linux cloud container, Android SDK 37.1 installed in the session)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, daemons stopped first, tests and lint as separate runs: `:app:testDebugUnitTest` 2,012 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. After merge `adf938a` reverted `PdfExporter.kt` (tip did not compile), T108 restored it on `328ec23`: full `:app:testDebugUnitTest` 1,992 tests in 336 classes, 0 failed, 165 skipped (fewer than 2,016 because the tip no longer contains `RepositoryStaleSnapshotTest`, `RepositoryStructureMergeTest`, `LicenceScreenTest`, `GutterFinderTest`: other merge losses, not touched by T108); `:app:lintDebug` 0 errors, 105 warnings. Re-run on the earlier tip `2c623ef` (after the review fix for an unmappable redaction mark, clean tree): `:app:testDebugUnitTest` 2,016 tests in 338 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. `pdftotext -bbox` (poppler) read the exported PDF's words and positions. Not run: release builds, a phone, other PDF viewers, CI.
+
+## Latest results (2026-12-05, branch tips `114c561`, `ef087f1` and `1a5ee0f`, run one after another by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB, idle daemons stopped before each run. `:app:testDebugUnitTest` / `:app:lintDebug`:
+  - `114c561` (T104 R185/R184/R186 first round, F415 shade check): 1,987 tests in 334 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+  - `ef087f1` (adds T105 F417, Jaudiotagger removed, licences screen): 1,992 tests in 335 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+  - `1a5ee0f` (adds T104's correction-race fix and R188, F415 in Book mode only): 2,000 tests in 336 classes, 0 failed, 165 skipped; lint 0 errors, 105 warnings.
+- Not run: release builds, device tests, CI.
+
+## Latest results (2026-12-05, T104 T96 fix and R188, tree `5ca3459` on `f1dddc3`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first: full `:app:testDebugUnitTest` **1,995 tests in 335 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**. This full run was on the tree before the last rebase onto `f1dddc3` (F417, Jaudiotagger removal, other files); after the rebase the `Repository*`, `DocumentRepositoryRedrawTest`, `MigrationChainTest` and `EditHistoryTest` classes were run again: 86 tests, 0 failed. The full suite was then run on the pushed tip `6647468` (clean tree, idle daemons stopped first): **2,000 tests in 336 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**. Not run: release builds, a phone, CI.
+- New: `RepositoryStaleSnapshotTest` 18 (4 for T96's correction races: filter, crop, re-read, and a redaction still replacing a correction), `RepositoryStructureMergeTest` 4. A first run of the crop race failed because the test cropped to the default quad (no word moves); the test now uses a real crop.
+- Not run: release builds, a phone, CI.
+
+## Latest results (2026-12-05, T105 / F417 licences and R187, tree `f1dddc3` (rebased onto T104), Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, tests and lint as separate runs (a first combined run lost its daemon): `:app:testDebugUnitTest` 1,992 tests, 0 failed, 165 skipped (includes the 5 new `LicenceScreenTest` cases); `:app:lintDebug` and `:translate:compileReleaseKotlin` BUILD SUCCESSFUL (lint has no error-level results; the SARIF holds 105 warnings, as before).
+- `python3 -I tools/licence-catalog.py check` passes (asset and `THIRD_PARTY_NOTICES.md` match the manifest). Regenerate with `resolve` then `build` after any dependency change.
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=1 :app:bundleRelease -Pscanpro.allowMissingPolicy=true` (R8 on, unsigned test bundle, with `:translate`) BUILD SUCCESSFUL in 8 m 30 s: `app-release.aab` 62,462,244 B (62.5 MB; not compared with earlier bundles, other trees, and no size gate was run). It contains `base/assets/third_party/licence_catalog.json` (123,996 B).
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (12,665 classes in `mapping.txt`, 22 named classes, 2 packages, 7 ML Kit registrars). It first failed because it still required `org.jaudiotagger.*`; that expectation is removed (the package has 0 entries in `mapping.txt`, as intended for R187).
+- Not run: device tests (including the licences screen on a phone), CI, the bundle's `inventory` command, `size-report.sh`.
+## Latest results (2026-12-05, T104 R185/R184/R186, tree `d5bbbb3` rebased on `d9793aa`, Linux cloud container, SDK 37 installed in the session, Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, idle daemons stopped first (a run with a 5 GB leftover JVM resident was SIGKILLed with exit 137 and is not counted): `:app:testDebugUnitTest` **1,987 tests in 334 classes, 0 failed, 165 skipped**; `:app:lintDebug` **0 errors, 105 warnings**.
+- Targeted: `RepositoryStaleSnapshotTest` 14, `MigrationChainTest` 5, `RepositoryEditsTest` 12 pass; on the pre-change tree 4 of the 7 new tests that compile there failed. An earlier full run (before the rebase) had 2 failures, `DocumentRepositoryRedrawTest.anOrdinaryEditKeepsTheOldTextWhenReadingFails` and `RepositoryBugFixesTest.aFailedReadStillSavesTheEditWithoutNewText`, from clearing text after any failed read; fixed by `wordsMoved`.
+- Not run: release builds, a phone, CI.
+
+## Latest results (2026-12-05, branch tip `ef0a895` (includes F414 fix, F415), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB, idle daemons stopped first: `:app:testDebugUnitTest` 1,972 tests in 333 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.
+- Not run: release builds, device tests, CI.
+## Latest results (2026-12-05, Android Studio agent, Mac, `e5c7f145` (code as `2ee8d594`), `scripts/phone-release.sh`)
+
+- `:app:assembleRelease -Pscanpro.sideload=true -Pscanpro.allFilesAccess=false -Pscanpro.allowMissingPolicy=true`: BUILD SUCCESSFUL, about 70 min on the Mac (R8 and `lintVitalRelease` the longest), no local R8 rule needed. Universal APK 110,262,421 bytes, signed with the shared QA key, `apksigner verify` passes.
+- Install on OnePlus CPH2569 (`dc6b0551`): NOT installed. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the phone's `com.scanpro.android` (eb12f1e0) has a throwaway key whose password is lost; stopped under stop rule 7, waiting for the owner. Not run: launch, logcat check, `installDebug`, unit tests (docs and script only).
+
+## Latest results (2026-12-05, Mac terminal agent, release build on the Mac, commit `eb12f1e0` in a separate clean worktree, local-only R8 rule)
+
+- `-Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease` **FAILED in R8 on the plain commit**: missing class `com.google.android.gms.common.annotation.NoNullnessRewrite` (R184). With AGP's generated `-dontwarn` rule added locally (not committed) it **succeeded** (EXIT 0; about 12 minutes on a Mac that was also running another session's Gradle; the first two attempts were killed when IDE shell calls timed out, so use a fully detached process).
+- APK sizes (unsigned): universal 119.7 MB, arm64-v8a 49.6 MB, armeabi-v7a 38.1 MB, x86_64 58.6 MB (T84 had arm64-v8a 47.2 MB). `zipalign -c -P 16 4` accepted the universal APK. Signed with a throw-away key kept outside the repo (`apksigner verify` OK), installed on the OnePlus CPH2569 with `adb install` (Success).
+- On the phone: `AS-1` to `AS-5` results are in `ANDROID_STUDIO_TASKS.md`; 0 crashes and 0 ANRs for `com.scanpro.android` over the session.
+- **Not run:** unit tests, lint, `bundleRelease`, the macrobenchmark module, any run on a second phone, the baseline-profile task.
+
+## Latest results (2026-12-05, branch tip `a6ffecb` (includes F410, F411 rounds 1-4, F413), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:testDebugUnitTest` 1,967 tests in 332 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings.
+- The first suite attempt died before any test ran ("Gradle build daemon disappeared unexpectedly"): idle Gradle, Kotlin and scan-bench daemons from earlier runs held about 12 of the container's 15 GB. After `./gradlew --stop`, `gradle --stop` in `scripts/scan-bench` and stopping the Kotlin daemon, the re-run passed. Stop daemons between long builds and bench runs in a 15 GB container.
+- Not run: release builds (T96 ran `:app:assembleRelease` and `r8-keep-check.py` on `75de6b5` for the F413 review: both PASS), device tests, CI.
+
+## Latest results (2026-12-05, T98 / F412 filter fidelity, R183, on `1358707`, Linux cloud container, SDK 37 installed in the session, local Maven mirror; gates on the T98 tree before merging T97/T99/T100, see the merge check below)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:compileDebugKotlin` PASS; full `:app:testDebugUnitTest` 1,961 tests, 0 failed, 165 skipped (new `FilterFidelityT98Test` 4; 10 filter goldens regenerated on purpose with `-Pscanpro.updateGoldens=true`, mean change 1.7-2.8 of 255, checked by eye; the old whiteboard equivalence check removed, its rule changed); `:app:lintDebug` 0 errors, 106 warnings.
+- Merge check on `70206bd` (T98 merged with T97 F411/F414-claim, T99 F413, T100): full `:app:testDebugUnitTest` 1,967 tests, 0 failed, 165 skipped (the first attempt lost its Gradle daemon to the memory limit; re-run after stopping it). `:app:lintDebug` on `bbe2643` (app sources identical to `70206bd`/`0fd05e4`): 0 errors, 105 warnings.
+- `scan-bench` before/after (`results/t98-*.txt`): `enhance` (rewritten metrics, synthetic + DocScanner dev, never test), `t50`, `t74`, `marks`, `timing` (filters p50 within +20 %; Whiteboard enhance-on +17 %). Not run: `bundleRelease`, any phone (filter look and speed on a device), the DocScanner test split (filters were not tuned on it and it was not measured).
+
+## Competitor benchmark kit (2026-12-05, T100, R171)
+
+`python3 -I scripts/competitor-bench/compare.py selftest`: 14 checks, SELFTEST OK (synthetic inputs, no network). Not run: any competitor app or real export (BLOCKED (phone), AS-6). No Gradle build or app test run for this change (docs and Python only).
+## Latest results (2026-12-05, T97 / F415 review fix, tree `6b5d24a`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Scanner tests + `MatFiltersGoldenTest` 340 run, 0 failed. Full `:app:testDebugUnitTest` 1,972 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- `scan-bench`: `extra noml hard smallobj marginrule`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7, flat pages with a margin rule 5/5 (none cut); `docscanner split=val` 94/112 (measured with a temporary manifest copy without the owner-* rows; the same 94/112 with the real manifest on `ef0a895`, where `dataset check` passes: T95 fixed the rows in `9f83189`). Frame p50 alternating pre-round-3 / now: 14.53 / 14.91 / 14.45 / 15.85 ms (vs T94's 13.65 ms: +9 %, +16 %, cap +20 %). Held-out split not scored.
+- Not run: release builds, any device test.
+
+## Latest results (2026-12-05, T97 / F415 open-book gutter + F414 review fix, tree `2bcf92f`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Scanner tests + `MatFiltersGoldenTest` 339 run, 0 failed. Full `:app:testDebugUnitTest` 1,971 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- `scan-bench`: `docscanner split=val` 94/112 in Document, Receipt, Book, Whiteboard and Text modes (pre-T97 61/112 in each); `extra noml hard smallobj` Document: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7; other modes no count worse than pre-T97. Held-out third look 32/48. Timing within noise of the pre-round-3 detector.
+- Correction (later the same day): the owner-* rows were already fixed by T95 in `9f83189` (labels, `owner-test` split in the check, guard and bench); T97's failing runs used a checkout from before it. On `ef0a895` `dataset check` passes (174 rows, 0 problems) and `docscanner split=val` gives the same 94/112.
+- Not run: release builds, any device test.
+
+## Latest results (2026-12-05, T97 / F414 detector round 2, tree `dc4cfea`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Scanner tests + `MatFiltersGoldenTest` 336 run, 0 failed (one intermediate run failed `ScanModeFinderTest` when the new steps were keyed to document mode only; fixed before the push). Full `:app:testDebugUnitTest` 1,965 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- `scan-bench`: `docscanner split=val` 93/112; `extra noml hard smallobj`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 0/7; held-out second look 32/48; `timing` p50 13.27 / 14.04 ms (desktop JVM, not a device claim).
+- Not run: release builds, any device test.
+
+## Latest results (2026-12-05, T97 / F411 classical detector on real photos, tree `9041b5b`, Linux cloud container, SDK 37 installed in the session, `--no-build-cache --max-workers=2`, `-Xmx3g`)
+
+- Targeted scanner tests (`RealPhotoRankingTest`, `PageLikenessTest`, `ScanModeFinderTest`, `DetectorMapSizeTest`, `LiveChromaTest`, `PageQualityTest`, `MlScannerModelTest`, `MatFiltersGoldenTest`) 63 run, 0 failed. Full `:app:testDebugUnitTest` 1,964 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS. One earlier full run was killed by the container's memory limit; re-run after stopping the Gradle daemons.
+- `scan-bench`: `docscanner split=val` 91/112 under 2 % (was 61); `extra noml hard smallobj`: pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12, small light objects 1/6; `docscanner split=test heldout` 32/48 on the final code; `timing` frame p50 13.65 / 14.84 ms (desktop JVM, not a device claim). Files in `scripts/scan-bench/results/t97*`.
+- Build notes: Maven Central 429 again; a session-only init script in `~/.gradle/init.d/` points Central at `maven-central.storage-download.googleapis.com` (not committed). Android SDK installed with cmdline-tools 13114758 (`platforms;android-37.0`, `build-tools;36.0.0`, platform-tools; licences accepted, as in earlier sessions).
+- Not run: release builds, any device test.
+
+## Latest results (2026-12-05, T99 / F413 R161 LiteRT GPU dropped, tree `8e3bf04`, Linux cloud container, SDK 37.1 installed in the session, `--max-workers=2`, `-Xmx3g`)
+
+- `:app:testDebugUnitTest` 1,958 run, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 105 warnings. Both PASS.
+- Sideload `-Pscanpro.sideload=true :app:assembleRelease` (unsigned): arm64-v8a 49,582,865 B (47.3 MB) before, 46,322,362 B (44.2 MB) after. Over the 40 MB budget in `size-report.sh`, which was not raised.
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: 46.3 MB bundle (unsigned). `bundletool-all` 1.18.3 `build-apks` (throw-away key) then `get-size total --dimensions=ABI`: arm64-v8a 15.65 to 15.70 MB, armeabi-v7a 14.61 to 14.66 MB, x86_64 18.23 to 18.28 MB (base only).
+- Build notes: the baseline release build first failed in R8 on `com.google.android.gms.common.annotation.NoNullnessRewrite` (fixed with a `-dontwarn`). Maven Central answered 429 for the 165 MB Robolectric `nativeruntime-dist-compat` jar; an init script adding `maven-central.storage-download.googleapis.com` as a repository fixed it (not committed).
+- Not run: `r8-keep-check.py`, `release-check.sh`, any device test.
+
+## Latest results (2026-12-05, F411 code (`4bed6fd`, T97), run by T96 for the F411 review, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- Tree: `eb12f1e`, whose app and build files are identical to `4bed6fd` (only board commits on top).
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:testDebugUnitTest` 1,960 tests in 331 classes, 0 failed, 165 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- Not run: release builds, device tests, CI.
+
+### Previous results (2026-12-05, T96 / F410 OCR benchmark (R168), gates on `0607583`, rebased unchanged as `f145118`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, test heap 3 GB: `:app:compileDebugUnitTestKotlin` and `:app:compileDebugAndroidTestKotlin` PASS; targeted `OcrScoringTest` 10, `OcrBenchReportTest` 10, `OcrLanguageTierLayoutTest` 2 PASS, `OcrSavedOutputScoringTest` skipped (no run folder; it was run once by hand on a made-up folder and wrote its table). Full `:app:testDebugUnitTest` 1,957 tests, 0 failed, 164 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- On the rebased tree (adds T94's `ExportTimingTest`): the OCR tests above plus `ExportTimingTest` (1, skipped by its own switch) PASS.
+- Full suite re-run on the branch tip `580ed13` (R168 code plus T94, T95, T97, T98 and board commits since): `:app:testDebugUnitTest` 1,958 tests in 330 classes, 0 failed, 165 skipped. Lint not re-run.
+- Not run: `OcrAccuracyBenchmarkTest` (needs the phone; every OCR number is BLOCKED (phone)), release builds, CI.
+
+### Previous results (2026-12-05, T94 / F403-F405 measurement, on `499261c`, Linux cloud container, Android SDK installed in the session)
+
+- Gates (`-Dorg.gradle.jvmargs=-Xmx3g`, test heap 3 GB, `--no-build-cache --max-workers=2`, Maven Central through Google's mirror by a temporary init script, not committed): targeted `SCANPRO_TIMING=1 :app:testDebugUnitTest --tests '*ExportTimingTest*'` PASS; full `:app:testDebugUnitTest` 1,912 run, 0 failed, 164 skipped (ExportTimingTest skips without its variable, as intended); `:app:lintDebug` 0 errors, 106 warnings (the last record said 75; T94's only app change is a test file, which `lintDebug` does not check, so the rise comes from other commits or the lint version). The first full run was killed by the container's memory limit (orphaned test worker); re-run after stopping it.
+- Bench (desktop JVM, not a device claim): `timing` (two runs, `results/t94-timing.txt`, `t94-timing-run1.txt`), `docscanner split=val` and, once, `split=test heldout` (`results/t94-docscanner-*.txt`), `extra noml hard` (`results/t94-extra-noml-hard.txt`, summary identical to `t72-after.txt`), `dataset selftest` 12/12, `dataset check` 160 rows 0 problems, `real selftest` PASS. `enhance` ran but its output is degenerate (R183), not used.
+- Not run: `bundleRelease`, any phone step (R167b procedure in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`).
+
+### Previous results (2026-12-05, F406–F409: F399 review fixes, R177, R176, R174, on `aec6866`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,924 tests in 322 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- scan-bench `extra noml hard` before (F399 review, unchanged inputs) and after: pages 50/50, extra 21/21, ID 9/9,
+  no-page 2/12, hard 11/12 both times. The after run needed `scan_quality_not_checked` in the bench stub `R.kt`, added
+  locally and reverted (T94 owns the bench); without it the bench does not compile.
+- Not run: release builds, device tests, CI (R178, R182).
+
+### Previous results (2026-12-05, T93 / F401 low storage + F402 text caps, on `2e1e402`, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: targeted tests `PdfExportStorageTest` (5), `PdfTextCompleteTest` (3), `ImportLowStorageTest` (2), `PdfJpegEmbedTest`, `ImportScanPipelineTest`: PASS. Full `:app:testDebugUnitTest`: 1,921 tests, 0 failed, 163 skipped; `:app:lintDebug`: exit 0 (both on the tree rebased onto the board's latest). Not run: device check, release build, instrumented tests.
+
+### Previous results
+### Previous results (2026-12-05, T92 / F400 safe release logs, on `9370ccc` before its rebase to `2455180`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`, clean results folder: `SafeLogTest` 4/4; `:app:testDebugUnitTest`
+  1,894 tests in 315 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 105 warnings. Not run: release builds, scan bench (no scan or filter change), a phone.
+
+### Previous results (2026-12-05, U6 / F396, U7 / F397, U9 / F398, on `281111e`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,899 tests in 317 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 106 warnings.
+- Not run: release builds, device tests, CI; the U7 shared transition was not measured (R179, R180, R181).
+
+### Previous results (2026-12-05, T91 / F399 page-turn capture on `383535b9`, Linux cloud container, local Maven mirror)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --no-build-cache --max-workers=2`: `:app:testDebugUnitTest` 1,898 tests, 0 failed, 163 skipped (run before rebasing onto docs-only changes); `:app:lintDebug` 0 errors. Not run: any phone check (R178 / S25b), release build.
+
+### Previous results (2026-12-05, U5 / F394 share in 3 taps + U2 / F395 auto-capture default, on `537a328`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, clean results folder: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,890 tests in 314 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 105 warnings.
+- A first run broke on `in-progress-results-generic.bin` missing: two Gradle runs had shared the results folder (a
+  backgrounded duplicate); not a test failure. Not run: release builds, device tests, CI (R164, R165).
+
+### Previous results (2026-12-05, F392 rating sheet + U8 / F393 empty states, on `cb9c176`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, local Maven mirror: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,882 tests in 312 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 104 warnings.
+- Not run: release builds, device tests, CI (R162, R163).
+
+### Previous results (2026-12-05, full unit suite on merge `52e8537` (T74c, backup, read-aloud), Linux cloud container)
+
+- `:app:testDebugUnitTest` (`-Xmx3g`, `--max-workers=1`, clean results folder): 1,874 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+
+### Previous results (2026-12-05, U4+U3 / F391 "Scan saved" and the prompt budget, on `d41a94c`, Linux cloud container)
+
+- `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB, local Maven mirror: `:app:compileDebugKotlin` PASS;
+  `:app:testDebugUnitTest` 1,876 tests in 310 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 104 warnings.
+- Not run: release builds, device tests, CI; Play's review card cannot show in Robolectric (R162).
+
+### Previous results (2026-12-05, U1 / F379 camera-first first run, on `a4a700b`, Linux cloud container, local Maven mirror)
+
+- `:app:compileDebugKotlin` PASS; `:app:testDebugUnitTest` 1,770 tests in 296 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 99 warnings.
+- Found on the way: `LaunchSmokeTest` "survives being recreated" hung (SDK 24, over 50 min) once a fresh start showed the welcome, whose
+  picture looped forever and kept Robolectric's `recreate()` from going idle. Fixed in `a4a700b` (no endless intro-art loop when animations are
+  off; the smoke test turns animations off): 70 cases in 130 s. An earlier run was killed by the container's memory limit (a stale Gradle daemon
+  and an orphaned test JVM; both stopped).
+- After merging the branch (merge `199ef34`, `-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, test heap 3 GB): compile PASS; `:app:testDebugUnitTest`
+  1,871 tests in 308 classes, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 104 warnings.
+- Not run: release builds, device tests, CI. The U1 change was not checked on a phone (R160).
+
+## Latest results (2026-12-04, T74c / F386, Linux cloud container)
+
+- At `9d83236` (`-Xmx3g`, `--max-workers=1`): `:app:testDebugUnitTest` 1,859 run, 0 failed, 163 skipped; `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS. Benches marks, t50, t74: `scripts/scan-bench/results/t74c.txt`. Not run: `bundleRelease`, a phone.
+
+## Latest results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
+## Latest results (2026-12-04, T82 / F390 learned page finder v2, Linux cloud container)
+
+- Gates on `5510f35` (`-Dorg.gradle.jvmargs=-Xmx3g --max-workers=2`, SDK installed in the session, local Maven mirror): `:app:compileDebugKotlin` 0 errors; `:app:testDebugUnitTest` 1,773 tests, 0 failed, 163 skipped; `:app:lintDebug` 0 errors. Running these while TensorFlow training held about 11 GB was killed by the memory limit: train and build one at a time.
+- scan-bench `extra noml hard` vs `extra hard` with v1 and v2 (`model=` option): numbers in F390, files `scripts/scan-bench/results/t82-*.txt`. `train_seg.py check` vs `modelcheck`: input identical, output within 1e-7.
+- Not run: `bundleRelease`, a phone, real photos (none yet).
+
+### Previous results (2026-12-04, T87 / F383 memory ceilings and the B&W fix, Linux cloud container)
+
+- At `335b63c` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,855 run, 0 failed, 163 skipped (`ImagingMemoryCeilingTest` 8/8 on Linux). `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t74`: `results/t74-bwfix.txt`. Not run: `bundleRelease`, a phone (R159).
+## Latest results (2026-12-04, FULL GATE on `cf7154a`, Linux cloud container, Android SDK installed in the session, `--max-workers=1`, local Maven mirror; CI's steps in CI's order)
+
+- 2026-12-04, T90 R152 (commit after `6eb3b40`): `:app:testDebugUnitTest --tests '*ScheduledBackup*' --tests '*BackupAllTest*'` PASS (3 + 2 + BackupAllTest). Full suite and lintDebug not run yet (T90 runs them once before pushing).
+- 2026-12-04, T90 R153: `:app:testDebugUnitTest --tests '*DuplicatePages*'` PASS (4 + 1 layout). Full suite and lintDebug not run yet.
+- 2026-12-04, T90 R154: `:app:testDebugUnitTest --tests '*ReadAloud*'` PASS (5). Full `:app:testDebugUnitTest` on `533314d`: 1,872 tests, 171 skipped, 0 failed; `:app:lintDebug`: 0 errors (80 warnings). Not run: release build, R8, connected tests, any phone check.
+
+1. `scripts/ci/scanpro-quality-audit.py`: PASS.
+2. `scripts/ci/check-room-schema.sh`: schema files 1 to 5 present.
+3. `:app:testDebugUnitTest` (full, clean results folder): 1,773 tests, 0 failed, 163 skipped (opt-in).
+4. `:app:lintDebug`: 0 errors, 75 warnings.
+5. `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8; `app-release.aab` 67,429,479 bytes (64.3 MiB), unsigned; the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+6. `scripts/ci/r8-keep-check.py`: PASS (13,182 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+7. `check-room-schema.sh --after-build`: the exported schemas match the committed files (version 5).
+8. `-Pscanpro.sideload=true :app:assembleRelease`: built; arm64-v8a 47.2 MB, armeabi-v7a 36.3 MB, x86_64 55.8 MB, universal 114.1 MB (unsigned).
+9. `scripts/ci/size-report.sh`: **FAILED**: the arm64 sideload APK is 47.2 MB, over the script's 40 MB budget (R161). It was 34.2 MB on `d2dfded` (2026-11-12); when it passed 40 MB was not traced. CI runs this step, so a CI run on this commit would fail here.
+10. 16 KB pages: all 22 64-bit `.so` files in the bundle have LOAD alignment 0x4000 or more (ELF program headers read with a short Python script; no NDK here, so `release-check.sh` itself was not run).
+
+Not run: a signed bundle, `bundletool get-size` (the Play download size), `zipalign -c -P 16` on the APKs, the opt-in tests, any phone. The branch has app or build changes after `cf7154a` (38 files by the time this was recorded); they are not covered.
+
+## Latest results (2026-12-04, T74b / F385 marks on the page, Linux cloud container, `--max-workers=2`)
+
+- Merged tree: compile 0 errors; `:app:testDebugUnitTest` 1,857 tests, 0 failed, 171 skipped (new `MarksOnThePageTest`, 3; goldens `fingers` and `chain` regenerated, see F385); `:app:lintDebug` 0 errors, 75 warnings; quality audit PASS.
+- Desktop bench (`marks`, `t74`, `t50`, `enhance`) before and after in `scripts/scan-bench/results/t74b-*.txt` and `t74-*.txt`: T50 table 0 of 110 rows beyond tolerance, enhance step 37 to 65 ms per 12 MP page.
+- One test run ended with a JVM abort (exit 134) while memory was nearly used up by two large daemons; repeated after stopping them and passed.
+
+## Latest results (2026-12-04, T88 / F384 macrobenchmark and A/B kit, Linux cloud container)
+
+- `:macrobenchmark:compileBenchmarkReleaseKotlin`, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` and `:app:lintDebug`: passed (exit 0) twice: on the tree before the rebase, and again on the rebased tree `a8bfdac` (2026-12-05). Maven Central returned 429 for one Robolectric jar (`nativeruntime-dist-compat`); both runs resolved through the Google mirror of Central via a temporary Gradle init script (not committed). Test and lint counts were not recorded (quiet output).
+- `python3 -I scripts/ab-kit/ab_kit.py selftest` ok; `gradle -q run --args="look selftest"` ok; `prepare` end to end on one synthetic photo ok.
+- **Not run:** `:macrobenchmark` on a phone (no device here: the three numbers are `not run` in the table above), a release build, the A/B kit on real photos. Gates were not re-run after the later docs commit.
+
+## Macrobenchmark (T88 / F384): cold start, Files scroll, shutter to review
+
+Module `:macrobenchmark` (`ScanProBenchmarks`), release-like app `com.scanpro.android` (variant `benchmarkRelease`: R8 on, profileable, shipped baseline profile). **It cannot run in a cloud session (no phone); it compiles there.** One command, for the Mac agent, OnePlus connected, app **not** being used by the owner, screen on and unlocked, charged, aimed at a page:
+
+```bash
+./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest
+```
+
+It installs the benchmark-release app (`com.scanpro.android`, its data may be reset; the debug app `com.scanpro.android.debug` is untouched) and runs 5 iterations of each test. Results: `macrobenchmark/build/outputs/connected_android_test_additional_output/.../*.json` and the console. Record the three numbers in the table below with the **commit hash, device and date** (a cloud session never fills this table):
+
+| Metric (test) | Number to take | OnePlus (build, date) | 3-4 GB phone (build, date) |
+|---|---|---|---|
+| Cold start (`coldStart`) | `timeToInitialDisplayMs` median | not run | not run |
+| Files scroll (`filesScroll`) | `frameDurationCpuMs` P50 / P90 / P99 and `frameOverrunMs` P90 | not run | not run |
+| Shutter to review (`shutterToReview`) | trace section `ScanPro.shutterToReview` median ms (also `ScanPro.shutterToPage`) | not run | not run |
+
+Notes: `ScanPro.shutterToReview` runs from the shutter press to the review screen being composed; the journey taps Done straight after the shot, so it includes the photo save and a UiAutomator tap (`ScanPro.shutterToPage`, shutter to page counted, has neither). The Files scroll needs documents in the app; first-run screens are skipped by label ("Skip", "Start scanning", "Got it"), so a changed label needs the test updated. The app code only added `scanner/ShutterTrace.kt` and three trace calls in `CameraScannerScreen.kt` (no behaviour change).
+
+## OCR benchmark (R168, F410): CER, WER, reading order and latency per script
+
+`app/src/androidTest/.../ocr/OcrAccuracyBenchmarkTest.kt`. ML Kit runs only on Android, so this is an instrumented test:
+**it compiles in the cloud (`:app:compileDebugAndroidTestKotlin`) but needs the phone to run.** Steps for the Mac agent,
+OnePlus connected by USB, screen on and unlocked:
+
+```bash
+# 1. Install the debug app and its test APK (ML Kit models come from Play services on a normal debug build;
+#    add -Pscanpro.bundledMl=true to both commands to test the bundled models instead, and say which in the results).
+./gradlew :app:installDebug :app:installDebugAndroidTest
+# 2. Let Play services fetch the models once (prepare times then show the download only on the first run).
+#    Wi-Fi on. Run the benchmark (about 5-10 minutes; all 10 scripts, 16 recognitions per ML Kit script):
+adb shell am instrument -w -e class com.example.scanpro.ocr.OcrAccuracyBenchmarkTest \
+  com.scanpro.android.debug.test/androidx.test.runner.AndroidJUnitRunner
+#    Optional: -e ocrBenchScripts latin,devanagari to run only some scripts.
+# 3. Read the summary and pull the run (images, truth and output text, cases.tsv, summary.md):
+adb logcat -d -s OCRBENCH:I
+adb pull /sdcard/Android/data/com.scanpro.android.debug/files/ocr-bench ./ocr-bench
+# 4. Run it a second time (models now on the phone) for clean cold/warm latency; keep both runs.
+# 5. Optional, on the Mac: rescore the pulled runs with the current scorer (writes summary-rescored.md):
+./gradlew :app:testDebugUnitTest --tests '*OcrSavedOutputScoringTest' -Pscanpro.ocrBenchDir=$PWD/ocr-bench
+```
+
+Record the second run's `summary.md` (device, Android version, debug build, Play-services or bundled models, date) in
+`docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` "OCR accuracy and language tiers", and only then fill
+`OcrLanguageTiers.measured` (and update `OcrBenchReportTest.noTierIsShownBeforeAPhoneRun`). The test fails only when
+no page could be recognised at all (models missing); a high CER is a measurement, not a failure. Latency is from a debug
+build; ML Kit inference is native, so the effect should be small, but say so with the numbers.
+
+## Latest results (2026-12-04, F381 / T79 accessibility pass (T1), Linux cloud container)
+
+- Tree `05fe071` merged with the remote tip as of 22:30 (compile `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` 0 errors after the merge). On `05fe071` before the merge: `:app:testDebugUnitTest` 1,823 tests, 163 skipped, 0 failed; `:app:lintDebug` 0 errors, 75 warnings.
+- New: `A11yScreensTest` (4 variants x 13 screens), `A11yToolsTest` (5), `ThemeContrastTest`, `ContentDescriptionLocalesTest`. Run with `--no-build-cache`: Gradle's build cache restored an incomplete Kotlin output after overlapping builds and gave "cannot find symbol AppViewModel" in generated Hilt code; removing `app/build` and a cache-free run fixed it.
+- Not run: `bundleRelease`, TalkBack, a phone, the full suite after the merge.
+
+## Latest results (2026-12-04, T78 / F380 curved pages, Linux cloud container)
+
+- At `8b2c665` (`-Dorg.gradle.jvmargs=-Xmx3g`): `:app:testDebugUnitTest --max-workers=2`: 1,779 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. `scan-bench t78`: see `results/t78.txt`; `extra noml hard` identical to `results/t72-after.txt` apart from timings. Not run: `bundleRelease`, a phone, real book photos.
+## Latest results (2026-12-04, release build, R8 check, full unit suite and lint on `2e8ce27`, Linux cloud container, `--max-workers=1`, local Maven mirror)
+
+- `:app:bundleRelease -Pscanpro.allowMissingPolicy=true`: built with R8; `app-release.aab` 67,421,399 bytes (64.3 MiB), unsigned (no key here); the bundle does not declare `MANAGE_EXTERNAL_STORAGE`.
+- `python3 -I scripts/ci/r8-keep-check.py`: PASS (13,178 classes; 22 named classes, 3 packages, 7 ML Kit registrars).
+- `:app:testDebugUnitTest` (full, clean results folder): 1,764 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 75 warnings.
+- Not run: the sideload build, the 16 KB alignment check, the size report, a signed bundle, any phone.
+- The branch has app changes after `2e8ce27` (23 files by the time this was recorded); they are not covered by this run.
+
+## Latest results (2026-12-04, T81 / F378 Indic OCR feasibility, Linux cloud container)
+
+- `python3 scripts/ocr-indic-bench/bench.py --out ...`: 153 pages, Tesseract 5.3.4; results in `scripts/ocr-indic-bench/results/ocr-indic-2026-12-04.txt` (summary in `OCR_INDIC_FEASIBILITY.md`). Docs and bench only: the app's tests, lint and builds were not run; nothing on a phone.
+
+### Previous results (2026-12-04, T71b / F377, Linux cloud container)
+
+- At `29fd8bb`: `:app:testDebugUnitTest --max-workers=2`: 1,756 run, 0 failed, 163 skipped. `:app:lintDebug`: 0 errors, 75 warnings. Quality audit: PASS. Not run: `bundleRelease`, a phone.
+
+### Previous results (2026-12-04, T72 / F374 page-detection robustness on `063c463`, Linux cloud container, `--max-workers=2`)
+
+- `:app:testDebugUnitTest` (full): 1,740 tests, 0 failed, 163 skipped; includes `PageLikenessTest` (8). `:app:lintDebug`: 0 errors, 71 warnings. Quality audit: PASS.
+- **Cloud sessions: pass `-Dorg.gradle.jvmargs=-Xmx3g`** (as CI does). With the new 6 GB default (F373, for CodeQL) the first full test and lint run was killed by the container's memory limit; the 3 GB run passed.
+- Desktop bench `cd scripts/scan-bench && gradle -q run --args="extra noml hard"` before/after in `scripts/scan-bench/results/t72-baseline.txt` and `t72-after.txt`: no-page crops 6/12 → 2/12, hard cases 10/12 → 11/12 under 2 %, standard set unchanged (50/50, 9/9, 21/21, 17/17); `colour` and `jitter` checked (see F374).
+- CodeQL (GitHub default setup) "Analyze (java-kotlin)" succeeded on `5415fcf` with the 6 GB heap (F373); it had failed with OutOfMemoryError at 4 GB.
+- After merging the tip (T71, T73, T76, F375): bench numbers identical, scanner tests 284 run, 0 failed.
+- Not run: release bundle and R8 check (no keep-rule or dependency change), any phone (R157).
+## Latest results (2026-12-04, T84 batch 1, Linux cloud container, SDK installed in the session)
+
+- `:app:compileDebugKotlin`, `:baselineprofile:compileNonMinifiedReleaseKotlin`, `:app:bundleRelease` (before the profile change): OK. bundletool 1.18.3 `get-size total --dimensions=ABI` before: arm64-v8a 17.1 MB, armeabi-v7a 15.9 MB, x86_64 19.9 MB. Compose metrics (before): 3,178 composables, 2,230 skippable, all non-lambda ones skippable. Unit suite and lint: attempted three times (15 tries in all, the last 8 spaced 150 s apart), none ran: Maven Central answered HTTP 429 for `org.robolectric:nativeruntime-dist-compat:1.0.20`, so no tests executed and nothing is recorded as passing. Not run: any phone, the phone. After the profile change: arm64-v8a 17.117, armeabi-v7a 15.869, x86_64 19.863 MB.
+
+## Latest results (2026-12-04, full unit suite and lint on `10e0ea8` (F375), Linux cloud container, `--max-workers=1`, local Maven mirror)
+
+- `:app:testDebugUnitTest` (full): 1,756 tests, 0 failed, 163 skipped (opt-in). `:app:lintDebug`: 0 errors, 75 warnings. A first run with `--max-workers=2` lost its Gradle daemon to the container's memory limit before any test ran; this is the re-run on a clean results folder. Same app code as the tip `6fc749c` (only docs and bench files since). Not run: release build, R8 check, any phone.
+
+## Latest results (2026-12-04, T76 / F376 real-photo bench, Linux cloud container)
+
+- `cd scripts/scan-bench && gradle -q run --args="real selftest"`: PASS (16 checks). Labeller driven with headless Chromium and its `labels.json` read by `real photos=`. Quality audit PASS. The app's unit tests and lint were not re-run: no app code changed.
+
+### Previous results (2026-12-04, F375 T55 remaining MINORs, on `6c9a08b` plus the F375 changes, Linux cloud container, `--max-workers=2`, local Maven mirror)
+
+- Targeted: `:app:testDebugUnitTest --tests "*BookmarksSavedStateTest" --tests "*AdvancedToolPagesLayoutTest" --tests "*PostScanEnhanceTest" --tests "*ScanReview*"`: 33 tests, 0 failed. Not run: the full suite, lint, any release build, any phone.
+
+### Previous results (2026-12-04, T73 / F372 auto-capture steadiness, Linux cloud container, `--max-workers=2`)
+## Latest results (2026-12-04, full unit suite on merge `ae2ee8a` (T71 + T70/T72/T73 + F373), Linux cloud container)
+
+- `:app:testDebugUnitTest --max-workers=1` on a clean results folder: 1,755 run, 0 failed, 163 skipped. Not run: lint, `bundleRelease`, a phone.
+
+*Older results (every earlier "Latest results", "Earlier results" and CI run) were moved unchanged to `docs/archive/build-results-to-2026-12-04.md` on 2026-12-04 (T85).*
+
+## Release metrics (one row per release build; filled at Gate 2, R139)
+
+Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
+
+| Build (version, commit) | Date | Corner error (px, median) | IoU (median) | Page found untouched | Shutter to saved (s) | OCR error (CER, printed) | Cold start (s) | Peak PSS 10-page scan (MB) | Battery and heat, 50 pages | AAB size (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4.2.0 (7), `75584a0` (unsigned) | 2026-12-04 | | | | | | | | | 66.9 |
 
 ## Unit test inventory
 
@@ -220,7 +471,7 @@ documents/PDF (`PageRangesTest`, `PdfTextLayerMathTest`, `WordPlacementTest`, `F
 | `ScreenScreenshotTest`: Files grid empty | Keep the v1 `createComposeRule` (deprecated, suppressed): under the v2 rule the grid never got Paging's first page. |
 | Test JVM aborts (exit 134, "Class not found: java/nio/LongBuffer") | Robolectric native graphics, when only some `ScreenScreenshotTest` cases run (e.g. `--tests '*files*'`); run the whole class. |
 | Compose UI test never goes idle (`AppNotIdleException`) once a dialog with a text field is open | Robolectric limitation here: even a plain Material `AlertDialog` + `OutlinedTextField` hangs, with or without focus and with a manual clock. Test the state around the dialog instead (as `ScanReviewNamingTest` does) and check typing on a device. |
-| `CONNECT tunnel failed, response 403` for `dl.google.com` (2026-11-05) | The cloud environment's network policy blocks it. Google's Maven (`maven.google.com`) redirects every artifact there, and the SDK zips live there, so nothing builds. Add `dl.google.com` under Allowed domains in the environment's Network access settings. |
+| `CONNECT tunnel failed, response 403` for `dl.google.com` (2026-11-05; reachable again on 2026-11-11, SDK installed with cmdline-tools 13114758) | The cloud environment's network policy blocks it. Google's Maven (`maven.google.com`) redirects every artifact there, and the SDK zips live there, so nothing builds. Add `dl.google.com` under Allowed domains in the environment's Network access settings. |
 | `SDK location not found` | Install platform 37 and write `local.properties`. |
 | `Could not resolve` / HTTP 429 from repo.maven.apache.org on a first build | Same Maven Central rate limit as above: create the local mirror init script, then rebuild (a first build with it took about 4 minutes). |
 | `Package platforms;android-37 not found` in `sdkmanager` | Newer SDK managers call it `platforms;android-37.0`. |
@@ -236,3 +487,9 @@ documents/PDF (`PageRangesTest`, `PdfTextLayerMathTest`, `WordPlacementTest`, `F
 
 Update the "Latest results" table (date, commit, each check), move anything newly verified out of the "Not run" rows, and note
 new failures in "Known errors". Mirror important outcomes in `AGENT_HANDOFF.md`.
+
+## Driving the app from an agent
+
+`.claude/skills/run-scanproultimate/` (SKILL.md and driver.sh): build and install in the background, launch, tap by label, pick test files, screenshots, logcat crashes, cold start, unit tests and the on-device edge benchmark, on a phone over adb. Every command in its SKILL.md was run on the OnePlus on 2026-11-12.
+
+2026-11-12: after merging the Dependabot Gradle wrapper 9.9.0 and zxing 3.5.4 bumps, `:app:compileDebugKotlin` passed (first run downloads Gradle 9.9.0, about 6 min). Unit tests, instrumented tests and the release build were not run after the merge.

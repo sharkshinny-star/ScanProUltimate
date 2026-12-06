@@ -1,5 +1,17 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
+import com.example.scanpro.model.WatermarkStyle
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -46,6 +58,11 @@ class DocumentRepository @Inject constructor(
         get() = store.pdfWriter
         set(value) { store.pdfWriter = value }
 
+    /** Tests can set this to throw before saving, to check clean-up when a save fails. */
+    internal var onBeforeSave: ((ScanDocument) -> Unit)?
+        get() = store.onBeforeSave
+        set(value) { store.onBeforeSave = value }
+
     /** Undo and redo steps available per document, for this session. */
     val undoState: kotlinx.coroutines.flow.StateFlow<Map<String, UndoState>> = store.history.state
 
@@ -66,12 +83,14 @@ class DocumentRepository @Inject constructor(
     suspend fun search(query: String): List<DocumentSummary> = catalog.search(query)
     suspend fun storageBytes(): Long = catalog.storageBytes()
     suspend fun rename(id: String, title: String): Boolean = catalog.rename(id, title)
-    suspend fun deleteFolder(name: String) = catalog.deleteFolder(name)
+    suspend fun deleteFolder(name: String): List<String> = catalog.deleteFolder(name)
     suspend fun folderExists(name: String): Boolean = catalog.folderExists(name)
     suspend fun setTags(id: String, tagsText: String) = catalog.setTags(id, tagsText)
     suspend fun setFolder(id: String, folder: String) = catalog.setFolder(id, folder)
     suspend fun renameFolder(oldName: String, newName: String) = catalog.renameFolder(oldName, newName)
     suspend fun toggleFavorite(id: String) = catalog.toggleFavorite(id)
+    suspend fun setFavorite(id: String, favorite: Boolean) = catalog.setFavorite(id, favorite)
+    suspend fun existingIds(ids: Set<String>): Set<String> = catalog.existingIds(ids)
     suspend fun setPdfQuality(id: String, quality: PdfQuality) = catalog.setPdfQuality(id, quality)
     suspend fun setPdfPageSize(id: String, size: PdfPageSize) = catalog.setPdfPageSize(id, size)
     suspend fun setSearchablePdf(id: String, enabled: Boolean) = catalog.setSearchablePdf(id, enabled)
@@ -79,6 +98,8 @@ class DocumentRepository @Inject constructor(
     suspend fun setScanMode(id: String, mode: ScanMode) = catalog.setScanMode(id, mode)
     suspend fun ensurePdf(id: String): ScanDocument = catalog.ensurePdf(id)
     suspend fun documentsNeedingPdf(): List<String> = catalog.documentsNeedingPdf()
+    suspend fun oversizedPdfs(): OversizedPdfs = catalog.oversizedPdfs()
+    suspend fun compactPdfs(): Long = catalog.compactPdfs()
 
     // ---- DocumentTrash
     suspend fun trashExpiringWithin(withinMs: Long): Int = trash.trashExpiringWithin(withinMs)
@@ -90,14 +111,19 @@ class DocumentRepository @Inject constructor(
     suspend fun purgeExpiredTrash(): Int = trash.purgeExpiredTrash()
 
     // ---- DocumentImporter
+    internal var importPdfWriter: ((pages: List<ScanPage>, destination: File, quality: PdfQuality) -> Unit)?
+        get() = importer.pdfWriter
+        set(value) { importer.pdfWriter = value }
     suspend fun importScan(
         pdfUri: Uri?,
         imageUris: List<Uri>,
         quality: PdfQuality,
         autoTitle: Boolean,
-        mode: ScanMode = ScanMode.DOCUMENT
+        mode: ScanMode = ScanMode.DOCUMENT,
+        filters: List<PageFilter> = emptyList(),
+        adjustments: List<PageAdjustments?> = emptyList()
     ): ScanDocument =
-        importer.importScan(pdfUri, imageUris, quality, autoTitle, mode)
+        importer.importScan(pdfUri, imageUris, quality, autoTitle, mode, filters, adjustments)
     suspend fun importImages(
         imageUris: List<Uri>,
         quality: PdfQuality,
@@ -134,6 +160,7 @@ class DocumentRepository @Inject constructor(
 
     // ---- PageEditor
     suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter) = editor.applyFilter(documentId, pageId, filter)
+    suspend fun applyFilterToAll(documentId: String, filter: PageFilter) = editor.applyFilterToAll(documentId, filter)
     suspend fun rotatePage(documentId: String, pageId: String) = editor.rotatePage(documentId, pageId)
     suspend fun applyCrop(documentId: String, pageId: String, crop: CropQuad) = editor.applyCrop(documentId, pageId, crop)
     suspend fun applyAdjustments(
@@ -180,7 +207,7 @@ class DocumentRepository @Inject constructor(
         documentId: String,
         pageId: String,
         signature: Bitmap,
-        placement: com.example.scanpro.feature.document.SignaturePlacement? = null
+        placement: com.example.scanpro.model.SignaturePlacement? = null
     ) =
         editor.stampSignature(documentId, pageId, signature, placement)
     suspend fun addWatermark(documentId: String, style: WatermarkStyle) = editor.addWatermark(documentId, style)
@@ -188,7 +215,9 @@ class DocumentRepository @Inject constructor(
     suspend fun reOcrDocument(id: String, script: OcrScript? = null): Int = editor.reOcrDocument(id, script)
     suspend fun undo(documentId: String): Boolean = editor.undo(documentId)
     suspend fun redo(documentId: String): Boolean = editor.redo(documentId)
-    suspend fun cleanUnusedSignatures(documentId: String) = editor.cleanUnusedSignatures(documentId)
+    // A removed page still offered for Undo keeps its signatures too.
+    suspend fun cleanUnusedSignatures(documentId: String) =
+        editor.cleanUnusedSignatures(documentId, listOfNotNull(organiser.pendingRemovedPage(documentId)))
 
     // ---- PageOrganiser
     suspend fun movePage(documentId: String, pageId: String, delta: Int) = organiser.movePage(documentId, pageId, delta)
@@ -246,8 +275,8 @@ class DocumentRepository @Inject constructor(
 
     suspend fun exportEncryptedBackup(id: String, password: String): File = exporter.exportEncryptedBackup(id, password)
 
-    suspend fun backupAll(treeUri: Uri, password: String, onProgress: (Int, Int) -> Unit = { _, _ -> }): Int =
-        exporter.backupAll(treeUri, password, onProgress)
+    suspend fun backupAll(treeUri: Uri, password: String, subfolder: String? = null, onProgress: (Int, Int) -> Unit = { _, _ -> }): BackupOutcome =
+        exporter.backupAll(treeUri, password, subfolder, onProgress)
 }
 
 /**

@@ -195,7 +195,7 @@ files/documents/<document-id>/
 └── signatures/   signature assets used by overlays
 ```
 
-See `ARCHITECTURE.md` and `SOURCE_MAP.md` for implementation details.
+See `ARCHITECTURE.md` and `docs/archive/SOURCE_MAP.md` for implementation details.
 
 ## Open in Android Studio
 
@@ -251,7 +251,7 @@ This generation environment has Kotlin/JVM but **does not have Android SDK, Grad
 - APK/AAB was **not** produced here
 - CameraX/OpenCV behaviour was **not** claimed as device-tested
 
-See `BUILD_STATUS.md` for the exact status and first-device test plan.
+See `docs/archive/BUILD_STATUS.md` for the exact status and first-device test plan.
 
 ## Product direction derived from current market research
 

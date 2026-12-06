@@ -2,11 +2,10 @@ package com.example.scanpro.imaging
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.OcrWord
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.OcrWord
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
@@ -68,7 +67,8 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
                 if (requestedScripts.add(script)) {
                     runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()) }
                 }
-                throw IllegalStateException(context.getString(R.string.msg_ocr_model_downloading, context.getString(script.labelRes)))
+                // A message for people, so tool failures show it rather than a generic line (E01).
+                throw com.example.scanpro.core.text.UserFacingException(R.string.msg_ocr_model_downloading, context.getString(script.labelRes))
             }
             requestedScripts += script
             runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()).await() }
@@ -100,7 +100,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     } catch (cancelled: kotlinx.coroutines.CancellationException) {
         throw cancelled
     } catch (error: Throwable) {
-        Log.w(TAG, "Text recognition failed (${script.name}) for ${file.name}", error)
+        com.example.scanpro.core.diagnostics.SafeLog.w(TAG, "Text recognition failed (${script.name})", error)
         throw error
     }
 
@@ -117,13 +117,24 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
             bitmap?.recycle()
             throw error
         }
-        val task = recognizer.process(image)
+        // Read before recognition starts: the bitmap is recycled when ML Kit is done, possibly before the size is used.
+        val decodedWidth = bitmap?.width
+        val decodedHeight = bitmap?.height
+        val task = try {
+            recognizer.process(image)
+        } catch (error: Throwable) {
+            // Refused at once (a closed recognizer): no completion listener will ever free the pixels (F269).
+            bitmap?.recycle()
+            throw error
+        }
         // Recycle when ML Kit is done, not when this coroutine ends: a cancelled await would otherwise
         // free the pixels while recognition is still reading them.
         if (bitmap != null) task.addOnCompleteListener { bitmap.recycle() }
         val result = task.await()
-        val width = (bitmap?.width ?: 0).toFloat()
-        val height = (bitmap?.height ?: 0).toFloat()
+        // Without a decoded bitmap (ML Kit read the file itself) the boxes are in the image's own pixels: without its
+        // size every word was dropped, and Make searchable counted a page with text as "no text found".
+        val width = (decodedWidth ?: image.width).toFloat()
+        val height = (decodedHeight ?: image.height).toFloat()
         val words = if (width <= 0f || height <= 0f) emptyList() else buildList {
             result.textBlocks.forEach { block ->
                 block.lines.forEach { line ->

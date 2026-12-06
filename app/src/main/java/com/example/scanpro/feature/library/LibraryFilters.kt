@@ -23,7 +23,8 @@ internal fun List<DocumentSummary>.filteredAndSorted(
     val ordered = when (sort) {
         LibrarySort.UPDATED -> kept.sortedBy { it.updatedAt }
         LibrarySort.CREATED -> kept.sortedBy { it.createdAt }
-        LibrarySort.NAME -> kept.sortedBy { it.title.lowercase() }
+        // The same key as the library list's SQL order (R95), so search results sort the same way.
+        LibrarySort.NAME -> kept.sortedWith(compareBy({ com.example.scanpro.data.TitleSortKey.of(it.title) }, { it.id }))
         LibrarySort.SIZE -> kept.sortedBy { it.sizeBytes }
     }
     return if (ascending) ordered else ordered.reversed()

@@ -1,0 +1,21 @@
+Scan paper to PDF on your phone. No account, no ads, and your documents stay on your phone.
+
+ScanPro finds the edges of a page, straightens it, cleans it up and saves it as a PDF. Scanning, text recognition and the PDF tools run on the phone itself.
+
+WHAT YOU GET, ALL FREE
+• Live page outline with automatic capture when the page is steady, or crop by hand
+• Modes for documents, whiteboards, receipts, ID cards, books and QR codes
+• Filters that tidy shadows and colour before you save
+• Text recognition for searchable PDFs, so you can search inside your scans (Latin and Devanagari scripts, including Hindi)
+• More than 45 PDF tools: merge, split, compress, password-protect, sign, annotate, fill forms, redact and more
+• Folders, tags, favourites, full-text search and a recycle bin
+• Locked folders that open with your fingerprint or face
+• An encrypted backup file that you keep, in a place you choose
+• A home-screen widget and quick tile for fast scanning
+• No watermark, no page limit, no subscription
+
+IN YOUR LANGUAGE
+The app is available in English, Hindi, Kannada, Malayalam, Tamil and Telugu.
+
+PRIVATE BY DESIGN
+There is no sign-up, no ads and no ScanPro server. Your documents stay on your phone. Google's ML Kit components, used for text recognition and the scanner, may send diagnostic data to Google, never your images or text.

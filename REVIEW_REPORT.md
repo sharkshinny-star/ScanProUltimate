@@ -1,9 +1,11 @@
 # ScanPro QA Testing & Product Review Report
 
+> **Historical (checked 2026-12-04):** its remaining items are now R140 and R138 (R43/R44 here are not the current R43/R44), R132 and R134; the rest are done, tracked or after launch. See `audit/pending-sweep.md`.
+
 **Date:** 9 November 2026  
 **Repository:** `sharkshinny-star/ScanProUltimate`  
 **Branch:** `claude/awesome-clarke-ussjo3`  
-**Application ID:** `com.scanpro.app.debug` (v4.2.0-debug)  
+**Application ID:** `com.scanpro.android.debug` (v4.2.0-debug)  
 **Role:** Senior Android QA Engineer & Product Designer  
 
 ---

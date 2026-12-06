@@ -2,9 +2,9 @@ package com.example.scanpro.work
 
 import android.app.Application
 import android.net.Uri
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class ImportTitleTest {
     private fun request(title: String?, folder: String? = null) = ImportScanWorker.inputFor(
-        listOf(Uri.parse("file:///data/user/0/com.scanpro.app/files/pro_scanner_session/s1/raw_1.jpg")),
+        listOf(Uri.parse("file:///data/user/0/com.scanpro.android/files/pro_scanner_session/s1/raw_1.jpg")),
         ScanMode.DOCUMENT, listOf(CropQuad.DEFAULT), listOf(PageFilter.AUTO), title = title, folder = folder
     )
 

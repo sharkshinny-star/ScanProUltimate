@@ -1,0 +1,37 @@
+# Run 1 of 2 (same commit, same machine, minutes apart; kept to show run-to-run spread). Its 'single thread' line was wrong wording, corrected in run 2: OpenCV may use its own worker threads.
+R167a desktop timing harness: desktop JVM, not a device claim
+machine: Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores visible, Linux amd64, JVM Ubuntu 21.0.13.1, max heap 4096 MB
+OpenCV 4.9.0 (desktop org.openpnp build; the app ships its own trimmed 4.14 build for ARM)
+warm-up 5 per item, samples 30 per item (per scene for frames), single thread, wall clock (System.nanoTime)
+
+== 1. Frame analysis (DocumentEdgeDetector.detect, document mode, 1280x960 grey + quarter-size colour maps, no learned finder)
+fixtures: 12 fixed bench scenes (clean_a4_desk strong_perspective rotated_20deg page_near_frame_edge receipt_dark_desk low_contrast_grey_desk white_page_white_table busy_patterned_mat hard_shadow_across_page noisy_and_soft book_spread dim_light), 1280x960
+all scenes: n=360, p50 13.09 ms, p95 15.84 ms, max 31.80 ms
+  clean_a4_desk            p50  12.55  p95  18.61
+  strong_perspective       p50  13.04  p95  13.40
+  rotated_20deg            p50  14.30  p95  15.83
+  page_near_frame_edge     p50  13.36  p95  14.28
+  receipt_dark_desk        p50  10.58  p95  12.98
+  low_contrast_grey_desk   p50  11.97  p95  12.75
+  white_page_white_table   p50  12.10  p95  13.53
+  busy_patterned_mat       p50  15.00  p95  18.76
+  hard_shadow_across_page  p50  12.87  p95  13.95
+  noisy_and_soft           p50  14.17  p95  16.04
+  book_spread              p50  13.26  p95  13.59
+  dim_light                p50  13.04  p95  13.48
+
+== 2. Page enhancement (MatFilters.look on one fixed 3000x4000 RGB page cut flat from scene `clean_a4_desk`; input copied outside the timed span)
+filter       | enhance |   n |    p50 ms |    p95 ms
+ORIGINAL     | off     |  30 |         0 |         0
+AUTO         | on      |  30 |       222 |       246
+AUTO         | off     |  30 |       173 |       186
+COLOR        | on      |  30 |       227 |       246
+COLOR        | off     |  30 |       173 |       193
+GRAY         | on      |  30 |       234 |       290
+GRAY         | off     |  30 |       187 |       218
+BW           | on      |  30 |       186 |       208
+BW           | off     |  30 |       150 |       166
+WHITEBOARD   | on      |  30 |       249 |       275
+WHITEBOARD   | off     |  30 |       207 |       221
+
+All numbers above: desktop JVM, not a device claim.

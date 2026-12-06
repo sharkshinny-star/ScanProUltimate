@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_backup_auto_title">தானியங்கி காப்புப்பிரதி</string>
+    <string name="settings_backup_auto_off">முடக்கம். நீங்கள் தேர்ந்த கோப்புறையில் குறியாக்கப்பட்ட நகலைச் சேமிக்கும். ScanPro தான் உருவாக்கிய பழைய காப்புப்பிரதி கோப்புறைகளை, புதிய 3 தவிர, நீக்குகிறது.</string>
+    <string name="settings_backup_auto_on">இயக்கம்: %1$s</string>
+    <string name="settings_backup_auto_every">எத்தனை முறை</string>
+    <string name="settings_backup_auto_day">தினமும்</string>
+    <string name="settings_backup_auto_week">வாரந்தோறும்</string>
+    <string name="settings_backup_auto_month">மாதந்தோறும்</string>
+    <string name="settings_backup_auto_turn_off">தானியங்கி காப்புப்பிரதியை நிறுத்து</string>
+    <string name="settings_backup_auto_status_never">முதல் தானியங்கி காப்புப்பிரதிக்காகக் காத்திருக்கிறது.</string>
+    <string name="settings_backup_auto_status_ok">கடைசி தானியங்கி காப்புப்பிரதி: %1$s.</string>
+    <string name="settings_backup_auto_status_folder">கோப்புறை இனி கிடைக்கவில்லை. தானியங்கி காப்புப்பிரதியை நிறுத்தி மீண்டும் அமைக்கவும்.</string>
+    <string name="settings_backup_auto_status_password">சேமித்த கடவுச்சொல்லை இனி படிக்க முடியாது. தானியங்கி காப்புப்பிரதியை நிறுத்தி மீண்டும் அமைக்கவும்.</string>
+    <string name="settings_backup_auto_status_failed">கடைசி தானியங்கி காப்புப்பிரதி முடியவில்லை. அடுத்த முறை மீண்டும் முயலும்.</string>
+    <string name="settings_backup_auto_password_message">காப்புப்பிரதிகள் தாமாக நடக்க, ScanPro இந்தக் கடவுச்சொல்லை இந்தத் தொலைபேசியில் மூடி வைக்கிறது. இதை மீண்டும் காட்ட முடியாது, எனவே எழுதி வைத்துக்கொள்ளுங்கள். புதிய 3 காப்புப்பிரதி கோப்புறைகள் வைக்கப்படும்; ScanPro உருவாக்கிய பழையவை நீக்கப்படும்.</string>
+    <string name="settings_backup_auto_start">இயக்கு</string>
+</resources>

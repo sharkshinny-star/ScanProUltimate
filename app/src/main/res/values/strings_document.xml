@@ -10,9 +10,10 @@
     <string name="doc_details">Details</string>
     <string name="doc_move_to_recycle_bin">Move to recycle bin</string>
     <string name="doc_crop">Crop</string>
-    <string name="doc_clean_up">Clean up</string>
+    <string name="doc_clean_up">Adjust</string>
     <string name="doc_sign">Sign</string>
     <string name="doc_share_pdf">Share PDF</string>
+    <string name="doc_share_pdf_options">Choose pages and quality…</string>
     <string name="doc_share_pdf_pages_all">All pages</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%1$d of %2$d pages</string>
     <string name="doc_share_pdf_select_all">All</string>
@@ -52,6 +53,10 @@
     <string name="doc_suggested_tags">Suggested tags</string>
     <string name="doc_apply_suggested_tags">Apply suggested tags</string>
     <string name="doc_ask_about_scan">Ask this document</string>
+    <string name="doc_ask_chip_summary">Summary</string>
+    <string name="doc_ask_chip_total">Total &amp; due</string>
+    <string name="doc_ask_chip_dates">Dates</string>
+    <string name="doc_ask_chip_actions">Action items</string>
     <string name="doc_ask_placeholder">e.g. when is it due?</string>
     <string name="doc_ask_supporting">Answers quote the matching text. Nothing is generated or sent anywhere.</string>
     <string name="doc_find_answer">Find answer</string>
@@ -124,11 +129,11 @@
     <string name="doc_details_folder">Folder: %1$s</string>
     <string name="doc_details_tags">Tags: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">Move to recycle bin?</string>
-    <string name="doc_move_to_recycle_bin_message">You can restore the document later or permanently delete it from the recycle bin.</string>
+    <string name="doc_move_to_recycle_bin_message">You can restore it from the recycle bin until it is removed for good, after the number of days set in Settings.</string>
     <string name="doc_move">Move</string>
 
     <!-- Adjustments (clean up & fine tune) dialog -->
-    <string name="doc_adjustments_title">Clean up &amp; fine tune</string>
+    <string name="doc_adjustments_title">Adjust page</string>
     <string name="doc_adjustment_preview">Adjustment preview</string>
     <string name="doc_remove_shadows">Remove shadows</string>
     <string name="doc_remove_shadows_hint">Evens out shadows and uneven light on the paper</string>
@@ -202,6 +207,15 @@
     <string name="doc_sign_below">Sign below. The signature will be flattened onto the current page.</string>
     <string name="doc_or_draw_new">Or draw a new one below.</string>
     <string name="doc_save_for_next_time">Save for next time</string>
+    <string name="doc_save_for_next_time_hint">Pick it from Saved signatures in future</string>
+    <string name="doc_ink_custom">Custom colour</string>
+    <string name="doc_colour_picker_title">Choose a colour</string>
+    <string name="doc_colour_palette">Colour palette</string>
+    <string name="doc_colour_chosen">Chosen colour %1$s</string>
+    <string name="doc_colour_next">Next colour</string>
+    <string name="doc_colour_previous">Previous colour</string>
+    <string name="doc_colour_hex">Hex code</string>
+    <string name="doc_colour_use">Use colour</string>
     <string name="doc_place_signature">Place signature</string>
     <!-- Placement screen shown after drawing or choosing a signature -->
     <string name="doc_place_signature_hint">Drag to move. Pinch or drag the corner to resize.</string>
@@ -254,7 +268,7 @@
     <string name="doc_opening_document">Opening document</string>
     <!-- Document screen rebuilt from the owner's "Document" design: bar, tabs, page grid, export sheet -->
     <string name="doc_tab_pages">Pages</string>
-    <string name="doc_edit_page">Edit page %1$d</string>
+    <string name="doc_view_page">View page %1$d</string>
     <string name="doc_page_options">Page options</string>
     <string name="doc_move_earlier">Move earlier</string>
     <string name="doc_move_later">Move later</string>
@@ -309,4 +323,9 @@
     <string name="doc_saved_more">More ways to save</string>
     <string name="doc_saved_total">Total %1$s</string>
     <string name="doc_saved_copy_total">Copy total</string>
+    <string name="doc_share_as_word">Share as Word</string>
+    <string name="doc_share_as_word_hint">Editable text from the words ScanPro found</string>
+    <string name="doc_translate_download_title">Download the language pack?</string>
+    <string name="doc_translate_download_body">Translating into %1$s the first time downloads its language pack from Google (about 30 MB for each language), over the connection your phone is using now, mobile data included. After that, translation into %1$s works offline.</string>
+    <string name="doc_translate_download_confirm">Download and translate</string>
 </resources>

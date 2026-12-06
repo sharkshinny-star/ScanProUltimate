@@ -1,0 +1,144 @@
+package com.example.scanpro.feature.tools
+
+import android.app.Application
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * F430: the Tools page reorganised into PDF and Images tabs, with "Most used" on top and a folded "Advanced" group.
+ * The real Tools screen is rendered on a phone, upright and on its side; tiles and switches must keep a 48 dp target
+ * and stay inside the window.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class ToolsLandingLayoutTest {
+    @get:Rule val rule = createComposeRule()
+    private val launched = mutableListOf<String>()
+
+    @Before fun firstVisit() {
+        ToolsMemory.forgetForTests()
+        ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("tools_ui", 0).edit().clear().commit()
+    }
+
+    private fun show() = rule.setContent {
+        MaterialTheme { PdfToolsScreen(recentPdfs = emptyList(), onLaunchTool = { launched += it.id }) }
+    }
+
+    private fun scrollTo(tag: String) = rule.onNodeWithTag("tools-list").performScrollToNode(hasTestTag(tag))
+
+    private fun checkPdfTab() {
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+        ToolsTab.entries.forEach { tab ->
+            val node = rule.onNodeWithTag("tools-tab-${tab.key}").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            val b = node.getUnclippedBoundsInRoot()
+            assertTrue("tab ${tab.key} leaves the window", b.left >= 0.dp && b.right <= screen.right)
+        }
+        // Most used: exactly the eight, each a tile of at least 48 dp inside the window.
+        assertEquals(8, MOST_USED_TOOL_IDS.size)
+        MOST_USED_TOOL_IDS.forEach { id ->
+            scrollTo("most-used-$id")
+            val b = rule.onNodeWithTag("most-used-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+            assertTrue("$id leaves the window", b.left >= 0.dp && b.right <= screen.right)
+        }
+        // Advanced starts folded; its heading is the switch.
+        scrollTo("tools-advanced-toggle")
+        rule.onNodeWithTag("tools-advanced-toggle").assertHeightIsAtLeast(48.dp)
+        assertEquals(0, rule.onAllNodes(hasTestTag("advanced-compare")).fetchSemanticsNodes().size)
+        rule.onNodeWithTag("tools-advanced-toggle").performClick()
+        ADVANCED_TOOL_IDS.forEach { id ->
+            scrollTo("advanced-$id")
+            val b = rule.onNodeWithTag("advanced-$id").assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+            assertTrue("$id leaves the window", b.left >= 0.dp && b.right <= screen.right)
+        }
+        // Folding it again takes the tiles away.
+        scrollTo("tools-advanced-toggle")
+        rule.onNodeWithTag("tools-advanced-toggle").performClick()
+        assertEquals(0, rule.onAllNodes(hasTestTag("advanced-batch")).fetchSemanticsNodes().size)
+        // The one Fill form tile hands the chooser tile to the screen, which opens the chooser.
+        scrollTo("tile-${FILL_TILE.id}")
+        rule.onNodeWithTag("tile-${FILL_TILE.id}").performClick()
+        assertEquals(listOf(FILL_TILE.id), launched)
+    }
+
+    private fun checkImagesTab() {
+        rule.onNodeWithTag("tools-tab-images").performClick()
+        listOf("crop_img", IMAGE_SIZE_TILE.id, "resize_img").forEach { id ->
+            scrollTo("image-$id")
+            rule.onNodeWithTag("image-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        }
+        assertEquals(0, rule.onAllNodes(hasTestTag("most-used-merge")).fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodes(hasTestTag("tools-advanced-toggle")).fetchSemanticsNodes().size)
+        // Search from the Images tab still finds a PDF tool under its old name.
+        rule.onNode(hasSetTextAction()).performTextInput("Redact areas")
+        assertEquals(1, rule.onAllNodes(hasText("Redact areas") and !hasSetTextAction()).fetchSemanticsNodes().size)
+    }
+
+    @Test fun phonePortraitPdfTab() { show(); checkPdfTab() }
+
+    @Test fun phonePortraitImagesTab() { show(); checkImagesTab() }
+
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    @Test fun phoneLandscapePdfTab() { show(); checkPdfTab() }
+
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    @Test fun phoneLandscapeImagesTab() { show(); checkImagesTab() }
+
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)
+    @Test fun largeTextKeepsTabsAndMostUsedInsideTheWindow() { show(); checkPdfTab() }
+
+    @Test fun theTabAndAdvancedAreRememberedForTheNextVisit() {
+        show()
+        rule.onNodeWithTag("tools-tab-images").performClick()
+        rule.waitForIdle()
+        val prefs = ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("tools_ui", 0)
+        rule.waitUntil(5_000) { prefs.getString("tab", null) == "images" }
+        rule.onNodeWithTag("tools-tab-pdf").performClick()
+        scrollTo("tools-advanced-toggle")
+        rule.onNodeWithTag("tools-advanced-toggle").performClick()
+        rule.waitUntil(5_000) { prefs.getString("tab", null) == "pdf" && prefs.getBoolean("advanced_open", false) }
+    }
+
+    @Test fun theChooserListsBothToolsAndPicksTheExistingOne() {
+        val picked = mutableListOf<String>()
+        rule.setContent { MaterialTheme { ToolChooser(FILL_TILE, onPick = { picked += it.id }, onDismiss = {}) } }
+        rule.onNodeWithTag("chooser-fill").assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithTag("chooser-fill_scan").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("fill_scan"), picked)
+    }
+
+    @Test fun searchFindsTheOldNamesOnBothTabsAndInAdvanced() {
+        val res = ApplicationProvider.getApplicationContext<Application>().resources
+        mapOf(
+            "Redact text" to "redact", "Redact areas" to "redact_box", "Fill scanned form" to "fill_scan", "Rotate" to "rotate",
+            "Extract pages" to "extract", "PDF to Excel" to "pdf2excel", "Repair" to "repair", "Compare" to "compare",
+            "Resize" to "resize_img", "Crop image" to "crop_img", "Invert PDF colours" to "invert_pdf", "Remove hidden data" to "sanitise",
+            "Extract images" to "extract_images", "Header and footer" to "header_footer", "Convert Image" to "convert_img", "Greyscale" to "greyscale"
+        ).forEach { (typed, id) ->
+            assertTrue("\"$typed\" should find $id", searchTools(typed, res).take(3).any { it.tool.id == id })
+        }
+    }
+}

@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -23,9 +25,10 @@ android {
     }
     namespace = "com.example.scanpro"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.scanpro.app"
+        applicationId = "com.scanpro.android"
         minSdk = 24
         //noinspection EditedTargetSdkVersion
         targetSdk = 37
@@ -38,6 +41,10 @@ android {
         // Links shown in Settings. Empty (the default) hides the rows: -Pscanpro.privacyPolicyUrl=... -Pscanpro.termsUrl=...
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"${providers.gradleProperty("scanpro.privacyPolicyUrl").orNull.orEmpty()}\"")
         buildConfigField("String", "TERMS_URL", "\"${providers.gradleProperty("scanpro.termsUrl").orNull.orEmpty()}\"")
+        // "All files access" (MANAGE_EXTERNAL_STORAGE): gradle.properties sets scanpro.allFilesAccess=false (F225, F294), so
+        // Play builds ship without it (the permission is removed from the release manifest below and no screen asks for it,
+        // F210). Only a build with the property unset or =true keeps it; use =true only once Google has approved the declaration.
+        buildConfigField("boolean", "ALL_FILES_ACCESS", (providers.gradleProperty("scanpro.allFilesAccess").orNull != "false").toString())
         // 32-bit x86 is only used by old emulators; leaving it out removes ~70 MB of native code from universal APKs.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -74,7 +81,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -125,6 +132,8 @@ android {
             it.systemProperty("scanpro.updateGoldens", (project.findProperty("scanpro.updateGoldens") ?: "false").toString())
             // -Pscanpro.photoDir=<folder of photos> enables RealPhotoEquivalenceTest.
             it.systemProperty("scanpro.photoDir", (project.findProperty("scanpro.photoDir") ?: "").toString())
+            // -Pscanpro.ocrBenchDir=<pulled ocr-bench folder> rescores phone OCR runs offline (OcrSavedOutputScoringTest, R168).
+            it.systemProperty("scanpro.ocrBenchDir", (project.findProperty("scanpro.ocrBenchDir") ?: "").toString())
         }
     }
 
@@ -143,7 +152,7 @@ android {
                 // never used. The patterns name the folders' contents: a bare "**/sike*" would only match a
                 // path segment, not the files inside it, and shipped every table.
                 "org/bouncycastle/pqc/crypto/sike/**",
-                "org/bouncycastle/pqc/crypto/picnic/**"
+                "org/bouncycastle/pqc/crypto/picnic/**",
             )
         }
     }
@@ -170,10 +179,8 @@ hilt {
 
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
-    @Suppress("AvoidDuplicateDependencies")
     //noinspection GradleDependency
     implementation(composeBom)
-    @Suppress("AvoidDuplicateDependencies")
     //noinspection GradleDependency
     androidTestImplementation(composeBom)
 
@@ -193,6 +200,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.exifinterface)
+    // File info and metadata (F243): every tag of pictures, RAW, video and sound (read only for audio and video; R187).
+    implementation(libs.metadata.extractor)
 
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -200,8 +209,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.runtime.tracing)
     // Debug builds only: reports leaked activities and bitmaps in a notification. Not shipped in release.
-    debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
+    debugImplementation(libs.leakcanary.android)
 
     // CameraX primary scanner.
     implementation(libs.androidx.camera.core)
@@ -212,6 +222,9 @@ dependencies {
     // OpenCV 4.14 trimmed to core, imgproc and photo: a fifth of the Maven artifact's native code.
     // Built from unmodified sources by scripts/opencv/build-opencv-android.sh (see scripts/opencv/README.md).
     implementation(project(":opencv"))
+
+    // Bundled LiteRT runtime (CPU only; the GPU accelerator was dropped in R161) for offline neural document segmentation (works with or without Play Services).
+    implementation(libs.litert)
 
     // Google scanner remains as a compatibility fallback.
     implementation(libs.play.services.mlkit.document.scanner)
@@ -266,6 +279,14 @@ dependencies {
 
     // Apache-2.0 PDF engine for merge/split/import and password protection.
     implementation(libs.pdfbox.android)
+    // pdfbox-android brings Bouncy Castle 1.72, which has CVE-2025-14813 (GOST CTR keystream reuse, fixed in 1.84) and
+    // CVE-2026-8763 (Name Constraints bypass, fixed in 1.85). The three Bouncy Castle jars are raised together, so they
+    // stay on one version (issues #867, #851).
+    constraints {
+        implementation(libs.bouncycastle.bcprov) { because("CVE-2025-14813, CVE-2026-8763: Bouncy Castle 1.72 from pdfbox-android") }
+        implementation(libs.bouncycastle.bcpkix) { because("kept on the same version as bcprov") }
+        implementation(libs.bouncycastle.bcutil) { because("kept on the same version as bcprov") }
+    }
     // Apache-2.0 QR encoder (pure Java, no network) for the QR generator; reading codes stays with ML Kit.
     implementation(libs.zxing.core)
 
@@ -294,4 +315,53 @@ androidComponents {
 
 
 
+
+
+// Play release guard (F210): Google Play requires the privacy policy inside the app as well as in Play Console, and
+// Settings only shows the link when PRIVACY_POLICY_URL is set. A Play bundle without an https:// policy URL now fails
+// instead of shipping without it. Pass -Pscanpro.privacyPolicyUrl=https://... for the real upload; CI and local test
+// bundles opt out with -Pscanpro.allowMissingPolicy=true.
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    val policyUrl = providers.gradleProperty("scanpro.privacyPolicyUrl").orElse("")
+    val allowMissing = providers.gradleProperty("scanpro.allowMissingPolicy").map { it == "true" }.orElse(false)
+    // All files access (F225): the owner decided on 2026-11-19 that the Play version ships without
+    // MANAGE_EXTERNAL_STORAGE, so a bundle meant for upload must say which it is. "false" is the Play build; "true" is
+    // only for after Google has approved the All files access declaration (PLAY_ALL_FILES_ACCESS.md).
+    val allFilesAccess = providers.gradleProperty("scanpro.allFilesAccess").orElse("")
+    val bundleFile = layout.buildDirectory.file("outputs/bundle/release/app-release.aab")
+    doFirst {
+        if (!allowMissing.get() && !policyUrl.get().startsWith("https://")) {
+            throw GradleException(
+                "Play bundle without a privacy policy link: pass -Pscanpro.privacyPolicyUrl=https://... " +
+                    "(or -Pscanpro.allowMissingPolicy=true for a test bundle that will not be uploaded).",
+            )
+        }
+        if (!allowMissing.get() && (allFilesAccess.get() != "false") && (allFilesAccess.get() != "true")) {
+            throw GradleException(
+                "Play bundle with All files access: the Play version ships without it, so pass " +
+                    "-Pscanpro.allFilesAccess=false (or =true only once Google has approved the All files access " +
+                    "declaration; -Pscanpro.allowMissingPolicy=true for a test bundle that will not be uploaded).",
+            )
+        }
+    }
+    // Proof in the build itself: the bundle built without the access must not declare the permission.
+    doLast {
+        val aab = bundleFile.get().asFile
+        if ((allFilesAccess.get() == "false") && aab.exists()) {
+            val declared = ZipFile(aab).use { zip ->
+                val manifest = zip.getEntry("base/manifest/AndroidManifest.xml")
+                    ?: throw GradleException("No base manifest in ${aab.name}; cannot check its permissions.")
+                zip.getInputStream(manifest).use { String(it.readBytes(), Charsets.ISO_8859_1) }
+                    .contains("MANAGE_EXTERNAL_STORAGE")
+            }
+            if (declared) throw GradleException("${aab.name} still declares MANAGE_EXTERNAL_STORAGE; do not upload it.")
+            println("Play bundle check: ${aab.name} does not declare MANAGE_EXTERNAL_STORAGE (All files access).")
+        }
+    }
+}
+
+// The build without "All files access" (F210): its release manifest removes MANAGE_EXTERNAL_STORAGE.
+if (providers.gradleProperty("scanpro.allFilesAccess").orNull == "false") {
+    android.sourceSets.getByName("release").manifest.srcFile("src/noAllFilesAccess/AndroidManifest.xml")
+}
 

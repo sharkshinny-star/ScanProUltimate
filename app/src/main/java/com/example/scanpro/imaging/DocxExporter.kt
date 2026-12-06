@@ -56,7 +56,7 @@ object DocxExporter {
                 c == '>' -> append("&gt;")
                 c == '"' -> append("&quot;")
                 c == '\t' -> append(' ')
-                c < ' ' || c == '￾' || c == '￿' -> Unit
+                c < ' ' || c == '\uFFFD' || c == '\uFFFE' || c == '\uFFFF' -> Unit
                 else -> append(c)
             }
         }

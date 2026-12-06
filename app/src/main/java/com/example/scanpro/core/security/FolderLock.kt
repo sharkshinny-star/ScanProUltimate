@@ -62,8 +62,9 @@ class FolderLock @Inject constructor(
     fun rename(oldName: String, newName: String) {
         if (!isLocked(oldName)) return
         scope.launch {
-            settings.setFolderLocked(key(oldName), false)
+            // The new name first: stopped between the two writes, the folder stays locked instead of coming out open (F293).
             settings.setFolderLocked(key(newName), true)
+            if (key(newName) != key(oldName)) settings.setFolderLocked(key(oldName), false)
         }
         if (key(oldName) in unlocked.value) unlocked.value = unlocked.value - key(oldName) + key(newName)
     }

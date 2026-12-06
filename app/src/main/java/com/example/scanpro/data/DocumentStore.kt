@@ -1,5 +1,19 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.hasCurrentPdf
+import com.example.scanpro.model.stalePdfMarker
+import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
 import android.content.Context
 import android.net.Uri
 import com.example.scanpro.R
@@ -11,13 +25,18 @@ import com.example.scanpro.imaging.PdfExporter
 import com.example.scanpro.imaging.ThumbnailStore
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
 internal const val MAX_TITLE_LENGTH = 120
-internal const val MAX_PAGES = 300
-
+/** Folder names are cut to this wherever they are set (F293: restored backups too). */
+internal const val MAX_FOLDER_LENGTH = 80
+/** Tags per document, as Edit tags keeps them; and a bound on one tag's length for restored backups. */
+internal const val MAX_TAGS = 20
+internal const val MAX_TAG_LENGTH = 80
 /** The current time in milliseconds; one definition for the data layer instead of a private copy per class. */
 internal fun now() = System.currentTimeMillis()
 internal const val MAX_IMPORT_BYTES = 300L * 1024 * 1024
@@ -46,7 +65,8 @@ internal class DocumentStore(
     val ocr: OcrEngine,
     val settings: SettingsStore,
 ) {
-    val rootDir = File(context.filesDir, "documents").apply { mkdirs() }
+    // Lazy: Hilt builds this on the main thread at start-up, and the first filesDir access reads from disk.
+    val rootDir: File by lazy { File(context.filesDir, "documents").apply { mkdirs() } }
 
 
     /**
@@ -55,7 +75,14 @@ internal class DocumentStore(
      */
     internal val pdfLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
 
+    /** One page edit per document at a time, so two edits never draw the same image at once (R185). */
+    private val editLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+    internal fun editLock(documentId: String): Mutex = editLocks.computeIfAbsent(documentId) { Mutex() }
+
     internal val history = EditHistory()
+
+    /** Tests can set this to throw before saving, to check clean-up when a save fails. */
+    internal var onBeforeSave: ((ScanDocument) -> Unit)? = null
 
     /** Draws a page from its photo; a property so tests can stand in for the native image pipeline. */
     internal var pageRenderer: PageRenderer = PageRenderer { source, destination, filter, manualRotationDegrees, crop, adjustments, annotations ->
@@ -142,11 +169,13 @@ internal class DocumentStore(
     }
 
     /**
-     * Renders the page and, when [runOcr], reads its text again. [redactionChanged] means a redaction was added,
+     * Renders the page and, when [runOcr], reads its text again. [wordsMoved] is false for an edit that leaves every
+     * word where it was (filter, adjustments, a signature), so earlier word boxes stay valid. [redactionChanged] means a redaction was added,
      * moved or removed: the page is then always read again, even over hand-corrected text, because the old text
      * may include words that are now covered.
      */
-    internal suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null): ScanPage {
+    internal suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true): ScanPage {
+        ThumbnailStore.forget(context, page.imagePath)
         pageRenderer.render(
             source = File(page.sourcePath),
             destination = File(page.imagePath),
@@ -156,22 +185,111 @@ internal class DocumentStore(
             adjustments = page.adjustments,
             annotations = page.annotations
         )
+        // The image is new, so the page's revision moves on; a slow step that started from the old one is discarded (R185).
+        val drawn = page.copy(imageRevision = page.imageRevision + 1)
         val hasRedaction = page.annotations.any { it.hidesContent }
-        // Corrected text is the user's work: keep it through edits, unless a redaction changed.
-        if (page.ocrEdited && !redactionChanged) return page
+        // Corrected text is the user's work: keep it through edits, unless a redaction changed. Its word boxes
+        // belong to the old image, though, so a redraw that may move the words leaves the text unpositioned (R184).
+        if (page.ocrEdited && !redactionChanged) return if (runOcr && wordsMoved) drawn.copy(ocrWords = emptyList()) else drawn
         return if (runOcr || redactionChanged) {
             // A document being created has no row yet; its builder passes the script it will be saved with.
             val script = script ?: db.loadOcrScript(page.documentId) ?: OcrScript.LATIN
-            // Recognition runs on the flattened image, where covered text is gone. If it fails, a redacted page
-            // must end up with no text rather than keep the old text that includes what was covered.
-            val read = runCatching { ocr.recognizeDetailed(File(page.imagePath), script) }.getOrNull()
-            when {
-                read != null -> page.copy(ocrEdited = false, ocrText = read.text, ocrWords = read.words)
-                hasRedaction -> page.copy(ocrEdited = false, ocrText = "", ocrWords = emptyList())
-                else -> page.copy(ocrEdited = false)
+            // Recognition runs on the flattened image, where covered text is gone. If it fails and the words may have
+            // moved (crop, rotate, reset) or a redaction was added, the page must not keep the old text and word boxes:
+            // they describe the previous image, and after a redaction they include what was covered (R184). A filter,
+            // an adjustment or a signature leaves every word where it was, so a failed read keeps what the page had. Not runCatching: that would swallow a cancellation (Stop, or the system stopping an
+            // import worker) and the edit or import would be saved anyway.
+            val read = try {
+                ocr.recognizeDetailed(File(page.imagePath), script)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                null
             }
-        } else page
+            when {
+                read != null -> drawn.copy(ocrEdited = false, ocrText = read.text, ocrWords = read.words)
+                wordsMoved || hasRedaction -> drawn.copy(ocrEdited = false, ocrText = "", ocrWords = emptyList())
+                else -> drawn.copy(ocrEdited = false)
+            }
+        } else drawn
     }
+
+    /** One page's result from a step that began with [snapshot]; [imageEdit] is false for a step that only reads text. */
+    internal class PageChange(val snapshot: ScanPage, val updated: ScanPage, val imageEdit: Boolean = true)
+
+    /** The page was redrawn by someone else since this edit read it; [current] is the page as saved now. */
+    internal class PageChangedException(val current: ScanPage) : RuntimeException("page changed during edit")
+
+    /** The page set or order changed since a structural step read the document; [currentPages] is what is saved now. */
+    internal class PageSetChangedException(val currentPages: List<ScanPage>) : RuntimeException("page set changed during edit")
+
+    /** What [commitPages] did: the document as it was, as it is now, and the pages whose text result was dropped. */
+    internal class Commit(val before: ScanDocument, val saved: ScanDocument, val dropped: List<String>)
+
+    /**
+     * Saves [changes] into the document as it is now, not as the step first read it (R185): a rename, favourite,
+     * move or edit to another page made meanwhile stays. A change applies only while the page's image revision still
+     * matches its snapshot; a text-only change from a stale snapshot is dropped, text saved since the snapshot is kept over an image edit's older read, and an image edit of a redrawn page fails with
+     * [PageChangedException] rather than overwrite a newer image. [transform] adjusts the current document first.
+     */
+    /**
+     * Saves a step that changes the page set or order (move, add, remove, replace, split, undo, redo) into the document
+     * as it is now (R188). [snapshot] is what the step read and [newPages] what it wants. The document's own fields
+     * (title, favourite, tags, folder) come from the current document, and a page the step left alone keeps its current
+     * version, so a rename or a text correction made meanwhile stays. If the page set or order changed meanwhile, or a
+     * page the step changed was redrawn meanwhile, nothing is saved and [PageSetChangedException] says so.
+     */
+    internal fun commitStructure(snapshot: ScanDocument, newPages: List<ScanPage>, transform: (ScanDocument) -> ScanDocument = { it }): ScanDocument =
+        synchronized(pdfLock(snapshot.id)) {
+            val current = requireDocument(snapshot.id)
+            fun order(d: ScanDocument) = d.pages.sortedBy { it.position }.map { it.id }
+            if (order(snapshot) != order(current)) throw PageSetChangedException(current.pages)
+            val snapById = snapshot.pages.associateBy { it.id }
+            val curById = current.pages.associateBy { it.id }
+            val merged = newPages.map { np ->
+                val sp = snapById[np.id] ?: return@map np // added by this step
+                val cp = curById.getValue(np.id)
+                // Only moved: the current version, in its new place.
+                if (np.copy(position = sp.position) == sp) return@map cp.copy(position = np.position)
+                if (cp.imageRevision != sp.imageRevision) throw PageSetChangedException(current.pages)
+                // Drawn again (replaced, split, restored by undo): a new image revision, so slow reads of the old one are dropped.
+                if (sameRendering(np, sp)) np else np.copy(imageRevision = cp.imageRevision + 1)
+            }
+            saveWithStalePdf(transform(current).copy(pages = merged, updatedAt = now()))
+        }
+
+    internal fun commitPages(documentId: String, changes: List<PageChange>, transform: (ScanDocument) -> ScanDocument = { it }): Commit =
+        synchronized(pdfLock(documentId)) {
+            val current = requireDocument(documentId)
+            val byId = changes.associateBy { it.snapshot.id }
+            val dropped = mutableListOf<String>()
+            val pages = current.pages.map { page ->
+                val change = byId[page.id] ?: return@map page
+                if (page.imageRevision != change.snapshot.imageRevision) {
+                    if (change.imageEdit) throw PageChangedException(page)
+                    dropped += page.id
+                    return@map page
+                }
+                var next = change.updated
+                val snap = change.snapshot
+                // The page's text changed since the step read it: the user corrected it, or another step read it again.
+                val textChanged = page.ocrText != snap.ocrText || page.ocrEdited != snap.ocrEdited || page.ocrWords != snap.ocrWords
+                // A redaction always reads the page again and replaces corrections: the old text may include covered words.
+                val redactionChanged = next.annotations.filter { it.hidesContent } != snap.annotations.filter { it.hidesContent }
+                if (textChanged && !redactionChanged) {
+                    // Text saved meanwhile is kept, never replaced by this step's older read (a hand correction made
+                    // while a filter or a re-read waited on recognition would otherwise be lost).
+                    if (!change.imageEdit) {
+                        dropped += page.id
+                        return@map page
+                    }
+                    val wordsMoved = next.rotationDegrees != snap.rotationDegrees || next.crop != snap.crop
+                    next = next.copy(ocrText = page.ocrText, ocrEdited = page.ocrEdited, ocrWords = if (wordsMoved) emptyList() else page.ocrWords)
+                }
+                next.copy(position = page.position)
+            }
+            Commit(current, saveWithStalePdf(transform(current).copy(pages = pages, updatedAt = now())), dropped)
+        }
 
     internal suspend fun mutateDocument(id: String, block: suspend (ScanDocument) -> ScanDocument) =
         withContext(Dispatchers.IO) {
@@ -185,10 +303,11 @@ internal class DocumentStore(
      * kept as a fallback) and rebuilt once by [ensurePdf] when it's next needed: share, open, print, save,
      * or leaving the document.
      */
-    internal fun saveWithStalePdf(document: ScanDocument): ScanDocument {
+    internal fun saveWithStalePdf(document: ScanDocument, keepUpdatedAt: Boolean = false): ScanDocument {
+        onBeforeSave?.invoke(document)
         val sorted = document.pages.sortedBy { it.position }
         userRequire(sorted.isNotEmpty(), R.string.err_document_has_no_pages)
-        val final = document.copy(pages = sorted, updatedAt = now())
+        val final = document.copy(pages = sorted, updatedAt = if (keepUpdatedAt) document.updatedAt else now())
         // Under the document's lock so a concurrent rebuild can't finish after this and look current.
         synchronized(pdfLock(final.id)) {
             // Marker first: if the process dies between the two steps, the PDF is rebuilt needlessly
@@ -227,6 +346,43 @@ internal class DocumentStore(
             partial.delete()
         }
         return pdf.length()
+    }
+
+    /**
+     * Rebuilds [id]'s PDF with the compact exporter and keeps the new file only when it is smaller, so a PDF written
+     * the old, lossless way (several times larger than needed) shrinks and nothing ever grows. Returns the bytes saved.
+     * A document with edits waiting is rebuilt by [ensurePdfNow] instead, which also clears its stale marker.
+     */
+    internal fun compactPdf(id: String): Long = synchronized(pdfLock(id)) {
+        val doc = requireDocument(id)
+        val pdf = File(doc.pdfPath)
+        if (!pdf.isFile) return@synchronized 0L
+        val before = pdf.length()
+        if (doc.stalePdfMarker.exists()) {
+            ensurePdfNow(id)
+            return@synchronized (before - File(doc.pdfPath).length()).coerceAtLeast(0L)
+        }
+        val partial = File(pdf.parentFile, "${pdf.name}.partial")
+        try {
+            PdfExporter.export(
+                pages = doc.pages.sortedBy { it.position },
+                destination = partial,
+                quality = doc.pdfQuality,
+                pageSize = doc.pdfPageSize,
+                searchable = doc.searchablePdf,
+                pageNumbers = doc.pageNumbers
+            )
+            val after = partial.length()
+            // rename() replaces the old file atomically; only the size column changes, like a deferred rebuild.
+            if (after in 1 until before && partial.renameTo(pdf)) {
+                db.updateSize(id, after)
+                before - after
+            } else {
+                0L
+            }
+        } finally {
+            partial.delete()
+        }
     }
 
     internal fun regenerateAndSave(document: ScanDocument, touch: Boolean = true): ScanDocument = synchronized(pdfLock(document.id)) {
@@ -288,6 +444,19 @@ internal class DocumentStore(
     /** Copies an imported file into app storage, refusing anything over [MAX_IMPORT_BYTES] so a huge share can't fill the device. */
     internal fun copyUri(source: Uri, destination: File) {
         destination.parentFile?.mkdirs()
+        // Refuse up front when the declared size of the file will not fit (R170); an unknown size is checked as it is copied.
+        val declared = runCatching { context.contentResolver.openAssetFileDescriptor(source, "r")?.use { it.length } }.getOrNull() ?: -1L
+        if (declared > 0) StorageSpace.requireFree(destination.parentFile, declared)
+        try {
+            copyUriBytes(source, destination)
+        } catch (error: Throwable) {
+            // Never leave a half-copied file behind: a full disk part-way through must not look like a finished import.
+            destination.delete()
+            throw error
+        }
+    }
+
+    private fun copyUriBytes(source: Uri, destination: File) {
         context.contentResolver.openInputStream(source).use { input ->
             if (input == null) userError(R.string.err_could_not_open_selected_file)
             destination.outputStream().use { output ->
@@ -309,3 +478,8 @@ internal class DocumentStore(
     }
 
 }
+
+/** True when both pages draw the same image: same photo, filter, turn, crop, adjustments and mark-up. */
+internal fun sameRendering(a: ScanPage, b: ScanPage) =
+    a.sourcePath == b.sourcePath && a.filter == b.filter && a.rotationDegrees == b.rotationDegrees &&
+        a.crop == b.crop && a.adjustments == b.adjustments && a.annotations == b.annotations

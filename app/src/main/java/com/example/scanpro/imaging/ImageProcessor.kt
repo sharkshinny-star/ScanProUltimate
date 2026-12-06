@@ -1,5 +1,6 @@
 package com.example.scanpro.imaging
 
+import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -7,16 +8,17 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.net.Uri
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import androidx.core.graphics.withRotation
 import androidx.exifinterface.media.ExifInterface
-import com.example.scanpro.data.AnnotationType
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.PageFilter
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.hypot
@@ -24,16 +26,42 @@ import kotlin.math.max
 import kotlin.math.min
 import org.opencv.android.Utils
 import org.opencv.core.Core
+import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.MatOfPoint2f
+import org.opencv.core.Point as CvPoint
+import org.opencv.core.Size as CvSize
 import org.opencv.imgproc.Imgproc
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
+import com.example.scanpro.core.util.COPY_BUFFER
 import com.example.scanpro.core.text.userRequire
 
 object ImageProcessor {
     init { OpenCvRuntime.ensureLoaded() }
 
     private const val MAX_DECODE_PIXELS = 24_000_000L
+    private const val MAX_LONG_SIDE = 16_000
+
+    /** A photo longer than this on its long side is an HD capture: a 12 MP page is about 4000 px, a 48 or 50 MP one about 8000. */
+    private const val HD_SOURCE_LONG_SIDE = 4500
+
+    /**
+     * The longest side, in pixels, a rendered page keeps (of the page itself since 2026-11-18, see processPage; it
+     * used to be of the whole photo the page was cut from). A standard photo keeps 3400 (2200 for black and white, which
+     * is already crisp at that size); an HD photo keeps more, so the extra detail the sensor captured is not thrown away
+     * on the way to the saved page. Taken from the photo itself, so HD photos imported from the gallery benefit too.
+     */
+    internal fun renderLimit(sourceLongSide: Int, filter: PageFilter): Int {
+        val hd = sourceLongSide > HD_SOURCE_LONG_SIDE
+        return if (filter == PageFilter.BW) (if (hd) 3200 else 2200) else (if (hd) 4600 else 3400)
+    }
+
+    private fun longSide(path: String): Int {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        return max(bounds.outWidth, bounds.outHeight)
+    }
 
     fun renderPage(
         source: File,
@@ -44,12 +72,13 @@ object ImageProcessor {
         adjustments: PageAdjustments = PageAdjustments.DEFAULT,
         annotations: List<PageAnnotation> = emptyList()
     ) {
-        val maxDimension = if (filter == PageFilter.BW) 2200 else 3400
+        val maxDimension = renderLimit(longSide(source.absolutePath), filter)
         try {
             renderPageAt(source, destination, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension)
-        } catch (memory: OutOfMemoryError) {
-            // A page the device can't hold at full size is still saved, at half the resolution, rather than lost.
-            System.gc()
+        } catch (memory: Throwable) {
+            // A page the device can't hold at full size is still saved, at half the resolution, rather than lost. A native
+            // OpenCV allocation that fails throws CvException, not OutOfMemoryError, and needs the same retry.
+            if (memory !is OutOfMemoryError && memory !is org.opencv.core.CvException) throw memory
             renderPageAt(source, destination, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension / 2)
         }
     }
@@ -87,6 +116,88 @@ object ImageProcessor {
     ): Bitmap = processPage(source, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension)
 
     /**
+     * Decodes, turns upright, and cuts out the page once without applying filters or adjustments.
+     * Callers keep the returned bitmap and feed copies of it to [renderLookPreview] when sliders or filters change.
+     */
+    fun preparePreviewBase(
+        source: File,
+        manualRotationDegrees: Int,
+        crop: CropQuad = CropQuad.DEFAULT,
+        maxDimension: Int = 960
+    ): Bitmap = processPage(source, PageFilter.ORIGINAL, manualRotationDegrees, crop, PageAdjustments.DEFAULT, emptyList(), maxDimension)
+
+    /**
+     * Prepares an upright, perspective-cropped preview base from an already-decoded [source] bitmap.
+     * Leaves [source] untouched and returns a fresh, opaque bitmap ready for [renderLookPreview].
+     */
+    fun prepareWarpedPreviewBase(
+        source: Bitmap,
+        crop: CropQuad = CropQuad.DEFAULT,
+        rotationDegrees: Int = 0,
+        maxDimension: Int = 1400
+    ): Bitmap {
+        var page = if (crop.isIdentity()) {
+            val fit = min(1f, maxDimension.toFloat() / max(source.width, source.height))
+            if (fit < 1f) {
+                source.scale((source.width * fit).toInt().coerceAtLeast(1), (source.height * fit).toInt().coerceAtLeast(1))
+            } else {
+                source.copy(Bitmap.Config.ARGB_8888, false)
+            }
+        } else {
+            val preScale = min(1f, maxDimension * 2f / max(source.width, source.height))
+            val pre = if (preScale < 1f) {
+                source.scale((source.width * preScale).toInt().coerceAtLeast(1), (source.height * preScale).toInt().coerceAtLeast(1))
+            } else {
+                source.copy(Bitmap.Config.ARGB_8888, false)
+            }
+            pre.then { cropPage(it, crop) }
+        }
+        val fit = min(1f, maxDimension.toFloat() / max(page.width, page.height))
+        if (fit < 1f) page = page.then { it.scale((it.width * fit).toInt().coerceAtLeast(1), (it.height * fit).toInt().coerceAtLeast(1)) }
+        val turn = ((rotationDegrees % 360) + 360) % 360
+        if (turn != 0) page = page.then { rotate(it, turn) }
+        page = PdfExporter.onWhite(page)
+        // Ensure the cached base stays independent even if PdfExporter.onWhite returned an existing immutable copy.
+        return if (page !== source) page else source.copy(Bitmap.Config.ARGB_8888, false)
+    }
+
+    /**
+     * Applies [filter], [adjustments], and optional [annotations] in memory on top of an already cropped
+     * [warpedBase] bitmap produced by [preparePreviewBase] or [prepareWarpedPreviewBase]. [warpedBase] is never recycled.
+     */
+    fun renderLookPreview(
+        warpedBase: Bitmap,
+        filter: PageFilter,
+        adjustments: PageAdjustments = PageAdjustments.DEFAULT,
+        annotations: List<PageAnnotation> = emptyList()
+    ): Bitmap {
+        var bitmap = warpedBase.copy(Bitmap.Config.ARGB_8888, true)
+        bitmap = applyLook(bitmap, filter, adjustments)
+        if (annotations.isNotEmpty()) bitmap = bitmap.then { applyAnnotations(it, annotations) }
+        return bitmap
+    }
+
+    /** Applies [filter] and [adjustments] to [source] (honouring EXIF orientation) and saves a JPEG to [destination]. */
+    fun applyFilterToFile(
+        source: File,
+        destination: File,
+        filter: PageFilter,
+        adjustments: PageAdjustments = PageAdjustments.DEFAULT,
+        maxDimension: Int = 4200
+    ) {
+        var bitmap = decodeScaled(source.absolutePath, maxDimension)?.let(PdfExporter::onWhite)
+            ?: userError(R.string.err_could_not_decode_image, source.name)
+        val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
+        if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
+        bitmap = applyLook(bitmap, filter, adjustments)
+        try {
+            saveJpeg(bitmap, destination, 96)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    /**
      * The whole page pipeline: decode, turn and cut out the page as a bitmap, then clean it up and apply the
      * look on one 3-channel OpenCV image (a third less memory than a bitmap, and no copy per step), and
      * finally convert back once for the annotations, which are drawn with the Android canvas.
@@ -100,11 +211,24 @@ object ImageProcessor {
         annotations: List<PageAnnotation>,
         maxDimension: Int
     ): Bitmap {
-        var bitmap = decodeScaled(source.absolutePath, maxDimension)
-            ?: userError(R.string.err_could_not_decode_image, source.name)
         val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
-        if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
-        if (!crop.isIdentity()) bitmap = bitmap.then { cropPage(it, crop) }
+        // Only the page's own area is read from a photo larger than the limit (2026-11-18), so the limit is spent on
+        // the page. The whole photo used to be shrunk to the limit first and the page cut out of that: a page filling
+        // two thirds of a 12 MP photo was saved about 2200 px long (some 190 dpi for A4) however sharp the photo was.
+        val area = if (crop.isIdentity()) null else {
+            runCatching { decodePageArea(source.absolutePath, crop, exifRotation, maxDimension) }.getOrNull()
+        }
+        var pageCrop = crop
+        // Laid on white: a transparent PNG would otherwise turn black in the JPEG and in the OpenCV filters.
+        var bitmap = if (area != null) {
+            pageCrop = area.second
+            PdfExporter.onWhite(area.first)
+        } else {
+            val whole = decodeScaled(source.absolutePath, maxDimension)?.let(PdfExporter::onWhite)
+                ?: userError(R.string.err_could_not_decode_image, source.name)
+            if (exifRotation != 0) whole.then { rotate(it, exifRotation) } else whole
+        }
+        if (!pageCrop.isIdentity()) bitmap = bitmap.then { cropPage(it, pageCrop) }
         val totalRotation = ((manualRotationDegrees % 360) + 360) % 360
         if (totalRotation != 0) bitmap = bitmap.then { rotate(it, totalRotation) }
         bitmap = applyLook(bitmap, filter, adjustments)
@@ -152,33 +276,50 @@ object ImageProcessor {
         page.recycle()
         try {
             base = MatFilters.cleanUp(base, adjustments)
-            return PageFilter.entries.associateWith { filter ->
-                val styled = MatFilters.style(base.clone(), filter, adjustments)
-                try {
-                    styled.toBitmap()
-                } finally {
-                    styled.release()
-                }
-            }
+            return eachLook(base, adjustments) { it.toBitmap() }
         } finally {
             base.release()
         }
     }
 
     /**
+     * Every filter's look of [base] (already cleaned up), each passed to [convert]; [base] is left as it is. The
+     * auto-enhanced base is made once and shared by the named filters (T50), Original uses the plain page: the same
+     * pixels as [MatFilters.style] per filter, without running the step five times.
+     */
+    internal fun <T> eachLook(base: Mat, adjustments: PageAdjustments, convert: (Mat) -> T): Map<PageFilter, T> {
+        val enhanced = if (adjustments.enhance) AutoEnhance.apply(base.clone()) else null
+        val plain = adjustments.copy(enhance = false)
+        try {
+            return PageFilter.entries.associateWith { filter ->
+                val start = if (filter == PageFilter.ORIGINAL || enhanced == null) base else enhanced
+                val styled = MatFilters.style(start.clone(), filter, plain)
+                try {
+                    convert(styled)
+                } finally {
+                    styled.release()
+                }
+            }
+        } finally {
+            enhanced?.release()
+        }
+    }
+
+    /**
      * [filter] applied to the whole, uncropped [source], at most [maxDimension] on its long side. For the review
      * screen's crop editor: the outline is drawn in the photo's own coordinates, so the image under it must not be
-     * cropped, but it should still look like the page will.
+     * cropped, but it should still look like the page will. The outline is kept in 0..1 page coordinates and the editor
+     * lays the picture out by the full photo's shape, so drawing a smaller copy changes no crop maths (T52b).
      */
     fun filterUncropped(
         source: Bitmap,
         filter: PageFilter,
         adjustments: PageAdjustments = PageAdjustments.DEFAULT,
-        maxDimension: Int = 1400
+        maxDimension: Int = CROP_VIEW_MAX_SIDE
     ): Bitmap {
-        val fit = min(1f, maxDimension.toFloat() / max(source.width, source.height))
-        val page = if (fit < 1f) {
-            source.scale((source.width * fit).toInt().coerceAtLeast(1), (source.height * fit).toInt().coerceAtLeast(1))
+        val (width, height) = fitWithin(source.width, source.height, maxDimension)
+        val page = if (width != source.width || height != source.height) {
+            source.scale(width, height)
         } else {
             source.copy(Bitmap.Config.ARGB_8888, false)
         }
@@ -197,10 +338,37 @@ object ImageProcessor {
         }
     }
 
+    /**
+     * The long side of the Crop view's filtered photo: the same 1,280 px as the review's other previews (T52b). It was
+     * 1,400 px, so each filter or slider step in the Crop view styled about 20 % more pixels than it needed.
+     */
+    internal const val CROP_VIEW_MAX_SIDE = 1280
+
+    /** [width] × [height] scaled down to at most [maxSide] on the long side, keeping the shape; never scaled up. */
+    internal fun fitWithin(width: Int, height: Int, maxSide: Int): Pair<Int, Int> {
+        val fit = min(1f, maxSide.toFloat() / max(width, height))
+        if (fit >= 1f) return width to height
+        return Math.round(width * fit).coerceIn(1, maxSide) to Math.round(height * fit).coerceIn(1, maxSide)
+    }
+
     fun saveSignature(bitmap: Bitmap, destination: File) {
-        destination.parentFile?.mkdirs()
-        FileOutputStream(destination).use { output ->
-            userRequire(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output), R.string.err_could_not_save_signature)
+        val parent = destination.parentFile ?: destination.canonicalFile.parentFile
+        parent?.mkdirs()
+        val tmp = File(parent, "${destination.name}.tmp_${java.util.UUID.randomUUID()}")
+        try {
+            FileOutputStream(tmp).use { fos ->
+                val output = fos.buffered(COPY_BUFFER)
+                userRequire(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output), R.string.err_could_not_save_signature)
+                output.flush()
+                runCatching { fos.fd.sync() }
+            }
+            if (!tmp.renameTo(destination)) {
+                tmp.copyTo(destination, overwrite = true)
+                tmp.delete()
+            }
+        } catch (error: Throwable) {
+            tmp.delete()
+            throw error
         }
     }
 
@@ -217,12 +385,8 @@ object ImageProcessor {
     fun rotateImageFile(source: File, destination: File, degrees: Int) {
         val totalRotation = ((degrees % 360) + 360) % 360
         if (totalRotation == 0 && source.absolutePath == destination.absolutePath) return
-        var bitmap = decodeScaled(source.absolutePath, 4200) ?: userError(R.string.err_could_not_decode_source)
-        val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
-        val combined = ((exifRotation + totalRotation) % 360 + 360) % 360
-        if (combined != 0) {
-            bitmap = bitmap.then { rotate(it, combined) }
-        }
+        var bitmap = decodeScaled(source.absolutePath, 4200)?.let(PdfExporter::onWhite) ?: userError(R.string.err_could_not_decode_source)
+        uprightMatrix(source.absolutePath, totalRotation)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
         try {
             saveJpeg(bitmap, destination, 98)
         } finally {
@@ -231,10 +395,10 @@ object ImageProcessor {
     }
 
     /** [source] decoded to at most [maxDimension] px, turned upright and cut along [quad]; the caller recycles it. */
-    fun cropSourceToBitmap(source: File, quad: CropQuad, maxDimension: Int): Bitmap {
+    fun cropSourceToBitmap(source: File, quad: CropQuad, maxDimension: Int, flattenOnWhite: Boolean = true): Bitmap {
         var bitmap = decodeScaled(source.absolutePath, maxDimension) ?: userError(R.string.err_could_not_decode_source)
-        val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
-        if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
+        if (flattenOnWhite) bitmap = bitmap.then(PdfExporter::onWhite)
+        uprightMatrix(source.absolutePath)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
         return bitmap.then { cropPage(it, quad) }
     }
 
@@ -248,6 +412,15 @@ object ImageProcessor {
         return if (turned) bounds.outHeight.toFloat() / bounds.outWidth else bounds.outWidth.toFloat() / bounds.outHeight
     }
 
+    /** Width and height of the photo as shown (after its EXIF rotation), read without decoding pixels. */
+    fun orientedSize(path: String): Pair<Int, Int>? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val turned = runCatching { ExifInterface(path).rotationDegrees }.getOrDefault(0) % 180 != 0
+        return if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
+    }
+
     /** Width divided by height of an image as stored (rendered pages are already upright), read without decoding pixels. */
     fun imageAspect(path: String): Float? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -256,27 +429,112 @@ object ImageProcessor {
         return bounds.outWidth.toFloat() / bounds.outHeight
     }
 
-    fun decodeOrientedScaled(path: String, maxDimension: Int): Bitmap? {
+    /**
+     * Reads only the page's bounding area of a stored photo [path], mapped by [crop] and EXIF [rotation].
+     * Returns the cropped page bitmap and its crop quad within that bitmap, or null if the page covers the whole photo.
+     */
+    fun decodePageArea(
+        path: String,
+        crop: CropQuad,
+        rotation: Int,
+        maxDimension: Int,
+        wholePhotoLimit: Int = maxDimension
+    ): Pair<Bitmap, CropQuad>? {
+        if (crop == CropQuad.DEFAULT) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        val storedW = bounds.outWidth
+        val storedH = bounds.outHeight
+        if (storedW <= 0 || storedH <= 0) return null
+        if (maxOf(storedW, storedH) <= wholePhotoLimit) return null
+
+        val box = PageArea.rawBox(crop, rotation, storedW, storedH)
+        val fullCoverage = box.left <= 0 && box.top <= 0 && box.right >= storedW && box.bottom >= storedH
+        if (fullCoverage) return null
+
+        val regionDecoder = runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                // The decoder takes its own copy of the data, so the stream is closed straight away.
+                File(path).inputStream().use { android.graphics.BitmapRegionDecoder.newInstance(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                android.graphics.BitmapRegionDecoder.newInstance(path, false)
+            }
+        }.getOrNull() ?: return null
+
+        var sample = 1
+        val boxWidth = box.width()
+        val boxHeight = box.height()
+        // As in decodeScaled: up to twice the target, but never more pixels than the device can be trusted to hold
+        // (the page area of a 48 MP photo can itself be 30 MP).
+        while (
+            max(boxWidth, boxHeight) / sample > maxDimension * 2 ||
+            (boxWidth.toLong() / sample) * (boxHeight.toLong() / sample) > MAX_DECODE_PIXELS
+        ) {
+            sample *= 2
+        }
+
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val cropped = try {
+            regionDecoder.decodeRegion(box, options)
+        } finally {
+            regionDecoder.recycle()
+        } ?: return null
+
+        val innerCrop = PageArea.cropWithin(crop, box, rotation, storedW, storedH)
+        val rotated = if (rotation != 0) rotate(cropped, rotation) else cropped
+        if (rotated !== cropped && !cropped.isRecycled) cropped.recycle()
+
+        val longSide = maxOf(rotated.width, rotated.height)
+        val finalBitmap = if (longSide > maxDimension) {
+            val scale = maxDimension.toFloat() / longSide
+            val w = (rotated.width * scale).toInt().coerceAtLeast(1)
+            val h = (rotated.height * scale).toInt().coerceAtLeast(1)
+            val scaled = rotated.scale(w, h)
+            if (scaled !== rotated && !rotated.isRecycled) rotated.recycle()
+            scaled
+        } else rotated
+
+        return finalBitmap to innerCrop
+    }
+
+    fun decodeOrientedScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         return try {
-            var bitmap = decodeScaled(path, maxDimension) ?: return null
-            val exifRotation = runCatching { ExifInterface(path).rotationDegrees }.getOrDefault(0)
-            if (exifRotation != 0) bitmap = bitmap.then { rotate(it, exifRotation) }
+            var bitmap = decodeScaled(path, maxDimension, pixelBudget) ?: return null
+            uprightMatrix(path)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
             bitmap
         } catch (_: Throwable) {
             null
         }
     }
 
-    fun decodeScaled(path: String, maxDimension: Int): Bitmap? {
+    /**
+     * The longest side a picture of [width] x [height] may keep: [maxDimension], or more for a tall or wide picture when
+     * [pixelBudget] is set, so that a 1080 x 8000 screenshot keeps its width instead of being squeezed to 378 px (C02).
+     * The extra length only goes as far as keeping the short side at half of [maxDimension]: a picture up to 2:1 (a 4:3
+     * or 16:9 photo) keeps [maxDimension] on its long side as before C02, which had given a 4:3 photo twice the pixels
+     * (T55-06). Never above [MAX_LONG_SIDE] and never more pixels than the budget.
+     */
+    internal fun longestSideAllowed(width: Int, height: Int, maxDimension: Int, pixelBudget: Long): Int {
+        if (pixelBudget <= 0L || width <= 0 || height <= 0) return maxDimension
+        val long = max(width, height)
+        val fit = kotlin.math.sqrt(pixelBudget.toDouble() / (width.toDouble() * height)).coerceAtMost(1.0)
+        val byArea = (long * fit).toInt()
+        val halfShortSide = (long.toLong() * maxDimension / (2L * min(width, height))).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return max(maxDimension, minOf(byArea, halfShortSide, MAX_LONG_SIDE))
+    }
+
+    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val allowed = longestSideAllowed(bounds.outWidth, bounds.outHeight, maxDimension, pixelBudget)
 
         var sample = 1
         // Decode up to 2x the target and scale down for quality, but never more than MAX_DECODE_PIXELS:
         // a 48-50 MP capture would otherwise decode at full size (~200 MB) and run out of memory.
         while (
-            max(bounds.outWidth, bounds.outHeight) / sample > maxDimension * 2 ||
+            max(bounds.outWidth, bounds.outHeight) / sample > allowed * 2 ||
             (bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > MAX_DECODE_PIXELS
         ) sample *= 2
         val decoded = try {
@@ -288,7 +546,6 @@ object ImageProcessor {
                 }
             )
         } catch (_: OutOfMemoryError) {
-            System.gc()
             try {
                 BitmapFactory.decodeFile(
                     path,
@@ -303,8 +560,8 @@ object ImageProcessor {
         } ?: return null
 
         val largest = max(decoded.width, decoded.height)
-        if (largest <= maxDimension) return decoded
-        val scale = maxDimension.toFloat() / largest.toFloat()
+        if (largest <= allowed) return decoded
+        val scale = allowed.toFloat() / largest.toFloat()
         return try {
             val scaled = decoded.scale(
                 (decoded.width * scale).toInt().coerceAtLeast(1),
@@ -317,6 +574,91 @@ object ImageProcessor {
             decoded
         }
     }
+
+    /**
+     * The picture at [uri] upright, its EXIF turn and mirror applied as ML Kit's InputImage.fromFilePath applies them:
+     * at full size, the same picture fromFilePath made, unless it has more than [maxPixels] pixels (24 MP by default);
+     * a larger one (a 50-200 MP photo) is decoded at the smallest power-of-two subsample that fits, instead of at full
+     * size plus a full-size upright copy. Null when it cannot be read or does not fit in memory.
+     */
+    fun decodeOrientedSampled(resolver: ContentResolver, uri: Uri, maxPixels: Long = MAX_DECODE_PIXELS): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            // Decoding only the bounds returns null by design: the answer is in [bounds].
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while ((bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > maxPixels) sample *= 2
+            val decoded = resolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return null
+            val exif = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it) } }.getOrNull()
+            val flipped = exif?.isFlipped == true
+            val degrees = exif?.rotationDegrees ?: 0
+            if (!flipped && degrees == 0) return decoded
+            // Mirror first, then turn (as uprightMatrix): the same matrix as ML Kit's table for all eight orientations.
+            val matrix = Matrix().apply {
+                if (flipped) setScale(-1f, 1f)
+                postRotate(degrees.toFloat())
+            }
+            val upright = transform(decoded, matrix)
+            if (upright !== decoded) decoded.recycle()
+            upright
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * A photo whose EXIF orientation is mirrored (2, 4, 5 or 7: front-camera pictures and some gallery apps) is rewritten
+     * upright, mirroring included. The rest of the pipeline reads only the turn of an orientation, so such a photo used
+     * to come out mirrored, with its text backwards. Done once where a picture enters the app; the pixels are turned
+     * as the orientation says: mirrored left to right first, then turned by [ExifInterface.getRotationDegrees].
+     * The file is kept as it was when it cannot be read or does not fit in memory. Returns true when it was rewritten.
+     */
+    fun bakeMirroredOrientation(file: File): Boolean {
+        val exif = runCatching { ExifInterface(file.absolutePath) }.getOrNull() ?: return false
+        if (!exif.isFlipped) return false
+        val degrees = exif.rotationDegrees
+        return try {
+            val decoded = decodeScaled(file.absolutePath, MIRRORED_FIX_MAX_SIDE) ?: return false
+            val matrix = Matrix().apply { setScale(-1f, 1f); postRotate(degrees.toFloat()) }
+            val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            if (upright !== decoded) decoded.recycle()
+            try {
+                val flat = PdfExporter.onWhite(upright)
+                try {
+                    saveJpeg(flat, file, 97)
+                } finally {
+                    if (flat !== upright) flat.recycle()
+                }
+            } finally {
+                upright.recycle()
+            }
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * The EXIF orientation of [path] plus [extraDegrees] clockwise, as one matrix: the mirror of orientations 2, 4, 5
+     * and 7 first, then the turn (as [bakeMirroredOrientation] does); null when the picture is already upright.
+     * Pictures picked in the image tools are not baked like scans, so a mirrored front-camera photo came out reversed.
+     */
+    private fun uprightMatrix(path: String, extraDegrees: Int = 0): Matrix? {
+        val exif = runCatching { ExifInterface(path) }.getOrNull()
+        val flipped = exif?.isFlipped == true
+        val degrees = (((exif?.rotationDegrees ?: 0) + extraDegrees) % 360 + 360) % 360
+        if (!flipped && degrees == 0) return null
+        return Matrix().apply {
+            if (flipped) setScale(-1f, 1f)
+            postRotate(degrees.toFloat())
+        }
+    }
+
+    private fun transform(source: Bitmap, matrix: Matrix): Bitmap =
+        Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
 
     private fun rotate(source: Bitmap, degrees: Int): Bitmap {
         val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
@@ -389,10 +731,60 @@ object ImageProcessor {
     }
 
     /**
-     * Estimates how the top and bottom edges of the page outlined by [crop] bend, from the page's own edges in
-     * [image]. Edges that can't be found reliably stay straight.
+     * T78: the page outlined by [crop] in [image], with its top and bottom edges bent as its text lines show
+     * ([CurveDetector]) when the page is clearly curved; otherwise [crop] exactly as it is (a flat page, or one whose
+     * text cannot be read, is never bent). Used without asking, on every camera page; the user can still move the curve.
+     */
+    fun proposeCurve(image: Bitmap, crop: CropQuad): CropQuad {
+        if (crop.isCurved) return crop
+        return withGray(image) { gray -> withTextCurve(gray, crop) ?: crop }
+    }
+
+    /** [crop] bent as the text lines of the 8-bit [gray] show, or null when they do not show a curved page. */
+    internal fun withTextCurve(gray: Mat, crop: CropQuad): CropQuad? {
+        val w = gray.cols().toFloat(); val h = gray.rows().toFloat()
+        fun pt(p: NormalizedPoint) = CurvedPage.Pt(p.x.coerceIn(0f, 1f) * w, p.y.coerceIn(0f, 1f) * h)
+        val corners = arrayOf(pt(crop.topLeft), pt(crop.topRight), pt(crop.bottomRight), pt(crop.bottomLeft))
+        val found = runCatching { CurveDetector.detect(gray, corners) }.getOrNull() ?: return null
+        if (found.verdict != CurveDetector.Verdict.CURVED) return null
+        return crop.copy(
+            topBow = NormalizedPoint(found.topBow.x / w, found.topBow.y / h),
+            bottomBow = NormalizedPoint(found.bottomBow.x / w, found.bottomBow.y / h)
+        )
+    }
+
+    /** [block] on an 8-bit grey copy of [image], at most [CURVE_SIDE] px on the long side (enough to read text lines). */
+    private fun <T> withGray(image: Bitmap, block: (Mat) -> T): T {
+        val scale = min(1f, CURVE_SIDE / max(image.width, image.height))
+        val small = if (scale < 1f) image.scale((image.width * scale).toInt().coerceAtLeast(1), (image.height * scale).toInt().coerceAtLeast(1)) else image
+        val rgba = Mat()
+        val gray = Mat()
+        try {
+            Utils.bitmapToMat(small, rgba)
+            Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
+            return block(gray)
+        } finally {
+            rgba.release(); gray.release()
+            if (small !== image) small.recycle()
+        }
+    }
+
+    /** Long side of the copy whose text lines show a page's bend (T78): small print still forms separate lines. */
+    private const val CURVE_SIDE = 1600f
+
+    /**
+     * Estimates how the edges of the page outlined by [crop] bend, for the Curve button. The top and bottom edges
+     * follow the page's text lines when they show a curved page (T78), else the page's own edges in [image]; edges that
+     * can't be found reliably stay straight.
      */
     fun estimateCurves(image: Bitmap, crop: CropQuad): CropQuad {
+        val fromText = runCatching { withGray(image) { gray -> withTextCurve(gray, crop.straightened()) } }.getOrNull()
+        val fromEdges = estimateEdgeCurves(image, crop)
+        return if (fromText == null) fromEdges else fromEdges.copy(topBow = fromText.topBow, bottomBow = fromText.bottomBow)
+    }
+
+    /** The bends of the page's own edges in [image] (dark outside, bright inside); edges not found stay as they were. */
+    private fun estimateEdgeCurves(image: Bitmap, crop: CropQuad): CropQuad {
         val scale = min(1f, 900f / max(image.width, image.height))
         val small = if (scale < 1f) image.scale((image.width * scale).toInt().coerceAtLeast(1), (image.height * scale).toInt().coerceAtLeast(1)) else image
         try {
@@ -462,14 +854,15 @@ object ImageProcessor {
         val brx = px(br.x); val bry = py(br.y)
         val blx = px(bl.x); val bly = py(bl.y)
 
-        val outputWidth = max(
-            distance(tlx, tly, trx, tryy),
-            distance(blx, bly, brx, bry)
-        ).toInt().coerceIn(64, 5000)
-        val outputHeight = max(
-            distance(tlx, tly, blx, bly),
-            distance(trx, tryy, brx, bry)
-        ).toInt().coerceIn(64, 7000)
+        val widthTop = distance(tlx, tly, trx, tryy)
+        val widthBottom = distance(blx, bly, brx, bry)
+        val heightLeft = distance(tlx, tly, blx, bly)
+        val heightRight = distance(trx, tryy, brx, bry)
+
+        // Using average opposing edge dimensions rather than taking max prevents perspective squashing
+        // when tilted camera angles foreshorten one axis and magnify the nearer edge.
+        val outputWidth = ((widthTop + widthBottom) / 2f).toInt().coerceIn(64, 5000)
+        val outputHeight = ((heightLeft + heightRight) / 2f).toInt().coerceIn(64, 7000)
 
         val src = floatArrayOf(tlx, tly, trx, tryy, brx, bry, blx, bly)
         val dst = floatArrayOf(
@@ -481,6 +874,48 @@ object ImageProcessor {
         // A crop with (near) zero area or crossed edges can't be mapped to a rectangle; keep the page
         // uncropped rather than failing the whole edit or producing a mirrored page.
         if (!isUsableQuad(src, source.width.toFloat() * source.height)) return source
+
+        if (OpenCvRuntime.ensureLoaded()) {
+            val opencvResult = runCatching {
+                val srcMat = MatOfPoint2f(
+                    CvPoint(tlx.toDouble(), tly.toDouble()),
+                    CvPoint(trx.toDouble(), tryy.toDouble()),
+                    CvPoint(brx.toDouble(), bry.toDouble()),
+                    CvPoint(blx.toDouble(), bly.toDouble())
+                )
+                val dstMat = MatOfPoint2f(
+                    CvPoint(0.0, 0.0),
+                    CvPoint(outputWidth.toDouble(), 0.0),
+                    CvPoint(outputWidth.toDouble(), outputHeight.toDouble()),
+                    CvPoint(0.0, outputHeight.toDouble())
+                )
+                val transform = Imgproc.getPerspectiveTransform(srcMat, dstMat)
+                val sourceMat = Mat()
+                val outputMat = Mat(outputHeight, outputWidth, CvType.CV_8UC4)
+                try {
+                    Utils.bitmapToMat(source, sourceMat)
+                    Imgproc.warpPerspective(
+                        sourceMat,
+                        outputMat,
+                        transform,
+                        CvSize(outputWidth.toDouble(), outputHeight.toDouble()),
+                        Imgproc.INTER_CUBIC,
+                        Core.BORDER_REPLICATE
+                    )
+                    val output = createBitmap(outputWidth, outputHeight)
+                    Utils.matToBitmap(outputMat, output)
+                    output
+                } finally {
+                    srcMat.release()
+                    dstMat.release()
+                    transform.release()
+                    sourceMat.release()
+                    outputMat.release()
+                }
+            }.getOrNull()
+            if (opencvResult != null) return opencvResult
+        }
+
         val matrix = Matrix()
         if (!matrix.setPolyToPoly(src, 0, dst, 0, 4)) return source
         val output = createBitmap(outputWidth, outputHeight)
@@ -834,10 +1269,12 @@ object ImageProcessor {
 
     private fun saveJpeg(bitmap: Bitmap, file: File, quality: Int) {
         file.parentFile?.mkdirs()
-        FileOutputStream(file).use { output ->
+        FileOutputStream(file).buffered(COPY_BUFFER).use { output ->
             userRequire(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output), R.string.err_could_not_save_image, file.name)
         }
     }
 }
 
+/** Longest side kept when a mirrored photo is rewritten upright (the same ceiling as an HD page). */
+private const val MIRRORED_FIX_MAX_SIDE = 4600
 private const val MIN_TEXT_SIZE = 22f

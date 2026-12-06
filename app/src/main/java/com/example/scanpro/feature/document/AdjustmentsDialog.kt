@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -24,7 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
@@ -37,10 +37,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withContext
@@ -58,34 +57,50 @@ fun AdjustmentsDialog(
     onConfirm: (PageAdjustments, Boolean) -> Unit
 ) {
     var allPages by rememberSaveable(page.id) { mutableStateOf(false) }
-    var brightness by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.brightness) }
-    var contrast by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.contrast) }
-    var saturation by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.saturation) }
+    var brightness by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.brightness) }
+    var contrast by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.contrast) }
+    var saturation by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.saturation) }
     var removeShadows by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeShadows) }
     var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
-    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers).normalized()
+    // The page's own enhance switch is kept (T52): Apply here used to turn it back on.
+    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, enhance = page.adjustments.enhance).normalized()
+
+    val base by produceState<Bitmap?>(
+        initialValue = null,
+        page.id,
+        page.sourcePath,
+        page.rotationDegrees,
+        page.crop
+    ) {
+        value = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                ImageProcessor.preparePreviewBase(
+                    source = File(page.sourcePath),
+                    manualRotationDegrees = page.rotationDegrees,
+                    crop = page.crop,
+                    maxDimension = 900
+                )
+            }.getOrNull()
+        }
+    }
 
     val preview by produceState<Bitmap?>(
         initialValue = null,
-        page.id,
+        base,
         page.filter,
-        page.rotationDegrees,
-        page.crop,
         adjustments,
         page.annotations
     ) {
-        // Avoid spawning expensive preview work for every tiny slider movement.
-        delay(70.milliseconds)
-        value = withContext(Dispatchers.Default) {
+        val prepared = base ?: return@produceState
+        // Avoid spawning look work for every tiny slider movement while keeping discrete switch taps responsive.
+        if (value != null) delay(40.milliseconds)
+        value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
             runCatching {
-                ImageProcessor.renderPreview(
-                    source = File(page.sourcePath),
+                ImageProcessor.renderLookPreview(
+                    warpedBase = prepared,
                     filter = page.filter,
-                    manualRotationDegrees = page.rotationDegrees,
-                    crop = page.crop,
                     adjustments = adjustments,
-                    annotations = page.annotations,
-                    maxDimension = 900
+                    annotations = page.annotations
                 )
             }.getOrNull()
         }
@@ -104,7 +119,7 @@ fun AdjustmentsDialog(
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(10.dp)
                         .sizeIn(minHeight = 120.dp, maxHeight = 300.dp),
-                    contentAlignment = androidx.compose.ui.Alignment.Center
+                    contentAlignment = Alignment.Center
                 ) {
                     preview?.let { bitmap ->
                         Image(
@@ -113,7 +128,7 @@ fun AdjustmentsDialog(
                             modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                             contentScale = ContentScale.Fit
                         )
-                    } ?: androidx.compose.material3.CircularProgressIndicator(Modifier.padding(24.dp))
+                    } ?: com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(Modifier.padding(24.dp))
                 }
 
                 Spacer(Modifier.height(8.dp))

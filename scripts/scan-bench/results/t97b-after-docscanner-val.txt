@@ -1,0 +1,131 @@
+DocScanner val split (112 photos, 28 sheets), classical detector, document mode, no learned finder
+source huggingface:Prj2-DocScanner/DocScanner@7144ca19d790; licence: CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |   112 |  109/112  |     0.43 |     2.56 |   91/112 |    0.889 |  93/112
+category handwritten         |    28 |   27/28   |     0.32 |     0.42 |   27/28  |    0.942 |  27/28 
+category printed_a4          |    28 |   28/28   |     0.44 |     1.16 |   26/28  |    0.954 |  27/28 
+category receipts            |    28 |   26/28   |     0.37 |     5.79 |   21/28  |    0.769 |  21/28 
+category textbook_pages      |    28 |   28/28   |     1.33 |     3.03 |   17/28  |    0.889 |  18/28 
+level S1                     |    28 |   28/28   |     0.38 |     1.53 |   25/28  |    0.943 |  25/28 
+level S2                     |    28 |   28/28   |     0.55 |     2.01 |   23/28  |    0.930 |  25/28 
+level S3                     |    28 |   27/28   |     0.36 |     0.63 |   25/28  |    0.927 |  24/28 
+level S4                     |    28 |   26/28   |     0.64 |     6.26 |   18/28  |    0.755 |  19/28 
+
+per photo: id | found | err% | IoU | ms
+docscanner-D01-S1 | true | 0.17 | 0.990 | 42.0
+docscanner-D01-S2 | true | 0.58 | 0.961 | 84.5
+docscanner-D01-S3 | true | 0.16 | 0.966 | 32.5
+docscanner-D01-S4 | true | 0.40 | 0.974 | 30.5
+docscanner-D03-S1 | true | 0.35 | 0.981 | 35.8
+docscanner-D03-S2 | true | 0.84 | 0.965 | 44.2
+docscanner-D03-S3 | true | 0.10 | 0.985 | 44.2
+docscanner-D03-S4 | true | 0.32 | 0.986 | 30.2
+docscanner-D04-S1 | true | 0.30 | 0.981 | 29.1
+docscanner-D04-S2 | true | 0.51 | 0.975 | 23.6
+docscanner-D04-S3 | false | - | 0.000 | 37.3
+docscanner-D04-S4 | true | 0.67 | 0.976 | 26.7
+docscanner-D05-S1 | true | 0.26 | 0.985 | 50.0
+docscanner-D05-S2 | true | 0.47 | 0.972 | 24.2
+docscanner-D05-S3 | true | 0.20 | 0.982 | 27.3
+docscanner-D05-S4 | true | 0.26 | 0.984 | 27.7
+docscanner-D06-S1 | true | 0.34 | 0.989 | 27.5
+docscanner-D06-S2 | true | 0.31 | 0.981 | 24.2
+docscanner-D06-S3 | true | 0.19 | 0.987 | 24.0
+docscanner-D06-S4 | true | 0.30 | 0.987 | 21.8
+docscanner-D08-S1 | true | 0.73 | 0.962 | 20.4
+docscanner-D08-S2 | true | 0.58 | 0.979 | 23.6
+docscanner-D08-S3 | true | 0.51 | 0.949 | 35.3
+docscanner-D08-S4 | true | 1.31 | 0.943 | 22.6
+docscanner-D09-S1 | true | 0.16 | 0.995 | 21.1
+docscanner-D09-S2 | true | 0.13 | 0.995 | 31.0
+docscanner-D09-S3 | true | 0.22 | 0.987 | 22.9
+docscanner-D09-S4 | true | 1.04 | 0.958 | 21.1
+docscanner-D31-S1 | true | 0.37 | 0.987 | 19.6
+docscanner-D31-S2 | true | 1.52 | 0.963 | 19.9
+docscanner-D31-S3 | true | 2.16 | 0.919 | 20.4
+docscanner-D31-S4 | true | 0.25 | 0.985 | 42.7
+docscanner-D32-S1 | true | 1.49 | 0.945 | 19.8
+docscanner-D32-S2 | true | 0.71 | 0.964 | 20.1
+docscanner-D32-S3 | true | 0.29 | 0.989 | 22.0
+docscanner-D32-S4 | true | 0.30 | 0.975 | 30.2
+docscanner-D33-S1 | true | 0.30 | 0.986 | 19.8
+docscanner-D33-S2 | true | 1.79 | 0.951 | 31.8
+docscanner-D33-S3 | true | 0.17 | 0.982 | 39.0
+docscanner-D33-S4 | true | 0.17 | 0.992 | 20.7
+docscanner-D34-S1 | true | 0.26 | 0.993 | 23.8
+docscanner-D34-S2 | true | 0.13 | 0.992 | 23.3
+docscanner-D34-S3 | true | 0.25 | 0.987 | 19.7
+docscanner-D34-S4 | true | 0.16 | 0.992 | 20.2
+docscanner-D36-S1 | true | 1.56 | 0.943 | 19.7
+docscanner-D36-S2 | true | 0.53 | 0.972 | 17.6
+docscanner-D36-S3 | true | 1.91 | 0.932 | 18.8
+docscanner-D36-S4 | true | 0.19 | 0.982 | 26.1
+docscanner-D39-S1 | true | 1.50 | 0.947 | 20.9
+docscanner-D39-S2 | true | 1.15 | 0.971 | 22.0
+docscanner-D39-S3 | true | 0.25 | 0.990 | 18.9
+docscanner-D39-S4 | true | 12.08 | 0.501 | 25.4
+docscanner-D40-S1 | true | 1.34 | 0.951 | 25.3
+docscanner-D40-S2 | true | 0.93 | 0.961 | 19.1
+docscanner-D40-S3 | true | 0.51 | 0.983 | 33.8
+docscanner-D40-S4 | true | 0.12 | 0.990 | 22.0
+docscanner-D11-S1 | true | 0.28 | 0.986 | 16.1
+docscanner-D11-S2 | true | 0.42 | 0.971 | 30.1
+docscanner-D11-S3 | true | 0.36 | 0.974 | 20.9
+docscanner-D11-S4 | true | 22.37 | 0.262 | 16.8
+docscanner-D12-S1 | true | 0.67 | 0.966 | 24.4
+docscanner-D12-S2 | true | 0.37 | 0.974 | 31.7
+docscanner-D12-S3 | true | 0.37 | 0.975 | 22.7
+docscanner-D12-S4 | true | 39.16 | 0.127 | 18.0
+docscanner-D13-S1 | true | 0.37 | 0.979 | 16.8
+docscanner-D13-S2 | true | 0.35 | 0.971 | 18.7
+docscanner-D13-S3 | true | 0.34 | 0.974 | 18.9
+docscanner-D13-S4 | true | 25.18 | 0.223 | 15.5
+docscanner-D14-S1 | true | 22.04 | 0.282 | 20.0
+docscanner-D14-S2 | true | 0.27 | 0.978 | 19.7
+docscanner-D14-S3 | true | 0.30 | 0.942 | 18.2
+docscanner-D14-S4 | false | - | 0.000 | 14.7
+docscanner-D15-S1 | true | 0.39 | 0.974 | 28.8
+docscanner-D15-S2 | true | 0.40 | 0.977 | 16.5
+docscanner-D15-S3 | true | 0.40 | 0.978 | 15.8
+docscanner-D15-S4 | false | - | 0.000 | 24.1
+docscanner-D16-S1 | true | 0.28 | 0.985 | 28.2
+docscanner-D16-S2 | true | 0.11 | 0.983 | 19.4
+docscanner-D16-S3 | true | 0.42 | 0.971 | 18.6
+docscanner-D16-S4 | true | 34.52 | 0.157 | 18.0
+docscanner-D19-S1 | true | 0.27 | 0.976 | 15.2
+docscanner-D19-S2 | true | 0.16 | 0.989 | 20.2
+docscanner-D19-S3 | true | 0.24 | 0.979 | 15.3
+docscanner-D19-S4 | true | 0.61 | 0.976 | 15.4
+docscanner-D21-S1 | true | 2.79 | 0.875 | 19.0
+docscanner-D21-S2 | true | 2.18 | 0.913 | 29.8
+docscanner-D21-S3 | true | 1.36 | 0.872 | 26.6
+docscanner-D21-S4 | true | 2.11 | 0.934 | 21.3
+docscanner-D22-S1 | true | 2.64 | 0.891 | 20.6
+docscanner-D22-S2 | true | 3.29 | 0.829 | 27.1
+docscanner-D22-S3 | true | 1.53 | 0.872 | 20.4
+docscanner-D22-S4 | true | 3.42 | 0.892 | 22.4
+docscanner-D23-S1 | true | 0.33 | 0.989 | 21.1
+docscanner-D23-S2 | true | 15.92 | 0.506 | 27.1
+docscanner-D23-S3 | true | 0.72 | 0.966 | 26.9
+docscanner-D23-S4 | true | 14.80 | 0.443 | 26.5
+docscanner-D26-S1 | true | 1.22 | 0.949 | 20.3
+docscanner-D26-S2 | true | 19.18 | 0.440 | 22.1
+docscanner-D26-S3 | true | 3.07 | 0.892 | 20.3
+docscanner-D26-S4 | true | 0.36 | 0.985 | 26.5
+docscanner-D27-S1 | true | 0.75 | 0.978 | 23.1
+docscanner-D27-S2 | true | 0.43 | 0.981 | 26.0
+docscanner-D27-S3 | true | 0.36 | 0.968 | 23.5
+docscanner-D27-S4 | true | 0.43 | 0.975 | 19.6
+docscanner-D28-S1 | true | 1.36 | 0.954 | 19.7
+docscanner-D28-S2 | true | 2.14 | 0.963 | 19.7
+docscanner-D28-S3 | true | 0.21 | 0.983 | 24.4
+docscanner-D28-S4 | true | 1.31 | 0.953 | 19.5
+docscanner-D29-S1 | true | 0.45 | 0.979 | 19.2
+docscanner-D29-S2 | true | 0.92 | 0.979 | 20.6
+docscanner-D29-S3 | true | 0.46 | 0.964 | 17.8
+docscanner-D29-S4 | true | 0.96 | 0.980 | 21.4
+
+detect time (second call per photo, 1280 px long side): median 22.0 ms, max 84.5 ms; desktop JVM, not a device claim
