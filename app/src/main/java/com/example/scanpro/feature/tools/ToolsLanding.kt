@@ -69,6 +69,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.IconTile
@@ -85,23 +88,47 @@ import kotlinx.coroutines.withContext
 internal class ToolsMemory(private val context: Context, private val scope: kotlinx.coroutines.CoroutineScope) {
     // Start from the lists read on an earlier visit (2026-11-18): starting empty made Quick access pop in a frame later
     // on every visit to Tools, pushing every section below it about 90dp down.
-    var pinned by mutableStateOf(cached?.first ?: emptyList())
+    var pinned by mutableStateOf(cached?.pinned ?: emptyList())
         private set
-    var recent by mutableStateOf(cached?.second ?: emptyList())
+    var recent by mutableStateOf(cached?.recent ?: emptyList())
+        private set
+
+    /** The tab last shown (PDF until the user picks Images), and whether Advanced was left open; both are remembered. */
+    var tab by mutableStateOf(cached?.tab ?: ToolsTab.PDF)
+        private set
+    var advancedOpen by mutableStateOf(cached?.advancedOpen ?: false)
         private set
 
     /** Reads the saved lists off the main thread (the first preferences read is a disk read). */
     suspend fun load() {
-        val (p, r) = withContext(Dispatchers.IO) {
+        val read = withContext(Dispatchers.IO) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             // Rotate, Extract and PDF to Excel lost their tiles but stay in the catalogue as search-only tools, so an
             // existing pin or recent use of them still resolves.
             fun read(key: String) = prefs.getString(key, "").orEmpty().split(',').filter { it in KNOWN_IDS }.distinct()
-            read(KEY_PINNED) to read(KEY_RECENT)
+            Saved(
+                pinned = read(KEY_PINNED),
+                recent = read(KEY_RECENT),
+                tab = ToolsTab.entries.firstOrNull { it.key == prefs.getString(KEY_TAB, null) } ?: ToolsTab.PDF,
+                advancedOpen = prefs.getBoolean(KEY_ADVANCED_OPEN, false)
+            )
         }
-        pinned = p
-        recent = r
-        cached = p to r
+        pinned = read.pinned
+        recent = read.recent
+        tab = read.tab
+        advancedOpen = read.advancedOpen
+        cached = read
+    }
+
+    fun selectTab(value: ToolsTab) {
+        if (value == tab) return
+        tab = value
+        save()
+    }
+
+    fun toggleAdvanced() {
+        advancedOpen = !advancedOpen
+        save()
     }
 
     fun isPinned(id: String) = id in pinned
@@ -126,23 +153,35 @@ internal class ToolsMemory(private val context: Context, private val scope: kotl
     }
 
     private fun save() {
-        cached = pinned to recent
-        val p = pinned.joinToString(",")
-        val r = recent.joinToString(",")
+        val now = Saved(pinned, recent, tab, advancedOpen)
+        cached = now
         scope.launch(Dispatchers.IO) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_PINNED, p).putString(KEY_RECENT, r).apply()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_PINNED, now.pinned.joinToString(","))
+                .putString(KEY_RECENT, now.recent.joinToString(","))
+                .putString(KEY_TAB, now.tab.key)
+                .putBoolean(KEY_ADVANCED_OPEN, now.advancedOpen)
+                .apply()
         }
     }
 
-    private companion object {
-        const val PREFS = "tools_ui"
-        const val KEY_PINNED = "pinned"
-        const val KEY_RECENT = "recent"
-        const val MAX_RECENT = 4
+    private data class Saved(val pinned: List<String>, val recent: List<String>, val tab: ToolsTab, val advancedOpen: Boolean)
+
+    companion object {
+        /** Tests start from a first visit: the lists kept for this process are dropped. */
+        @androidx.annotation.VisibleForTesting
+        internal fun forgetForTests() { cached = null }
+
+        private const val PREFS = "tools_ui"
+        private const val KEY_PINNED = "pinned"
+        private const val KEY_RECENT = "recent"
+        private const val KEY_TAB = "tab"
+        private const val KEY_ADVANCED_OPEN = "advanced_open"
+        private const val MAX_RECENT = 4
 
         /** The last lists read or saved in this process, so the next visit has them on its first frame. */
-        @Volatile var cached: Pair<List<String>, List<String>>? = null
-        val KNOWN_IDS: Set<String> by lazy { (TOOL_SECTIONS.flatMap { it.tools } + VIEWER_TOOL).map { it.id }.toSet() }
+        private @Volatile var cached: Saved? = null
+        private val KNOWN_IDS: Set<String> by lazy { (ALL_TOOLS + CHOOSER_TILES).map { it.id }.toSet() }
     }
 }
 
@@ -164,7 +203,6 @@ private val TOOL_KEYWORDS = mapOf(
     "split" to "separate divide cut apart",
     // Organise also rotates and extracts, so it answers for both.
     "organize" to "reorder rearrange delete remove pages sort rotate turn flip sideways upside down orientation extract pull out select",
-    "image_tools" to "photo picture jpg png crop compress convert resize",
     "rotate" to "turn flip sideways upside down orientation",
     "extract" to "pull out select pages",
     "compress" to "shrink reduce smaller size email optimise optimize",
@@ -210,7 +248,7 @@ private val TOOL_KEYWORDS = mapOf(
     "viewer" to "read open view"
 )
 
-private class SearchHit(val tool: PdfToolCard, val sectionTitle: Int)
+internal class SearchHit(val tool: PdfToolCard, val sectionTitle: Int)
 
 private val WORD_BREAK = Regex("[^\\p{L}\\p{M}\\p{N}]+")
 
@@ -266,9 +304,14 @@ internal fun rankToolSearch(words: List<String>, texts: List<ToolSearchText>): L
 @Composable
 private fun rememberSearchHits(query: String): List<SearchHit> {
     val resources = androidx.compose.ui.platform.LocalResources.current
-    return remember(query, resources) {
+    return remember(query, resources) { searchTools(query, resources) }
+}
+
+/** The search itself: every tool of both tabs, Advanced and the search-only ones included, under its own name. */
+internal fun searchTools(query: String, resources: android.content.res.Resources): List<SearchHit> {
+    run {
         val words = query.trim().lowercase().split(SPACES_REGEX).filter { it.isNotEmpty() }
-        if (words.isEmpty()) return@remember emptyList()
+        if (words.isEmpty()) return emptyList()
         val all = TOOL_SECTIONS.flatMap { section -> section.tools.map { SearchHit(it, section.title) } } +
             SearchHit(VIEWER_TOOL, R.string.tools_section_convert)
         val texts = all.map { hit ->
@@ -277,7 +320,7 @@ private fun rememberSearchHits(query: String): List<SearchHit> {
                 rest = resources.getString(hit.sectionTitle).lowercase() + " " + TOOL_KEYWORDS[hit.tool.id].orEmpty()
             )
         }
-        rankToolSearch(words, texts).map { all[it] }
+        return rankToolSearch(words, texts).map { all[it] }
     }
 }
 
@@ -319,13 +362,35 @@ internal fun ToolCategoryChips(selected: String, onSelect: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FilterChip(selected = selected == ALL_CATEGORIES, onClick = { onSelect(ALL_CATEGORIES) }, label = { Text(stringResource(R.string.tools_category_all)) })
-        TOOL_SECTIONS.filter { it.tiles.isNotEmpty() }.forEach { section ->
+        TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID && it.tiles.isNotEmpty() }.forEach { section ->
             FilterChip(selected = selected == section.id, onClick = { onSelect(section.id) }, label = { Text(stringResource(section.title)) })
         }
     }
 }
 
 internal const val ALL_CATEGORIES = "all"
+
+/** PDF | Images at the top of the Tools page: two equal segments, each at least 48dp tall. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun ToolsTabs(selected: ToolsTab, onSelect: (ToolsTab) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
+        ToolsTab.entries.forEachIndexed { index, tab ->
+            SegmentedButton(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, ToolsTab.entries.size),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("tools-tab-${tab.key}")
+            ) {
+                Text(
+                    stringResource(if (tab == ToolsTab.PDF) R.string.tools_tab_pdf else R.string.tools_tab_images),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
 
 /** A list on the Tools tab that Home's "See all" can open it at (F140). */
 enum class ToolsFocus(internal val key: String) { RESULTS("results-header"), RECENT_PDFS("recent-header") }
@@ -405,6 +470,47 @@ private fun PanelHeading(text: String, subtitle: String?) {
     }
 }
 
+/**
+ * The heading of the Advanced group, which is also its switch: folded it is the whole panel (rounded all round), open
+ * it is the top of the panel like any other heading.
+ */
+@Composable
+private fun FoldingPanelHeading(text: String, subtitle: String, open: Boolean, onToggle: () -> Unit) {
+    val shape = if (open) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else RoundedCornerShape(24.dp)
+    val action = stringResource(if (open) R.string.tools_advanced_hide else R.string.tools_advanced_show)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClickLabel = action, role = androidx.compose.ui.semantics.Role.Button, onClick = onToggle)
+            .testTag("tools-advanced-toggle")
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = if (open) 8.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.size(24.dp))
+    }
+}
+
 /** How many rows of tiles a group shows before its "Show all (n)" (declutter, 2026-11-19). */
 private const val PANEL_ROWS = 2
 
@@ -460,7 +566,8 @@ internal val TOOL_DESCRIPTIONS: Map<String, Int> = mapOf(
     "merge" to R.string.tools_desc_merge,
     "split" to R.string.tools_desc_split,
     "organize" to R.string.tools_desc_organize,
-    "image_tools" to R.string.tools_desc_image_tools,
+    "redact_choice" to R.string.tools_desc_redact,
+    "fill_choice" to R.string.tools_desc_fill,
     "rotate" to R.string.tools_desc_rotate,
     "extract" to R.string.tools_desc_extract,
     "compress" to R.string.tools_desc_compress,
@@ -650,7 +757,9 @@ private fun ToolCardRow(
     perRow: Int,
     memory: ToolsMemory,
     onLaunch: (PdfToolCard) -> Unit,
-    last: Boolean = true
+    last: Boolean = true,
+    /** Names the group in each tile's test tag ("most-used-merge"), since a tool can have a tile in two groups. */
+    group: String = "tile"
 ) {
     Row(
         Modifier
@@ -667,7 +776,7 @@ private fun ToolCardRow(
                 pinned = memory.isPinned(tool.id),
                 onClick = { memory.used(tool.id); onLaunch(tool) },
                 onTogglePin = { memory.togglePin(tool.id) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag("$group-${tool.id}"),
                 compact = perRow >= 3
             )
         }
@@ -745,6 +854,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
     category: String,
     memory: ToolsMemory,
     perRow: Int = 2,
+    /** Which tab's tiles to show; a search looks at every tool whatever the tab. */
+    tab: ToolsTab = ToolsTab.PDF,
     /** Empties the search, back to every tool (U8, F393); null hides the button. */
     onClearSearch: (() -> Unit)? = null,
     onLaunch: (PdfToolCard) -> Unit
@@ -778,7 +889,20 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         return
     }
 
-    val everyTool = TOOL_SECTIONS.flatMap { it.tools } + VIEWER_TOOL
+    if (tab == ToolsTab.IMAGES) {
+        // The Images tab: the four picture tools as one short group of tiles; nothing else to scroll past.
+        val section = TOOL_SECTIONS.first { it.id == IMAGE_SECTION_ID }
+        item(key = "section-${section.id}", contentType = "tools-header") { PanelHeading(stringResource(section.title), null) }
+        val rows = section.tiles.chunked(perRow)
+        rows.forEachIndexed { index, row ->
+            item(key = "section-${section.id}-$index", contentType = "tools-row") {
+                ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "image")
+            }
+        }
+        return
+    }
+
+    val everyTool = ALL_TOOLS + CHOOSER_TILES
     val pinnedTools = memory.pinned.mapNotNull { id -> everyTool.firstOrNull { it.id == id } }
     val recentTools = memory.recent.mapNotNull { id -> everyTool.firstOrNull { it.id == id } }.filter { it !in pinnedTools }
 
@@ -808,9 +932,20 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         }
     }
 
+    if (category == ALL_CATEGORIES) {
+        // "Most used" (2026-12-06): the eight everyday jobs first; each also keeps its tile in its own group below.
+        item(key = "most-used", contentType = "tools-header") { PanelHeading(stringResource(R.string.tools_most_used), null) }
+        val rows = toolsById(MOST_USED_TOOL_IDS).chunked(perRow)
+        rows.forEachIndexed { index, row ->
+            item(key = "most-used-$index", contentType = "tools-row") {
+                ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "most-used")
+            }
+        }
+    }
+
     // F140: a heading and then one list item per row of cards, so only the rows on screen are composed when the tab opens
     // (the whole section used to be one item).
-    TOOL_SECTIONS.filter { it.tiles.isNotEmpty() && (category == ALL_CATEGORIES || it.id == category) }.forEach { section ->
+    TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID && it.tiles.isNotEmpty() && (category == ALL_CATEGORIES || it.id == category) }.forEach { section ->
         item(key = "section-${section.id}", contentType = "tools-header") {
             PanelHeading(stringResource(section.title), section.subtitle.takeIf { it != 0 }?.let { stringResource(it) })
         }
@@ -833,6 +968,23 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
     }
 
     if (category == ALL_CATEGORIES) {
+        // "Advanced": the jobs few people need, folded until asked for; whether it was left open is remembered.
+        item(key = "advanced", contentType = "tools-advanced") {
+            FoldingPanelHeading(
+                stringResource(R.string.tools_section_advanced),
+                stringResource(R.string.tools_subtitle_advanced),
+                open = memory.advancedOpen,
+                onToggle = { memory.toggleAdvanced() }
+            )
+        }
+        if (memory.advancedOpen) {
+            val rows = toolsById(ADVANCED_TOOL_IDS).chunked(perRow)
+            rows.forEachIndexed { index, row ->
+                item(key = "advanced-$index", contentType = "tools-row") {
+                    ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "advanced")
+                }
+            }
+        }
         item(key = "viewer", contentType = "tools-viewer") {
             Column {
                 // One tool does not make a group: a panel with a heading and a single tile looked half empty, so the

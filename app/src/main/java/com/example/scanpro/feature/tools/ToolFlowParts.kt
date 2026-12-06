@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.util.formatBytes
@@ -224,13 +225,13 @@ internal fun NextToolsRow(tools: List<PdfToolCard>, onPick: (PdfToolCard) -> Uni
     }
 }
 
-/** "Image tools": the four picture tools behind one tile, as a short list to pick from. */
+/** The short list behind a chooser tile ("Redact": Redact text or Redact areas; "Fill form" likewise). */
 @Composable
-internal fun ImageToolsChooser(onPick: (PdfToolCard) -> Unit, onDismiss: () -> Unit) {
-    val tools = TOOL_SECTIONS.firstOrNull { it.id == "image" }?.tools.orEmpty()
+internal fun ToolChooser(tile: PdfToolCard, onPick: (PdfToolCard) -> Unit, onDismiss: () -> Unit) {
+    val tools = chooserTools(tile.id)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.tools_card_image_tools)) },
+        title = { Text(stringResource(tile.title)) },
         text = {
             Column {
                 tools.forEach { tool ->
@@ -242,6 +243,7 @@ internal fun ImageToolsChooser(onPick: (PdfToolCard) -> Unit, onDismiss: () -> U
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(MaterialTheme.shapes.medium)
+                            .testTag("chooser-${tool.id}")
                             .clickable { onPick(tool) }
                     )
                 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tools page reorganisation (2026-12-06): PDF and Images tabs, Most used, Advanced. -->
+<resources>
+    <string name="tools_tab_pdf">PDF</string>
+    <string name="tools_tab_images">इमेज</string>
+    <string name="tools_most_used">सबसे ज़्यादा इस्तेमाल</string>
+    <string name="tools_section_advanced">उन्नत</string>
+    <string name="tools_subtitle_advanced">कम इस्तेमाल होने वाले काम</string>
+    <string name="tools_advanced_show">उन्नत टूल दिखाएँ</string>
+    <string name="tools_advanced_hide">उन्नत टूल छिपाएँ</string>
+</resources>

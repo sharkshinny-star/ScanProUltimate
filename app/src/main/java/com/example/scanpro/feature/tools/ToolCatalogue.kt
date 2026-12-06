@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.DynamicFeed
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SyncAlt
@@ -73,24 +72,58 @@ internal class ToolSection(
     @StringRes val subtitle: Int = 0
 ) {
     /**
-     * What the landing shows as tiles. Tools in [SEARCH_ONLY_TOOL_IDS] stay in [tools] (search, pins, recents,
-     * introductions, "Try again" and "Next tools" still find them) but get no tile of their own; the Convert section
-     * gains the one [IMAGE_TOOLS_TILE] in place of the four image tools.
+     * What the landing shows as tiles in this group (reorganisation, 2026-12-06). Every tool stays in [tools] (search,
+     * pins, recents, introductions, "Try again" and "Next tools" still find it); here the search-only tools and the
+     * ones moved to Advanced are left out, and the two redact tools and the two form tools each share one tile that
+     * opens a chooser ([TOOL_CHOOSERS]). The image tools are the tiles of the Images tab.
      */
     val tiles: List<PdfToolCard>
-        get() = tools.filter { it.id !in SEARCH_ONLY_TOOL_IDS } + (if (id == "convert") listOf(IMAGE_TOOLS_TILE) else emptyList())
+        get() = tools.mapNotNull { tool ->
+            when {
+                tool.id in SEARCH_ONLY_TOOL_IDS || tool.id in ADVANCED_TOOL_IDS -> null
+                tool.id == TOOL_CHOOSERS.getValue(REDACT_TILE.id).first() -> REDACT_TILE
+                tool.id == TOOL_CHOOSERS.getValue(FILL_TILE.id).first() -> FILL_TILE
+                TOOL_CHOOSERS.values.any { tool.id in it } -> null
+                else -> tool
+            }
+        }
 }
 
-/**
- * Tools with no tile on the landing (owner's clean-up, 2026-11-16): Organise pages already rotates and extracts,
- * Repair is offered from the failure dialog when a PDF can't be read, and the four image tools sit behind one
- * "Image tools" tile. PDF to Excel is one of the formats of PDF to Word, Excel or text (F160). All of them are still
- * found by search; Rotate and Extract open Organise in that mode, with its Arrange/Rotate/Extract switch.
- */
-internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "repair", "pdf2excel", "crop_img", "compress_img", "convert_img", "resize_img")
+/** The two tabs of the Tools page; [key] is what is saved as the last tab shown. */
+enum class ToolsTab(internal val key: String) { PDF("pdf"), IMAGES("images") }
 
-/** The one tile that opens a chooser of the image tools (crop, compress, convert, resize). */
-internal val IMAGE_TOOLS_TILE = PdfToolCard("image_tools", R.string.tools_card_image_tools, Icons.Default.PhotoLibrary, TileTone.Coral)
+/** The section whose tools are the tiles of the Images tab. */
+internal const val IMAGE_SECTION_ID = "image"
+
+/**
+ * Tools with no tile on the landing: Organise pages already rotates and extracts, and PDF to Excel is one of the
+ * formats of PDF to Word, Excel or text (F160). All of them are still found by search; Rotate and Extract open
+ * Organise in that mode, with its Arrange/Rotate/Extract switch.
+ */
+internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "pdf2excel")
+
+/** "Most used" at the top of the PDF tab, in the owner's order; each tool also keeps its tile in its own group. */
+internal val MOST_USED_TOOL_IDS = listOf("merge", "compress", "img2pdf", "sign", "split", "ocr", "protect", "organize")
+
+/** The "Advanced" group at the foot of the PDF tab (folded until opened), in the owner's order. */
+internal val ADVANCED_TOOL_IDS = listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "sanitise", "invert_pdf", "batch")
+
+/** One "Redact" tile for Redact text and Redact areas, and one "Fill form" tile for Fill form and Fill scanned form. */
+internal val REDACT_TILE = PdfToolCard("redact_choice", R.string.tools_tile_redact, Icons.Default.VisibilityOff, TileTone.Rose)
+internal val FILL_TILE = PdfToolCard("fill_choice", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck, TileTone.Violet)
+internal val CHOOSER_TILES = listOf(REDACT_TILE, FILL_TILE)
+
+/** Chooser tile id to the ids of the existing tools it offers, in the order they are listed. */
+internal val TOOL_CHOOSERS: Map<String, List<String>> = mapOf(
+    REDACT_TILE.id to listOf("redact", "redact_box"),
+    FILL_TILE.id to listOf("fill", "fill_scan")
+)
+
+/** The existing tools a chooser tile offers; empty for any other tile. */
+internal fun chooserTools(tileId: String): List<PdfToolCard> =
+    TOOL_CHOOSERS[tileId].orEmpty().mapNotNull { id -> ALL_TOOLS.firstOrNull { it.id == id } }
+
+internal fun toolsById(ids: List<String>): List<PdfToolCard> = ids.mapNotNull { id -> ALL_TOOLS.firstOrNull { it.id == id } }
 
 /**
  * Tiles grouped by what they do (layout revamp, 2026-11-18): five short groups of three to eight tools, so each fits on
@@ -176,7 +209,7 @@ internal val TOOL_SECTIONS = listOf(
 internal val VIEWER_TOOL = PdfToolCard("viewer", R.string.tools_card_viewer, Icons.Default.Visibility, TileTone.Slate)
 
 /** Every tool, for the "Use with a tool" menu on a recent PDF. */
-internal val PDF_TOOLS = TOOL_SECTIONS.filter { it.id != "image" }.flatMap { it.tools } + VIEWER_TOOL
+internal val PDF_TOOLS = TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID }.flatMap { it.tools } + VIEWER_TOOL
 
 /** Every tile, the image tools included: what a failed run or a finished file can be sent back into. */
 internal val ALL_TOOLS = TOOL_SECTIONS.flatMap { it.tools } + VIEWER_TOOL

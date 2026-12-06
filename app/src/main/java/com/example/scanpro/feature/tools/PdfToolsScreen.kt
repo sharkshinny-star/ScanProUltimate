@@ -92,6 +92,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -674,17 +675,18 @@ fun PdfToolsScreen(
     // The first time a tile is tapped (F146), its introduction comes before the picker. Marked as seen on every way
     // out, so it never shows twice. Saveable, so turning the phone keeps it up.
     var introToolId by rememberSaveable { mutableStateOf<String?>(null) }
-    var imageToolsOpen by rememberSaveable { mutableStateOf(false) }
+    var chooserTileId by rememberSaveable { mutableStateOf<String?>(null) }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
         repeatPending = null
-        if (tool.id == IMAGE_TOOLS_TILE.id) imageToolsOpen = true
+        if (tool.id in TOOL_CHOOSERS) chooserTileId = tool.id
         else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) introToolId = tool.id
         else openTool(tool)
     }
-    if (imageToolsOpen) {
-        ImageToolsChooser(
-            onPick = { picked -> imageToolsOpen = false; launchTool(picked) },
-            onDismiss = { imageToolsOpen = false }
+    chooserTileId?.let { id -> CHOOSER_TILES.firstOrNull { it.id == id } }?.let { tile ->
+        ToolChooser(
+            tile = tile,
+            onPick = { picked -> chooserTileId = null; launchTool(picked) },
+            onDismiss = { chooserTileId = null }
         )
     }
     introToolId?.let { id ->
@@ -1448,14 +1450,18 @@ fun PdfToolsScreen(
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                modifier = Modifier.fillMaxSize().widthIn(max = 1100.dp)
+                modifier = Modifier.fillMaxSize().widthIn(max = 1100.dp).testTag("tools-list")
             ) {
+                // PDF and Images tabs (2026-12-06). Search looks at every tool on both tabs, so the tabs stay as they are
+                // while a query is typed.
+                item(key = "tabs") { ToolsTabs(toolsMemory.tab, onSelect = { toolsMemory.selectTab(it); category = ALL_CATEGORIES }) }
                 item(key = "search") { ToolSearchField(query, onQueryChange = { query = it }, modifier = Modifier.padding(top = 4.dp)) }
-                // Narrowing by category only makes sense while not searching: a search looks at every tool.
-                if (query.isBlank()) {
+                // Narrowing by category only makes sense while not searching (a search looks at every tool) and on the
+                // PDF tab (the Images tab is one short group).
+                if (query.isBlank() && toolsMemory.tab == ToolsTab.PDF) {
                     item(key = "categories") { Box(Modifier.padding(top = 12.dp)) { ToolCategoryChips(category, onSelect = { category = it }) } }
                 }
-                toolsLanding(query, category, toolsMemory, perRow = toolColumns, onClearSearch = { query = "" }, onLaunch = onLaunchTool)
+                toolsLanding(query, category, toolsMemory, perRow = toolColumns, tab = toolsMemory.tab, onClearSearch = { query = "" }, onLaunch = onLaunchTool)
                 // Everything the tools made, kept until deleted (iLovePDF's "Processed files"); hidden while searching tools.
                 if (toolResults.isNotEmpty() && query.isBlank()) {
                     item(key = "results-header") {

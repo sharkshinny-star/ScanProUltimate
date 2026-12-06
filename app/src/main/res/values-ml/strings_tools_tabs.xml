@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tools page reorganisation (2026-12-06): PDF and Images tabs, Most used, Advanced. -->
+<resources>
+    <string name="tools_tab_pdf">PDF</string>
+    <string name="tools_tab_images">ചിത്രങ്ങൾ</string>
+    <string name="tools_most_used">കൂടുതൽ ഉപയോഗിക്കുന്നവ</string>
+    <string name="tools_section_advanced">വിപുലമായവ</string>
+    <string name="tools_subtitle_advanced">അപൂർവമായി വേണ്ട ജോലികൾ</string>
+    <string name="tools_advanced_show">വിപുലമായ ടൂളുകൾ കാണിക്കുക</string>
+    <string name="tools_advanced_hide">വിപുലമായ ടൂളുകൾ മറയ്ക്കുക</string>
+</resources>
