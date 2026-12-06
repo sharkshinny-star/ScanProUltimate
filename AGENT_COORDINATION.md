@@ -727,6 +727,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 
 - 2026-12-06, T125 session: **Dialog keyboards + destructive colour (review).** F427, R194, `ff169bd7`. Audit in `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md`. Touches `ScanProApp.kt` only at the PDF-import password block (moved to `ui/PdfImportPasswordDialog.kt`); no tour, filter or finder code. 2,039 tests 0 failed, lint 0 errors. Device check owed.
 
+- 2026-12-06, T125 session: **Slider names for TalkBack (review); T125 closed.** F429, R196, `5f0f7f99`. Batch 2 (F428 tooltips) withdrawn, nothing of it pushed. 2,041 tests 0 failed, lint 0 errors, 97 warnings. Remaining audit rows handed to T128.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

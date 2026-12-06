@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-97 open items: 1 P0, 22 P1, 43 P2, 31 P3.
+98 open items: 1 P0, 22 P1, 44 P2, 31 P3.
 
 ### P0
 
@@ -98,7 +98,9 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
-- **R196** (Device check (T125 / F429); tool sliders with TalkBack). RESERVED.
+- **R196** (Device check (T125 / F429); Watermark, Add image, Sign, Page numbers, Crop PDF tools). Source check only, never heard on a phone. With TalkBack on, focus each slider: it must say its name (size, opacity, rotation, margin) and its value, once, and still adjust with volume keys or swipes.
+  - Next: Open.
+- **R197** (Device check (T128 / F430); Tools page: PDF and Images tabs, Most used, Advanced, Redact and Fill form choosers). RESERVED.
   - Next: Open.
 - **R194** (Device check (T125 / F427); password dialogs (Protect, Unlock, Merge, viewer, PDF import), viewer Go to page, folder dialog, …). Robolectric only, never seen on a phone. Check: Done on the keyboard opens/imports/protects/jumps/confirms; the eye shows and hides the password and the keyboard still offers no suggestions; Go to page opens the number pad; Delete, Empty bin, Discard, Remove folder and Clear all are red in light… (more in the row)
   - Next: Open.

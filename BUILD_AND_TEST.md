@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-06, T125 F429 slider names, on `5f0f7f99`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
+
+- `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,041 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Ran before the final `git pull --rebase`. Not run: release build, device checks, CI. Known: with Material 3 `TooltipBox` on Home's icon buttons (F428, withdrawn) `LaunchSmokeTest` recreate never finishes.
+
 ## Latest results (2026-12-06, T120 / F423 stack top-sheet rule + curved-aware bench, on tip + T120 changes, Linux cloud container, Android SDK installed in the session)
 
 - Scan-bench: pages 50/50, extra 21/21, ID 9/9, hard 12/12, no-page 0/12, small 0/7, stacks 3/4 <2% err (4/4 cropped). DocScanner val 93/112. Owner-test 12/12. Timing 12.39 ms p50 (baseline 13.65 ms). Scanner unit tests 326 pass. `:app:lintDebug` 0 errors. Full `:app:testDebugUnitTest` NOT RUN (Maven Central rate-limited Robolectric `nativeruntime-dist-compat-1.0.20.jar`; scanner tests pass, Robolectric UI tests not reached).
