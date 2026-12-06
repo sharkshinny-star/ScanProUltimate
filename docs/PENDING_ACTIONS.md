@@ -90,6 +90,27 @@ model (Gemini **Pro**), "mid/fast" the quick everyday one (Gemini **Flash**), "l
 If a tool offers a "thinking" or "deep" setting: on for code and reviews, off for phone checklists.
 Whatever the model: one action at a time, and its "Done when" decides when it is finished, not the model's confidence.
 
+## Start here with Gemini (costs no Claude tokens)
+
+Paste this, changing the action ID each time:
+
+```
+Read AGENT_PRIORITY_RULES.md first. Then open docs/PENDING_ACTIONS.md and do action P1-2 only.
+Follow its "How", stop when its "Done when" is true, record the result where it says,
+commit, git pull --rebase, push, and tell me the result in a few lines.
+```
+
+| Order | Action | Model | Setting |
+|---|---|---|---|
+| 1 | P1-2: phone smoke test of the branch tip | Flash | thinking off |
+| 2 | P1-3: phone checks of the 2026-12-06 work | Flash | thinking off |
+| 3 | P1-1: independent review of the 2026-12-06 code | Pro | thinking on |
+| 4 | P1-4: the older phone checks (AS-1 to AS-9) | Flash | thinking off |
+| 5 | P2-5 and the comparison in P2-6 | Flash | thinking off |
+
+For phone actions the agent must run on the owner's Mac with the phone connected (`GEMINI_TASKS.md`). It observes and
+records; it does not change app code. For P1-1 it reads diffs and writes findings; it changes no code either.
+
 ## Suggested order
 
 P0-1 and P0-2 (owner) → P1-1 → P1-2 and P1-3 → P1-5 → P2-4 → P2-1 → P2-2 → P2-7 → the rest. P1-4 runs alongside
