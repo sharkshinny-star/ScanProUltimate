@@ -1,0 +1,60 @@
+# Security
+
+Last updated: 2026-12-06, by the coordinator session. This is the short security summary and the rules for anyone
+changing the code. The full analysis is `THREAT_MODEL.md`; Play-specific audits are in `docs/playstore-release/`
+(`PLAYSTORE_SECURITY_REPORT.md`, `PLAYSTORE_PRIVACY_AUDIT.md`, `PLAYSTORE_PERMISSIONS_AUDIT.md`). If this file and
+those disagree, they win; then correct this file.
+
+## What ScanPro protects
+
+Users' scans, the text recognised in them, PDF passwords they type, and their backups. All of it stays on the phone.
+
+## How it is protected today
+
+| Area | State |
+|---|---|
+| Network | No app code uploads documents, text or metadata. Cleartext traffic is off (`usesCleartextTraffic="false"`). |
+| INTERNET permission | Present, for one reason: Google's on-device libraries download their own parts (ML Kit Translate language packs, text-recognition models, the Google document-scanner component, ML Kit diagnostics). Translation and recognition run on the phone. |
+| Other permissions | CAMERA, USE_BIOMETRIC, POST_NOTIFICATIONS, FOREGROUND_SERVICE_DATA_SYNC. "All files access" is **not** in the Play build (`-Pscanpro.allFilesAccess=false`). |
+| Storage | App-private storage, protected by Android's sandbox and file-based encryption. The app does not add its own encryption (accepted risk R20). |
+| App lock and locked folders | Biometric or device credential. They are **screen locks, not encryption**, and the app says so (S14). |
+| PDF passwords | Used in memory to protect or open a file; never logged, never stored. AES-256, with an AES-128 fallback (S10). |
+| Redaction | Must remove content, not cover it. Known limit: "Edit PDF text" can leave old words under a white box in nested drawings, and the result screen says so (S6). |
+| Backups | Local only, user-started or scheduled to a place the user picks; no cloud backup. Device-to-device transfer rules are in `res/xml/data_extraction_rules.xml`. |
+| Sharing files | Through a non-exported file provider with per-link grants (S17). |
+| Crash reports | Local, redacted, sent only if the user chooses to share them (R22). |
+| Third-party code | Listed in `THIRD_PARTY_NOTICES.md` and the in-app licences screen. No analytics, ads or tracking libraries. |
+
+Accepted risks for 1.0 are listed with reasons in `THREAT_MODEL.md` section 3. Do not "fix" one silently: changing it
+is a security-sensitive change (see below).
+
+## Rules for anyone changing the code (people and AI agents)
+
+1. **No new network use.** No uploads, analytics, tracking, ads, accounts, remote config or cloud OCR. Do not add
+   network calls behind the existing INTERNET permission.
+2. **No new permission** without the owner's agreement, a line here, and an update to
+   `docs/playstore-release/PLAYSTORE_PERMISSIONS_AUDIT.md` and the Play declarations.
+3. **Never log or store** passwords, document text, file contents, or full file paths of user documents.
+4. **Secrets never enter the repository or the chat:** signing keys, keystores, `local.properties`, the local Gradle
+   mirror script, API tokens.
+5. **Security-sensitive changes are documented before they are made** (in `AUDIT_FINDINGS.md` and `THREAT_MODEL.md`):
+   anything touching redaction, PDF passwords, app lock, locked folders, backup and restore, the file provider,
+   exported activities or intent handling, and the manifest.
+6. **Never weaken to make a test pass:** no disabling of lock checks, certificate or cleartext rules, or R8 rules.
+7. **New dependency or model file:** licence checked, source and SHA-256 recorded in `docs/UPSTREAM_PROVENANCE.md`,
+   added to the notices. Downloads from the internet are untrusted: never run their scripts unread.
+8. **Files from outside the app** (imported PDFs, images, backups) are untrusted input: errors become messages, never
+   crashes; no path from inside an archive is trusted (zip-slip); size limits apply.
+9. **Before each release** run the checklist in `THREAT_MODEL.md` section 4.
+
+## Reporting a problem
+
+Testers and users: use "Send feedback" in the app, or the support contact on the Play listing. Do not post a
+security problem in a public review. The owner decides the fix and its priority; security bugs are P0 or P1 and jump
+the queue.
+
+## Owed before production
+
+- Phone checks of the lock, redaction and backup paths (rows in `AUDIT_FINDINGS.md`; AS-9 in `ANDROID_STUDIO_TASKS.md`).
+- The repository made private.
+- The final privacy policy published at a public address (only `PRIVACY_POLICY_TEMPLATE.md` exists today).

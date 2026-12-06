@@ -27,6 +27,8 @@ If a number here disagrees with `AUDIT_FINDINGS.md`, `BUILD_AND_TEST.md` or `git
 | Need | File |
 |---|---|
 | Rules for every agent | `AGENTS.md`, `CLAUDE.md` |
+| Which document is current and which is history | `DOCS_INDEX.md` |
+| Security rules | `SECURITY.md`, `THREAT_MODEL.md` |
 | Current state, next steps | `AGENT_HANDOFF.md` (top section) |
 | Every bug, fix and open item, with stable IDs (F = fixed, R = open, V = verified) | `AUDIT_FINDINGS.md` |
 | Open items as a list | `REMAINING_WORK.md` (generated: `python3 -I scripts/remaining-work.py`) |
@@ -45,8 +47,9 @@ Do not treat them as current instructions.
 
 ## 3. Rules that must never be broken
 
-1. **Offline-first.** No network calls, analytics, tracking, ads, accounts or cloud OCR. Do not add the INTERNET
-   permission for a feature. Do not upload scans, text or metadata anywhere.
+1. **Offline-first.** No network calls, analytics, tracking, ads, accounts or cloud OCR. The INTERNET
+   permission exists only so Google's on-device libraries can download their own parts (see `SECURITY.md`); never
+   add network calls behind it. Do not upload scans, text or metadata anywhere.
 2. **User data is sacred.** Never delete or migrate user data silently. No Room schema change without a tested
    migration and a note in `ARCHITECTURE.md` first. Saves are merge-on-commit with an image revision (T104): do not
    bypass that path.
