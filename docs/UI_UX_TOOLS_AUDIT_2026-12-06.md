@@ -40,3 +40,23 @@ Size: S under 1 hour, M half a day, L more. Rank 1 = highest user impact.
 | 24 | Discoverability of tools from a document | Tools are reachable from the Tools tab; from an open document the route is the overflow menu. | "More tools" row in the document action bar. | M | Medium (bar width, needs layout test) | Proposal |
 
 Rows 22 and parts of 11, 12, 17 and 20 are marked where the pass did not read enough to be sure; they are leads, not findings.
+
+## Part D: what "Edit PDF" can honestly be (T128, read from code 2026-12-06, nothing seen on a phone)
+
+Today there are four separate editors, each with its own session, preview and save, and each save writes a **new file**
+into the tool results (the original is never touched): Edit PDF text (`PdfTextEditor`), Annotate (`PdfAnnotateTools`),
+Add image or stamp (`PdfAddImageTools`), Watermark. A PDF is not a Word file: text is placed line by line and does not
+reflow across a page; this cannot be promised.
+
+1. Tap a line and edit in place, font/size/colour kept: **now** (own font if it holds the letters, else nearest weight, standard or phone font).
+2. Re-wrap inside its own block: **partly now** (an edited line can wrap and push the lines below down); true paragraph reflow over several original lines: **moderate work, never perfect**.
+3. Drag to move: text **now**; resize is font size only; delete text **now**. Pictures already in the PDF: **cannot** move, resize or delete. A new stamp is placed by presets, drag is **moderate**. Alignment guides: none, **moderate**.
+4. New text anywhere with font, size, colour, bold/italic, alignment, lists: **now**.
+5. Find and replace across the document: **now**.
+6. Highlight, underline, strike, pen, rectangle, arrow, note: **now**, but in the separate Annotate editor.
+7. Undo/redo: **now per editor** (text keeps 50 steps across process death); one history across modes: **moderate** (needs the unified shell).
+8. Save: today always a new copy. "Save" replacing the original: **moderate**; possible only where the file's provider allows writing, must ask once and keep the original recoverable; "Save a copy" stays the safe default.
+9. Offline, no account: **yes**. 100-page file: one page is drawn at a time (preview capped at 10 megapixels); **not measured on a phone**.
+Known limit kept visible: letters inside nested drawings are covered by a white box, not removed (the editor already says so).
+
+Plan in steps: (1) one Edit PDF shell with a mode bar (Edit text, Add text, Mark up, Image or stamp, Watermark) that opens the existing editors, old tiles opening it in their mode; (2) Save / Save a copy with the replace question; (3) one undo history across modes.
