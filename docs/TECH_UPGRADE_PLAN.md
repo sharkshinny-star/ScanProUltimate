@@ -30,7 +30,7 @@ no-page scenes.
 | Candidate | Technology | Licence as reported (unconfirmed) | Note |
 |---|---|---|---|
 | OSS Document Scanner (Akylas) | Classical OpenCV | MIT | Same approach as ours; ideas port without a model |
-| MakeACopy | Small ONNX page model + OpenCV | Apache 2.0, model included | Already studied (`docs/MAKEACOPY_REUSE_GUIDE.md`); never scored on our photos |
+| MakeACopy (DocQuadNet) | 12.7 MiB corner model + OpenCV | Code Apache 2.0; **model BLOCKED for release** (trained with research-only DTD backgrounds, see `docs/MAKEACOPY_REUSE_GUIDE.md` section 2) | Bench only unless the author gives written permission or it is retrained without DTD. Corner smoothing and edge-snap ideas are usable. |
 | scanic-ml (DocCornerNet LEAN) | 1.8 MB corner model | not shown | Smallest; licence must be found first |
 | DocAligner | ONNX corner model | Apache 2.0 code; data unconfirmed | |
 | FairScan | TFLite segmentation model | **GPL-3.0 app: code cannot be used** in a closed-source app | Model lives in a separate repo; check its own licence |
