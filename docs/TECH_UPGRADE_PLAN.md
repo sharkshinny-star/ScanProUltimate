@@ -232,3 +232,31 @@ example a different edge map, line grouping or scoring), and try each as a new *
 
 For each upgrade: gates green, a different session has reviewed it, the phone check is recorded with real numbers,
 docs updated, and the owner has been told in plain words what improved, by how much, and what did not.
+
+---
+
+# What can break, and the pros and cons of each upgrade
+
+Read this before starting an upgrade. "Breaks" means what goes wrong if the work is done carelessly; the guard is the
+thing that stops it.
+
+| Upgrade | Pros | Cons | What can break | Guard |
+|---|---|---|---|---|
+| 1. Trained page model | Biggest visible gain: fixes stacks, curved pages, low-contrast edges that rules cannot. Classical finder stays, so today's good cases stay. | App grows by the model's size (about 2 to 40 MB by candidate). Slower crop after capture. A licence mistake is a legal problem. May not win on our photos, so the hours can end in "not yet". | Good crops become worse where the model overrides a correct classical result. Blank tables cropped as pages again. Release build crashes from native model loading (R8). Capture slows or runs out of memory on cheap phones. | Model only used when classical confidence is low. Gates: 93/112 floor, 12/12 hard, 0/12 no-page. `bundleRelease` + R8 keep check. Fallback to classical if the model fails to load. Phone timing before it is switched on. |
+| 2. 50 MP capture | Sharper small print and better zoom on capable phones. A selling point against other scanner apps. | Only some phones have it. Each shot is slower and files are larger. Cannot be tested in the cloud; expect fix rounds. Often no visible gain on ordinary A4 pages. | Out-of-memory crashes on capture. Normal capture changed by accident (focus, flash, rotation). HD switch showing on phones that cannot do it. Different behaviour per brand. | HD is opt-in and hidden when not offered. Normal path untouched. Downscale before page finding, one full-size copy at a time. `CaptureSizes` tests with real size lists. Ten-shots-in-a-row phone test. |
+| 3. Offline text recognition | Works without Play Services. Better Hindi and mixed-script accuracy if the measurement confirms it. Opens the way to language packs. | Largest piece of work. App size grows by the models. Likely slower per page than ML Kit. Two engines to maintain while both exist. | Searchable PDFs with text in the wrong place (box geometry differs by engine). Search inside the app returning less. Long documents heating the phone or being killed in the background. | Same interface, ML Kit kept as fallback and default until phone numbers are in. F418 geometry tests run on the new engine's output. Page-by-page processing, cancellable. |
+| 4. PDF engine review | Costs almost nothing to measure. Fixes only what is proven slow. | Possibly no gain at all if nothing is slow. Replacing the engine would be a large, risky job. | If the engine were replaced: redaction that hides instead of removes, password handling, every PDF tool at once, files other readers cannot open. | Measure first. Fix one tool at a time. No engine replacement without a written proposal and the owner's agreement. |
+
+## Doing all of this versus not doing it
+
+**Pros of doing it (after 1.0):** page detection on real photos is the app's weakest number, and upgrade 1 is the most
+likely way to close it; upgrades 2 and 3 add features users can see and that competitors advertise.
+
+**Cons:** every upgrade adds size, some add time per scan, and three of four cannot be proven without phone tests.
+Each one also adds code that later agents must not break.
+
+**Cost of not doing it:** nothing breaks. The app ships as it is, with real-photo detection at about 83% on the
+practice set and lower on harder photos; users correct more crops by hand.
+
+**Rule:** one upgrade at a time, each behind a switch or a fallback, each accepted only on measured numbers. Never
+before the 1.0 upload.
