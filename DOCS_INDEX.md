@@ -4,12 +4,13 @@ Last updated: 2026-12-06, by the coordinator session. One line per file: what it
 (keep up to date, safe to follow) or **history** (kept for the record; do not treat as instructions). "Last touched"
 is from `git log` on 2026-12-06. When you add, retire or rename a document, change this file in the same commit.
 
-**New here? Read in this order:** `PROJECT_CONTEXT_FOR_AGENTS.md` → `AGENTS.md` / `CLAUDE.md` → `AGENT_HANDOFF.md`.
+**New here? Read in this order:** `AGENT_PRIORITY_RULES.md` → `PROJECT_CONTEXT_FOR_AGENTS.md` → `AGENTS.md` / `CLAUDE.md` → `AGENT_HANDOFF.md`.
 
 ## Start here (current)
 
 | File | What it is for |
 |---|---|
+| `AGENT_PRIORITY_RULES.md` | The owner's priority rules for every agent; read first, every session |
 | `PROJECT_CONTEXT_FOR_AGENTS.md` | The whole picture for any agent: rules, what breaks what, targets not met, recent changes |
 | `AGENTS.md`, `CLAUDE.md` | Project rules every agent must follow |
 | `AGENT_HANDOFF.md` | Current state, completed work, open issues, next steps |

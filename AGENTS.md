@@ -2,6 +2,8 @@
 
 This project's rules and context live in files every agent should read before working:
 
+**First, every session: `AGENT_PRIORITY_RULES.md`** (the owner's priority rules; rule 1 is to save tokens).
+
 0. `PROJECT_CONTEXT_FOR_AGENTS.md`: the whole picture in one file (what must not break, what breaks what, targets not met, recent changes). Read it first if you are new here.
 1. `AGENT_HANDOFF.md`: current state, completed work, open issues, next steps. Start here.
 2. `CLAUDE.md`: project rules (branch `claude/awesome-clarke-ussjo3` only, British English, offline-first, keep the four reference files current, never commit signing credentials or `local.properties`). They apply to every agent, not only Claude.

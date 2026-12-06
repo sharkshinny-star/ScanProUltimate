@@ -2,7 +2,7 @@
 
 # Notes for AI agents
 
-Start with `AGENT_HANDOFF.md`: current state, completed work, open issues and next steps.
+Read `AGENT_PRIORITY_RULES.md` first (the owner's priority rules; rule 1 is to save tokens). Then start with `AGENT_HANDOFF.md`: current state, completed work, open issues and next steps.
 
 Project reference files (keep them current):
 
