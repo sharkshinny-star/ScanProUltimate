@@ -1630,6 +1630,7 @@ internal fun DocumentDetailScreen(
             title = stringResource(R.string.doc_delete_this_page),
             message = if (pages.size == 1) stringResource(R.string.doc_delete_only_page_message) else stringResource(R.string.doc_delete_page_message),
             confirmLabel = stringResource(R.string.common_delete),
+            destructive = true,
             onDismiss = { deletePageOpen = false },
             onConfirm = {
                 deletePageOpen = false

@@ -366,6 +366,7 @@ internal fun TrashScreen(
             title = stringResource(R.string.trash_delete_dialog_title),
             message = stringResource(R.string.trash_delete_dialog_message),
             confirmLabel = stringResource(R.string.common_delete),
+            destructive = true,
             onDismiss = { deleteSingleDocId = null },
             onConfirm = {
                 val id = deleteSingleDocId
@@ -380,6 +381,7 @@ internal fun TrashScreen(
             title = stringResource(R.string.trash_empty_dialog_title),
             message = stringResource(R.string.trash_empty_dialog_message),
             confirmLabel = stringResource(R.string.trash_empty_action),
+            destructive = true,
             onDismiss = { showEmptyDialog = false },
             onConfirm = {
                 showEmptyDialog = false

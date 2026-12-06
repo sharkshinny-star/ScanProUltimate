@@ -1,5 +1,8 @@
 package com.example.scanpro.core.designsystem
 
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
 import com.example.scanpro.core.designsystem.scenes.ScanBeamProgressBar
 import com.example.scanpro.core.designsystem.scenes.TaskRing
@@ -255,6 +258,8 @@ fun ConfirmDialog(
     message: String,
     confirmLabel: String,
     onDismiss: () -> Unit,
+    // True when confirming deletes or discards something: the button is drawn in the error colour (F427).
+    destructive: Boolean = false,
     onConfirm: () -> Unit
 ) {
     AlertDialog(
@@ -262,7 +267,11 @@ fun ConfirmDialog(
         title = { Text(title) },
         text = { androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) { Text(message) } },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirmLabel) }
+            TextButton(
+                onClick = onConfirm,
+                colors = if (destructive) androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else androidx.compose.material3.ButtonDefaults.textButtonColors(),
+                modifier = Modifier.testTag(CONFIRM_DIALOG_BUTTON_TAG)
+            ) { Text(confirmLabel) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
@@ -444,5 +453,18 @@ fun TitleWithStatus(title: String, status: String?) {
                 modifier = Modifier.basicMarquee()
             )
         }
+    }
+}
+
+internal const val CONFIRM_DIALOG_BUTTON_TAG = "confirm-dialog-button"
+
+/** The show/hide eye of a password field: one icon, one label, wherever a password is typed (F427). */
+@Composable
+fun PasswordEye(visible: Boolean, onToggle: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onToggle) {
+        androidx.compose.material3.Icon(
+            if (visible) androidx.compose.material.icons.Icons.Default.VisibilityOff else androidx.compose.material.icons.Icons.Default.Visibility,
+            contentDescription = stringResource(R.string.tools_password_toggle_visibility)
+        )
     }
 }

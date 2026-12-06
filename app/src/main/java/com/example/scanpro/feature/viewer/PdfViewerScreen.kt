@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
 import com.example.scanpro.core.concurrent.BackgroundWork
@@ -1024,8 +1025,67 @@ private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageInd
         }
     }
 
+/** The page a typed number leads to, or null when it is not a page of this file. */
+internal fun jumpTarget(text: String, pageCount: Int): Int? = text.trim().toIntOrNull()?.takeIf { it in 1..pageCount }
+
+/** The body of [JumpToPageDialog], apart from its window, so a layout test can render the real field. */
 @Composable
-private fun JumpToPageDialog(
+internal fun JumpToPageFields(textValue: String, onTextChange: (String) -> Unit, isError: Boolean, pageCount: Int, onDone: () -> Unit) {
+    Column {
+        Text(stringResource(R.string.viewer_enter_page_number, pageCount), style = MaterialTheme.typography.bodyMedium)
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedTextField(
+            value = textValue,
+            onValueChange = onTextChange,
+            isError = isError,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier.testTag(JUMP_PAGE_FIELD_TAG),
+            label = { Text(stringResource(R.string.viewer_page_number_label)) }
+        )
+        if (isError) {
+            Text(
+                stringResource(R.string.viewer_page_number_error, pageCount),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+/** The body of [PdfPasswordDialog], apart from its window, so a layout test can render the real field. */
+@Composable
+internal fun PdfPasswordFields(password: String, onPasswordChange: (String) -> Unit, error: String?, onDone: () -> Unit) {
+    var passwordVisible by remember { mutableStateOf(false) }
+    Column {
+        Text(stringResource(R.string.viewer_password_body), style = MaterialTheme.typography.bodyMedium)
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = onPasswordChange,
+            singleLine = true,
+            isError = error != null,
+            label = { Text(stringResource(R.string.viewer_password_label)) },
+            visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            // A password type (even while shown) keeps the keyboard from learning the password or suggesting it later.
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+            trailingIcon = { com.example.scanpro.core.designsystem.PasswordEye(passwordVisible) { passwordVisible = !passwordVisible } },
+            modifier = Modifier.testTag(VIEWER_PASSWORD_FIELD_TAG)
+        )
+        if (error != null) {
+            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+internal const val JUMP_PAGE_FIELD_TAG = "viewer-jump-page-field"
+internal const val VIEWER_PASSWORD_FIELD_TAG = "viewer-password-field"
+
+@Composable
+internal fun JumpToPageDialog(
     pageCount: Int,
     currentPage: Int,
     onDismiss: () -> Unit,
@@ -1033,45 +1093,17 @@ private fun JumpToPageDialog(
 ) {
     var textValue by remember { mutableStateOf(currentPage.toString()) }
     var isError by remember { mutableStateOf(false) }
+    // One check for the Jump button and the keyboard's Done key (F427).
+    val submit: () -> Unit = { jumpTarget(textValue, pageCount)?.let(onJump) ?: run { isError = true } }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.viewer_go_to_page)) },
         text = {
-            Column {
-                Text(stringResource(R.string.viewer_enter_page_number, pageCount), style = MaterialTheme.typography.bodyMedium)
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = textValue,
-                    onValueChange = {
-                        textValue = it
-                        isError = false
-                    },
-                    isError = isError,
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.viewer_page_number_label)) }
-                )
-                if (isError) {
-                    Text(
-                        stringResource(R.string.viewer_page_number_error, pageCount),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
+            JumpToPageFields(textValue, { textValue = it; isError = false }, isError, pageCount, onDone = submit)
         },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    val num = textValue.toIntOrNull()
-                    if (num != null && num in 1..pageCount) {
-                        onJump(num)
-                    } else {
-                        isError = true
-                    }
-                }
-            ) {
+            TextButton(onClick = submit) {
                 Text(stringResource(R.string.viewer_jump))
             }
         },
@@ -1084,29 +1116,13 @@ private fun JumpToPageDialog(
 }
 
 @Composable
-private fun PdfPasswordDialog(error: String?, onCancel: () -> Unit, onSubmit: (String) -> Unit) {
+internal fun PdfPasswordDialog(error: String?, onCancel: () -> Unit, onSubmit: (String) -> Unit) {
     var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.viewer_password_required)) },
         text = {
-            Column {
-                Text(stringResource(R.string.viewer_password_body), style = MaterialTheme.typography.bodyMedium)
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    singleLine = true,
-                    isError = error != null,
-                    label = { Text(stringResource(R.string.viewer_password_label)) },
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    // A password type keeps the keyboard from learning the password or suggesting it later.
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                )
-                if (error != null) {
-                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
+            PdfPasswordFields(password, { password = it }, error, onDone = { if (password.isNotEmpty()) onSubmit(password) })
         },
         confirmButton = { TextButton(enabled = password.isNotEmpty(), onClick = { onSubmit(password) }) { Text(stringResource(R.string.viewer_open)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } }

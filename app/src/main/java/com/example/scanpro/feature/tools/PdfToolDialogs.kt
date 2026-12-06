@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -46,6 +49,9 @@ import com.example.scanpro.imaging.PdfSecurity
 
 // PDF to images and Images to PDF moved to ConvertToolPages.kt (F211).
 
+internal const val TOOL_PASSWORD_FIELD_TAG = "tool-password-field"
+internal const val TOOL_PASSWORD_CONFIRM_FIELD_TAG = "tool-password-confirm-field"
+
 @Composable
 internal fun PasswordDialog(
     isProtect: Boolean,
@@ -86,6 +92,19 @@ internal fun PasswordDialog(
     val enterPasswordError = stringResource(R.string.tools_password_enter)
     val mismatchError = stringResource(R.string.tools_password_mismatch)
 
+    // One check for the button and for the keyboard's Done key (F427).
+    val submit: () -> Unit = {
+        if (blocked) {
+            onUnlockInstead?.invoke() ?: onDismiss()
+        } else if (password.length < minimum) {
+            errorText = if (isProtect) tooShortError else enterPasswordError
+        } else if (isProtect && confirm != password) {
+            errorText = mismatchError
+        } else {
+            onConfirm(password)
+        }
+    }
+
     // A full tool page (F146) instead of a pop-up: options on cards, the button always in reach at the bottom.
     ToolPage(
         title = stringResource(
@@ -105,17 +124,7 @@ internal fun PasswordDialog(
                 else -> R.string.tools_unlock_pdf
             }
         ),
-        onAction = {
-            if (blocked) {
-                onUnlockInstead?.invoke() ?: onDismiss()
-            } else if (password.length < minimum) {
-                errorText = if (isProtect) tooShortError else enterPasswordError
-            } else if (isProtect && confirm != password) {
-                errorText = mismatchError
-            } else {
-                onConfirm(password)
-            }
-        },
+        onAction = submit,
         // Waits the moment the check takes, so a protected file is never sent to be protected again.
         actionEnabled = alreadyProtected != null,
         actionSupport = null,
@@ -169,7 +178,8 @@ internal fun PasswordDialog(
                     isError = errorText != null,
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     // Password type even while shown, so the keyboard never learns or suggests it.
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (isProtect) ImeAction.Next else ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
@@ -178,7 +188,7 @@ internal fun PasswordDialog(
                             )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag(TOOL_PASSWORD_FIELD_TAG)
                 )
                 if (isProtect) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -189,8 +199,9 @@ internal fun PasswordDialog(
                         singleLine = true,
                         isError = errorText != null,
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth()
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        modifier = Modifier.fillMaxWidth().testTag(TOOL_PASSWORD_CONFIRM_FIELD_TAG)
                     )
                 }
                 // The error sits right under the fields it is about.

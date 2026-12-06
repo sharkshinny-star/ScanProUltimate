@@ -932,6 +932,7 @@ internal fun LibraryScreen(
             title = stringResource(R.string.lib_remove_folder_title, folder),
             message = stringResource(R.string.lib_remove_folder_message),
             confirmLabel = stringResource(R.string.lib_menu_remove_folder),
+            destructive = true,
             onDismiss = { deleteFolderOpen = false },
             onConfirm = {
                 deleteFolderOpen = false

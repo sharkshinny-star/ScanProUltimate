@@ -156,6 +156,7 @@ internal fun KeptScansScreen(
             title = stringResource(R.string.kept_discard_dialog_title),
             message = pluralStringResource(R.plurals.kept_discard_dialog_message, scan.photos.size, scan.photos.size),
             confirmLabel = stringResource(R.string.kept_discard),
+            destructive = true,
             onDismiss = { discarding = null },
             onConfirm = {
                 discarding = null

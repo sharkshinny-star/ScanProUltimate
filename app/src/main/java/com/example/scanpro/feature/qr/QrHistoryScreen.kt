@@ -282,6 +282,7 @@ internal fun QrHistoryScreen(
             title = stringResource(R.string.qr_history_clear_title),
             message = stringResource(if (storageAvailable) R.string.qr_history_clear_message else R.string.qr_history_clear_locked_warning),
             confirmLabel = stringResource(R.string.qr_history_clear_all),
+            destructive = true,
             onDismiss = { confirmClear = false },
             onConfirm = {
                 confirmClear = false

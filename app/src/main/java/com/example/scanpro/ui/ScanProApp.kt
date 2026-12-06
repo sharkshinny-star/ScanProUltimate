@@ -212,31 +212,11 @@ fun ScanProApp(
                 }
 
                 pdfPasswordRequest?.let { request ->
-                    var password by remember(request) { mutableStateOf("") }
-                    AlertDialog(
-                        onDismissRequest = viewModel::cancelPdfPassword,
-                        title = { Text(stringResource(R.string.ui_pdf_password_title)) },
-                        text = {
-                            Column {
-                                Text(stringResource(R.string.ui_pdf_password_body))
-                                OutlinedTextField(
-                                    value = password,
-                                    onValueChange = { password = it },
-                                    singleLine = true,
-                                    isError = request.wrongPassword,
-                                    label = { Text(stringResource(R.string.ui_password_label)) },
-                                    visualTransformation = PasswordVisualTransformation(),
-                                    // A password type keeps the keyboard from learning the password or suggesting it later.
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                    modifier = Modifier.padding(top = 12.dp)
-                                )
-                                if (request.wrongPassword) {
-                                    Text(stringResource(R.string.ui_pdf_password_wrong), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                                }
-                            }
-                        },
-                        confirmButton = { TextButton(enabled = password.isNotEmpty(), onClick = { viewModel.importPdf(request.uri, password) }) { Text(stringResource(R.string.ui_pdf_password_import)) } },
-                        dismissButton = { TextButton(onClick = viewModel::cancelPdfPassword) { Text(stringResource(R.string.common_cancel)) } }
+                    PdfImportPasswordDialog(
+                        request = request,
+                        wrongPassword = request.wrongPassword,
+                        onCancel = viewModel::cancelPdfPassword,
+                        onImport = { password -> viewModel.importPdf(request.uri, password) }
                     )
                 }
 
