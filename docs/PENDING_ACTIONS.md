@@ -73,6 +73,23 @@ next build or two. P3 is worthwhile but can wait.
 | P3-7 | More of the owner's own photos (30 to 40) | Owner | Real photos are what page detection lacks most | Add to `scripts/scan-bench/datasets/owner/` as `REAL_PHOTO_SET.md` says; no private documents | Photos and their manifest are committed |
 | P3-8 | App size | Cloud (mid) | Play download was about 17 MB on an older build; not re-measured | Measure in P1-5 first. If needed: compress pictures, leave LiteRT out until the AI finder is switched on | Size recorded per phone type |
 
+## Which model for which action (Gemini, or any other family)
+
+Model names change often: use the newest of each tier that your tool offers. "Top" means the strongest reasoning
+model (Gemini **Pro**), "mid/fast" the quick everyday one (Gemini **Flash**), "light" the cheapest (Gemini
+**Flash-Lite**). Other families map the same way (for example a top, a standard and a mini model).
+
+| Kind of action | Actions | Tier | Why |
+|---|---|---|---|
+| Running the phone, following checklists, recording PASS or FAIL | P1-2, P1-3, P1-4, P1-7, P2-5, the comparison in P2-6 | Mid/fast (Flash) | Step-following, lots of tool calls; speed matters more than depth |
+| Documents and tidy-ups | P0-2 draft, P2-9, P3-6 | Mid/fast (Flash); light only for pure formatting | A light model misread this repo once (issue E2 in `docs/ISSUES_AND_LESSONS_LOG.md`) |
+| Ordinary app code with tests | P2-2, P2-4, P2-7, P2-8, P3-1, P3-2, P3-8 | Top (Pro) | Code that must pass 2,000 tests and not break neighbours |
+| Code review | P1-1, P1-5 | Top (Pro) | Needs judgement about what is missing |
+| Hard design, saving, security | P2-1 (the save step), P2-3, P2-6 build, P3-3, P3-4, P3-5 | Top (Pro), and have a second strong model or Claude review it before it ships | A mistake can lose a user's file or give a wrong "valid" |
+
+If a tool offers a "thinking" or "deep" setting: on for code and reviews, off for phone checklists.
+Whatever the model: one action at a time, and its "Done when" decides when it is finished, not the model's confidence.
+
 ## Suggested order
 
 P0-1 and P0-2 (owner) → P1-1 → P1-2 and P1-3 → P1-5 → P2-4 → P2-1 → P2-2 → P2-7 → the rest. P1-4 runs alongside
