@@ -27,6 +27,8 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `docs/OPEN_ISSUES_GUIDE.md` | The open P0 to P3 items in plain words |
 | `BUILD_AND_TEST.md` | Build and test commands, latest results |
 | `ARCHITECTURE.md` | Packages, dependencies, design decisions |
+| `docs/ISSUES_AND_LESSONS_LOG.md` | Issues noticed 2026-12-04 to 12-06, whether each was fixed, and the quickest correct response |
+| `docs/CODE_ORGANISATION_GUIDE.md` | Where new code goes, layers, size limits, naming: how to keep the code neat |
 | `AGENT_DEBUGGING_LESSONS.md` | How hard bugs were found and fixed |
 | `THIRD_PARTY_NOTICES.md` | Libraries shipped and their licences |
 | `docs/UPSTREAM_PROVENANCE.md` | Where borrowed code, models and data came from |

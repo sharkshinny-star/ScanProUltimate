@@ -65,4 +65,6 @@ gates in priority 2 or the honesty in priority 5.** Skipped checks cost far more
 1. This file.
 2. `PROJECT_CONTEXT_FOR_AGENTS.md` (sections 1, 3, 4, and the row of section 5 for your area).
 3. `AGENT_HANDOFF.md` (top section) and today's rows in `AGENT_COORDINATION.md`.
-4. Only then the files your task names.
+4. If you will write code: `docs/CODE_ORGANISATION_GUIDE.md` (sections 1, 2 and 8). If something goes wrong:
+   `docs/ISSUES_AND_LESSONS_LOG.md`.
+5. Only then the files your task names.
