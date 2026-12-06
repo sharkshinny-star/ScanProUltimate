@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 /**
  * The defaults a new install starts with (audit E02, E03, E19; coordinator's decisions, the owner can override):
  * no drink-water reminders until turned on, deleted documents kept 30 days with a notice before they go, and the theme
- * following the phone.
+ * set to Light by default.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -36,7 +36,7 @@ class SettingsDefaultsTest {
         assertTrue(com.example.scanpro.core.ui.trashCountdown(now - 8 * day, now) is com.example.scanpro.core.ui.TrashCountdown.Days)
     }
 
-    @Test fun theThemeFollowsThePhone() = runBlocking {
-        assertEquals(ThemeMode.SYSTEM, store.themeMode.first())
+    @Test fun defaultThemeIsLight() = runBlocking {
+        assertEquals(ThemeMode.LIGHT, store.themeMode.first())
     }
 }

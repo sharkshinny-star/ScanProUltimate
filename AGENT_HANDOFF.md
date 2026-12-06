@@ -15,7 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
-Last updated: 2026-12-06 (F434 / R95 (1): external `ACTION_VIEW` PDFs open in `PdfViewerScreen` with display name and "Add to library" action. F434: `GridCells.Adaptive(150.dp)` in `DocumentScreen.kt`, viewer menu order aligned, PDF tools option added to document overflow menu. Safety net `scripts/check-before-push.sh` created. P1-1 code review completed; P1-2 phone smoke test run on OnePlus CPH2569: steps 1-4 PASS, 14 PASS).
+Last updated: 2026-12-06 (F434 / R95 (1): external `ACTION_VIEW` PDFs open in `PdfViewerScreen` with display name and "Add to library" action. F434: `GridCells.Adaptive(150.dp)` in `DocumentScreen.kt`, viewer menu order aligned, PDF tools option added to document overflow menu. Default theme mode set to Light. Safety net `scripts/check-before-push.sh` created. P1-1 code review completed; P1-2 phone smoke test run on OnePlus CPH2569: steps 1-4 PASS, 14 PASS).
 Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to-2026-12-06.md` and `docs/archive/handoff-history-to-2026-12-04.md`.
 
 **Keep these four files current:** `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`, `ARCHITECTURE.md`.
@@ -29,6 +29,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed work
 
+- 2026-12-06, F435: Default app theme mode set to `ThemeMode.LIGHT` (`SettingsStore.kt`).
 - 2026-12-06, F434: Adaptive document page grid (`GridCells.Adaptive(150.dp)`), viewer top bar menu order aligned with document screen, PDF tools discoverability from open document overflow menu.
 - 2026-12-06, P2-7: Safety net `scripts/check-before-push.sh` created for pre-push build/test/lint verification.
 - 2026-12-06, P1-1: Independent code review of all 8 commits from 2026-12-06 (F423, F425, F426, F427, F429, F430, F431, F433) completed and accepted.

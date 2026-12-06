@@ -176,7 +176,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val themeMode: Flow<ThemeMode> = combine(
         preferences.map { preferences ->
             runCatching {
-                // Follows the phone's light or dark setting until the user picks one (E19).
+                // Follows Light mode by default until the user picks one.
                 ThemeMode.valueOf(preferences[keyThemeMode] ?: DEFAULT_THEME_MODE.name)
             }.getOrDefault(DEFAULT_THEME_MODE)
         },
@@ -362,8 +362,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 /** 30 days, as in most phones' Files and Photos apps: 7 left too little time to notice a mistake (E03). */
 const val DEFAULT_TRASH_RETENTION_DAYS = 30
 
-/** The theme until the user picks one: the phone's own light or dark setting (E19). */
-val DEFAULT_THEME_MODE = ThemeMode.SYSTEM
+/** The theme until the user picks one: Light mode by default. */
+val DEFAULT_THEME_MODE = ThemeMode.LIGHT
 /** The recycle-bin retention choices offered in Settings. */
 val TRASH_RETENTION_CHOICES = listOf(7, 14, 30)
 
