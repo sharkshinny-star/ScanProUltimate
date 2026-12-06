@@ -4,7 +4,7 @@ Read this with no other context. It lists every open P0, P1, P2 and P3 row and s
 
 **Sources of truth (read these, do not trust this file over them):**
 - `AUDIT_FINDINGS.md`, section "Open" (the full row text, with IDs R*, F*, V*). Counts when this was written:
-  P0 1, P1 22, P2 41, P3 30 (94 rows). Older docs (`docs/ROADMAP_2_0.md` intro, `docs/P2_TRIAGE_2026-12-05.md`,
+  P0 1, P1 22, P2 41, P3 30 (94 rows); on 2026-12-06 `scripts/remaining-work.py` gave P0 1, P1 22, P2 43, P3 31 (97 open items). Older docs (`docs/ROADMAP_2_0.md` intro, `docs/P2_TRIAGE_2026-12-05.md`,
   `docs/P3_TRIAGE_2026-12-05.md`) quote 42 P2 and 33/36 P3: those numbers are older. Recount with
   `python3 -I scripts/remaining-work.py` (it rewrites `REMAINING_WORK.md`, which lists the same rows by priority).
 - `ANDROID_STUDIO_TASKS.md`: the phone checklists AS-1 to AS-9 (the Mac agent writes results there).
@@ -93,7 +93,7 @@ Groups follow `docs/P2_TRIAGE_2026-12-05.md`: (b) phone-only check, (c) owner de
 | R112 | ID-card accuracy: the detector ignores the scan mode (shared constants), after retuning. | Pass the scan mode through `OpenCvDocumentAnalyzer`, `DocumentSegmenter`, `OpenCvScanProcessor` and use `PART_TOLERANCE`/score per mode. Measure with `scripts/scan-bench` on ID-card scenes first. After launch. | Cloud, Opus | A scan-bench mode scene set and a ranking test for ID cards; no regression on the DocScanner val gate. |
 | R97 | No usable learned page detector: no real-photo set, no GPU training run. | Owner photographs 1,500 to 3,000 scenes (`ML_PENDING.md`); Cloud later: LiteRT `NeuralPageFinder` behind a setting. See `docs/ROADMAP_2_0.md` and `docs/AFTER_LAUNCH_CHECKLIST.md`. | Owner, then Cloud Opus | `NeuralPageFinder`, setting, scan-bench gate runs. |
 | R95 | Review leftovers: (1) 'Open with ScanPro' imports a copy each time; **owner decided 2026-12-05: open the viewer with an "Add to library" action** (spec in the row); (6) native review done; (5) stale; (7) device pass and CI remain. | Build (1) per the spec in `AUDIT_FINDINGS.md` R95; (7) is AS-5. | Cloud with an Android SDK (Sonnet), then Mac for the phone check | Layout test for the viewer action, unit test that ACTION_VIEW no longer imports, six-locale string. |
-| R93 | 931 CodeAnt issues (#19 to #950), 893 open. | In CodeAnt's dashboard (outside the repo): exclude `opencv/`, turn off the docstring rule or exclude `app/src/test/`. | Owner | Nothing in the repo. |
+| R93 | 931 CodeAnt issues (#19 to #950); all 931 are closed on GitHub (checked 2026-12-06). | In CodeAnt's dashboard (outside the repo): exclude `opencv/`, turn off the docstring rule or exclude `app/src/test/`. | Owner | Nothing in the repo. |
 | R90 | Water reminders and the Health apps declaration were only unit-tested. | Phone: reminders arrive near the set times and survive a restart; "I drank" and "Skip" work without opening the app; Play Console Health apps declaration (owner). | Mac + Owner | None unless a bug. |
 | R87 | Task banner and Files bar never seen moving. | Phone: start a long task (Re-read text, big PDF import); after 0.7 s the banner slides open on Home, Files and the document screen. | Mac | None unless a bug. |
 | R86 | Progress card layout, two-second minimum and finish unseen on a phone. | Release build: Rotate, Protect, Compress on a small PDF; card stays about two seconds, ring closes to 100%. | Mac | None unless a bug. |

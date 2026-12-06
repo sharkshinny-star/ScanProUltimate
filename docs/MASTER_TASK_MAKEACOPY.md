@@ -10,7 +10,7 @@ document scanner". Every agent working on any phase reads this file, CLAUDE.md a
 - Others only when needed and licence-checked: PaddleOCR (Apache 2.0, check each model and dictionary), Tesseract and
   tessdata, Tesseract4Android, OpenCV, UVDoc (dataset CC BY 4.0).
 - Facts measured 2026-12-05: MakeACopy assets `paddleocr/` 94 MB, `docquad/` 13 MB; MakeACopy minSdk 29, ScanPro 24.
-  ScanPro sideload budget is 40 MB (R161), Play per-ABI 25 MB. **Do not raise minSdk.** Size strategy is an owner
+  ScanPro sideload budget was 40 MB (R161, dropped 2026-12-05), Play per-ABI 25 MB. **Do not raise minSdk.** Size strategy is an owner
   decision recorded in `docs/MASTER_ROADMAP.md` before Phase 5 ships models.
 
 ## Non-negotiables

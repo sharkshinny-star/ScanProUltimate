@@ -43,7 +43,7 @@ first. Rows named R* are in `AUDIT_FINDINGS.md`; how to fix or close each open r
 everything switched off until launch is in `docs/AFTER_LAUNCH_CHECKLIST.md`.
 
 **Counts correction:** the intro above says P2 42 / P3 33. `AUDIT_FINDINGS.md` "Open" held P0 1, P1 22, P2 41, P3 30
-on 2026-12-05; recount with `python3 -I scripts/remaining-work.py`.
+on 2026-12-05 and P0 1, P1 22, P2 43, P3 31 (97 open items) on 2026-12-06; recount with `python3 -I scripts/remaining-work.py`.
 
 **Models:** Haiku = docs and row bookkeeping; Sonnet = normal code with a test; Opus = detector, OCR engine, curved
 pages, anything judged on photos or licences. **Who** is "Cloud" (no phone), "Mac" (agent with the OnePlus, see

@@ -88,7 +88,7 @@ Start each item when a session slot frees (at most about 5 to 6 sessions); every
 
 1. Scan quality round 2: receipts, textbook pages, no-page false crops (T97; review T96).
 2. Filters: R183 bench fix, ΔE and text contrast, then improve B&W and Whiteboard if they miss (T98).
-3. App size R161: drop LiteRT GPU (T99); if still over 40 MB, cut the next biggest part (OpenCV modules, OCR language packs on demand), not raise the budget.
+3. App size R161: drop LiteRT GPU (T99); if still over 40 MB, cut the next biggest part (OpenCV modules, OCR language packs on demand), not raise the budget. (Superseded 2026-12-05: the 40 MB budget was dropped and R161 closed; see the owner decisions below.)
 4. Learned page finder: decide ship as a fallback, collect data, or remove (T95 result).
 5. Curved pages R172: start on DocScanner textbook photos (text-line straightness), confirm on owner's book photos.
 6. Speed from code reading: main-thread start-up work, full-size decodes, baseline profile for camera and Home; unverified until AS-2.

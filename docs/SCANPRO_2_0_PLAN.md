@@ -19,7 +19,7 @@ release is smallest first; any P0/P1 bug from Play vitals or testers jumps the q
 | 10 | Release signing never validated end to end | Remaining work §1.7 | tomorrow's build |
 | 11 | CI off since 2026-12-04; releases rely on local test runs | — | re-enable on `main` after launch |
 | 12 | Undo history across sessions: designed, not built | `UNDO_PERSISTENCE_DESIGN.md` | 1.2 |
-| 13 | Home tour removed; no "Show tour" entry | F379 | 1.1 if testers ask |
+| 13 | Home tour restored (F426, T124); no "Show tour" entry | F379, F426 | 1.1 if testers ask |
 
 ## 1.0.x (first two weeks: stability)
 

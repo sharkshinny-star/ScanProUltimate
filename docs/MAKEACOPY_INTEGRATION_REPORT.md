@@ -37,7 +37,7 @@ Attribution owed for UVDoc (CC BY 4.0) and SmartDoc: add to `THIRD_PARTY_NOTICES
 | All Paddle assets | 92.9 total (88.5 models + dicts) | upstream measured 94 MB |
 | DocQuadNet-256 | 12.66 | |
 | NCNN lib per ABI | **estimate 2-4 MB, not measured** | upstream builds a reduced static lib; we did not build. Measure in Phase 4 (`build_ncnn_android.sh` prints sizes) |
-Budgets: sideload 40 MB, Play 25 MB per ABI; current ScanPro 44.2 MB before T101's LiteRT removal (saving not yet known). Consequences: even Latin only (12.1) + DocQuadNet (12.7) + NCNN (~3) = ~28 MB is over the Play budget on top of the app. Full set cannot ship in the APK; v6 (20 MB) and CJK (15.8) need an optional, checksum-verified pack, an owner decision (see MASTER_TASK size strategy). FP16 or int8 conversion could halve weights but must be measured for accuracy; not done.
+Budgets: sideload 40 MB (dropped later, see below), Play 25 MB per ABI; current ScanPro 44.2 MB before T101's LiteRT removal (saving not yet known). Consequences: even Latin only (12.1) + DocQuadNet (12.7) + NCNN (~3) = ~28 MB is over the Play budget on top of the app. Full set cannot ship in the APK; v6 (20 MB) and CJK (15.8) need an optional, checksum-verified pack, an owner decision (see MASTER_TASK size strategy). FP16 or int8 conversion could halve weights but must be measured for accuracy; not done.
 
 ## Owner decisions of 2026-12-05 applied (end of `MASTER_ROADMAP.md`)
 40 MB sideload limit dropped. Arabic, Persian, Russian (East Slavic/Cyrillic), Thai and Greek PaddleOCR are out of scope. Plan: bundle PaddleOCR detection + Latin + Devanagari; ML Kit stays for CJK and Fast mode; other languages possibly optional Play asset packs later.
