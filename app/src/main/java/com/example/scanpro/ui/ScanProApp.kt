@@ -386,6 +386,35 @@ fun ScanProApp(
                         )
                     }
 
+                    // The short tour of scanning, Files and Tools (F146, restored by F426): once, on Home, for someone who has
+                    // just been through the welcome, and never together with another sheet. Looked up again whenever the
+                    // screen changes, so Settings > Show introductions again brings it back on the next visit to Home.
+                    var tourDue by remember(welcomeSeen, currentRoute) {
+                        mutableStateOf(welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
+                    }
+                    val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled && !filesAskDue &&
+                        currentRoute == ScanProDestinations.HOME
+                    // A beat after the welcome has faded away, so the two never overlap.
+                    var tourReady by remember { mutableStateOf(false) }
+                    LaunchedEffect(tourAllowed) {
+                        tourReady = false
+                        if (tourAllowed) {
+                            kotlinx.coroutines.delay(450)
+                            tourReady = true
+                        }
+                    }
+                    if (tourAllowed && tourReady) {
+                        HomeTourDialog(onDone = {
+                            FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
+                            tourDue = false
+                            // Camera-first first run: once, after the tour or Skip. The camera screen asks for its own
+                            // permission and explains a refusal, so a denial leaves a normal screen and cannot loop.
+                            if (FirstRunHints.takeCameraFirst(context)) {
+                                navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
+                            }
+                        })
+                    }
+
                     if (importTipOpen) {
                         ImportTipSheet(
                             onImport = {
@@ -465,6 +494,7 @@ fun ScanProApp(
                             // Camera first (U1): one tap from the welcome to the camera, which asks for its permission.
                             onScanFirst = {
                                 viewModel.markWelcomeSeen()
+                                FirstRunHints.markSeen(context, FirstRunHints.CAMERA_FIRST) // already going there
                                 navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
                             }
                         )

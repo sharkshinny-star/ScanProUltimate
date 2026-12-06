@@ -19,6 +19,21 @@ object FirstRunHints {
     /** Android 13+'s notification permission, asked once after the first scan is saved (U1, camera first). */
     const val NOTIFICATIONS_AFTER_FIRST_SAVE = "notify_after_first_save"
 
+    /** Opening the scanner once, straight after the tour, so a new user's first act is to scan a page. */
+    const val CAMERA_FIRST = "camera_first"
+
+    /**
+     * True once, for someone new who has just finished or skipped the tour: the scanner should open now. Needs the
+     * hints to be armed (so an updated install with documents never sees it) and is spent on the first answer, so a
+     * denied camera permission cannot bring it back round. [reset] spends it too: "Show introductions again" re-shows
+     * the tour but never throws someone into the camera. The welcome's "Scan your first page" spends it as well.
+     */
+    fun takeCameraFirst(context: Context): Boolean {
+        if (!isDue(context, CAMERA_FIRST)) return false
+        markSeen(context, CAMERA_FIRST)
+        return true
+    }
+
     /** The introduction a tool shows the first time it is opened. */
     fun toolKey(toolId: String) = "tool_$toolId"
 
@@ -48,5 +63,6 @@ object FirstRunHints {
     fun reset(context: Context) = prefs(context).edit {
         clear()
         putBoolean(KEY_ARMED, true)
+        putBoolean(SEEN_PREFIX + CAMERA_FIRST, true)
     }
 }

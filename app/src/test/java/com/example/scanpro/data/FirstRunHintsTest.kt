@@ -58,6 +58,26 @@ class FirstRunHintsTest {
     }
 
     @Test
+    fun theScannerOpensOnceAfterTheTourAndOnlyForNewInstalls() {
+        // Updated install (never armed): no hand-off.
+        assertFalse(FirstRunHints.takeCameraFirst(context))
+
+        FirstRunHints.arm(context)
+        assertTrue(FirstRunHints.takeCameraFirst(context))
+        // Spent: a second tour end, a denied permission or a relaunch never opens it again.
+        assertFalse(FirstRunHints.takeCameraFirst(context))
+        FirstRunHints.arm(context)
+        assertFalse(FirstRunHints.takeCameraFirst(context))
+    }
+
+    @Test
+    fun showIntroductionsAgainDoesNotSendAnyoneToTheCamera() {
+        FirstRunHints.reset(context)
+        assertTrue(FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
+        assertFalse(FirstRunHints.takeCameraFirst(context))
+    }
+
+    @Test
     fun everyToolTileHasAnIntroduction() {
         val missing = TOOL_SECTIONS.flatMap { it.tools }.filter { toolIntro(it.id) == null }.map { it.id }
         assertEquals(emptyList<String>(), missing)

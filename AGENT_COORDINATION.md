@@ -721,6 +721,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - **Owner builds from `c8b595e6`** (`git checkout c8b595e6`), not from a later tip: T120 (detector), T121 (finder experiment), T122 (filters) are 1.1 work and will push unreviewed code after it.
 - Phone smoke test on that build before upload; the new ID installs beside the old `com.scanpro.app` test install.
 
+- 2026-12-06, T124 session: **Home tour restored + camera-first hand-off (review).** F426, R193. `HomeTour.kt` and its `ScanProApp.kt` block restored from `0c92e908^`; one-shot `CAMERA_FIRST` flag after the tour/Skip; welcome's "Scan your first page" and Show introductions again spend it. No filter code touched.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
