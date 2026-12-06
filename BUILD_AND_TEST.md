@@ -54,6 +54,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,041 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Ran before the final `git pull --rebase`. Not run: release build, device checks, CI. Known: with Material 3 `TooltipBox` on Home's icon buttons (F428, withdrawn) `LaunchSmokeTest` recreate never finishes.
 
+## Latest results (2026-12-06, T128 F433, on `34d354f`, fresh Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
+
+- `:app:testDebugUnitTest` 2,059 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Not run: release builds, device tests.
+
 ## Latest results (2026-12-06, T128 F430 + F431, on `5a14777f` rebased onto `f59a9a98`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
 - `:app:testDebugUnitTest` 2,055 run, 0 failed, 165 skipped (this is also the first full run that includes T120's F423 page-finder change: passes); `:app:lintDebug` run separately: 0 errors, 97 warnings. Not run: release builds, device tests.

@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-99 open items: 1 P0, 22 P1, 44 P2, 32 P3.
+100 open items: 1 P0, 22 P1, 45 P2, 32 P3.
 
 ### P0
 
@@ -101,6 +101,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R196** (Device check (T125 / F429); Watermark, Add image, Sign, Page numbers, Crop PDF tools). Source check only, never heard on a phone. With TalkBack on, focus each slider: it must say its name (size, opacity, rotation, margin) and its value, once, and still adjust with volume keys or swipes.
   - Next: Open.
 - **R197** (Device check (T128 / F430); Tools page). Robolectric only, never seen on a phone. Check: PDF/Images tabs switch and are remembered after leaving the app; Most used shows eight tiles; Advanced opens, closes and is remembered; each of the seven chooser tiles lists two tools and opens the right one; search finds Redact areas, Rotate, PDF to… (more in the row)
+  - Next: Open.
+- **R200** (Device check (T128 / F433); Undo after removing a folder, clearing QR history, deleting a tool result). Robolectric only. Check: each shows a message with Undo; Undo brings back the folder (locked again if it was), every QR entry in order, the result file; without Undo the file is gone after the message, also when leaving Tools while it shows.
   - Next: Open.
 - **R194** (Device check (T125 / F427); password dialogs (Protect, Unlock, Merge, viewer, PDF import), viewer Go to page, folder dialog, …). Robolectric only, never seen on a phone. Check: Done on the keyboard opens/imports/protects/jumps/confirms; the eye shows and hides the password and the keyboard still offers no suggestions; Go to page opens the number pad; Delete, Empty bin, Discard, Remove folder and Clear all are red in light… (more in the row)
   - Next: Open.

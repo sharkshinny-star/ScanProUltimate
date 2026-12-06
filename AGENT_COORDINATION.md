@@ -730,6 +730,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - 2026-12-06, T125 session: **Slider names for TalkBack (review); T125 closed.** F429, R196, `5f0f7f99`. Batch 2 (F428 tooltips) withdrawn, nothing of it pushed. 2,041 tests 0 failed, lint 0 errors, 97 warnings. Remaining audit rows handed to T128.
 - 2026-12-06, T128 session (takes over T125 and T127): **Tools page reorganised + audit batch.** F430 (R197) `aacae1fc`: PDF/Images tabs, Most used, folded Advanced, seven chooser tiles; layout and catalogue only. F431 (R198) `5a14777f`: audit rows 8, 20 (part), 23; rows 5, 12, 14 closed with reasons. 2,055 tests 0 failed, lint 0 errors (this run also covers T120's F423). Next: Part D (unified Edit PDF, owner-approved), then B rest and C. Device checks owed.
 
+- 2026-12-06, T128 resumed: **Undo for destructive actions.** F433 (R200) `34d354f`: Undo after removing a folder, clearing QR history, deleting a tool result; Edit PDF steppers grow with text. 2,059 tests 0 failed, lint 0 errors. Stopped on the owner's token limit: landscape bar, tablet layout, rows 10, 21, 24 not started (see `docs/PENDING_ACTIONS.md`).
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted

@@ -185,3 +185,10 @@ menus), so nothing is built twice.
   number or the password. **No real Aadhaar file in the repository or in tests**: tests use sample PDFs signed with a
   test key.
 - A wrong "valid" is a security bug: top-model review required. Update `SECURITY.md` and `THREAT_MODEL.md` first.
+
+## T128 hand-over (2026-12-06)
+
+- Shipped and fully tested: F430 (Tools page tabs and chooser tiles), F431 (audit rows 8, 20 part, 23), F433 (Undo for folder removal, QR clear-all, tool result delete; Edit PDF steppers). No untested patch is left over.
+- Not started: landscape action bar for the full-screen tool editors (audit row 15), tablet list-detail (row 16), audit rows 10 (needs a DocumentScreen test harness), 21 and 24. Rows 7 and 17 need a phone; row 18 is an owner question.
+- Fresh cloud container build fix: install cmdline-tools 13114758 into `~/android-sdk` and `sdkmanager "platforms;android-37.1" "build-tools;36.0.0" platform-tools`, export `ANDROID_HOME`, and add a `~/.gradle/init.d/` script that REPLACES `repo.maven.apache.org` with `maven-central.storage-download.googleapis.com/maven2/` (adding it as an extra repository still gets 429). Never commit it.
+- If the full suite's test worker is killed for memory right after a targeted run, rerun it (or use `--max-workers=1`); it is not a test failure.
