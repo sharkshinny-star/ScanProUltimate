@@ -55,6 +55,31 @@ Details are in `PROJECT_CONTEXT_FOR_AGENTS.md`; read it next, only the sections 
 - Decisions already made are listed in `PROJECT_CONTEXT_FOR_AGENTS.md` section 8. Do not reopen them.
 - When unsure whether something is safe or wanted, ask once and carry on with what does not depend on the answer.
 
+## Do not guess (rules against made-up answers)
+
+1. **Look before you state.** A file, class, function, setting, command, version or number goes into your answer only
+   after you have seen it in this repository in this session (`ls`, `grep`, reading the lines). If you have not
+   looked, say "not checked".
+2. **Never invent** file paths, F/R/T numbers, commit hashes, test totals, benchmark figures, library versions,
+   licences or what a competitor's app does. Copy them from where they are recorded, and name that place.
+3. **Run it or say you did not.** "Passed", "works", "fixed", "verified" mean you ran it and saw the result. Otherwise
+   write NOT RUN and why. A command that failed or timed out is not a pass.
+4. **The repository beats your memory.** Android, Gradle, Compose and Play rules change; where the code, the docs
+   here and your training disagree, trust the code first, then these docs, then say what you are unsure of.
+5. **Old documents are not instructions.** Check `DOCS_INDEX.md`: anything marked history, or in `docs/archive/`, is
+   background only.
+6. **If the brief and the code disagree, stop and report it.** Do not "fix" the repository to match what you expected
+   (a light model once reported true facts as errors: issue E2 in `docs/ISSUES_AND_LESSONS_LOG.md`).
+7. **No silent substitutes.** If a file, tool, device or download is missing, say so. Do not use placeholder data,
+   skip the step quietly, or write the result you expected.
+8. **Name the set with every number:** which photos, how many, which build, which phone. "12 of 12" without the set
+   is not a result.
+9. **One action, its own "Done when".** Do not widen the task, and do not mark it done because the code looks right.
+10. **Unsure? Say so in one line and carry on** with what does not depend on it. "I do not know" is a correct answer.
+
+End every report with three short lines: **Ran:** (commands and totals) · **Not run:** (and why) · **Unsure:** (anything
+you could not confirm).
+
 ## When two rules pull apart
 
 Hard limits win over everything. Then the lower number wins, with one exception: **never save tokens by skipping the

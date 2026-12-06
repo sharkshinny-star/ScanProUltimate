@@ -13,6 +13,7 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `AGENT_PRIORITY_RULES.md` | The owner's priority rules for every agent; read first, every session |
 | `PROJECT_CONTEXT_FOR_AGENTS.md` | The whole picture for any agent: rules, what breaks what, targets not met, recent changes |
 | `AGENTS.md`, `CLAUDE.md` | Project rules every agent must follow |
+| `GEMINI.md` | Short entry file Gemini tools load automatically; points to the rules and tasks |
 | `docs/GITHUB_ACTIONS_BUDGET.md` | Workflow rules; read only before touching `.github/workflows/` |
 | `AGENT_HANDOFF.md` | Current state, completed work, open issues, next steps |
 | `AGENT_COORDINATION.md` | The board: who is doing what today |
