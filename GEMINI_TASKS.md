@@ -44,6 +44,11 @@ what happened, and report failures. You do not design features or change app cod
 For task 2 use the debug app (`com.scanpro.android.debug`) so the owner's real scans are untouched.
 Tasks 8 need the owner's hands; ask the owner before starting them and skip them if they are not available.
 
+## Extra task when the owner asks: iLovePDF saving comparison
+
+Follow "Required first: compare with the iLovePDF app on a phone" in `docs/SAVING_BEHAVIOUR_PLAN.md`: 13 observation
+checks on iLovePDF, the same on ScanPro, results written into that file. Observe only; do not change ScanPro code.
+
 ## How to record results
 
 - In `ANDROID_STUDIO_TASKS.md`: under the task, set its status and add one line per step: `PASS`, `FAIL` or `NOT RUN`,
