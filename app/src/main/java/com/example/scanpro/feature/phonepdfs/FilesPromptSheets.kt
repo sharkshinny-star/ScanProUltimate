@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -129,7 +130,7 @@ fun ImportTipSheet(onImport: () -> Unit, onCancel: () -> Unit) {
             )
             Spacer(Modifier.height(22.dp))
             Row(Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(52.dp)) {
+                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.import_tip_cancel))
                 }
                 Spacer(Modifier.width(12.dp))

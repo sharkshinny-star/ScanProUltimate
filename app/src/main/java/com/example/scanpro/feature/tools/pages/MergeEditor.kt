@@ -202,7 +202,7 @@ internal fun MergeEditor(
                                 },
                                 enabled = order.size >= 2,
                                 shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().height(52.dp)
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                             ) {
                                 Text(
                                     if (order.size >= 2) stringResource(R.string.tools_merge_action, order.size) else stringResource(R.string.tools_merge_need_two),

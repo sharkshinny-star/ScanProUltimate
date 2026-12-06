@@ -429,10 +429,14 @@ fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsVie
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.hasAccess != true || state.selected.isNotEmpty()) return
     val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+    val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     androidx.compose.foundation.text.BasicTextField(
         value = state.query,
         onValueChange = viewModel::setQuery,
         singleLine = true,
+        // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
         textStyle = style,
         cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
         // Exactly 44 dp, whatever the top bar asks of it (F294): with height() and a fillMaxSize() decoration the pill
@@ -489,10 +493,14 @@ internal fun PhoneFilesList(
             SelectionBar(state.selection, onClear = onClearSelection, onAction = onSelectionAction)
         } else if (showSearch) {
             // The same filled pill as the Settings search (2026-11-19), so the two tabs read as one app.
+            val paneKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
             TextField(
                 value = state.query,
                 onValueChange = onQueryChange,
                 singleLine = true,
+                // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { paneKeyboard?.hide() }),
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {

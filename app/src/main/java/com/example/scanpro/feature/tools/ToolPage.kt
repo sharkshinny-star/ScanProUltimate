@@ -138,7 +138,7 @@ internal fun ToolPage(
                                 onClick = onAction,
                                 enabled = actionEnabled,
                                 shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().height(52.dp)
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                             ) {
                                 if (actionIcon != null) {
                                     Icon(actionIcon, contentDescription = null, modifier = Modifier.size(20.dp))

@@ -443,11 +443,15 @@ fun PdfViewerScreen(
                         // Focused when it opens, so the keyboard comes up (2026-11-18): a second tap was needed before.
                         val searchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
                         androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
+                        val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             placeholder = { Text(stringResource(R.string.viewer_search_placeholder)) },
                             singleLine = true,
+                            // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
                             // No fixed height: an outlined field needs 56 dp, and 52 dp clipped the bottom of the typed text.
                             modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                             trailingIcon = {

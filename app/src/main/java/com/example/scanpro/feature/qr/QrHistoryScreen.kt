@@ -217,10 +217,14 @@ internal fun QrHistoryScreen(
                     Text(stringResource(R.string.qr_history_clear_all))
                 }
                 Spacer(Modifier.height(12.dp))
+                val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
+                    // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
                     label = { Text(stringResource(R.string.qr_history_search)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth()
