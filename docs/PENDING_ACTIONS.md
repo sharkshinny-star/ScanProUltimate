@@ -5,25 +5,78 @@ says what to do and how, so another agent can pick it up. Read `AGENT_PRIORITY_R
 then `PROJECT_CONTEXT_FOR_AGENTS.md`. Open bugs and phone checks are not repeated here: they live in
 `AUDIT_FINDINGS.md` and `docs/OPEN_ISSUES_GUIDE.md`.
 
-## Summary
+## How to use this file (any agent: Claude, Gemini, ChatGPT, Codex, others)
 
-| # | Action | State | Size | Detail |
-|---|---|---|---|---|
-| 1 | **Edit PDF: one editor, direct save, shared undo** | Dropped from T128 on 2026-12-06 (owner's token limit). Nothing built. | 3 to 5 h | Section 1 below |
-| 2 | Remaining UI audit rows (about eight small ones) | Not started | 1 to 2 h | `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md`, status column |
-| 3 | Undo after delete, landscape action bar, tablet two-pane layout (owner approved) | Not started | 4 to 5 h | Same audit file, rows 19, 15, 16; `UNDO_PERSISTENCE_DESIGN.md` |
-| 4 | Saving behaviour: one copy only, iLovePDF model | Waiting: phone comparison first, and after launch | about 1 day | `docs/SAVING_BEHAVIOUR_PLAN.md` |
-| 5 | "Scan with Google" visible button | Not started | 2 to 3 h | `docs/SCANNER_OPTIONS_MAKEACOPY_VS_GOOGLE.md`, option B2 |
-| 6 | New tools: Enhance photo, Rotate and flip, Remove shadow, Image to text, Delete pages, Add scan to PDF, Translate PDF, ID card scan | Not started; check first that none already exists inside another screen | small each; ID card medium | Section 2 below |
-| 7 | Later tool merges (Images to PDF + Office to PDF; Rotate/Extract/Blank pages/Crop inside Organise) | Not started | medium | Section 2 below |
-| 8 | Safety net: `scripts/check-before-push.sh`; split the large screen files | Not started | half a day | `docs/CODE_SPLIT_PLAN.md` |
-| 9 | Filters stage 2: glare, show-through, faint ink | Not started | see file | `docs/IMAGE_QUALITY_NEXT.md` |
-| 10 | Page detection on real photos (Google comparison, then a ready-made model if needed) | Own-model training tried three times, not shipped | see file | `docs/TECH_UPGRADE_PLAN.md`, Upgrade 1 |
-| 11 | Verify PDF digital signature (Aadhaar and other signed PDFs) | Idea agreed in principle, not planned in detail | 1 to 2 days | Section 3 below |
-| 12 | Docs: final privacy policy; change log since 2026-10-30; redo the docs sweep on a mid model | Waiting on owner details for the policy | small | `DOCS_INDEX.md`, "Still missing" |
-| 13 | App size: re-measure the Play download per phone type | Not done | 15 min at the next release build | `BUILD_AND_TEST.md` |
+1. Read `AGENT_PRIORITY_RULES.md` (one screen; rule 1 is save tokens), then only sections 3 to 5 of
+   `PROJECT_CONTEXT_FOR_AGENTS.md`.
+2. Pick **one** action below, highest priority first, that fits what you can do: cloud agents cannot see a phone;
+   the agent on the owner's Mac can.
+3. Check `AGENT_COORDINATION.md`: if another agent has that area today, pick another action.
+4. Do it as "How" says. It is finished only when "Done when" is true.
+5. Before pushing code: full unit suite, then lint (commands in `PROJECT_CONTEXT_FOR_AGENTS.md` section 4). Record
+   the result in `AUDIT_FINDINGS.md`. Tick the action off here in the same push.
 
-Suggested order when work resumes: 1, 2, 5, 8, then 3, then the rest. One task at a time; mid model unless stated.
+**Project in five lines:** ScanPro is an offline Android scanner with PDF tools (Kotlin, Compose). Branch
+`claude/awesome-clarke-ussjo3` only; `git pull --rebase`, never merge. Play build is commit `c8b595e6`; everything
+after it on the branch is tested by unit tests but **not seen on a phone and not independently reviewed**. The owner is
+not a developer: report in plain British English, briefly. Never claim something works unless you ran it.
+
+**Priority meanings:** P0 blocks release. P1 must be done before the app goes to production. P2 should be done in the
+next build or two. P3 is worthwhile but can wait.
+
+**Who:** *Owner* = only the owner can. *Phone* = agent on the Mac with the phone (see `GEMINI_TASKS.md`).
+*Cloud* = any coding agent. Model sizes: light (docs), mid (app code, reviews), top (hard design, security).
+
+## P0: blocks the release
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P0-1 | Play Console forms and upload (R103) | Owner | The app cannot be published until Play's declarations are filled in and a signed build is uploaded | Follow `docs/playstore-release/PLAYSTORE_RELEASE_RUNBOOK.md` and `PLAYSTORE_MANUAL_ACTIONS.md`. Build: `git checkout c8b595e6`, then `./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false`; sign with `scripts/setup-upload-key.sh`. Drafts for the listing and declarations are in the same folder. | The build is on a Play testing track |
+| P0-2 | Final privacy policy at a public web address | Owner + cloud (light) | Play requires it; only `PRIVACY_POLICY_TEMPLATE.md` exists. The app has internet permission only so Google's on-device libraries can download their parts; say that, not "no internet" (`SECURITY.md`). | Owner gives: name to publish under, contact email, where to host (a free GitHub Pages or Google Sites page is enough). Agent fills the template; owner publishes it and pastes the address into Play Console. | The address opens in a browser and is entered in Play Console |
+
+## P1: before production
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P1-1 | Independent review of the code pushed on 2026-12-06 | Cloud (mid) | Today's changes were tested by their authors but not reviewed by a second agent: F423 (stack rule), F425 (shadow removal), F426 (Home tour), F427, F429, F430 (Tools page), F431, F433 (undo) | `git log --oneline c8b595e6..HEAD -- app scripts` to list the commits. Read each diff for: behaviour changed beyond the F row's description, data or security touched, missing tests, a feature removed. Change no code; write findings as R rows. | A review row for each F number is on the board: accepted, or returned with a reason |
+| P1-2 | Phone smoke test of the branch tip | Phone | Nothing since `c8b595e6` has run on a device | `docs/PHONE_SMOKE_TEST.md` (14 steps, 10 minutes) on the release build installed with `scripts/phone-release.sh` | Every step recorded PASS, FAIL or NOT RUN with build hash and phone model |
+| P1-3 | Phone checks of today's work: R193 to R198, R200 | Phone | Each row in `AUDIT_FINDINGS.md` says exactly what to try: Home tour, password boxes, shadow removal, slider names, Tools page, search keys, undo | Do each row's steps on the release build; write the result into the row | Each row has a dated PASS or FAIL |
+| P1-4 | The 22 P1 phone checks (AS-9) and AS-1 to AS-8 | Phone | Features that pass unit tests but were never tried on a device; speed and text-recognition measurements | `ANDROID_STUDIO_TASKS.md`, tasks in order; order of work in `GEMINI_TASKS.md` | Each task has a status and per-step results; failures are listed as new problems for the coordinator to number |
+| P1-5 | Choose the next build commit | Coordinator or cloud (mid) | After P1-1 to P1-3 pass, the owner needs one commit to build for the next upload | Confirm the full suite and lint on the tip; `bundleRelease` once plus the R8 keep check (`BUILD_AND_TEST.md`); measure the Play download size per phone type if bundletool is available; write the change log since 2026-10-30 | Commit hash, test totals, size and change log are in `BUILD_AND_TEST.md` and told to the owner |
+| P1-6 | Repository made private; CodeAnt bot settings (R93) | Owner | The repo is still public; the bot could flood issues again | GitHub repo settings → visibility. In CodeAnt's dashboard exclude `opencv/` and tests, or remove the app | Repo shows as private |
+| P1-7 | The Mac agent's two unpushed commits | Phone | Its first phone pass results sit only on the Mac and use clashing R numbers | Renumber as `ANDROID_STUDIO_TASKS.md` says, `git pull --rebase`, push | The results are on the branch |
+
+## P2: next build or two
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P2-1 | Edit PDF: one editor, direct save, shared undo | Cloud (mid; top-model review of the save step) | Four separate editors today; owner wants one easy editor with Save. Started and dropped on 2026-12-06; nothing built. | Section 1 below, three steps, one push each | Section 1's tests pass; phone check listed there is recorded |
+| P2-2 | Remaining UI audit rows: 21 (viewer menu order), 24 ("More tools" from a document), 10 (adaptive page grid) | Cloud (mid) | Small usability fixes left over from T128 | `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md`, the rows' "fix" column. Row 10 needs a test that renders `DocumentScreen` first (about 60 parameters): build that harness, or leave row 10 as a proposal and say why | Rows marked fixed with an F number, or closed with a reason |
+| P2-3 | Landscape action bar (row 15) and tablet two-pane layout (row 16) | Cloud (mid, top review) | Owner approved. Phone portrait must stay exactly as it is. | New layouts chosen by window size or orientation only. Layout tests at phone portrait, phone landscape and tablet widths. One item per push. | Tests pass at all three sizes; device-check row added |
+| P2-4 | "Scan with Google" visible button | Cloud (mid) | Google's scanner is already built in (`scanner/CompatScanner.kt`) but only offered when our camera fails. It gives better page detection today with almost no work. | `docs/SCANNER_OPTIONS_MAKEACOPY_VS_GOOGLE.md`, option B2, nine listed changes | Button shown only where Play services exist; tests in that file pass |
+| P2-5 | Compare our scanner with Google's on 20 real pages | Phone | Decides whether a trained page model is worth building. Our finder: 93/112 practice, 5/14 owner photos. | Same file, section "Using B to decide" | The table is in `AUDIT_FINDINGS.md` |
+| P2-6 | Saving behaviour: one copy only, iLovePDF model | Phone first, then cloud (mid) | Owner rule: a file is never both in the app and on the phone. "Save to device" breaks that today. | `docs/SAVING_BEHAVIOUR_PLAN.md`. **The 13-check comparison with the iLovePDF app must be recorded first.** "All files access" only after 1.0 is live and the owner says go. | Comparison recorded; then the plan's "Must hold" list is tested |
+| P2-7 | Safety net: `scripts/check-before-push.sh`; split the large screen files | Cloud (mid) | Agents run gates by hand and have skipped re-running after a rebase. `CameraScannerScreen.kt` is one 2,500-line function. | `docs/CODE_SPLIT_PLAN.md`: script first, then one file per task, moves only | Script exists and the briefs require it; each split passes that file's checks |
+| P2-8 | Filters stage 2: glare, show-through of thin paper, faint ink in black and white | Cloud (mid) | Stage 1 (shadows) shipped as F425 | `docs/IMAGE_QUALITY_NEXT.md`, steps in order, each with its acceptance test | Each step meets its test with 0 photos made worse |
+| P2-9 | Trim `AGENT_HANDOFF.md` (67 KB) | Cloud (light) | Every agent is told to start there, so its length costs tokens in every session | Move older "Completed work" entries and the long opening block to `docs/archive/handoff-history-…md`; keep current state, last week's work, open issues, next steps | File under about 15 KB; no information deleted, only moved |
+
+## P3: worthwhile, can wait
+
+| ID | Action | Who | Context | How | Done when |
+|---|---|---|---|---|---|
+| P3-1 | New tools: Enhance photo, Rotate and flip, Remove shadow, Image to text, Delete pages, Add scan to PDF, Translate PDF, ID card scan | Cloud (mid) | Ideas agreed with the owner; mostly reuse existing code | Section 2 below. First check none already exists inside another screen. | Each tool has a tile, tests and a device-check row |
+| P3-2 | Later tool merges (Convert to PDF; page actions inside Organise) | Cloud (mid) | These change flows, not only tiles | Section 2 below | Old names still found by search; tests per flow |
+| P3-3 | Page detection to 90% with a ready-made model | Cloud (mid to measure, top to integrate) | Only if P2-5 shows a large gap. Training our own failed four times for lack of licensed real photos. | `docs/TECH_UPGRADE_PLAN.md`, Upgrade 1, Stage A then B | Stage A table recorded; a model ships only if it meets every acceptance line |
+| P3-4 | Verify PDF digital signature (Aadhaar and other signed PDFs) | Cloud (mid, top review) | A feature for the Indian market; no new library needed | Section 3 below | As section 3 says; `SECURITY.md` updated first |
+| P3-5 | True 50 MP capture; offline text recognition; PDF engine review | Cloud + phone | After-launch upgrades | `docs/TECH_UPGRADE_PLAN.md`, Upgrades 2 to 4 | Each upgrade's acceptance list |
+| P3-6 | Small documents: glossary, one-page status, owner's decision log, a testing guide; fix 21 old broken references; settle the two Play checklists | Cloud (light) | Make the records easier and cheaper to read. Keep each file under one screen; do not merge documents. | `DOCS_INDEX.md`, "Still missing" | Files exist and are listed in the index |
+| P3-7 | More of the owner's own photos (30 to 40) | Owner | Real photos are what page detection lacks most | Add to `scripts/scan-bench/datasets/owner/` as `REAL_PHOTO_SET.md` says; no private documents | Photos and their manifest are committed |
+| P3-8 | App size | Cloud (mid) | Play download was about 17 MB on an older build; not re-measured | Measure in P1-5 first. If needed: compress pictures, leave LiteRT out until the AI finder is switched on | Size recorded per phone type |
+
+## Suggested order
+
+P0-1 and P0-2 (owner) → P1-1 → P1-2 and P1-3 → P1-5 → P2-4 → P2-1 → P2-2 → P2-7 → the rest. P1-4 runs alongside
+whenever the phone agent is free. One coding task at a time while the owner's token limit is tight.
 
 ---
 
