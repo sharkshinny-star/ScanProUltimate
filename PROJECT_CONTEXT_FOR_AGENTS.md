@@ -161,6 +161,8 @@ PDF-to-PowerPoint export classes, Jaudiotagger.
 - No 40 MB size limit. LiteRT stays, CPU only.
 - Text recognition for 2.0: bundled detection plus Latin and Devanagari, optional language packs later. No PaddleOCR
   for Arabic, Persian, Russian, Thai or Greek.
+- Saving: one copy only (never a file in the app and a second on the phone); iLovePDF-style listing and phone-folder
+  results come with All files access after launch. See `docs/SAVING_BEHAVIOUR_PLAN.md`.
 - "All files access" comes after launch. Build for Play with `-Pscanpro.allFilesAccess=false`.
 - GPU for the AI page finder only if phone measurements show it is needed.
 - The owner's own photos may be used for testing and training.
