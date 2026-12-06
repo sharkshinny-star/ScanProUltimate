@@ -4,7 +4,7 @@ This checklist is intentionally conservative. Complete it against the Play Conso
 
 ## 1. Identity and signing
 
-- [ ] Replace `com.example.scanpro` with the final reverse-DNS application ID **before** first production upload.
+- [x] Replace `com.example.scanpro` with the final reverse-DNS application ID **before** first production upload. Done: `com.scanpro.android` (debug `com.scanpro.android.debug`), F424; the code namespace stays `com.example.scanpro`.
 - [ ] Replace the temporary product name/branding where desired; do not use CamScanner trademarks, screenshots, icons, or copied store text.
 - [ ] Create and protect the upload keystore (`bash scripts/setup-upload-key.sh` on your own computer, F220). Prefer Play App Signing for the production signing key.
 - [ ] Set production `versionCode` / `versionName` and keep them monotonically increasing.
@@ -171,6 +171,6 @@ See `SCAN_QUALITY_TEST_PLAN.md` for measurable acceptance criteria.
 No release signing keystore is stored in the repo (per security policy), and the F292–F294 builds have not yet been
 smoke-tested on a physical device (`R94`, `R95`, plus owner LGPL confirmation `R92`). Before a production upload the owner
 still needs to: run `bash scripts/setup-upload-key.sh` and build a signed `:app:bundleRelease`, smoke-test the release build
-on a phone (including live LiteRT GPU/CPU segmentation `R94` and security/TalkBack checks `R95`), confirm `https://sharkshinny-star.github.io/scanpro-privacy/`
+on a phone (including the security/TalkBack checks `R95`; LiteRT GPU is gone, F413, so no GPU/CPU check), confirm `https://sharkshinny-star.github.io/scanpro-privacy/`
 is live, resolve `R92` (device checks of File info; the `jaudiotagger` LGPL item is gone, F417 / R187), record the `dataSync` foreground service video +
 one camera screenshot, and complete Play Console submission forms/testing.

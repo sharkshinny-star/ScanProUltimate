@@ -161,7 +161,7 @@ early, because it needs hours to prove itself.
 
 **S10. Clear the app's data once and open it.** **Only after the owner's yes from stop rule 7.** Then
 `adb shell pm clear com.scanpro.android` (release data only; the debug app is untouched) and `$D launch`. Without the yes: mark
-`BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: launch animation, the single welcome page (since U1, F379: no permission page and no Home tour); app lock off.
+`BLOCKED (owner data)` and run S11 onwards on the data that is there. Look for: launch animation, the single welcome page (since U1, F379: no permission page; the Home tour is back since F426, device check R193); app lock off.
 Pass: the welcome can be dismissed ("Not now" or Back) and asks for nothing. For the **Play build there
 must be no "All files access" question** (R70 (1) and R53 apply to a build made with `-Pscanpro.allFilesAccess=true`, which
 is not the Play build: record "not asked, as intended"). Closes: R70 (1) as intended, R53 (part), R24 (cold start, launch

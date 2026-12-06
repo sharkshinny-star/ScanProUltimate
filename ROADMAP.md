@@ -1,6 +1,6 @@
 # ScanPro roadmap: becoming the best scanning and PDF app
 
-Last updated: 2026-11-29. Written after the F290–F293 reviews. Open defects and device checks stay in
+Last updated: 2026-12-06 (T126: APK size target, the 40 MB budget was dropped). Earlier: 2026-11-29. Written after the F290–F293 reviews. Open defects and device checks stay in
 `AUDIT_FINDINGS.md` / `REMAINING_WORK.md`; this file holds the plan, practices, benchmarks and enhancements.
 When an item here is built, record it in `AUDIT_FINDINGS.md` with its F id and mark it done here.
 
@@ -83,7 +83,7 @@ The gap to "world's best" is **reliability and proof**, then **scan quality**, t
 | 10-page scan saved with OCR | < 8 s |
 | Frames dropped in camera, lists, Organise | < 1% (no jank > 32 ms) |
 | Peak memory on a 200-page PDF / 48 MP photo | no OOM; < 300 MB |
-| APK download size | < 40 MB |
+| APK download size | no limit (the 40 MB budget was dropped, R161 closed 2026-12-05) |
 - [ ] Macrobenchmark + baseline profile refreshed each release; Perfetto traces for camera open and Merge.
 - [ ] StrictMode in debug builds (disk/network on main thread fails the build in CI tests).
 
