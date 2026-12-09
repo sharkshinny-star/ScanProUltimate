@@ -227,6 +227,17 @@ class AppViewModel @Inject constructor(
     }
     fun clearExternalPdfViewRequest() { _externalPdfViewRequest.value = null }
 
+    /**
+     * An external PDF waiting for the library to be unlocked. MainActivity saves it with its state, so it still opens
+     * after Android closes the app in the background before the unlock (the queue itself lives only in memory).
+     */
+    @Volatile var pendingExternalPdfView: Uri? = null
+        private set
+    fun queueExternalPdfView(uri: Uri) {
+        pendingExternalPdfView = uri
+        submitExternalImport { pendingExternalPdfView = null; requestExternalPdfView(uri) }
+    }
+
     /** Runs an import that came from another app now, or after unlock if the library is locked. */
     fun submitExternalImport(import: () -> Unit) {
         if (isLibraryOpen()) import() else synchronized(pendingExternalImports) { pendingExternalImports += import }

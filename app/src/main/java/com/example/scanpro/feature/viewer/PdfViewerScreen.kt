@@ -126,7 +126,12 @@ fun PdfViewerScreen(
     onProtect: (() -> Unit)? = null,
     onCompress: (() -> Unit)? = null,
     /** Set only for a PDF opened from another app: copies it into the library. Null hides the action. */
-    onAddToLibrary: (() -> Unit)? = null
+    onAddToLibrary: (() -> Unit)? = null,
+    /**
+     * Like [onAddToLibrary], with the password this viewer was unlocked with (null when the PDF had none), so a
+     * protected PDF is not asked for twice. Takes precedence when both are set.
+     */
+    onAddToLibraryWithPassword: ((password: String?) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -136,7 +141,15 @@ fun PdfViewerScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     // One tap only: the copy takes a moment, and a second tap would make a second copy.
     var addedToLibrary by remember { mutableStateOf(false) }
-    val canAddToLibrary = onAddToLibrary != null && !isLoading && errorMessage == null && !addedToLibrary
+    // The password that opened this PDF, kept only in memory for "Add to library".
+    var acceptedPassword by remember { mutableStateOf<String?>(null) }
+    val showAddToLibrary = onAddToLibrary != null || onAddToLibraryWithPassword != null
+    val canAddToLibrary = showAddToLibrary && !isLoading && errorMessage == null && !addedToLibrary
+    val addToLibrary = {
+        addedToLibrary = true
+        onAddToLibraryWithPassword?.invoke(acceptedPassword) ?: onAddToLibrary?.invoke()
+        Unit
+    }
     var pfd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
     var pdfRenderer by remember { mutableStateOf<PdfRenderer?>(null) }
     var imageBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -538,12 +551,12 @@ fun PdfViewerScreen(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_search))
                         }
                     } else {
-                        if (onAddToLibrary != null) {
+                        if (showAddToLibrary) {
                             IconButton(
                                 enabled = canAddToLibrary,
                                 // 48 dp, the touch-target minimum (IconButton alone is 40).
                                 modifier = Modifier.size(48.dp),
-                                onClick = { addedToLibrary = true; onAddToLibrary() }
+                                onClick = addToLibrary
                             ) {
                                 Icon(Icons.Default.LibraryAdd, contentDescription = stringResource(R.string.viewer_add_to_library))
                             }
@@ -583,11 +596,11 @@ fun PdfViewerScreen(
                                         Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
                                     }
                                 )
-                                if (onAddToLibrary != null) {
+                                if (showAddToLibrary) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_add_to_library)) },
                                         enabled = canAddToLibrary,
-                                        onClick = { showMenu = false; addedToLibrary = true; onAddToLibrary() },
+                                        onClick = { showMenu = false; addToLibrary() },
                                         leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
                                     )
                                 }
@@ -804,6 +817,7 @@ fun PdfViewerScreen(
                             tempFiles += unlocked
                             PdfSecurity.unlock(source, unlocked, password)
                             openRenderer(unlocked)
+                            acceptedPassword = password
                             passwordError = null
                             needsPassword = false
                         } catch (_: Exception) {

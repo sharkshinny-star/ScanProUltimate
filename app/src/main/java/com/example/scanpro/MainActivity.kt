@@ -142,6 +142,11 @@ class MainActivity : FragmentActivity() {
         // Reopening from Recents after backing out redelivers the intent the task started with (a shared PDF, a
         // shortcut); every action here is one-shot, so it is not replayed then.
         if (savedInstanceState == null && !launchedFromHistory(intent)) handleIntent(intent)
+        // A PDF from another app still waiting for unlock when Android closed the process: queue it again.
+        if (savedInstanceState != null && viewModel.pendingExternalPdfView == null) {
+            androidx.core.os.BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
+                ?.takeIf(::isAllowedExternalUri)?.let(viewModel::queueExternalPdfView)
+        }
         enableEdgeToEdge()
         // The app draws behind both system bars; screens pad their own content with the insets. The
         // bars themselves stay available (hiding them took three-button navigation away from people).
@@ -390,6 +395,11 @@ class MainActivity : FragmentActivity() {
     private fun launchedFromHistory(intent: Intent?): Boolean =
         intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        viewModel.pendingExternalPdfView?.let { outState.putParcelable(STATE_PENDING_PDF_VIEW, it) }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -500,7 +510,7 @@ class MainActivity : FragmentActivity() {
                         isAllowed = ::isAllowedExternalUri,
                         typeOf = ::typeOf,
                         // Queued like an import, so a locked library is opened only after unlock.
-                        onOpenPdf = { pdf -> appViewModel.submitExternalImport { appViewModel.requestExternalPdfView(pdf) } },
+                        onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf) },
                         onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.importImages(images) } }
                     )
                 }
@@ -667,6 +677,7 @@ class MainActivity : FragmentActivity() {
     }
 
     companion object {
+        private const val STATE_PENDING_PDF_VIEW = "pending_external_pdf_view"
         private const val LOCK_TIMEOUT_MS = 30_000L
         private const val LAUNCH_SCREEN_MAX_HOLD_MS = 600L
         /** After the hold above: how much longer the launch screen's picture may wait for the settings (F140). */

@@ -74,6 +74,8 @@ fun ScanProNavHost(
     reviewMode: com.example.scanpro.model.ReviewMode = com.example.scanpro.model.ReviewMode.ALWAYS,
     /** Copies a PDF from shared storage into the library (Files on this phone > Add to ScanPro). */
     onImportPdfUri: (android.net.Uri) -> Unit = {},
+    /** Copies a PDF into the library with the password it was opened with (null: none). */
+    onImportPdfUriWithPassword: (android.net.Uri, String?) -> Unit = { uri, _ -> onImportPdfUri(uri) },
     scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
     /** Whether Google ML Kit AI Scanner can run here (Google Play services present); asked at every tap on Scan. */
     playServicesAvailable: () -> Boolean = { true },
@@ -186,7 +188,7 @@ fun ScanProNavHost(
                 pdfUri = pdfUri,
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 // A PDF opened from another app is shown in place; this copies it into the library, which then opens the copy.
-                onAddToLibrary = if (isExternal) { { onImportPdfUri(pdfUri); navController.popBackStack() } } else null,
+                onAddToLibraryWithPassword = if (isExternal) { { password -> onImportPdfUriWithPassword(pdfUri, password); navController.popBackStack() } } else null,
                 onShare = {
                     val path = pdfUri.path.orEmpty()
                     when {

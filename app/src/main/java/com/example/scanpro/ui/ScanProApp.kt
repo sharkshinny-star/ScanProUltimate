@@ -268,6 +268,7 @@ fun ScanProApp(
                                 onImportImages = onImportImages,
                                 onImportPdf = startPdfImport,
                                 onImportPdfUri = { uri -> viewModel.importPdf(uri) },
+                                onImportPdfUriWithPassword = { uri, password -> viewModel.importPdf(uri, password) },
                                 onCameraScanComplete = viewModel::importCameraSession,
                                 onCameraRetakeComplete = viewModel::replacePageFromCamera,
                                 onFallbackScanner = onFallbackScanner,

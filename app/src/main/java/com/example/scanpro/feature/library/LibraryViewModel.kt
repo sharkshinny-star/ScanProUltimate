@@ -115,23 +115,27 @@ class LibraryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibrarySort.UPDATED)
     val libraryGrid: StateFlow<Boolean> = settings.libraryGrid.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
+    /** A display preference write; a failed write (storage full) keeps the old value instead of closing the app. */
+    private fun savePreference(write: suspend () -> Unit) {
+        viewModelScope.launch { try { write() } catch (failed: java.io.IOException) { android.util.Log.w("ScanPro", "Preference not saved", failed) } }
+    }
     fun setFolder(value: String) { savedState[KEY_FOLDER] = value }
     fun setFavoritesOnly(value: Boolean) { savedState[KEY_FAVORITES] = value }
     /** Files tag filter (R35): blank for none. */
     val tag: StateFlow<String> = savedState.getStateFlow(KEY_TAG, "")
     fun setTag(value: String) { savedState[KEY_TAG] = value }
-    fun setSort(value: LibrarySort) { viewModelScope.launch { settings.setLibrarySort(value.name); settings.setLibrarySortAscending(null) } }
+    fun setSort(value: LibrarySort) { savePreference { settings.setLibrarySort(value.name); settings.setLibrarySortAscending(null) } }
 
     /** Sort direction (R35): the saved choice, or the key's own default when none was made. */
     val sortAscending: StateFlow<Boolean> = combine(sort, settings.librarySortAscending) { key, saved -> saved ?: key.defaultAscending }
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibrarySort.UPDATED.defaultAscending)
-    fun setSortAscending(value: Boolean) { viewModelScope.launch { settings.setLibrarySortAscending(value) } }
+    fun setSortAscending(value: Boolean) { savePreference { settings.setLibrarySortAscending(value) } }
 
     /** Recent search terms for the Search screen (R35), newest first. */
     val recentSearches: StateFlow<List<String>> = settings.recentSearches.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    fun recordSearch(term: String) { viewModelScope.launch { settings.recordSearch(term) } }
-    fun clearRecentSearches() { viewModelScope.launch { settings.clearRecentSearches() } }
-    fun setLibraryGrid(value: Boolean) { viewModelScope.launch { settings.setLibraryGrid(value) } }
+    fun recordSearch(term: String) { savePreference { settings.recordSearch(term) } }
+    fun clearRecentSearches() { savePreference { settings.clearRecentSearches() } }
+    fun setLibraryGrid(value: Boolean) { savePreference { settings.setLibraryGrid(value) } }
 
     /** Locked folders (lower-cased) and the ones still closed this session; see FolderLock. */
     val lockedFolders: StateFlow<Set<String>> = folderLock.locked
@@ -156,7 +160,7 @@ class LibraryViewModel @Inject constructor(
 
     /** The "Did you know?" card on Home; off until loaded so it never flashes for people who closed it. */
     val homeTips: StateFlow<Boolean> = settings.homeTips.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
-    fun hideHomeTips() { viewModelScope.launch { settings.setHomeTips(value = false) } }
+    fun hideHomeTips() { savePreference { settings.setHomeTips(value = false) } }
 
     /**
      * The documents to list (an empty search is not debounced, so the list starts at once and clearing a search

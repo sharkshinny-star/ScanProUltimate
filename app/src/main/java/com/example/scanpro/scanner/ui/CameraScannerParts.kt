@@ -322,10 +322,14 @@ internal fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick:
 internal fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback: (() -> Unit)?, onClose: () -> Unit) {
     val context = LocalContext.current
     val openSettings = {
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+        // A locked-down phone (kiosk mode, some work profiles) can refuse this screen; that must not close the app.
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+        Unit
     }
     // Scrolls, clear of the system bars (2026-11-18): in landscape or at a large font the last buttons were cut off.
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
