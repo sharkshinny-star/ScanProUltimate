@@ -50,6 +50,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-09, F436 + F437, on `df994f1`, Linux cloud container, SDK 37.1 installed in the session)
+
+- `:app:testDebugUnitTest --max-workers=1` (one worker: two workers ran out of memory): 2,069 tests, 0 failed, 165 skipped.
+- `:app:lintDebug`: 0 errors.
+- `scripts/scan-bench` `extra noml hard`: every scene identical to the run before F437 (pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12).
+- Not run: release build, `bundleRelease`, phone checks.
+
 ## Latest results (2026-12-06, T125 F429 slider names, on `5f0f7f99`, Linux cloud container, SDK 37.1 installed in the session, Maven Central via Google mirror)
 
 - `:app:testDebugUnitTest` (`-Xmx3g --no-build-cache --max-workers=2`): 2,041 run, 0 failed, 165 skipped; `:app:lintDebug` run separately: 0 errors, 97 warnings. Ran before the final `git pull --rebase`. Not run: release build, device checks, CI. Known: with Material 3 `TooltipBox` on Home's icon buttons (F428, withdrawn) `LaunchSmokeTest` recreate never finishes.

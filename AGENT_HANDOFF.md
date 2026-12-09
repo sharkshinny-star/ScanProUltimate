@@ -23,12 +23,13 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 ## 1. Current state
 
 - **Branch:** `claude/awesome-clarke-ussjo3` on `sharkshinny-star/ScanProUltimate`.
-- **Builds:** 2026-12-06 release build `a17b6ccb` installed and verified on OnePlus CPH2569. `:app:testDebugUnitTest` passing.
+- **Builds:** 2026-12-09 cloud: `:app:testDebugUnitTest` 2,069 tests 0 failed and `:app:lintDebug` 0 errors on `df994f1` (no release build, no phone). 2026-12-06 release build `a17b6ccb` installed and verified on OnePlus CPH2569. `:app:testDebugUnitTest` passing.
 - **Device verification (OnePlus CPH2569, Android 15):** Verified Home launch, camera scanner, crop adjustment, Auto Clean / Magic Colour / B&W filters, and saving page.
 - **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.android`, minSdk 24, targetSdk 37, compileSdk 37.
 
 ## 2. Recent completed work
 
+- 2026-12-09, F437 (`df994f1`): detector guard for a small sheet on a blank mat; `RealPhotoRankingTest` passes, scan-bench identical to baseline. Full unit run 2,069 tests 0 failed, lint 0 errors (cloud). Device check R203.
 - 2026-12-09, R203: restored the F434 production code missing from the pushed tip (ACTION_VIEW PDFs open in the viewer, viewer "Add to library", Home "Scan with Google") so the unit tests compile again. Lint 0 errors; full unit run 2,069 tests, 1 failure left (`RealPhotoRankingTest` small page on coloured mat). Unseen on a phone; if the Mac has its own F434 code, keep that and drop this.
 - 2026-12-06, F435: Default app theme mode set to `ThemeMode.LIGHT` (`SettingsStore.kt`).
 - 2026-12-06, F434: Adaptive document page grid (`GridCells.Adaptive(150.dp)`), viewer top bar menu order aligned with document screen, PDF tools discoverability from open document overflow menu.
