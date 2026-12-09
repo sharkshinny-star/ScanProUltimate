@@ -16,4 +16,5 @@ Reminders that matter most here:
 - Never uninstall the app or clear its data unless a task says so.
 - Only say PASS for a step you ran and saw. Otherwise NOT RUN, with the reason.
 - Do not change app code in a phone or review action.
+- Code and its tests go in one commit; run `bash scripts/check-before-push.sh` before pushing code. DONE only when the commit is on GitHub. Never cut records to shorten a file: archive them whole (F441).
 - British English in anything you write. Docs-only commits end with `[skip ci]`.

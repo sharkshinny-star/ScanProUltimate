@@ -22,6 +22,7 @@ had ever been built).
 ./gradlew :app:compileDebugKotlin                 # fast compile check
 ./gradlew :app:testDebugUnitTest                  # JVM unit tests
 ./gradlew :app:lintDebug                          # Android lint (config: app/lint.xml)
+bash scripts/check-before-push.sh [--release]       # pre-push gates; refuses uncommitted code (F441)
 ./gradlew :app:bundleRelease                      # Play bundle, R8 on, with :translate as on-demand module
 python3 -I scripts/ci/r8-keep-check.py            # after a release build: classes reached by name kept by R8 (F330)
 #   gradle.properties already defaults scanpro.allFilesAccess=false and scanpro.privacyPolicyUrl=https://... (F225/F294)
@@ -49,6 +50,17 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+
+## Latest results (2026-12-09, F441 records and safety script, on `8743df0` plus F441, Linux cloud container)
+
+- `bash scripts/check-before-push.sh` (no `--release`) on the tip `8743df0`, F441's docs and the script itself uncommitted
+  (outside the guarded paths): `:app:testDebugUnitTest` 2,069 run, 0 failed, 165 skipped; `:app:lintDebug` passed; SUCCESS.
+  Also: `bash -n` passes; with uncommitted test files it stopped at the guard (exit 1) before any Gradle step; an unknown option
+  exits 2; without an SDK path it printed FAILED and the log tail. Not run: `--release` (release builds, R8 keep check).
+- Earlier in the same session, on `50b48e2` (superseded by F436 and F437, recorded here as an independent check): the unit
+  tests did not compile (30 errors, only in the three tests pushed without their code); with those tests set aside, the full
+  suite ran 2,061 tests with the one `RealPhotoRankingTest` failure that F437 later fixed; lint 0 errors, 98 warnings.
+  Not run: release builds, scan-bench, anything on a phone.
 
 ## Latest results (2026-12-09, F438-F440, tree after `b9e4906` plus the tools fixes, Linux cloud container, SDK 37.1)
 

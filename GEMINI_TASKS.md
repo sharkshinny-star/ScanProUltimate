@@ -1,6 +1,6 @@
 # Tasks for Gemini (Android Studio on the owner's Mac, phone connected)
 
-Last updated: 2026-12-06. Written by the coordinator session. Paste the prompt at the bottom into Gemini.
+Last updated: 2026-12-09 (rules and task 0 added after F436 and F441). Written by the coordinator session. Paste the prompt at the bottom into Gemini.
 
 ## What this is for
 
@@ -27,6 +27,27 @@ what happened, and report failures. You do not design features or change app cod
 - Never uninstall the app or clear its data unless the task says so (it deletes the owner's scans).
 - British English in anything you write. Docs-only commits end with `[skip ci]`.
 - If something fails, do not fix the code. Record it (steps, expected, actual, screenshot or logcat lines) and go on.
+- **When a task does let you change code** (added 2026-12-09 after F436 and F441): commit the app code and its tests in the same commit, then run `bash scripts/check-before-push.sh` (it stops if anything in `app/` or the build files is uncommitted). On 2026-12-07 tests were pushed without their code: they passed on this Mac only, and the branch stopped compiling.
+- **Never write DONE until the work is on GitHub:** `git status` clean and `git log origin/claude/awesome-clarke-ussjo3` shows the commit. Name the commit in the record. A review is done only when its findings are rows in `AUDIT_FINDINGS.md`.
+- **Never delete records to make a file shorter.** Move old text to `docs/archive/` whole, and check the archive holds it before cutting it.
+
+## Task 0 (do this first, added 2026-12-09): save any work this Mac never pushed
+
+The Gemini session of 2026-12-06 and 07 pushed tests whose app code never reached GitHub (F436, F437 in `AUDIT_FINDINGS.md`).
+Cloud sessions rebuilt that code on 2026-12-09, so it is on GitHub now. If Gemini's own uncommitted version is still on this
+Mac, `git pull --rebase` will refuse or clash with it. Save it as a patch for comparison, then put it aside. Do not delete,
+reset or apply anything.
+
+1. `git status --short`. If nothing under `app/` is listed, write "Task 0: nothing unpushed" in the Log of
+   `ANDROID_STUDIO_TASKS.md` and go to task 1.
+2. Otherwise, before pulling, make the patch (source files only, never build files or keys), then put the changes aside:
+   `git add -A -- ':(glob)app/src/**/*.kt' ':(glob)app/src/**/*.xml' && git diff --cached > /tmp/gemini-unpushed.patch && git reset -q`
+   then `git stash push -u -m "Gemini unpushed work 2026-12-07"` (a local copy; never drop it).
+3. `git pull --rebase`, then `cp /tmp/gemini-unpushed.patch docs/archive/gemini-unpushed-2026-12-07.patch`, add only that file,
+   commit with the message `Gemini unpushed work saved as a patch (F441) [skip ci]`, push.
+4. Report the file list (`git apply --stat docs/archive/gemini-unpushed-2026-12-07.patch`). Never apply it over the pushed
+   code: a cloud session compares it with what is on GitHub and takes only what is missing (for example audit rows 10, 21,
+   24, still open), with tests and the gates.
 
 ## What to do, in this order
 
@@ -63,7 +84,7 @@ checks on iLovePDF, the same on ScanPro, results written into that file. Observe
 ```
 You are working on the ScanPro Android project on this Mac with a phone connected over adb.
 Read GEMINI_TASKS.md in the project root and follow it exactly: read the files it lists, obey its rules,
-then do its tasks in order starting from task 1. Run shell and Gradle commands in the background and wait
+then do its tasks in order starting from task 0. Run shell and Gradle commands in the background and wait
 for them. Do not change app code. After each task, record the results as GEMINI_TASKS.md describes,
 commit, pull with rebase and push. Stop and tell me if a build fails, if adb shows no phone, or if a task
 needs me to hold the phone or paper. At the end give me a short table: task, PASS/FAIL/NOT RUN, notes.

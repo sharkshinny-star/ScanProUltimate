@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-104 open items: 1 P0, 23 P1, 47 P2, 33 P3.
+106 open items: 1 P0, 23 P1, 47 P2, 35 P3.
 
 ### P0
 
@@ -197,6 +197,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R207** (Device check and owner decision: HD switch always shown (Gemini session, `a17b6cc`); `scanner/CaptureSizes.kt` (`hdOffer` always true), `CaptureSizesTest`). Changed without an F row. The HD switch now shows on every camera, also where the camera has no photo larger than 12 MP; there HD asks for 8000x6000, the closest-lower rule picks the same 4096x3072 as standard, and only the JPEG quality rises to 98 (bigger file, same pixels).
+  - Next: On the OnePlus: HD on must give a larger photo than HD off (logcat "Camera setup … HD on=true", and the saved page's pixel size). Then the owner decides whether a 12 MP-only phone keeps a switch that changes nothing visible; if not, restore the F419 rule (true when the size list is empty or `offersHd(sizes)`) and its test.
+- **R208** (Owner decision: default theme (F435); `data/SettingsStore.kt`). `50b48e2` made Light the default for anyone who has not chosen a theme; E19 had made it follow the phone. Nothing records that the owner asked for this.
+  - Next: Owner: keep Light, or go back to following the phone (`DEFAULT_THEME_MODE = ThemeMode.SYSTEM` and its test).
 - **R182** (Front-camera outline on a device without a back camera (F408); `scanner/OverlayMapping.kt`, `scanner/CameraScannerScreen.kt`). Robolectric only. On a tablet or Chromebook whose only camera faces the front (PHONE_PASS S25c): the outline sits on the page, not mirrored beside it; logcat shows no "differ in shape" line, or the outline is visibly offset if it does.
   - Next: Owner or a session with such a device
 - **R198** (Device check (T128 / F431); search keyboards, tool action buttons). Robolectric only. Check: the keyboard shows a magnifier on viewer search, On this phone search and QR history, and the key closes the keyboard; tool action buttons look unchanged at normal text and grow, not clip, at the largest text size.
