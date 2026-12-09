@@ -29,6 +29,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed work
 
+- 2026-12-09, R203: restored the F434 production code missing from the pushed tip (ACTION_VIEW PDFs open in the viewer, viewer "Add to library", Home "Scan with Google") so the unit tests compile again. Lint 0 errors; full unit run 2,069 tests, 1 failure left (`RealPhotoRankingTest` small page on coloured mat). Unseen on a phone; if the Mac has its own F434 code, keep that and drop this.
 - 2026-12-06, F435: Default app theme mode set to `ThemeMode.LIGHT` (`SettingsStore.kt`).
 - 2026-12-06, F434: Adaptive document page grid (`GridCells.Adaptive(150.dp)`), viewer top bar menu order aligned with document screen, PDF tools discoverability from open document overflow menu.
 - 2026-12-06, P2-7: Safety net `scripts/check-before-push.sh` created for pre-push build/test/lint verification.

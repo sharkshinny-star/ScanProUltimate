@@ -282,6 +282,8 @@ internal fun HomeDashboard(
     busy: Boolean,
     selected: List<String>,
     onStartScan: () -> Unit,
+    showGoogleScanner: Boolean = false,
+    onScanWithGoogle: () -> Unit = {},
     onImportImages: () -> Unit,
     onImportPdf: () -> Unit,
     onQuickScan: (String) -> Unit,
@@ -351,6 +353,8 @@ internal fun HomeDashboard(
         item(key = "hero", contentType = "hero") {
             ScanHeroCard(
                 onStartScan = onStartScan,
+                showGoogleScanner = showGoogleScanner,
+                onScanWithGoogle = onScanWithGoogle,
                 enabled = !busy,
                 // Compact until the first library read too: it started full size and shrank on every cold start.
                 compact = documentCount > 0 || overview.revision == 0L,
@@ -543,6 +547,8 @@ private fun PrivacyLine(modifier: Modifier = Modifier) {
 @Composable
 private fun ScanHeroCard(
     onStartScan: () -> Unit,
+    showGoogleScanner: Boolean = false,
+    onScanWithGoogle: () -> Unit = {},
     enabled: Boolean,
     modifier: Modifier = Modifier,
     /** With documents in the library: no eyebrow or tagline, just the headline, the button and the modes. */
@@ -697,6 +703,26 @@ private fun ScanHeroCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
+            }
+            if (showGoogleScanner) {
+                // The Google (ML Kit) document scanner, one tap from Home beside the app's own camera. Shown only when
+                // Play services can run it. Outlined so "Start scanning" stays the primary action.
+                Spacer(Modifier.height(6.dp))
+                val googleContent = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
+                OutlinedButton(
+                    onClick = onScanWithGoogle,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, googleContent.copy(alpha = if (enabled) 0.7f else 0.35f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = googleContent, disabledContentColor = googleContent.copy(alpha = 0.5f)),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    com.example.scanpro.core.designsystem.FitText(
+                        stringResource(R.string.lib_scan_with_google),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
         if (onQuickScan != null) {

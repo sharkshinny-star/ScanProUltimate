@@ -52,6 +52,7 @@
     <string name="lib_hero_eyebrow">സ്മാർട്ട് സ്കാൻ</string>
     <string name="lib_hero_title">ഓരോ വിശദാംശവും.\nകൃത്യമായി പകർത്തുന്നു.</string>
     <string name="lib_hero_start_scanning">സ്കാൻ ചെയ്യാൻ തുടങ്ങുക</string>
+    <string name="lib_scan_with_google">Google ഉപയോഗിച്ച് സ്കാൻ ചെയ്യുക</string>
     <string name="lib_card_open">തുറക്കുക</string>
     <string name="lib_card_select">തിരഞ്ഞെടുക്കുക</string>
     <string name="lib_card_deselect">തിരഞ്ഞെടുപ്പ് മാറ്റുക</string>

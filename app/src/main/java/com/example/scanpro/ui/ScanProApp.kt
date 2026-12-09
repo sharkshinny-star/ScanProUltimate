@@ -72,6 +72,7 @@ fun ScanProApp(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val exportArtifact by viewModel.exportArtifact.collectAsStateWithLifecycle()
     val openDocumentRequest by viewModel.openDocumentRequest.collectAsStateWithLifecycle()
+    val externalPdfViewRequest by viewModel.externalPdfViewRequest.collectAsStateWithLifecycle()
     val openWhenIdleRequest by viewModel.openWhenIdleRequest.collectAsStateWithLifecycle()
     val appLock by viewModel.appLockEnabled.collectAsStateWithLifecycle()
     val scanRequested by viewModel.scanRequested.collectAsStateWithLifecycle()
@@ -193,6 +194,13 @@ fun ScanProApp(
                         navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
                         viewModel.clearOpenDocumentRequest()
                     }
+                }
+
+                // A PDF another app asked to view opens in the viewer, not copied into the library (R95 (1)).
+                LaunchedEffect(externalPdfViewRequest) {
+                    val request = externalPdfViewRequest ?: return@LaunchedEffect
+                    navController.navigate(ScanProDestinations.pdfViewer(request.uri, request.title, external = true)) { launchSingleTop = true }
+                    viewModel.clearExternalPdfViewRequest()
                 }
 
                 // A scan that finished in the background opens by itself only if the user is on a top-level screen. Anywhere else

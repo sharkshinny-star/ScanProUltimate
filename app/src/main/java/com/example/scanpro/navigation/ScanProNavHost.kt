@@ -131,6 +131,10 @@ fun ScanProNavHost(
                         scanWith { navController.navigate(ScanProDestinations.cameraInFolder(folder)) }
                     },
                     onQuickScan = { mode -> navController.navigate(ScanProDestinations.camera(mode)) },
+                    // Only when "Start scanning" would not already open it: with ML Kit chosen the two buttons would be the same.
+                    showGoogleScanner = route == ScanProDestinations.HOME && playServicesAvailable() &&
+                        scannerEngine != com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT,
+                    onScanWithGoogle = onFallbackScanner,
                     onOpenTools = { onTab(ScanProDestinations.TOOLS) },
                     onOpenPdfViewer = onOpenPdfViewer,
                     onImportImages = onImportImages,
@@ -166,7 +170,8 @@ fun ScanProNavHost(
             route = ScanProDestinations.PDF_VIEWER,
             arguments = listOf(
                 navArgument(ScanProDestinations.PDF_URI_ARG) { type = NavType.StringType },
-                navArgument(ScanProDestinations.PDF_TITLE_ARG) { type = NavType.StringType; defaultValue = "" }
+                navArgument(ScanProDestinations.PDF_TITLE_ARG) { type = NavType.StringType; defaultValue = "" },
+                navArgument(ScanProDestinations.PDF_EXTERNAL_ARG) { type = NavType.BoolType; defaultValue = false }
             )
         ) { entry ->
             val pdfUri = entry.arguments?.getString(ScanProDestinations.PDF_URI_ARG).orEmpty().toUri()
@@ -175,10 +180,13 @@ fun ScanProNavHost(
             val title = entry.arguments?.getString(ScanProDestinations.PDF_TITLE_ARG).orEmpty().ifEmpty { pdfDocumentTitle }
             // One of the moments after which the "default PDF viewer" sheet may be offered on Home.
             LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
+            val isExternal = entry.arguments?.getBoolean(ScanProDestinations.PDF_EXTERNAL_ARG) == true
             PdfViewerScreen(
                 title = title,
                 pdfUri = pdfUri,
                 onBack = dropUnlessResumed { navController.popBackStack() },
+                // A PDF opened from another app is shown in place; this copies it into the library, which then opens the copy.
+                onAddToLibrary = if (isExternal) { { onImportPdfUri(pdfUri); navController.popBackStack() } } else null,
                 onShare = {
                     val path = pdfUri.path.orEmpty()
                     when {

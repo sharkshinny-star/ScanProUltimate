@@ -85,6 +85,7 @@
     <string name="viewer_no_matches">0 ഫലങ്ങൾ</string>
     <string name="viewer_close_search">തിരയൽ അടയ്ക്കുക</string>
     <string name="viewer_search_pdf">PDF-ൽ തിരയുക</string>
+    <string name="viewer_add_to_library">ലൈബ്രറിയിലേക്ക് ചേർക്കുക</string>
     <string name="viewer_go_to_page">പേജിലേക്ക് പോകുക</string>
     <string name="viewer_reset_zoom">സൂം റീസെറ്റ് ചെയ്യുക</string>
     <string name="viewer_zoom_in">സൂം ഇൻ</string>

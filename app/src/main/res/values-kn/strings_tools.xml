@@ -85,6 +85,7 @@
     <string name="viewer_no_matches">0 ಹೊಂದಾಣಿಕೆಗಳು</string>
     <string name="viewer_close_search">ಹುಡುಕಾಟ ಮುಚ್ಚಿ</string>
     <string name="viewer_search_pdf">PDF ನಲ್ಲಿ ಹುಡುಕಿ</string>
+    <string name="viewer_add_to_library">ಲೈಬ್ರರಿಗೆ ಸೇರಿಸಿ</string>
     <string name="viewer_go_to_page">ಪುಟಕ್ಕೆ ಹೋಗಿ</string>
     <string name="viewer_reset_zoom">ಜೂಮ್ ರೀಸೆಟ್</string>
     <string name="viewer_zoom_in">ಜೂಮ್ ಇನ್</string>

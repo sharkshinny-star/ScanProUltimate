@@ -52,6 +52,7 @@
     <string name="lib_hero_eyebrow">स्मार्ट स्कैन</string>
     <string name="lib_hero_title">हर बारीकी।\nबिल्कुल साफ़।</string>
     <string name="lib_hero_start_scanning">स्कैन शुरू करें</string>
+    <string name="lib_scan_with_google">Google से स्कैन करें</string>
     <string name="lib_card_open">खोलें</string>
     <string name="lib_card_select">चुनें</string>
     <string name="lib_card_deselect">चुनाव हटाएं</string>

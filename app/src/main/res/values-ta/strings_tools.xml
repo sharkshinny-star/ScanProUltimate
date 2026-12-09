@@ -85,6 +85,7 @@
     <string name="viewer_no_matches">0 பொருத்தங்கள்</string>
     <string name="viewer_close_search">தேடலை மூடு</string>
     <string name="viewer_search_pdf">PDF-இல் தேடு</string>
+    <string name="viewer_add_to_library">நூலகத்தில் சேர்</string>
     <string name="viewer_go_to_page">பக்கத்துக்குச் செல்</string>
     <string name="viewer_reset_zoom">ஜூமை மீட்டமை</string>
     <string name="viewer_zoom_in">ஜூம் இன்</string>

@@ -54,6 +54,7 @@
     <string name="lib_hero_eyebrow">SMART SCAN</string>
     <string name="lib_hero_title">Every detail.\nPerfectly captured.</string>
     <string name="lib_hero_start_scanning">Start scanning</string>
+    <string name="lib_scan_with_google">Scan with Google</string>
 
     <!-- Library: document cards -->
     <string name="lib_card_open">Open</string>

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
@@ -123,7 +124,9 @@ fun PdfViewerScreen(
     onBack: () -> Unit,
     onShare: () -> Unit,
     onProtect: (() -> Unit)? = null,
-    onCompress: (() -> Unit)? = null
+    onCompress: (() -> Unit)? = null,
+    /** Set only for a PDF opened from another app: copies it into the library. Null hides the action. */
+    onAddToLibrary: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -131,6 +134,9 @@ fun PdfViewerScreen(
     var pageCount by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    // One tap only: the copy takes a moment, and a second tap would make a second copy.
+    var addedToLibrary by remember { mutableStateOf(false) }
+    val canAddToLibrary = onAddToLibrary != null && !isLoading && errorMessage == null && !addedToLibrary
     var pfd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
     var pdfRenderer by remember { mutableStateOf<PdfRenderer?>(null) }
     var imageBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -532,6 +538,16 @@ fun PdfViewerScreen(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_search))
                         }
                     } else {
+                        if (onAddToLibrary != null) {
+                            IconButton(
+                                enabled = canAddToLibrary,
+                                // 48 dp, the touch-target minimum (IconButton alone is 40).
+                                modifier = Modifier.size(48.dp),
+                                onClick = { addedToLibrary = true; onAddToLibrary() }
+                            ) {
+                                Icon(Icons.Default.LibraryAdd, contentDescription = stringResource(R.string.viewer_add_to_library))
+                            }
+                        }
                         if (!isImageMode) {
                             IconButton(onClick = { isSearchActive = true }) {
                                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.viewer_search_pdf))
@@ -567,6 +583,14 @@ fun PdfViewerScreen(
                                         Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
                                     }
                                 )
+                                if (onAddToLibrary != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.viewer_add_to_library)) },
+                                        enabled = canAddToLibrary,
+                                        onClick = { showMenu = false; addedToLibrary = true; onAddToLibrary() },
+                                        leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
+                                    )
+                                }
                                 if (onCompress != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_compress_pdf)) },

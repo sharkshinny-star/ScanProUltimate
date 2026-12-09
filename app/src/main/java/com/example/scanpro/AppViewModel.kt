@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Activity-level state: theme, app lock, app-wide messages and exports, and the import entry
@@ -203,6 +204,28 @@ class AppViewModel @Inject constructor(
     fun clearDestinationRequest() { _destinationRequest.value = null }
     /** A notification asked to open this document; it opens below the lock gate like a finished scan does. */
     fun requestOpenDocument(id: String) = operations.requestOpenDocument(id)
+
+    /** An external PDF (ACTION_VIEW) to show in the viewer: its address and display name, if the sender gave one. */
+    data class ExternalPdfViewRequest(val uri: Uri, val title: String)
+    private val _externalPdfViewRequest = MutableStateFlow<ExternalPdfViewRequest?>(null)
+    val externalPdfViewRequest: StateFlow<ExternalPdfViewRequest?> = _externalPdfViewRequest.asStateFlow()
+
+    /** Opens a PDF from another app in the viewer, without copying it into the library. */
+    fun requestExternalPdfView(uri: Uri) {
+        viewModelScope.launch {
+            // The sender's display name is read off the main thread: a provider can be slow.
+            val name = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
+                    }
+                }.getOrNull()
+            }
+            // An empty title lets the viewer use its own default.
+            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, name.orEmpty())
+        }
+    }
+    fun clearExternalPdfViewRequest() { _externalPdfViewRequest.value = null }
 
     /** Runs an import that came from another app now, or after unlock if the library is locked. */
     fun submitExternalImport(import: () -> Unit) {

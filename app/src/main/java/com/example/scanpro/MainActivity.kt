@@ -494,13 +494,15 @@ class MainActivity : FragmentActivity() {
             }
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
-                if (uri != null && isAllowedExternalUri(uri)) {
-                    val uriType = typeOf(uri)
-                    if (uriType == MimeTypes.PDF) {
-                        appViewModel.submitExternalImport { appViewModel.importPdf(uri) }
-                    } else if (uriType.startsWith(MimeTypes.IMAGE_PREFIX)) {
-                        appViewModel.submitExternalImport { appViewModel.importImages(listOf(uri)) }
-                    }
+                if (uri != null) {
+                    dispatchExternalViewIntent(
+                        uri = uri,
+                        isAllowed = ::isAllowedExternalUri,
+                        typeOf = ::typeOf,
+                        // Queued like an import, so a locked library is opened only after unlock.
+                        onOpenPdf = { pdf -> appViewModel.submitExternalImport { appViewModel.requestExternalPdfView(pdf) } },
+                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.importImages(images) } }
+                    )
                 }
             }
         }

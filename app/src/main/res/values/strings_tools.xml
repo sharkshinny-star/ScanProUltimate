@@ -109,6 +109,7 @@
     <string name="viewer_no_matches">0 matches</string>
     <string name="viewer_close_search">Close search</string>
     <string name="viewer_search_pdf">Search PDF</string>
+    <string name="viewer_add_to_library">Add to library</string>
     <string name="viewer_go_to_page">Go to Page</string>
     <string name="viewer_reset_zoom">Reset Zoom</string>
     <string name="viewer_zoom_in">Zoom In</string>

@@ -43,9 +43,11 @@ object ScanProDestinations {
 
     const val PDF_URI_ARG = "uri"
     const val PDF_TITLE_ARG = "title"
-    const val PDF_VIEWER = "pdf_viewer?$PDF_URI_ARG={$PDF_URI_ARG}&$PDF_TITLE_ARG={$PDF_TITLE_ARG}"
-    fun pdfViewer(uri: android.net.Uri, title: String) =
-        "pdf_viewer?$PDF_URI_ARG=${android.net.Uri.encode(uri.toString())}&$PDF_TITLE_ARG=${android.net.Uri.encode(title)}"
+    /** True when the PDF came from another app (ACTION_VIEW) and is not in the library: the viewer offers "Add to library". */
+    const val PDF_EXTERNAL_ARG = "external"
+    const val PDF_VIEWER = "pdf_viewer?$PDF_URI_ARG={$PDF_URI_ARG}&$PDF_TITLE_ARG={$PDF_TITLE_ARG}&$PDF_EXTERNAL_ARG={$PDF_EXTERNAL_ARG}"
+    fun pdfViewer(uri: android.net.Uri, title: String, external: Boolean = false) =
+        "pdf_viewer?$PDF_URI_ARG=${android.net.Uri.encode(uri.toString())}&$PDF_TITLE_ARG=${android.net.Uri.encode(title)}&$PDF_EXTERNAL_ARG=$external"
 
     /** Files > Files on this phone (needs All files access, asked for on the screen itself). */
     const val PHONE_PDFS = "phone_pdfs"

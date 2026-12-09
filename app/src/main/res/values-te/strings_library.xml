@@ -52,6 +52,7 @@
     <string name="lib_hero_eyebrow">స్మార్ట్ స్కాన్</string>
     <string name="lib_hero_title">ప్రతి వివరం.\nపర్ఫెక్ట్‌గా క్యాప్చర్.</string>
     <string name="lib_hero_start_scanning">స్కాన్ మొదలుపెట్టండి</string>
+    <string name="lib_scan_with_google">Google తో స్కాన్ చేయండి</string>
     <string name="lib_card_open">తెరవండి</string>
     <string name="lib_card_select">ఎంచుకోండి</string>
     <string name="lib_card_deselect">ఎంపిక తీసేయండి</string>

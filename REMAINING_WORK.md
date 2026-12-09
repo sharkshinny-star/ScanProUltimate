@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-100 open items: 1 P0, 22 P1, 45 P2, 32 P3.
+101 open items: 1 P0, 23 P1, 45 P2, 32 P3.
 
 ### P0
 
@@ -57,6 +57,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
   - Next: R167a done (F403, `499261c`): desktop numbers in the scorecard. Open: R167b, the phone run (procedure in `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`, "R167b phone procedure"); then set device-tier budgets.
+- **R203** (Pushed tip `50b48e2` did not compile its tests: `03f8ef5` added three tests whose production code (F434 ACTION_VIEW PDF viewer, viewer "Add to library", Home "Scan with Google") was never committed. Restored 2026-12-09 from the tests (cloud session, may differ from the Mac's unpushed copy: keep the Mac's if it exists and diff). Also open: `RealPhotoRankingTest.aSmallBrightPageOnAColouredMatDoesNotExpandOntoTheMat` fails (corner error 16.2 %), likely from the F428 stack top-sheet rule (`3c80250`, `DocumentEdgeDetector.kt`), not verified.; `ExternalViewIntent.kt`, `AppViewModel.kt`, `MainActivity.kt`, `ScanProApp.kt`, …). Cloud, 2026-12-09: the three restored tests, `ContentDescriptionLocalesTest` pass; `:app:lintDebug` 0 errors; full unit run 2,069 tests, 2 failed (one fixed here, `RealPhotoRankingTest` left).
+  - Next: Next: fix or retune the detector test failure (top model); phone check of opening a PDF from Files/Gmail, Add to library, and Scan with Google (Cloud or Mac).
 - **R106** (Learned page finder off for 1.0 (coordinator's launch decision); scanning quality; `scanner/DocumentMlScorer.kt` (`IS_TRAINED = false`), `DocumentSegmenter.kt` (`DocumentMlRuntime`), …). **State at `82a71a4`:** the learned page finder is OFF for release 1.0. `IS_TRAINED = false`, weights and model kept; `DocumentMlRuntime.warmUp` and `segment` return at once, so no model is loaded and no frame is segmented.
   - Next: Coordinator decides: ship finder-off as it is, or restore the cloud's shadow handling in `DocumentEdgeDetector` (the Mac's edits to it, +350/-82 lines, were tuned around the learned scorer). Re-enabling the finder is part of R97 after launch: compare both on T11's real-photo set, fix the tablet case with its training data, and check hard shadows, where the finder helped.
 - **R104** (Device check / review leftovers; F323). Fixed in F326 (`03e1ee9`): Split overlapping ranges; Remove hidden data (hidden-layer pictures, PieceInfo on pictures, forms and fonts, `/RV`); Edit PDF text changes and Undo/Redo across process death; past-the-edge warning.

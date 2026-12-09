@@ -52,6 +52,7 @@
     <string name="lib_hero_eyebrow">ಸ್ಮಾರ್ಟ್ ಸ್ಕ್ಯಾನ್</string>
     <string name="lib_hero_title">ಪ್ರತಿ ವಿವರ.\nಪರಿಪೂರ್ಣವಾಗಿ ಸೆರೆಹಿಡಿಯಲಾಗಿದೆ.</string>
     <string name="lib_hero_start_scanning">ಸ್ಕ್ಯಾನ್ ಶುರು ಮಾಡಿ</string>
+    <string name="lib_scan_with_google">Google ನೊಂದಿಗೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="lib_card_open">ತೆರೆಯಿರಿ</string>
     <string name="lib_card_select">ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="lib_card_deselect">ಆಯ್ಕೆ ತೆಗೆಯಿರಿ</string>

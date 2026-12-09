@@ -52,6 +52,7 @@
     <string name="lib_hero_eyebrow">ஸ்மார்ட் ஸ்கேன்</string>
     <string name="lib_hero_title">ஒவ்வொரு விவரமும்.\nதுல்லியமாகப் பதிவு.</string>
     <string name="lib_hero_start_scanning">ஸ்கேன் செய்யத் தொடங்கு</string>
+    <string name="lib_scan_with_google">Google மூலம் ஸ்கேன் செய்</string>
     <string name="lib_card_open">திற</string>
     <string name="lib_card_select">தேர்ந்தெடு</string>
     <string name="lib_card_deselect">தேர்வை நீக்கு</string>

@@ -85,6 +85,7 @@
     <string name="viewer_no_matches">0 ఫలితాలు</string>
     <string name="viewer_close_search">సెర్చ్ మూసివేయండి</string>
     <string name="viewer_search_pdf">PDFలో వెతకండి</string>
+    <string name="viewer_add_to_library">లైబ్రరీకి జోడించండి</string>
     <string name="viewer_go_to_page">పేజీకి వెళ్లండి</string>
     <string name="viewer_reset_zoom">జూమ్ రీసెట్ చేయండి</string>
     <string name="viewer_zoom_in">జూమ్ ఇన్</string>
