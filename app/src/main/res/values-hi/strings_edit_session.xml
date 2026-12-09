@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_session_mode_edit_text">टेक्स्ट बदलें</string>
+    <string name="edit_session_mode_add_text">टेक्स्ट जोड़ें</string>
+    <string name="edit_session_mode_mark_up">निशान लगाएँ</string>
+    <string name="edit_session_mode_image">चित्र या मुहर</string>
+    <string name="edit_session_applying">आपके बदलाव लागू हो रहे हैं…</string>
+    <string name="edit_session_err_apply">ये बदलाव लागू नहीं हो सके। वे अभी भी यहीं हैं: फिर से कोशिश करें, या जो है उसे सेव करें।</string>
+    <string name="edit_session_close_title">अपने बदलाव सेव करें?</string>
+    <string name="edit_session_save_title">बदली गई PDF सेव करें</string>
+    <string name="edit_session_save_name">फ़ाइल का नाम</string>
+    <string name="edit_session_save_copy">कॉपी सेव करें</string>
+    <string name="edit_session_save_copy_note">एक नई PDF आपके परिणाम में सेव होती है। मूल फ़ाइल नहीं बदलती।</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+</resources>

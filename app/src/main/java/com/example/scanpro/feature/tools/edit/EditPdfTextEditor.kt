@@ -262,7 +262,13 @@ internal fun EditPdfTextEditor(
     onDismiss: () -> Unit,
     onSave: (List<PdfTextEditor.Edit>, String) -> Unit,
     /** Holds the changes and the Undo and Redo steps in the saved state (R104); tests pass their own. */
-    changes: EditPdfTextViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    changes: EditPdfTextViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+    /** Set when shown inside the one Edit PDF screen (P2-1): its mode bar, and Back goes to it. */
+    host: EditHost? = null,
+    /** Raised by the Edit PDF screen's Add text mode: the next tap on the page places new text. */
+    addTextRequest: Int = 0,
+    /** Opened in Add text mode: starts waiting for the tap that places new text. */
+    startAdding: Boolean = false
 ) {
     // A different PDF than the one the held changes belong to starts afresh; the same one (after the system ended the
     // app) keeps them.
@@ -285,12 +291,18 @@ internal fun EditPdfTextEditor(
     var selected by rememberSaveable(stateSaver = EditTargetSaver) { mutableStateOf<EditTarget?>(null) }
     // New text whose words are being typed: on the page once it has some.
     var pending by rememberSaveable(stateSaver = PendingEditSaver) { mutableStateOf<PdfTextEditor.Edit?>(null) }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(startAdding) }
+    // The Add text requests already acted on; a fresh editor counts the ones before it as done.
+    var addRequestsSeen by rememberSaveable { mutableIntStateOf(addTextRequest) }
+    LaunchedEffect(addTextRequest) {
+        if (addTextRequest != addRequestsSeen) { addRequestsSeen = addTextRequest; adding = true; selected = null }
+    }
+    LaunchedEffect(adding) { host?.onAdding(adding) }
     var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
     var searching by remember { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back and the close button ask first when there are changes that would be lost.
-    val close: () -> Unit = { if (edits.isEmpty()) onDismiss() else confirmDiscard = true }
+    val close: () -> Unit = { if (host != null) host.onClose() else if (edits.isEmpty()) onDismiss() else confirmDiscard = true }
 
     DisposableEffect(uri) {
         onDispose {
@@ -516,7 +528,7 @@ internal fun EditPdfTextEditor(
         onDismissRequest = { if (sheet != null) { sheet = null; pending = null } else close() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        EditPdfWorkspace(state, calls)
+        EditPdfWorkspace(state, calls, host = host)
         if (confirmDiscard) {
             AlertDialog(
                 onDismissRequest = { confirmDiscard = false },
@@ -531,13 +543,15 @@ internal fun EditPdfTextEditor(
 
 /** The editor as drawn from [state]: header, mode row, page, the formatting panel, and the open sheet over them. */
 @Composable
-internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab: Int = 0) {
+internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab: Int = 0, host: EditHost? = null) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                EditorHeader(state, calls)
+                EditorHeader(state, calls, hosted = host != null)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                ModeRow(state, calls)
+                // Inside the Edit PDF screen its bar holds Undo, Redo and Save for every mode.
+                host?.bar?.invoke(EditorUndo(state.canUndo, state.canRedo, calls.onUndo, calls.onRedo))
+                ModeRow(state, calls, hosted = host != null)
                 PageArea(state, calls, Modifier.weight(1f))
                 FormatPanel(state, calls, initialTab)
             }
@@ -548,7 +562,7 @@ internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab
 
 /** Back, the PDF's name with what state the work is in, and Done. */
 @Composable
-private fun EditorHeader(state: EditorState, calls: EditorCalls) {
+private fun EditorHeader(state: EditorState, calls: EditorCalls, hosted: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -574,14 +588,16 @@ private fun EditorHeader(state: EditorState, calls: EditorCalls) {
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        Button(onClick = calls.onDone, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.common_done), fontWeight = FontWeight.SemiBold) }
+        if (!hosted) {
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = calls.onDone, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.common_done), fontWeight = FontWeight.SemiBold) }
+        }
     }
 }
 
 /** The mode the page is in (editing text, or waiting for the tap that places new text), Undo, Redo and more. */
 @Composable
-private fun ModeRow(state: EditorState, calls: EditorCalls) {
+private fun ModeRow(state: EditorState, calls: EditorCalls, hosted: Boolean = false) {
     var menu by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -604,8 +620,10 @@ private fun ModeRow(state: EditorState, calls: EditorCalls) {
             }
         }
         }
-        IconButton(onClick = calls.onUndo, enabled = state.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.tools_edit_undo)) }
-        IconButton(onClick = calls.onRedo, enabled = state.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.tools_edit_redo)) }
+        if (!hosted) {
+            IconButton(onClick = calls.onUndo, enabled = state.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.tools_edit_undo)) }
+            IconButton(onClick = calls.onRedo, enabled = state.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.tools_edit_redo)) }
+        }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.common_more)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

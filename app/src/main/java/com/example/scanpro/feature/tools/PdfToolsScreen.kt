@@ -10,9 +10,7 @@ import com.example.scanpro.feature.tools.convert.PdfAExportPage
 import com.example.scanpro.feature.tools.convert.PdfToImagesDialog
 import com.example.scanpro.feature.tools.convert.RepairPage
 import com.example.scanpro.feature.tools.convert.SanitisePdfPage
-import com.example.scanpro.feature.tools.edit.AnnotatePdfEditor
 import com.example.scanpro.feature.tools.edit.AnnotatePdfViewModel
-import com.example.scanpro.feature.tools.edit.EditPdfTextEditor
 import com.example.scanpro.feature.tools.edit.EditPdfTextViewModel
 import com.example.scanpro.feature.tools.edit.FillScanEditor
 import com.example.scanpro.feature.tools.edit.FillScanViewModel
@@ -27,7 +25,6 @@ import com.example.scanpro.feature.tools.edit.WatermarkEditor
 import com.example.scanpro.feature.tools.edit.flat
 import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.feature.tools.edit.target
-import com.example.scanpro.feature.tools.image.AddImagePage
 import com.example.scanpro.feature.tools.image.CompressImageDialog
 import com.example.scanpro.feature.tools.image.ConvertImageDialog
 import com.example.scanpro.feature.tools.image.ImageCropEditor
@@ -200,7 +197,9 @@ fun PdfToolsScreen(
     val signOpen by remember(signViewModel) { derivedStateOf { signStateHolder.value.visible } }
     // Annotate PDF (F297) keeps its session in a view model with saved state, as Sign PDF does.
     val annotateViewModel: AnnotatePdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-    val annotateState by annotateViewModel.state.collectAsStateWithLifecycle()
+    // The one Edit PDF screen (P2-1): Edit PDF, Annotate PDF and Add image or stamp open it in their mode.
+    val editSession: com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val editSessionState by editSession.state.collectAsStateWithLifecycle()
     // Fill scanned forms (N8) keeps what was typed in a view model with saved state too.
     val fillScanViewModel: FillScanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val fillScanState by fillScanViewModel.state.collectAsStateWithLifecycle()
@@ -213,7 +212,6 @@ fun PdfToolsScreen(
     // view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
     // everything still drawn or typed; only a finished result closes it (review of F297-F306: the editors used to be
     // cleared before the save started).
-    var showEditPdf by rememberSaveable { mutableStateOf(false) }
     var savingEditor by rememberSaveable { mutableStateOf<String?>(null) }
     // Edit PDF text (R107) is one of them: its changes, kept in this view model, go only with a finished result.
     val editPdfChanges: EditPdfTextViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -229,10 +227,9 @@ fun PdfToolsScreen(
         val outcome = saveOutcome(viewModel.progress.value != null, viewModel.result.value != null, viewModel.failure.value != null)
         val settled = settleEditorSave(outcome) {
             when (editor) {
-                EDITOR_ANNOTATE -> annotateViewModel.close()
                 EDITOR_FILL_SCAN -> fillScanViewModel.close()
                 EDITOR_BOOKMARKS -> bookmarksViewModel.close()
-                EDITOR_EDIT_PDF -> { editPdfChanges.clear(); showEditPdf = false }
+                EDITOR_EDIT_SESSION -> { editPdfChanges.clear(); annotateViewModel.close(); editSession.close() }
             }
         }
         if (settled) savingEditor = null
@@ -295,7 +292,6 @@ fun PdfToolsScreen(
     var showRedactBoxesEditor by rememberSaveable { mutableStateOf(false) }
     var showHeaderFooterDialog by rememberSaveable { mutableStateOf(false) }
     // Add image or stamp (N4) and Remove hidden data (N7): one options page each.
-    var showAddImagePage by rememberSaveable { mutableStateOf(false) }
     var showSanitisePage by rememberSaveable { mutableStateOf(false) }
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
     val fileInfo by viewModel.fileInfo.collectAsStateWithLifecycle()
@@ -478,12 +474,12 @@ fun PdfToolsScreen(
             "blank_pages" -> viewModel.findBlankPages(uri)
             "greyscale" -> showGreyscaleDialog = true
             "invert_pdf" -> showInvertDialog = true
-            "edit_pdf" -> showEditPdf = true
+            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT)
             "flatten" -> showFlattenDialog = true
             "crop_pdf" -> showCropPdfDialog = true
             "redact" -> showRedactDialog = true
             "redact_box" -> showRedactBoxesEditor = true
-            "annotate" -> annotateViewModel.open(uri)
+            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP)
             "fill_scan" -> fillScanViewModel.open(uri)
             "straighten" -> straightenUri = uri
             "nup" -> showNupDialog = true
@@ -494,7 +490,7 @@ fun PdfToolsScreen(
             // One PDF sent here from a recent file or a result: a batch of one.
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
-            "add_image" -> showAddImagePage = true
+            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE)
             "sanitise" -> showSanitisePage = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -765,12 +761,24 @@ fun PdfToolsScreen(
                 onClosed = viewModel::forgetUnlockedSource
             )
 
-            if (annotateState.uri != null && savingEditor != EDITOR_ANNOTATE) {
-                AnnotatePdfEditor(
-                    viewModel = annotateViewModel,
-                    onDismiss = annotateViewModel::close,
-                    onConfirm = { source, annotations -> savingEditor = EDITOR_ANNOTATE; viewModel.annotate(source, annotations) }
-                )
+            editSessionState?.let { session ->
+                if (savingEditor != EDITOR_EDIT_SESSION) {
+                    // Looked up off the main thread: a slow provider (a cloud drive) froze the screen as the editor opened.
+                    val sourceName by produceState("", session.source) {
+                        value = withContext(Dispatchers.IO) { PdfToolsEngine.sourceBaseName(context, Uri.parse(session.source)) }
+                    }
+                    com.example.scanpro.feature.tools.edit.EditPdfShell(
+                        session = editSession,
+                        text = editPdfChanges,
+                        annotate = annotateViewModel,
+                        fileName = sourceName,
+                        onSave = { state, pending, name ->
+                            savingEditor = EDITOR_EDIT_SESSION
+                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, editSession::write)
+                        },
+                        onClosed = viewModel::forgetUnlockedSource
+                    )
+                }
             }
 
             if (fillScanState.uri != null && savingEditor != EDITOR_FILL_SCAN) {
@@ -1250,16 +1258,6 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (showAddImagePage && uri != null) {
-                optionsMemory.SaveableStateProvider("showAddImagePage") {
-                    AddImagePage(
-                        uri = uri,
-                        onDismiss = { showAddImagePage = false },
-                        onConfirm = { options -> showAddImagePage = false; viewModel.addImage(uri, options) }
-                    )
-                }
-            }
-
             if (showSanitisePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showSanitisePage") {
                     SanitisePdfPage(
@@ -1299,20 +1297,6 @@ fun PdfToolsScreen(
                         onConfirm = { terms, matchCase, wholeWords -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords) }
                     )
                 }
-            }
-
-            if (showEditPdf && uri != null && savingEditor != EDITOR_EDIT_PDF) {
-                // Looked up off the main thread: a slow provider (a cloud drive) froze the screen as the editor opened.
-                val editName by produceState("", uri) {
-                    value = withContext(Dispatchers.IO) { viewModel.displayName(uri) } + " edited"
-                }
-                EditPdfTextEditor(
-                    uri = uri,
-                    suggestedName = editName,
-                    onDismiss = { showEditPdf = false; viewModel.forgetUnlockedSource() },
-                    changes = editPdfChanges,
-                    onSave = { edits, name -> savingEditor = EDITOR_EDIT_PDF; viewModel.editPdfText(uri, edits, name) }
-                )
             }
 
             if (showInvertDialog && uri != null) {
@@ -1656,7 +1640,6 @@ private val OPTION_PAGES = listOf(
     "showPdfADialog",
     "showCompareDialog",
     "showHeaderFooterDialog",
-    "showAddImagePage",
     "showSanitisePage",
     "showCropPdfDialog",
     "showRedactDialog",

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one Edit PDF screen (P2-1, 2026-12-09). Translations in hi, kn, ml, ta, te await a native speaker's read. -->
+<resources>
+    <string name="edit_session_mode_edit_text">Edit text</string>
+    <string name="edit_session_mode_add_text">Add text</string>
+    <string name="edit_session_mode_mark_up">Mark up</string>
+    <string name="edit_session_mode_image">Image or stamp</string>
+    <string name="edit_session_applying">Applying your changes…</string>
+    <string name="edit_session_err_apply">These changes could not be applied. They are still here: try again, or save what you have.</string>
+    <string name="edit_session_close_title">Save your changes?</string>
+    <string name="edit_session_save_title">Save edited PDF</string>
+    <string name="edit_session_save_name">File name</string>
+    <string name="edit_session_save_copy">Save a copy</string>
+    <string name="edit_session_save_copy_note">A new PDF is saved in Your results. The original is not changed.</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+</resources>

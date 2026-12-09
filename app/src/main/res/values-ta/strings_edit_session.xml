@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_session_mode_edit_text">உரையைத் திருத்து</string>
+    <string name="edit_session_mode_add_text">உரையைச் சேர்</string>
+    <string name="edit_session_mode_mark_up">குறியிடு</string>
+    <string name="edit_session_mode_image">படம் அல்லது முத்திரை</string>
+    <string name="edit_session_applying">உங்கள் மாற்றங்கள் பயன்படுத்தப்படுகின்றன…</string>
+    <string name="edit_session_err_apply">இந்த மாற்றங்களைப் பயன்படுத்த முடியவில்லை. அவை இன்னும் இங்கேயே உள்ளன: மீண்டும் முயலவும், அல்லது இருப்பதைச் சேமிக்கவும்.</string>
+    <string name="edit_session_close_title">உங்கள் மாற்றங்களைச் சேமிக்கவா?</string>
+    <string name="edit_session_save_title">திருத்திய PDF-ஐச் சேமி</string>
+    <string name="edit_session_save_name">கோப்பின் பெயர்</string>
+    <string name="edit_session_save_copy">நகலைச் சேமி</string>
+    <string name="edit_session_save_copy_note">புதிய PDF உங்கள் முடிவுகளில் சேமிக்கப்படும். மூலக் கோப்பு மாறாது.</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+</resources>

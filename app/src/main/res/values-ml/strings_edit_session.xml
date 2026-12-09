@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_session_mode_edit_text">ടെക്സ്റ്റ് മാറ്റുക</string>
+    <string name="edit_session_mode_add_text">ടെക്സ്റ്റ് ചേർക്കുക</string>
+    <string name="edit_session_mode_mark_up">അടയാളപ്പെടുത്തുക</string>
+    <string name="edit_session_mode_image">ചിത്രമോ മുദ്രയോ</string>
+    <string name="edit_session_applying">നിങ്ങളുടെ മാറ്റങ്ങൾ പ്രയോഗിക്കുന്നു…</string>
+    <string name="edit_session_err_apply">ഈ മാറ്റങ്ങൾ പ്രയോഗിക്കാനായില്ല. അവ ഇപ്പോഴും ഇവിടെയുണ്ട്: വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ഉള്ളത് സേവ് ചെയ്യുക.</string>
+    <string name="edit_session_close_title">നിങ്ങളുടെ മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?</string>
+    <string name="edit_session_save_title">മാറ്റിയ PDF സേവ് ചെയ്യുക</string>
+    <string name="edit_session_save_name">ഫയലിന്റെ പേര്</string>
+    <string name="edit_session_save_copy">ഒരു പകർപ്പ് സേവ് ചെയ്യുക</string>
+    <string name="edit_session_save_copy_note">പുതിയ PDF നിങ്ങളുടെ ഫലങ്ങളിൽ സേവ് ചെയ്യപ്പെടും. യഥാർത്ഥ ഫയൽ മാറില്ല.</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+</resources>

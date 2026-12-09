@@ -197,6 +197,18 @@ class AnnotatePdfViewModel @Inject constructor(
         load(uri)
     }
 
+    /**
+     * Opens the editor on [uri] with [snapshot]'s annotations and Undo steps: Edit PDF stepping back into Mark up
+     * (P2-1 step 3), so the next Undo takes back the last annotation drawn there.
+     */
+    internal fun openWith(uri: Uri, snapshot: MarkUpSnapshot) {
+        _state.value = AnnotateUiState(uri = uri, annotations = snapshot.annotations, undo = snapshot.undo.takeLast(MAX_UNDO))
+        load(uri)
+    }
+
+    /** The annotations and their Undo steps as they stand, for Edit PDF to keep when it leaves Mark up. */
+    internal fun snapshot(): MarkUpSnapshot = _state.value.let { MarkUpSnapshot(it.annotations, it.undo) }
+
     /** Reads the page sizes, the file's own annotations and the first page's words. */
     private fun load(uri: Uri) {
         openJob?.cancel()

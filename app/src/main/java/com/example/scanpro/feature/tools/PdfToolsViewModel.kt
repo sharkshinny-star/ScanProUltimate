@@ -1218,24 +1218,10 @@ class PdfToolsViewModel @Inject constructor(
             }
         }
 
-    /** Annotate PDF (F297): adds the annotations drawn in the editor as real PDF annotations. */
-    fun annotate(uri: Uri, annotations: List<com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation>) =
-        launchTool(R.string.annotate_progress, R.string.annotate_err_failed) {
-            com.example.scanpro.imaging.PdfAnnotateTools.annotatePdf(
-                context, uri, annotations, named(uri, "annotated"), context.getString(R.string.app_name), ::report
-            )
-        }
-
     /** Straighten pages (N9): turns the chosen pages straight by the tilt measured on each. */
     fun straightenPages(uri: Uri, angles: Map<Int, Float>) =
         launchTool(R.string.straighten_progress, R.string.straighten_err_failed) {
             com.example.scanpro.imaging.PdfStraightenTools.straightenPdf(context, uri, angles, named(uri, "straightened"), ::report)
-        }
-
-    /** Add image or stamp (N4): the picture or stamp placed on the page preview, on the chosen pages. */
-    fun addImage(uri: Uri, options: com.example.scanpro.imaging.PdfAddImageTools.Options) =
-        launchTool(R.string.add_image_progress, R.string.add_image_err_failed) {
-            com.example.scanpro.imaging.PdfAddImageTools.addImage(context, uri, options, named(uri, "stamped"), ::report)
         }
 
     /** Remove hidden data (N7): removes the ticked kinds and saves the whole file afresh (earlier versions dropped). */
@@ -1273,15 +1259,36 @@ class PdfToolsViewModel @Inject constructor(
             com.example.scanpro.imaging.PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report, wholeWords = wholeWords)
         }
 
-    /** Edit PDF text (F193): writes a copy of [uri] with [edits] applied, called [name] when one is given. */
-    internal fun editPdfText(uri: Uri, edits: List<com.example.scanpro.imaging.PdfTextEditor.Edit>, name: String = "") =
-        launchTool(R.string.tools_edit_progress, R.string.tools_edit_err_failed) {
-            val trimmed = name.trim()
-            val chosen = (if (trimmed.endsWith(".pdf", ignoreCase = true)) trimmed.dropLast(4) else trimmed).trim()
-            val output = if (chosen.isEmpty()) named(uri, "edited")
-            else PdfToolsEngine.outputLocation(context, com.example.scanpro.data.fileSafeName(chosen) + ".pdf")
-            com.example.scanpro.imaging.PdfTextEditTool.save(context, uri, edits, output)
+    /**
+     * Edit PDF's Save a copy (P2-1): the open mode's [pending] changes written on the session's newest working copy
+     * [base] (or that copy as it is) into a new file in Your results called [name]. The original is not changed.
+     */
+    internal fun saveEditSession(
+        base: Uri,
+        pending: com.example.scanpro.feature.tools.edit.PendingEdits?,
+        name: String,
+        write: suspend (com.example.scanpro.feature.tools.edit.PendingEdits, Uri, java.io.File) -> PdfToolResult
+    ) = launchTool(R.string.tools_edit_progress, R.string.tools_edit_err_failed) {
+        val trimmed = name.trim()
+        val chosen = (if (trimmed.endsWith(".pdf", ignoreCase = true)) trimmed.dropLast(4) else trimmed).trim()
+        val output = PdfToolsEngine.outputLocation(context, com.example.scanpro.data.fileSafeName(chosen.ifEmpty { "edited" }) + ".pdf")
+        if (pending != null && !pending.isEmpty) {
+            write(pending, base, output)
+        } else {
+            withContext(Dispatchers.IO) {
+                val staging = java.io.File(output.parentFile, "${output.name}.tmp_${java.util.UUID.randomUUID()}")
+                try {
+                    context.contentResolver.openInputStream(base)?.use { input -> staging.outputStream().use { input.copyTo(it) } }
+                        ?: error("cannot read the working copy")
+                    val pages = com.tom_roush.pdfbox.pdmodel.PDDocument.load(staging).use { it.numberOfPages }
+                    if (!staging.renameTo(output)) { staging.copyTo(output, overwrite = true) }
+                    PdfToolResult(output, pages, output.length(), output.length(), "")
+                } finally {
+                    staging.delete()
+                }
+            }
         }
+    }
 
     fun invertColors(uri: Uri): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it) }) {
         com.example.scanpro.imaging.PdfCleanupTools.invertColors(context, uri, named(uri, "inverted"), ::report)

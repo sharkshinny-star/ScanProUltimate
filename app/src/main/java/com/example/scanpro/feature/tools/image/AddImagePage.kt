@@ -123,10 +123,12 @@ internal const val ADD_IMAGE_PREVIEW_TAG = "add_image_preview"
 internal fun AddImagePage(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (PdfAddImageTools.Options) -> Unit
+    onConfirm: (PdfAddImageTools.Options) -> Unit,
+    /** Set when shown inside the one Edit PDF screen (P2-1): the mark is added to its working copy at once. */
+    host: com.example.scanpro.feature.tools.edit.EditHost? = null
 ) {
     val facts by rememberPdfFacts(uri)
-    AddImagePageContent(uri, facts, onDismiss, onConfirm)
+    AddImagePageContent(uri, facts, onDismiss, onConfirm, host)
 }
 
 /** [AddImagePage] with the PDF's [facts] already read (null while reading), so a test can hand them in. */
@@ -135,7 +137,8 @@ internal fun AddImagePageContent(
     uri: Uri,
     facts: PdfFacts?,
     onDismiss: () -> Unit,
-    onConfirm: (PdfAddImageTools.Options) -> Unit
+    onConfirm: (PdfAddImageTools.Options) -> Unit,
+    host: com.example.scanpro.feature.tools.edit.EditHost? = null
 ) {
     val context = LocalContext.current
     var picture by rememberSaveable { mutableStateOf(false) }
@@ -207,8 +210,8 @@ internal fun AddImagePageContent(
     val ready = mark != null && problem == null && pageCount != null
 
     ToolPage(
-        title = stringResource(R.string.tools_card_add_image),
-        onClose = onDismiss,
+        title = stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_add_image),
+        onClose = host?.onClose ?: onDismiss,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
         onAction = {
@@ -218,9 +221,11 @@ internal fun AddImagePageContent(
         actionEnabled = ready,
         actionSupport = problem,
         demoToolId = "add_image",
-        about = stringResource(R.string.hint_tool_add_image)
+        about = stringResource(R.string.hint_tool_add_image),
+        header = host?.let { h -> { h.bar(com.example.scanpro.feature.tools.edit.EditorUndo.None) } }
     ) {
-        PickedFileRow(uri)
+        // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
+        if (host == null) PickedFileRow(uri)
         SegmentedChoice(
             options = listOf(false to stringResource(R.string.add_image_kind_stamp), true to stringResource(R.string.add_image_kind_picture)),
             selected = picture,

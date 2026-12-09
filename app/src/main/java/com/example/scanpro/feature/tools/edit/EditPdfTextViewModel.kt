@@ -54,6 +54,23 @@ internal class EditPdfTextViewModel(private val saved: SavedStateHandle) : ViewM
         persist()
     }
 
+    /**
+     * Starts the session for [source] with [snapshot]'s changes and Undo steps: Edit PDF stepping back into the text
+     * editor (P2-1 step 3), so the next Undo takes back the last change made there.
+     */
+    fun restore(source: String, snapshot: TextSnapshot) {
+        uri = source
+        saved[KEY_URI] = source
+        edits = snapshot.edits
+        history.clear()
+        history.addAll(snapshot.history)
+        undone.clear()
+        persist()
+    }
+
+    /** The changes and their Undo steps as they stand, for Edit PDF to keep when it leaves the text editor. */
+    fun snapshot(): TextSnapshot = TextSnapshot(edits, history.toList())
+
     /** A new set of changes: the old one becomes an Undo step and the Redo steps are gone. */
     fun commit(next: List<PdfTextEditor.Edit>) {
         if (next == edits) return

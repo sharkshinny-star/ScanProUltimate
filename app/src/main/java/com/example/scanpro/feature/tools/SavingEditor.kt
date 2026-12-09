@@ -1,10 +1,10 @@
 package com.example.scanpro.feature.tools
 
 /** The editors that stay open, hidden, while their Save runs (see savingEditor in PdfToolsScreen). */
-internal const val EDITOR_ANNOTATE = "annotate"
 internal const val EDITOR_FILL_SCAN = "fill_scan"
 internal const val EDITOR_BOOKMARKS = "bookmarks"
-internal const val EDITOR_EDIT_PDF = "edit_pdf_text"
+/** The one Edit PDF screen (P2-1): text, mark-up and pictures in one session. */
+internal const val EDITOR_EDIT_SESSION = "edit_pdf_session"
 
 /** What an editor whose Save was started does next. */
 internal enum class SaveOutcome {

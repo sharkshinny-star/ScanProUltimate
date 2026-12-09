@@ -1,0 +1,210 @@
+package com.example.scanpro.feature.tools.edit
+
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.scanpro.R
+import com.example.scanpro.imaging.PdfAddImageTools
+import com.example.scanpro.imaging.PdfAnnotateTools
+import com.example.scanpro.imaging.PdfTextEditTool
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+import javax.inject.Inject
+
+/** Changes of the open editor that have not been written into a working copy yet. */
+internal sealed interface PendingEdits {
+    val isEmpty: Boolean
+
+    data class Text(val snapshot: TextSnapshot) : PendingEdits {
+        override val isEmpty: Boolean get() = snapshot.edits.isEmpty()
+    }
+
+    data class MarkUp(val snapshot: MarkUpSnapshot) : PendingEdits {
+        override val isEmpty: Boolean get() = snapshot.annotations.isEmpty()
+    }
+}
+
+/**
+ * Holds an Edit PDF session (P2-1) outside the screen: which mode is open and the working copies made so far, in a
+ * private cache folder (`pdfedit_session_<id>`, swept by `CacheCleaner` an hour after its last change, since it can
+ * hold an unlocked copy). The folder's name is in the saved state and the session itself in a small file there, so the
+ * system ending the app in the background loses nothing. The PDF the session started from is only ever read.
+ */
+@HiltViewModel
+class EditPdfSessionViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val saved: SavedStateHandle
+) : ViewModel() {
+    private val _state = MutableStateFlow<EditSessionState?>(null)
+    internal val state: StateFlow<EditSessionState?> = _state.asStateFlow()
+
+    private val _busy = MutableStateFlow(false)
+    /** True while a mode's changes are written into a working copy. */
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    private val _failure = MutableStateFlow(0)
+    /** The message of a change that could not be applied (its changes stay in the editor), or 0. */
+    val failure: StateFlow<Int> = _failure.asStateFlow()
+
+    private var dir: File? = saved.get<String>(KEY_DIR)?.let(::File)
+
+    init {
+        val folder = dir
+        if (folder != null) {
+            val restored = runCatching { File(folder, STATE_FILE).readText() }.getOrNull()?.let(EditSessionState::decode)
+            // A working copy the cache sweep took away cannot be edited on: start again rather than show a broken file.
+            if (restored != null && restored.segments.all { fileOf(it.result)?.exists() == true }) {
+                _state.value = restored
+            } else {
+                dir = null
+                saved.remove<String>(KEY_DIR)
+                viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
+            }
+        }
+    }
+
+    /** Opens the screen on [source] in [mode]; the same PDF again ("Try again" after a save) keeps the work done. */
+    internal fun start(source: Uri, mode: EditMode) {
+        val current = _state.value
+        if (current != null && current.source == source.toString()) return
+        val folder = File(context.cacheDir, "pdfedit_session_${UUID.randomUUID()}")
+        dropFolder()
+        dir = folder
+        saved[KEY_DIR] = folder.path
+        _failure.value = 0
+        update(EditSessionState(source.toString(), mode))
+    }
+
+    /** Ends the session: its working copies are deleted. */
+    fun close() {
+        _state.value = null
+        _busy.value = false
+        _failure.value = 0
+        dropFolder()
+    }
+
+    fun clearFailure() { _failure.value = 0 }
+
+    /**
+     * Moves to [next]. When the open editor has [pending] changes they are first written into a new working copy, and
+     * [onApplied] runs (the caller clears that editor); on failure nothing moves and the changes stay where they are.
+     */
+    internal fun switchMode(next: EditMode, pending: PendingEdits?, onApplied: () -> Unit = {}) {
+        val st = _state.value ?: return
+        if (_busy.value || next == st.mode) return
+        if (pending == null || pending.isEmpty || next.editor == st.mode.editor) {
+            update(st.copy(mode = next))
+            return
+        }
+        apply(st, pending.kindAndSnapshot(), R.string.edit_session_err_apply, next, onApplied) { base, out -> write(pending, base, out) }
+    }
+
+    /** Adds a picture or stamp (Image or stamp mode): written into a new working copy at once. */
+    internal fun applyImage(options: PdfAddImageTools.Options) {
+        val st = _state.value ?: return
+        if (_busy.value) return
+        apply(st, EditorKind.IMAGE to "", R.string.add_image_err_failed, st.mode, {}) { base, out ->
+            PdfAddImageTools.addImage(context, base, options, out)
+        }
+    }
+
+    /**
+     * Undo with nothing left to undo in the open editor: takes back the newest working copy and returns its segment,
+     * whose snapshot the caller gives back to its editor (then undoes one change there). Null when there is none.
+     */
+    internal fun stepBack(): EditSegment? {
+        if (_busy.value) return null
+        val (next, segment) = _state.value?.stepBack() ?: return null
+        update(next)
+        fileOf(segment.result)?.let { file -> viewModelScope.launch(Dispatchers.IO) { file.delete() } }
+        return segment
+    }
+
+    /** Writes [pending] on [base] into [out]: how a mode's changes reach a working copy, and the final save. */
+    internal suspend fun write(pending: PendingEdits, base: Uri, out: File): com.example.scanpro.imaging.PdfToolResult =
+        when (pending) {
+            is PendingEdits.Text -> PdfTextEditTool.save(context, base, pending.snapshot.edits, out)
+            is PendingEdits.MarkUp -> PdfAnnotateTools.annotatePdf(
+                context, base, pending.snapshot.annotations, out, context.getString(R.string.app_name)
+            )
+        }
+
+    private fun PendingEdits.kindAndSnapshot(): Pair<EditorKind, String> = when (this) {
+        is PendingEdits.Text -> EditorKind.TEXT to snapshot.encode()
+        is PendingEdits.MarkUp -> EditorKind.MARK_UP to snapshot.encode()
+    }
+
+    private fun apply(
+        st: EditSessionState,
+        made: Pair<EditorKind, String>,
+        @StringRes failureMessage: Int,
+        next: EditMode,
+        onApplied: () -> Unit,
+        work: suspend (Uri, File) -> Any
+    ) {
+        val folder = dir ?: return
+        _busy.value = true
+        viewModelScope.launch {
+            val out = File(folder, "step_${st.segments.size + 1}_${UUID.randomUUID().toString().take(8)}.pdf")
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    folder.mkdirs()
+                    work(Uri.parse(st.base), out)
+                    check(out.length() > 0)
+                }.onFailure { out.delete() }.isSuccess
+            }
+            _busy.value = false
+            // Closed meanwhile: the copy belongs to nothing.
+            if (_state.value == null || dir != folder) { out.delete(); return@launch }
+            if (!ok) { _failure.value = failureMessage; return@launch }
+            update(st.afterApply(made.first, Uri.fromFile(out).toString(), made.second, next))
+            onApplied()
+        }
+    }
+
+    private fun update(next: EditSessionState) {
+        _state.value = next
+        val folder = dir ?: return
+        val json = next.encode()
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                folder.mkdirs()
+                val temp = File(folder, "$STATE_FILE.tmp")
+                temp.writeText(json)
+                if (!temp.renameTo(File(folder, STATE_FILE))) { temp.copyTo(File(folder, STATE_FILE), overwrite = true); temp.delete() }
+            }
+        }
+    }
+
+    private fun dropFolder() {
+        val folder = dir ?: return
+        dir = null
+        saved.remove<String>(KEY_DIR)
+        viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
+    }
+
+    /** The working copy behind [uri] when it is one of this session's files; never the PDF the session started from. */
+    private fun fileOf(uri: String): File? {
+        val folder = dir ?: return null
+        val parsed = Uri.parse(uri)
+        if (parsed.scheme != "file") return null
+        val file = File(parsed.path ?: return null)
+        return file.takeIf { it.parentFile?.canonicalPath == folder.canonicalPath }
+    }
+
+    private companion object {
+        const val KEY_DIR = "pdfedit_session_dir"
+        const val STATE_FILE = "session.json"
+    }
+}

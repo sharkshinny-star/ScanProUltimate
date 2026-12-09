@@ -98,6 +98,8 @@ internal fun ToolPage(
     about: String? = null,
     /** The page's scroll, for a tool that must bring something to the top (F295). */
     scrollState: androidx.compose.foundation.ScrollState? = null,
+    /** Drawn under the top bar and not scrolled: the Edit PDF screen's mode bar (P2-1). */
+    header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(
@@ -108,16 +110,19 @@ internal fun ToolPage(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2) },
-                        navigationIcon = {
-                            IconButton(onClick = onClose) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
-                            }
-                        },
-                        actions = topBarActions,
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-                    )
+                    Column {
+                        TopAppBar(
+                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2) },
+                            navigationIcon = {
+                                IconButton(onClick = onClose) {
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
+                                }
+                            },
+                            actions = topBarActions,
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                        )
+                        header?.invoke()
+                    }
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {

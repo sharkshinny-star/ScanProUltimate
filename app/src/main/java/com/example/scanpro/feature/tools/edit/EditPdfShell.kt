@@ -1,0 +1,347 @@
+package com.example.scanpro.feature.tools.edit
+
+import android.net.Uri
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.BorderColor
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.scanpro.R
+
+/** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
+internal class EditorUndo(val canUndo: Boolean, val canRedo: Boolean, val undo: () -> Unit, val redo: () -> Unit) {
+    companion object {
+        val None = EditorUndo(false, false, {}, {})
+    }
+}
+
+/** What an editor shown inside the Edit PDF screen gets from it (P2-1). Null when the editor is opened on its own. */
+internal class EditHost(
+    /** The mode bar, drawn under the editor's own header. */
+    val bar: @Composable (EditorUndo) -> Unit,
+    /** Back or close: the screen asks Save, Discard or Keep editing. */
+    val onClose: () -> Unit,
+    /** The text editor started or stopped waiting for the tap that places new text (Add text mode). */
+    val onAdding: (Boolean) -> Unit = {}
+)
+
+internal const val EDIT_MODE_BAR_TAG = "edit_mode_bar"
+internal const val EDIT_SAVE_TAG = "edit_mode_save"
+
+/**
+ * The one Edit PDF screen (P2-1 steps 1 and 3): the existing editors, each with the same mode bar (Edit text, Add text,
+ * Mark up, Image or stamp, Undo, Redo, Save). Leaving a mode writes its changes into a working copy; Undo with nothing
+ * left in the open mode steps back into the one before, one change at a time. Save hands everything to [onSave].
+ */
+@Composable
+internal fun EditPdfShell(
+    session: EditPdfSessionViewModel,
+    text: EditPdfTextViewModel,
+    annotate: AnnotatePdfViewModel,
+    /** The PDF's own name without ".pdf", for the saved file's name. */
+    fileName: String,
+    onSave: (EditSessionState, PendingEdits?, String) -> Unit,
+    onClosed: () -> Unit
+) {
+    val current by session.state.collectAsStateWithLifecycle()
+    val state = current ?: return
+    val busy by session.busy.collectAsStateWithLifecycle()
+    val failure by session.failure.collectAsStateWithLifecycle()
+    val annotateState by annotate.state.collectAsStateWithLifecycle()
+    var addTextRequest by rememberSaveable { mutableIntStateOf(0) }
+    var askClose by rememberSaveable { mutableStateOf(false) }
+    var askSave by rememberSaveable { mutableStateOf(false) }
+    val base = Uri.parse(state.base)
+
+    // Read here (not only inside the handlers) so the bar's Save follows each change.
+    val textEdits = text.edits
+    val pending: PendingEdits? = when (state.mode.editor) {
+        EditorKind.TEXT -> PendingEdits.Text(TextSnapshot(textEdits, text.history.toList())).takeUnless { it.isEmpty }
+        EditorKind.MARK_UP -> PendingEdits.MarkUp(MarkUpSnapshot(annotateState.annotations, annotateState.undo)).takeUnless { it.isEmpty }
+        EditorKind.IMAGE -> null
+    }
+    val hasChanges = state.applied || pending != null
+
+    // Mark up works in its view model: open it on this mode's PDF; leaving with nothing drawn just closes it.
+    LaunchedEffect(state.mode, state.base) {
+        val open = annotate.state.value
+        if (state.mode == EditMode.MARK_UP) {
+            if (open.uri?.toString() != state.base) annotate.open(base)
+        } else if (open.uri != null && open.annotations.isEmpty()) {
+            annotate.close()
+        }
+        if (state.mode.editor != EditorKind.TEXT && text.edits.isEmpty()) text.clear()
+    }
+
+    val clearEditor: (EditorKind) -> Unit = { kind ->
+        when (kind) {
+            EditorKind.TEXT -> text.clear()
+            EditorKind.MARK_UP -> annotate.close()
+            EditorKind.IMAGE -> Unit
+        }
+    }
+    val onMode: (EditMode) -> Unit = { next ->
+        val leaving = state.mode.editor
+        if (next == EditMode.ADD_TEXT) addTextRequest++
+        session.switchMode(next, pending) { clearEditor(leaving) }
+    }
+    val stepBack: () -> Unit = step@{
+        val segment = session.stepBack() ?: return@step
+        // The open mode had nothing left to undo; its Redo steps go with it.
+        clearEditor(state.mode.editor)
+        when (segment.kind) {
+            EditorKind.TEXT -> TextSnapshot.decode(segment.snapshot)?.let { snap ->
+                text.restore(segment.base, snap)
+                text.undo()
+            }
+            EditorKind.MARK_UP -> MarkUpSnapshot.decode(segment.snapshot)?.let { snap ->
+                annotate.openWith(Uri.parse(segment.base), snap)
+                annotate.undo()
+            }
+            EditorKind.IMAGE -> Unit
+        }
+    }
+    val close: () -> Unit = {
+        if (hasChanges) askClose = true else { clearEditor(state.mode.editor); session.close(); onClosed() }
+    }
+    val bar: @Composable (EditorUndo) -> Unit = { undo ->
+        EditModeBar(
+            mode = state.mode,
+            onMode = onMode,
+            canUndo = undo.canUndo || state.applied,
+            canRedo = undo.canRedo,
+            onUndo = { if (undo.canUndo) undo.undo() else stepBack() },
+            onRedo = undo.redo,
+            canSave = hasChanges,
+            onSave = { askSave = true },
+            enabled = !busy
+        )
+    }
+    val host = EditHost(
+        bar = bar,
+        onClose = close,
+        onAdding = { adding ->
+            if (!adding && state.mode == EditMode.ADD_TEXT) session.switchMode(EditMode.EDIT_TEXT, null)
+            if (adding && state.mode == EditMode.EDIT_TEXT) session.switchMode(EditMode.ADD_TEXT, null)
+        }
+    )
+
+    when (state.mode.editor) {
+        EditorKind.TEXT -> EditPdfTextEditor(
+            uri = base,
+            suggestedName = "$fileName edited",
+            onDismiss = close,
+            onSave = { _, _ -> askSave = true },
+            changes = text,
+            host = host,
+            addTextRequest = addTextRequest,
+            startAdding = state.mode == EditMode.ADD_TEXT
+        )
+        EditorKind.MARK_UP -> if (annotateState.uri?.toString() == state.base) AnnotatePdfEditor(
+            viewModel = annotate,
+            onDismiss = close,
+            onConfirm = { _, _ -> askSave = true },
+            host = host
+        )
+        EditorKind.IMAGE -> com.example.scanpro.feature.tools.image.AddImagePage(
+            uri = base,
+            onDismiss = close,
+            onConfirm = session::applyImage,
+            host = host
+        )
+    }
+
+    if (busy) {
+        Dialog(onDismissRequest = {}) {
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(28.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Text(stringResource(R.string.edit_session_applying), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+    if (failure != 0) {
+        AlertDialog(
+            onDismissRequest = session::clearFailure,
+            text = { Text(stringResource(failure)) },
+            confirmButton = { TextButton(onClick = session::clearFailure) { Text(stringResource(R.string.common_close)) } }
+        )
+    }
+    if (askClose) {
+        AlertDialog(
+            onDismissRequest = { askClose = false },
+            title = { Text(stringResource(R.string.edit_session_close_title)) },
+            text = { Text(stringResource(R.string.tools_edit_discard_body)) },
+            confirmButton = { TextButton(onClick = { askClose = false; askSave = true }) { Text(stringResource(R.string.common_save)) } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { askClose = false; clearEditor(state.mode.editor); session.close(); onClosed() }) {
+                        Text(stringResource(R.string.tools_edit_discard), color = MaterialTheme.colorScheme.error)
+                    }
+                    TextButton(onClick = { askClose = false }) { Text(stringResource(R.string.annotate_keep_editing)) }
+                }
+            }
+        )
+    }
+    if (askSave) {
+        EditSaveDialog(
+            suggested = "$fileName edited",
+            onDismiss = { askSave = false },
+            onSaveCopy = { name -> askSave = false; onSave(state, pending, name) }
+        )
+    }
+}
+
+/** Asks for the saved file's name. Save a copy writes a new PDF to Your results; the original is not changed. */
+@Composable
+internal fun EditSaveDialog(suggested: String, onDismiss: () -> Unit, onSaveCopy: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(suggested) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_session_save_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(120) },
+                    label = { Text(stringResource(R.string.edit_session_save_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onSaveCopy(name.trim()) }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    stringResource(R.string.edit_session_save_copy_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSaveCopy(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.edit_session_save_copy)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+    )
+}
+
+private fun EditMode.label(): Int = when (this) {
+    EditMode.EDIT_TEXT -> R.string.edit_session_mode_edit_text
+    EditMode.ADD_TEXT -> R.string.edit_session_mode_add_text
+    EditMode.MARK_UP -> R.string.edit_session_mode_mark_up
+    EditMode.IMAGE -> R.string.edit_session_mode_image
+}
+
+private fun EditMode.icon(): ImageVector = when (this) {
+    EditMode.EDIT_TEXT -> Icons.Default.EditNote
+    EditMode.ADD_TEXT -> Icons.Default.TextFields
+    EditMode.MARK_UP -> Icons.Default.BorderColor
+    EditMode.IMAGE -> Icons.Default.AddPhotoAlternate
+}
+
+/**
+ * The mode bar: the four modes (scrolling sideways when they do not fit), then Undo, Redo and Save, which stay in
+ * place. A fixed 56 dp tall row: it sits inside each editor's column (project rule after F294: bounded sizes in a bar).
+ */
+@Composable
+internal fun EditModeBar(
+    mode: EditMode,
+    onMode: (EditMode) -> Unit,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    canSave: Boolean,
+    onSave: () -> Unit,
+    enabled: Boolean = true
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(
+            Modifier.fillMaxWidth().requiredHeight(56.dp).testTag(EDIT_MODE_BAR_TAG),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(start = 8.dp)
+                    .selectableGroup()
+                    .semantics { heading() },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                EditMode.entries.forEach { m ->
+                    FilterChip(
+                        selected = m == mode,
+                        onClick = { onMode(m) },
+                        enabled = enabled,
+                        label = { Text(stringResource(m.label()), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (m == mode) FontWeight.SemiBold else null) },
+                        leadingIcon = { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.height(40.dp).testTag("edit_mode_${m.name}")
+                    )
+                }
+                Spacer(Modifier.width(2.dp))
+            }
+            IconButton(onClick = onUndo, enabled = enabled && canUndo, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
+            }
+            IconButton(onClick = onRedo, enabled = enabled && canRedo, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
+            }
+            FilledTonalButton(
+                onClick = onSave,
+                enabled = enabled && canSave,
+                modifier = Modifier.padding(end = 8.dp).height(40.dp).testTag(EDIT_SAVE_TAG)
+            ) { Text(stringResource(R.string.common_save), maxLines = 1, fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}

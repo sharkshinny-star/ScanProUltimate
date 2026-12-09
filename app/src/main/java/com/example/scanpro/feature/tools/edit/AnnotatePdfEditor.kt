@@ -202,7 +202,9 @@ internal fun AnnotatePdfEditor(
     viewModel: AnnotatePdfViewModel,
     onDismiss: () -> Unit,
     onConfirm: (Uri, List<PageAnnotation>) -> Unit,
-    images: AnnotatePageImages? = null
+    images: AnnotatePageImages? = null,
+    /** Set when shown inside the one Edit PDF screen (P2-1): its mode bar holds Undo, Redo and Save, and Back goes to it. */
+    host: EditHost? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uri = state.uri ?: return
@@ -226,7 +228,7 @@ internal fun AnnotatePdfEditor(
     var noteAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var editingNote by rememberSaveable { mutableIntStateOf(-1) }
     var noteText by rememberSaveable { mutableStateOf("") }
-    val close: () -> Unit = { if (state.annotations.isNotEmpty()) askDiscard = true else onDismiss() }
+    val close: () -> Unit = { if (host != null) host.onClose() else if (state.annotations.isNotEmpty()) askDiscard = true else onDismiss() }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -234,15 +236,22 @@ internal fun AnnotatePdfEditor(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.tools_card_annotate), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        title = {
+                            Text(
+                                stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_annotate),
+                                style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = {
                             ToolDemoHelpButton("annotate")
-                            IconButton(onClick = viewModel::undo, enabled = state.undo.isNotEmpty()) {
-                                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
-                            }
-                            IconButton(onClick = viewModel::redo, enabled = state.redo.isNotEmpty()) {
-                                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
+                            if (host == null) {
+                                IconButton(onClick = viewModel::undo, enabled = state.undo.isNotEmpty()) {
+                                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
+                                }
+                                IconButton(onClick = viewModel::redo, enabled = state.redo.isNotEmpty()) {
+                                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
+                                }
                             }
                         }
                     )
@@ -265,7 +274,8 @@ internal fun AnnotatePdfEditor(
                                     }
                                 }
                             }
-                            Button(
+                            // Inside the Edit PDF screen, Save is on its mode bar.
+                            if (host == null) Button(
                                 onClick = { onConfirm(uri, state.annotations) },
                                 enabled = state.annotations.isNotEmpty(),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
@@ -279,6 +289,7 @@ internal fun AnnotatePdfEditor(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
+                    host?.bar?.invoke(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), viewModel::undo, viewModel::redo))
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(
                         state = state,
