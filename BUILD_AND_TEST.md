@@ -58,6 +58,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - P2-8 helper (on `b88caca`): 73 targeted imaging tests, 0 failed, 2 skipped; scan-bench `enhance`, `t50`, `t74`, `marks`, `stage2` (results `f445-*`, `f446-*`).
 - NOT RUN: release build, 16 KB check on release libraries, `scripts/check-before-push.sh`, phone checks, connected tests.
 
+## Latest results (2026-12-09, F443 review fixes, code `f7ff3e2`, Linux cloud container, SDK 37.1 installed in the session)
+
+- `scripts/check-before-push.sh` (run finished with HEAD at `bea4dcb`, a docs-only commit on top of `f7ff3e2`): 2,079 tests, 0 failed, 165 skipped; `:app:lintDebug` passed.
+- scan-bench `enhance` (synthetic and DocScanner dev, 160/160 fetched), `t50`, `t74`, `marks`: identical to `t123-*-after` / `t98-marks-after` apart from timing lines; saved as `scripts/scan-bench/results/bench-2026-12-09-r216-enhance.txt`.
+- Not run: release builds, page-finder bench (detector unchanged), anything on a phone (R220).
+
 ## Latest results (2026-12-09, P1-1 review, Linux cloud container)
 
 - Ran one temporary JVM probe of `AutoEnhance.isPage` on four synthetic images (deleted afterwards, not committed): a photo with 21% white wall and saturated colour blocks gave `isPage = true` (R216); the plain page control gave true; two colour photos with no white gave false. Nothing else was run: no full suite, lint, release build, scan-bench or phone (no app code changed).
