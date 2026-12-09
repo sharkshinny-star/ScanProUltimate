@@ -51,6 +51,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-09, combined tip `1f8f307`: F443 plus the P2 batch, Linux cloud container, SDK 37.1)
+
+- `scripts/check-before-push.sh` on `1f8f307`: 2,102 tests, 0 failed, 165 skipped; `:app:lintDebug` passed. This is the full run the P2 batch had not finished.
+- Not run: release builds, scan-bench after F445, anything on a phone (R201, R202, R217, R219, R220).
+
 ## Latest results (2026-12-09, P2 batch rebased onto F441 and F442, tip `f3f1688` for code, Linux cloud container, SDK 37.1)
 
 - `:app:lintDebug` on `f3f1688`: BUILD SUCCESSFUL, 0 errors (an earlier run had failed on `EditPdfShellTest` constructing a view model in a composable; fixed in `f3f1688`).

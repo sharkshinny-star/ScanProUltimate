@@ -905,3 +905,4 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 - 2026-12-09 (cloud, P1-1): review of the 2026-12-06 code done; findings R210–R216 (R216 P2: colourful photo can be enhanced as a page). Docs only.
 - 2026-12-09 (cloud, F443 `f7ff3e2`): R212–R216 fixed; affected tests + scan-bench filters pass; full suite not finished; R rows still to move to Fixed.
 - 2026-12-09 (cloud, F443): full suite 2,079/0 failed, lint passed; R210–R216 moved to Fixed as F443; phone check R220.
+- 2026-12-09 (cloud): full suite on combined tip `1f8f307` (F443 + P2 batch): 2,102 tests, 0 failed, lint passed.
