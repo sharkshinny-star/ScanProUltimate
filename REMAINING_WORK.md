@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-107 open items: 1 P0, 23 P1, 47 P2, 36 P3.
+114 open items: 1 P0, 23 P1, 48 P2, 41 P3, 1 –.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R216** (Review P1-1 (F425 shadow removal); `imaging/AutoEnhance.kt` (`shadedPage`, `isPage`, line ~120)). `shadeTolerantFraction` divides each channel by its local closed brightness, which flattens colour as well as shade. A temporary JVM probe (not committed, 2026-12-09) gave tolerant fractions of 0.96–0.98 for three colourful synthetic photos, and a photo with 21% white wall plus saturated red and… (more in the row)
+  - Next: Run Auto enhance on a few real colour photos that show some white wall, sky or paper (20–40% of the frame); if any comes out washed out, require low saturation as well before `shadedPage` returns true, and add a test with that photo. No code was changed by the review.
 - **R196** (Device check (T125 / F429); Watermark, Add image, Sign, Page numbers, Crop PDF tools). Source check only, never heard on a phone. With TalkBack on, focus each slider: it must say its name (size, opacity, rotation, margin) and its value, once, and still adjust with volume keys or swipes.
   - Next: Open.
 - **R197** (Device check (T128 / F430); Tools page). Robolectric only, never seen on a phone. Check: PDF/Images tabs switch and are remembered after leaving the app; Most used shows eight tiles; Advanced opens, closes and is remembered; each of the seven chooser tiles lists two tools and opens the right one; search finds Redact areas, Rotate, PDF to… (more in the row)
@@ -197,6 +199,16 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R215** (Review P1-1 (F427 protect dialog); `feature/tools/PdfToolDialogs.kt` (password dialog)). The button is disabled until the "already protected?" check finishes (`actionEnabled = alreadyProtected != null`), but the keyboard Done action calls `submit()` without that check.
+  - Next: Make the keyboard Done follow the same condition as the button, and add a test that presses Done while the check is pending.
+- **R214** (Review P1-1 (F433 tool-result Undo); `feature/tools/PdfToolsScreen.kt` (delete with Undo), `PdfToolsViewModel.deleteResult`). The real delete runs from the snackbar's `finally` through `viewModelScope`. If the ViewModel is already cleared (the user leaves the screen or app during the snackbar), the delete never runs: the file stays on disk, hidden only in memory, and reappears after a restart… (more in the row)
+  - Next: Keep the pending delete in the ViewModel (or saved state) so it survives rotation, and run it on a scope that outlives the screen; test both cases.
+- **R213** (Review P1-1 (F433 folder Undo); `feature/library/LibraryViewModel.kt` (folder delete with Undo), `data/DocumentRepository.kt`). Undo puts the documents back in the folder and relocks it. A move or change made to those documents inside the Undo window is overwritten by the restore.
+  - Next: Restore only documents still in the state the delete left them in; otherwise note it in the snackbar.
+- **R212** (Review P1-1 (F430 Tools page); `feature/tools/ToolsLanding.kt` (`ToolsMemory.load`, `KNOWN_IDS`)). The old `image_tools` id is no longer in `ALL_TOOLS + CHOOSER_TILES`, so a saved pin or recent entry for it is filtered out on load and erased by the next save.
+  - Next: Map `image_tools` to its replacement tile in `load` (one-line migration) and test it.
+- **R211** (Review P1-1 (records); Commit `3c80250`, `AUDIT_FINDINGS.md` F423). The stack-rule commit is titled "F428", but its row is F423; F425, F426 and F427 have no commits of their own (they are inside the root import `391c4be`), so their diffs cannot be reviewed separately.
+  - Next: Note the F428→F423 mapping in F423's row. No other action.
 - **R209** (Device check (F442: adaptive page grid, viewer menu order, More tools); `feature/document/DocumentScreen.kt`, `DocumentScreenParts.kt`, `feature/viewer/PdfViewerScreen.kt`). Robolectric only, never seen on a phone. The hi, kn, ml, ta, te words for "More tools" (`doc_more_tools`) are machine-written.
   - Next: On the phone: a document's Pages tab shows two columns in portrait and more in landscape, and drag-free reordering (move buttons) still works; the bottom bar shows Share, Page options, Add page, More tools without cut-off text at the largest text size, and More tools opens Tools; the viewer menu reads Add to library (other apps' PDFs only), Go to page, Zoom, Compress, Protect, Print. Owner: native read of the five translations.
 - **R207** (Device check and owner decision: HD switch always shown (Gemini session, `a17b6cc`); `scanner/CaptureSizes.kt` (`hdOffer` always true), `CaptureSizesTest`). Changed without an F row. The HD switch now shows on every camera, also where the camera has no photo larger than 12 MP; there HD asks for 8000x6000, the closest-lower rule picks the same 4096x3072 as standard, and only the JPEG quality rises to 98 (bigger file, same pixels).
@@ -269,6 +281,11 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Device check with a real finger; if real, trace the shutter debounce.
 - **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
   - Next: Code fixed (F422): the hint text wraps within a bounded pill; device check: rotate the camera to landscape with the long hints ("Hold steady · the image is blurry", "Move closer…") and confirm the text is whole.
+
+### –
+
+- **R210** (Review P1-1 (summary); F423, F425, F426, F427, F429, F430, F431, F433). Independent review done 2026-12-09 by a second agent, reading the commits `3c80250`, `5f0f7f9`, `f9ff283`, `c2f8e10`, `aed862c`, `34d354f` and, for F425–F427, the current code.
+  - Next: Items to act on: R212–R216.
 
 <!-- END open-items -->
 

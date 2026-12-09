@@ -51,6 +51,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-09, P1-1 review, Linux cloud container)
+
+- Ran one temporary JVM probe of `AutoEnhance.isPage` on four synthetic images (deleted afterwards, not committed): a photo with 21% white wall and saturated colour blocks gave `isPage = true` (R216); the plain page control gave true; two colour photos with no white gave false. Nothing else was run: no full suite, lint, release build, scan-bench or phone (no app code changed).
+
 ## Latest results (2026-12-09, F442 audit rows 10, 21, 24, on `8cf2dc1`, Linux cloud container, SDK 37.1 installed in the session)
 
 - `bash scripts/check-before-push.sh` on `8cf2dc1` (clean tree): `:app:testDebugUnitTest` 2,073 run, 0 failed, 165 skipped;
