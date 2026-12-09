@@ -51,10 +51,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-09, P2 batch rebased onto F441 and F442, tip `115319c` for code, Linux cloud container, SDK 37.1)
+## Latest results (2026-12-09, P2 batch rebased onto F441 and F442, tip `a0c705b` for code, Linux cloud container, SDK 37.1)
 
-- `:app:lintDebug` on `115319c`: BUILD SUCCESSFUL, 0 errors (an earlier run had failed on `EditPdfShellTest` constructing a view model in a composable; fixed in `115319c`).
-- `:app:testDebugUnitTest` full suite: passed (2,097 tests, 0 failed, 165 skipped) on the batch before the second rebase (`d5d8c05`). On the final code (`115319c`) the run was killed by the container's memory limit, and the re-run had NOT finished when the owner asked to push: the final code's unit suite is NOT verified. Changes since the passing run: the other session's F441/F442 commits, this batch's copy of P2-2 dropped (with its Tools hand-off branch in `PdfToolsScreen.kt`), and the lint fix in a test.
+- `:app:lintDebug` on `a0c705b`: BUILD SUCCESSFUL, 0 errors (an earlier run had failed on `EditPdfShellTest` constructing a view model in a composable; fixed in `a0c705b`).
+- `:app:testDebugUnitTest` full suite: passed (2,097 tests, 0 failed, 165 skipped) on the batch before the second rebase (`d5d8c05`). On the final code (`a0c705b`) the run was killed by the container's memory limit, and the re-run had NOT finished when the owner asked to push: the final code's unit suite is NOT verified. Changes since the passing run: the other session's F441/F442 commits, this batch's copy of P2-2 dropped (with its Tools hand-off branch in `PdfToolsScreen.kt`), and the lint fix in a test.
 - P2-8 helper (on `b88caca`): 73 targeted imaging tests, 0 failed, 2 skipped; scan-bench `enhance`, `t50`, `t74`, `marks`, `stage2` (results `f445-*`, `f446-*`).
 - NOT RUN: release build, 16 KB check on release libraries, `scripts/check-before-push.sh`, phone checks, connected tests.
 
