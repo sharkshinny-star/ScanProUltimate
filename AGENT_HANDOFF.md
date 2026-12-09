@@ -23,7 +23,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 ## 1. Current state
 
 - **Branch:** `claude/awesome-clarke-ussjo3` on `sharkshinny-star/ScanProUltimate`.
-- **Builds:** 2026-12-09 cloud: `:app:testDebugUnitTest` 2,069 tests 0 failed and `:app:lintDebug` 0 errors on `df994f1` (no release build, no phone). 2026-12-06 release build `a17b6ccb` installed on the OnePlus CPH2569 (smoke test steps 1 to 4 and 14 passed; 5 to 13 not run). Nothing after `a17b6cc` has run on a phone.
+- **Builds:** 2026-12-09 P2 batch: lint 0 errors on `115319c`; full unit suite passed before the second rebase but NOT re-verified on the final code (run cut short); no release build. First job for the next session: run the full unit suite. Earlier 2026-12-09 cloud: `:app:testDebugUnitTest` 2,069 tests 0 failed and `:app:lintDebug` 0 errors on `df994f1` (no release build, no phone). 2026-12-06 release build `a17b6ccb` installed on the OnePlus CPH2569 (smoke test steps 1 to 4 and 14 passed; 5 to 13 not run). Nothing after `a17b6cc` has run on a phone.
 - **Device verification (OnePlus CPH2569, Android 15):** Verified Home launch, camera scanner, crop adjustment, Auto Clean / Magic Colour / B&W filters, and saving page.
 - **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.android`, minSdk 24, targetSdk 37, compileSdk 37.
 
