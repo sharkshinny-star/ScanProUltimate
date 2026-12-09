@@ -335,6 +335,8 @@ fun ScanReviewScreen(
     }
 
     var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
+    // True while a new look renders: the old picture stays up, so without a sign a tap on a filter or Enhance looked ignored.
+    var resultRendering by remember(key, rotationTick) { mutableStateOf(false) }
     val resultFrom = remember(key, rotationTick) { PreviewInputs() }
     LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick, showsCrop, warpedPreviewBase) {
         if (bitmap == null) return@LaunchedEffect
@@ -344,13 +346,14 @@ fun ScanReviewScreen(
         if (showsCrop || inputs == resultFrom.rendered) return@LaunchedEffect
         if (changed) delay(150.milliseconds)
         val base = warpedPreviewBase?.takeIf { warpedBaseQuad == quad }
-        withContext(BackgroundWork.previews) {
+        resultRendering = true
+        try { withContext(BackgroundWork.previews) {
             runCatching {
                 // With the cut-out page at hand only the look is applied; the full decode and cut-out is the fallback.
                 if (base != null) ImageProcessor.renderLookPreview(base, pageFilter, pageAdjustments)
                 else ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = REVIEW_PREVIEW_MAX_SIDE)
             }.getOrNull()
-        }?.let { resultPreview = it; resultFrom.rendered = inputs }
+        }?.let { resultPreview = it; resultFrom.rendered = inputs } } finally { resultRendering = false }
     }
     // Pages that have not been outlined yet (imports, or captures not seen before) are detected on first view.
     LaunchedEffect(bitmap) {
@@ -695,6 +698,12 @@ fun ScanReviewScreen(
                                     }
                             )
                         }
+                        if (resultRendering && !comparing && resultPreview != null) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(22.dp),
+                                strokeWidth = 2.dp
+                            )
+                        }
                         if (canCompare) {
                             val originalLabel = stringResource(R.string.img_tool_original)
                             val onText = stringResource(R.string.scan_review_state_on)
@@ -887,12 +896,19 @@ fun ScanReviewScreen(
                 enabled = !blocked,
                 onChange = { updateAdjustments(enhance = it) }
             )
-            if (pages.size > 1 && pages.any { (filters[it.toString()] ?: defaultFilter) != pageFilter }) {
+            val enhanceOf = { p: String -> (adjustments[p] ?: newPageAdjustments).enhance }
+            if (pages.size > 1 && pages.any { (filters[it.toString()] ?: defaultFilter) != pageFilter || enhanceOf(it.toString()) != pageAdjustments.enhance }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(
                         enabled = !blocked,
                         onClick = {
-                            pages.forEach { filters[it.toString()] = pageFilter }
+                            pages.forEach { page ->
+                                val p = page.toString()
+                                filters[p] = pageFilter
+                                // The Enhance switch goes with the look, so every page matches what is on screen.
+                                val next = (adjustments[p] ?: newPageAdjustments).copy(enhance = pageAdjustments.enhance)
+                                if (next == newPageAdjustments) adjustments.remove(p) else adjustments[p] = next
+                            }
                             onDefaultFilterChange(pageFilter)
                         },
                         modifier = Modifier.padding(horizontal = 4.dp)

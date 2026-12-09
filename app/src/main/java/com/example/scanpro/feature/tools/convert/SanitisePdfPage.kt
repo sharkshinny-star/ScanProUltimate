@@ -63,7 +63,7 @@ internal fun SanitisePdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: (Set<Ca
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            SanitiseScan.Failed(error.message?.takeIf { it.isNotBlank() } ?: failedText)
+            SanitiseScan.Failed(com.example.scanpro.feature.tools.toolFailureText(error, failedText))
         }
     }
     SanitisePdfContent(uri, scan, onDismiss, onConfirm)
