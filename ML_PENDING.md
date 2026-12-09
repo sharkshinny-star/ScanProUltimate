@@ -14,13 +14,15 @@ How to collect and label photos: see `scripts/ml-detector/README.md` and the hea
 
 ## Next agent session
 - (Done 2026-12-05, T117: the `ML_DETECTION_PLAN.md` wording on Colab and Drive.)
-- The code review of the kit (workflow `review-ml-detector-kit`) was stopped before it finished; nothing from it was
-  applied. Re-run a review of `scripts/ml-detector/` and fix confirmed findings.
+- (Done 2026-12-05, T117, see `AUDIT_FINDINGS.md` R141.) The code review of the kit was redone and its confirmed
+  findings fixed, except one: `train_seg.py finetune` takes its validation samples from augmented copies of the
+  training photos, so the best-checkpoint choice is leaky (still open in R141).
 - (Done 2026-12-05, T117.) `import_labelstudio.py`: add `--draw` preview pictures of the labels; make `--split` keep shots taken within a
   minute of each other in the same part (read EXIF capture time with Pillow during import); URL-decode file names.
-- `ML_DETECTION_PLAN.md` still says photos never leave the owner's computer; with Colab they go to the owner's own
-  Google Drive. Correct the wording.
+- (Done 2026-12-05, T117, same item as the first line.) `ML_DETECTION_PLAN.md` now says that with Colab the photos
+  are copied to the owner's own Google Drive.
 - Known gaps: no label for pages cut by the frame edge; int8 corner drift median 0.57 % of the side on the CPU check
   model (fp16 scored the same; re-check on the trained model).
-- Phase 2 (after a trained model): LiteRT dependency and `NeuralPageFinder` behind a setting, using the `combine.py`
+- Phase 2 (after a trained model): `NeuralPageFinder` behind a setting (the LiteRT runtime is already in the app since
+  F292, for `scanpro_doc_seg_v1.tflite`, which is switched off for 1.0: R106), using the `combine.py`
   rule (model for presence, classical corners where both outlines agree); measure on a release build on two phones.

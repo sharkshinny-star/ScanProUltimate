@@ -130,7 +130,8 @@ Phone numbers (old build, OnePlus CPH2569, Android 15): cold start 626 ms median
 1.42%, 0 crashes. **Not measured on the current build.** Text-recognition accuracy (R168) and full speed numbers
 (R167) are built as tests but not yet run on a phone.
 
-Not verified on any phone: about 22 P1 checks (list: AS-9 in `ANDROID_STUDIO_TASKS.md`), plus R193 to R196.
+Not verified on any phone: about 22 P1 checks (list: AS-9 in `ANDROID_STUDIO_TASKS.md`), plus R193 to R198, R200,
+R203 and R204.
 
 ## 7. What changed recently (2026-12-04 to 2026-12-06)
 
@@ -149,7 +150,7 @@ Not verified on any phone: about 22 P1 checks (list: AS-9 in `ANDROID_STUDIO_TAS
 | F424 | App ID set to `com.scanpro.android` | Permanent |
 | F425 | Auto-enhance flattens large soft shadows | R195 device check |
 | F426 | Home tour restored; scanner opens once after it | R193 device check |
-| F427, F428 | UI fixes from `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md` (dialogs, keyboards, tooltips) | R194, R196 device checks |
+| F427, F429 | UI fixes from `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md` (dialogs, keyboards, slider names); the tooltips (F428) were withdrawn | R194, R196 device checks |
 
 Removed on purpose (do not "restore" without asking): GPU delegate, 40 MB size limit (dropped by the owner),
 PDF-to-PowerPoint export classes, Jaudiotagger.
@@ -173,7 +174,8 @@ PDF-to-PowerPoint export classes, Jaudiotagger.
 
 - **Owner:** Play Console forms (R103, the only P0), screenshots, signing, upload; make the repository private; 30 to
   40 more own photos; CodeAnt dashboard settings (R93).
-- **Needs a phone:** AS-1 to AS-9, R193 to R196 (`GEMINI_TASKS.md` has the order).
+- **Needs a phone:** AS-1 to AS-9, R193 to R196 (`GEMINI_TASKS.md` has the order), then R197, R198, R200, R203 and
+  R204 (each row says what to try).
 - **Code, after launch:** page finder to 90% (stacks, curved pages, small objects), glare and show-through, true
   50 MP, capture guidance, offline OCR upgrade, OCR review screen, Office export (`docs/ROADMAP_2_0.md`).
 - **Open counts:** take them from `REMAINING_WORK.md`, not from this file.

@@ -43,7 +43,7 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 |---|---|
 | `SECURITY.md` | Short security summary and rules for changing code |
 | `THREAT_MODEL.md` | Full threat model, accepted risks, per-release checklist |
-| `PRIVACY_POLICY_TEMPLATE.md` | Template only. **The final policy is not written or published yet.** |
+| `PRIVACY_POLICY_TEMPLATE.md` | Template only. The published policy is `docs/privacy-policy/index.html`, live at `https://sharkshinny-star.github.io/scanpro-privacy/` since 2026-12-04 (`AUDIT_FINDINGS.md` R103) |
 
 ## Phone testing (current)
 
@@ -126,5 +126,5 @@ on, move it up and say why.
 
 | Document | Why | Blocked on |
 |---|---|---|
-| Final privacy policy at a public web address | Play requires it before production | Owner: name to publish under, contact email, where to host it |
+| Final privacy policy at a public web address | **No longer missing:** live since 2026-12-04 (R103); its address still has to be entered in Play Console | Owner: Play Console |
 | Change log for work after 2026-10-30 | Release notes for the next build | Write when the next build commit is chosen |

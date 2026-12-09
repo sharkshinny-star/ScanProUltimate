@@ -24,7 +24,7 @@ This checklist is intentionally conservative. Complete it against the Play Conso
 
 Current intended permissions are deliberately narrow. Re-check the merged release manifest.
 
-- [ ] Camera permission is explained on the welcome page, which is where it is requested together with notifications (`docs/playstore-release/LAUNCH_GUIDE.md`); nothing asks for access to all files. Checked against the code on the phone pass (S21).
+- [ ] Camera permission is explained and requested on the camera screen (its own explanation panel) the first time the camera opens, and notifications once after the first scan is saved; since F379 the welcome page asks for nothing (`ui/WelcomeScreen.kt:48-52`). Nothing asks for access to all files in the Play build (`-Pscanpro.allFilesAccess=false`). Still to confirm on a phone (fresh install, then S21).
 - [x] `MANAGE_EXTERNAL_STORAGE` stripped for Play (F225, F294): `gradle.properties` now defaults `scanpro.allFilesAccess=false`, merging `src/noAllFilesAccess/AndroidManifest.xml` so the Play bundle declares only `READ_EXTERNAL_STORAGE` (maxSdkVersion 29), `CAMERA`, `INTERNET`, `USE_BIOMETRIC`, `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS` (verified in merged release manifest 2026-11-27).
 - [x] `docs/privacy-policy/index.html` completed (F264): developer identity set to `SharkShinny`, contact `sharkshinny@gmail.com`, effective date 22 November 2026, 0 placeholders remaining, matching `scanpro.allFilesAccess=false` (`The Google Play version does not ask for access to all your files`).
 - [ ] Gallery import uses Android Photo Picker/SAF instead of broad storage access.
@@ -169,7 +169,7 @@ See `SCAN_QUALITY_TEST_PLAN.md` for measurable acceptance criteria.
 ## 12. Current limitation before store submission
 
 No release signing keystore is stored in the repo (per security policy), and the F292–F294 builds have not yet been
-smoke-tested on a physical device (`R94`, `R95`, plus owner LGPL confirmation `R92`). Before a production upload the owner
+smoke-tested on a physical device (`R95` item 7; `R94` was closed in F291 without a phone check, and the LGPL question once in `R92` was settled by F417). Before a production upload the owner
 still needs to: run `bash scripts/setup-upload-key.sh` and build a signed `:app:bundleRelease`, smoke-test the release build
 on a phone (including the security/TalkBack checks `R95`; LiteRT GPU is gone, F413, so no GPU/CPU check), confirm `https://sharkshinny-star.github.io/scanpro-privacy/`
 is live, resolve `R92` (device checks of File info; the `jaudiotagger` LGPL item is gone, F417 / R187), record the `dataSync` foreground service video +

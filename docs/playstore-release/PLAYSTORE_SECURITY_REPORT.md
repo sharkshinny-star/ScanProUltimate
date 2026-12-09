@@ -74,7 +74,7 @@ Residual risks:
 
 - All user data is in app-private storage; nothing in `getExternalFilesDir` (audit grep). See [Privacy §2](PLAYSTORE_PRIVACY_AUDIT.md).
 - Logging: release strips `Log.v/d/i` (`app/proguard-rules.pro:49-53`, `123b048`); `w`/`e` remain. No OCR text, QR
-  payloads or passwords are logged (grep). Some warnings include internal file names (`feature/document/CropEditorDialog.kt`, `imaging/OcrEngine.kt`).
+  payloads or passwords are logged (grep). Some warnings include internal file names (`core/ui/CropEditorDialog.kt`, in `feature/document/` when this was reviewed; `imaging/OcrEngine.kt`).
 - Temporary files: inputs deleted in `finally`; cache swept on start for the tool prefixes (`work/CacheCleaner.kt:26`);
   decrypted working copies removed by the tools view model; share copies in `cacheDir/exports` kept 24 h, unprotected.
 - FileProvider (`res/xml/file_paths.xml`): `documents/`, `cache exports/`, `tool_results/`, `crash-reports/`,

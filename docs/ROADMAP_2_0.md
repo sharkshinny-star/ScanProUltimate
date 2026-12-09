@@ -81,7 +81,7 @@ pill, R189 tap check). Who: Mac checks, Cloud fixes. Steps: for F418 open an exp
 Google Drive) and search a word, select text, confirm the page looks unchanged; for F419 AS-7 (HD chip visible on the
 OnePlus; its normal size map tops at 4096x3072, the 50 MP mode is maximum-resolution only); F420 = R192; F422 = R190.
 Files: `imaging/PdfExporter.kt`, `imaging/InvisiblePdfTextLayer.kt`, `scanner/CaptureSizes.kt`, `scanner/CropConfidence.kt`,
-`scanner/CameraScannerScreen.kt`. Model: Sonnet. Scorecard: PDF text-search row and the "10-page export" row.
+`scanner/ui/CameraScannerScreen.kt`. Model: Sonnet. Scorecard: PDF text-search row and the "10-page export" row.
 
 **1.1.3 All files access.** Who: Owner (Play Console), Cloud (build flag). Steps in `docs/AFTER_LAUNCH_CHECKLIST.md`.
 Depends on: Play approval; revert to `-Pscanpro.allFilesAccess=false` if rejected. Not in the scorecard.
@@ -125,7 +125,7 @@ documents for AS-6, installs the competitor apps.
    Owner: 20 dim receipt photos. Scorecard: receipts IoU (classical 0.746 before the hybrid on val).
 
 **1.2.3 Capture guidance** (glare, shadow, blur, exposure, move closer, optional spoken or haptic mode, volume-key shutter; R149
-best-frame pick). Who: Cloud Sonnet, Mac checks. Files: `scanner/CaptureAssist.kt`, `scanner/CameraScannerScreen.kt`.
+best-frame pick). Who: Cloud Sonnet, Mac checks. Files: `scanner/CaptureAssist.kt`, `scanner/ui/CameraScannerScreen.kt`.
 Gate: layout test for any new pill (CLAUDE.md ground rule); phone check of shutter delay under 1.0 s.
 
 **1.2.4 UI/UX audit and tools reliability pass** (small phones, dark, 200% font, RTL, TalkBack, 48 dp; 500-page, encrypted,

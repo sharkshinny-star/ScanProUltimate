@@ -14,7 +14,7 @@ Paths are under `app/src/main/java/com/example/scanpro/` unless they start with 
 
 | Permission | Source | Purpose | Runtime flow | Denial handling | Play declaration |
 |---|---|---|---|---|---|
-| `CAMERA` | Manifest l.9; `uses-feature camera.any required=false` | Document, ID card and QR scanning (CameraX) | Welcome permission page (`ui/WelcomeScreen.kt:120`, `StartupPermissions`), again on the camera screen (`scanner/CameraScannerScreen.kt:266`) | Rationale and a Settings path on the camera screen; import via the photo picker still works | None |
+| `CAMERA` | Manifest l.9; `uses-feature camera.any required=false` | Document, ID card and QR scanning (CameraX) | On the camera screen when it first opens (`scanner/ui/CameraScannerScreen.kt:1535`). Since F379 the welcome page asks for nothing (`ui/WelcomeScreen.kt:48-52`); at the reviewed `3692fbf` it was also asked on a welcome permission page (`StartupPermissions`) | Rationale and a Settings path on the camera screen; import via the photo picker still works | None |
 | `INTERNET` | Manifest l.12 | ML Kit Translate model download; also used by the ML Kit SDK for diagnostics (manifest comment says "Only for ML Kit Translate": out of date, see PS-07) | Install-time | n/a | None; disclose in Data safety |
 | `USE_BIOMETRIC` | Manifest l.13 | Optional app lock (`BiometricPrompt`, strong biometrics or device credential) | Install-time; prompt when the lock is on | Lock falls back to the device credential | None |
 | `FOREGROUND_SERVICE` | Manifest l.15-17 (`tools:ignore="ForegroundServicesPolicy"`) | Keep user-started OCR, compression, merges and exports running in the background | Install-time | n/a | Covered by the FGS declaration |

@@ -531,8 +531,10 @@ numbers on the board (T2 changes the detector: record the numbers before and aft
 
 ## 4. R rows without a device step here
 
-R120 (page-number wording, kept for 1.0 by decision), R50, R93, R97 (parked until after launch, then compare both detectors on the S20 set), R103 (owner only: privacy-policy
-page, Play Console declarations) and R95 (1) (owner decision) are not phone checks. R59 and R84 are recorded in S20 for the
+R120 (page-number wording, kept for 1.0 by decision), R93, R97 (parked until after launch, then compare both detectors on the S20 set) and R103 (owner only: Play
+Console declarations; the privacy-policy page is live since 2026-12-04, and only its link in Settings is still to be
+opened once on a phone) are not phone checks. R50 was closed (dropped, not in the code), and R95 (1) was built in
+F436 after the owner's decision; its phone check is R203. R59 and R84 are recorded in S20 for the
 owner's decision. R61 is recorded as seen in S21; its fixes are separate tasks.
 
 ## 5. What a pass or a fail means

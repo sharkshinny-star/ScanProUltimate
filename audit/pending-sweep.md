@@ -2,6 +2,8 @@
 
 Checked read-only by three helper passes (grep and file reads; nothing built or run). "done" rests on code or an F row, not on a doc's own claim, except where a row says it comes from `BUILD_AND_TEST.md`. Statuses: done · tracked R* · owner · after launch · phone · NEW (every NEW item became an R row below).
 
+> **2026-12-09:** this is a dated record; its statuses are as of 2026-12-04 and are not kept up to date. Of the 76 R numbers it names, 25 are no longer in the "Open" section of `AUDIT_FINDINGS.md` (for example R8, R50, R94, R135; R1 to R99 rows closed before 2026-12-04 are in `docs/archive/audit-findings-fixed-to-F339.md`); read those files for the current status.
+
 ## Counts (table rows; ranges of identical lines are grouped)
 
 | Part | Files | done | tracked | owner | after launch | phone | NEW rows |

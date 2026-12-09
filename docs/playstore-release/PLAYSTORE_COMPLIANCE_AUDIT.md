@@ -130,5 +130,5 @@ machine-made and unreviewed. A wrong permission or privacy sentence in another l
 | PS-20 | Translate split re-declares ML Kit registrars (A17) | `translate/src/main/AndroidManifest.xml` | Device check with bundletool `--local-testing` |
 | PS-21 | Sign PDF breaks an existing digital signature silently (S9) | `imaging/SignPdfEngine.kt` | Warn when `signatureDictionaries` is not empty |
 | PS-22 | Protect falls back to AES-128 silently (S10) | `imaging/PdfSecurity.kt:24` | Say so in the result |
-| PS-23 | UPI button label prefers the code's own `pn` name (S21) | `scanner/BarcodeResultSheet.kt` | Show the UPI ID and amount first |
+| PS-23 | UPI button label prefers the code's own `pn` name (S21) | `scanner/ui/BarcodeResultSheet.kt` | Show the UPI ID and amount first |
 | PS-24 | Android CI pushes on a non-main branch, 30 min timeout | `.github/workflows/android.yml` | Allowed by the file's own note (public repo); owner may tighten |

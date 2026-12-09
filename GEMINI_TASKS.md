@@ -34,7 +34,7 @@ what happened, and report failures. You do not design features or change app cod
 |---|---|---|---|
 | 1 | Build and install the current branch tip | `scripts/phone-release.sh` | phone |
 | 2 | Home tour and first run (R193) | `AUDIT_FINDINGS.md` row R193 | phone, cleared debug app only |
-| 3 | UI fixes: password boxes, Go to page, folder box, delete buttons (R194), tooltips (R196 once it is no longer "RESERVED") | rows R194, R196 | phone |
+| 3 | UI fixes: password boxes, Go to page, folder box, delete buttons (R194); slider names read by TalkBack (R196; the tooltips were withdrawn, F428) | rows R194, R196 | phone |
 | 4 | Shadow removal in Auto and Colour filters (R195) | row R195 | phone, a sheet of paper |
 | 5 | AS-9: the 22 P1 device checks | `ANDROID_STUDIO_TASKS.md`, AS-9 | phone |
 | 6 | AS-1 step 3 and AS-2 (what is still open) | same file | phone |
