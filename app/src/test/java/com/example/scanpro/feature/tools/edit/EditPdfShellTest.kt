@@ -185,6 +185,25 @@ class EditPdfShellTest {
         waitFor("the stepped-back copies to be deleted") { !copy.exists() }
     }
 
+    @Test fun aLiveSessionIsKeptFromTheCacheSweep() {
+        val session = session()
+        val annotate = annotator()
+        session.start(Uri.fromFile(pdf()), EditMode.MARK_UP)
+        annotate.open(Uri.parse(session.state.value!!.base))
+        annotate.add(box)
+        session.switchMode(EditMode.IMAGE, PendingEdits.MarkUp(annotate.snapshot())) { annotate.close() }
+        waitFor("the mark-up to be applied") { session.state.value?.segments?.size == 1 }
+        val folder = File(Uri.parse(session.state.value!!.base).path!!).parentFile!!
+        // As if the user had stayed in one mode for two hours: the folder looks unused to the sweep.
+        val stale = folder.lastModified() - 2 * 60 * 60 * 1000L
+        assertTrue(folder.setLastModified(stale))
+        ShadowLooper.idleMainLooper(EditPdfSessionViewModel.KEEP_FRESH_MS + 1_000, java.util.concurrent.TimeUnit.MILLISECONDS)
+        waitFor("the folder to be marked as used") { folder.lastModified() > stale + 60 * 60 * 1000L }
+        com.example.scanpro.work.CacheCleaner.purgeFolders(context.cacheDir, context.filesDir, folder.lastModified() + 5 * 60 * 1000L)
+        assertTrue("the session's folder survives the sweep", folder.isDirectory)
+        assertTrue(File(Uri.parse(session.state.value!!.base).path!!).isFile)
+    }
+
     @Test fun theSessionComesBackAfterTheSystemEndedTheApp() {
         val handle = SavedStateHandle()
         val first = session(handle)

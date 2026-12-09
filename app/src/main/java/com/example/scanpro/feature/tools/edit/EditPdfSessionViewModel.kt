@@ -13,6 +13,7 @@ import com.example.scanpro.imaging.PdfTextEditTool
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +71,16 @@ class EditPdfSessionViewModel @Inject constructor(
                 dir = null
                 saved.remove<String>(KEY_DIR)
                 viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
+            }
+        }
+        // The cache sweep (CacheCleaner, also run by CleanupWorker while the app is open) removes a "pdfedit_" folder an
+        // hour after it last changed. While this session lives its folder is kept fresh, so a long edit in one mode never
+        // loses the working copies of the modes before it.
+        viewModelScope.launch {
+            while (true) {
+                delay(KEEP_FRESH_MS)
+                val folder = dir ?: continue
+                withContext(Dispatchers.IO) { if (folder.isDirectory) folder.setLastModified(System.currentTimeMillis()) }
             }
         }
     }
@@ -203,7 +214,9 @@ class EditPdfSessionViewModel @Inject constructor(
         return file.takeIf { it.parentFile?.canonicalPath == folder.canonicalPath }
     }
 
-    private companion object {
+    internal companion object {
+        /** How often a live session's folder is marked as used; well inside the sweep's hour. */
+        const val KEEP_FRESH_MS = 10 * 60 * 1000L
         const val KEY_DIR = "pdfedit_session_dir"
         const val STATE_FILE = "session.json"
     }
