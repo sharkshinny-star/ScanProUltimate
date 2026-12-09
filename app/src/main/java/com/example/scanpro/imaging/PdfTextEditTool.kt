@@ -279,6 +279,8 @@ internal object PdfTextEditTool {
                 }
                 // Cancelled while saving: leave no finished-looking file behind (the catch below removes it).
                 ensureActive()
+                // The finished PDF goes into place in one step (F448: it used to be deleted here, so no file came out).
+                if (!staging.renameTo(outputFile)) outputFile.deleteIfFails { staging.copyTo(outputFile, overwrite = true) }
                 PdfToolResult(
                     outputFile = outputFile,
                     pageCount = pages,
