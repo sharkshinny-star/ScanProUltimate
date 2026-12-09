@@ -280,4 +280,5 @@
     <string name="name_pattern_tag_time">ಸಮಯ</string>
     <string name="name_pattern_unknown">ಟ್ಯಾಗ್ ಅಲ್ಲ, ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ ಉಳಿಸಲಾಗಿದೆ: %1$s</string>
     <string name="phone_file_gone">ಈ ಫೈಲ್ ಈಗ ಇಲ್ಲ. ಅದನ್ನು ಸರಿಸಿರಬಹುದು ಅಥವಾ ಅಳಿಸಿರಬಹುದು.</string>
+    <string name="files_pane_empty">ಇಲ್ಲಿ ನೋಡಲು ಒಂದು ಡಾಕ್ಯುಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ.</string>
 </resources>

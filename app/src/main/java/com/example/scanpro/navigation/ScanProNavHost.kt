@@ -28,6 +28,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.shareFile
@@ -125,10 +126,27 @@ fun ScanProNavHost(
         listOf(ScanProDestinations.HOME, ScanProDestinations.FILES, ScanProDestinations.SEARCH).forEach { route ->
             composable(route) {
                 androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides this) {
+                // UI audit row 16: a window 840 dp or wider shows the open document beside Files; phones never do.
+                val twoPane = route == ScanProDestinations.FILES && isListDetailWindow()
+                val paneNav = if (route == ScanProDestinations.FILES) androidx.navigation.compose.rememberNavController() else null
+                val paneEntry = paneNav?.currentBackStackEntryAsState()?.value
+                val paneDocument = paneEntry?.takeIf { it.destination.route == ScanProDestinations.DOCUMENT }
+                    ?.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG)
+                // Narrowed with a document open (split-screen, a tablet turned upright): it carries on full screen.
+                LaunchedEffect(twoPane) {
+                    if (!twoPane && paneDocument != null) navController.navigate(ScanProDestinations.document(paneDocument))
+                }
+                val library = @Composable {
                 LibraryRoute(
                     mode = route,
                     snackbarHostState = snackbarHostState,
-                    onOpenDocument = { navController.navigate(ScanProDestinations.document(it)) },
+                    onOpenDocument = { id ->
+                        if (twoPane && paneNav != null) {
+                            paneNav.navigate(ScanProDestinations.document(id)) { popUpTo(PANE_EMPTY); launchSingleTop = true }
+                        } else {
+                            navController.navigate(ScanProDestinations.document(id))
+                        }
+                    },
                     onStartScan = { folder ->
                         scanWith { navController.navigate(ScanProDestinations.cameraInFolder(folder)) }
                     },
@@ -149,6 +167,28 @@ fun ScanProNavHost(
                     onBack = dropUnlessResumed { navController.popBackStack() },
                     onTab = onTab
                 )
+                }
+                if (twoPane && paneNav != null) {
+                    ListDetailLayout(
+                        list = library,
+                        detail = {
+                            DocumentPaneHost(
+                                paneNav = paneNav,
+                                snackbarHostState = snackbarHostState,
+                                onRetakePage = { documentId, pageId, position ->
+                                    navController.navigate(ScanProDestinations.cameraRetake(documentId, pageId, position)) { launchSingleTop = true }
+                                },
+                                onAddPagesWithCamera = { documentId ->
+                                    navController.navigate(ScanProDestinations.cameraAppend(documentId)) { launchSingleTop = true }
+                                },
+                                onScanAnother = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
+                                onOpenTools = { onTab(ScanProDestinations.TOOLS) }
+                            )
+                        }
+                    )
+                } else {
+                    library()
+                }
                 }
             }
         }
@@ -296,6 +336,41 @@ fun ScanProNavHost(
         }
     }
     }
+    }
+}
+
+/**
+ * The document pane of the list-detail layout (UI audit row 16): its own small back stack, so the document screen and
+ * its view model work as they do full screen, and Back or Close goes back to the empty pane. Opening another document
+ * replaces the one shown, so only one is kept in memory.
+ */
+@Composable
+private fun DocumentPaneHost(
+    paneNav: androidx.navigation.NavHostController,
+    snackbarHostState: androidx.compose.material3.SnackbarHostState,
+    onRetakePage: (String, String, Int) -> Unit,
+    onAddPagesWithCamera: (String) -> Unit,
+    onScanAnother: () -> Unit,
+    onOpenTools: () -> Unit
+) {
+    NavHost(navController = paneNav, startDestination = PANE_EMPTY) {
+        composable(PANE_EMPTY) { DocumentPaneEmpty() }
+        composable(
+            route = ScanProDestinations.DOCUMENT,
+            arguments = listOf(navArgument(ScanProDestinations.DOCUMENT_ID_ARG) { type = NavType.StringType })
+        ) {
+            // No shared title animation from the list: both stay on screen, so there is nothing to travel.
+            androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides null) {
+                DocumentRoute(
+                    snackbarHostState = snackbarHostState,
+                    onBack = { paneNav.popBackStack(PANE_EMPTY, inclusive = false) },
+                    onRetakePage = onRetakePage,
+                    onAddPagesWithCamera = onAddPagesWithCamera,
+                    onScanAnother = onScanAnother,
+                    onOpenTools = onOpenTools
+                )
+            }
+        }
     }
 }
 

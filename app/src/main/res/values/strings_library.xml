@@ -329,4 +329,5 @@
     <string name="settings_stat_storage">Storage used</string>
     <string name="settings_stat_recycle_bin">In recycle bin</string>
     <string name="phone_file_gone">This file is no longer there. It may have been moved or deleted.</string>
+    <string name="files_pane_empty">Choose a document to see it here.</string>
 </resources>

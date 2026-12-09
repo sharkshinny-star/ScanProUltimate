@@ -280,4 +280,5 @@
     <string name="name_pattern_tag_time">நேரம்</string>
     <string name="name_pattern_unknown">டேக் அல்ல, தட்டச்சு செய்தபடியே வைக்கப்பட்டது: %1$s</string>
     <string name="phone_file_gone">இந்தக் கோப்பு இப்போது இல்லை. அது நகர்த்தப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம்.</string>
+    <string name="files_pane_empty">இங்கே பார்க்க ஒரு ஆவணத்தைத் தேர்ந்தெடுக்கவும்.</string>
 </resources>

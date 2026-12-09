@@ -280,4 +280,5 @@
     <string name="name_pattern_tag_time">സമയം</string>
     <string name="name_pattern_unknown">ടാഗ് അല്ല, ടൈപ്പ് ചെയ്തതുപോലെ സൂക്ഷിച്ചു: %1$s</string>
     <string name="phone_file_gone">ഈ ഫയൽ ഇപ്പോൾ ഇവിടെ ഇല്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം.</string>
+    <string name="files_pane_empty">ഇവിടെ കാണാൻ ഒരു ഡോക്യുമെന്റ് തിരഞ്ഞെടുക്കുക.</string>
 </resources>
