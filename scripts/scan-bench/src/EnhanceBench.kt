@@ -636,7 +636,8 @@ private fun t74Variant(truth: Mat, kind: String): Mat {
     fun tinted(r: Double, g: Double, b: Double) {
         Core.multiply(f, Scalar(r / 248.0, g / 247.0, b / 242.0), f)
     }
-    when (kind) {
+    // "pencil+yellow": weak ink first, then the coloured paper (stage 2d, F446).
+    for (part in kind.split('+')) when (part) {
         "pencil" -> weaker(0.42, 0.0)
         "weak_printer" -> weaker(0.62, 0.10)
         "pencil_light" -> weaker(0.28, 0.0)
@@ -690,22 +691,7 @@ fun t74Bench(timing: Boolean, only: String?) {
     fun wanted(name: String) = only == null || name.contains(only)
 
     println("== 1. Black and white: ink kept %, paper noise % (black specks on paper), fragmentation (components / truth components, 1.00 ideal), truth components $truthComponents")
-    println("%-13s %-12s %-3s | %7s | %9s | %6s".format("ink", "scene", "enh", "inkKept", "paperNoise", "frag"))
-    for (variant in listOf("normal", "pencil", "pencil_light", "weak_printer", "weak_soft")) {
-        val page = t74Variant(truth.rgb, variant)
-        for (scene in listOf("clean", "dark_room", "hard_shadow", "low_contrast", "side_ramp", "dim_noisy")) {
-            if (!wanted("$variant$scene")) continue
-            val input = t50Degrade(page, scene)
-            for (enhance in listOf(false, true)) {
-                val out = MatFilters.look(input.clone(), PageFilter.BW, PageAdjustments(enhance = enhance))
-                val s = bwScore(out, truth, truthComponents, textRegion)
-                out.release()
-                println("%-13s %-12s %-3s | %7.1f | %9.2f | %6.2f".format(variant, scene, if (enhance) "on" else "off", s.inkKept, s.paperNoise, s.frag))
-            }
-            input.release()
-        }
-        page.release()
-    }
+    bwRows(truth, listOf("normal", "pencil", "pencil_light", "weak_printer", "weak_soft"), truthComponents, textRegion, 13, ::wanted)
 
     println("\n== 2. Sharpening (enhance on, normal ink): halo = brightness overshoot above the paper beside strokes; sharp = Laplacian variance on the text; noise = paper high-pass sigma; paperσL")
     println("%-12s %-7s | %5s | %7s | %5s | %7s".format("scene", "filter", "halo", "sharp", "noise", "paperσL"))
@@ -775,7 +761,30 @@ fun t74Bench(timing: Boolean, only: String?) {
         }
         input.release()
     }
+    // Last, so the rows above keep their noise (the scenes draw it from OpenCV's shared random generator).
+    println("\n== 5. Black and white on coloured paper, and weak ink on it (stage 2d, F446): as section 1")
+    bwRows(truth, listOf("yellow", "pink", "blue", "pencil+yellow", "pencil_light+blue", "weak_printer+pink", "weak_soft+yellow"), truthComponents, textRegion, 17, ::wanted)
     flatPaper.release(); textArea.release(); textRegion.release()
+}
+
+/** Section 1 rows of `t74`: Black and white with Enhance off and on, per ink variant and scene; [width] of the ink column. */
+private fun bwRows(truth: PageTruth, variants: List<String>, truthComponents: Int, textRegion: Mat, width: Int, wanted: (String) -> Boolean) {
+    println("%-${width}s %-12s %-3s | %7s | %9s | %6s".format("ink", "scene", "enh", "inkKept", "paperNoise", "frag"))
+    for (variant in variants) {
+        val page = t74Variant(truth.rgb, variant)
+        for (scene in listOf("clean", "dark_room", "hard_shadow", "low_contrast", "side_ramp", "dim_noisy")) {
+            if (!wanted("$variant$scene")) continue
+            val input = t50Degrade(page, scene)
+            for (enhance in listOf(false, true)) {
+                val out = MatFilters.look(input.clone(), PageFilter.BW, PageAdjustments(enhance = enhance))
+                val s = bwScore(out, truth, truthComponents, textRegion)
+                out.release()
+                println("%-${width}s %-12s %-3s | %7.1f | %9.2f | %6.2f".format(variant, scene, if (enhance) "on" else "off", s.inkKept, s.paperNoise, s.frag))
+            }
+            input.release()
+        }
+        page.release()
+    }
 }
 
 // ====================================================================================================================
@@ -868,4 +877,185 @@ fun marksBench() {
         }
         listOf(sc.image, sc.mark, markPaper, markInk, outside).forEach(Mat::release)
     }
+}
+
+// ====================================================================================================================
+// Stage 2c (R150, F445): glare and show-through, each step off (the page as before) and on, then where they fire.
+//
+//   zoneC   text contrast inside the marked zone: paper L* minus ink L* on the original's masks (glare scenes)
+//   ghost   how much darker the paper is under the back page's print than beside it, in L* (show-through; 0 = gone)
+//   contrast, faint%, dE as in `enhance` (whole page; they must not get worse)
+//
+// Fires: the probe of AutoEnhance on every scene and on real photos cut out along their labelled corners (DocScanner
+// dev, owner photos): a step that fires on a clean page is rejected (T74b).
+// ====================================================================================================================
+
+/** The page under an additive glare band (a window's reflection on a glossy page): exposed at 86 %, plus up to 115 levels of light along a diagonal band, clipped by the sensor, with sensor noise. */
+private fun glareBand(truth: Mat): MarkScene {
+    val f = Mat(); truth.convertTo(f, CvType.CV_32FC3, 0.86)
+    val data = FloatArray(PW * PH * 3); f.get(0, 0, data)
+    val mark = ByteArray(PW * PH)
+    val dx = 0.45; val dy = 1.0; val len = Math.hypot(dx, dy)
+    val random = Random(5)
+    for (y in 0 until PH) for (x in 0 until PW) {
+        val d = Math.abs((x - 0.55 * PW) * dy - (y - 0.45 * PH) * dx) / len
+        val s = 115.0 * Math.exp(-(d / 75.0) * (d / 75.0))
+        val i = y * PW + x
+        if (s > 0.25 * 115.0) mark[i] = -1
+        for (c in 0 until 3) data[i * 3 + c] = (data[i * 3 + c] + s + 2.5 * random.nextGaussian()).toFloat()
+    }
+    f.put(0, 0, data)
+    Core.min(f, Scalar(255.0, 255.0, 255.0), f); Core.max(f, Scalar(0.0, 0.0, 0.0), f)
+    val out = Mat(); f.convertTo(out, CvType.CV_8UC3); f.release()
+    val m = Mat(PH, PW, CvType.CV_8U); m.put(0, 0, mark)
+    return MarkScene(out, m)
+}
+
+/** The back page seen through thin paper: [truth]'s own print mirrored, 14 px lower, soft (σ 1.6) and [depth] darker; mark = where it falls (alpha over 0.35). */
+private fun showThrough(truth: Mat, depth: Double): MarkScene {
+    val gray = Mat(); Imgproc.cvtColor(truth, gray, Imgproc.COLOR_RGB2GRAY)
+    val ink = Mat(); Imgproc.threshold(gray, ink, 100.0, 1.0, Imgproc.THRESH_BINARY_INV)
+    val inkF = Mat(); ink.convertTo(inkF, CvType.CV_32F)
+    Core.flip(inkF, inkF, 1)
+    val shifted = Mat(); Core.copyMakeBorder(inkF.submat(Rect(0, 0, PW, PH - 14)), shifted, 14, 0, 0, 0, Core.BORDER_CONSTANT, Scalar(0.0))
+    val soft = Mat(); Imgproc.GaussianBlur(shifted, soft, Size(0.0, 0.0), 1.6)
+    val f = Mat(); truth.convertTo(f, CvType.CV_32FC3)
+    val data = FloatArray(PW * PH * 3); f.get(0, 0, data)
+    val a = FloatArray(PW * PH); soft.get(0, 0, a)
+    val mark = ByteArray(PW * PH) { if (a[it] > 0.35f) -1 else 0 }
+    for (i in 0 until PW * PH) for (c in 0 until 3) data[i * 3 + c] *= (1f - depth.toFloat() * a[i])
+    f.put(0, 0, data)
+    val out = Mat(); f.convertTo(out, CvType.CV_8UC3)
+    listOf(gray, ink, inkF, shifted, soft, f).forEach(Mat::release)
+    val m = Mat(PH, PW, CvType.CV_8U); m.put(0, 0, mark)
+    return MarkScene(out, m)
+}
+
+private class Stage2Scores(val zoneC: Double, val ghost: Double, val f: FidelityScores)
+
+private fun stage2Score(image: Mat, truth: PageTruth, truthLab: Mat, faintTruth: Double, zone: Mat): Stage2Scores {
+    val l = lightness(image)
+    val zPaper = Mat(); Core.bitwise_and(zone, truth.paperMask, zPaper)
+    val zInk = Mat(); Core.bitwise_and(zone, truth.inkMask, zInk)
+    val off = Mat(); Core.bitwise_not(zone, off); Core.bitwise_and(off, truth.paperMask, off)
+    val zoneC = Core.mean(l, zPaper).`val`[0] - Core.mean(l, zInk).`val`[0]
+    val ghost = if (Core.countNonZero(off) < 1000) Double.NaN else Core.mean(l, off).`val`[0] - Core.mean(l, zPaper).`val`[0]
+    listOf(l, zPaper, zInk, off).forEach(Mat::release)
+    return Stage2Scores(zoneC, ghost, fidelity(image, truth, truthLab, faintTruth))
+}
+
+/** The default look (enhance on, as `MatFilters.look` with default adjustments) with the stage 2c steps on or off. */
+private fun lookWith(input: Mat, filter: PageFilter, steps: Boolean): Mat =
+    MatFilters.applyNamedFilter(com.example.scanpro.imaging.AutoEnhance.apply(input.clone(), glare = steps, showThrough = steps), filter)
+
+private fun probeOf(input: Mat): com.example.scanpro.imaging.AutoEnhance.Probe {
+    val p = com.example.scanpro.imaging.AutoEnhance.Probe()
+    com.example.scanpro.imaging.AutoEnhance.apply(input.clone(), probe = p).release()
+    return p
+}
+
+private fun probeText(p: com.example.scanpro.imaging.AutoEnhance.Probe) =
+    "page %-5s | glare cells %2d lift %.2f paper %.0f | ghost share %5.3f depth %5.3f step %.1f paper %.2f lifted %s".format(p.page, p.glareCells, p.glareLift, p.usualPaper, p.ghostShare, p.ghostDepth, p.ghostStep, p.paperShare, p.ghostLifted)
+
+fun stage2Bench(timing: Boolean, runs: Int = 5, timeOnly: String? = null) {
+    val truth = renderTruth()
+    val truthLab = labOf(truth.rgb)
+    val faintTruth = run { val lab = labOf(truth.rgb); val paper = Core.mean(lab, truth.paperMask).`val`; truth.faint.map { dist(Core.mean(lab.submat(it.rect)).`val`, paper) }.average().also { lab.release() } }
+    val pencilLight = t74Variant(truth.rgb, "pencil_light")
+    val scenes = listOf(
+        "glare_band" to glareBand(truth.rgb),
+        "glare_wash" to markScene(truth, "glare_wash"),
+        "show_through" to showThrough(truth.rgb, 0.13),
+        "show_through_light" to showThrough(truth.rgb, 0.07),
+        "show_through_pencil" to showThrough(pencilLight, 0.13),
+    )
+    if (timeOnly == null) stage2Scenes(scenes, truth, truthLab, faintTruth)
+    if (timing) stage2Timing(truth, scenes[0].second.image, scenes[2].second.image, runs, timeOnly)
+    scenes.forEach { (_, sc) -> sc.image.release(); sc.mark.release() }
+    pencilLight.release(); truthLab.release()
+}
+
+private fun stage2Scenes(scenes: List<Pair<String, MarkScene>>, truth: PageTruth, truthLab: Mat, faintTruth: Double) {
+    println("stage 2c bench (R150, F445): default look, stage 2c steps off / on; zoneC and ghost in L*")
+    for ((name, sc) in scenes) {
+        println("\n== $name   probe: ${probeText(probeOf(sc.image))}")
+        println("%-10s %-3s | %6s | %6s | %8s | %6s | %5s".format("filter", "2c", "zoneC", "ghost", "contrast", "faint%", "dE"))
+        val base = stage2Score(sc.image, truth, truthLab, faintTruth, sc.mark)
+        println("%-10s %-3s | %6.1f | %6.2f | %8.1f | %6.0f | %5.1f".format("input", "", base.zoneC, base.ghost, base.f.contrast, base.f.faint, base.f.dE))
+        for (filter in ENHANCE_FILTERS) for (steps in listOf(false, true)) {
+            val out = lookWith(sc.image, filter, steps)
+            val s = stage2Score(out, truth, truthLab, faintTruth, sc.mark)
+            out.release()
+            println("%-10s %-3s | %6.1f | %6.2f | %8.1f | %6.0f | %5.1f".format(filter.name, if (steps) "on" else "off", s.zoneC, s.ghost, s.f.contrast, s.f.faint, s.f.dE))
+        }
+    }
+    println("\n== fires on the bench scenes without glare or show-through (must be none)")
+    for (name in ENHANCE_SCENES) { val input = t50Degrade(truth.rgb, name); println("%-14s %s".format(name, probeText(probeOf(input)))); input.release() }
+    for (variant in listOf("pencil", "pencil_light", "weak_printer", "weak_soft", "yellow", "pink", "blue", "pencil+yellow", "pencil_light+blue", "weak_printer+pink", "weak_soft+yellow")) {
+        val page = t74Variant(truth.rgb, variant); println("%-14s %s".format(variant, probeText(probeOf(page)))); page.release()
+    }
+    stage2RealFires()
+}
+
+/** The probe on the real photos (DocScanner dev, owner's own), each cut out along its labelled corners. */
+private fun stage2RealFires() {
+    val manifest = DatasetManifest.check(DatasetManifest.defaultFile().readText())
+    val rows = manifest.rows.filter { (it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == "val") || it.source.startsWith("owner's own") }
+        .filter { java.io.File("datasets", it.file).isFile && it.polygon != null }
+    var glare = 0; var ghost = 0; var pages = 0
+    val shares = ArrayList<Double>(); val fired = ArrayList<String>()
+    rows.forEach { row ->
+        val f = java.io.File("datasets", row.file)
+        require(DatasetManifest.sha256(f) == row.sha256) { "${row.id}: file differs from the manifest" }
+        val bgr = RealBench.loadUpright(f)
+        val page = RealBench.cutOut(bgr, requireNotNull(row.polygon).map { P(it.x, it.y) })
+        bgr.release()
+        val p = probeOf(page)
+        // STAGE2_DUMP=<dir> STAGE2_IDS=<regex>: the photo, Auto with the steps off and on, side by side, 480 px high.
+        System.getenv("STAGE2_DUMP")?.let { dir -> if (Regex(System.getenv("STAGE2_IDS") ?: "x").containsMatchIn(row.id)) {
+            val parts = listOf(page.clone(), lookWith(page, PageFilter.AUTO, false), lookWith(page, PageFilter.AUTO, true)).map { m ->
+                val k = 480.0 / m.rows(); val s = Mat(); Imgproc.resize(m, s, Size(m.cols() * k, 480.0), 0.0, 0.0, Imgproc.INTER_AREA); m.release(); s }
+            val joined = Mat(); Core.hconcat(parts, joined); Imgproc.cvtColor(joined, joined, Imgproc.COLOR_RGB2BGR)
+            Imgcodecs.imwrite("$dir/${row.id}.jpg", joined); joined.release(); parts.forEach(Mat::release) } }
+        page.release()
+        if (p.page) pages++
+        if (p.glareCells > 0) { glare++; fired += "%s glare %d cells lift %.2f paper %.0f".format(row.id.removePrefix("docscanner-"), p.glareCells, p.glareLift, p.usualPaper) }
+        if (p.ghostLifted) { ghost++; fired += "%s ghost %.3f depth %.3f paper %.2f print %.2f".format(row.id.removePrefix("docscanner-"), p.ghostShare, p.ghostDepth, p.paperShare, p.printDepth) }
+        shares += p.ghostShare
+    }
+    val sorted = shares.sorted()
+    println("\n== fires on real photos: ${rows.size} photos (DocScanner dev and owner's own), $pages taken for pages")
+    println("glare fired on $glare/${rows.size}, show-through lifted on $ghost/${rows.size}; ghost share median %.3f p90 %.3f max %.3f".format(
+        sorted[sorted.size / 2], sorted[(sorted.size * 9) / 10], sorted.last()))
+    if (fired.isNotEmpty()) println("fired: " + fired.joinToString())
+}
+
+/**
+ * Time per 12 MP page (ms, median of [runs], steps off and on interleaved): the enhance step alone and the whole look per
+ * filter; [only] keeps the inputs whose name contains it (`stage2 time runs=11 only=glare` skips the scenes).
+ */
+private fun stage2Timing(truth: PageTruth, glare: Mat, ghost: Mat, runs: Int, only: String?) {
+    println("\n== time per 12 MP page, ms (median of $runs; off / on interleaved)")
+    val inputs = listOf("clean" to truth.rgb, "hard_shadow" to t50Degrade(truth.rgb, "hard_shadow"), "glare_band" to glare, "show_through" to ghost)
+    fun time(block: () -> Mat): Double { val t0 = System.nanoTime(); block().release(); return (System.nanoTime() - t0) / 1e6 }
+    for ((name, input) in inputs) {
+        if (only != null && !name.contains(only)) continue
+        val big = Mat(); Imgproc.resize(input, big, Size(3000.0, 4000.0), 0.0, 0.0, Imgproc.INTER_LINEAR)
+        val row = StringBuilder("%-12s".format(name))
+        val enhanceOff = ArrayList<Double>(); val enhanceOn = ArrayList<Double>()
+        repeat(runs) {
+            enhanceOff += time { com.example.scanpro.imaging.AutoEnhance.apply(big.clone(), glare = false, showThrough = false) }
+            enhanceOn += time { com.example.scanpro.imaging.AutoEnhance.apply(big.clone()) }
+        }
+        row.append(" | enhance %5.0f / %5.0f".format(enhanceOff.sorted()[runs / 2], enhanceOn.sorted()[runs / 2]))
+        for (filter in ENHANCE_FILTERS) {
+            val off = ArrayList<Double>(); val on = ArrayList<Double>()
+            repeat(runs) { off += time { lookWith(big, filter, false) }; on += time { lookWith(big, filter, true) } }
+            val a = off.sorted()[runs / 2]; val b = on.sorted()[runs / 2]
+            row.append(" | %s %4.0f / %4.0f (%+.0f%%)".format(filter.name.take(5), a, b, 100.0 * (b - a) / a))
+        }
+        println(row)
+        big.release()
+    }
+    inputs[1].second.release()
 }

@@ -23,20 +23,38 @@ DocScanner dev (112 photos), Auto: paper σL median 3.59 (input) → 2.00, p90 5
 
 What changed: pages in a large soft shadow had too little bright paper for the global page test, took the "picture" route and were never flattened. `AutoEnhance.shadedPage` (raw paper fraction at least 0.15 and fraction after dividing by the closed local light at least 0.90) now rescues them.
 
+## Stage 2c (F445, R150, 2026-12-09): glare and show-through in `AutoEnhance`
+Two steps after the light is divided out, on pages only. Each acts only where all its tests agree; otherwise the page comes out byte for byte as before (`GlareShowThroughTest`).
+- Glare: on a 24-cell grid, ink lifted by at least 0.15 of the paper level (read on nearest-neighbour samples of the full-size page, so thin strokes keep their cores) where the paper is at the sensor's limit (light 250 or more) on a page whose usual paper is 235 or less, in regions of 3 cells or more, while at least a quarter of the ink cells are not lifted. Then n' = (n − 245 g) / (1 − g), g at most 0.6, in 8 bits over the glare's columns only.
+- Show-through: pale (at most 0.12 deep), neutral marks on clear paper (paper-bright, flat once closed, away from print) covering at least 3% of it and at least max(4, 3 × the paper grain) below it. Not on picture-heavy pages (paper share after the light under 0.85) or with faint print (darkest print less than max(0.45, 3 × the marks' depth) deep). Only the clear paper is lifted, with a knee table on neutral pixels.
+
+Measured (`scan-bench stage2`, `results/f445-stage2-after.txt`; zoneC and ghost in L*, steps off → on):
+- glare_band, text contrast in the glare: Auto 92.6 → 99.6, Colour 86.7 → 99.1, Grey 86.7 → 99.1, Whiteboard 96.8 → 99.9, B&W 100 both; ΔE and faint text unchanged.
+- show_through (0.13 deep), ghost left: Auto 6.28 → 1.35, Colour 3.49 → 0.79, Grey 3.51 → 0.80, B&W 3.80 → 3.15. show_through_light (0.07): Auto 2.01 → 0.21, Colour 0.27 → 0.03. Pencil page (0.24 deep): unchanged. `marks` show_through with Enhance: Auto 1.76 → 0.95, Colour 1.00 → 0.61.
+- Fires: none on 21 clean synthetic scenes (the 10 `enhance` scenes, 11 ink and paper variants, weak ink on coloured paper included). Real photos (DocScanner dev 112, owner's 14): glare 0/126, show-through 23/126 (whole documents, across their shots). By eye: D01-S1 and D21-S1 cleaned; on D12-S1 soft crease shading was lifted, print intact.
+- `enhance`: synthetic unchanged, 0/10; DocScanner dev 0/112 for every filter; contrast median Auto 75.4 → 75.4, Colour 64.8 → 64.8, Grey 65.3 → 65.6, Whiteboard 73.1 → 73.3; paper σL median / p90 Auto 2.00 / 3.58 → 1.86 / 3.72, Colour 1.33 / 2.81 → 1.20 / 2.71, B&W 5.81 / 11.55 → 5.04 / 11.29 (`results/f445-enhance-*.txt`). `t50` and `t74` sections 1 to 3 unchanged.
+- Time per 12 MP look, median of 11, steps off → on (`results/f445-stage2-time.txt`): where nothing fires −1% to +5% (clean, hard_shadow); glare_band +6% to +12% (B&W 265 → 298 ms); show_through +7% to +10%. Medians of 5 on the shared 4-core container varied more (glare_band B&W +8% in one run, +22% in another).
+- Not run: phone (R210); no real glare photo exists in the bench, so the glare step's real-world effect is unmeasured.
+
 ## Dropped (measured, not worth it; do not retry as is)
 - Snapping flat near-white paper to white: σL 2.00 → 1.97, noise 2.31 → 2.19.
 - Text sharpening and halo work: halo is already 0 on synthetic scenes, `sharpenText` is guarded.
 - A separate soft-shadow rule in the paper mask: the shadow was already counted as paper.
+- Glare from lighter ink alone (F445, first version): fired on 50/126 real photos without glare. Thin strokes at low resolution, faded print and a camera's tone curve in bright light all lift ink the same way.
+- Show-through with a fixed step and no page tests (F445, first version): fired on 73/126 real photos (paper grain, pictures, faint print). A later version erased faint print on D40-S4 until the print test and the 0.12 depth limit were added.
+- The show-through lift as a soft-weighted blend (`onNeutralPixels` with a zone) and the glare correction in floating point over whole strips (F445): on 12 MP pages they cost +20% to +40% per filter (show_through) and +19% to +51% (glare_band). Replaced by a masked table look-up and 8-bit arithmetic over the glare's columns only.
 
 ## Known gaps
 - A shadow below 35% of the paper level (`PAPER_FLOOR`) or with a hard edge is still not flattened. A smooth light model (fit a low-order surface to paper pixels) is the idea.
 - Real-photo bench is small (112 mostly clean textbook pages) and synthetic scenes are saturated, so they no longer guide work. The `norm` threshold 0.90 comes from this data only: real shaded pages scored 0.93 to 0.99; a dense synthetic page scored 0.81.
 - No picture corpus (non-page photos) to check the rescue rule never flattens a picture; only `aColourfulPictureIsNotFlattened` guards it.
 - No phone check yet (R195).
+- Glare without clipped paper (the `marks` glare_wash scene, paper at 247) is not treated, and the bench has no real glare photo (the glare step fired on 0/126).
+- B&W keeps show-through beside the front print (show_through B&W ghost 3.80 → 3.15 only); the show-through lift also whitens soft shading on clear paper (a crease on D12-S1).
 
 ## Next steps, in order, each with its acceptance test
-1. **Bigger real-photo bench.** Add hard real cases (thin-paper bleed-through, glare, pencil or faint toner, coloured paper, dim rooms, non-page pictures) from licensed or own photos; keep them out of git if licence-restricted (see `scripts/scan-bench/datasets/manifest.csv` and `dataset_guard.py`). Accept: `enhance` prints per-case rows and the stage-1 numbers still reproduce.
-2. **Stage 2c, R150: conservative glare and bleed-through.** New bench scenes first (glare band, mirrored back-page show-through). Accept: scene score improves, clean pages unchanged (a step that fires on clean pages is rejected, as T74b found), at most +20% time, never invent content.
+1. **Bigger real-photo bench. BLOCKED: needs owner photos (2026-12-09).** The licensed sources in the manifest (DocScanner, CC BY-NC 4.0: handwritten, printed and receipt pages in four capture conditions; the owner's 14 photos) hold none of the hard cases, so stage 2c was judged on synthetic scenes and those 126 photos. Add hard real cases (thin-paper bleed-through, glare, pencil or faint toner, coloured paper, dim rooms, non-page pictures) from licensed or own photos; keep them out of git if licence-restricted (see `scripts/scan-bench/datasets/manifest.csv` and `dataset_guard.py`). Accept: `enhance` prints per-case rows and the stage-1 numbers still reproduce.
+2. **Stage 2c, R150: conservative glare and bleed-through. Done (F445; phone look R210), see "Stage 2c" above.** New bench scenes first (glare band, mirrored back-page show-through). Accept: scene score improves, clean pages unchanged (a step that fires on clean pages is rejected, as T74b found), at most +20% time, never invent content.
 3. **Stage 2d: B&W on weak ink and coloured paper.** Measure ink kept and paper noise as `t74` section 1 does. Accept: weak-ink kept share up, paper speckle not up, 0/10 and 0/112 still hold.
 4. **Smooth light model for deep or hard shadows.** Accept: `hard_shadow` and the 22%-of-light synthetic case flatten; D08-like real pages not worse; goldens unchanged.
 5. **Dewarping (R172)** after the above: classical text-line first, bench against curved synthetic pages.

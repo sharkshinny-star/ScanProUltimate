@@ -1,0 +1,23 @@
+== marks: residual of each mark on the paper (lower is better), measured on the paper pixels inside the mark mask against the paper outside it
+   dL = lightness difference (L*), dC = chroma difference (a*b* distance), inkC = ink contrast (paper L - ink L) inside the mark, 'page' = paper L overall
+scene         filter   enh |     dL |     dC |   inkC |   page
+finger_edge   input        |  24.30 |  38.49 |   28.1 |   96.5
+finger_edge   AUTO     off |   0.00 |   0.01 |    0.3 |  100.0
+finger_edge   AUTO     on  |   0.00 |   0.00 |    0.2 |  100.0
+finger_edge   COLOR    off |   0.00 |   0.00 |    0.1 |  100.0
+finger_edge   COLOR    on  |   0.00 |   0.00 |    0.0 |  100.0
+coffee_stain  input        |  19.93 |  18.32 |   85.3 |   96.6
+coffee_stain  AUTO     off |  19.50 |  21.35 |   98.9 |   99.4
+coffee_stain  AUTO     on  |   0.07 |   0.70 |  100.0 |  100.0
+coffee_stain  COLOR    off |  17.27 |  19.64 |   99.0 |   99.5
+coffee_stain  COLOR    on  |   0.00 |   0.07 |   99.9 |  100.0
+glare_wash    input        |   1.11 |   1.51 |   44.7 |   97.3
+glare_wash    AUTO     off |   0.00 |   0.00 |   77.7 |  100.0
+glare_wash    AUTO     on  |   0.00 |   0.00 |   78.1 |  100.0
+glare_wash    COLOR    off |   0.00 |   0.00 |   62.2 |  100.0
+glare_wash    COLOR    on  |   0.00 |   0.00 |   62.5 |  100.0
+show_through  input        |   1.64 |   0.00 |   80.7 |   96.5
+show_through  AUTO     off |   1.86 |   0.00 |   99.4 |   99.4
+show_through  AUTO     on  |   0.95 |   0.00 |   99.9 |   99.9
+show_through  COLOR    off |   1.09 |   0.00 |   99.5 |   99.8
+show_through  COLOR    on  |   0.61 |   0.00 |   99.7 |   99.9

@@ -110,14 +110,36 @@ internal object AutoEnhance {
         return DoubleArray(3) { c -> 1.0 + k * (ratio[c] / high - 1.0) }
     }
 
-    /** Enhances [rgb] and returns the result; see the class note for ownership. */
-    fun apply(rgb: Mat): Mat {
+    /** What [apply] found on a page (stage 2c, F445): read by `scripts/scan-bench` (mode `stage2`), never by the app. */
+    internal class Probe {
+        var page = false
+        var glareCells = 0
+        var glareLift = 0.0
+        var ghostShare = 0.0
+        var ghostDepth = 0.0
+        var ghostLifted = false
+        var usualPaper = 0.0
+        var ghostStep = 0.0
+        var paperShare = 0.0
+        var printDepth = 0.0
+    }
+
+    /**
+     * Enhances [rgb] and returns the result; see the class note for ownership. [glare] and [showThrough] switch the
+     * stage 2c steps (always on in the app; the bench compares with them off), [probe] records what they found.
+     */
+    fun apply(rgb: Mat, glare: Boolean = true, showThrough: Boolean = true, probe: Probe? = null): Mat {
         if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return rgb
         val small = downscaled(rgb)
         val balanced = balanced(small)
         try {
             val page = MatFilters.paperFraction(balanced) >= MatFilters.DOCUMENT_PAPER_FRACTION
-            return if (page || shadedPage(balanced)) enhancePage(rgb, small, balanced) else enhancePicture(rgb, small)
+            probe?.page = page || shadedPage(balanced)
+            if (!page && !shadedPage(balanced)) return enhancePicture(rgb, small)
+            // Show-through is looked for only on a page that is nearly all paper once its light is divided out.
+            val paper = if (showThrough) shadeTolerantFraction(balanced) else 0.0
+            probe?.paperShare = paper
+            return enhancePage(rgb, small, balanced, glare, showThrough && paper >= GHOST_PAGE_PAPER, probe)
         } finally {
             small.release()
             balanced.release()
@@ -208,7 +230,7 @@ internal object AutoEnhance {
 
     // ------------------------------------------------------------------ pages
 
-    private fun enhancePage(rgb: Mat, small: Mat, balanced: Mat): Mat {
+    private fun enhancePage(rgb: Mat, small: Mat, balanced: Mat, glare: Boolean, showThrough: Boolean, probe: Probe?): Mat {
         val light = paperLight(small, balanced) ?: return enhancePicture(rgb, small)
         // The paper's colour and brightness before the light is divided out: a tint that is not the light's is put back at the end.
         val paperColour = Core.mean(light).`val`
@@ -218,14 +240,46 @@ internal object AutoEnhance {
         Core.divide(small, light, check, PAPER_TARGET)
         val gray = Mat()
         Imgproc.cvtColor(check, gray, Imgproc.COLOR_RGB2GRAY)
+        var spread = if (showThrough) channelSpread(check) else null
         check.release()
         val ink = percentile(gray, 0.01)
+        // Stage 2c: the light's own brightness, before it is divided out (glare shows as paper at the sensor's limit).
+        val lightGray = if (glare) Mat().also { Imgproc.cvtColor(light, it, Imgproc.COLOR_RGB2GRAY) } else null
         // Divide the full-size page by the enlarged light map: paper → PAPER_TARGET in every channel.
         val big = Mat()
         Imgproc.resize(light, big, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
         light.release()
         Core.divide(rgb, big, rgb, PAPER_TARGET)
         big.release()
+        if (glare || showThrough) {
+            var sample = nearestGray(rgb, small.size())
+            var marksGray = gray
+            try {
+                val grid = if (lightGray != null) glareGrid(sample, lightGray, probe) else null
+                if (grid != null) {
+                    try {
+                        liftGlare(rgb, grid)
+                        // The page changed under the glare: show-through is judged on the corrected page. The estimate
+                        // copies are corrected the same way rather than read again from the full-size page.
+                        sample.release(); sample = nearestGray(rgb, small.size())
+                        if (spread != null) {
+                            marksGray = unGlare(gray, grid, PAPER_TARGET)
+                            val corrected = unGlare(spread, grid, 0.0); spread.release(); spread = corrected
+                        }
+                    } finally {
+                        grid.release()
+                    }
+                }
+                val neutral = spread
+                if (neutral != null) ghosts(marksGray, neutral, sample, probe)?.let { found ->
+                    try { liftGhosts(rgb, found, neutral) } finally { found.zone.release() }
+                    probe?.ghostLifted = true
+                }
+            } finally {
+                sample.release(); lightGray?.release(); spread?.release()
+                if (marksGray !== gray) marksGray.release()
+            }
+        }
         // Noise is read at full size: a downscaled copy averages it away.
         val noise = fullSizeNoise(rgb)
         if (noise > NOISE_LIMIT) smoothFlatAreas(rgb, gray)
@@ -460,6 +514,371 @@ internal object AutoEnhance {
         val result = if (Core.countNonZero(flat8) < 200) 0.0 else { Core.meanStdDev(hp, mean, std, flat8); std.toArray()[0] }
         listOf(f, blur, hp, wide, edge, flat, flat8, bright, mean, std).forEach { it.release() }
         return result
+    }
+
+    // ------------------------------------------------------------------ stage 2c: glare and show-through (R150, F445)
+
+    /** Glare: cells along the long side of the estimate copy. */
+    private const val GLARE_CELLS = 24
+    /** A sample darker than this share of the paper is a mark; a cell with at least [GLARE_MIN_MARKS] of them has ink to read. */
+    private const val GLARE_MARK = 0.80
+    private const val GLARE_MIN_MARKS = 0.02
+    /** The share of a cell's samples whose level is read as its ink. */
+    private const val GLARE_INK_QUANTILE = 0.01
+    /** Ink lifted by at least this share of the ink-to-paper range is washed out; no more than [GLARE_MAX] is taken out. */
+    private const val GLARE_MIN_LIFT = 0.15
+    private const val GLARE_MAX = 0.6
+    /**
+     * Paper (grey, 0..255, before the light is divided out) at the sensor's limit, on a page whose usual paper is no brighter
+     * than [GLARE_HEADROOM]: a page exposed near white everywhere gives no sign of glare.
+     */
+    private const val GLARE_CLIPPED = 250.0
+    private const val GLARE_HEADROOM = 235.0
+    /** A glare region has at least this many cells, and at least [GLARE_NORMAL_SHARE] of the ink cells are lifted less than [GLARE_NORMAL_LIFT]. */
+    private const val GLARE_MIN_CELLS = 3
+    private const val GLARE_NORMAL_SHARE = 0.25
+    private const val GLARE_NORMAL_LIFT = 0.08
+    /**
+     * Show-through is only looked for on a page at least this much paper once its light is divided out
+     * ([shadeTolerantFraction]): on a page with large pictures their pale areas cannot be told from the back page's print
+     * (brochures, bench F445), so nothing is lifted.
+     */
+    private const val GHOST_PAGE_PAPER = 0.85
+    /** Show-through: print is darker than [GHOST_DARK] of the paper; a pale mark lies between [GHOST_PALE] and the paper. */
+    private const val GHOST_DARK = 0.70
+    private const val GHOST_PALE = 0.80
+    /** A pale mark is at least this many levels below the paper closed around it, on paper at least [GHOST_PAPER] of the target. */
+    private const val GHOST_MIN_STEP = 4.0
+    private const val GHOST_PAPER = 0.95
+    /** Clear paper is flat: once closed, within [GHOST_FLAT] levels of its own blur of σ [GHOST_FLAT_SIGMA] (estimate pixels). */
+    private const val GHOST_FLAT = 3.0
+    private const val GHOST_FLAT_SIGMA = 4.0
+    /** ... and at least this many times the grain of the paper around it, so sensor noise on a dim page is not taken for marks. */
+    private const val GHOST_NOISE_STEPS = 3.0
+    /** Pale marks clear of print must cover this share of the paper clear of print before anything is lifted. */
+    private const val GHOST_MIN_SHARE = 0.03
+    /**
+     * The marks' depth (share of the paper, read at full size) taken as the ghost's. Deeper than [GHOST_MAX_DEPTH] is taken
+     * for real content: show-through seen by reflected light is a few per cent to about 15 % darker than the paper, and the
+     * bench's 13 % ghost reads 0.06 here (its soft edges count too).
+     */
+    private const val GHOST_QUANTILE = 0.8
+    private const val GHOST_MAX_DEPTH = 0.12
+    private const val GHOST_MIN_DEPTH = 0.03
+    /** The front's print (the darkest [GHOST_PRINT_QUANTILE] of the page) is at least [GHOST_PRINT_MIN] deep and [GHOST_PRINT_RATIO] times the marks. */
+    private const val GHOST_PRINT_QUANTILE = 0.01
+    private const val GHOST_PRINT_MIN = 0.45
+    private const val GHOST_PRINT_RATIO = 3.0
+    /** The lift fades out over this much more depth, so print's soft edges keep their shape. */
+    private const val GHOST_KNEE = 0.05
+    /** Channel spread (0..255) under which a pale mark is neutral (a highlighter or a coloured print is not show-through). */
+    private const val GHOST_NEUTRAL_SPREAD = 16.0
+    /** Channel spread under which a pixel of the clear paper is lifted (the full-strength limit of the filters' neutral weight). */
+    private const val GHOST_LIFT_SPREAD = 24.0
+
+    /** Grey of [rgb] sampled with nearest neighbours at [size]: single full-size pixels, so stroke cores keep their level. */
+    private fun nearestGray(rgb: Mat, size: Size): Mat {
+        val sampled = Mat(); val gray = Mat()
+        try {
+            Imgproc.resize(rgb, sampled, size, 0.0, 0.0, Imgproc.INTER_NEAREST)
+            Imgproc.cvtColor(sampled, gray, Imgproc.COLOR_RGB2GRAY)
+            return gray
+        } finally {
+            sampled.release()
+        }
+    }
+
+    /** Largest minus smallest channel of [rgb], 8-bit, one channel. */
+    private fun channelSpread(rgb: Mat): Mat {
+        val hi = Mat(); val lo = Mat(); val c = Mat()
+        try {
+            Core.extractChannel(rgb, hi, 0); hi.copyTo(lo)
+            for (k in 1..2) { Core.extractChannel(rgb, c, k); Core.max(hi, c, hi); Core.min(lo, c, lo) }
+            Core.subtract(hi, lo, hi)
+            return hi
+        } finally {
+            lo.release(); c.release()
+        }
+    }
+
+    /**
+     * Glare (R150, F445). A glossy page or a lamp's reflection adds light on top of the page (seen = albedo × light + glare),
+     * so once the light is divided out the ink under it is lifted towards the paper: n = 245 × (r × (1 − g) + g), r being
+     * the ink's share of the paper and g the glare's share of the paper's brightness there. On a grid of cells the ink is
+     * read from full-size samples ([sample], nearest neighbours, so thin strokes keep their cores) and compared with the
+     * page's own ink. Only where both signs agree, ink lifted by at least [GLARE_MIN_LIFT] and paper at the sensor's
+     * limit ([lightGray]) on a page whose usual paper is not, over a region of [GLARE_MIN_CELLS] cells or more, while most
+     * of the page's ink is not lifted, is g returned (estimate size, float, 0 elsewhere); otherwise null. Lighter ink alone
+     * is never enough: thin strokes, faded print and a camera's tone curve in bright light all look like it (bench, F445).
+     */
+    internal fun glareGrid(sample: Mat, lightGray: Mat, probe: Probe?): Mat? {
+        val cols = sample.cols(); val rows = sample.rows()
+        val cell = max(8, (max(cols, rows) + GLARE_CELLS - 1) / GLARE_CELLS)
+        val gx = (cols + cell - 1) / cell; val gy = (rows + cell - 1) / cell
+        val n = gx * gy
+        val s = ByteArray(cols * rows); sample.get(0, 0, s)
+        val l = ByteArray(cols * rows); lightGray.get(0, 0, l)
+        val inkLevel = DoubleArray(n) { -1.0 }
+        val paper = DoubleArray(n)
+        val markLimit = (GLARE_MARK * PAPER_TARGET).toInt()
+        val hist = IntArray(256)
+        for (cy in 0 until gy) for (cx in 0 until gx) {
+            hist.fill(0)
+            var count = 0; var marks = 0; var lightSum = 0L
+            for (y in cy * cell until min(rows, (cy + 1) * cell)) for (x in cx * cell until min(cols, (cx + 1) * cell)) {
+                val v = s[y * cols + x].toInt() and 0xFF
+                hist[v]++; count++
+                if (v < markLimit) marks++
+                lightSum += l[y * cols + x].toInt() and 0xFF
+            }
+            val i = cy * gx + cx
+            paper[i] = lightSum.toDouble() / max(1, count)
+            if (count < 16 || marks < GLARE_MIN_MARKS * count) continue
+            val wanted = (GLARE_INK_QUANTILE * count).toLong()
+            var seen = 0L
+            for (v in 0 until 256) { seen += hist[v]; if (seen > wanted) { inkLevel[i] = v.toDouble(); break } }
+        }
+        val inks = inkLevel.filter { it >= 0.0 }.sorted()
+        if (inks.size < 8) return null
+        val pageInk = inks[inks.size / 2]
+        val range = PAPER_TARGET - pageInk
+        if (range < 40.0) return null
+        val usualPaper = paper.sorted()[n / 2]
+        probe?.usualPaper = usualPaper
+        if (usualPaper > GLARE_HEADROOM) return null
+        val lift = DoubleArray(n) { if (inkLevel[it] < 0.0) 0.0 else ((inkLevel[it] - pageInk) / range).coerceIn(0.0, 1.0) }
+        if (inkLevel.indices.count { inkLevel[it] >= 0.0 && lift[it] < GLARE_NORMAL_LIFT } < GLARE_NORMAL_SHARE * inks.size) return null
+        val candidate = BooleanArray(n) { inkLevel[it] >= 0.0 && lift[it] >= GLARE_MIN_LIFT && paper[it] >= GLARE_CLIPPED }
+        // Regions of 8-connected candidate cells; only those of GLARE_MIN_CELLS or more are kept.
+        val seenCell = BooleanArray(n)
+        val kept = BooleanArray(n)
+        for (start in 0 until n) {
+            if (!candidate[start] || seenCell[start]) continue
+            val members = ArrayList<Int>()
+            val stack = ArrayDeque<Int>().apply { add(start) }
+            seenCell[start] = true
+            while (stack.isNotEmpty()) {
+                val c = stack.removeLast(); members += c
+                for (dy in -1..1) for (dx in -1..1) {
+                    val x = c % gx + dx; val y = c / gx + dy
+                    if (x < 0 || y < 0 || x >= gx || y >= gy) continue
+                    val j = y * gx + x
+                    if (candidate[j] && !seenCell[j]) { seenCell[j] = true; stack.add(j) }
+                }
+            }
+            if (members.size >= GLARE_MIN_CELLS) members.forEach { kept[it] = true }
+        }
+        val keptCells = kept.count { it }
+        if (keptCells == 0) return null
+        probe?.let { p -> p.glareCells = keptCells; p.glareLift = kept.indices.filter { kept[it] }.maxOf { lift[it] } }
+        // The grid at the estimate copy's size (cells of `cell` pixels), so it can be enlarged to the page in one step.
+        val grid = Mat(gy, gx, CvType.CV_32F)
+        grid.put(0, 0, FloatArray(n) { if (kept[it]) min(lift[it], GLARE_MAX).toFloat() else 0f })
+        val estimate = Mat()
+        Imgproc.resize(grid, estimate, Size((gx * cell).toDouble(), (gy * cell).toDouble()), 0.0, 0.0, Imgproc.INTER_LINEAR)
+        grid.release()
+        val out = estimate.submat(0, rows, 0, cols).clone()
+        estimate.release()
+        return out
+    }
+
+    /**
+     * n' = (n − 245 g) / (1 − g) where [grid] (estimate size, float g) says so, in place on [rgb]: in 8 bits, in strips, and
+     * in each strip only across the columns that have any glare (12 MP timing, `scan-bench stage2 time`).
+     */
+    private fun liftGlare(rgb: Mat, grid: Mat) {
+        val g8 = Mat(); grid.convertTo(g8, CvType.CV_8U, 255.0)
+        val big = Mat(); Imgproc.resize(g8, big, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+        g8.release()
+        val columns = Mat(); val offset = Mat(); val keep = Mat(); val offset3 = Mat(); val keep3 = Mat()
+        val row = ByteArray(rgb.cols())
+        try {
+            var y0 = 0
+            while (y0 < rgb.rows()) {
+                val y1 = min(rgb.rows(), y0 + STRIP_ROWS)
+                val w = big.rowRange(y0, y1)
+                Core.reduce(w, columns, 0, Core.REDUCE_MAX)
+                columns.get(0, 0, row)
+                val x0 = row.indexOfFirst { it.toInt() != 0 }
+                if (x0 >= 0) {
+                    val x1 = row.indexOfLast { it.toInt() != 0 } + 1
+                    val g = w.colRange(x0, x1)
+                    val part = rgb.submat(y0, y1, x0, x1)
+                    // offset = 245 g; keep = 255 (1 − g); n' = (n − offset) · 255 / keep, rounded and clipped by OpenCV.
+                    g.convertTo(offset, CvType.CV_8U, PAPER_TARGET / 255.0)
+                    g.convertTo(keep, CvType.CV_8U, -1.0, 255.0)
+                    Imgproc.cvtColor(offset, offset3, Imgproc.COLOR_GRAY2RGB)
+                    Imgproc.cvtColor(keep, keep3, Imgproc.COLOR_GRAY2RGB)
+                    Core.subtract(part, offset3, part)
+                    Core.divide(part, keep3, part, 255.0)
+                    part.release(); g.release()
+                }
+                w.release()
+                y0 = y1
+            }
+        } finally {
+            listOf(big, columns, offset, keep, offset3, keep3).forEach(Mat::release)
+        }
+    }
+
+    /** [v] (estimate size, 8 bits) with the glare of [grid] taken out as [liftGlare] does: (v − [level] g) / (1 − g). */
+    private fun unGlare(v: Mat, grid: Mat, level: Double): Mat {
+        val f = Mat(); val keep = Mat(); val out = Mat()
+        try {
+            v.convertTo(f, CvType.CV_32F)
+            Core.scaleAdd(grid, -level, f, f)
+            grid.convertTo(keep, CvType.CV_32F, -1.0, 1.0)
+            Core.divide(f, keep, f)
+            f.convertTo(out, CvType.CV_8U)
+            return out
+        } finally {
+            f.release(); keep.release()
+        }
+    }
+
+    /**
+     * Show-through (R150, F445): the back page's print seen through thin paper, pale, soft, on blank paper. Read on the
+     * estimate copy [gray] (the page with its light divided out). Clear paper is paper-bright, away from any print, and
+     * flat once its marks are closed away (a picture's pale areas are not flat, a grey tint is not paper-bright). Pale,
+     * neutral marks ([spread] below [GHOST_NEUTRAL_SPREAD]) at least [GHOST_MIN_STEP] levels (and [GHOST_NOISE_STEPS]
+     * times the grain) below that paper are taken for show-through. When they cover at least [GHOST_MIN_SHARE] of the
+     * clear paper, their depth at full size ([sample]) and the clear paper (the only place anything is lifted) are
+     * returned, unless they are deeper than [GHOST_MAX_DEPTH] (then they are taken for real content: pencil, grey print).
+     */
+    internal fun ghosts(gray: Mat, spread: Mat, sample: Mat, probe: Probe?): Ghosts? {
+        val m = Mat(); val dark = Mat(); val near = Mat(); val closed = Mat(); val step = Mat(); val ghost = Mat(); val clear = Mat(); val t = Mat()
+        try {
+            Imgproc.medianBlur(gray, m, 3)
+            Imgproc.threshold(m, dark, GHOST_DARK * PAPER_TARGET, 255.0, Imgproc.THRESH_BINARY_INV)
+            val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(7.0, 7.0))
+            Imgproc.dilate(dark, near, kernel)
+            Imgproc.morphologyEx(m, closed, Imgproc.MORPH_CLOSE, kernel)
+            kernel.release()
+            Core.subtract(closed, m, step)
+            // Clear paper: bright pixels away from print, on a closed page that is paper-bright and flat.
+            Imgproc.threshold(m, clear, GHOST_PALE * PAPER_TARGET - 0.5, 255.0, Imgproc.THRESH_BINARY)
+            Core.bitwise_not(near, near)
+            Core.bitwise_and(clear, near, clear)
+            Imgproc.threshold(closed, t, GHOST_PAPER * PAPER_TARGET, 255.0, Imgproc.THRESH_BINARY)
+            Core.bitwise_and(clear, t, clear)
+            Imgproc.GaussianBlur(closed, t, Size(0.0, 0.0), GHOST_FLAT_SIGMA)
+            Core.absdiff(closed, t, t)
+            Imgproc.threshold(t, t, GHOST_FLAT, 255.0, Imgproc.THRESH_BINARY_INV)
+            Core.bitwise_and(clear, t, clear)
+            // The page's own grain on that paper: a pale mark must stand out from it (a dim, boosted page is all speckles).
+            val minStep = max(GHOST_MIN_STEP, GHOST_NOISE_STEPS * grain(gray, clear))
+            probe?.ghostStep = minStep
+            Imgproc.threshold(step, ghost, minStep - 0.5, 255.0, Imgproc.THRESH_BINARY)
+            Core.bitwise_and(ghost, clear, ghost)
+            Imgproc.threshold(spread, t, GHOST_NEUTRAL_SPREAD, 255.0, Imgproc.THRESH_BINARY_INV)
+            Core.bitwise_and(ghost, t, ghost)
+            val clearCount = Core.countNonZero(clear)
+            val ghostCount = Core.countNonZero(ghost)
+            if (clearCount < 0.2 * gray.total()) return null
+            val share = ghostCount.toDouble() / clearCount
+            probe?.ghostShare = share
+            if (share < GHOST_MIN_SHARE) return null
+            // Depth at full size: the nearest-neighbour samples at the pale marks, as a share of the paper.
+            val s = ByteArray(sample.total().toInt()); sample.get(0, 0, s)
+            val mk = ByteArray(ghost.total().toInt()); ghost.get(0, 0, mk)
+            val hist = IntArray(256)
+            var count = 0
+            for (i in s.indices) if (mk[i].toInt() != 0) { hist[s[i].toInt() and 0xFF]++; count++ }
+            val wanted = ((1.0 - GHOST_QUANTILE) * count).toLong()
+            var seen = 0L
+            var level = 255
+            for (v in 0 until 256) { seen += hist[v]; if (seen > wanted) { level = v; break } }
+            val depth = 1.0 - level / PAPER_TARGET
+            probe?.ghostDepth = depth
+            if (depth !in GHOST_MIN_DEPTH..GHOST_MAX_DEPTH) return null
+            // The front's print must be far darker than the marks: on a page of faint print (small text shot from afar)
+            // the pale marks are the text itself.
+            hist.fill(0)
+            for (b in s) hist[b.toInt() and 0xFF]++
+            val darkest = (GHOST_PRINT_QUANTILE * s.size).toLong()
+            seen = 0L
+            level = 255
+            for (v in 0 until 256) { seen += hist[v]; if (seen > darkest) { level = v; break } }
+            val print = 1.0 - level / PAPER_TARGET
+            probe?.printDepth = print
+            if (print < max(GHOST_PRINT_MIN, GHOST_PRINT_RATIO * depth)) return null
+            // The clear paper, one estimate pixel wider so the marks' soft edges at full size are inside it.
+            val zone = Mat()
+            val widen = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0))
+            try { Imgproc.dilate(clear, zone, widen) } finally { widen.release() }
+            return Ghosts(depth, zone)
+        } finally {
+            listOf(m, dark, near, closed, step, ghost, clear, t).forEach(Mat::release)
+        }
+    }
+
+    /** What [ghosts] found: the depth to lift (a share of the paper) and where (estimate size, 8-bit, 255 = clear paper). */
+    internal class Ghosts(val depth: Double, val zone: Mat)
+
+    /** σ of the grain (grey levels) of [gray] where [mask] is set: 1.4826 × the median of |pixel − its 5 × 5 blur|. */
+    private fun grain(gray: Mat, mask: Mat): Double {
+        val f = Mat(); val blur = Mat(); val q = Mat()
+        try {
+            gray.convertTo(f, CvType.CV_32F)
+            Imgproc.GaussianBlur(f, blur, Size(5.0, 5.0), 0.0)
+            Core.absdiff(f, blur, f)
+            f.convertTo(q, CvType.CV_8U, 4.0)
+            val values = ByteArray(q.total().toInt()); q.get(0, 0, values)
+            val inside = ByteArray(mask.total().toInt()); mask.get(0, 0, inside)
+            val hist = IntArray(256)
+            var count = 0
+            for (i in values.indices) if (inside[i].toInt() != 0) { hist[values[i].toInt() and 0xFF]++; count++ }
+            if (count == 0) return 0.0
+            var seen = 0
+            for (v in 0 until 256) { seen += hist[v]; if (seen * 2 >= count) return 1.4826 * v / 4.0 }
+            return 1.4826 * 64.0
+        } finally {
+            f.release(); blur.release(); q.release()
+        }
+    }
+
+    /**
+     * On the clear paper of [ghosts] only, neutral pixels up to its depth below the paper are lifted to it, fading out over
+     * [GHOST_KNEE] more; darker ones are kept, and print, pictures and coloured marks are left as they are. Where to lift
+     * is read on the estimate copy (the clear paper, and [spread] under [GHOST_LIFT_SPREAD]) and enlarged, its edge as far
+     * as the enlargement's smooth edge reaches, so the full-size work is one masked table look-up per strip (12 MP timing,
+     * `scan-bench stage2 time`; cut at half instead, the edges of the marks stayed: show_through ghost Auto 1.35 → 1.60).
+     */
+    private fun liftGhosts(rgb: Mat, ghosts: Ghosts, spread: Mat) {
+        val to = PAPER_TARGET * (1.0 - ghosts.depth)
+        val from = PAPER_TARGET * (1.0 - ghosts.depth - GHOST_KNEE)
+        val lut = Mat(1, 256, CvType.CV_8U)
+        lut.put(0, 0, ByteArray(256) { v ->
+            val out = when {
+                v >= PAPER_TARGET -> v.toDouble()
+                v >= to -> PAPER_TARGET
+                v > from -> v + (PAPER_TARGET - v) * (v - from) / (to - from)
+                else -> v.toDouble()
+            }
+            (out + 0.5).toInt().coerceIn(0, 255).toByte()
+        })
+        val where = Mat(); val mask = Mat(); val mapped = Mat()
+        try {
+            Core.compare(spread, Scalar(GHOST_LIFT_SPREAD), where, Core.CMP_LT)
+            Core.min(where, ghosts.zone, where)
+            Imgproc.resize(where, mask, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            Imgproc.threshold(mask, mask, 0.0, 255.0, Imgproc.THRESH_BINARY)
+            var y0 = 0
+            while (y0 < rgb.rows()) {
+                val y1 = min(rgb.rows(), y0 + STRIP_ROWS)
+                val m = mask.rowRange(y0, y1)
+                if (Core.countNonZero(m) > 0) {
+                    val part = rgb.rowRange(y0, y1)
+                    Core.LUT(part, lut, mapped)
+                    mapped.copyTo(part, m)
+                    part.release()
+                }
+                m.release()
+                y0 = y1
+            }
+        } finally {
+            listOf(lut, where, mask, mapped).forEach(Mat::release)
+        }
     }
 
     // ------------------------------------------------------------------ pictures
