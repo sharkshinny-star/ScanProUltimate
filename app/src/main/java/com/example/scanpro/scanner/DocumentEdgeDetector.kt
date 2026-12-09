@@ -205,6 +205,13 @@ object DocumentEdgeDetector {
     private const val LIGHTER_MIN = 3.0
     /** T97: the least mean side support of an enclosing plain-score winner that keeps its place (desk regions: 0.1 to 0.25). */
     private const val ENCLOSING_MIN_SUPPORT = 0.4
+    // R203, a page on a blank mat: the enclosing outline is a plain, uniform surface (a cutting mat, a folder) and the sheet on
+    // it is much brighter. The mat outscores the sheet on area alone; the sheet is chosen when the ring between them is blank.
+    private const val MAT_INNER_MIN_AREA = 0.12
+    private const val MAT_INNER_MAX_AREA = 0.6
+    private const val MAT_RING_MAX_SPREAD = 24.0
+    private const val MAT_MIN_BRIGHTER = 50.0
+    private const val MAT_MIN_MARGIN = 0.03
     // T120 (F423), stacks: when sheets overlap, prefer the top sheet over the outer stack outline.
     private const val STACK_INNER_MIN_AREA = 0.45
     private const val STACK_INNER_MAX_AREA = 0.85
@@ -467,6 +474,37 @@ object DocumentEdgeDetector {
                 return inside - outside >= max(LIGHTER_MIN, LIGHTER_SHARE * outside)
             }
 
+            /**
+             * R203: mean and spread of the brightness inside [outer] but outside [inner] (the ring), and the mean inside
+             * [inner], sampled on a grid. Null when too few samples land in the ring.
+             */
+            fun ringAndInner(outer: List<Point>, inner: List<Point>): Triple<Double, Double, Double>? {
+                val bytes = processedBytes
+                val cols = processed.cols(); val rows = processed.rows()
+                fun inside(q: List<Point>, x: Double, y: Double): Boolean {
+                    val cx = q.sumOf { it.x } / 4.0; val cy = q.sumOf { it.y } / 4.0
+                    return (0 until 4).all { i ->
+                        val a = q[i]; val b = q[(i + 1) % 4]
+                        val side = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
+                        val centre = (b.x - a.x) * (cy - a.y) - (b.y - a.y) * (cx - a.x)
+                        side * centre >= 0
+                    }
+                }
+                val x0 = outer.minOf { it.x }; val x1 = outer.maxOf { it.x }
+                val y0 = outer.minOf { it.y }; val y1 = outer.maxOf { it.y }
+                var rn = 0; var rs = 0.0; var rq = 0.0; var inn = 0; var isum = 0.0
+                for (gy in 0 until 40) for (gx in 0 until 40) {
+                    val x = x0 + (x1 - x0) * (gx + 0.5) / 40; val y = y0 + (y1 - y0) * (gy + 0.5) / 40
+                    val ix = x.toInt(); val iy = y.toInt()
+                    if (ix !in 0 until cols || iy !in 0 until rows || !inside(outer, x, y)) continue
+                    val v = (bytes[iy * cols + ix].toInt() and 0xFF).toDouble()
+                    if (inside(inner, x, y)) { inn++; isum += v } else { rn++; rs += v; rq += v * v }
+                }
+                if (rn < 100 || inn < 20) return null
+                val mean = rs / rn
+                return Triple(mean, kotlin.math.sqrt((rq / rn - mean * mean).coerceAtLeast(0.0)), isum / inn)
+            }
+
             /** The shared page score for four corners, or null when they cannot be a page. */
             fun scoreOf(points: Array<Point>, weight: Double): CandidateSpecs? {
                 val ordered = order(points)
@@ -700,6 +738,33 @@ object DocumentEdgeDetector {
                     TrainingCandidate(c.points, working.cols(), working.rows(), c.heuristicScore, f)
                 }
                 return null to trainedOut
+            }
+
+            // R203: a small bright sheet on a blank, uniform mat. The mat outscores the sheet on area; when the ring between
+            // them is plain (little spread) and the sheet is much brighter, edged on all sides and not on the frame border, the
+            // sheet is the page. A page with printed blocks or margins never qualifies: its inner outline is not lighter
+            // than its surround, and a book's other page in the ring has ink.
+            if (ranksBySupport) best?.let { chosen ->
+                // A framed object (a laptop or tablet: its screen is bright inside a dark bezel) is not a mat.
+                val framed = runCatching { PageFraming.framedSides(chosen.points, processed) }.getOrDefault(0) >= 3
+                if (!framed && sideSupports(chosen.points).none { it == BORDER_SIDE_SUPPORT }) {
+                    val chosenArea = quadArea(chosen.points)
+                    val sheet = candidates.filter { c ->
+                        c !== chosen && encloses(chosen.points, c.points) &&
+                            quadArea(c.points).let { it >= chosenArea * MAT_INNER_MIN_AREA && it <= chosenArea * MAT_INNER_MAX_AREA } &&
+                            sideSupports(c.points).let { sup -> sup.none { it == BORDER_SIDE_SUPPORT } && sup.average() >= ENCLOSING_MIN_SUPPORT } &&
+                            lighterThanSurround(c.points) &&
+                            // Margin of mat on all four sides: the lit part of a shadowed page shares a side with its page.
+                            (0 until 4).all { i ->
+                                val a = chosen.points[i]; val b = chosen.points[(i + 1) % 4]
+                                c.points.all { p -> lineDistance(p, a, b) >= MAT_MIN_MARGIN * max(frameWidth, frameHeight) }
+                            } &&
+                            ringAndInner(chosen.points, c.points)?.let { (ringMean, ringSpread, innerMean) ->
+                                ringSpread <= MAT_RING_MAX_SPREAD && innerMean - ringMean >= MAT_MIN_BRIGHTER
+                            } == true
+                    }.maxByOrNull { it.rank }
+                    if (sheet != null) best = sheet
+                }
             }
 
             // T120 (F423), stacks: when sheets overlap, the outline that closes round the whole pile
