@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-114 open items: 1 P0, 23 P1, 48 P2, 41 P3, 1 –.
+119 open items: 1 P0, 23 P1, 51 P2, 43 P3, 1 –.
 
 ### P0
 
@@ -108,6 +108,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Open.
 - **R200** (Device check (T128 / F433); Undo after removing a folder, clearing QR history, deleting a tool result). Robolectric only. Check: each shows a message with Undo; Undo brings back the folder (locked again if it was), every QR entry in order, the result file; without Undo the file is gone after the message, also when leaving Tools while it shows.
   - Next: Open.
+- **R201** (Device check (P2-1 / F450, F448); Edit PDF screen). Robolectric only, never seen on a phone. Check: the Edit PDF, Annotate and Add image tiles open one screen in their mode; changes made in one mode are still there after switching modes; Undo steps back across modes one change at a time; Back with changes asks Save, Discard or Keep editing; kill the… (more in the row)
+  - Next: Run "Phone check when built" in `docs/PENDING_ACTIONS.md` section 1 without the replace parts (not built, R218); record PASS or FAIL per item.
+- **R202** (Device check (P2-3 / F451); Files on a tablet; editors held sideways). Robolectric only. On a tablet or emulator 840 dp or wider, sideways: Files shows the list and the opened document side by side, and On this phone the list and the opened PDF; Close or Back empties the pane; retake and add pages from the pane; turn upright with a document open: it carries on full… (more in the row)
+  - Next: Record PASS or FAIL per item.
+- **R218** (Owner decision (P2-1 step 2); Edit PDF Save). "Save" that replaces the original is not built: `docs/SAVING_BEHAVIOUR_PLAN.md` says no agent changes saving behaviour until the iLovePDF comparison (P2-6, phone) is recorded, and its check 10 asks exactly how edits are saved.
+  - Next: After P2-6, the owner confirms; then build step 2 as `docs/PENDING_ACTIONS.md` section 1 specifies, reviewed by a top model.
 - **R194** (Device check (T125 / F427); password dialogs (Protect, Unlock, Merge, viewer, PDF import), viewer Go to page, folder dialog, …). Robolectric only, never seen on a phone. Check: Done on the keyboard opens/imports/protects/jumps/confirms; the eye shows and hides the password and the keyboard still offers no suggestions; Go to page opens the number pad; Delete, Empty bin, Discard, Remove folder and Clear all are red in light… (more in the row)
   - Next: Open.
 - **R193** (Device check (T124 / F426: Home tour back, then the camera); `ui/HomeTour.kt`, `ui/ScanProApp.kt`, `data/FirstRunHints.kt`). Robolectric only, unverified on a phone. On a cleared phone: welcome, "Get started" (not "Scan your first page"), Home tour on the first Home visit with Skip on every step, then the camera opens once.
@@ -219,6 +225,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Owner or a session with such a device
 - **R198** (Device check (T128 / F431); search keyboards, tool action buttons). Robolectric only. Check: the keyboard shows a magnifier on viewer search, On this phone search and QR history, and the key closes the keyboard; tool action buttons look unchanged at normal text and grow, not clip, at the largest text size.
   - Next: Open.
+- **R217** (Phone look: F445 glare and show-through; `imaging/AutoEnhance.kt`). Desktop only; the bench has no real glare photo (glare fired 0/126); show-through fired on 23/126 dev photos.
+  - Next: Shoot a glossy page with a lamp's glare across the text, and a thin page with print on the back: in Auto, Colour and B&W, text under the glare should be dark again and the back page's print gone from blank paper; pencil, faint print and pictures as before. If pencil is lifted, lower `GHOST_MAX_DEPTH`.
+- **R219** (Device check (P2-7 / F452); PDF tools). Moves only, compiled and unit-tested; the split plan asks for a phone smoke test after each file.
+  - Next: On the release build run Merge, Split, Watermark and Page numbers once each; record PASS or FAIL before the next file is split.
 - **R178** (Book page-turn capture on a phone (F399, F406, F409, unmeasured); `scanner/PageTurnDetector.kt`). Thresholds (different 0.30, steady 0.04, hold 500 ms, cooldown 1.5 s) were set on synthetic sequences, not a phone. PHONE_PASS S25b: turn 20 pages at normal and slow speed in Book mode (auto capture on), check one capture per page, none for a passing hand or a bump; tune the thresholds if not.
   - Next: Open: phone check (S25b).
 - **R173** (Engineering quality (owner brief §22); `.github/workflows/release-check.yml`, `scripts/`). There is no secret scan, no dependency-vulnerability check and no Kotlin static analysis beyond Android lint.
@@ -243,7 +253,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Move `imePadding` to the bottom bar with a Robolectric keyboard-up layout test (CLAUDE.md rule); keep the choices in `TOOL_PREFS` like `rememberOcrScriptChoice`; one name per tool.
 - **R195** (Phone look of T123 (F425): shoot a page with a hand or phone shadow across half of it; Auto and Colour should come out evenly white, ink dark, with no grey patch, and a photo or whiteboard must still look as before; `imaging/AutoEnhance.kt`). Desktop only so far.
   - Next: Check on the OnePlus; if a picture is flattened by mistake, raise `SHADED_NORMALISED_MIN`.
-- **R150** (Competitive gap, value M, size M (T80); `imaging/MatFilters.kt`, `imaging/AutoEnhance.kt`). Glare and bleed-through are not treated on their own (AutoEnhance F360 evens shadows and contrast). Adobe Scan removes glare and shadows, CamScanner removes glare, creases and bleed-through (A4, C1). **T74b (F385):** prototypes of both steps improved the synthetic scenes but fired on clean pages… (more in the row)
+- **R150** (Competitive gap, value M, size M (T80); `imaging/MatFilters.kt`, `imaging/AutoEnhance.kt`). Glare and bleed-through are not treated on their own (AutoEnhance F360 evens shadows and contrast). 2026-12-09: F445 adds conservative glare and show-through steps (desktop-measured; phone look R217); creases are still not treated.
   - Next: Add glare and show-through steps to AutoEnhance, scored with the existing `scripts/scan-bench enhance` scenes (the glare band scene exists); keep off unless the score improves.
 - **R152** (Competitive gap, value M, size M (T80); `backup/`, `work/`, Settings). No sync across devices. Adobe, CamScanner, Genius (paid) and Drive sync through an account; ScanPro is offline-first with no account and has a portable encrypted backup file.
   - Next: **Built in F387; phone check open.** Do not add an account or server. Offer a scheduled encrypted backup to a folder the user chooses with the system picker (Drive or OneDrive folders work through it); document it in the privacy policy and Data safety form first (architectural decision).

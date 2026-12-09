@@ -187,6 +187,11 @@ table; final algorithm, F360):
    normalised blur (σ 5); weak areas take the mean paper colour. The light is clamped to [245/6, 255] (gain at most 6)
    and the full page is divided by it to a paper of 245, which evens a hard shadow's edge, sets the exposure and removes
    the light's colour in one step.
+   *Glare and show-through (pages only, F445, P2-8 stage 2c),* right after the divide: glare is lifted back only where the
+   paper is at the sensor limit on a page whose usual paper has headroom and the ink there is lifted by at least 0.15 over
+   3 or more cells (n' = (n − 245g)/(1 − g), 8-bit); pale neutral marks (at most 0.12 deep) on flat, clear paper are lifted
+   to the paper, not on picture-heavy pages or pages with faint print. If the tests do not all agree the page is left
+   byte-identical. Desktop bench only (`results/f445-*.txt`); phone look R217.
 3. *Exposure and white balance (pictures).* Grey-world on the brightest 10 %, gains capped to 0.85–1.18, a gentle stretch
    and a gamma lift when underexposed, as one LUT.
 4. *Local contrast (pages).* If the ink percentile (p1 of the divided small copy) is above 70, a LUT maps it to 28.
@@ -534,7 +539,10 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Database version 4 (F293): `page_fts` uses the unicode61 tokenizer; `MIGRATION_3_4` in `data/DocumentDatabase.kt` rebuilds the index from its own rows and is registered on both Room builders (the library and moved-aside libraries).
 - `imaging/PdfStampTools.kt` (F295): ScanPro's watermarks and page numbers are drawn inside `/Artifact` marked content (`/Subtype /Watermark` or `/PageNum`); the same file finds and removes labelled and unlabelled ones by reading the page's content tokens, and removes other apps' page numbers through `PdfTextEditor`.
 - `imaging/VisualText.kt` (F291): text read off a page in visual order turned into reading order (java.text.Bidi) with presentation forms as plain letters (NFKC); used by Edit PDF text spans and PDF to Excel words.
-- `imaging/PdfToolsEngine.kt`: `WatermarkGeometry` maps the page as seen (rotation, CropBox) back to stored PDF coordinates; the preview and the saved file share it.
+- `imaging/PdfToolModels.kt` (moved from `PdfToolsEngine.kt`, F452): `WatermarkGeometry` maps the page as seen (rotation, CropBox) back to stored PDF coordinates; the preview and the saved file share it.
+- Edit PDF screen (P2-1, F450): `feature/tools/edit/EditPdfShell.kt` hosts the existing text, mark-up and add-image editors as modes of one screen; `EditPdfSessionViewModel` keeps the session. Chosen model: **each mode's changes are applied to a working copy when leaving the mode** (the existing save paths already write a whole PDF, so no engine changed), in `cache/pdfedit_session_*`, never the original. `EditPdfSession.kt` keeps one ordered list of segments (mode, input copy, output copy, the editor's undo snapshot as JSON) so Undo can step back across modes; it is saved beside the copies and in `SavedStateHandle`, so it survives process death. Save still writes a copy through `PdfToolsViewModel.saveEditSession` (replace: R218).
+- List-detail on wide windows (P2-3, F451): `navigation/ListDetail.kt`. At 840 dp or wider the Files route shows `ListDetailLayout` (list 40 %, 360 to 480 dp; document beside it) and hosts `DocumentRoute` in a nested `NavHost` with its own `NavController`, so `DocumentViewModel` gets its id from `SavedStateHandle` as full screen; opening another document replaces the pane's entry (one view model kept). The Phone PDFs route does the same with `PdfViewerScreen`, which needs no view model, so its pane is plain state. No new dependency (not `material3-adaptive`).
+- External PDFs (R95 (1), F436, `c4008d9`): `ExternalViewIntent.kt` sends an `ACTION_VIEW` PDF to the viewer (`pdf_viewer?...&external=true`) instead of importing it; the viewer's "Add to library" imports it on request. Pictures are imported as before.
 - `core/designsystem/HeaderScenes.kt`: `HeaderSceneStrip`, the small random scenes in Home's top bar (Canvas drawings, `withInfiniteAnimationFrameMillis`, state read in the draw phase). `HeaderSceneBag` (pure, tested) is the play order: every scene once, shuffled; the scenes still to come are kept in the preference file `header_scenes`, so each app opening shows a different one (F233).
 - `feature/settings/SettingsAboutPage.kt`: About ScanPro (version, privacy, share, rate).
 - `feature/settings/SettingsSearch.kt`: settings search and jump-to-row (`SettingsLocator`), backup status and explainer.
