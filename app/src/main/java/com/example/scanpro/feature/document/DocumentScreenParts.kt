@@ -2,6 +2,7 @@
 
 package com.example.scanpro.feature.document
 
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
@@ -299,7 +300,9 @@ internal fun DocumentActionBar(
     onShare: () -> Unit,
     onEditPage: () -> Unit,
     onAddWithCamera: (() -> Unit)?,
-    onAddPhotos: () -> Unit
+    onAddPhotos: () -> Unit,
+    /** Audit row 24: opens the Tools tab (every PDF tool); null hides the button. */
+    onMoreTools: (() -> Unit)? = null
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 2.dp) {
         Row(
@@ -332,11 +335,17 @@ internal fun DocumentActionBar(
                     )
                 }
             }
+            if (onMoreTools != null) {
+                BarAction(Icons.Default.Apps, stringResource(R.string.doc_more_tools), enabled, Modifier.weight(1f), onMoreTools)
+            }
         }
     }
 }
 
 internal const val DOC_ACTION_BAR_TAG = "docActionBar"
+
+/** Each page cell in the Pages grid (audit row 10 layout test counts columns by it). */
+internal const val DOC_PAGE_CELL_TAG = "docPageCell"
 
 @Composable
 private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {

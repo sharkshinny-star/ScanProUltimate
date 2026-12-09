@@ -7,6 +7,7 @@ import com.example.scanpro.core.ui.SignaturePadDialog
 import com.example.scanpro.core.ui.CropEditorDialog
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.text.takeWhole
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
@@ -246,6 +247,8 @@ fun DocumentRoute(
     onAddPagesWithCamera: (String) -> Unit = {},
     /** Opens the camera for a new document (the "scan saved" sheet's Scan another). */
     onScanAnother: () -> Unit = {},
+    /** Opens the Tools tab (audit row 24). */
+    onOpenTools: (() -> Unit)? = null,
     viewModel: DocumentViewModel = hiltViewModel()
 ) {
     val document by viewModel.document.collectAsStateWithLifecycle()
@@ -372,6 +375,7 @@ fun DocumentRoute(
         onRedo = viewModel::redo,
         onDismissScanSaved = viewModel::dismissScanSaved,
         duplicatePages = duplicatePages,
+        onOpenTools = onOpenTools,
         onDeleteDocument = {
             // The move is queued, never dropped, so the screen can close straight away.
             viewModel.moveToTrash(); onBack()
@@ -465,6 +469,8 @@ internal fun DocumentDetailScreen(
     onUndo: () -> Unit = {},
     onRedo: () -> Unit = {},
     onDismissScanSaved: () -> Unit = {},
+    /** Audit row 24: the Tools tab with every PDF tool; null hides "More tools". */
+    onOpenTools: (() -> Unit)? = null,
     onDeleteDocument: () -> Unit
 ) {
     val context = LocalContext.current
@@ -678,6 +684,10 @@ internal fun DocumentDetailScreen(
                                 MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { menuOpen = false; onWithFreshPdf({}) { fresh, host -> openPdf(host, fresh) } }
                                 MenuItem(stringResource(R.string.doc_share_png), Icons.Default.Image, !busy) { menuOpen = false; onExportPng() }
                                 MenuItem(stringResource(R.string.doc_duplicate_doc), Icons.Default.FileCopy, !busy) { menuOpen = false; onDuplicateDocument() }
+                                // A wide window has no bottom bar, so More tools (audit row 24) lives here.
+                                if (wide && onOpenTools != null) {
+                                    MenuItem(stringResource(R.string.doc_more_tools), Icons.Default.Apps) { menuOpen = false; onOpenTools() }
+                                }
                                 HorizontalDivider()
                                 MenuItem(stringResource(R.string.doc_move_to_recycle_bin), Icons.Default.Delete, !busy) { menuOpen = false; deleteDocumentOpen = true }
                             }
@@ -696,7 +706,8 @@ internal fun DocumentDetailScreen(
                     onShare = { exportOpen = true },
                     onEditPage = { currentPage?.let { selectedPageId = it.id; pageSheetOpen = true } },
                     onAddWithCamera = onAddPagesWithCamera,
-                    onAddPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    onAddPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onMoreTools = onOpenTools
                 )
             }
         },
@@ -711,7 +722,9 @@ internal fun DocumentDetailScreen(
         ) {
             when (DocumentTab.entries[tab]) {
                 DocumentTab.PAGES -> LazyVerticalGrid(
-                    columns = GridCells.Fixed(if (wide) 4 else 2),
+                    // Audit row 10: as many 150 dp columns as fit (two on a phone in portrait, as before; more on a
+                    // landscape phone or tablet). Reordering uses move buttons, so it does not depend on the column count.
+                    columns = GridCells.Adaptive(minSize = 150.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -757,7 +770,7 @@ internal fun DocumentDetailScreen(
                         contentType = { _, _ -> "page_cell" },
                         span = { _, _ -> GridItemSpan(if (pages.size == 1) maxLineSpan else 1) }
                     ) { index, page ->
-                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.TopCenter) {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().animateItem().testTag(DOC_PAGE_CELL_TAG), contentAlignment = Alignment.TopCenter) {
                         PageCell(
                             page = page,
                             index = index,

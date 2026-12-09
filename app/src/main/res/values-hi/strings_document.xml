@@ -225,6 +225,7 @@
     <string name="doc_move_earlier">पहले ले जाएं</string>
     <string name="doc_move_later">बाद में ले जाएं</string>
     <string name="doc_add_page">पेज जोड़ें</string>
+    <string name="doc_more_tools">और टूल</string>
     <string name="doc_copy">कॉपी करें</string>
     <string name="doc_export_txt">TXT एक्सपोर्ट करें</string>
     <string name="doc_text_editable_hint">टेक्स्ट एडिट किया जा सकता है। बदलाव खोज में भी दिखते हैं।</string>
