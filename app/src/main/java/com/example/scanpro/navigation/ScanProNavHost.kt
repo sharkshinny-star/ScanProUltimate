@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavBackStackEntry
@@ -229,31 +231,53 @@ fun ScanProNavHost(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 // A PDF opened from another app is shown in place; this copies it into the library, which then opens the copy.
                 onAddToLibraryWithPassword = if (isExternal) { { password -> onImportPdfUriWithPassword(pdfUri, password); navController.popBackStack() } } else null,
-                onShare = {
-                    val path = pdfUri.path.orEmpty()
-                    when {
-                        // Files ScanPro made are shared through its FileProvider; picked files are passed on as they are.
-                        pdfUri.scheme == "file" && !PhonePdfSource.isInSharedStorage(path) ->
-                            shareFile(context, path, "application/pdf", title)
-                        // A PDF that Files on this phone found by walking shared storage: ScanPro's FileProvider
-                        // covers only its own folders, so it is shared by its MediaStore address.
-                        pdfUri.scheme == "file" -> PhonePdfSource.shareableUri(context, PhoneFile(pdfUri, title, PhoneFileKind.PDF, "application/pdf", 0, 0, path = path)) { uri ->
-                            if (uri != null) shareUri(context, uri, "application/pdf", title)
-                        }
-                        else -> shareUri(context, pdfUri, "application/pdf", title)
-                    }
-                }
+                onShare = { sharePdf(context, pdfUri, title) }
             )
         }
         composable(ScanProDestinations.PHONE_PDFS) {
-            PhonePdfsRoute(
-                onBack = dropUnlessResumed { navController.popBackStack() },
-                actions = PhoneFileActions(
-                    onOpenPdf = onOpenPdfViewer,
-                    onAddToScanPro = onImportPdfUri,
-                    onOpenTools = { onTab(ScanProDestinations.TOOLS) }
+            // UI audit row 16: on a window 840 dp or wider a PDF opens beside the list; phones open it full screen.
+            val twoPane = isListDetailWindow()
+            var openUri by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+            var openTitle by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+            // Narrowed with a PDF open (split-screen, a tablet turned upright): it carries on full screen.
+            LaunchedEffect(twoPane) {
+                if (!twoPane) openUri?.let { uri -> openUri = null; onOpenPdfViewer(uri.toUri(), openTitle) }
+            }
+            val list = @Composable {
+                PhonePdfsRoute(
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                    actions = PhoneFileActions(
+                        onOpenPdf = if (twoPane) ({ uri, title -> openUri = uri.toString(); openTitle = title }) else onOpenPdfViewer,
+                        onAddToScanPro = onImportPdfUri,
+                        onOpenTools = { onTab(ScanProDestinations.TOOLS) }
+                    )
                 )
-            )
+            }
+            if (twoPane) {
+                // Back closes the open PDF first, as it does for a document beside Files.
+                androidx.activity.compose.BackHandler(enabled = openUri != null) { openUri = null }
+                ListDetailLayout(
+                    list = list,
+                    detail = {
+                        val uri = openUri
+                        if (uri == null) {
+                            DocumentPaneEmpty()
+                        } else {
+                            androidx.compose.runtime.key(uri) {
+                                LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
+                                PdfViewerScreen(
+                                    title = openTitle,
+                                    pdfUri = uri.toUri(),
+                                    onBack = { openUri = null },
+                                    onShare = { sharePdf(context, uri.toUri(), openTitle) }
+                                )
+                            }
+                        }
+                    }
+                )
+            } else {
+                list()
+            }
         }
         composable(
             route = ScanProDestinations.CAMERA_ROUTE,
@@ -336,6 +360,22 @@ fun ScanProNavHost(
         }
     }
     }
+    }
+}
+
+/** Shares the PDF the viewer shows: ScanPro's own files through its FileProvider, others as they are. */
+private fun sharePdf(context: android.content.Context, pdfUri: android.net.Uri, title: String) {
+    val path = pdfUri.path.orEmpty()
+    when {
+        // Files ScanPro made are shared through its FileProvider; picked files are passed on as they are.
+        pdfUri.scheme == "file" && !PhonePdfSource.isInSharedStorage(path) ->
+            shareFile(context, path, "application/pdf", title)
+        // A PDF that Files on this phone found by walking shared storage: ScanPro's FileProvider
+        // covers only its own folders, so it is shared by its MediaStore address.
+        pdfUri.scheme == "file" -> PhonePdfSource.shareableUri(context, PhoneFile(pdfUri, title, PhoneFileKind.PDF, "application/pdf", 0, 0, path = path)) { uri ->
+            if (uri != null) shareUri(context, uri, "application/pdf", title)
+        }
+        else -> shareUri(context, pdfUri, "application/pdf", title)
     }
 }
 

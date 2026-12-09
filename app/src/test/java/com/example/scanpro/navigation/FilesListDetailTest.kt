@@ -143,6 +143,35 @@ class FilesListDetailTest {
         assertTrue("the title is in the document pane", title.left / d >= detail.left - 0.5f)
     }
 
+    @Test @Config(sdk = [34], shadows = [com.example.scanpro.feature.viewer.OnePagePdfRenderer::class])
+    fun aTabletShowsAPdfBesideTheList() {
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(app)
+        val file = File(app.cacheDir, "pane_sample.pdf")
+        com.tom_roush.pdfbox.pdmodel.PDDocument().use { doc -> doc.addPage(com.tom_roush.pdfbox.pdmodel.PDPage()); doc.save(file) }
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                ListDetailLayout(
+                    list = { Text("On this phone") },
+                    detail = {
+                        com.example.scanpro.feature.viewer.PdfViewerScreen(
+                            title = "Bank statement.pdf",
+                            pdfUri = android.net.Uri.fromFile(file),
+                            onBack = {},
+                            onShare = {}
+                        )
+                    }
+                )
+            }
+        }
+        rule.waitForIdle()
+        val detail = boundsDp(DETAIL_PANE_TAG)
+        val d = rule.density.density
+        for (label in listOf(R.string.common_share, R.string.common_more, R.string.common_back)) {
+            val b = rule.onNodeWithContentDescription(app.getString(label)).fetchSemanticsNode().boundsInRoot
+            assertTrue("${app.getString(label)} inside the PDF's pane", b.left / d >= detail.left - 0.5f && b.right / d <= detail.right + 0.5f)
+        }
+    }
+
     @Test fun theEmptyPaneSaysWhatToDo() {
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
