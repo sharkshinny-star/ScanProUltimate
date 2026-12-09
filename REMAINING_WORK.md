@@ -42,10 +42,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-114 open items: 1 P0, 24 P1, 50 P2, 39 P3.
+115 open items: 2 P0, 24 P1, 50 P2, 39 P3.
 
 ### P0
 
+- **R222** (Review of the P2 batch (2026-12-09, after push; each confirmed by a second agent); `feature/tools/edit/EditPdfSessionViewModel.kt`, `EditPdfShell.kt`, …). **Blocker (security):** an Edit PDF session on a password-protected PDF, restored after process death, saves an unprotected copy; also, dismissing a failed save's card drops the re-protection password. **Major:** Undo discards the open mode's unapplied changes when that editor has no Undo steps; a… (more in the row)
+  - Next: Fix the blocker before any release (keep the password through restore and failed saves; never write an unprotected copy of a protected PDF), then the majors, each with a test that drives the real code. Consider hiding the one-screen Edit PDF (F450) until then.
 - **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) **Done 2026-12-04:** `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; the owner created the public `scanpro-privacy` repository with GitHub Pages, and a cloud session fetched the live page: HTTP 200, title "ScanPro Privacy Policy", 12,254 bytes… (more in the row)
   - Next: Owner: open the policy from Settings on a phone (release build) and paste the URL into Play Console; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
 
