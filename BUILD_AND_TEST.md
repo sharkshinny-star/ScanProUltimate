@@ -65,12 +65,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - `:app:lintDebug`: 0 errors.
 - `scripts/scan-bench` `extra noml hard`: every scene identical to the run before F437 (pages 50/50, extra 21/21, cards 9/9, hard 12/12, no-page 0/12).
 - Not run: release build, `bundleRelease`, phone checks.
-## Latest results (2026-12-09, benchmark check on `50b48e2`, Linux cloud container, no Android SDK, no phone)
+## Latest results (2026-12-09, benchmark check on `50b48e2`, page finder and timing repeated on `b9e4906` (after F437), Linux cloud container, no Android SDK, no phone)
 
 Desktop `scripts/scan-bench` only (desktop JVM, not a device claim); files `scripts/scan-bench/results/bench-2026-12-09-*.txt`.
 - Page finder, all gates kept: `extra noml hard smallobj marginrule stack`: pages 50/50 (worst err 0.58%), extra 21/21, cards 9/9, colour 17/17, hard 12/12, no-page cropped 0/12, small light objects 0/7, margin rule 8/10 (same as `t97-f415c`), stacks 4/4 (T120 recorded 3/4). `docscanner split=val` 93/112 (gate 93). Report only: `split=test heldout` 32/48, `split=owner-test heldout` 5/14 (T120's "Owner-test 12/12" above does not match; this run agrees with `PROJECT_CONTEXT_FOR_AGENTS.md` section 6).
 - Filters: `enhance`, `t50`, `t74`, `marks` identical to `t123-*-after` / `t98-marks-after` apart from timing lines (Auto paper σL p90 3.58, contrast median 75.4, 0/112 lower).
 - `dataset selftest` PASS, `dataset check` 174 rows 0 problems, `real selftest` PASS; DocScanner 160/160 fetched and verified.
+- Repeated on `b9e4906` (F437 changed `DocumentEdgeDetector.kt`; filter code unchanged since `50b48e2`): synthetic set, DocScanner val, held-out and owner-test give the same per-photo results (ms column aside); frame p50 19.97 ms (`bench-2026-12-09-timing-tip-b9e4906.txt`).
 - `timing`: this machine (2.10 GHz) is slower than the earlier ones (2.30 GHz), so compare on one machine: frame p50 now 19.41 / 23.49 ms (two runs) vs 21.31 ms on pre-F423 `4661a09`: within noise, no slowdown seen.
 - Not run: `ExportTimingTest` and unit tests/lint (no Android SDK here), every phone benchmark (macrobenchmark, `OcrAccuracyBenchmarkTest`, `ScanDetectionBenchmarkTest`, R167b), competitor kit.
 
