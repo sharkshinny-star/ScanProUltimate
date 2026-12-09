@@ -90,6 +90,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.core.util.findActivity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.testTag
@@ -174,9 +175,21 @@ fun PdfToolsScreen(
     val recentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
     val toolResults by viewModel.toolResults.collectAsStateWithLifecycle()
     val recentScope = rememberCoroutineScope()
-    val resultUndoScope = rememberCoroutineScope()
+    // Undo for a deleted result (F433, R214): the ViewModel holds the pending file, so the message comes back after the
+    // phone is turned; leaving the screen for good settles it (deleted), a rotation does not.
+    val pendingResultDelete by viewModel.pendingResultDelete.collectAsStateWithLifecycle()
+    val hostActivity = LocalContext.current.findActivity()
     val resultDeletedLabel = stringResource(R.string.tools_results_deleted)
     val undoLabel = stringResource(R.string.common_undo)
+    LaunchedEffect(pendingResultDelete) {
+        val file = pendingResultDelete ?: return@LaunchedEffect
+        snackbarHostState.currentSnackbarData?.dismiss()
+        val answer = snackbarHostState.showSnackbar(resultDeletedLabel, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long)
+        if (answer == androidx.compose.material3.SnackbarResult.ActionPerformed) viewModel.undoResultDelete(file) else viewModel.settleResultDelete(file)
+    }
+    androidx.compose.runtime.DisposableEffect(viewModel) {
+        onDispose { if (hostActivity?.isChangingConfigurations != true) viewModel.settleResultDelete() }
+    }
     val formSession by viewModel.form.collectAsStateWithLifecycle()
     val formWithoutFields by viewModel.formWithoutFields.collectAsStateWithLifecycle()
     val signViewModel: SignPdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
@@ -737,21 +750,7 @@ fun PdfToolsScreen(
         },
         onSaveResult = { saveCopy(it.file) },
         onUseResultWithTool = { item, tool -> startTool(tool.id, Uri.fromFile(item.file)) },
-        onDeleteResult = { item ->
-            // Undo (F433): the file leaves the list at once and is deleted when the message goes without Undo, also
-            // when this screen is left first (the finally runs on cancellation), so nothing hidden is left behind.
-            viewModel.hideResult(item.file)
-            resultUndoScope.launch {
-                var undone = false
-                try {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    undone = snackbarHostState.showSnackbar(resultDeletedLabel, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long) ==
-                        androidx.compose.material3.SnackbarResult.ActionPerformed
-                } finally {
-                    if (undone) viewModel.unhideResult(item.file) else viewModel.deleteResult(item.file)
-                }
-            }
-        },
+        onDeleteResult = { item -> viewModel.deleteResultWithUndo(item.file) },
         bottomBar = bottomBar,
         snackbarHostState = snackbarHostState,
         // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open

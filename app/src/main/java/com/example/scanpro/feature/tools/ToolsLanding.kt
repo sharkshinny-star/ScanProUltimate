@@ -105,7 +105,10 @@ internal class ToolsMemory(private val context: Context, private val scope: kotl
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             // Rotate, Extract and PDF to Excel lost their tiles but stay in the catalogue as search-only tools, so an
             // existing pin or recent use of them still resolves.
-            fun read(key: String) = prefs.getString(key, "").orEmpty().split(',').filter { it in KNOWN_IDS }.distinct()
+            // The Image tools tile (`image_tools`) went in F430; a pin or recent use of it moves to its closest
+            // successor, the Compress or convert images chooser, instead of being dropped (R212).
+            fun read(key: String) = prefs.getString(key, "").orEmpty().split(',').map { RENAMED_IDS[it] ?: it }
+                .filter { it in KNOWN_IDS }.distinct()
             Saved(
                 pinned = read(KEY_PINNED),
                 recent = read(KEY_RECENT),
@@ -181,6 +184,7 @@ internal class ToolsMemory(private val context: Context, private val scope: kotl
 
         /** The last lists read or saved in this process, so the next visit has them on its first frame. */
         private @Volatile var cached: Saved? = null
+        private val RENAMED_IDS: Map<String, String> = mapOf("image_tools" to "image_choice")
         private val KNOWN_IDS: Set<String> by lazy { (ALL_TOOLS + CHOOSER_TILES).map { it.id }.toSet() }
     }
 }

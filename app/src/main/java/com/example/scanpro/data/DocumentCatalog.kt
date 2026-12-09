@@ -66,6 +66,18 @@ internal class DocumentCatalog(private val store: DocumentStore) {
             .map { it.id }
     }
 
+    /**
+     * Undo of [deleteFolder]: files [ids] in [name] again. A document deleted for ever since is skipped, and so is one
+     * put in another folder within the Undo time, so that later move wins (R213). Returns the ids filed again.
+     */
+    suspend fun returnToFolder(ids: Collection<String>, name: String): List<String> = withContext(Dispatchers.IO) {
+        val wanted = ids.toSet()
+        db.loadHeaders(includeTrashed = true)
+            .filter { it.id in wanted && it.folderName.isEmpty() }
+            .map { it.id }
+            .onEach { setFolder(it, name) }
+    }
+
     /** True when a folder of this name (in any case) already exists, for the rename dialog's merge warning. */
     suspend fun folderExists(name: String): Boolean = withContext(Dispatchers.IO) {
         val target = name.trim()

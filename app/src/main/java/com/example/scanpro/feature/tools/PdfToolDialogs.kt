@@ -94,7 +94,9 @@ internal fun PasswordDialog(
 
     // One check for the button and for the keyboard's Done key (F427).
     val submit: () -> Unit = {
-        if (blocked) {
+        if (alreadyProtected == null) {
+            // Still checking: the fields are hidden then, so this only guards a later layout change (R215).
+        } else if (blocked) {
             onUnlockInstead?.invoke() ?: onDismiss()
         } else if (password.length < minimum) {
             errorText = if (isProtect) tooShortError else enterPasswordError
