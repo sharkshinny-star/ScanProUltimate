@@ -1,12 +1,12 @@
 package com.example.scanpro.scanner
 
+import android.app.Application
+import com.example.scanpro.R
 import com.example.scanpro.scanner.ui.autoGuidanceRes
 import com.example.scanpro.scanner.ui.initialDetectMode
-import com.example.scanpro.scanner.ui.isFreshInstall
-import android.app.Application
-import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.R
+import com.example.scanpro.scanner.ui.initialHdCapture
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,19 +14,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** U2 (F395): Auto by default on a new install only; a saved choice wins; the first-time hint, then the short line. */
+/** Default capture mode is Manual and HD capture is enabled on fresh and updated installs; a saved choice wins. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AutoCaptureDefaultTest {
     private val modes = listOf("AUTO", "MANUAL", "NO_DETECT")
 
     @Test
-    fun aNewInstallStartsInAuto() {
-        assertEquals("AUTO", initialDetectMode(saved = null, freshInstall = true, known = modes))
+    fun aNewInstallStartsInManual() {
+        assertEquals("MANUAL", initialDetectMode(saved = null, freshInstall = true, known = modes))
     }
 
     @Test
-    fun anUpdateWithoutAChoiceKeepsTheOldManualDefault() {
+    fun anUpdateWithoutAChoiceStartsInManual() {
         assertEquals("MANUAL", initialDetectMode(saved = null, freshInstall = false, known = modes))
     }
 
@@ -36,14 +36,15 @@ class AutoCaptureDefaultTest {
             assertEquals(saved, initialDetectMode(saved, freshInstall = true, known = modes))
             assertEquals(saved, initialDetectMode(saved, freshInstall = false, known = modes))
         }
-        // A name from another version that no longer exists falls back like no choice.
-        assertEquals("AUTO", initialDetectMode("SMART", freshInstall = true, known = modes))
+        // A name from another version that no longer exists falls back to Manual.
+        assertEquals("MANUAL", initialDetectMode("SMART", freshInstall = true, known = modes))
     }
 
     @Test
-    fun aFreshTestInstallCountsAsNew() {
-        // Robolectric installs the app once and never updates it.
-        assertTrue(isFreshInstall(ApplicationProvider.getApplicationContext()))
+    fun hdCaptureIsEnabledByDefaultUnlessTurnedOff() {
+        assertTrue(initialHdCapture(null))
+        assertTrue(initialHdCapture(true))
+        assertFalse(initialHdCapture(false))
     }
 
     @Test

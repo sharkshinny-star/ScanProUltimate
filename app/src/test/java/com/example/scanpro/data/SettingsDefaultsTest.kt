@@ -1,8 +1,9 @@
 package com.example.scanpro.data
 
-import com.example.scanpro.model.ThemeMode
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -13,9 +14,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The defaults a new install starts with (audit E02, E03, E19; coordinator's decisions, the owner can override):
- * no drink-water reminders until turned on, deleted documents kept 30 days with a notice before they go, and the theme
- * set to Light by default.
+ * The defaults a new install starts with:
+ * no drink-water reminders until turned on, deleted documents kept 30 days with a notice before they go,
+ * Light theme, High PDF export quality, and Enhance photos automatically enabled.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -38,5 +39,10 @@ class SettingsDefaultsTest {
 
     @Test fun defaultThemeIsLight() = runBlocking {
         assertEquals(ThemeMode.LIGHT, store.themeMode.first())
+    }
+
+    @Test fun defaultPdfQualityIsHighAndEnhanceNewPagesIsEnabled() = runBlocking {
+        assertEquals(PdfQuality.HIGH, store.pdfQuality.first())
+        assertEquals(true, store.enhanceNewPages.first())
     }
 }

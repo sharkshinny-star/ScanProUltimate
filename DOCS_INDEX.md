@@ -18,6 +18,10 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `AGENT_HANDOFF.md` | Current state, completed work, open issues, next steps |
 | `AGENT_COORDINATION.md` | The board: who is doing what today |
 | `docs/AGENT_START_PROMPTS.md` | Copy-and-paste prompts for the owner: start a conversation, do one action, change one feature, phone work, review, run two agents |
+| `docs/PROJECT_STATUS.md` | One-page current snapshot (version, baseline, blockers, next work) |
+| `docs/OWNER_DECISIONS.md` | Dated log of settled owner decisions (do not reopen without asking) |
+| `docs/GLOSSARY.md` | Plain-English definitions of ScanPro IDs, benchmark sets, and terms |
+| `docs/TESTING_GUIDE.md` | Short reference for running unit, layout, a11y, lint, scan-bench, and release checks |
 | `DOCS_INDEX.md` | This file |
 | `README.md` | Short project introduction (last touched 2026-11-05; may lag) |
 
@@ -61,8 +65,8 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 
 | File | What it is for |
 |---|---|
-| `docs/playstore-release/` | Play checklist, runbook, declarations, store listing and screenshot drafts, audits |
-| `PLAY_STORE_CHECKLIST.md` | Root-level Play checklist (see also the folder above) |
+| `PLAY_STORE_CHECKLIST.md` | Overarching Play Console & product QA checklist |
+| `docs/playstore-release/` | Gate-by-gate release tracker (`PLAYSTORE_RELEASE_CHECKLIST.md`, Gates A–O), runbook, declarations, listing drafts, audits |
 | `CLOSED_TEST_PLAN.md` | Plan for the closed test |
 | `docs/KNOWN_ISSUES.md` | What testers should expect in the first build |
 | `docs/SUPPORT_FAQ.md` | Draft answers to user questions |

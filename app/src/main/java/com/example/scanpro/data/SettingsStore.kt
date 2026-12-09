@@ -64,8 +64,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     val pdfQuality: Flow<PdfQuality> = preferences.map { preferences ->
         runCatching {
-            PdfQuality.valueOf(preferences[keyQuality] ?: PdfQuality.BALANCED.name)
-        }.getOrDefault(PdfQuality.BALANCED)
+            PdfQuality.valueOf(preferences[keyQuality] ?: PdfQuality.HIGH.name)
+        }.getOrDefault(PdfQuality.HIGH)
     }
 
     private val keyDefaultScanMode = stringPreferencesKey("default_scan_mode")

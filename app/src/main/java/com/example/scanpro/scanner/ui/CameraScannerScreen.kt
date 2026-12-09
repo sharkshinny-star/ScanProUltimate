@@ -207,11 +207,14 @@ import kotlinx.coroutines.withContext
 private const val AUTO_HINT_SEEN = "auto_hint_seen"
 
 /**
- * The detect mode the camera opens in (U2, F395): a valid [saved] choice wins; with none, Auto on a new install and
- * Manual for anyone updating from a version whose default was Manual. [known] is every mode's name.
+ * The detect mode the camera opens in: a valid [saved] choice wins; with none, Manual is the default for
+ * fresh and updated installs alike. [known] is every mode's name.
  */
 internal fun initialDetectMode(saved: String?, freshInstall: Boolean, known: List<String>): String =
-    saved?.takeIf { it in known } ?: if (freshInstall) "AUTO" else "MANUAL"
+    saved?.takeIf { it in known } ?: "MANUAL"
+
+/** High-resolution (HD) capture is enabled by default unless the user has explicitly turned it off. */
+internal fun initialHdCapture(saved: Boolean?): Boolean = saved ?: true
 
 /**
  * The guidance line while Auto holds a page: the one-time explanation until the first automatic capture, then the
@@ -364,9 +367,11 @@ fun CameraScannerScreen(
     // Grid and spirit level are off unless switched on in the menu: the live outline is guidance enough.
     var showGrid by remember { mutableStateOf(prefs.getBoolean("grid", false)) }
     var showLevel by remember { mutableStateOf(prefs.getBoolean("level", false)) }
-    // HD capture: the sensor's high-resolution mode and the slower, higher-quality capture. Off by default (fast and
-    // light on storage); most modern phones carry a 48 or 50 MP sensor, so it is one tap away in the top bar.
-    var hdCapture by remember { mutableStateOf(prefs.getBoolean("hd", false)) }
+    // HD capture: the sensor's high-resolution mode and higher-quality capture. Enabled by default for crisp scans,
+    // and one tap away in the top bar.
+    var hdCapture by remember {
+        mutableStateOf(initialHdCapture(if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null))
+    }
     // Whether this camera has photos clearly larger than the standard 12 MP (CaptureSizes.offersHd); the HD switch is
     // offered only then. Unknown (true) until the camera is bound.
     var hdOffered by remember { mutableStateOf(true) }
@@ -2093,6 +2098,8 @@ fun CameraScannerScreen(
                     pages = pages,
                     quads = quads,
                     filters = filters,
+                    adjustments = adjustments,
+                    newPageAdjustments = newPageAdjustments,
                     quality = quality,
                     // The same fallback the save uses, so a thumbnail shows the look the page will get.
                     sessionFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
@@ -2146,6 +2153,8 @@ fun CameraScannerScreen(
                     pages = pages,
                     quads = quads,
                     filters = filters,
+                    adjustments = adjustments,
+                    newPageAdjustments = newPageAdjustments,
                     quality = quality,
                     // The same fallback the save uses, so a thumbnail shows the look the page will get.
                     sessionFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,

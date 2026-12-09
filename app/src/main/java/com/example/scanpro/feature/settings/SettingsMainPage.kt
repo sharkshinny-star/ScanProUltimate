@@ -100,7 +100,7 @@ internal class SettingsOverview(
     val freeingUp: Boolean,
     /** What the Scanning page is set to, read back on its row. */
     val defaultScanMode: String = com.example.scanpro.model.ScanMode.DOCUMENT.name,
-    val pdfQuality: com.example.scanpro.model.PdfQuality = com.example.scanpro.model.PdfQuality.BALANCED,
+    val pdfQuality: com.example.scanpro.model.PdfQuality = com.example.scanpro.model.PdfQuality.HIGH,
     val defaultOcrScript: com.example.scanpro.model.OcrScript = com.example.scanpro.model.OcrScript.LATIN
 )
 
@@ -148,7 +148,7 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String?
     else -> null
 }
 
-/** "Document · Balanced · Latin": what the Scanning page is set to, which reads better than three cut-off setting names. */
+/** "Document · High · Latin": what the Scanning page is set to, which reads better than three cut-off setting names. */
 @Composable
 private fun scanningSummary(scanMode: String, quality: com.example.scanpro.model.PdfQuality, script: com.example.scanpro.model.OcrScript): String {
     val mode = com.example.scanpro.model.ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.labelRes) }

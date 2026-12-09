@@ -1,15 +1,13 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.scanner.ui.PermissionPanel
-import com.example.scanpro.scanner.ui.ReviewEnhanceRow
-import com.example.scanpro.scanner.ui.ScanReviewScreen
-import com.example.scanpro.scanner.ui.decodeReviewAdjustments
-import com.example.scanpro.scanner.ui.encodeReviewAdjustments
-import com.example.scanpro.scanner.ui.nextReviewAdjustments
 import android.app.Application
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -17,30 +15,34 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
 import com.example.scanpro.core.ui.FilterPreviewMemory
+import com.example.scanpro.feature.document.AdjustmentsDialog
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanPage
-import com.example.scanpro.feature.document.AdjustmentsDialog
+import com.example.scanpro.scanner.ui.PermissionPanel
+import com.example.scanpro.scanner.ui.ReviewEnhanceRow
+import com.example.scanpro.scanner.ui.ScanReviewScreen
+import com.example.scanpro.scanner.ui.decodeReviewAdjustments
+import com.example.scanpro.scanner.ui.encodeReviewAdjustments
+import com.example.scanpro.scanner.ui.nextReviewAdjustments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
-import org.junit.rules.TemporaryFolder
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
-import com.example.scanpro.model.CropQuad
-import android.net.Uri
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** T52: the per-page Enhance switch, where it is kept, the preview memory, and the compatibility scanner's button. */
+/** T52: the per-page Enhance switch across Filters and Adjust panels, the preview memory, and the compatibility scanner's button. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h740dp-xxhdpi")
@@ -94,21 +96,25 @@ class PostScanEnhanceTest {
         assertEquals(48f, rule.onNodeWithTag("review_enhance").fetchSemanticsNode().boundsInRoot.height / rule.density.density, 0.5f)
     }
 
-    @Test fun theCleanUpDialogKeepsThePagesEnhanceSwitch() {
+    @Test fun theCleanUpDialogKeepsAndTogglesThePagesEnhanceSwitch() {
         var applied: PageAdjustments? = null
-        val page = ScanPage("p1", "d1", 0, "", "", adjustments = PageAdjustments(enhance = false))
+        val page = ScanPage("p1", "d1", 0, "", "", filter = PageFilter.AUTO, adjustments = PageAdjustments(enhance = false))
         rule.setContent { MaterialTheme { AdjustmentsDialog(page = page, onDismiss = {}, onConfirm = { a, _ -> applied = a }) } }
+        rule.onNodeWithTag("adjustments_enhance").performClick()
         rule.onNodeWithText("Apply").performClick()
-        assertFalse(applied!!.enhance)
+        assertTrue(applied!!.enhance)
     }
 
     @Test fun permissionPanelHidesTheCompatibilityScannerWithoutPlayServices() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
         var fallback by androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null)
         rule.setContent { MaterialTheme { PermissionPanel(askable = true, onRequest = {}, onFallback = fallback, onClose = {}) } }
-        rule.onNodeWithText(androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().getString(com.example.scanpro.R.string.scan_permission_use_compat)).assertDoesNotExist()
+        rule.onNodeWithText(app.getString(R.string.scan_permission_allow)).assertExists()
+        rule.onNodeWithText(app.getString(R.string.common_cancel)).assertExists()
+        rule.onNodeWithText(app.getString(R.string.scan_permission_use_compat)).assertDoesNotExist()
         fallback = {}
         rule.waitForIdle()
-        rule.onNodeWithText(androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().getString(com.example.scanpro.R.string.scan_permission_use_compat)).assertExists()
+        rule.onNodeWithText(app.getString(R.string.scan_permission_use_compat)).assertExists()
     }
 
     @Test fun previewMemoryReturnsKeptPreviewsAndDropsRecycledOnes() {
@@ -123,8 +129,9 @@ class PostScanEnhanceTest {
         assertNull(FilterPreviewMemory.get(key))
     }
 
-    /** Layout rule: the switch inside the real review screen, on the Filters panel, at phone size. */
-    @Test fun theReviewScreenShowsThePagesEnhanceSwitchAndSavesIt() {
+    /** Layout rule: the switch inside the real review screen, on both Filters and Adjust panels, at phone size. */
+    @Test fun theReviewScreenShowsThePagesEnhanceSwitchInFiltersAndAdjustPanelsAndSavesIt() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
         val file = folder.newFile("page.jpg")
         Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.LTGRAY) }
             .let { b -> file.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
@@ -155,6 +162,13 @@ class PostScanEnhanceTest {
         rule.waitForIdle()
         assertTrue(adjustments[page.toString()]!!.enhance)
         rule.onNodeWithTag("review_enhance").assertIsOn()
+
+        // Switch to Adjust panel and toggle Enhance back off from its chip too (matches newPage -> entry removed).
+        rule.onNodeWithText(app.getString(R.string.scan_review_adjust)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(app.getString(R.string.scan_review_enhance)).performClick()
+        rule.waitForIdle()
+        assertFalse((adjustments[page.toString()] ?: off).enhance)
+        assertNull(adjustments[page.toString()])
     }
 }
-

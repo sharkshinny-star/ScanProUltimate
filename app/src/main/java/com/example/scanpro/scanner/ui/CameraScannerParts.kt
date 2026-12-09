@@ -646,6 +646,8 @@ internal fun CapturedStrip(
     pages: List<Uri>,
     quads: Map<String, CropQuad>,
     filters: Map<String, PageFilter>,
+    adjustments: Map<String, PageAdjustments> = emptyMap(),
+    newPageAdjustments: PageAdjustments = PageAdjustments.DEFAULT,
     quality: Map<String, Set<PageIssue>>,
     sessionFilter: PageFilter?,
     onOpen: (Int) -> Unit,
@@ -670,6 +672,7 @@ internal fun CapturedStrip(
             val key = uri.toString()
             val quad = quads[key]
             val filter = filters[key] ?: sessionFilter ?: PageFilter.AUTO
+            val pageAdjustments = adjustments[key] ?: newPageAdjustments
             val issues = quality[key].orEmpty()
             val flagged = (quad != null && quad.isIdentity()) || issues.isNotEmpty()
             val pageLabel = if (flagged) {
@@ -677,9 +680,9 @@ internal fun CapturedStrip(
             } else {
                 stringResource(R.string.scan_review_page_n, index + 1)
             }
-            // Keyed on the whole outline (bends too) and the filter, so the thumbnail is redrawn when either changes: the
-            // cache outlives the strip, and an edge bent in the review must show when the strip comes back.
-            val cacheKey = "$key#$quad#$filter"
+            // Keyed on the whole outline (bends too), filter and adjustments, so the thumbnail is redrawn when any changes:
+            // the cache outlives the strip, and an edge bent or enhancement toggled in review must show when returning.
+            val cacheKey = "$key#$quad#$filter#$pageAdjustments"
             val bitmap by produceState<Bitmap?>(initialValue = cache.get(cacheKey), cacheKey) {
                 // The previous picture stays until the one for the new outline or filter is ready (R102).
                 cachedThumbnail(cache, cacheKey) {
@@ -692,6 +695,7 @@ internal fun CapturedStrip(
                                 filter = filter,
                                 manualRotationDegrees = 0,
                                 crop = quad ?: CropQuad.DEFAULT,
+                                adjustments = pageAdjustments,
                                 maxDimension = 160
                             )
                         }.getOrNull() ?: runCatching {

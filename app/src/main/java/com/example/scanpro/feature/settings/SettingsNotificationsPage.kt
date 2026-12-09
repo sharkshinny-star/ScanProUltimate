@@ -52,30 +52,31 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
         state.systemSettingsIntent?.let { runCatching { context.startActivity(it()) } }
     }
     // Asked once after the welcome on first launch (StartupPermissions); if refused there, asked again here when
-    // the user turns a notice on.
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    // the user turns a notice on, without automatically opening Android System Settings.
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         state.onPermissionResult()
-        // Refused before: Android won't ask again, so its own settings page is the only way to allow them.
-        if (!granted) openSystemSettings()
     }
-    val requestPermission: () -> Unit = {
+    val requestRuntimePermission: () -> Unit = {
         if (Build.VERSION.SDK_INT >= 33) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else openSystemSettings()
     }
-    // Turning a notice on is the moment to ask for permission, if Android does not allow notifications yet.
+    // Turning a notice on asks for the runtime notification permission on Android 13+ when needed,
+    // never automatically launching Android Settings.
     fun enabling(change: (Boolean) -> Unit): (Boolean) -> Unit = { on ->
         change(on)
-        if (on && !state.canPost) requestPermission()
+        if (on && !state.canPost) requestRuntimePermission()
     }
     if (!state.canPost) {
-        // On its own card above the switches: it is the one thing on the page that needs doing.
+        // On its own card above the switches: tapping asks for permission on Android 13+, or opens System Settings on older versions.
         SettingsGroup {
             SettingsRow(
                 title = stringResource(R.string.settings_notifications_off_title),
                 icon = Icons.Rounded.NotificationsOff,
                 tone = TileTone.Rose,
                 summary = stringResource(R.string.settings_notifications_off_body),
-                onClick = requestPermission
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= 33) requestRuntimePermission()
+                    else openSystemSettings()
+                }
             )
         }
     }
