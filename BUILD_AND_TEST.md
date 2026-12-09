@@ -51,7 +51,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
-## Latest results (2026-12-09, F441 records and safety script, on `8743df0` plus F441, Linux cloud container)
+## Latest results (2026-12-09, F441 records and safety script, on `8743df0` plus F441 (`8b20a0c`), Linux cloud container)
 
 - `bash scripts/check-before-push.sh` (no `--release`) on the tip `8743df0`, F441's docs and the script itself uncommitted
   (outside the guarded paths): `:app:testDebugUnitTest` 2,069 run, 0 failed, 165 skipped; `:app:lintDebug` passed; SUCCESS.
