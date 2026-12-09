@@ -87,6 +87,7 @@ class DocumentRepository @Inject constructor(
     suspend fun folderExists(name: String): Boolean = catalog.folderExists(name)
     suspend fun setTags(id: String, tagsText: String) = catalog.setTags(id, tagsText)
     suspend fun setFolder(id: String, folder: String) = catalog.setFolder(id, folder)
+    suspend fun returnToFolder(ids: Collection<String>, name: String): List<String> = catalog.returnToFolder(ids, name)
     suspend fun renameFolder(oldName: String, newName: String) = catalog.renameFolder(oldName, newName)
     suspend fun toggleFavorite(id: String) = catalog.toggleFavorite(id)
     suspend fun setFavorite(id: String, favorite: Boolean) = catalog.setFavorite(id, favorite)

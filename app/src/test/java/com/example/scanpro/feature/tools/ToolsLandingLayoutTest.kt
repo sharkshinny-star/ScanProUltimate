@@ -122,6 +122,16 @@ class ToolsLandingLayoutTest {
         rule.waitUntil(5_000) { prefs.getString("tab", null) == "pdf" && prefs.getBoolean("advanced_open", false) }
     }
 
+    /** R212: a pin or recent use of the removed Image tools tile moves to the Compress or convert images chooser. */
+    @Test fun anOldImageToolsPinMovesToItsSuccessor() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        app.getSharedPreferences("tools_ui", 0).edit().putString("pinned", "image_tools,merge").putString("recent", "image_tools").commit()
+        val memory = ToolsMemory(app, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
+        kotlinx.coroutines.runBlocking { memory.load() }
+        assertEquals(listOf("image_choice", "merge"), memory.pinned)
+        assertEquals(listOf("image_choice"), memory.recent)
+    }
+
     @Test fun theChooserListsBothToolsAndPicksTheExistingOne() {
         val picked = mutableListOf<String>()
         rule.setContent { MaterialTheme { ToolChooser(FILL_TILE, onPick = { picked += it.id }, onDismiss = {}) } }

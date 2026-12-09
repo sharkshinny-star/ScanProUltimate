@@ -32,10 +32,22 @@ class DocumentRepositoryTest : RepositoryTestBase() {
         inFolder.forEach { assertEquals("", load(it.id)!!.folderName) }
         assertEquals("Work", load(other.id)!!.folderName)
         // Undo: the same documents go back, nothing else moves.
-        removed.forEach { repository.setFolder(it, "Bills") }
+        assertEquals(removed.toSet(), repository.returnToFolder(removed, "Bills").toSet())
         inFolder.forEach { assertEquals("Bills", load(it.id)!!.folderName) }
         assertEquals("Work", load(other.id)!!.folderName)
         assertEquals(emptyList<String>(), repository.deleteFolder("No such folder"))
+    }
+
+    /** R213: Undo of a folder removal leaves alone a document moved to another folder within the Undo time. */
+    @Test fun undoingAFolderRemovalKeepsALaterMove() = runBlocking {
+        val kept = newDocument(1)
+        val moved = newDocument(1)
+        listOf(kept, moved).forEach { repository.setFolder(it.id, "Bills") }
+        val removed = repository.deleteFolder("Bills")
+        repository.setFolder(moved.id, "Work")
+        assertEquals(listOf(kept.id), repository.returnToFolder(removed, "Bills"))
+        assertEquals("Bills", load(kept.id)!!.folderName)
+        assertEquals("Work", load(moved.id)!!.folderName)
     }
 
     /** Renaming, tagging, filing and favouriting a document trims and de-duplicates what was typed and leaves the page order as it was. */

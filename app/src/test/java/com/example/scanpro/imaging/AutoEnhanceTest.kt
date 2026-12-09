@@ -172,4 +172,19 @@ class AutoEnhanceTest {
         assertTrue(AutoEnhance.apply(gray) === gray)
         gray.release()
     }
+    /**
+     * R216: a colourful photo with some white in it (here a white wall over a fifth of the frame, the rest saturated red
+     * and blue) used to pass the shaded-page rule, because dividing out the local light flattens colour too, and was
+     * whitened like a page. It is a picture.
+     */
+    @Test
+    fun aColourfulPhotoWithAWhiteWallIsNotTakenForAShadedPage() {
+        val photo = Mat(512, 384, CvType.CV_8UC3, Scalar(200.0, 40.0, 60.0))
+        Imgproc.rectangle(photo, org.opencv.core.Point(0.0, 0.0), org.opencv.core.Point(384.0, 105.0), Scalar(240.0, 240.0, 236.0), -1)
+        Imgproc.rectangle(photo, org.opencv.core.Point(50.0, 200.0), org.opencv.core.Point(330.0, 480.0), Scalar(30.0, 90.0, 200.0), -1)
+        assertTrue("strong colour measured (${AutoEnhance.colourfulFraction(photo)})", AutoEnhance.colourfulFraction(photo) > 0.5)
+        assertEquals(false, AutoEnhance.isPage(photo))
+        photo.release()
+    }
 }
+

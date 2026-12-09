@@ -265,8 +265,8 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun restoreFolder(name: String, ids: List<String>, lock: Boolean) = operations.enqueue(null, null) {
-        // A document deleted for ever in the meantime is skipped rather than failing the rest.
-        repository.existingIds(ids.toSet()).let { present -> ids.filter { it in present } }.forEach { repository.setFolder(it, name) }
+        // Skips a document deleted for ever or moved to another folder in the meantime (R213).
+        repository.returnToFolder(ids, name)
         if (lock) folderLock.setLocked(name, lock = true)
     }
 

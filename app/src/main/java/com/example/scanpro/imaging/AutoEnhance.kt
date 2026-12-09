@@ -140,13 +140,36 @@ internal object AutoEnhance {
     /**
      * A page a large soft shadow (a hand, a phone, a lamp's edge) keeps from passing the global paper test (T123, F425): some
      * paper exists (at least [SHADED_RAW_MIN]) and after the local light is divided out nearly everything is paper
-     * ([SHADED_NORMALISED_MIN]). Pictures with colour fail the second test; a picture is never flattened on this rule alone.
+     * ([SHADED_NORMALISED_MIN]). Dividing out the local light also flattens colour, so a colourful photo with some white
+     * in it (a wall, sky, a sheet of paper) passed both tests and was whitened like a page (R216): a page in shadow has
+     * little strong colour, so more than [SHADED_COLOURFUL_MAX] of strongly coloured pixels rules it out.
      */
     internal fun shadedPage(balanced: Mat): Boolean =
-        MatFilters.paperFraction(balanced) >= SHADED_RAW_MIN && shadeTolerantFraction(balanced) >= SHADED_NORMALISED_MIN
+        MatFilters.paperFraction(balanced) >= SHADED_RAW_MIN &&
+            colourfulFraction(balanced) <= SHADED_COLOURFUL_MAX &&
+            shadeTolerantFraction(balanced) >= SHADED_NORMALISED_MIN
 
     private const val SHADED_RAW_MIN = 0.15
     private const val SHADED_NORMALISED_MIN = 0.90
+    /** Strong colour: saturation at least this (0..255), on a pixel at least this bright (so dark noise does not count). */
+    private const val COLOURFUL_SATURATION = 100.0
+    private const val COLOURFUL_MIN_VALUE = 64.0
+    private const val SHADED_COLOURFUL_MAX = 0.20
+
+    /** Share of [rgb] that is strongly coloured: highlighter and a small logo stay far below [SHADED_COLOURFUL_MAX]. */
+    internal fun colourfulFraction(rgb: Mat): Double {
+        val hsv = Mat()
+        val mask = Mat()
+        try {
+            Imgproc.cvtColor(rgb, hsv, Imgproc.COLOR_RGB2HSV)
+            Core.inRange(hsv, Scalar(0.0, COLOURFUL_SATURATION, COLOURFUL_MIN_VALUE), Scalar(180.0, 255.0, 255.0), mask)
+            val total = mask.total()
+            return if (total == 0L) 0.0 else Core.countNonZero(mask).toDouble() / total
+        } finally {
+            hsv.release()
+            mask.release()
+        }
+    }
 
     /**
      * Share of paper after each pixel is divided by the closed (stroke-free) brightness around it: a page partly in a

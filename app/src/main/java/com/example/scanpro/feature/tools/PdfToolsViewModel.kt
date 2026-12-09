@@ -90,6 +90,7 @@ class PdfToolsViewModel @Inject constructor(
     private val ocr: OcrEngine,
     private val operations: OperationRunner,
     private val notifications: AppNotifications,
+    @com.example.scanpro.core.di.ApplicationScope private val appScope: kotlinx.coroutines.CoroutineScope,
 ) : ViewModel() {
     /** PDFs picked from the device or a cloud app, newest first, to reopen with one tap. */
     val recentPdfs: StateFlow<List<RecentPdf>> = recents.items
@@ -97,18 +98,12 @@ class PdfToolsViewModel @Inject constructor(
     /** Everything the tools have made, newest first, kept until the user deletes it. */
     val toolResults: StateFlow<List<com.example.scanpro.data.ToolResultFile>> = results.items
 
-    fun deleteResult(file: File) {
-        viewModelScope.launch(Dispatchers.IO) { results.delete(file) }
-    }
-
-    /** Deleting a result with Undo (F433): off the list at once, deleted for good only when Undo was not taken. */
-    fun hideResult(file: File) {
-        viewModelScope.launch(Dispatchers.IO) { results.hide(file) }
-    }
-
-    fun unhideResult(file: File) {
-        viewModelScope.launch(Dispatchers.IO) { results.unhide(file) }
-    }
+    /** Deleting a result with Undo (F433, R214); see [com.example.scanpro.data.PendingResultDelete]. */
+    private val resultDelete = com.example.scanpro.data.PendingResultDelete(results, appScope, Dispatchers.IO.limitedParallelism(1))
+    val pendingResultDelete: StateFlow<File?> = resultDelete.pending
+    fun deleteResultWithUndo(file: File) = resultDelete.start(file)
+    fun undoResultDelete(file: File) = resultDelete.undo(file)
+    fun settleResultDelete(file: File? = null) = resultDelete.settle(file)
 
     init {
         // A recent file may have been deleted, or its access revoked, since it was opened.
@@ -707,6 +702,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        settleResultDelete()
         releaseWorkingCopy()
     }
 
