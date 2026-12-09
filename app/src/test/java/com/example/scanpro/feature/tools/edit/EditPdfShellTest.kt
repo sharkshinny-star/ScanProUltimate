@@ -227,9 +227,10 @@ class EditPdfShellTest {
     }
 
     private fun showShell(session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel, closed: () -> Unit = {}) {
+        val textEditor = EditPdfTextViewModel(SavedStateHandle())
         rule.setContent {
             MaterialTheme {
-                EditPdfShell(session, EditPdfTextViewModel(SavedStateHandle()), annotate, "Letter", onSave = { _, _, _ -> }, onClosed = closed)
+                EditPdfShell(session, textEditor, annotate, "Letter", onSave = { _, _, _ -> }, onClosed = closed)
             }
         }
         rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
