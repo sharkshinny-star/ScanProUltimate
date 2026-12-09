@@ -51,6 +51,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-09, F442 audit rows 10, 21, 24, on `8cf2dc1`, Linux cloud container, SDK 37.1 installed in the session)
+
+- `bash scripts/check-before-push.sh` on `8cf2dc1` (clean tree): `:app:testDebugUnitTest` 2,073 run, 0 failed, 165 skipped;
+  `:app:lintDebug` passed. New: `DocumentToolsAndGridLayoutTest` (3), `PdfViewerAddToLibraryLayoutTest.menuOrderMatchesTheDocumentScreen`.
+  Not run: release builds, scan-bench (no scanner or filter code), anything on a phone (R209).
+
 ## Latest results (2026-12-09, F441 records and safety script, on `8743df0` plus F441 (`8b20a0c`), Linux cloud container)
 
 - `bash scripts/check-before-push.sh` (no `--release`) on the tip `8743df0`, F441's docs and the script itself uncommitted

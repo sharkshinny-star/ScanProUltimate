@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-106 open items: 1 P0, 23 P1, 47 P2, 35 P3.
+107 open items: 1 P0, 23 P1, 47 P2, 36 P3.
 
 ### P0
 
@@ -197,6 +197,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R209** (Device check (F442: adaptive page grid, viewer menu order, More tools); `feature/document/DocumentScreen.kt`, `DocumentScreenParts.kt`, `feature/viewer/PdfViewerScreen.kt`). Robolectric only, never seen on a phone. The hi, kn, ml, ta, te words for "More tools" (`doc_more_tools`) are machine-written.
+  - Next: On the phone: a document's Pages tab shows two columns in portrait and more in landscape, and drag-free reordering (move buttons) still works; the bottom bar shows Share, Page options, Add page, More tools without cut-off text at the largest text size, and More tools opens Tools; the viewer menu reads Add to library (other apps' PDFs only), Go to page, Zoom, Compress, Protect, Print. Owner: native read of the five translations.
 - **R207** (Device check and owner decision: HD switch always shown (Gemini session, `a17b6cc`); `scanner/CaptureSizes.kt` (`hdOffer` always true), `CaptureSizesTest`). Changed without an F row. The HD switch now shows on every camera, also where the camera has no photo larger than 12 MP; there HD asks for 8000x6000, the closest-lower rule picks the same 4096x3072 as standard, and only the JPEG quality rises to 98 (bigger file, same pixels).
   - Next: On the OnePlus: HD on must give a larger photo than HD off (logcat "Camera setup … HD on=true", and the saved page's pixel size). Then the owner decides whether a 12 MP-only phone keeps a switch that changes nothing visible; if not, restore the F419 rule (true when the size list is empty or `offersHd(sizes)`) and its test.
 - **R208** (Owner decision: default theme (F435); `data/SettingsStore.kt`). `50b48e2` made Light the default for anyone who has not chosen a theme; E19 had made it follow the phone. Nothing records that the owner asked for this.
