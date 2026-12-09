@@ -225,6 +225,7 @@
     <string name="doc_move_earlier">முன்னே நகர்த்து</string>
     <string name="doc_move_later">பின்னே நகர்த்து</string>
     <string name="doc_add_page">பக்கம் சேர்</string>
+    <string name="doc_more_tools">மேலும் கருவிகள்</string>
     <string name="doc_copy">நகலெடு</string>
     <string name="doc_export_txt">TXT ஏற்றுமதி</string>
     <string name="doc_text_editable_hint">உரையைத் திருத்தலாம். திருத்தங்கள் தேடலைப் புதுப்பிக்கும்.</string>

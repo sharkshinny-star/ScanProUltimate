@@ -68,7 +68,8 @@ class PdfViewerAddToLibraryLayoutTest {
     private fun show(
         dark: Boolean = false,
         fontScale: Float = 1f,
-        onAddToLibrary: (() -> Unit)?
+        onAddToLibrary: (() -> Unit)?,
+        withTools: Boolean = false
     ) {
         val uri = samplePdfUri()
         rule.setContent {
@@ -80,6 +81,8 @@ class PdfViewerAddToLibraryLayoutTest {
                         pdfUri = uri,
                         onBack = {},
                         onShare = {},
+                        onProtect = if (withTools) ({}) else null,
+                        onCompress = if (withTools) ({}) else null,
                         onAddToLibrary = onAddToLibrary
                     )
                 }
@@ -151,6 +154,19 @@ class PdfViewerAddToLibraryLayoutTest {
         rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(addLabel).assertDoesNotExist()
+    }
+
+    /** Audit row 21: the menu follows the document screen's order: the file, then moving around it, then output. */
+    @Test
+    fun menuOrderMatchesTheDocumentScreen() {
+        show(dark = false, fontScale = 1f, onAddToLibrary = {}, withTools = true)
+        rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
+        rule.waitForIdle()
+        val tops = listOf(
+            R.string.viewer_add_to_library, R.string.viewer_zoom_in, R.string.viewer_compress_pdf,
+            R.string.viewer_protect_with_password, R.string.viewer_print_save_as_pdf
+        ).map { rule.onNodeWithText(ctx.getString(it)).getUnclippedBoundsInRoot().top }
+        assertEquals("menu order $tops", tops.sorted(), tops)
     }
 }
 

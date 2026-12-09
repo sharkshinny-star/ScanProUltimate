@@ -55,6 +55,7 @@ import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -577,6 +578,17 @@ fun PdfViewerScreen(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false }
                             ) {
+                                // Audit row 21: the same order as the document screen's menu: the file itself first,
+                                // then moving around it, then what to make of it (compress, protect, print).
+                                if (showAddToLibrary) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.viewer_add_to_library)) },
+                                        enabled = canAddToLibrary,
+                                        onClick = { showMenu = false; addToLibrary() },
+                                        leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
+                                    )
+                                }
+                                if (showAddToLibrary) HorizontalDivider()
                                 if (pageCount > 1) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_go_to_page)) },
@@ -596,14 +608,7 @@ fun PdfViewerScreen(
                                         Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
                                     }
                                 )
-                                if (showAddToLibrary) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_add_to_library)) },
-                                        enabled = canAddToLibrary,
-                                        onClick = { showMenu = false; addToLibrary() },
-                                        leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
-                                    )
-                                }
+                                HorizontalDivider()
                                 if (onCompress != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_compress_pdf)) },

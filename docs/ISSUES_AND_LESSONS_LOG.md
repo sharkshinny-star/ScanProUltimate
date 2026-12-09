@@ -23,6 +23,7 @@ correct response.
 | A7 | A running task refused wider scope relayed by the coordinator (T125, T126, T128). | By design | Put the full scope in the opening brief, or have the owner type it into that task. Narrowing scope by message is accepted. |
 | A8 | A task was stopped mid-step and its unpushed work was lost (T128, Edit PDF step 1). | No: work lost | Commit at every step boundary. When told to stop, finish or discard cleanly and say which. Coordinators: stop tasks at a push, not in the middle. |
 | A9 | Two tasks edited the same screens on the same day. | Managed | One area per task per day, on the board. Rebase before every push and keep the other agent's lines on conflict. |
+| A10 | An agent on the Mac committed tests but left the app code they test uncommitted, pushed, and recorded the work as done; another pass cut two record files to a tenth while archiving almost nothing (Gemini session, 2026-12-06 and 07; found 2026-12-09). The branch's unit tests stopped compiling. | Yes: code rebuilt from the tests (F436, F437), records restored and corrected (F441) | Run the gates on what will be pushed: `scripts/check-before-push.sh` refuses uncommitted code. Mark DONE only with a pushed commit named. Archive old text whole before cutting it. |
 
 ## B. Building, testing and the cloud containers
 

@@ -732,6 +732,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 
 - 2026-12-06, T128 resumed: **Undo for destructive actions.** F433 (R200) `34d354f`: Undo after removing a folder, clearing QR history, deleting a tool result; Edit PDF steppers grow with text. 2,059 tests 0 failed, lint 0 errors. Stopped on the owner's token limit: landscape bar, tablet layout, rows 10, 21, 24 not started (see `docs/PENDING_ACTIONS.md`).
 
+- 2026-12-09 session: **Benchmark check (no code change).** Desktop scan-bench on `50b48e2`, page finder and timing repeated on `b9e4906` (after F437), same results: every page-finder gate kept (DocScanner val 93/112, hard 12/12, no-page 0/12), held-out 32/48, owner 5/14, filters identical to T123, timing within noise. Not run: unit tests, lint, phone benchmarks. Files `scripts/scan-bench/results/bench-2026-12-09-*`.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
@@ -897,3 +899,6 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
   Caveat: SmartDoc is 30 A4 sheets on 4-5 desks, CORD is receipts only; public data alone is unlikely to reach 90%. Owner photos stay the main lever. Nothing downloaded.
 - T118: F424 application ID `com.scanpro.android` (debug `.debug`) applied; see commit.
 - 2026-12-06 T123 agent: **T123 stage 1 pushed (F425, `65f360d6`).** Before → after, DocScanner dev Auto: paper σL p90 5.94 → 3.58 (Colour 4.47 → 2.81), text contrast median 68.5 → 75.4, 0/112 lower than original; synthetic ΔE 3.6, t50, t74, goldens unchanged. Cause: pages in a large soft shadow went down the "picture" route; now a shadow-tolerant page test. Dropped (no gain): white-snap of flat paper, crispness (halo already 0). Suite 2,030 tests 0 failed, lint 0 errors. Phone check R195. Stage 2 (glare, bleed-through, weak ink) not started.
+- 2026-12-09 (cloud, F441): Gemini session's pushes checked for records. `ANDROID_STUDIO_TASKS.md` and the full pre-trim handoff restored; P1-1 and P2-2 (F434 rows 10, 21, 24) set back to open; `check-before-push.sh` refuses uncommitted code; `GEMINI_TASKS.md` task 0 saves unpushed Mac work as a patch before pulling. Owner decisions logged: R207 (HD switch), R208 (theme).
+- 2026-12-09 (cloud, F442 `8cf2dc1`): UI audit rows 10, 21, 24 built (adaptive page grid, viewer menu order, More tools); gates green; phone check R209.
+- 2026-12-09 (cloud, P1-1): review of the 2026-12-06 code done; findings R210–R216 (R216 P2: colourful photo can be enhanced as a page). Docs only.

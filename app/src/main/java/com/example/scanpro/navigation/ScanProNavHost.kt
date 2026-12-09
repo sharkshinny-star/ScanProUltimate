@@ -289,7 +289,8 @@ fun ScanProNavHost(
                 onAddPagesWithCamera = { documentId ->
                     navController.navigate(ScanProDestinations.cameraAppend(documentId)) { launchSingleTop = true }
                 },
-                onScanAnother = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
+                onScanAnother = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
+                onOpenTools = { onTab(ScanProDestinations.TOOLS) }
             )
             }
         }

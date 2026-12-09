@@ -273,6 +273,7 @@
     <string name="doc_move_earlier">Move earlier</string>
     <string name="doc_move_later">Move later</string>
     <string name="doc_add_page">Add page</string>
+    <string name="doc_more_tools">More tools</string>
     <string name="doc_copy">Copy</string>
     <string name="doc_export_txt">Export TXT</string>
     <string name="doc_text_editable_hint">Text is editable. Edits update search.</string>
