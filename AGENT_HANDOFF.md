@@ -15,7 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
-Last updated: 2026-12-06 (F434 / R95 (1): external `ACTION_VIEW` PDFs open in `PdfViewerScreen` with display name and "Add to library" action. F434: `GridCells.Adaptive(150.dp)` in `DocumentScreen.kt`, viewer menu order aligned, PDF tools option added to document overflow menu. Default theme mode set to Light. Safety net `scripts/check-before-push.sh` created. P1-1 code review completed; P1-2 phone smoke test run on OnePlus CPH2569: steps 1-4 PASS, 14 PASS).
+Last updated: 2026-12-09 (benchmark check on `50b48e2`: all desktop scan-bench gates kept, filters unchanged, phone benchmarks not run; see `BUILD_AND_TEST.md`). Before that: 2026-12-06 (F434 / R95 (1): external `ACTION_VIEW` PDFs open in `PdfViewerScreen` with display name and "Add to library" action. F434: `GridCells.Adaptive(150.dp)` in `DocumentScreen.kt`, viewer menu order aligned, PDF tools option added to document overflow menu. Default theme mode set to Light. Safety net `scripts/check-before-push.sh` created. P1-1 code review completed; P1-2 phone smoke test run on OnePlus CPH2569: steps 1-4 PASS, 14 PASS).
 Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to-2026-12-06.md` and `docs/archive/handoff-history-to-2026-12-04.md`.
 
 **Keep these four files current:** `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`, `ARCHITECTURE.md`.
@@ -32,6 +32,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 - 2026-12-09, F438-F440: launch review fixes (password, process death, crash guards), after-scan polish (render spinner, Use on all pages copies Enhance, tappable saved thumbnail), tools (Merge discard prompt, Images to PDF Back). `assembleRelease` succeeds (R8). Measured and rejected: Enhance off for B&W. Detection traced: R206. Device checks: R204.
 - 2026-12-09, F437 (`df994f1`): detector guard for a small sheet on a blank mat; `RealPhotoRankingTest` passes, scan-bench identical to baseline. Full unit run 2,069 tests 0 failed, lint 0 errors (cloud). Device check R203.
 - 2026-12-09, R203: restored the F434 production code missing from the pushed tip (ACTION_VIEW PDFs open in the viewer, viewer "Add to library", Home "Scan with Google") so the unit tests compile again. Lint 0 errors; full unit run 2,069 tests, 1 failure left (`RealPhotoRankingTest` small page on coloured mat). Unseen on a phone; if the Mac has its own F434 code, keep that and drop this.
+- 2026-12-09: Benchmark check (desktop scan-bench) on `50b48e2`: DocScanner val 93/112 (gate 93), held-out 32/48, owner 5/14, synthetic gates all kept, filters identical to T123, timing within noise of pre-F423. Phone benchmarks not run.
 - 2026-12-06, F435: Default app theme mode set to `ThemeMode.LIGHT` (`SettingsStore.kt`).
 - 2026-12-06, F434: Adaptive document page grid (`GridCells.Adaptive(150.dp)`), viewer top bar menu order aligned with document screen, PDF tools discoverability from open document overflow menu.
 - 2026-12-06, P2-7: Safety net `scripts/check-before-push.sh` created for pre-push build/test/lint verification.

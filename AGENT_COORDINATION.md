@@ -732,6 +732,8 @@ Final detector (`20f7ead`), Document mode (Book mode identical): 5/14 under 2 %,
 
 - 2026-12-06, T128 resumed: **Undo for destructive actions.** F433 (R200) `34d354f`: Undo after removing a folder, clearing QR history, deleting a tool result; Edit PDF steppers grow with text. 2,059 tests 0 failed, lint 0 errors. Stopped on the owner's token limit: landscape bar, tablet layout, rows 10, 21, 24 not started (see `docs/PENDING_ACTIONS.md`).
 
+- 2026-12-09 session: **Benchmark check (no code change).** Desktop scan-bench on `50b48e2`: every page-finder gate kept (DocScanner val 93/112, hard 12/12, no-page 0/12), held-out 32/48, owner 5/14, filters identical to T123, timing within noise. Not run: unit tests, lint, phone benchmarks. Files `scripts/scan-bench/results/bench-2026-12-09-*`.
+
 ## Open issues for the owner
 
 - 2026-12-03, coordination-agent: **reference-doc regression in the uncommitted working tree.** The uncommitted
