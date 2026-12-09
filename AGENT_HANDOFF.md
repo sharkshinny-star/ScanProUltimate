@@ -23,7 +23,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 ## 1. Current state
 
 - **Branch:** `claude/awesome-clarke-ussjo3` on `sharkshinny-star/ScanProUltimate`.
-- **Builds:** 2026-12-09 P2 batch: lint 0 errors on `a0c705b`; full unit suite passed before the second rebase but NOT re-verified on the final code (run cut short); no release build. First job for the next session: run the full unit suite. Earlier 2026-12-09 cloud: `:app:testDebugUnitTest` 2,069 tests 0 failed and `:app:lintDebug` 0 errors on `df994f1` (no release build, no phone). 2026-12-06 release build `a17b6ccb` installed on the OnePlus CPH2569 (smoke test steps 1 to 4 and 14 passed; 5 to 13 not run). Nothing after `a17b6cc` has run on a phone.
+- **Builds:** 2026-12-09 P2 batch: lint 0 errors on `f3f1688`; full unit suite passed before the second rebase but NOT re-verified on the final code (run cut short); no release build. First job for the next session: run the full unit suite. Earlier 2026-12-09 cloud: `:app:testDebugUnitTest` 2,069 tests 0 failed and `:app:lintDebug` 0 errors on `df994f1` (no release build, no phone). 2026-12-06 release build `a17b6ccb` installed on the OnePlus CPH2569 (smoke test steps 1 to 4 and 14 passed; 5 to 13 not run). Nothing after `a17b6cc` has run on a phone.
 - **Device verification (OnePlus CPH2569, Android 15):** Verified Home launch, camera scanner, crop adjustment, Auto Clean / Magic Colour / B&W filters, and saving page.
 - **App version:** 4.2.0 (versionCode 7), `applicationId com.scanpro.android`, minSdk 24, targetSdk 37, compileSdk 37.
 
@@ -31,11 +31,11 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 - 2026-12-09, F443 (`f7ff3e2`): fixes for R212–R216 from the P1-1 review. Affected tests passed (AutoEnhance 12, PendingResultDelete 3, DocumentRepository 18, ToolsLandingLayout 9, DialogKeyboardLayout 7); scan-bench enhance/t50/t74/marks unchanged against t123/t98 baselines (DocScanner Auto included). Full suite + lint was started but NOT finished (owner hit the limit): next agent, run `scripts/check-before-push.sh` first and move R212–R216 to Fixed in `AUDIT_FINDINGS.md`. R215 turned out unreachable (fields hidden during the check); guard kept. Phone check not done.
 - 2026-12-09, P2 batch (cloud, nothing seen on a phone; device checks R201, R202, R217, R219), rebased onto F436 to F442:
-  F448 (`391ccfe`): Edit PDF text's save left no file; fixed with a test.
-  F450 (`5a503cb`, `5994bdd`): Edit PDF is one screen with modes and one Undo across modes (P2-1 steps 1 and 3); Save still writes a copy; a live session's folder is kept from the cache sweep.
-  F451 (`5cc1447`, `8838751`, `fef30eb`): editors checked sideways (no change needed); at 840 dp+ Files with the document, and On this phone with the viewer, side by side.
-  F452 (`25f492a`): first moves-only split of `PdfToolsEngine.kt`. F453 (`90e19e1`): 16 KB alignment script; debug APK aligned.
-  F445 (`a448574`, helper agent): P2-8 step 2, conservative glare and show-through steps in Auto-enhance, on by default, desktop bench only. F446 (`d79cf20`): step 3's grain floor tried and dropped.
+  F448 (`53cd84b`): Edit PDF text's save left no file; fixed with a test.
+  F450 (`c88b15e`, `fd1807a`): Edit PDF is one screen with modes and one Undo across modes (P2-1 steps 1 and 3); Save still writes a copy; a live session's folder is kept from the cache sweep.
+  F451 (`be3eb11`, `a5e812d`, `6017114`): editors checked sideways (no change needed); at 840 dp+ Files with the document, and On this phone with the viewer, side by side.
+  F452 (`02d3158`): first moves-only split of `PdfToolsEngine.kt`. F453 (`befa296`): 16 KB alignment script; debug APK aligned.
+  F445 (`2fec14c`, helper agent): P2-8 step 2, conservative glare and show-through steps in Auto-enhance, on by default, desktop bench only. F446 (`c10d5f6`): step 3's grain floor tried and dropped.
   P2-2 rows 10, 21, 24 were written here too, but F442 (`8cf2dc1`) was pushed first, so this batch dropped its copy.
 - 2026-12-09, P1-1: independent review of F423, F425–F427, F429–F431, F433 (F425–F427 from current code; their original commits are inside the root import `391c4be`). Findings R210 (summary) to R216; R216 (P2): Auto enhance can treat a colourful photo with some white in it as a page (seen with a temporary synthetic probe, not yet with real photos). No app code changed.
 - 2026-12-09, F442 (`8cf2dc1`): UI audit rows 10, 21, 24 built (adaptive page grid, viewer menu order, More tools on the document screen); 2,073 tests 0 failed, lint passed; phone check R209.
