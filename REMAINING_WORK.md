@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-113 open items: 1 P0, 23 P1, 50 P2, 39 P3.
+114 open items: 1 P0, 24 P1, 50 P2, 39 P3.
 
 ### P0
 
@@ -53,6 +53,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R184** (Build (release); `app/proguard-rules.pro`, `play-review-ktx` 2.0.2). `:app:assembleRelease` fails in R8 at `eb12f1e0`: `Missing class com.google.android.gms.common.annotation.NoNullnessRewrite (referenced from ...ReviewManagerKtxKt$sam$...OnSuccessListener$0.onSuccess)`.
   - Next: Add that rule (or keep-rule the class) in `app/proguard-rules.pro`, then run a release build and `bundleRelease` once before the next push (T6 owns the release config). **T117 (2026-12-05):** the rule is already in `app/proguard-rules.pro:74` (commit `8e3bf04`, F413). Not verified by a build: the cloud container has no Android SDK. Close it when a Mac agent runs `:app:assembleRelease` and `:app:bundleRelease -Pscanpro.allFilesAccess=false` on the tip and both succeed; record commit and result.
+- **R220** (F445 review (2026-12-09, after push): turn the glare and show-through steps off by default; `imaging/AutoEnhance.kt` (`liftGhosts` line ~840 uses `ghosts.zone` = all clear paper; glare candida, …). Read-only review, each finding confirmed by a second agent: (1) the show-through lift reaches every neutral pixel on clear paper, so faint pencil, hairlines and faded print can be whitened (GlareShowThroughTest even asserts 10 % marks end above 240); (2) under a bright lamp the glare step can fire… (more in the row)
+  - Next: Before the next release: make both steps off by default (or revert `16f9ba9`'s wiring), then fix: limit the lift to a dilated `ghost` mask, require neutral lifted marks and a local light peak for glare, and add byte-identical tests for faint pencil and a clipped lamp ramp.
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
