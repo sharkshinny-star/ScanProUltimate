@@ -50,6 +50,15 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-09, F438-F440, tree after `b9e4906` plus the tools fixes, Linux cloud container, SDK 37.1)
+
+- `:app:testDebugUnitTest --max-workers=1`: 2,069 tests, 0 failed, 165 skipped.
+- `:app:lintDebug`: 0 errors (re-run alone; the first run was killed by the memory limit).
+- `:app:assembleRelease` on `579b4e4`: succeeds, R8 included (unsigned: no upload key in the cloud). R184 confirmed fixed.
+- scan-bench `enhance`: Enhance off for Black and white measured and rejected (DocScanner dev text contrast 95.6 to 89.7).
+- scan-bench `docscanner split=val`: 93/112 under 2 % (unchanged); failures traced in R206.
+- Not run: `bundleRelease` signed, phone checks.
+
 ## Latest results (2026-12-09, F436 + F437, on `df994f1`, Linux cloud container, SDK 37.1 installed in the session)
 
 - `:app:testDebugUnitTest --max-workers=1` (one worker: two workers ran out of memory): 2,069 tests, 0 failed, 165 skipped.

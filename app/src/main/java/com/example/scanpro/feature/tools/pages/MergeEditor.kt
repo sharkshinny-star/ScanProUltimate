@@ -155,12 +155,18 @@ internal fun MergeEditor(
             if (uri !in infos) infos[uri] = withContext(BackgroundWork.thumbnails) { loadMergeInfo(context, uri, displayName(uri), thumbPx) }
         }
     }
+    // Closing after the list was rearranged, added to or trimmed asks first, as Organise and Sign do.
+    var confirmDiscard by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val close = { if (order.toList() != initialUris) confirmDiscard = true else onDismiss() }
+    if (confirmDiscard) {
+        com.example.scanpro.core.ui.DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
+    }
     val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val fresh = uris.filter { it !in order }
         if (fresh.isNotEmpty()) { order.addAll(fresh); onPicked(fresh) }
     }
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -174,7 +180,7 @@ internal fun MergeEditor(
                                 Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tools_merge_files_count, order.size, order.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },
-                        navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
+                        navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = {
                             IconButton(onClick = { addFiles.launchOrExplain(context, arrayOf("application/pdf")) }) {
                                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_merge_add_files))

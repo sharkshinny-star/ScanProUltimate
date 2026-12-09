@@ -29,6 +29,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed work
 
+- 2026-12-09, F438-F440: launch review fixes (password, process death, crash guards), after-scan polish (render spinner, Use on all pages copies Enhance, tappable saved thumbnail), tools (Merge discard prompt, Images to PDF Back). `assembleRelease` succeeds (R8). Measured and rejected: Enhance off for B&W. Detection traced: R206. Device checks: R204.
 - 2026-12-09, F437 (`df994f1`): detector guard for a small sheet on a blank mat; `RealPhotoRankingTest` passes, scan-bench identical to baseline. Full unit run 2,069 tests 0 failed, lint 0 errors (cloud). Device check R203.
 - 2026-12-09, R203: restored the F434 production code missing from the pushed tip (ACTION_VIEW PDFs open in the viewer, viewer "Add to library", Home "Scan with Google") so the unit tests compile again. Lint 0 errors; full unit run 2,069 tests, 1 failure left (`RealPhotoRankingTest` small page on coloured mat). Unseen on a phone; if the Mac has its own F434 code, keep that and drop this.
 - 2026-12-06, F435: Default app theme mode set to `ThemeMode.LIGHT` (`SettingsStore.kt`).

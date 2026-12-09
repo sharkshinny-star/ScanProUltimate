@@ -635,14 +635,10 @@ fun PdfToolsScreen(
         ImagesToPdfDialog(
             images = images,
             onDismiss = {
-                // The ordered copies live in cache; deleting them is file work, so not on the main thread.
-                cropScope.launch(Dispatchers.IO) {
-                    images.mapNotNull { it.path?.let(::File)?.parentFile }
-                        .filter { it.name.startsWith("img2pdf_order_") }
-                        .distinct()
-                        .forEach { it.deleteRecursively() }
-                }
+                // Back goes back one step, to the editor with the pages as arranged (crops, turns and filters are
+                // already in these copies), instead of throwing that work away. The cache cleaner removes the copies.
                 imagesToConvert = null
+                imagesToOrder = images
             },
             onConfirm = { size, quality, margin ->
                 imagesToConvert = null
