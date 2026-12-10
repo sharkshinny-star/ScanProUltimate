@@ -62,4 +62,15 @@
     <string name="img_compress_png_no_quality">PNG ಗೆ ಗುಣಮಟ್ಟದ ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ: ಅದು ಪ್ರತಿ ಪಿಕ್ಸೆಲ್ ಅನ್ನೂ ಉಳಿಸುತ್ತದೆ. ಚಿಕ್ಕದಾಗಿಸಲು ಕೆಳಗಿನ ರೆಸಲ್ಯೂಶನ್ ಕಡಿಮೆ ಮಾಡಿ, ಅಥವಾ ಗುರಿ ಗಾತ್ರ ಬಳಸಿ.</string>
     <string name="img_tool_unreadable">ಈ ಚಿತ್ರವನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಇದನ್ನು ಮುಚ್ಚಿ ಮತ್ತೆ ಆರಿಸಿ, ಅಥವಾ ಬೇರೆ ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="img_tool_unreadable_short">ಚಿತ್ರವನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ</string>
+    <string name="tools_card_enhance_img">ಫೋಟೋ ಸುಧಾರಿಸಿ</string>
+    <string name="tools_tile_enhance_img">ಸುಧಾರಿಸಿ</string>
+    <string name="tools_desc_enhance_img">ಫೋಟೋವನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ, ನೆರಳು ತೆಗೆಯಿರಿ, ತಿರುಗಿಸಿ ಅಥವಾ ಕನ್ನಡಿ ಮಾಡಿ</string>
+    <string name="tools_enhance_img_action">ಫೋಟೋ ಉಳಿಸಿ</string>
+    <string name="tools_enhance_img_section_look">ನೋಟ</string>
+    <string name="tools_enhance_img_shadows">ನೆರಳುಗಳನ್ನು ತೆಗೆಯಿರಿ</string>
+    <string name="tools_enhance_img_section_turn">ತಿರುಗಿಸಿ ಮತ್ತು ಕನ್ನಡಿ</string>
+    <string name="tools_enhance_img_unchanged">ಮೊದಲು ಒಂದು ನೋಟ ಆರಿಸಿ, ನೆರಳು ತೆಗೆಯಿರಿ, ತಿರುಗಿಸಿ ಅಥವಾ ಕನ್ನಡಿ ಮಾಡಿ</string>
+    <string name="tools_enhance_img_done">%1$d × %2$d px ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ (%3$s)</string>
+    <string name="tools_progress_enhancing_img">ಫೋಟೋ ಸುಧಾರಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="tools_err_enhance_img">ಫೋಟೋ ಸುಧಾರಿಸಲು ಆಗಲಿಲ್ಲ</string>
 </resources>

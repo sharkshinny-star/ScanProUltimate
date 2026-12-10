@@ -69,6 +69,8 @@ internal const val PREF_RESIZE_IMG_MODE = "resize_img_mode"
 internal const val PREF_RESIZE_IMG_PERCENT = "resize_img_percent"
 internal const val PREF_RESIZE_IMG_LINKED = "resize_img_linked"
 internal const val PREF_RESIZE_IMG_FIT = "resize_img_fit"
+internal const val PREF_ENHANCE_IMG_LOOK = "enhance_img_look"
+internal const val PREF_ENHANCE_IMG_SHADOWS = "enhance_img_shadows"
 
 /** The script choice shared by Make searchable and PDF to text, as one card per script. */
 @Composable

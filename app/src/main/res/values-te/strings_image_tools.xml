@@ -62,4 +62,15 @@
     <string name="img_compress_png_no_quality">PNG కి క్వాలిటీ సెట్టింగ్ లేదు: ఇది ప్రతి పిక్సెల్‌ను అలాగే ఉంచుతుంది. చిన్నదిగా చేయడానికి, కింద రిజల్యూషన్ తగ్గించండి లేదా లక్ష్య పరిమాణాన్ని వాడండి.</string>
     <string name="img_tool_unreadable">ఈ చిత్రాన్ని తెరవడం సాధ్యం కాలేదు. దీన్ని మూసివేసి మళ్లీ ఎంచుకోండి, లేదా మరో చిత్రాన్ని ప్రయత్నించండి.</string>
     <string name="img_tool_unreadable_short">చిత్రాన్ని తెరవడం సాధ్యం కాలేదు</string>
+    <string name="tools_card_enhance_img">ఫోటోను మెరుగుపరచండి</string>
+    <string name="tools_tile_enhance_img">మెరుగుపరచండి</string>
+    <string name="tools_desc_enhance_img">ఫోటోను శుభ్రం చేయండి, నీడలు తీసివేయండి, తిప్పండి లేదా అద్దంలా మార్చండి</string>
+    <string name="tools_enhance_img_action">ఫోటోను సేవ్ చేయండి</string>
+    <string name="tools_enhance_img_section_look">రూపం</string>
+    <string name="tools_enhance_img_shadows">నీడలను తీసివేయండి</string>
+    <string name="tools_enhance_img_section_turn">తిప్పండి మరియు అద్దం</string>
+    <string name="tools_enhance_img_unchanged">ముందుగా ఒక రూపాన్ని ఎంచుకోండి, నీడలు తీసివేయండి, తిప్పండి లేదా అద్దంలా మార్చండి</string>
+    <string name="tools_enhance_img_done">%1$d × %2$d px వద్ద సేవ్ చేయబడింది (%3$s)</string>
+    <string name="tools_progress_enhancing_img">ఫోటో మెరుగుపరుస్తోంది…</string>
+    <string name="tools_err_enhance_img">ఫోటోను మెరుగుపరచలేకపోయాము</string>
 </resources>

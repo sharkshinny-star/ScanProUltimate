@@ -192,7 +192,7 @@ internal fun StopTaskDialog(onKeepGoing: () -> Unit, onStop: () -> Unit) {
 internal fun nextToolsFor(extension: String, justUsed: String?): List<PdfToolCard> {
     val ids = when (extension.lowercase()) {
         "pdf" -> listOf("compress", "protect", "sign", "watermark", "page_numbers", "organize", "split", "pdf2img")
-        "jpg", "jpeg", "png", "webp" -> listOf("compress_img", "resize_img", "crop_img", "convert_img")
+        "jpg", "jpeg", "png", "webp" -> listOf("compress_img", "resize_img", "crop_img", "enhance_img", "convert_img")
         else -> emptyList()
     }
     return ids.filter { it != justUsed }.mapNotNull { id -> ALL_TOOLS.firstOrNull { it.id == id } }

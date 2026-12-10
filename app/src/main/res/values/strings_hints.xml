@@ -49,4 +49,5 @@
     <string name="settings_show_intros_title">Show introductions again</string>
     <string name="settings_show_intros_subtitle">See the tour and the camera and tool introductions once more</string>
     <string name="settings_show_intros_done">Introductions will show again</string>
+    <string name="hint_tool_enhance_img">Clean up any photo like a scan (Auto Clean, Magic Colour or B&amp;W), remove shadows, or rotate and mirror it. A new picture is saved; the original stays as it is.</string>
 </resources>

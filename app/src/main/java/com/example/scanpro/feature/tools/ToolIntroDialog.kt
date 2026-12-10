@@ -51,6 +51,7 @@ internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "compress_img" -> ToolIntro(R.string.hint_tool_compress_img, HintInput.Image)
     "convert_img" -> ToolIntro(R.string.hint_tool_convert_img, HintInput.Images)
     "resize_img" -> ToolIntro(R.string.hint_tool_resize_img, HintInput.Image)
+    "enhance_img" -> ToolIntro(R.string.hint_tool_enhance_img, HintInput.Image)
     "blank_pages" -> ToolIntro(R.string.hint_tool_blank_pages, HintInput.Pdf)
     "greyscale" -> ToolIntro(R.string.hint_tool_greyscale, HintInput.Pdf)
     "edit_pdf" -> ToolIntro(R.string.hint_tool_edit_pdf, HintInput.Pdf)

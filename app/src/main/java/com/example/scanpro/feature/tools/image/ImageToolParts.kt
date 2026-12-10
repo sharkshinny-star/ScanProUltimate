@@ -360,7 +360,7 @@ internal fun ImagePreviewCard(
 
 /** A chequerboard behind the picture, so see-through areas read as see-through, not as white. */
 @Composable
-private fun Modifier.chequerboard(): Modifier {
+internal fun Modifier.chequerboard(): Modifier {
     val light = MaterialTheme.colorScheme.surfaceContainerLow
     val dark = MaterialTheme.colorScheme.surfaceContainerHighest
     return drawBehind {

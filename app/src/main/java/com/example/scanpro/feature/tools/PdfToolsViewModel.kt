@@ -1063,6 +1063,12 @@ class PdfToolsViewModel @Inject constructor(
             ImageToolsEngine.cropImageRect(context, uri, spec, java.io.File(context.cacheDir, "exports"), null, ::report)
         }
 
+    /** Enhance photo (P3-1): a new picture with the scanner's look, shadows removed, turned or mirrored. */
+    fun enhanceImage(uri: Uri, config: com.example.scanpro.imaging.ImageEnhanceConfig) =
+        launchTool(R.string.tools_progress_enhancing_img, R.string.tools_err_enhance_img) {
+            ImageToolsEngine.enhanceImage(context, uri, config, java.io.File(context.cacheDir, "exports"), ::report)
+        }
+
     fun watermarkPdf(uri: Uri, config: WatermarkConfig): Unit =
         launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat("watermark") { watermarkPdf(it, config) }) {
             val out = named(uri, "watermarked", "pdf")

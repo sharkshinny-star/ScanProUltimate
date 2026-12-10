@@ -72,4 +72,15 @@
     <string name="img_crop_rotate">Rotate</string>
     <string name="img_crop_flip">Mirror</string>
     <string name="img_crop_reset">Reset</string>
+    <string name="tools_card_enhance_img">Enhance Photo</string>
+    <string name="tools_tile_enhance_img">Enhance</string>
+    <string name="tools_desc_enhance_img">Clean up, remove shadows, rotate or mirror a photo</string>
+    <string name="tools_enhance_img_action">Save photo</string>
+    <string name="tools_enhance_img_section_look">Look</string>
+    <string name="tools_enhance_img_shadows">Remove shadows</string>
+    <string name="tools_enhance_img_section_turn">Rotate and mirror</string>
+    <string name="tools_enhance_img_unchanged">Pick a look, remove shadows, rotate or mirror first</string>
+    <string name="tools_enhance_img_done">Saved at %1$d × %2$d px (%3$s)</string>
+    <string name="tools_progress_enhancing_img">Enhancing photo…</string>
+    <string name="tools_err_enhance_img">Could not enhance photo</string>
 </resources>

@@ -62,4 +62,15 @@
     <string name="img_compress_png_no_quality">PNG में क्वालिटी सेटिंग नहीं होती: यह हर पिक्सल रखता है। इसे छोटा करने के लिए नीचे रिज़ॉल्यूशन घटाएँ, या टारगेट साइज़ इस्तेमाल करें।</string>
     <string name="img_tool_unreadable">यह तस्वीर खोली नहीं जा सकी। इसे बंद करके फिर से चुनें, या कोई दूसरी तस्वीर आज़माएँ।</string>
     <string name="img_tool_unreadable_short">तस्वीर खोली नहीं जा सकी</string>
+    <string name="tools_card_enhance_img">फ़ोटो सुधारें</string>
+    <string name="tools_tile_enhance_img">सुधारें</string>
+    <string name="tools_desc_enhance_img">फ़ोटो साफ़ करें, छाया हटाएँ, घुमाएँ या मिरर करें</string>
+    <string name="tools_enhance_img_action">फ़ोटो सेव करें</string>
+    <string name="tools_enhance_img_section_look">रूप</string>
+    <string name="tools_enhance_img_shadows">छाया हटाएँ</string>
+    <string name="tools_enhance_img_section_turn">घुमाएँ और मिरर करें</string>
+    <string name="tools_enhance_img_unchanged">पहले कोई रूप चुनें, छाया हटाएँ, घुमाएँ या मिरर करें</string>
+    <string name="tools_enhance_img_done">%1$d × %2$d px पर सेव किया गया (%3$s)</string>
+    <string name="tools_progress_enhancing_img">फ़ोटो सुधारी जा रही है…</string>
+    <string name="tools_err_enhance_img">फ़ोटो सुधारी नहीं जा सकी</string>
 </resources>

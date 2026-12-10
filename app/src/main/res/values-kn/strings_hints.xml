@@ -43,4 +43,5 @@
     <string name="settings_show_intros_done">ಪರಿಚಯಗಳು ಮತ್ತೆ ಕಾಣಿಸುತ್ತವೆ</string>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="hint_tool_step_pick_any">ಯಾವುದೇ ಫೈಲ್ ಆರಿಸಿ: PDF, ಫೋಟೋ, ಡಾಕ್ಯುಮೆಂಟ್, ಹಾಡು, ವೀಡಿಯೊ ಅಥವಾ ಆರ್ಕೈವ್</string>
+    <string name="hint_tool_enhance_img">ಯಾವುದೇ ಫೋಟೋವನ್ನು ಸ್ಕ್ಯಾನ್‌ನಂತೆ ಸ್ವಚ್ಛಗೊಳಿಸಿ (ಆಟೋ ಕ್ಲೀನ್, ಮ್ಯಾಜಿಕ್ ಬಣ್ಣ ಅಥವಾ B&amp;W), ನೆರಳು ತೆಗೆಯಿರಿ, ಅಥವಾ ತಿರುಗಿಸಿ ಮತ್ತು ಕನ್ನಡಿ ಮಾಡಿ. ಹೊಸ ಚಿತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ; ಮೂಲ ಚಿತ್ರ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
 </resources>

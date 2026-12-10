@@ -62,4 +62,15 @@
     <string name="img_compress_png_no_quality">PNG-க்குத் தர அமைப்பு இல்லை: அது ஒவ்வொரு பிக்சலையும் வைத்திருக்கும். சிறிதாக்க, கீழே தெளிவுத்திறனைக் குறைக்கவும், அல்லது இலக்கு அளவைப் பயன்படுத்தவும்.</string>
     <string name="img_tool_unreadable">இந்தப் படத்தைத் திறக்க முடியவில்லை. இதை மூடிவிட்டு மீண்டும் தேர்வு செய்யவும், அல்லது வேறு படத்தை முயலவும்.</string>
     <string name="img_tool_unreadable_short">படத்தைத் திறக்க முடியவில்லை</string>
+    <string name="tools_card_enhance_img">புகைப்படத்தை மேம்படுத்து</string>
+    <string name="tools_tile_enhance_img">மேம்படுத்து</string>
+    <string name="tools_desc_enhance_img">புகைப்படத்தைச் சுத்தம் செய், நிழலை நீக்கு, சுழற்று அல்லது கண்ணாடி பிம்பமாக்கு</string>
+    <string name="tools_enhance_img_action">புகைப்படத்தைச் சேமி</string>
+    <string name="tools_enhance_img_section_look">தோற்றம்</string>
+    <string name="tools_enhance_img_shadows">நிழல்களை நீக்கு</string>
+    <string name="tools_enhance_img_section_turn">சுழற்று மற்றும் கண்ணாடி</string>
+    <string name="tools_enhance_img_unchanged">முதலில் ஒரு தோற்றத்தைத் தேர்ந்தெடு, நிழலை நீக்கு, சுழற்று அல்லது கண்ணாடி பிம்பமாக்கு</string>
+    <string name="tools_enhance_img_done">%1$d × %2$d px இல் சேமிக்கப்பட்டது (%3$s)</string>
+    <string name="tools_progress_enhancing_img">புகைப்படம் மேம்படுத்தப்படுகிறது…</string>
+    <string name="tools_err_enhance_img">புகைப்படத்தை மேம்படுத்த முடியவில்லை</string>
 </resources>

@@ -15,6 +15,8 @@ import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.util.COPY_BUFFER
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.imaging.metadata.FileMetadataEngine
 import kotlinx.coroutines.currentCoroutineContext
@@ -75,6 +77,29 @@ data class ImageCropSpec(
     val rotation: Int = 0,
     val flipHorizontal: Boolean = false,
 )
+
+/** Enhance photo's looks: the scanner's own filters, offered for any picture. */
+enum class ImageLook(val filter: PageFilter) {
+    ORIGINAL(PageFilter.ORIGINAL),
+    AUTO(PageFilter.AUTO),
+    COLOUR(PageFilter.COLOR),
+    BW(PageFilter.BW),
+}
+
+/** What Enhance photo does to a picture: a look, shadow removal, a clockwise turn and a left-to-right mirror. */
+data class ImageEnhanceConfig(
+    val look: ImageLook = ImageLook.AUTO,
+    val removeShadows: Boolean = false,
+    /** Clockwise turn in degrees: 0, 90, 180 or 270. */
+    val rotation: Int = 0,
+    val flipHorizontal: Boolean = false,
+) {
+    /** True when the pixels go through the scanner's filters (a look or shadow removal). */
+    val changesLook: Boolean get() = look != ImageLook.ORIGINAL || removeShadows
+
+    /** False when saving would only copy the picture. */
+    val changesAnything: Boolean get() = changesLook || ((rotation % 360) + 360) % 360 != 0 || flipHorizontal
+}
 
 object ImageToolsEngine {
 
@@ -224,6 +249,90 @@ object ImageToolsEngine {
                 originalSizeBytes = originalSize,
                 outputSizeBytes = outputSize,
                 message = AppStrings.get(R.string.tools_crop_img_done, bounds.outWidth, bounds.outHeight, formatBytes(context, outputSize)),
+            )
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    /**
+     * Enhance photo: [source] with [config]'s look and shadow removal, through the same filters as a scanned page
+     * ([ImageProcessor.filterUncropped]), then turned and mirrored. A filtered picture is kept to the scanner's own
+     * size for that look ([ImageProcessor.renderLimit]); a picture only turned or mirrored keeps every pixel.
+     * Returns a new bitmap, or [source] itself when nothing changes; the caller recycles both. [source] is never
+     * changed, so a screen can pass its preview. [look] is the filter step, replaceable in tests.
+     */
+    fun applyEnhance(
+        source: Bitmap,
+        config: ImageEnhanceConfig,
+        look: (Bitmap, PageFilter, PageAdjustments, Int) -> Bitmap = ImageProcessor::filterUncropped,
+        /** The long side a filtered picture keeps; null works it out from [source] itself. */
+        lookMaxSide: Int? = null,
+    ): Bitmap {
+        val styled = if (config.changesLook) {
+            // Laid on white first: the filters work on three colour channels, so see-through pixels would turn black.
+            val flat = if (source.hasAlpha()) {
+                Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888).also {
+                    Canvas(it).apply { drawColor(Color.WHITE); drawBitmap(source, 0f, 0f, null) }
+                }
+            } else source
+            val limit = lookMaxSide ?: ImageProcessor.renderLimit(max(source.width, source.height), config.look.filter)
+            val adjustments = PageAdjustments(removeShadows = config.removeShadows, enhance = config.look != ImageLook.ORIGINAL)
+            look(flat, config.look.filter, adjustments, limit).also { if (flat !== source && flat !== it) flat.recycle() }
+        } else source
+        val turned = applyCrop(styled, ImageCropSpec(rotation = config.rotation, flipHorizontal = config.flipHorizontal))
+        if (styled !== source && styled !== turned) styled.recycle()
+        return turned
+    }
+
+    /** Enhance photo tool: [inputUri] as [config] says, written as a new picture in its own format. */
+    suspend fun enhanceImage(
+        context: Context,
+        inputUri: Uri,
+        config: ImageEnhanceConfig,
+        outputDir: File,
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+    ): PdfToolResult = withContext(BackgroundWork.tools) {
+        val tempFile = PdfToolsEngine.copyUriToTemp(context, inputUri, "enhance_in_${UUID.randomUUID()}.tmp")
+        try {
+            val originalSize = tempFile.length()
+            userRequire(originalSize > 0, R.string.tools_err_image_unreadable, 1)
+            onProgress(1, 2, AppStrings.get(R.string.tools_progress_enhancing_img))
+            val outFormat = formatOf(tempFile.absolutePath) ?: ImageExportFormat.JPEG
+            val base = PdfToolsEngine.sourceBaseName(context, inputUri, "image")
+            val outputFile = PdfToolsEngine.uniqueFile(outputDir.also { it.mkdirs() }, "${base}_enhanced.${outFormat.extension}")
+            // A filtered picture is decoded straight at the scanner's size for its look, not at full size first.
+            // (The limit comes from the file's own size, as for a scanned photo, so an HD picture keeps its HD size.)
+            val lookSide = if (!config.changesLook) null else {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(tempFile.absolutePath, bounds)
+                ImageProcessor.renderLimit(max(bounds.outWidth, bounds.outHeight), config.look.filter).coerceAtMost(MAX_IMAGE_SIDE)
+            }
+            val bitmap = ImageProcessor.decodeOrientedScaled(tempFile.absolutePath, lookSide ?: MAX_IMAGE_SIDE)
+                ?: userError(R.string.tools_err_image_undecodable, 1)
+            val result = applyEnhance(bitmap, config, lookMaxSide = lookSide)
+            if (result !== bitmap) bitmap.recycle()
+            val width = result.width
+            val height = result.height
+            val prepared = prepareForFormat(result, outFormat)
+            if (prepared !== result) result.recycle()
+            try {
+                // A failed or cut-short write leaves no half picture behind (F290).
+                outputFile.deleteIfFails {
+                    FileOutputStream(outputFile).buffered(COPY_BUFFER).use { out -> encodeToStream(prepared, outFormat, 95, out) }
+                }
+            } finally {
+                prepared.recycle()
+            }
+            userRequire(outputFile.exists() && outputFile.length() > 0, R.string.tools_err_enhance_img)
+            onProgress(2, 2, AppStrings.get(R.string.tools_progress_enhancing_img))
+            val outputSize = outputFile.length()
+            PdfToolResult(
+                outputFile = outputFile,
+                pageCount = 1,
+                originalSizeBytes = originalSize,
+                outputSizeBytes = outputSize,
+                message = AppStrings.get(R.string.tools_enhance_img_done, width, height, formatBytes(context, outputSize)),
             )
         } finally {
             tempFile.delete()
