@@ -59,13 +59,24 @@ class HydrationReminders @Inject constructor(
         WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_NAME, policy, request)
     }
 
+    /** "In 30 min": the notice comes back once after [HydrationSchedule.SNOOZE_MS], outside the day's timetable. */
+    fun snooze(nowMs: Long = System.currentTimeMillis()) {
+        val request = OneTimeWorkRequestBuilder<HydrationWorker>()
+            .setInitialDelay(HydrationSchedule.SNOOZE_MS, TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf(HydrationWorker.KEY_DUE_AT to nowMs + HydrationSchedule.SNOOZE_MS, HydrationWorker.KEY_SNOOZE to true))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(SNOOZE_NAME, ExistingWorkPolicy.REPLACE, request)
+    }
+
     private fun cancel() {
         WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_NAME)
+        WorkManager.getInstance(context).cancelUniqueWork(SNOOZE_NAME)
         notifications.clearDrinkWater()
     }
 
     private companion object {
         const val UNIQUE_NAME = "scanpro-drink-water"
+        const val SNOOZE_NAME = "scanpro-drink-water-snooze"
     }
 }
 
@@ -83,11 +94,15 @@ class HydrationWorker @AssistedInject constructor(
         if (!settings.hydrationReminders.first()) return Result.success()
         val now = System.currentTimeMillis()
         val dueAt = inputData.getLong(KEY_DUE_AT, 0L)
+        val snoozed = inputData.getBoolean(KEY_SNOOZE, false)
         val timing = settings.hydrationTiming.first()
-        // Not shown when late, nor when queued for a time that is no longer one of the day's reminders.
-        if (HydrationSchedule.isDue(dueAt, now) && HydrationSchedule.isSlot(dueAt, timing)) {
+        // Not shown when late, nor when queued for a time that is no longer one of the day's reminders (a snoozed
+        // notice is outside the timetable by design).
+        if (HydrationSchedule.isDue(dueAt, now) && (snoozed || HydrationSchedule.isSlot(dueAt, timing))) {
             runCatching { notifications.drinkWater(HydrationSchedule.wording(HydrationSchedule.minuteOfDay(dueAt), timing)) }
         }
+        // A snoozed notice is a one-off: the day's timetable runs on in its own queue.
+        if (snoozed) return Result.success()
         // Appended, not replaced: replacing work of the same name would cancel this very run.
         reminders.schedule(ExistingWorkPolicy.APPEND_OR_REPLACE, now)
         return Result.success()
@@ -95,23 +110,33 @@ class HydrationWorker @AssistedInject constructor(
 
     companion object {
         const val KEY_DUE_AT = "dueAt"
+        const val KEY_SNOOZE = "snooze"
     }
 }
 
 /**
- * The two buttons on a drink-water notice, "I drank" and "Skip". Both only put the notice away, without opening the
- * app; neither answer is kept anywhere, so the app holds no record of what the user drinks.
+ * The buttons on a drink-water notice. "I drank" and "Skip" only put the notice away; neither answer is kept anywhere,
+ * so the app holds no record of what the user drinks (see `PLAY_STORE_CHECKLIST.md` section 3). "In 30 min" brings
+ * it back once, half an hour later. None of them opens the app.
  */
 @AndroidEntryPoint
 class HydrationActionReceiver : BroadcastReceiver() {
     @Inject lateinit var notifications: AppNotifications
+    @Inject lateinit var reminders: HydrationReminders
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_DRANK || intent.action == ACTION_SKIP) notifications.clearDrinkWater()
+        when (intent.action) {
+            ACTION_DRANK, ACTION_SKIP -> notifications.clearDrinkWater()
+            ACTION_SNOOZE -> {
+                notifications.clearDrinkWater()
+                reminders.snooze()
+            }
+        }
     }
 
     companion object {
         const val ACTION_DRANK = "com.example.scanpro.action.DRINK_WATER_DRANK"
         const val ACTION_SKIP = "com.example.scanpro.action.DRINK_WATER_SKIP"
+        const val ACTION_SNOOZE = "com.example.scanpro.action.DRINK_WATER_SNOOZE"
     }
 }

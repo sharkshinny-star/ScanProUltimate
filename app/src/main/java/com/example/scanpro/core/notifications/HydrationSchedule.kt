@@ -22,6 +22,9 @@ object HydrationSchedule {
     /** A reminder that ran this long after its time (phone off, battery saver) is skipped rather than shown late. */
     const val GRACE_MS = 45L * 60 * 1000
 
+    /** "In 30 min" on a notice brings it back once after this long. */
+    const val SNOOZE_MS = 30L * 60 * 1000
+
     /**
      * The user's timings, as minutes of the day. Stored values are never trusted as they are: [slotMinutes] clamps
      * them, so a damaged preference still gives at least one reminder a day and never one a minute.

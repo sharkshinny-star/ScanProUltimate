@@ -226,6 +226,12 @@ object DocumentEdgeDetector {
     private const val MAT_MIN_MARGIN = 0.03
     // T120 (F423), stacks: when sheets overlap, prefer the top sheet over the outer stack outline.
     private const val STACK_INNER_MIN_AREA = 0.45
+    /** F531: the inner outline taken over a whole-frame winner: at least this share of the frame, with this mean side support. */
+    private const val WHOLE_FRAME_INNER_MIN_AREA = 0.05
+    private const val WHOLE_FRAME_INNER_MIN_SUPPORT = 0.5
+    /** F531: a side with less edge support than this follows nothing. */
+    private const val WHOLE_FRAME_NO_EDGE = 0.1
+    private const val WHOLE_FRAME_RESCUE_SCORE = 0.40f
     private const val STACK_INNER_MAX_AREA = 0.85
     private const val STACK_INNER_MIN_SIDE = 0.55
     /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
@@ -797,6 +803,25 @@ object DocumentEdgeDetector {
                 }.maxByOrNull { quadArea(it.points) }
                 if (top != null) best = scoreOf(top.points.toTypedArray(), sideSupports(top.points).average())
                     ?.takeIf { it.score > top.score }?.let { top.copy(score = it.score, heuristicScore = it.score) } ?: top
+            }
+
+            // F531 (R206): in a dim room an outline with no real edge can win (its sides on the frame border or along nothing),
+            // and that outline is then refused, so the page ends with none although a good page outline was among the
+            // candidates (DocScanner dev D11-S4, D12-S4, D14-S4, D15-S4). Take the best other outline that looks like a page
+            // instead: no side on the border, edges along most of its sides and text on it (a dim page need not be lighter
+            // than its surround).
+            if (ranksBySupport && mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
+                if (sideSupports(chosen.points).all { it == BORDER_SIDE_SUPPORT || it < WHOLE_FRAME_NO_EDGE }) {
+                    val frameArea = frameWidth.toDouble() * frameHeight
+                    val inner = candidates.filter { c ->
+                        c !== chosen && quadArea(c.points) >= frameArea * WHOLE_FRAME_INNER_MIN_AREA &&
+                            sideSupports(c.points).let { sup -> sup.none { it == BORDER_SIDE_SUPPORT } && sup.average() >= WHOLE_FRAME_INNER_MIN_SUPPORT } &&
+                            runCatching { PageLikeness.measure(c.points.toList(), working)?.texty == true }.getOrDefault(false)
+                    }.maxByOrNull { it.rank }
+                    // Its own score is low in the dim (the reason it lost); it is lifted to just above the crop gate, still
+                    // below the live outline's bar (LIVE_OUTLINE_CONFIDENCE), so it is used for the saved crop only.
+                    if (inner != null) best = inner.copy(score = max(inner.score, WHOLE_FRAME_RESCUE_SCORE))
+                }
             }
 
             // 2026-11-19: the whole before its part. A card's face below its coloured header band, the lit part of a

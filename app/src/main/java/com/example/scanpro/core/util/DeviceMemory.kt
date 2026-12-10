@@ -1,0 +1,55 @@
+package com.example.scanpro.core.util
+
+import android.app.ActivityManager
+import android.content.Context
+import android.os.Build
+
+/**
+ * Whether this phone has little memory (OEM row 8, F532): Android's own low-RAM flag, 3 GB of RAM or less, or, on
+ * Android 7 (where pictures live in the app's Java heap rather than native memory), a heap class of 192 MB or less.
+ * Classified once when the app starts; image work reads [isLow] to keep its largest copies smaller on such phones:
+ * HD photos keep the standard page size ([com.example.scanpro.imaging.ImageProcessor.renderLimit]) and at most two
+ * tool jobs run at once ([com.example.scanpro.core.concurrent.BackgroundWork.tools]). Standard scans on these phones
+ * are unchanged, and nothing changes on phones with more memory.
+ */
+object DeviceMemory {
+    /** A phone sold as "3 GB" reports about 2.7 to 2.9 GB in total; a "4 GB" one about 3.6 to 3.8 GB. */
+    internal const val LOW_RAM_BYTES = 3_300_000_000L
+
+    /** The largest Java heap class (MB) still treated as low on Android 7, where bitmaps count against it. */
+    internal const val LOW_HEAP_CLASS_MB = 192
+
+    @Volatile
+    var isLow: Boolean = false
+        private set
+
+    /** Total RAM in MB as read at start, for the diagnostics report; 0 when unknown. */
+    @Volatile
+    var totalRamMb: Long = 0L
+        private set
+
+    fun init(context: Context) {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
+        val info = ActivityManager.MemoryInfo()
+        runCatching { manager.getMemoryInfo(info) }
+        totalRamMb = info.totalMem / (1024 * 1024)
+        isLow = classify(
+            totalRamBytes = info.totalMem,
+            lowRamDevice = runCatching { manager.isLowRamDevice }.getOrDefault(false),
+            sdk = Build.VERSION.SDK_INT,
+            heapClassMb = manager.memoryClass
+        )
+    }
+
+    internal fun classify(totalRamBytes: Long, lowRamDevice: Boolean, sdk: Int, heapClassMb: Int): Boolean =
+        lowRamDevice ||
+            totalRamBytes in 1..LOW_RAM_BYTES ||
+            (sdk < Build.VERSION_CODES.O && heapClassMb in 1..LOW_HEAP_CLASS_MB)
+
+    /** For tests: run code as on a low-memory phone (or not), then restore. */
+    internal fun <T> withLowMemoryForTest(low: Boolean, block: () -> T): T {
+        val before = isLow
+        isLow = low
+        return try { block() } finally { isLow = before }
+    }
+}

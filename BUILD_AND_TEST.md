@@ -47,15 +47,29 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, full suite and lint on `7e46309` (F531-F533), Linux cloud container)
+## Latest results (2026-12-10, full suite and lint on `7e46309` (F534-F536), Linux cloud container)
 
-`:app:testDebugUnitTest` exited 0; all 410 result files were rewritten in the run: 2,312 tests, 2,147 passed, 165 skipped, 0 failures or errors. `:app:lintDebug` exited 0: 0 errors, 114 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R253).
+`:app:testDebugUnitTest` exited 0; all 410 result files were rewritten in the run: 2,312 tests, 2,147 passed, 165 skipped, 0 failures or errors. `:app:lintDebug` exited 0: 0 errors, 114 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R256).
 
-## Earlier results (2026-12-10, F531-F533 Delete pages mode and Add scan to PDF with its review fix, Linux cloud container)
+## Earlier results (2026-12-10, F534-F536 Delete pages mode and Add scan to PDF with its review fix, Linux cloud container)
 
-`:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` passed. Targeted tests: `AddScanHandBackTest` 3, `AddScanEngineTest` 1, `DeletePagesModeLayoutTest` 3, `ToolCatalogueTest` 12: 19 tests, 0 failed. Not run: full suite, lint, release build, phone (R253).
+`:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` passed. Targeted tests: `AddScanHandBackTest` 3, `AddScanEngineTest` 1, `DeletePagesModeLayoutTest` 3, `ToolCatalogueTest` 12: 19 tests, 0 failed. Not run: full suite, lint, release build, phone (R256).
 
 ## Earlier results (2026-12-10, full suite and lint after the new tools run, `d886d26` and `0804b60` (F495), Linux cloud container)
+## Latest results (2026-12-10, F532 low-memory image limits, code `bd14d25`, Linux cloud container, SDK 37.1)
+
+- `scripts/check-before-push.sh` on `bd14d25`: 2,309 tests, 0 failed, 165 skipped; lint passed. New `DeviceMemoryTest` (4), `RenderLimitTest` +1.
+- Not run: release build on this commit, anything on a low-memory phone (R254).
+
+## Latest results (2026-12-10, F530 whiteboard auto-detect, code `6ab0c93` (pushed rebased as `a5806ec0`), Linux cloud container)
+
+- Full `:app:testDebugUnitTest` on `6ab0c93`: 2,288 tests, 0 failed, 165 skipped. A first run in the same chain aborted (test JVM exit 134, no crash log) after 92 tests with 0 failed; the rerun alone passed. `lintDebug` was not rerun after that abort (it passed on the earlier merged tip, 2,282/0/165).
+- `:app:assembleRelease` on `6ab0c93`: passed; 16 KB check 16 libraries, 0 misaligned, `zipalign -P 16` OK.
+- `WhiteboardLookTest` 5/5. scan-bench `whiteboard`: DocScanner dev + owner 1/126 called (owner-08, a marker notice), DocScanner test (held out) 0/48.
+- Earlier the same day on the merged tip `afdc9de`-equivalent: full suite 2,282/0/165, lint passed, release passed; targeted tests on pushed `c15b201` 158/0.
+- NOT RUN: anything on a phone (R250, R252), the Play bundle, the suite on the rebased `a5806ec0` (it adds only the other session's F523 commits).
+
+## Latest results (2026-12-10, full suite and lint after the new tools run, `d886d26` and `0804b60` (F495), Linux cloud container)
 
 `:app:testDebugUnitTest` at the default 4g test heap: the test JVM was OOM-killed (exit 137, memory-cgroup kill in dmesg) with no failures so far (2,078 tests, 7 skipped). Re-run with `-Pscanpro.testHeap=2g` on `d886d26`: exit 0, 2,277 tests, 0 failures or errors, 165 skipped (mostly screenshot classes, off by default), 401 result files. `:app:lintDebug`: 1 error (`LocalContextGetResourceValueCall`, `ToolResultDialog.kt:436`, from `191fbc4`), fixed in `0804b60`; lint then exit 0, 0 errors, 114 warnings. `ResultCopyTextTest` 2/2 after the fix. Not run: the full suite after `0804b60` (one-line change), any release build, anything on a phone (R237).
 
@@ -66,6 +80,10 @@ Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `Tool
 
 - Full `:app:testDebugUnitTest`: 2,288 tests, 1 failed, 165 skipped. The failure, `AnnotateSessionTest.aSmallSessionStaysInTheSavedState` (expected 3, was 1), passed when re-run alone and does not touch the F523 code: recorded as a flake. `:app:lintDebug` passed (run separately, since the gate stops at the first failure).
 - Not run: release build on this tip, anything on a phone (R238, R251).
+
+## Latest results (2026-12-10, F533 on `90f55a8`, Linux cloud container)
+
+`bash scripts/check-before-push.sh`: SUCCESS, `:app:testDebugUnitTest` 2,305 run, 0 failed, 165 skipped; lint passed. Not run: release build, phone.
 
 ## Latest results (2026-12-10, F493 on `ceed7fb`, Linux cloud container)
 
