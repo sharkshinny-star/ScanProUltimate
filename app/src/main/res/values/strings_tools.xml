@@ -112,6 +112,8 @@
     <string name="viewer_previous_match">Previous match</string>
     <string name="viewer_next_match">Next match</string>
     <string name="viewer_no_matches">0 matches</string>
+    <string name="viewer_search_no_text">This PDF has no text to search (it looks like a scan). Use %1$s first to find words in it.</string>
+    <string name="viewer_search_failed">Could not read the text in this PDF, so it cannot be searched.</string>
     <string name="viewer_close_search">Close search</string>
     <string name="viewer_search_pdf">Search PDF</string>
     <string name="viewer_add_to_library">Add to library</string>

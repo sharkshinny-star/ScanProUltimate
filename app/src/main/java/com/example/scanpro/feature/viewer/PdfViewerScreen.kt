@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -169,6 +170,8 @@ fun PdfViewerScreen(
     // True until the search effect has run once: after a recreation it must redo the search without jumping.
     var searchRestoring by remember { mutableStateOf(searchQuery.isNotBlank()) }
     var isSearchingText by remember { mutableStateOf(false) }
+    // The last search could not read the file, so "0 matches" would be wrong.
+    var searchFailed by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
@@ -417,12 +420,14 @@ fun PdfViewerScreen(
             matchingPageIndices = emptyList()
             if (!searchRestoring) currentMatchIdx = 0
             isSearchingText = false
+            searchFailed = false
             return@LaunchedEffect
         }
 
         // Wait until typing pauses; a new keystroke cancels this effect before any work starts.
         kotlinx.coroutines.delay(350.milliseconds)
         isSearchingText = true
+        searchFailed = false
         try {
             val query = searchQuery
             val texts = pageTexts ?: withContext(Dispatchers.IO) {
@@ -462,220 +467,248 @@ fun PdfViewerScreen(
                 searchRestoring = false
                 currentMatchIdx = currentMatchIdx.coerceIn(0, (matches.size - 1).coerceAtLeast(0))
             } else {
-                currentMatchIdx = 0
-                if (matches.isNotEmpty()) listState.scrollToItem(matches.first())
+                // Start from the page being read, not page 1: a search started on page 30 goes to the next match from there.
+                currentMatchIdx = firstMatchFrom(matches, currentPage - 1)
+                if (matches.isNotEmpty()) listState.scrollToItem(matches[currentMatchIdx])
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             matchingPageIndices = emptyList()
+            searchFailed = true
         } finally {
             isSearchingText = false
         }
     }
 
+    // Why nothing was found: a scan with no text layer or an unreadable file is not the same as a word that is missing.
+    val searchNotice = if (isSearchActive && searchQuery.isNotBlank() && !isSearchingText) {
+        searchNotice(pageTexts, searchFailed, matchingPageIndices)
+    } else null
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = {
-                    if (isSearchActive) {
-                        // Focused when it opens, so the keyboard comes up (2026-11-18): a second tap was needed before.
-                        val searchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-                        androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
-                        val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text(stringResource(R.string.viewer_search_placeholder)) },
-                            singleLine = true,
-                            // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
-                            // No fixed height: an outlined field needs 56 dp, and 52 dp clipped the bottom of the typed text.
-                            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
-                            trailingIcon = {
-                                if (isSearchingText) {
-                                    ProcessingDots(MaterialTheme.colorScheme.primary)
-                                } else if (searchQuery.isNotBlank()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.viewer_clear))
-                                    }
-                                }
-                            }
-                        )
-                    } else {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (pageCount > 0) {
-                                Text(
-                                    text = if (isImageMode) stringResource(R.string.viewer_image_preview) else stringResource(R.string.viewer_page_of, currentPage, pageCount),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-                    }
-                },
-                actions = {
-                    if (isSearchActive) {
-                        if (matchingPageIndices.isNotEmpty()) {
-                            Text(
-                                stringResource(R.string.viewer_match_position, currentMatchIdx + 1, matchingPageIndices.size),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            IconButton(
-                                onClick = {
-                                    if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, -1, listState)
-                                            ?: previousMatchIndex(matchingPageIndices, currentPage - 1)
-                                        scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.viewer_previous_match))
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, 1, listState)
-                                            ?: nextMatchIndex(matchingPageIndices, currentPage - 1)
-                                        scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.viewer_next_match))
-                            }
-                        } else if (searchQuery.isNotBlank() && !isSearchingText) {
-                            Text(
-                                stringResource(R.string.viewer_no_matches),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                        IconButton(onClick = { isSearchActive = false; searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_search))
-                        }
-                    } else {
-                        if (showAddToLibrary) {
-                            IconButton(
-                                enabled = canAddToLibrary,
-                                // 48 dp, the touch-target minimum (IconButton alone is 40).
-                                modifier = Modifier.size(48.dp),
-                                onClick = addToLibrary
-                            ) {
-                                Icon(Icons.Default.LibraryAdd, contentDescription = stringResource(R.string.viewer_add_to_library))
-                            }
-                        }
-                        if (!isImageMode) {
-                            IconButton(onClick = { isSearchActive = true }) {
-                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.viewer_search_pdf))
-                            }
-                        }
-                        IconButton(onClick = onShare) {
-                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.common_share))
-                        }
-                        if (!isImageMode) {
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more))
-                            }
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false }
-                            ) {
-                                // Audit row 21: the same order as the document screen's menu: the file itself first,
-                                // then moving around it, then what to make of it (compress, protect, print).
-                                if (showAddToLibrary) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_add_to_library)) },
-                                        enabled = canAddToLibrary,
-                                        onClick = { showMenu = false; addToLibrary() },
-                                        leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
-                                    )
-                                }
-                                if (showAddToLibrary) HorizontalDivider()
-                                if (pageCount > 1) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_go_to_page)) },
-                                        onClick = { showMenu = false; showJumpDialog = true },
-                                        // A numbered-list icon, not the magnifier the top bar's Search already uses.
-                                        leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(if (scale > 1f) R.string.viewer_reset_zoom else R.string.viewer_zoom_in)) },
-                                    onClick = {
-                                        showMenu = false
-                                        scale = if (scale > 1f) 1f else 1.8f
-                                        offsetX = 0f
-                                        offsetY = 0f
-                                    },
-                                    leadingIcon = {
-                                        Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
-                                    }
-                                )
-                                HorizontalDivider()
-                                if (onCompress != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_compress_pdf)) },
-                                        onClick = { showMenu = false; onCompress() },
-                                        leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) }
-                                    )
-                                }
-                                if (onProtect != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_protect_with_password)) },
-                                        onClick = { showMenu = false; onProtect() },
-                                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
-                                    // The file on screen: a picked (content://) PDF has no path of its own, and a
-                                    // protected one is shown from its unlocked copy. Before it is open, share instead.
-                                    onClick = {
-                                        showMenu = false
-                                        val shown = openedFile
-                                        if (shown != null) printPdfFile(context, shown, title)
-                                        else if (pdfRenderer == null) onShare()
-                                        else scope.launch {
-                                            // Read in place: printing needs a file, so it is copied only now, when asked for.
-                                            val copy = withContext(Dispatchers.IO) {
-                                                runCatching {
-                                                    File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
-                                                        tempFiles += temp
-                                                        context.contentResolver.openInputStream(pdfUri)!!.use { input ->
-                                                            FileOutputStream(temp).buffered(64 * 1024).use { input.copyTo(it, 64 * 1024) }
-                                                        }
-                                                    }
-                                                }.getOrNull()
-                                            }
-                                            if (copy != null) printPdfFile(context, copy, title) else onShare()
+            Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
+                TopAppBar(
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    title = {
+                        if (isSearchActive) {
+                            // Focused when it opens, so the keyboard comes up (2026-11-18): a second tap was needed before.
+                            val searchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+                            androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
+                            val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text(stringResource(R.string.viewer_search_placeholder)) },
+                                singleLine = true,
+                                // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
+                                // No fixed height: an outlined field needs 56 dp, and 52 dp clipped the bottom of the typed text.
+                                modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag(SEARCH_FIELD_TAG),
+                                trailingIcon = {
+                                    if (isSearchingText) {
+                                        ProcessingDots(MaterialTheme.colorScheme.primary)
+                                    } else if (searchQuery.isNotBlank()) {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.viewer_clear))
                                         }
-                                    },
-                                    leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) }
+                                    }
+                                }
+                            )
+                        } else {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                if (pageCount > 0) {
+                                    Text(
+                                        text = if (isImageMode) stringResource(R.string.viewer_image_preview) else stringResource(R.string.viewer_page_of, currentPage, pageCount),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        }
+                    },
+                    actions = {
+                        if (isSearchActive) {
+                            if (matchingPageIndices.isNotEmpty()) {
+                                Text(
+                                    stringResource(R.string.viewer_match_position, currentMatchIdx + 1, matchingPageIndices.size),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        if (matchingPageIndices.isNotEmpty()) {
+                                            currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, -1, listState)
+                                                ?: previousMatchIndex(matchingPageIndices, currentPage - 1)
+                                            scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
+                                        }
+                                    }
+                                ) {
+                                    Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.viewer_previous_match))
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (matchingPageIndices.isNotEmpty()) {
+                                            currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, 1, listState)
+                                                ?: nextMatchIndex(matchingPageIndices, currentPage - 1)
+                                            scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
+                                        }
+                                    }
+                                ) {
+                                    Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.viewer_next_match))
+                                }
+                            } else if (searchNotice == R.string.viewer_no_matches) {
+                                Text(
+                                    stringResource(R.string.viewer_no_matches),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+                            }
+                            IconButton(onClick = { isSearchActive = false; searchQuery = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_search))
+                            }
+                        } else {
+                            if (showAddToLibrary) {
+                                IconButton(
+                                    enabled = canAddToLibrary,
+                                    // 48 dp, the touch-target minimum (IconButton alone is 40).
+                                    modifier = Modifier.size(48.dp),
+                                    onClick = addToLibrary
+                                ) {
+                                    Icon(Icons.Default.LibraryAdd, contentDescription = stringResource(R.string.viewer_add_to_library))
+                                }
+                            }
+                            if (!isImageMode) {
+                                IconButton(onClick = { isSearchActive = true }) {
+                                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.viewer_search_pdf))
+                                }
+                            }
+                            IconButton(onClick = onShare) {
+                                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.common_share))
+                            }
+                            if (!isImageMode) {
+                                IconButton(onClick = { showMenu = true }) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more))
+                                }
+                                DropdownMenu(
+                                    expanded = showMenu,
+                                    onDismissRequest = { showMenu = false }
+                                ) {
+                                    // Audit row 21: the same order as the document screen's menu: the file itself first,
+                                    // then moving around it, then what to make of it (compress, protect, print).
+                                    if (showAddToLibrary) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.viewer_add_to_library)) },
+                                            enabled = canAddToLibrary,
+                                            onClick = { showMenu = false; addToLibrary() },
+                                            leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
+                                        )
+                                    }
+                                    if (showAddToLibrary) HorizontalDivider()
+                                    if (pageCount > 1) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.viewer_go_to_page)) },
+                                            onClick = { showMenu = false; showJumpDialog = true },
+                                            // A numbered-list icon, not the magnifier the top bar's Search already uses.
+                                            leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(if (scale > 1f) R.string.viewer_reset_zoom else R.string.viewer_zoom_in)) },
+                                        onClick = {
+                                            showMenu = false
+                                            scale = if (scale > 1f) 1f else 1.8f
+                                            offsetX = 0f
+                                            offsetY = 0f
+                                        },
+                                        leadingIcon = {
+                                            Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
+                                        }
+                                    )
+                                    HorizontalDivider()
+                                    if (onCompress != null) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.viewer_compress_pdf)) },
+                                            onClick = { showMenu = false; onCompress() },
+                                            leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) }
+                                        )
+                                    }
+                                    if (onProtect != null) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.viewer_protect_with_password)) },
+                                            onClick = { showMenu = false; onProtect() },
+                                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
+                                        // The file on screen: a picked (content://) PDF has no path of its own, and a
+                                        // protected one is shown from its unlocked copy. Before it is open, share instead.
+                                        onClick = {
+                                            showMenu = false
+                                            val shown = openedFile
+                                            if (shown != null) printPdfFile(context, shown, title)
+                                            else if (pdfRenderer == null) onShare()
+                                            else scope.launch {
+                                                // Read in place: printing needs a file, so it is copied only now, when asked for.
+                                                val copy = withContext(Dispatchers.IO) {
+                                                    runCatching {
+                                                        File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
+                                                            tempFiles += temp
+                                                            context.contentResolver.openInputStream(pdfUri)!!.use { input ->
+                                                                FileOutputStream(temp).buffered(64 * 1024).use { input.copyTo(it, 64 * 1024) }
+                                                            }
+                                                        }
+                                                    }.getOrNull()
+                                                }
+                                                if (copy != null) printPdfFile(context, copy, title) else onShare()
+                                            }
+                                        },
+                                        leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) }
+                                    )
+                                }
                             }
                         }
                     }
+                )
+                if (searchNotice != null && searchNotice != R.string.viewer_no_matches) {
+                    // Under the bar, not in it: the bar is a fixed 64 dp and a sentence there would squeeze the search field.
+                    Text(
+                        text = if (searchNotice == R.string.viewer_search_no_text) {
+                            stringResource(searchNotice, stringResource(R.string.tools_ocr_title))
+                        } else {
+                            stringResource(searchNotice)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .testTag(SEARCH_NOTICE_TAG)
+                    )
                 }
-            )
+            }
         }
     ) { padding ->
         Box(
@@ -1080,6 +1113,25 @@ private fun steppedMatchIndex(matches: List<Int>, current: Int, step: Int, listS
     return Math.floorMod(current + step, matches.size)
 }
 
+/**
+ * The match a new search starts at: the first on or after the page being read ([currentPage], 0-based), wrapping to
+ * the first match when none is left after it. 0 when there are no matches.
+ */
+internal fun firstMatchFrom(matches: List<Int>, currentPage: Int): Int =
+    matches.indexOfFirst { it >= currentPage }.takeIf { it >= 0 } ?: 0
+
+/**
+ * Why a search found nothing, as a string resource, or null when it found something. [texts] are the page texts read
+ * (null when none were read). A PDF whose pages are all blank has no text layer (a scan), which is not the same as the
+ * word being missing; [failed] means the file could not be read at all.
+ */
+internal fun searchNotice(texts: List<String>?, failed: Boolean, matches: List<Int>): Int? = when {
+    matches.isNotEmpty() -> null
+    failed -> R.string.viewer_search_failed
+    !texts.isNullOrEmpty() && texts.all { it.isBlank() } -> R.string.viewer_search_no_text
+    else -> R.string.viewer_no_matches
+}
+
 /** The match to go to for "previous": the last page before the one on screen, wrapping to the last match. */
 internal fun previousMatchIndex(matches: List<Int>, currentPage: Int): Int =
     matches.indexOfLast { it < currentPage }.takeIf { it >= 0 } ?: matches.lastIndex
@@ -1170,6 +1222,8 @@ internal fun PdfPasswordFields(password: String, onPasswordChange: (String) -> U
 }
 
 internal const val JUMP_PAGE_FIELD_TAG = "viewer-jump-page-field"
+internal const val SEARCH_FIELD_TAG = "viewer-search-field"
+internal const val SEARCH_NOTICE_TAG = "viewer-search-notice"
 internal const val VIEWER_PASSWORD_FIELD_TAG = "viewer-password-field"
 
 @Composable

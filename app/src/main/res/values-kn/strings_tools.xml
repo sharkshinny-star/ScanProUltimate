@@ -88,6 +88,8 @@
     <string name="viewer_previous_match">ಹಿಂದಿನ ಹೊಂದಾಣಿಕೆ</string>
     <string name="viewer_next_match">ಮುಂದಿನ ಹೊಂದಾಣಿಕೆ</string>
     <string name="viewer_no_matches">0 ಹೊಂದಾಣಿಕೆಗಳು</string>
+    <string name="viewer_search_no_text">ಈ PDF ನಲ್ಲಿ ಹುಡುಕಬಹುದಾದ ಪಠ್ಯವಿಲ್ಲ (ಇದು ಸ್ಕ್ಯಾನ್‌ನಂತಿದೆ). ಇದರಲ್ಲಿ ಪದಗಳನ್ನು ಹುಡುಕಲು ಮೊದಲು %1$s ಬಳಸಿ.</string>
+    <string name="viewer_search_failed">ಈ PDF ನ ಪಠ್ಯವನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಇದರಲ್ಲಿ ಹುಡುಕಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
     <string name="viewer_close_search">ಹುಡುಕಾಟ ಮುಚ್ಚಿ</string>
     <string name="viewer_search_pdf">PDF ನಲ್ಲಿ ಹುಡುಕಿ</string>
     <string name="viewer_add_to_library">ಲೈಬ್ರರಿಗೆ ಸೇರಿಸಿ</string>

@@ -88,6 +88,8 @@
     <string name="viewer_previous_match">മുമ്പത്തെ ഫലം</string>
     <string name="viewer_next_match">അടുത്ത ഫലം</string>
     <string name="viewer_no_matches">0 ഫലങ്ങൾ</string>
+    <string name="viewer_search_no_text">ഈ PDF-ൽ തിരയാവുന്ന ടെക്സ്റ്റ് ഇല്ല (ഇതൊരു സ്കാൻ പോലെ തോന്നുന്നു). ഇതിൽ വാക്കുകൾ കണ്ടെത്താൻ ആദ്യം %1$s ഉപയോഗിക്കുക.</string>
+    <string name="viewer_search_failed">ഈ PDF-ലെ ടെക്സ്റ്റ് വായിക്കാനായില്ല, അതിനാൽ ഇതിൽ തിരയാനാകില്ല.</string>
     <string name="viewer_close_search">തിരയൽ അടയ്ക്കുക</string>
     <string name="viewer_search_pdf">PDF-ൽ തിരയുക</string>
     <string name="viewer_add_to_library">ലൈബ്രറിയിലേക്ക് ചേർക്കുക</string>

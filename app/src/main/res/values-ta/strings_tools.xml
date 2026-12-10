@@ -88,6 +88,8 @@
     <string name="viewer_previous_match">முந்தைய பொருத்தம்</string>
     <string name="viewer_next_match">அடுத்த பொருத்தம்</string>
     <string name="viewer_no_matches">0 பொருத்தங்கள்</string>
+    <string name="viewer_search_no_text">இந்த PDF-இல் தேடக்கூடிய உரை இல்லை (இது ஸ்கேன் போலத் தெரிகிறது). இதில் சொற்களைக் கண்டறிய முதலில் %1$s-ஐப் பயன்படுத்தவும்.</string>
+    <string name="viewer_search_failed">இந்த PDF-இன் உரையைப் படிக்க முடியவில்லை, எனவே இதில் தேட முடியாது.</string>
     <string name="viewer_close_search">தேடலை மூடு</string>
     <string name="viewer_search_pdf">PDF-இல் தேடு</string>
     <string name="viewer_add_to_library">நூலகத்தில் சேர்</string>

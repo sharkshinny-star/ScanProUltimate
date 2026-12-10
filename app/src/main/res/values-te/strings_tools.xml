@@ -88,6 +88,8 @@
     <string name="viewer_previous_match">మునుపటి ఫలితం</string>
     <string name="viewer_next_match">తర్వాతి ఫలితం</string>
     <string name="viewer_no_matches">0 ఫలితాలు</string>
+    <string name="viewer_search_no_text">ఈ PDFలో వెతకగల వచనం లేదు (ఇది స్కాన్‌లా ఉంది). ఇందులో పదాలను కనుగొనడానికి ముందుగా %1$s ఉపయోగించండి.</string>
+    <string name="viewer_search_failed">ఈ PDFలోని వచనాన్ని చదవలేకపోయాము, కాబట్టి ఇందులో వెతకలేము.</string>
     <string name="viewer_close_search">సెర్చ్ మూసివేయండి</string>
     <string name="viewer_search_pdf">PDFలో వెతకండి</string>
     <string name="viewer_add_to_library">లైబ్రరీకి జోడించండి</string>

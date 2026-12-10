@@ -88,6 +88,8 @@
     <string name="viewer_previous_match">पिछला नतीजा</string>
     <string name="viewer_next_match">अगला नतीजा</string>
     <string name="viewer_no_matches">0 नतीजे</string>
+    <string name="viewer_search_no_text">इस PDF में खोजने लायक टेक्स्ट नहीं है (यह स्कैन लगता है)। इसमें शब्द ढूँढने के लिए पहले %1$s का उपयोग करें।</string>
+    <string name="viewer_search_failed">इस PDF का टेक्स्ट पढ़ा नहीं जा सका, इसलिए इसमें खोज नहीं हो सकती।</string>
     <string name="viewer_close_search">खोज बंद करें</string>
     <string name="viewer_search_pdf">PDF में खोजें</string>
     <string name="viewer_add_to_library">लाइब्रेरी में जोड़ें</string>
