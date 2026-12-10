@@ -243,6 +243,28 @@ internal fun ZoomSliderRow(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomCh
     }
 }
 
+/**
+ * The exposure row of the Zoom & exposure panel. Its own composable for the reason [ZoomSliderRow] is: every slider step
+ * and every dark-room step changes the index, and reading it in the camera screen recomposed the whole screen.
+ */
+@Composable
+internal fun ExposureSliderRow(index: () -> Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+    val current = index()
+    val description = stringResource(R.string.scan_exposure)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.scan_ev), color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Slider(
+            value = current.toFloat(),
+            // Slider ticks are not exact in float (2.9999998), so round rather than truncate.
+            onValueChange = { onChange(it.roundToInt().coerceIn(min, max)) },
+            valueRange = min.toFloat()..max.toFloat(),
+            steps = (max - min - 1).coerceAtLeast(0),
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = description }
+        )
+        Text(if (current > 0) "+$current" else current.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
 /** The square pills either side of the shutter (gallery; Auto or the page count). */
 @Composable
 internal fun BottomPill(

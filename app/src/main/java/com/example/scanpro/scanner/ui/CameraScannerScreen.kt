@@ -2185,20 +2185,10 @@ fun CameraScannerScreen(
                     ZoomSliderRow(zoomRatio = { zoomRatio }, maxZoomRatio = maxZoomRatio, onZoomChange = { zoomRatio = it })
                 }
                 if (exposureMin < exposureMax) {
-                    val exposureDescription = stringResource(R.string.scan_exposure)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.scan_ev), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                        Slider(
-                            value = exposureIndex.toFloat(),
-                            // Slider ticks are not exact in float (2.9999998), so round rather than truncate.
-                            onValueChange = { exposureByUser = true; exposureIndex = it.roundToInt().coerceIn(exposureMin, exposureMax) },
-                            valueRange = exposureMin.toFloat()..exposureMax.toFloat(),
-                            steps = (exposureMax - exposureMin - 1).coerceAtLeast(0),
-                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = exposureDescription }
-                        )
-                        val exposureLabel = if (exposureIndex > 0) "+$exposureIndex" else exposureIndex.toString()
-                        Text(exposureLabel, color = Color.White, style = MaterialTheme.typography.labelSmall)
-                    }
+                    ExposureSliderRow(
+                        index = { exposureIndex }, min = exposureMin, max = exposureMax,
+                        onChange = { exposureByUser = true; exposureIndex = it }
+                    )
                 }
             }
 
