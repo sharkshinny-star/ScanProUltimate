@@ -65,7 +65,11 @@ class EditPdfShellTest {
 
     /** A new view model over a copy of [handle]'s saved values: what the system hands back after it ended the app. */
     private fun restoredFrom(handle: SavedStateHandle) =
-        EditPdfSessionViewModel(context, SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })).also { sessions += it }
+        EditPdfSessionViewModel(context, SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })).also {
+            sessions += it
+            // The session file is read off the main thread: wait until the restore has either brought the session back or been refused.
+            waitFor("the restore to finish") { it.state.value != null || it.notice.value != 0 }
+        }
 
     private fun session(handle: SavedStateHandle = SavedStateHandle()) = EditPdfSessionViewModel(context, handle).also { sessions += it }
     private fun annotator() = AnnotatePdfViewModel(context, SavedStateHandle()).also { annotators += it }

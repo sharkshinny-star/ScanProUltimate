@@ -73,20 +73,31 @@ class EditPdfSessionViewModel @Inject constructor(
     init {
         val folder = dir
         if (folder != null) {
-            val restored = runCatching { File(folder, STATE_FILE).readText() }.getOrNull()?.let(EditSessionState::decode)
-            // A working copy the cache sweep took away cannot be edited on: start again rather than show a broken file.
-            // A session on the unlocked copy of a protected PDF cannot come back either: the password was kept in memory
-            // only, so a copy saved from it could not be locked again, and an open copy of a protected file is never
-            // written. Either way the person is told, not left with a screen that quietly vanished.
-            if (restored != null && !restored.locked && restored.segments.all { fileOf(it.result)?.exists() == true }) {
-                // Marked as used at once: the sweep runs on another thread at start-up and the first timed touch is minutes away.
-                runCatching { folder.setLastModified(System.currentTimeMillis()) }
-                _state.value = restored
-            } else {
-                dir = null
-                saved.remove<String>(KEY_DIR)
-                _notice.value = R.string.edit_session_err_restore
-                viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
+            // Read off the main thread (the file and the checks that its copies still exist are disk work); the screen
+            // shows nothing until it is in, which is a moment on a phone.
+            viewModelScope.launch {
+                val restored = withContext(Dispatchers.IO) {
+                    runCatching { File(folder, STATE_FILE).readText() }.getOrNull()?.let(EditSessionState::decode)?.takeIf { st ->
+                        // A working copy the cache sweep took away cannot be edited on: start again rather than show a broken file.
+                        // A session on the unlocked copy of a protected PDF cannot come back either: the password was kept in
+                        // memory only, so a copy saved from it could not be locked again, and an open copy of a protected
+                        // file is never written. Either way the person is told, not left with a screen that quietly vanished.
+                        !st.locked && st.segments.all { fileOf(it.result)?.exists() == true }
+                    }?.also {
+                        // Marked as used at once: the sweep runs on another thread at start-up and the first timed touch is minutes away.
+                        runCatching { folder.setLastModified(System.currentTimeMillis()) }
+                    }
+                }
+                // A session started meanwhile owns the screen; this folder is then already being dropped.
+                if (dir != folder || _state.value != null) return@launch
+                if (restored != null) {
+                    _state.value = restored
+                } else {
+                    dir = null
+                    saved.remove<String>(KEY_DIR)
+                    _notice.value = R.string.edit_session_err_restore
+                    withContext(Dispatchers.IO) { folder.deleteRecursively() }
+                }
             }
         }
         // The cache sweep (CacheCleaner, also run by CleanupWorker while the app is open) removes a "pdfedit_" folder an

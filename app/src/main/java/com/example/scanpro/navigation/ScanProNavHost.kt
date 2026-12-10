@@ -130,40 +130,19 @@ fun ScanProNavHost(
                 androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides this) {
                 // UI audit row 16: a window 840 dp or wider shows the open document beside Files; phones never do.
                 val twoPane = route == ScanProDestinations.FILES && isListDetailWindow()
-                // The document shown beside the list is kept here, saved with the screen, and not read back from the pane's
-                // NavController: that one only holds its entries while its NavHost is composed, so a window narrowed while
-                // another screen (the camera) was on top would have lost the document. The counter starts the pane afresh
-                // after the document has moved to full screen, so it does not come back, closed, when the window widens.
-                var paneDocumentId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
-                var paneGeneration by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-                val paneNav = if (route == ScanProDestinations.FILES) {
-                    androidx.compose.runtime.key(paneGeneration) { androidx.navigation.compose.rememberNavController() }
-                } else null
-                val paneEntry = paneNav?.currentBackStackEntryAsState()?.value
-                // While the pane is on screen it reports what it shows: a document, or (closed in the pane) nothing.
-                LaunchedEffect(twoPane, paneEntry) {
-                    if (twoPane && paneEntry != null) {
-                        paneDocumentId = paneEntry.takeIf { it.destination.route == ScanProDestinations.DOCUMENT }
-                            ?.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG)
-                    }
-                }
-                // Narrowed with a document open (split-screen, a tablet turned upright): it carries on full screen.
-                LaunchedEffect(twoPane) {
-                    val open = paneDocumentId
-                    if (!twoPane && open != null) {
-                        paneDocumentId = null
-                        paneGeneration++
-                        navController.navigate(ScanProDestinations.document(open))
-                    }
-                }
+                val pane = rememberDocumentPane(
+                    active = route == ScanProDestinations.FILES,
+                    twoPane = twoPane,
+                    onCarryToFullScreen = { id -> navController.navigate(ScanProDestinations.document(id)) }
+                )
+                val paneNav = pane.nav
                 val library = @Composable {
                 LibraryRoute(
                     mode = route,
                     snackbarHostState = snackbarHostState,
                     onOpenDocument = { id ->
                         if (twoPane && paneNav != null) {
-                            paneDocumentId = id
-                            paneNav.navigate(ScanProDestinations.document(id)) { popUpTo(PANE_EMPTY); launchSingleTop = true }
+                            pane.open(id)
                         } else {
                             navController.navigate(ScanProDestinations.document(id))
                         }
