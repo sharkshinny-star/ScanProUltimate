@@ -468,7 +468,7 @@ fun PdfToolsScreen(
             "unlock" -> viewModel.inspectForUnlock(uri)
             "repair" -> showRepairPage = true
             "split" -> showSplitDialog = true
-            "organize", "extract", "rotate" -> { organizerMode = tool; showOrganizerSheet = true }
+            "organize", "extract", "rotate", DELETE_PAGES_ID -> { organizerMode = organiserModeFor(tool) ?: tool; showOrganizerSheet = true }
             // The name is a query to the file's provider, slow for a cloud file: asked off the main thread.
             "viewer" -> recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) }
             "fill" -> viewModel.openForm(uri)
@@ -1568,7 +1568,7 @@ private const val RESULTS_SHOWN = 5
 
 /** Tools that work on one picked file, so a failed run can be tried again with the same file. */
 private val RETRYABLE_TOOLS = setOf(
-    "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", "extract", "rotate", "ocr", "page_numbers",
+    "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "ocr", "page_numbers",
     "watermark", "crop_img", "compress_img", "resize_img", "pdf2text", "pdf2excel",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
     "add_image", "sanitise",
@@ -1586,7 +1586,7 @@ private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "c
  * copy is used. Sign and PDF to Word/Excel/text ask for themselves; Unlock, Protect and Repair deal with protection.
  */
 private val OPENS_PAGES = setOf(
-    "compress", "pdf2img", "split", "organize", "extract", "rotate", "fill", "ocr", "page_numbers", "watermark",
+    "compress", "pdf2img", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "fill", "ocr", "page_numbers", "watermark",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
     "add_image", "sanitise",
     "bookmarks", "pdfa"

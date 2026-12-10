@@ -151,6 +151,7 @@
     <string name="tools_card_merge">Merge PDF</string>
     <string name="tools_card_split">Split PDF</string>
     <string name="tools_card_organize">Organise PDF</string>
+    <string name="tools_card_delete_pages">Delete pages</string>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">Rotate</string>
     <string name="tools_tile_extract">Extract Pages</string>
@@ -479,6 +480,7 @@
     <string name="tools_desc_split">Separate pages into files</string>
     <string name="tools_mode_arrange">Organise</string>
     <string name="tools_desc_organize">Reorder, rotate, extract or delete pages</string>
+    <string name="tools_desc_delete_pages">Untick the pages to remove and save a new PDF</string>
     <string name="tools_desc_rotate">Turn pages the right way up</string>
     <string name="tools_desc_extract">Save chosen pages as a PDF</string>
     <string name="tools_desc_compress">Make a PDF smaller</string>

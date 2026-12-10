@@ -120,6 +120,7 @@
     <string name="tools_card_merge">PDF ലയിപ്പിക്കുക</string>
     <string name="tools_card_split">PDF വിഭജിക്കുക</string>
     <string name="tools_card_organize">PDF ക്രമീകരിക്കുക</string>
+    <string name="tools_card_delete_pages">പേജുകൾ ഇല്ലാതാക്കുക</string>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">തിരിക്കുക</string>
     <string name="tools_tile_extract">പേജുകൾ എടുക്കുക</string>
@@ -438,6 +439,7 @@
     <string name="tools_desc_split">പേജുകൾ വേറെ ഫയലുകളാക്കുക</string>
     <string name="tools_mode_arrange">ക്രമീകരിക്കുക</string>
     <string name="tools_desc_organize">പേജുകൾ ക്രമീകരിക്കുക, തിരിക്കുക, എടുക്കുക, നീക്കുക</string>
+    <string name="tools_desc_delete_pages">നീക്കേണ്ട പേജുകളുടെ ടിക്ക് മാറ്റി പുതിയ PDF സേവ് ചെയ്യുക</string>
     <string name="tools_desc_rotate">പേജുകൾ ശരിയായി തിരിക്കുക</string>
     <string name="tools_desc_extract">തിരഞ്ഞെടുത്ത പേജുകൾ PDF ആയി സേവ് ചെയ്യുക</string>
     <string name="tools_desc_compress">PDF വലുപ്പം കുറയ്ക്കുക</string>

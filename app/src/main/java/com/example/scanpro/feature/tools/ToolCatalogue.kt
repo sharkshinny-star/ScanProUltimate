@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.InvertColors
@@ -104,6 +105,19 @@ internal const val IMAGE_SECTION_ID = "image"
  */
 internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "pdf2excel", "img2pdf", "office")
 
+/** The tile that opens Organise to remove pages (P3-1): Organise deletes a page when it is unticked. */
+internal const val DELETE_PAGES_ID = "delete_pages"
+
+/**
+ * Which mode of the page organiser [tool] opens, or null for a tool that is not a page organiser. Rotate and Extract
+ * are its own modes; Delete pages opens Organise, where every page starts ticked and unticking one removes it.
+ */
+internal fun organiserModeFor(tool: String): String? = when (tool) {
+    "organize", "extract", "rotate" -> tool
+    DELETE_PAGES_ID -> "organize"
+    else -> null
+}
+
 /** The tile that takes pictures or an Office file and opens Images to PDF or Office to PDF to match (P3-2). */
 internal const val CONVERT_TO_PDF_ID = "convert_pdf"
 
@@ -174,6 +188,7 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("compare", R.string.tools_card_compare, Icons.Default.Difference, TileTone.Teal, label = R.string.tools_tile_compare),
             PdfToolCard("split", R.string.tools_card_split, Icons.AutoMirrored.Filled.CallSplit, TileTone.Indigo),
             PdfToolCard("organize", R.string.tools_card_organize, Icons.Default.Description, TileTone.Sky, label = R.string.tools_tile_organize),
+            PdfToolCard("delete_pages", R.string.tools_card_delete_pages, Icons.Default.Delete, TileTone.Rose),
             PdfToolCard("bookmarks", R.string.tools_card_bookmarks, Icons.Default.Bookmarks, TileTone.Violet, label = R.string.tools_tile_bookmarks),
             PdfToolCard("rotate", R.string.tools_card_rotate, Icons.AutoMirrored.Filled.RotateRight, TileTone.Sky, label = R.string.tools_tile_rotate),
             PdfToolCard("extract", R.string.tools_card_extract, Icons.AutoMirrored.Filled.DriveFileMove, TileTone.Indigo, label = R.string.tools_tile_extract),

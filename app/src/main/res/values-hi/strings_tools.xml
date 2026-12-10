@@ -120,6 +120,7 @@
     <string name="tools_card_merge">PDF जोड़ें</string>
     <string name="tools_card_split">PDF बांटें</string>
     <string name="tools_card_organize">PDF व्यवस्थित करें</string>
+    <string name="tools_card_delete_pages">पेज हटाएँ</string>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">घुमाएं</string>
     <string name="tools_tile_extract">पेज निकालें</string>
@@ -438,6 +439,7 @@
     <string name="tools_desc_split">पेजों को अलग फ़ाइलों में बाँटें</string>
     <string name="tools_mode_arrange">व्यवस्थित करें</string>
     <string name="tools_desc_organize">पेज का क्रम बदलें, घुमाएं, निकालें या हटाएँ</string>
+    <string name="tools_desc_delete_pages">हटाने वाले पेजों से टिक हटाएँ और नई PDF सहेजें</string>
     <string name="tools_desc_rotate">पेज सही दिशा में घुमाएँ</string>
     <string name="tools_desc_extract">चुने हुए पेज PDF में सहेजें</string>
     <string name="tools_desc_compress">PDF का आकार छोटा करें</string>

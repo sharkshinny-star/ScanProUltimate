@@ -110,4 +110,15 @@ class ToolCatalogueTest {
     fun organiseIsStillATile() {
         assertTrue("organize" in tileIds)
     }
+
+    @Test
+    fun deletePagesIsATileThatOpensOrganise() {
+        assertTrue(DELETE_PAGES_ID in TOOL_SECTIONS.first { it.id == "organise" }.tiles.map { it.id })
+        assertEquals("organize", organiserModeFor(DELETE_PAGES_ID))
+        assertEquals("extract", organiserModeFor("extract"))
+        assertEquals("rotate", organiserModeFor("rotate"))
+        assertEquals(null, organiserModeFor("split"))
+        assertTrue(DELETE_PAGES_ID in TOOL_DESCRIPTIONS)
+        assertTrue(toolIntro(DELETE_PAGES_ID) != null)
+    }
 }

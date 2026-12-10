@@ -76,6 +76,20 @@ class ToolEnginesEndToEndTest {
     }
 
     @Test
+    fun deletePagesKeepsOnlyTheTickedPagesInOrder() = runBlocking<Unit> {
+        // Delete pages (P3-1) opens Organise with every page ticked; unticking page 2 leaves pages 1 and 3.
+        val source = pdf("three-delete.pdf", listOf(100f, 200f, 300f))
+        val out = File(dir, "deleted.pdf")
+        val result = PdfToolsEngine.organizePages(context, source, listOf(PageSpec(0), PageSpec(2)), out)
+        assertEquals(2, result.pageCount)
+        PDDocument.load(out).use { doc ->
+            assertEquals(2, doc.numberOfPages)
+            assertEquals(100f, doc.getPage(0).mediaBox.width, 0.5f)
+            assertEquals(300f, doc.getPage(1).mediaBox.width, 0.5f)
+        }
+    }
+
+    @Test
     fun imagesToPdfMakesOnePagePerPictureInOrderAndShape() = runBlocking<Unit> {
         // Robolectric cannot run android.graphics.pdf, so the page writer is stood in for by PDFBox; the pictures
         // are still read through the tool's own decoder and laid out by the exporter's real page layout.

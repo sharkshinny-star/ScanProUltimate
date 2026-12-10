@@ -28,8 +28,9 @@ internal class ToolIntro(@StringRes val description: Int, val input: HintInput) 
 internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "merge" -> ToolIntro(R.string.hint_tool_merge, HintInput.Pdfs)
     "split" -> ToolIntro(R.string.hint_tool_split, HintInput.Pdf)
-    // Rotate and Extract are modes of Organise (search-only, no tile): its joined introduction covers them.
-    "organize", "rotate", "extract" -> ToolIntro(R.string.hint_tool_organize, HintInput.Pdf)
+    // Rotate and Extract are modes of Organise (search-only, no tile), and Delete pages opens it: its joined
+    // introduction covers them.
+    "organize", "rotate", "extract", DELETE_PAGES_ID -> ToolIntro(R.string.hint_tool_organize, HintInput.Pdf)
     "compress" -> ToolIntro(R.string.hint_tool_compress, HintInput.Pdf)
     "repair" -> ToolIntro(R.string.hint_tool_repair, HintInput.Pdf)
     "page_numbers" -> ToolIntro(R.string.hint_tool_page_numbers, HintInput.Pdf)
