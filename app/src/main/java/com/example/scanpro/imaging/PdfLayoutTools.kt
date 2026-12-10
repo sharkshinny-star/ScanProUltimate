@@ -280,6 +280,10 @@ object PdfHeaderFooterTools {
                 // Size and margin are chosen for A4; each page gets them grown or shrunk to its own size (A03).
                 var count = 0
                 var tooLong = 0
+                // One picture per distinct line and size, shared by every page that shows it (as the Watermark tool
+                // does), so a fixed non-Latin footer is embedded once rather than once a page. Keyed by the exact
+                // size bits so the shared picture's width matches the size it is placed with.
+                val pictures = HashMap<Pair<String, Int>, PdfTextImage.Stamp>()
                 for (i in 0 until total) {
                     if (!coroutineContext.isActive) throw InterruptedException("Header and footer cancelled")
                     onProgress(i + 1, total, AppStrings.get(R.string.tools_new_progress_page, i + 1, total))
@@ -299,14 +303,17 @@ object PdfHeaderFooterTools {
                             if (raw.isBlank()) continue
                             val text = substitute(raw.trim(), i + 1, total)
                             // Text Helvetica cannot write (Hindi, Tamil, ...) goes on as a picture of the text, the
-                            // way the Watermark tool does. Drawn per page because {page} changes the words.
+                            // way the Watermark tool does. Pages with the same words share one picture; {page}
+                            // makes the words, and so the picture, differ from page to page.
                             val encodable = PdfTextImage.canEncode(font, text)
                             val widthAtSize = if (encodable) (font.getStringWidth(text) / 1000f) * fontSize else PdfTextImage.widthPt(text, fontSize, bold = false)
                             // A line longer than the page is between its margins gets smaller rather than running off the edge.
                             val size = fittedFontSize(fontSize, widthAtSize, seenWidth - 2f * margin)
                             // Still too long at the smallest size: said in the result (A06).
                             if (widthAtSize * size / fontSize > seenWidth - 2f * margin + 0.5f) overflows = true
-                            val picture = if (encodable) null else PdfTextImage.create(doc, text, size, PICTURE_COLOUR, bold = false)
+                            val picture = if (encodable) null else pictures.getOrPut(text to size.toBits()) {
+                                PdfTextImage.create(doc, text, size, PICTURE_COLOUR, bold = false)
+                            }
                             val textWidth = picture?.width ?: ((font.getStringWidth(text) / 1000f) * size)
                             val spot = edgeStamp(top, config.align, textWidth, size, margin, box.width, box.height, page.rotation)
                             val cos = Math.cos(spot.angleRad).toFloat()

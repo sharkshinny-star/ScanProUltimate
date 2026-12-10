@@ -289,4 +289,40 @@ class PdfLayoutToolsTest {
             assertTrue(resources.xObjectNames.any())
         }
     }
+
+    private fun distinctPictures(file: File): Int = PDDocument.load(file).use { doc ->
+        val streams = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Any, Boolean>())
+        for (page in doc.pages) {
+            val resources = page.resources
+            for (name in resources.xObjectNames) {
+                val obj = resources.getXObject(name)
+                if (obj is com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject) streams += obj.cosObject
+            }
+        }
+        streams.size
+    }
+
+    @Test
+    fun aFixedNonLatinFooterIsEmbeddedOnceForAllPages() = runBlocking {
+        val out = File(dir, "hf-hindi-fixed.pdf")
+        PdfHeaderFooterTools.headerFooter(
+            context,
+            android.net.Uri.fromFile(pagesWithText(6)),
+            PdfHeaderFooterTools.HeaderFooterConfig(footerText = "गोपनीय"),
+            out
+        )
+        assertEquals(1, distinctPictures(out))
+    }
+
+    @Test
+    fun aNonLatinFooterWithThePageNumberGetsOnePicturePerPage() = runBlocking {
+        val out = File(dir, "hf-hindi-numbered.pdf")
+        PdfHeaderFooterTools.headerFooter(
+            context,
+            android.net.Uri.fromFile(pagesWithText(6)),
+            PdfHeaderFooterTools.HeaderFooterConfig(footerText = "पृष्ठ {page}"),
+            out
+        )
+        assertEquals(6, distinctPictures(out))
+    }
 }
