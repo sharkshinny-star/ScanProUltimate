@@ -54,6 +54,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-10, new tools run `b78f7b5` to `c4c80bb` (F519-F494), Linux cloud container)
 
 Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `ToolCatalogueTest` 11, `ToolEnginesEndToEndTest` 6, `ImageEnhanceEngineTest` 5, `EnhanceImagePageLayoutTest` 1, `ImageToTextEngineTest` 2, `ImageToTextPageLayoutTest` 1, `ResultCopyTextTest` 2, `NextToolsTest` 4, `ToolsLandingLayoutTest` 9, `PdfToolsFeaturesTest` 18: 63 tests, 0 failed. `check-floors.sh` on `191fbc4`: page-finder floors kept (DocScanner val 107/112 found, 93/112 under 2 %); filter floors reported CHANGED (drift older than F494, not explained; `scripts/scan-bench/results/floors-finder-2026-12-10.txt`). Not run: the full suite, lint, any release build, anything on a phone (R237).
+## Latest results (2026-12-10, F523 rebased onto the F493 tip, tree `9d42c3c`, Linux cloud container)
+
+- Full `:app:testDebugUnitTest`: 2,288 tests, 1 failed, 165 skipped. The failure, `AnnotateSessionTest.aSmallSessionStaysInTheSavedState` (expected 3, was 1), passed when re-run alone and does not touch the F523 code: recorded as a flake. `:app:lintDebug` passed (run separately, since the gate stops at the first failure).
+- Not run: release build on this tip, anything on a phone (R238, R251).
+
 ## Latest results (2026-12-10, F493 on `ceed7fb`, Linux cloud container)
 
 `bash scripts/check-before-push.sh`: SUCCESS, `:app:testDebugUnitTest` 2,270 run, 0 failed, 165 skipped; lint passed. Not run: release build, phone.
@@ -64,7 +69,7 @@ Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `Tool
 - On `4620206` (F517/F518): crop tests (`*Crop*`, incl. `CropShapeTest`) 53 tests, 0 failed; `lintDebug` passed. Full suite NOT re-run after F517/F518.
 - `:app:assembleRelease` on `4620206`: passed (first try died with a daemon OOM; re-run alone with `-Xmx4g`). 16 KB check on the fresh `app-release-unsigned.apk` (61.1 MB): 16 64-bit libraries, 0 misaligned, `zipalign -P 16` OK.
 - NOT RUN: Play bundle, `check-before-push.sh`, anything on a phone (R250).
-## Latest results (2026-12-10, F493 phones without Play services, code `20c398a`, Linux cloud container, SDK 37.1)
+## Latest results (2026-12-10, F523 phones without Play services, code `20c398a`, Linux cloud container, SDK 37.1)
 
 - `scripts/check-before-push.sh` on `20c398a`: 2,269 tests, 0 failed, 165 skipped; lint passed. New `OcrWithoutPlayServicesTest` (2).
 - Not run: release build on this commit (last on `cf3a380`, F483), anything on a phone without Google services (R239).

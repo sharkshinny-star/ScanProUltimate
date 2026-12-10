@@ -21,7 +21,7 @@ import java.io.File
 /**
  * OEM row 1: on a phone without Google Play services (Huawei, many China-market phones) the Play build's text
  * recognition cannot run. It must fail at once with a message that says why, not with "still downloading" and not
- * by waiting forever (F519).
+ * by waiting forever (F523).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
