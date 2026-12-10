@@ -29,6 +29,54 @@ object ReadAloudText {
     }
 }
 
+/** R154: picks the voice language from the script of the text, so Hindi text is not read by an English voice. Pure, so it is unit tested. */
+object ReadAloudLocale {
+    private val byScript = mapOf(
+        Character.UnicodeScript.DEVANAGARI to ("hi" to setOf("hi", "mr", "ne", "sa", "kok")),
+        Character.UnicodeScript.KANNADA to ("kn" to setOf("kn")),
+        Character.UnicodeScript.MALAYALAM to ("ml" to setOf("ml")),
+        Character.UnicodeScript.TAMIL to ("ta" to setOf("ta")),
+        Character.UnicodeScript.TELUGU to ("te" to setOf("te")),
+        Character.UnicodeScript.BENGALI to ("bn" to setOf("bn", "as")),
+        Character.UnicodeScript.GUJARATI to ("gu" to setOf("gu")),
+        Character.UnicodeScript.GURMUKHI to ("pa" to setOf("pa")),
+        Character.UnicodeScript.HANGUL to ("ko" to setOf("ko")),
+        Character.UnicodeScript.ARABIC to ("ar" to setOf("ar", "fa", "ur")),
+        Character.UnicodeScript.CYRILLIC to ("ru" to setOf("ru", "uk", "bg", "sr", "be", "kk", "mk")),
+        Character.UnicodeScript.GREEK to ("el" to setOf("el")),
+        Character.UnicodeScript.HEBREW to ("he" to setOf("he", "iw")),
+        Character.UnicodeScript.THAI to ("th" to setOf("th")),
+    )
+    private val nonLatinLanguages = byScript.values.flatMap { it.second }.toSet() + setOf("ja", "zh")
+
+    /** The language to speak [text] in: the phone's own locale when it already suits the dominant script, else a default for that script. */
+    fun forText(text: String, phone: Locale): Locale {
+        val counts = HashMap<Character.UnicodeScript, Int>()
+        text.codePoints().filter { Character.isLetter(it) }.forEach { cp ->
+            val script = Character.UnicodeScript.of(cp)
+            counts[script] = (counts[script] ?: 0) + 1
+        }
+        if (counts.isEmpty()) return phone
+        val kana = (counts[Character.UnicodeScript.HIRAGANA] ?: 0) + (counts[Character.UnicodeScript.KATAKANA] ?: 0)
+        val han = counts[Character.UnicodeScript.HAN] ?: 0
+        counts.remove(Character.UnicodeScript.HIRAGANA); counts.remove(Character.UnicodeScript.KATAKANA)
+        // Japanese text mixes kana with Han; Han alone is Chinese.
+        val japanese = kana > 0
+        if (japanese) counts.remove(Character.UnicodeScript.HAN)
+        val top = counts.maxByOrNull { it.value }
+        val topCount = top?.value ?: 0
+        val jaCount = if (japanese) kana + han else 0
+        val phoneLang = phone.language
+        if (japanese && jaCount >= topCount) return if (phoneLang == "ja") phone else Locale.JAPANESE
+        top ?: return phone
+        return when (top.key) {
+            Character.UnicodeScript.HAN -> if (phoneLang == "zh") phone else Locale.CHINESE
+            Character.UnicodeScript.LATIN, Character.UnicodeScript.COMMON -> if (phoneLang in nonLatinLanguages) Locale.ENGLISH else phone
+            else -> byScript[top.key]?.let { (def, langs) -> if (phoneLang in langs) phone else Locale(def) } ?: phone
+        }
+    }
+}
+
 enum class ReadAloudState { IDLE, STARTING, SPEAKING, UNAVAILABLE, LANGUAGE_MISSING }
 
 /**
@@ -42,6 +90,7 @@ class ReadAloudController(context: Context, private val onState: (ReadAloudState
     private var remaining = 0
 
     fun speak(text: String, locale: Locale = Locale.getDefault()) {
+        val chosen = ReadAloudLocale.forText(text, locale)
         val chunks = ReadAloudText.split(text)
         if (chunks.isEmpty()) return
         stop()
@@ -50,8 +99,11 @@ class ReadAloudController(context: Context, private val onState: (ReadAloudState
         tts = TextToSpeech(app) { status ->
             val engine = tts
             if (status != TextToSpeech.SUCCESS || engine == null) { onState(ReadAloudState.UNAVAILABLE); return@TextToSpeech }
-            val language = engine.setLanguage(locale)
-            if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
+            fun missing(code: Int) = code == TextToSpeech.LANG_MISSING_DATA || code == TextToSpeech.LANG_NOT_SUPPORTED
+            var language = engine.setLanguage(chosen)
+            // No voice for the text's script: fall back to the phone's language, so this is never worse than before.
+            if (missing(language) && chosen.language != locale.language) language = engine.setLanguage(locale)
+            if (missing(language)) {
                 onState(ReadAloudState.LANGUAGE_MISSING); shutdown(); return@TextToSpeech
             }
             runCatching {
