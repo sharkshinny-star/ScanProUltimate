@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,6 +85,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
 
 /**
  * A finished drag as a drawn box on [page], normalised to the page shown at [size]; null for a slip of the finger
@@ -265,7 +266,7 @@ internal fun RedactBoxesEditor(
                         val shown = bitmap
                         when {
                             openFailed -> Text(stringResource(R.string.tools_redact_box_err_preview), style = MaterialTheme.typography.bodyMedium)
-                            shown == null -> CircularProgressIndicator()
+                            shown == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
                             else -> PageWithBoxes(
                                 bitmap = shown,
                                 page = pageIndex,

@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,6 +89,8 @@ import com.example.scanpro.imaging.PdfFillScanTools.FillEntry
 import com.example.scanpro.imaging.PdfPreviewSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
 
 /** The colour typed text and ticks are shown in: black, as the saved PDF draws them (many forms ask for black ink). */
 private val FILL_INK = Color.Black
@@ -274,7 +275,7 @@ internal fun FillScanEditor(
                     ) {
                         when {
                             state.failed -> Text(stringResource(R.string.fill_scan_err_preview), style = MaterialTheme.typography.bodyMedium)
-                            pageSize == null -> CircularProgressIndicator()
+                            pageSize == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
                             else -> FillScanPage(bitmap, pageSize, page, fields.orEmpty(), state.entries, onTap = ::tap)
                         }
                     }

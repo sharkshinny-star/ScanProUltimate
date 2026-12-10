@@ -143,6 +143,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
 
 /** Curve handles keep their warm colour so they stand apart from the corner handles. */
 internal val Amber = Color(0xFFFFB95C)
@@ -698,12 +700,12 @@ fun ScanReviewScreen(
                                     }
                             )
                         }
-                        if (resultRendering && !comparing && resultPreview != null) {
-                            androidx.compose.material3.CircularProgressIndicator(
-                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(22.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
+                        ScanProLoading(
+                            loading = resultRendering && !comparing && resultPreview != null,
+                            kind = LoadingKind.Inline,
+                            size = 22.dp,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+                        )
                         if (canCompare) {
                             val originalLabel = stringResource(R.string.img_tool_original)
                             val onText = stringResource(R.string.scan_review_state_on)

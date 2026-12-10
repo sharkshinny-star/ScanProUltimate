@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -103,6 +102,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
 
 /** What a change belongs to: a line of the PDF (its span [index]) or a piece of added text (its [id]). */
 internal data class EditTarget(val page: Int, val index: Int, val id: Int)
@@ -665,7 +666,7 @@ private fun PageArea(state: EditorState, calls: EditorCalls, modifier: Modifier)
         when {
             bitmap != null -> PageCanvas(state, bitmap, calls)
             state.notice != 0 -> Text(stringResource(state.notice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(24.dp))
-            else -> CircularProgressIndicator()
+            else -> ScanProLoading(loading = true, kind = LoadingKind.Page)
         }
         if (bitmap != null && state.notice != 0) {
             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.inverseSurface, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp)) {
@@ -675,7 +676,7 @@ private fun PageArea(state: EditorState, calls: EditorCalls, modifier: Modifier)
                 )
             }
         }
-        if (state.busy) CircularProgressIndicator()
+        ScanProLoading(loading = state.busy, kind = LoadingKind.Inline, size = 40.dp)
         if (state.pageCount > 1) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp, modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

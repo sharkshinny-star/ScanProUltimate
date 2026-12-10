@@ -288,18 +288,55 @@ fun BrandLockup(
     }
 }
 
+/** Whether the system animator scale is above 0 (animations on); true when it cannot be read. */
+fun readMotionEnabled(context: android.content.Context): Boolean = runCatching {
+    android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+}.getOrDefault(true)
+
+/**
+ * Whether animations are on, provided once at the root (MainActivity) by [rememberLiveMotionEnabled] so every
+ * reader follows a change in the system settings while the app is open. Null where nothing provides it.
+ */
+val LocalMotionEnabled = androidx.compose.runtime.compositionLocalOf<Boolean?> { null }
+
+/**
+ * Reads the animator scale and keeps it current: a settings observer updates it when the person turns
+ * animations off or on while the app is open, instead of the first value being kept until the app restarts.
+ */
+@Composable
+fun rememberLiveMotionEnabled(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val enabled = androidx.compose.runtime.remember(context) { androidx.compose.runtime.mutableStateOf(readMotionEnabled(context)) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                enabled.value = readMotionEnabled(context)
+            }
+        }
+        val registered = runCatching {
+            resolver.registerContentObserver(
+                android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE), false, observer
+            )
+        }.isSuccess
+        // Catch a change made while the observer was not registered (for example while the screen was rebuilt).
+        enabled.value = readMotionEnabled(context)
+        onDispose { if (registered) resolver.unregisterContentObserver(observer) }
+    }
+    return enabled.value
+}
+
 /**
  * False when the person has turned animations off in developer or accessibility settings (animator
  * scale 0), so decorative loops can stay still instead of fighting that choice and burning battery.
+ * Follows [LocalMotionEnabled] (kept current at the root); a one-off read only where nothing provides it.
  */
 @Composable
 fun rememberMotionEnabled(): Boolean {
+    val provided = LocalMotionEnabled.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember(context) {
-        runCatching {
-            android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-        }.getOrDefault(true)
-    }
+    val fallback = androidx.compose.runtime.remember(context) { readMotionEnabled(context) }
+    return provided ?: fallback
 }
 
 /**

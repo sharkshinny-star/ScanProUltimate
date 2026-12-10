@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +62,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfBookmarkTools.Bookmark
+import com.example.scanpro.core.designsystem.scenes.TaskRing
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
 
 /** What the Bookmarks editor page asks of its holder; [BookmarksEditorViewModel.actions] wires it to the view model. */
 internal class BookmarksEditorActions(
@@ -129,11 +131,7 @@ internal fun BookmarksEditorPage(
         about = stringResource(R.string.hint_tool_bookmarks)
     ) {
         when {
-            state.loading -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.requiredSize(20.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.bookmarks_loading), style = MaterialTheme.typography.bodyMedium)
-            }
+            state.loading -> ScanProLoading(loading = true, kind = LoadingKind.Inline, label = stringResource(R.string.bookmarks_loading), size = 20.dp)
             state.failed -> Text(stringResource(R.string.bookmarks_failed), color = MaterialTheme.colorScheme.error)
             else -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,7 +141,7 @@ internal fun BookmarksEditorPage(
                         Text(stringResource(R.string.bookmarks_add), maxLines = 2)
                     }
                     OutlinedButton(onClick = actions.suggest, enabled = !state.suggesting, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        if (state.suggesting) CircularProgressIndicator(Modifier.requiredSize(16.dp), strokeWidth = 2.dp)
+                        if (state.suggesting) TaskRing(Modifier.requiredSize(16.dp), size = 16.dp)
                         else Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.requiredSize(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(if (state.suggesting) R.string.bookmarks_finding else R.string.bookmarks_from_headings), maxLines = 2)

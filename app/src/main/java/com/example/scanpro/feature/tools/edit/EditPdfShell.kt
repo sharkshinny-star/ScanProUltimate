@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -56,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.scenes.TaskRing
 
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
 internal class EditorUndo(val canUndo: Boolean, val canRedo: Boolean, val undo: () -> Unit, val redo: () -> Unit) {
@@ -197,7 +197,7 @@ internal fun EditPdfShell(
         Dialog(onDismissRequest = {}) {
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(28.dp))
+                    TaskRing(size = 28.dp)
                     Spacer(Modifier.width(16.dp))
                     Text(stringResource(R.string.edit_session_applying), style = MaterialTheme.typography.bodyLarge)
                 }

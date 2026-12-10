@@ -177,7 +177,8 @@ class MainActivity : FragmentActivity() {
         }
         setContent {
           androidx.compose.runtime.CompositionLocalProvider(
-            com.example.scanpro.core.security.LocalDeviceUnlock provides { onSuccess -> authenticate(onSuccess = onSuccess) }
+            com.example.scanpro.core.security.LocalDeviceUnlock provides { onSuccess -> authenticate(onSuccess = onSuccess) },
+            com.example.scanpro.core.designsystem.LocalMotionEnabled provides com.example.scanpro.core.designsystem.rememberLiveMotionEnabled()
           ) {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
