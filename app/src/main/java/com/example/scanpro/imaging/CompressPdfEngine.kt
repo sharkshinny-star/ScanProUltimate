@@ -70,14 +70,17 @@ object CompressPdfEngine {
         /** Where the result goes; under cache/exports, the only cache folder the FileProvider can share. */
         outputFile: File = PdfToolsEngine.outputLocation(context, "compressed_${UUID.randomUUID()}.pdf"),
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
-        customTargetBytes: Long? = null
+        customTargetBytes: Long? = null,
+        /** The largest input copied in; the same 1 GB cap as every other tool, lower only in tests. */
+        maxInputBytes: Long = PdfToolsEngine.MAX_TOOL_INPUT_BYTES
     ): CompressionResult = withContext(BackgroundWork.tools) {
         val outputDir = outputFile.parentFile!!.apply { mkdirs() }
         val tempInput = File(outputDir, "temp_in_${UUID.randomUUID()}.pdf")
 
         try {
             context.contentResolver.openInputStream(inputUri)?.use { input ->
-                FileOutputStream(tempInput).buffered(COPY_BUFFER).use { output -> input.copyTo(output, COPY_BUFFER) }
+                // Capped like every other tool: an endless or huge stream says "too large" instead of filling the phone.
+                FileOutputStream(tempInput).buffered(COPY_BUFFER).use { output -> PdfToolsEngine.copyCapped(input, output, maxInputBytes) }
             } ?: userError(R.string.err_could_not_open_input_pdf)
 
             val originalSize = tempInput.length()

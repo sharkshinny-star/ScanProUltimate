@@ -210,7 +210,7 @@ object BatchTools {
                 try {
                     val source = File(work, "source.pdf")
                     context.contentResolver.openInputStream(uri)?.use { stream ->
-                        source.outputStream().buffered().use { stream.copyTo(it) }
+                        source.outputStream().buffered().use { PdfToolsEngine.copyCapped(stream, it, PdfToolsEngine.MAX_TOOL_INPUT_BYTES) }
                     } ?: throw UserFacingException(R.string.tools_err_unreadable_location)
                     if (PdfSecurity.protection(source) == PdfProtection.PASSWORD_REQUIRED) {
                         skipped += BatchSkip(name, null, AppStrings.get(R.string.tools_batch_skip_protected))

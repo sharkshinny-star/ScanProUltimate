@@ -503,7 +503,7 @@ object PdfToolsEngine {
                 val localFile = if (uri.scheme == "file") uri.path?.let(::File)?.takeIf { it.exists() && it.isFile } else null
                 val imgFile = localFile ?: File(tempDir, "img_$index").also { target ->
                     context.contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(target).buffered(COPY_BUFFER).use { output -> input.copyTo(output, COPY_BUFFER) }
+                        FileOutputStream(target).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, MAX_TOOL_INPUT_BYTES) }
                     } ?: userError(R.string.tools_err_image_unreadable, index + 1)
                 }
                 // Only the header is read here: a file that is not a picture is named before any page is drawn.

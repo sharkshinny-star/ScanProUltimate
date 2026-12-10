@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.imaging.OfficeToHtml.Kind
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -189,5 +190,35 @@ class HostileFilesTest {
             return
         }
         // Converting without an error is also fine as long as it did not run out of memory (it would have thrown).
+    }
+
+    // ---- tools-pdf-pages-6: every copy of a picked file is capped ---------------------------------------------------
+
+    @Test fun compressStopsAtTheInputCapAndLeavesNoTempCopy() {
+        val file = File(dir, "big.pdf").also { it.writeBytes(ByteArray(10 * 1024) { 'x'.code.toByte() }) }
+        val outDir = File(dir, "compress_cap").apply { mkdirs() }
+        val output = File(outDir, "out.pdf")
+        try {
+            runBlocking {
+                CompressPdfEngine.compressPdf(context, Uri.fromFile(file), CompressionPreset.BALANCED, output, maxInputBytes = 2 * 1024)
+            }
+            fail("a 10 KB input passed a 2 KB cap")
+        } catch (expected: UserFacingException) {
+            // The clear "too large" message, not "phone full".
+        }
+        assertTrue("temp copy left: ${outDir.list()?.toList()}", outDir.listFiles().orEmpty().none { it.name.startsWith("temp_in_") })
+        assertTrue("half-written output left", !output.exists())
+    }
+
+    @Test fun noToolCopiesAPickedFileWithoutTheCap() {
+        val imaging = File(System.getProperty("user.dir"), "src/main/java/com/example/scanpro/imaging")
+        // The viewer's own preview copy is not a tool and may open any size of PDF.
+        val allowed = setOf("PdfPreviewSession.kt")
+        val offenders = imaging.listFiles { f -> f.extension == "kt" && f.name !in allowed }.orEmpty().flatMap { file ->
+            val lines = file.readLines()
+            lines.indices.filter { i -> "openInputStream(" in lines[i] && (i..minOf(i + 2, lines.lastIndex)).any { ".copyTo(" in lines[it] } }
+                .map { "${file.name}:${it + 1}" }
+        }
+        assertTrue("uncapped copies (use PdfToolsEngine.copyCapped): $offenders", offenders.isEmpty())
     }
 }
