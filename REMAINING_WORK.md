@@ -206,7 +206,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
 - **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
-- **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`, `scripts/ci/check-16kb-alignment.sh`, tests). Narrow the F445 steps and turn them on again with tests for faint pencil and a lamp ramp (R221). Minor R222 items: Add text to Edit text leaves placement pending; Replace all is wiped on a mode switch; Edit text's panel Save drops the typed name; `session.json` is read on the main thread by… (more in the row)
+- **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`, `FilesListDetailTest.kt`). Narrow the F445 steps and turn them on again with tests for faint pencil and a lamp ramp (R221). Add a nav-host wiring test for the list-detail layout (`FilesListDetailTest` runs only `ListDetailLayout`).
   - Next: Do each with a test that drives the real code.
 
 ### P3

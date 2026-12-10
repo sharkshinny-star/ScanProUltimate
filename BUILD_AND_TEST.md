@@ -47,7 +47,9 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, F454 branch repair, Mac, Android Studio agent, JBR of Android Studio Preview 2)
+## Latest results (2026-12-10, `c5403e0`: R224 minors; full suite 2,109 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
+
+## Earlier results (2026-12-10, F454 branch repair, Mac, Android Studio agent, JBR of Android Studio Preview 2)
 
 - Tree: cloud tip `e5556cf` plus F454 (Mac's Enhance switch and chip, notification fix, R223 defaults, `versionCode` 8, records); the Mac's duplicate P2-3/F434 layouts dropped after they failed `EditPdfShellTest`, `DocumentToolsAndGridLayoutTest` and `PdfViewerAddToLibraryLayoutTest`. No phone connected.
 - Full `:app:testDebugUnitTest`: **2,103 tests, 0 failed, 0 errors, 290 skipped** (BUILD SUCCESSFUL in 6 min 12 s; totals summed from the JUnit XML).
