@@ -54,6 +54,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 3. Unresolved issues
 
+- R228: `SignPdfScreenTest.addingATextStampEnablesSaveAndSignsOnePlacement` failed once in the full run on `596e568` and passed alone twice; fix its wait.
 - `AUDIT_FINDINGS.md` Open holds two differing copies each of R44, R189, R190, R192 (left by a merge before 2026-12-10); `remaining-work.py` warns. Someone who knows which copy is current should keep one.
 - **Before any Play upload:** R222 (P0, Edit PDF restores a protected PDF and saves it unprotected) and R221 (P1, turn the glare and show-through steps off by default) must be fixed; both sit in the cloud agent's current work. Release signing is not set up on the Mac (no `SCANPRO_*` keys): the owner runs `scripts/setup-upload-key.sh`.
 

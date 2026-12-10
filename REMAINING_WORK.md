@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-122 open items: 1 P0, 24 P1, 53 P2, 44 P3.
+123 open items: 1 P0, 24 P1, 53 P2, 45 P3.
 
 ### P0
 
@@ -211,6 +211,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R228** (Intermittent unit test: `SignPdfScreenTest.addingATextStampEnablesSaveAndSignsOnePlacement`; `feature/tools/SignPdfScreenTest`). Failed once in a full `testDebugUnitTest` run on `596e568` ("Signature or text on page 1" node not found) and passed twice when run alone on the same code; earlier full runs that day passed it.
+  - Next: Make the test wait for the stamp node (`waitUntil` on the content description) before asserting; rerun the full suite. Do not mark it ignored.
 - **R225** (Grey textured block on a page lightened by Auto (existing behaviour); `imaging/AutoEnhance.kt` (`paperLight`)). Found while measuring F463 and unchanged by it: a dark grey textured block (grey 40 to 90, or a striped grey photo) on a white page is lifted from about 65 to 200 (and 54 to 153).
   - Next: Check on a real page with a black-and-white photo; if it washes out, keep paper-light estimates out of areas with many in-between tones (the measure F463 uses for deep shadows) and add a test.
 - **R226** (Hard shadow over most of a page not treated as a page; `imaging/AutoEnhance.kt` (`isPage`, `shadedPage`)). Found while measuring F463: a hard-edged shadow at 45% of the light over 70% of the page takes the picture route (not flattened, shadow paper about 105 of 255), while the same shadow over 40% is flattened.
