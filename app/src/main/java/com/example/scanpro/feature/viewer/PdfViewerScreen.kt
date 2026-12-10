@@ -41,7 +41,10 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Lock
@@ -126,8 +129,11 @@ fun PdfViewerScreen(
     pdfUri: Uri,
     onBack: () -> Unit,
     onShare: () -> Unit,
-    onProtect: (() -> Unit)? = null,
-    onCompress: (() -> Unit)? = null,
+    /**
+     * Opens this PDF in a tool (its id: "sign", "fill", "edit_pdf", "compress", "protect"), so a form or contract
+     * opened from another app can be signed or filled without finding it again in the picker. Null hides those items.
+     */
+    onOpenTool: ((toolId: String) -> Unit)? = null,
     /** Set only for a PDF opened from another app: copies it into the library. Null hides the action. */
     onAddToLibrary: (() -> Unit)? = null,
     /**
@@ -644,19 +650,14 @@ fun PdfViewerScreen(
                                         }
                                     )
                                     HorizontalDivider()
-                                    if (onCompress != null) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.viewer_compress_pdf)) },
-                                            onClick = { showMenu = false; onCompress() },
-                                            leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) }
-                                        )
-                                    }
-                                    if (onProtect != null) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.viewer_protect_with_password)) },
-                                            onClick = { showMenu = false; onProtect() },
-                                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) }
-                                        )
+                                    if (onOpenTool != null) {
+                                        VIEWER_TOOLS.forEach { item ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(item.label)) },
+                                                onClick = { showMenu = false; onOpenTool(item.id) },
+                                                leadingIcon = { Icon(item.icon, contentDescription = null) }
+                                            )
+                                        }
                                     }
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
@@ -1271,3 +1272,14 @@ internal fun PdfPasswordDialog(error: String?, onCancel: () -> Unit, onSubmit: (
     )
 }
 
+/** A tool the viewer's menu opens on the PDF on screen, labelled with the name its Tools card or the viewer already uses. */
+private class ViewerTool(val id: String, val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+/** Signing and filling first: they are why a form or contract from another app is opened. */
+private val VIEWER_TOOLS = listOf(
+    ViewerTool("sign", R.string.tools_card_sign, Icons.Default.Draw),
+    ViewerTool("fill", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck),
+    ViewerTool("edit_pdf", R.string.tools_card_edit_pdf, Icons.Default.EditNote),
+    ViewerTool("compress", R.string.viewer_compress_pdf, Icons.Default.Compress),
+    ViewerTool("protect", R.string.viewer_protect_with_password, Icons.Default.Lock)
+)

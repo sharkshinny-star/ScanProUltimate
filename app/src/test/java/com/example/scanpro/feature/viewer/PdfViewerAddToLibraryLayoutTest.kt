@@ -81,8 +81,7 @@ class PdfViewerAddToLibraryLayoutTest {
                         pdfUri = uri,
                         onBack = {},
                         onShare = {},
-                        onProtect = if (withTools) ({}) else null,
-                        onCompress = if (withTools) ({}) else null,
+                        onOpenTool = if (withTools) ({}) else null,
                         onAddToLibrary = onAddToLibrary
                     )
                 }

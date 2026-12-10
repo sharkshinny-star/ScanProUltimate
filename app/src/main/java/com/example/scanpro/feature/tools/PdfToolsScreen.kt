@@ -149,6 +149,9 @@ fun PdfToolsScreen(
     /** Pages the camera handed back for Add scan to PDF, until [onScannedPagesTaken] is called. */
     scannedPages: ToolScanPages? = null,
     onScannedPagesTaken: () -> Unit = {},
+    /** A PDF the viewer asked to open in one tool, until [onOpenRequestTaken] is called. */
+    openRequest: ToolOpenRequest? = null,
+    onOpenRequestTaken: () -> Unit = {},
     viewModel: PdfToolsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -553,6 +556,14 @@ fun PdfToolsScreen(
         val base = pendingUri?.takeIf { selectedTool == ADD_SCAN_ID }
             ?.takeIf { it.scheme != "file" || it.path?.let { path -> java.io.File(path).exists() } == true }
         if (base != null) viewModel.addScanToPdf(base, scan) else viewModel.keepScanUnsaved(scan)
+    }
+    // The viewer's Sign, Fill form and other menu items: the request is taken first, so a screen turn or a return to
+    // this tab does not open the tool a second time. A file that can no longer be read (its grant from another app
+    // gone after the app was closed) is reported by the tool's own read, the same as one picked here.
+    LaunchedEffect(openRequest) {
+        val request = openRequest ?: return@LaunchedEffect
+        onOpenRequestTaken()
+        startTool(request.toolId, request.uri)
     }
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
     LaunchedEffect(toolReady) {

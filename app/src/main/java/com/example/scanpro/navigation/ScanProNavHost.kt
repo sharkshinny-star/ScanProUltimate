@@ -104,6 +104,12 @@ fun ScanProNavHost(
     val onOpenPdfViewer: (android.net.Uri, String) -> Unit = { uri, title ->
         navController.navigate(ScanProDestinations.pdfViewer(uri, title))
     }
+    // The viewer's Sign, Fill form, Edit PDF text, Compress and Protect: switch to Tools, then hand it the PDF there.
+    val onOpenPdfInTool: (android.net.Uri, String) -> Unit = { uri, toolId ->
+        onTab(ScanProDestinations.TOOLS)
+        val tools = runCatching { navController.getBackStackEntry(ScanProDestinations.TOOLS) }.getOrNull()
+        handOpenToolToTools(tools?.destination?.route, tools?.savedStateHandle, toolId, uri)
+    }
 
     // With animations turned off in system settings, screens change at once.
     val motion = rememberMotionEnabled()
@@ -211,12 +217,17 @@ fun ScanProNavHost(
             // Pages the camera scanned for Add scan to PDF, handed back through this screen's saved state.
             val scanned by entry.savedStateHandle.getStateFlow<android.os.Bundle?>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY, null)
                 .collectAsStateWithLifecycle()
+            // A PDF the viewer asked to open in one tool (Sign, Fill form...), handed over the same way.
+            val openRequest by entry.savedStateHandle.getStateFlow<android.os.Bundle?>(ScanProDestinations.TOOLS_OPEN_REQUEST_KEY, null)
+                .collectAsStateWithLifecycle()
             PdfToolsScreen(
                 onOpenPdfViewer = onOpenPdfViewer,
                 bottomBar = { ScanProBottomBar(selectedRoute = ScanProDestinations.TOOLS, onTab = onTab, onScan = onScan) },
                 onScanForTool = dropUnlessResumed { navController.navigate(ScanProDestinations.cameraForTools()) },
                 scannedPages = ToolScanPages.fromBundle(scanned),
-                onScannedPagesTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY) }
+                onScannedPagesTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY) },
+                openRequest = com.example.scanpro.feature.tools.ToolOpenRequest.fromBundle(openRequest),
+                onOpenRequestTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_OPEN_REQUEST_KEY) }
             )
         }
         composable(
@@ -240,7 +251,8 @@ fun ScanProNavHost(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 // A PDF opened from another app is shown in place; this copies it into the library, which then opens the copy.
                 onAddToLibraryWithPassword = if (isExternal) { { password -> onImportPdfUriWithPassword(pdfUri, password); navController.popBackStack() } } else null,
-                onShare = { sharePdf(context, pdfUri, title) }
+                onShare = { sharePdf(context, pdfUri, title) },
+                onOpenTool = { toolId -> onOpenPdfInTool(pdfUri, toolId) }
             )
         }
         composable(ScanProDestinations.PHONE_PDFS) {
@@ -279,7 +291,8 @@ fun ScanProNavHost(
                                 title = openTitle,
                                 pdfUri = uri.toUri(),
                                 onBack = { openUri = null },
-                                onShare = { sharePdf(context, uri.toUri(), openTitle) }
+                                onShare = { sharePdf(context, uri.toUri(), openTitle) },
+                                onOpenTool = { toolId -> onOpenPdfInTool(uri.toUri(), toolId) }
                             )
                         }
                     }
@@ -497,6 +510,21 @@ fun NavHostController.navigateToTopLevel(route: String) {
         launchSingleTop = true
         restoreState = route != ScanProDestinations.SETTINGS
     }
+}
+
+/**
+ * Hands a PDF the viewer asked to open in [toolId] to the Tools screen, in that screen's saved state. False when the
+ * entry found is not the Tools screen or has no saved state; nothing is handed over then.
+ */
+internal fun handOpenToolToTools(
+    toolsRoute: String?,
+    toolsState: androidx.lifecycle.SavedStateHandle?,
+    toolId: String,
+    uri: android.net.Uri
+): Boolean {
+    if (toolsRoute != ScanProDestinations.TOOLS || toolsState == null) return false
+    toolsState[ScanProDestinations.TOOLS_OPEN_REQUEST_KEY] = com.example.scanpro.feature.tools.ToolOpenRequest(toolId, uri).toBundle()
+    return true
 }
 
 /**
