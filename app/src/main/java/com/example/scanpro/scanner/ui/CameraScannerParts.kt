@@ -348,6 +348,15 @@ internal fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick:
     }
 }
 
+/** scanner_prefs key: the camera permission was refused at least once, so a missing rationale means "don't ask again". */
+internal const val CAMERA_PERM_ASKED_KEY = "camera_perm_asked"
+
+/**
+ * Whether the system permission dialog can still appear: never refused before, or Android still offers a rationale
+ * (refused once). Refused before with no rationale means a permanent refusal, so the panel leads to Settings.
+ */
+internal fun cameraPermissionAskable(askedBefore: Boolean, rationale: Boolean): Boolean = !askedBefore || rationale
+
 /** Camera permission missing: ask again, open Settings, or (with Google Play services, [onFallback] not null) the compatibility scanner. */
 @Composable
 internal fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback: (() -> Unit)?, onClose: () -> Unit) {
@@ -376,6 +385,9 @@ internal fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback
                 if (askable) Button(onClick = onRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_allow)) }
                 else Button(onClick = openSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_open_settings)) }
                 if (askable) TextButton(onClick = openSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_open_settings)) }
+                // Still offered after a remembered refusal: the flag can be stale (permission reset to "Ask every time"
+                // in Settings, or a one-time grant expired), and then this brings the system dialog back.
+                else TextButton(onClick = onRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_allow)) }
                 if (onFallback != null) OutlinedButton(onClick = onFallback, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(stringResource(R.string.scan_permission_use_compat)) }
                 TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel)) }
             }

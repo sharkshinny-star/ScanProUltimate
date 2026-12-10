@@ -332,7 +332,10 @@ fun CameraScannerScreen(
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
     // After a refusal with "don't ask again", the system dialog no longer appears; the panel then leads to Settings.
-    var permissionRefused by remember { mutableStateOf(false) }
+    // Kept in scanner_prefs so a permanent refusal is remembered on the next camera open, not only until it closes.
+    var permissionRefused by remember {
+        mutableStateOf(context.getSharedPreferences("scanner_prefs", android.content.Context.MODE_PRIVATE).getBoolean(CAMERA_PERM_ASKED_KEY, false))
+    }
     var detection by remember { mutableStateOf<DocumentDetection?>(null) }
     var stable by remember { mutableStateOf(false) }
     // How close the page is to being steady enough to capture; fills the ring round the shutter.
@@ -599,7 +602,10 @@ fun CameraScannerScreen(
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionGranted = it
-        if (!it) permissionRefused = true
+        if (!it) {
+            permissionRefused = true
+            prefs.edit { putBoolean(CAMERA_PERM_ASKED_KEY, true) }
+        }
     }
 
     /** Copies [uris] (gallery picks, or photos another app sent) into this session as pages. */
@@ -1626,8 +1632,10 @@ fun CameraScannerScreen(
     // and its Cancel deleted every page without asking.
     if (!permissionGranted && pages.isEmpty()) {
         val activity = context.findActivity()
-        val askable = activity == null || !permissionRefused ||
-            androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+        val askable = activity == null || cameraPermissionAskable(
+            askedBefore = permissionRefused,
+            rationale = androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+        )
         PermissionPanel(
             askable = askable,
             onRequest = { permissionLauncher.launch(Manifest.permission.CAMERA) },
