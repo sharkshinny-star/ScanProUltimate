@@ -122,6 +122,8 @@ internal object AutoEnhance {
         var ghostStep = 0.0
         var paperShare = 0.0
         var printDepth = 0.0
+        var ghostSharp = false
+        var ghostSharpShare = 0.0
     }
 
     /**
@@ -240,7 +242,7 @@ internal object AutoEnhance {
         Core.divide(small, light, check, PAPER_TARGET)
         val gray = Mat()
         Imgproc.cvtColor(check, gray, Imgproc.COLOR_RGB2GRAY)
-        var spread = if (showThrough) channelSpread(check) else null
+        var spread = if (showThrough || glare) channelSpread(check) else null
         check.release()
         val ink = percentile(gray, 0.01)
         // Stage 2c: the light's own brightness, before it is divided out (glare shows as paper at the sensor's limit).
@@ -255,14 +257,14 @@ internal object AutoEnhance {
             var sample = nearestGray(rgb, small.size())
             var marksGray = gray
             try {
-                val grid = if (lightGray != null) glareGrid(sample, lightGray, probe) else null
+                val grid = if (lightGray != null) glareGrid(sample, lightGray, probe, spread) else null
                 if (grid != null) {
                     try {
                         liftGlare(rgb, grid)
                         // The page changed under the glare: show-through is judged on the corrected page. The estimate
                         // copies are corrected the same way rather than read again from the full-size page.
                         sample.release(); sample = nearestGray(rgb, small.size())
-                        if (spread != null) {
+                        if (showThrough && spread != null) {
                             marksGray = unGlare(gray, grid, PAPER_TARGET)
                             val corrected = unGlare(spread, grid, 0.0); spread.release(); spread = corrected
                         }
@@ -270,7 +272,7 @@ internal object AutoEnhance {
                         grid.release()
                     }
                 }
-                val neutral = spread
+                val neutral = if (showThrough) spread else null
                 if (neutral != null) ghosts(marksGray, neutral, sample, probe)?.let { found ->
                     try { liftGhosts(rgb, found, neutral) } finally { found.zone.release() }
                     probe?.ghostLifted = true
@@ -538,6 +540,9 @@ internal object AutoEnhance {
     private const val GLARE_MIN_CELLS = 3
     private const val GLARE_NORMAL_SHARE = 0.25
     private const val GLARE_NORMAL_LIFT = 0.08
+    /** R221: the page's usual ink is at most this share of the paper (real ink, not pencil), and the marks of a glare cell are neutral (channel spread, 0..255): coloured blocks under a lamp are not glare. */
+    private const val GLARE_REAL_INK = 0.55
+    private const val GLARE_NEUTRAL_SPREAD = 24.0
     /**
      * Show-through is only looked for on a page at least this much paper once its light is divided out
      * ([shadeTolerantFraction]): on a page with large pictures their pale areas cannot be told from the back page's print
@@ -575,6 +580,10 @@ internal object AutoEnhance {
     private const val GHOST_NEUTRAL_SPREAD = 16.0
     /** Channel spread under which a pixel of the clear paper is lifted (the full-strength limit of the filters' neutral weight). */
     private const val GHOST_LIFT_SPREAD = 24.0
+    /** R221: a mark edge is sharp when its gradient (levels per pixel) exceeds [GHOST_SHARP] of the marks' peak depth; more than [GHOST_MAX_SHARP] of the marks sharp is pencil or print, not show-through. The lift reaches [GHOST_ZONE_GROW] pixels around the marks. */
+    private const val GHOST_SHARP = 0.35
+    private const val GHOST_MAX_SHARP = 0.5
+    private const val GHOST_ZONE_GROW = 7.0
 
     /** Grey of [rgb] sampled with nearest neighbours at [size]: single full-size pixels, so stroke cores keep their level. */
     private fun nearestGray(rgb: Mat, size: Size): Mat {
@@ -611,28 +620,31 @@ internal object AutoEnhance {
      * of the page's ink is not lifted, is g returned (estimate size, float, 0 elsewhere); otherwise null. Lighter ink alone
      * is never enough: thin strokes, faded print and a camera's tone curve in bright light all look like it (bench, F445).
      */
-    internal fun glareGrid(sample: Mat, lightGray: Mat, probe: Probe?): Mat? {
+    internal fun glareGrid(sample: Mat, lightGray: Mat, probe: Probe?, spread: Mat? = null): Mat? {
         val cols = sample.cols(); val rows = sample.rows()
         val cell = max(8, (max(cols, rows) + GLARE_CELLS - 1) / GLARE_CELLS)
         val gx = (cols + cell - 1) / cell; val gy = (rows + cell - 1) / cell
         val n = gx * gy
         val s = ByteArray(cols * rows); sample.get(0, 0, s)
         val l = ByteArray(cols * rows); lightGray.get(0, 0, l)
+        val c = spread?.let { m -> ByteArray(cols * rows).also { m.get(0, 0, it) } }
+        val colour = DoubleArray(gx * gy)
         val inkLevel = DoubleArray(n) { -1.0 }
         val paper = DoubleArray(n)
         val markLimit = (GLARE_MARK * PAPER_TARGET).toInt()
         val hist = IntArray(256)
         for (cy in 0 until gy) for (cx in 0 until gx) {
             hist.fill(0)
-            var count = 0; var marks = 0; var lightSum = 0L
+            var count = 0; var marks = 0; var lightSum = 0L; var markSpread = 0L
             for (y in cy * cell until min(rows, (cy + 1) * cell)) for (x in cx * cell until min(cols, (cx + 1) * cell)) {
                 val v = s[y * cols + x].toInt() and 0xFF
                 hist[v]++; count++
-                if (v < markLimit) marks++
+                if (v < markLimit) { marks++; if (c != null) markSpread += c[y * cols + x].toInt() and 0xFF }
                 lightSum += l[y * cols + x].toInt() and 0xFF
             }
             val i = cy * gx + cx
             paper[i] = lightSum.toDouble() / max(1, count)
+            colour[i] = markSpread.toDouble() / max(1, marks)
             if (count < 16 || marks < GLARE_MIN_MARKS * count) continue
             val wanted = (GLARE_INK_QUANTILE * count).toLong()
             var seen = 0L
@@ -641,6 +653,8 @@ internal object AutoEnhance {
         val inks = inkLevel.filter { it >= 0.0 }.sorted()
         if (inks.size < 8) return null
         val pageInk = inks[inks.size / 2]
+        // The page's own ink must be real ink: a page of pencil or pale print under a lamp is not washed out by glare.
+        if (pageInk > GLARE_REAL_INK * PAPER_TARGET) return null
         val range = PAPER_TARGET - pageInk
         if (range < 40.0) return null
         val usualPaper = paper.sorted()[n / 2]
@@ -648,7 +662,7 @@ internal object AutoEnhance {
         if (usualPaper > GLARE_HEADROOM) return null
         val lift = DoubleArray(n) { if (inkLevel[it] < 0.0) 0.0 else ((inkLevel[it] - pageInk) / range).coerceIn(0.0, 1.0) }
         if (inkLevel.indices.count { inkLevel[it] >= 0.0 && lift[it] < GLARE_NORMAL_LIFT } < GLARE_NORMAL_SHARE * inks.size) return null
-        val candidate = BooleanArray(n) { inkLevel[it] >= 0.0 && lift[it] >= GLARE_MIN_LIFT && paper[it] >= GLARE_CLIPPED }
+        val candidate = BooleanArray(n) { inkLevel[it] >= 0.0 && lift[it] >= GLARE_MIN_LIFT && paper[it] >= GLARE_CLIPPED && colour[it] <= GLARE_NEUTRAL_SPREAD }
         // Regions of 8-connected candidate cells; only those of GLARE_MIN_CELLS or more are kept.
         val seenCell = BooleanArray(n)
         val kept = BooleanArray(n)
@@ -774,6 +788,11 @@ internal object AutoEnhance {
             Core.bitwise_and(ghost, t, ghost)
             val clearCount = Core.countNonZero(clear)
             val ghostCount = Core.countNonZero(ghost)
+            if (ghostCount > 0) {
+                val sharp = sharpShare(m, ghost, step)
+                probe?.ghostSharpShare = sharp
+                if (sharp > GHOST_MAX_SHARP) { probe?.ghostSharp = true; return null }
+            }
             if (clearCount < 0.2 * gray.total()) return null
             val share = ghostCount.toDouble() / clearCount
             probe?.ghostShare = share
@@ -803,12 +822,39 @@ internal object AutoEnhance {
             probe?.printDepth = print
             if (print < max(GHOST_PRINT_MIN, GHOST_PRINT_RATIO * depth)) return null
             // The clear paper, one estimate pixel wider so the marks' soft edges at full size are inside it.
+            // R221: only around the marks found, not over all the clear paper, so a faint hairline elsewhere is left alone.
             val zone = Mat()
-            val widen = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0))
-            try { Imgproc.dilate(clear, zone, widen) } finally { widen.release() }
+            val widen = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(GHOST_ZONE_GROW, GHOST_ZONE_GROW))
+            try { Imgproc.dilate(ghost, zone, widen) } finally { widen.release() }
+            Core.bitwise_and(zone, clear, zone)
             return Ghosts(depth, zone)
         } finally {
             listOf(m, dark, near, closed, step, ghost, clear, t).forEach(Mat::release)
+        }
+    }
+
+    /**
+     * Share of the pale marks [mask] whose edge is sharp: within a pixel of a gradient (Sobel of [gray], per pixel) above
+     * [GHOST_SHARP] of the marks' peak depth ([step] under [mask]). Show-through is blurred by the paper; pencil, hairlines and faded print
+     * have crisp edges.
+     */
+    private fun sharpShare(gray: Mat, mask: Mat, step: Mat): Double {
+        val gx = Mat(); val gy = Mat(); val g = Mat(); val limit = Mat(); val hard = Mat(); val near = Mat(); val k = Mat()
+        try {
+            val f = Mat(); gray.convertTo(f, CvType.CV_32F)
+            Imgproc.Sobel(f, gx, CvType.CV_32F, 1, 0, 3, 1.0 / 8.0); Imgproc.Sobel(f, gy, CvType.CV_32F, 0, 1, 3, 1.0 / 8.0)
+            f.release()
+            Core.magnitude(gx, gy, g)
+            // The marks' peak depth (levels): a crisp edge climbs a good part of it within a pixel, a blurred one does not.
+            val peak = Core.minMaxLoc(step, mask).maxVal
+            limit.create(g.size(), CvType.CV_32F); limit.setTo(Scalar(GHOST_SHARP * peak))
+            Core.compare(g, limit, hard, Core.CMP_GT)
+            val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0))
+            Imgproc.dilate(hard, near, kernel); kernel.release()
+            Core.bitwise_and(near, mask, near)
+            return Core.countNonZero(near).toDouble() / max(1, Core.countNonZero(mask))
+        } finally {
+            listOf(gx, gy, g, limit, hard, near, k).forEach(Mat::release)
         }
     }
 
