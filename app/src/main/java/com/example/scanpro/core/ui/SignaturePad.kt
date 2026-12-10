@@ -211,7 +211,7 @@ fun SignaturePadDialog(
                     rememberScrollState()
                 )) { Text(stringResource(R.string.doc_delete_saved_signature_message)) }
             },
-            confirmButton = { TextButton(onClick = { onDeleteSaved(file); deleting = null }) { Text(stringResource(R.string.common_delete)) } },
+            confirmButton = { TextButton(onClick = { onDeleteSaved(file); deleting = null }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }

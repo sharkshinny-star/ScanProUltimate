@@ -146,7 +146,7 @@ internal fun BatchDialog(
                 onDismissRequest = { deleting = null },
                 title = { Text(stringResource(R.string.tools_batch_chain_delete_title, name)) },
                 text = { Text(stringResource(R.string.tools_batch_chain_delete_body)) },
-                confirmButton = { TextButton(onClick = { store.delete(name); saved = store.load(); deleting = null }) { Text(stringResource(R.string.common_delete)) } },
+                confirmButton = { TextButton(onClick = { store.delete(name); saved = store.load(); deleting = null }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) } },
                 dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } }
             )
         }
