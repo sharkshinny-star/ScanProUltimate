@@ -362,6 +362,7 @@
         <item quantity="other">Watermark added to %1$d pages</item>
     </plurals>
     <string name="tools_err_watermark">Could not apply watermark to PDF</string>
+    <string name="tools_err_remove_watermark">Could not remove the watermark from this PDF</string>
 
     <!-- Page Numbers Tool -->
     <string name="tools_card_page_numbers">Page numbers</string>

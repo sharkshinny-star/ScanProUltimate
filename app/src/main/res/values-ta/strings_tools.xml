@@ -323,6 +323,7 @@
         <item quantity="other">%1$d பக்கங்களில் வாட்டர்மார்க் சேர்க்கப்பட்டது</item>
     </plurals>
     <string name="tools_err_watermark">வாட்டர்மார்க் சேர்க்க முடியவில்லை</string>
+    <string name="tools_err_remove_watermark">இந்த PDF-இலிருந்து வாட்டர்மார்க்கை அகற்ற முடியவில்லை</string>
 
     <string name="tools_card_page_numbers">பக்க எண்கள்</string>
     <string name="tools_tile_page_numbers">எண்கள்</string>

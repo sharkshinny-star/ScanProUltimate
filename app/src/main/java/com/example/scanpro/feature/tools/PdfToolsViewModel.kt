@@ -1045,7 +1045,7 @@ class PdfToolsViewModel @Inject constructor(
 
     /** Takes the watermark out of the PDF (F295). */
     fun removeWatermark(uri: Uri): Unit =
-        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_watermark, Repeat("watermark") { removeWatermark(it) }) {
+        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_remove_watermark, Repeat("watermark") { removeWatermark(it) }) {
             val out = named(uri, "no_watermark", "pdf")
             com.example.scanpro.imaging.PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
         }

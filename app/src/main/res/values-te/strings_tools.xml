@@ -323,6 +323,7 @@
         <item quantity="other">%1$d పేజీలకు వాటర్‌మార్క్ జోడించబడింది</item>
     </plurals>
     <string name="tools_err_watermark">వాటర్‌మార్క్ జోడించలేకపోయాం</string>
+    <string name="tools_err_remove_watermark">ఈ PDF నుండి వాటర్‌మార్క్‌ను తీసివేయలేకపోయాం</string>
 
     <string name="tools_card_page_numbers">పేజీ సంఖ్యలు</string>
     <string name="tools_tile_page_numbers">సంఖ్యలు</string>

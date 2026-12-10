@@ -323,6 +323,7 @@
         <item quantity="other">%1$d പേജുകളിൽ വാട്ടർമാർക്ക് ചേർത്തു</item>
     </plurals>
     <string name="tools_err_watermark">PDF-ൽ വാട്ടർമാർക്ക് ചേർക്കാനായില്ല</string>
+    <string name="tools_err_remove_watermark">ഈ PDF-ൽ നിന്ന് വാട്ടർമാർക്ക് നീക്കം ചെയ്യാനായില്ല</string>
 
     <string name="tools_card_page_numbers">പേജ് നമ്പറുകൾ</string>
     <string name="tools_tile_page_numbers">നമ്പറുകൾ</string>
