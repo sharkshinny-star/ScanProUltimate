@@ -100,6 +100,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.indication
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -579,6 +580,38 @@ internal object FlashSupport {
     @StringRes
     fun guidanceRes(@StringRes labelRes: Int, hasFlash: Boolean): Int =
         if (!hasFlash && labelRes == R.string.scan_guidance_more_light) R.string.scan_guidance_more_light_no_flash else labelRes
+
+    /** flash-3: a tap on the dark-room hint turns the torch on, so it only helps on a camera with a flash and the torch off. */
+    fun darkHint(torchOn: Boolean, hasFlash: Boolean): Boolean = hasFlash && !torchOn
+
+    /**
+     * flash-3: the hint text as shown. "Too dark · tap for flash" becomes "Too dark · add more light" when the tap cannot
+     * help (the torch is already on, or there is no flash unit); any other hint is shown as it is.
+     */
+    fun shownGuidance(live: String, moreLight: String, addLight: String, torchOn: Boolean, hasFlash: Boolean): String =
+        if (live == moreLight && !darkHint(torchOn, hasFlash)) addLight else live
+}
+
+/**
+ * The camera's live hint pill. In a dark room with the torch off it is also a button that turns the torch on
+ * ([tapTurnsOnTorch]); only then does it carry the "Turn on the torch" click label (flash-3).
+ */
+@Composable
+internal fun CameraHintPill(
+    tapTurnsOnTorch: Boolean,
+    found: Boolean,
+    onTurnOnTorch: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val clickLabel = stringResource(R.string.scan_hint_turn_on_torch)
+    Surface(
+        onClick = onTurnOnTorch,
+        enabled = tapTurnsOnTorch,
+        modifier = if (tapTurnsOnTorch) Modifier.semantics { onClick(label = clickLabel) { onTurnOnTorch(); true } } else Modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = if (found) HintFound else Color.Black.copy(alpha = 0.6f),
+        content = content,
+    )
 }
 
 /**

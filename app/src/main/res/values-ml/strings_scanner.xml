@@ -116,6 +116,7 @@
     <string name="scan_guidance_no_live_outline">ഫോട്ടോ എടുക്കുക · പേജ് പിന്നീട് ക്രോപ്പ് ചെയ്യും</string>
     <string name="scan_guidance_more_light">വെളിച്ചം കുറവാണ് · ഫ്ലാഷിനായി ടാപ്പ് ചെയ്യുക</string>
     <string name="scan_guidance_more_light_no_flash">വെളിച്ചം കുറവാണ് · കൂടുതൽ വെളിച്ചം നൽകുക</string>
+    <string name="scan_hint_turn_on_torch">ടോർച്ച് ഓണാക്കുക</string>
     <string name="scan_guidance_hold_steady">അനങ്ങാതെ പിടിക്കുക · ചിത്രം മങ്ങിയിരിക്കുന്നു</string>
     <string name="scan_guidance_move_closer">അടുത്തേക്ക് നീക്കി പേജ് മധ്യത്തിലാക്കുക</string>
     <string name="scan_guidance_ready">തയ്യാർ</string>

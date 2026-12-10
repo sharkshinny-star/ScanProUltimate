@@ -116,6 +116,7 @@
     <string name="scan_guidance_no_live_outline">फ़ोटो लें · पेज बाद में क्रॉप हो जाएगा</string>
     <string name="scan_guidance_more_light">बहुत अंधेरा है · फ़्लैश के लिए टैप करें</string>
     <string name="scan_guidance_more_light_no_flash">बहुत अंधेरा है · और रोशनी करें</string>
+    <string name="scan_hint_turn_on_torch">टॉर्च चालू करें</string>
     <string name="scan_guidance_hold_steady">फ़ोन स्थिर रखें · इमेज धुंधली है</string>
     <string name="scan_guidance_move_closer">पास लाएं और पेज को बीच में रखें</string>
     <string name="scan_guidance_ready">तैयार</string>

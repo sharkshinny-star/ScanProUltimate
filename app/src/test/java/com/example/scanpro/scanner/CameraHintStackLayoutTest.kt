@@ -1,6 +1,13 @@
 package com.example.scanpro.scanner
 
 import com.example.scanpro.scanner.ui.CameraHintStack
+import com.example.scanpro.scanner.ui.CameraHintPill
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,4 +100,31 @@ class CameraHintStackLayoutTest {
         assertTrue("label $label should start at the pill's 62 dp line", label.top >= 61f * density && label.top <= 71f * density)
         assertTrue("label $label should wrap its text, not stretch", label.height < 200f * density)
     }
+
+    /** flash-3: the pill is the same size either way and carries the "Turn on the torch" label only while a tap does that. */
+    @Test fun thePillCarriesTheTorchLabelOnlyWhenTappable() {
+        var tappable by androidx.compose.runtime.mutableStateOf(true)
+        var taps = 0
+        var pill = Rect.Zero
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.fillMaxSize()) {
+                    CameraHintPill(tapTurnsOnTorch = tappable, found = false, onTurnOnTorch = { taps++ }) {
+                        Text("Too dark", Modifier.onGloballyPositioned { pill = it.boundsInRoot() }.padding(7.dp))
+                    }
+                }
+            }
+        }
+        val onClick = rule.onNodeWithText("Too dark").fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)
+        assertEquals("Turn on the torch", onClick?.label)
+        val tappableSize = pill
+        onClick?.action?.invoke()
+        assertEquals(1, taps)
+        tappable = false
+        rule.waitForIdle()
+        val after = rule.onNodeWithText("Too dark").fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)
+        assertNull("a pill that cannot turn the torch on has no torch label: ${after?.label}", after?.label)
+        assertEquals(tappableSize, pill)
+    }
 }
+

@@ -134,6 +134,7 @@
     <!-- DocumentEdgeDetector.Guidance -->
     <string name="scan_guidance_more_light">Too dark · tap for flash</string>
     <string name="scan_guidance_more_light_no_flash">Too dark · add more light</string>
+    <string name="scan_hint_turn_on_torch">Turn on the torch</string>
     <string name="scan_guidance_hold_steady">Hold steady · the image is blurry</string>
     <string name="scan_guidance_move_closer">Move closer and centre the page</string>
     <string name="scan_guidance_ready">Ready</string>

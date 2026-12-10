@@ -116,6 +116,7 @@
     <string name="scan_guidance_no_live_outline">ఫోటో తీయండి · పేజీ తర్వాత క్రాప్ అవుతుంది</string>
     <string name="scan_guidance_more_light">చాలా చీకటిగా ఉంది · ఫ్లాష్ కోసం ట్యాప్ చేయండి</string>
     <string name="scan_guidance_more_light_no_flash">చాలా చీకటిగా ఉంది · మరింత వెలుతురు అవసరం</string>
+    <string name="scan_hint_turn_on_torch">టార్చ్ ఆన్ చేయండి</string>
     <string name="scan_guidance_hold_steady">కదలకుండా పట్టుకోండి · చిత్రం మసకగా ఉంది</string>
     <string name="scan_guidance_move_closer">దగ్గరగా వెళ్లి పేజీని మధ్యలో ఉంచండి</string>
     <string name="scan_guidance_ready">సిద్ధం</string>

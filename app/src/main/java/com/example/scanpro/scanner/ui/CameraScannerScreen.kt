@@ -1978,19 +1978,19 @@ fun CameraScannerScreen(
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
         ) {
             // In low light the hint is the button: one tap turns the torch on (only on a camera with a flash unit).
-            val dark = detection?.isDark == true && !torchEnabled && hasFlash
+            val dark = detection?.isDark == true && FlashSupport.darkHint(torchEnabled, hasFlash)
             // A tilted page remains capturable: the geometric hint is advice, not an auto-capture veto.
             val found = stable && detection?.isReady == true
-            Surface(
-                onClick = { setFlash(FlashMode.TORCH) },
-                enabled = dark,
-                shape = RoundedCornerShape(16.dp),
-                color = if (found) HintFound else Color.Black.copy(alpha = 0.6f)
-            ) {
+            CameraHintPill(tapTurnsOnTorch = dark, found = found, onTurnOnTorch = { setFlash(FlashMode.TORCH) }) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
                     val state = detection
                     // In manual mode, do not announce auto-capture; a tilted page gets an advisory rather than "ready".
-                    val guidance = autoGuidanceRes(found, autoCaptureActive, autoHintDue)?.let { stringResource(it) } ?: liveGuidance
+                    // flash-3: with the torch already on (or no flash unit) "tap for flash" would offer a tap that does nothing.
+                    val guidance = autoGuidanceRes(found, autoCaptureActive, autoHintDue)?.let { stringResource(it) }
+                        ?: FlashSupport.shownGuidance(
+                            liveGuidance, stringResource(R.string.scan_guidance_more_light),
+                            stringResource(R.string.scan_guidance_more_light_no_flash), torchEnabled, hasFlash
+                        )
                     val ready = found
                     val hintIcon = when {
                         ready -> Icons.Default.TaskAlt

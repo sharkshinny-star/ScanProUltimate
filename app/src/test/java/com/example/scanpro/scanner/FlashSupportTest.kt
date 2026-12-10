@@ -47,4 +47,18 @@ class FlashSupportTest {
         repeat(40) { dark.update(30.0, t, index, userSet = false, torchOn = torchOn)?.let { index = it }; t += 50 }
         assertEquals(2, index)
     }
+
+    /** flash-3: "tap for flash" is shown only while a tap can turn the torch on. */
+    @Test
+    fun theDarkHintOffersATapOnlyWhenItCanHelp() {
+        assertTrue(FlashSupport.darkHint(torchOn = false, hasFlash = true))
+        assertFalse(FlashSupport.darkHint(torchOn = true, hasFlash = true))
+        assertFalse(FlashSupport.darkHint(torchOn = false, hasFlash = false))
+        val tap = "Too dark · tap for flash"
+        val add = "Too dark · add more light"
+        assertEquals(tap, FlashSupport.shownGuidance(tap, tap, add, torchOn = false, hasFlash = true))
+        assertEquals(add, FlashSupport.shownGuidance(tap, tap, add, torchOn = true, hasFlash = true))
+        assertEquals(add, FlashSupport.shownGuidance(tap, tap, add, torchOn = false, hasFlash = false))
+        assertEquals("Hold steady", FlashSupport.shownGuidance("Hold steady", tap, add, torchOn = true, hasFlash = true))
+    }
 }
