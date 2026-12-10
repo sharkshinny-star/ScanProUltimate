@@ -261,7 +261,7 @@ menus), so nothing is built twice.
   scan to PDF (camera capture appended through the existing merge path), Translate PDF (reuse the existing
   translation).
 - **ID card scan:** front and back on one page; medium; do last.
-- **Add scan to PDF: skipped 2026-12-10 (new tools run, R238).** The camera can only start a new scan or append to a
+- **Add scan to PDF: skipped 2026-12-10 (new tools run, R240).** The camera can only start a new scan or append to a
   library document (`CAMERA_APPEND_ARG`, `AppViewModel.appendPagesFromCamera`); `PdfToolsEngine.mergePdfs` takes PDFs
   only. Split it in two: (a) an engine step `appendImagesToPdf(context, pdfUri, images, outputFile, password)` (one A4
   page per image with PDFBox; unit test: 2-page PDF plus 1 image gives 3 pages); (b) a camera result target that hands
