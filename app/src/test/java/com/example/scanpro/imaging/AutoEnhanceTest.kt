@@ -116,6 +116,31 @@ class AutoEnhanceTest {
         assertTrue("dark block kept dark ($level)", level < 50)
     }
 
+    /** Mean grey of a 250 x 240 grey "photo" on a white page before and after Auto: [kind] "texture" or "stripes". */
+    private fun greyPhotoLevels(kind: String): Pair<Double, Double> {
+        val m = page()
+        val r = Random(3)
+        val px = ByteArray(3)
+        for (y in 150 until 400) for (x in 60 until 300) {
+            val v = if (kind == "texture") 40 + r.nextInt(50) else 20 + ((x / 7 + y / 11) % 5) * 15 + r.nextInt(10)
+            px.fill(v.toByte()); m.put(y, x, px)
+        }
+        val g0 = gray(m); val before = Core.mean(g0.submat(200, 350, 100, 260)).`val`[0]; g0.release()
+        val out = AutoEnhance.apply(m)
+        val g = gray(out); val after = Core.mean(g.submat(200, 350, 100, 260)).`val`[0]; g.release(); out.release()
+        println("R225 $kind before=$before after=$after")
+        return before to after
+    }
+
+    /** R225: a grey photo or texture on a page was washed out (65 → 200, 54 → 153): it keeps its tones now. */
+    @Test
+    fun aGreyPhotoOnAPageIsNotWashedOut() {
+        for (kind in listOf("texture", "stripes")) {
+            val (before, after) = greyPhotoLevels(kind)
+            assertTrue("$kind kept dark ($before → $after)", after < before + 40)
+        }
+    }
+
     @Test
     fun aPageMostlyInASoftShadowIsStillFlattened() {
         // T123: 70% of the page at 45% of the light, with a soft edge: too little bright paper for the global page test.

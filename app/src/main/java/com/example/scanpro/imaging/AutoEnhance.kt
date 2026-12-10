@@ -373,6 +373,7 @@ internal object AutoEnhance {
         Core.bitwise_and(paper, notDark, paper)
         addStains(paper, bright, sat, hue, notDark, closed)
         addDeepShadows(paper, bright, grey, gray, closedGray)
+        dropTexturedAreas(paper, gray, closedGray)
         listOf(gray, closedGray, grayF, closedF, bright, hsv, sat, hue, grey, notDark).forEach { it.release() }
 
         val paperPixels = Core.countNonZero(paper)
@@ -416,6 +417,46 @@ internal object AutoEnhance {
         listOf(paper, closed, weight, wBlur, closedF3, weight3, wBlur3, light, weak).forEach { it.release() }
         return light8
     }
+
+    /**
+     * Grey photos and textures on a page (R225): their lighter pixels pass every paper test (grey, as bright as the closed
+     * page around them, above the floor), so the light map followed the photo and dividing by it washed the photo out
+     * (a grey block at 40 to 90 came out near 200). Text is two-toned (paper near the closed level, ink well below it,
+     * few tones between); a photo or a texture is full of in-between or dark tones and has much less paper. Where, around a
+     * pixel, less than [TEXTURE_PAPER_MAX] of the tones are paper-toned and either more than [TEXTURE_MID_MIN] are in
+     * between or more than [TEXTURE_INK_MIN] are ink-dark, the pixel
+     * is not used for the light; the light there comes from the paper around, so the photo keeps its tones.
+     */
+    private fun dropTexturedAreas(paper: Mat, gray: Mat, closedGray: Mat) {
+        val g = Mat(); gray.convertTo(g, CvType.CV_32F)
+        val c = Mat(); closedGray.convertTo(c, CvType.CV_32F)
+        Core.max(c, Scalar(1.0), c)
+        val ratio = Mat(); Core.divide(g, c, ratio)
+        val paperTone = Mat(); Imgproc.threshold(ratio, paperTone, DEEP_PAPER_RATIO, 1.0, Imgproc.THRESH_BINARY)
+        val notInk = Mat(); Imgproc.threshold(ratio, notInk, DEEP_INK_RATIO, 1.0, Imgproc.THRESH_BINARY)
+        val mid = Mat(); Core.subtract(notInk, paperTone, mid)
+        val window = Size(TEXTURE_WINDOW, TEXTURE_WINDOW)
+        Imgproc.blur(mid, mid, window)
+        Imgproc.blur(paperTone, paperTone, window)
+        Imgproc.blur(notInk, notInk, window)
+        val manyMid = Mat(); Imgproc.threshold(mid, manyMid, TEXTURE_MID_MIN, 255.0, Imgproc.THRESH_BINARY)
+        // Many dark tones with little paper is a dark picture too: text, even bold, keeps paper between its strokes, and if a
+        // heading is caught its light comes from the paper around it, which is the same paper.
+        val mostlyDark = Mat(); Imgproc.threshold(notInk, mostlyDark, 1.0 - TEXTURE_INK_MIN, 255.0, Imgproc.THRESH_BINARY_INV)
+        Core.bitwise_or(manyMid, mostlyDark, manyMid)
+        val littlePaper = Mat(); Imgproc.threshold(paperTone, littlePaper, TEXTURE_PAPER_MAX, 255.0, Imgproc.THRESH_BINARY_INV)
+        val textured = Mat(); Core.bitwise_and(manyMid, littlePaper, textured)
+        val textured8 = Mat(); textured.convertTo(textured8, CvType.CV_8U)
+        Core.bitwise_not(textured8, textured8)
+        Core.bitwise_and(paper, textured8, paper)
+        listOf(g, c, ratio, paperTone, notInk, mid, manyMid, mostlyDark, littlePaper, textured, textured8).forEach { it.release() }
+    }
+
+    /** Textured areas: window (estimate pixels) and the shares of in-between and paper tones that mark a photo or texture. */
+    private const val TEXTURE_WINDOW = 31.0
+    private const val TEXTURE_MID_MIN = 0.15
+    private const val TEXTURE_INK_MIN = 0.30
+    private const val TEXTURE_PAPER_MAX = 0.60
 
     /**
      * Deep shadows (P2-8 step 4): paper under a shadow darker than [PAPER_FLOOR] of the page's level was never counted as
