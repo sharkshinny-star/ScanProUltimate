@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.trash
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -102,6 +106,9 @@ fun TrashRoute(
         onEmptyTrash = viewModel::emptyTrash
     )
 }
+
+/** Test tag prefix of a trashed document's row; the document id follows. */
+internal const val TRASH_ROW_TAG_PREFIX = "trash_row_"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -277,9 +284,18 @@ internal fun TrashScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(sortedDocuments, key = { it.id }, contentType = { "trash_item" }) { doc ->
+                        val moreActionsLabel = stringResource(R.string.trash_cd_more_actions)
                         Surface(
                             // A restored or deleted document fades out while the others close the gap (F146).
-                            modifier = Modifier.animateItem().fillMaxWidth(),
+                            // Tapping the row opens the same Restore / Delete permanently menu as the three-dot button.
+                            modifier = Modifier
+                                .animateItem()
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .clickable(enabled = !busy, onClickLabel = moreActionsLabel, role = Role.Button) {
+                                    activeMenuDocId = doc.id
+                                }
+                                .testTag(TRASH_ROW_TAG_PREFIX + doc.id),
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
@@ -329,7 +345,7 @@ internal fun TrashScreen(
                                 }
                                 Box {
                                     IconButton(enabled = !busy, onClick = { activeMenuDocId = doc.id }) {
-                                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.trash_cd_more_actions))
+                                        Icon(Icons.Default.MoreVert, contentDescription = moreActionsLabel)
                                     }
                                     DropdownMenu(
                                         expanded = activeMenuDocId == doc.id,

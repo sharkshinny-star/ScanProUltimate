@@ -1,0 +1,93 @@
+package com.example.scanpro.feature.trash
+
+import android.app.Application
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.example.scanpro.data.DocumentSummary
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * first-run-home-1: tapping a trashed document's row did nothing; Restore and Delete permanently were reachable only
+ * through the small three-dot button. The real Recycle bin screen is rendered with two documents; a tap on a row must
+ * open that document's menu, the row and the button keep at least 48 dp, and a busy screen ignores the tap.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h800dp-xxhdpi")
+class TrashRowTapTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val now = System.currentTimeMillis()
+    private fun doc(id: String, title: String) = DocumentSummary(
+        id = id, title = title, createdAt = now, updatedAt = now, pdfPath = "", pageCount = 2, coverPath = null,
+        sizeBytes = 2048, isTrashed = true, trashedAt = now - 60_000
+    )
+
+    private fun render(busy: Boolean = false) {
+        rule.setContent {
+            MaterialTheme {
+                TrashScreen(
+                    documents = listOf(doc("a", "Invoice March"), doc("b", "Lease")), busy = busy,
+                    snackbarHostState = remember { SnackbarHostState() }, onBack = {}, onRestore = {},
+                    onDeleteForever = {}, onEmptyTrash = {}
+                )
+            }
+        }
+    }
+
+    @Test fun tappingARowOpensItsRestoreAndDeleteMenu() {
+        render()
+        rule.onNodeWithText("Delete permanently").assertDoesNotExist()
+        val row = rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "a")
+        val config = row.fetchSemanticsNode().config
+        assertEquals(Role.Button, config.getOrNull(SemanticsProperties.Role))
+        assertEquals("More actions", config.getOrNull(SemanticsActions.OnClick)?.label)
+        row.performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Restore").assertIsDisplayed()
+        rule.onNodeWithText("Delete permanently").assertIsDisplayed()
+    }
+
+    @Test fun rowAndMenuButtonKeepTheirSize() {
+        render()
+        val px = rule.density.density
+        val rowH = rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "a").fetchSemanticsNode().size.height / px
+        assertTrue("row height $rowH", rowH >= 48f)
+        val buttons = rule.onAllNodesWithContentDescription("More actions").fetchSemanticsNodes()
+        // The top bar menu button and one per row.
+        assertEquals(3, buttons.size)
+        // The icon is drawn 40 dp; its touch target is widened to 48 dp.
+        buttons.forEach {
+            val touch = it.touchBoundsInRoot
+            assertTrue("button touch $touch", touch.width / px >= 47.5f && touch.height / px >= 47.5f)
+        }
+        // Thumbnail 66 dp plus 12 dp padding above and below: the row is not stretched by the new tap target.
+        assertTrue("row height $rowH", rowH in 89f..140f)
+    }
+
+    @Test fun busyScreenIgnoresTheRowTap() {
+        render(busy = true)
+        rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "b").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete permanently").assertDoesNotExist()
+        rule.onAllNodesWithContentDescription("More actions").fetchSemanticsNodes().let { assertEquals(3, it.size) }
+    }
+}
