@@ -1,5 +1,20 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_MODE
+import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_QUALITY
+import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_SIDE
+import com.example.scanpro.feature.tools.PREF_CONVERT_IMG_FORMAT
+import com.example.scanpro.feature.tools.PREF_CONVERT_IMG_QUALITY
+import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_FIT
+import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_LINKED
+import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_MODE
+import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_PERCENT
+import com.example.scanpro.feature.tools.TOOL_PREFS
+import com.example.scanpro.feature.tools.readToolChoice
+import com.example.scanpro.feature.tools.readToolInt
+import com.example.scanpro.feature.tools.saveToolChoice
+import com.example.scanpro.feature.tools.saveToolInt
+import androidx.compose.runtime.remember
 import com.example.scanpro.feature.tools.ChoiceCard
 import com.example.scanpro.feature.tools.ChoiceGroup
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -98,12 +113,13 @@ internal fun CompressImageDialog(
     val image = (load as? ImageLoad.Ready)?.image
     val unreadable = load is ImageLoad.Failed
     // 0: a target size; 1: a quality.
-    var mode by rememberSaveable { mutableIntStateOf(0) }
+    var mode by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_COMPRESS_IMG_MODE, listOf(0, 1), 0)) }
     // 0 until the person picks: then a preset in kB, or -1 for a typed size.
     var pickedKb by rememberSaveable { mutableIntStateOf(0) }
     var customKb by rememberSaveable { mutableStateOf("") }
-    var quality by rememberSaveable { mutableIntStateOf(70) }
-    var maxSide by rememberSaveable { mutableStateOf<Int?>(null) }
+    var quality by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_COMPRESS_IMG_QUALITY, (10..95).toList(), 70)) }
+    // The last preset longest side, if it is still one of the offered ones; the picture's own side otherwise.
+    var maxSide by rememberSaveable { mutableStateOf(readToolInt(context, PREF_COMPRESS_IMG_SIDE, COMPRESS_SIDES, 0).takeIf { it > 0 }) }
     var pickedFormat by rememberSaveable { mutableStateOf<ImageExportFormat?>(null) }
 
     val img = image
@@ -143,6 +159,9 @@ internal fun CompressImageDialog(
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_compress_img_action),
         onAction = {
+            saveToolInt(context, PREF_COMPRESS_IMG_MODE, mode)
+            saveToolInt(context, PREF_COMPRESS_IMG_QUALITY, quality)
+            saveToolInt(context, PREF_COMPRESS_IMG_SIDE, maxSide?.takeIf { it in COMPRESS_SIDES } ?: 0)
             onConfirm(
                 ImageCompressConfig(
                     targetSizeBytes = if (mode == 0) targetBytes else null,
@@ -264,7 +283,13 @@ internal fun ConvertImageDialog(
     // Null until picked: then a format, or PDF (exportPdf).
     var pickedFormat by rememberSaveable { mutableStateOf<ImageExportFormat?>(null) }
     var exportPdf by rememberSaveable { mutableStateOf(false) }
-    var quality by rememberSaveable { mutableIntStateOf(92) }
+    var quality by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_CONVERT_IMG_QUALITY, (60..100).toList(), 92)) }
+    // The format used last time; applied only while it differs from the picture's own, so "already PNG" never starts on.
+    val rememberedFormat = remember {
+        if (context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).contains(PREF_CONVERT_IMG_FORMAT)) {
+            readToolChoice(context, PREF_CONVERT_IMG_FORMAT, ImageExportFormat.JPEG)
+        } else null
+    }
 
     val img = image
     val source = img?.format
@@ -274,7 +299,7 @@ internal fun ConvertImageDialog(
         null -> ImageExportFormat.JPEG
         else -> ImageExportFormat.PNG
     }
-    val format = pickedFormat ?: defaultFormat
+    val format = pickedFormat ?: rememberedFormat?.takeIf { it != source } ?: defaultFormat
     val sameFormat = single && !exportPdf && source == format
     val lossy = !exportPdf && format != ImageExportFormat.PNG
     val chosenQuality = if (format == ImageExportFormat.PNG) 100 else quality
@@ -290,7 +315,13 @@ internal fun ConvertImageDialog(
         demoToolId = "convert_img",
         onClose = onDismiss,
         actionLabel = if (exportPdf) stringResource(R.string.img_convert_make_pdf) else stringResource(R.string.img_convert_action, formatLabel(format)),
-        onAction = { if (exportPdf) onConvertToPdf() else onConfirm(format, chosenQuality) },
+        onAction = {
+            if (exportPdf) onConvertToPdf() else {
+                saveToolChoice(context, PREF_CONVERT_IMG_FORMAT, format)
+                saveToolInt(context, PREF_CONVERT_IMG_QUALITY, quality)
+                onConfirm(format, chosenQuality)
+            }
+        },
         actionEnabled = !sameFormat && (img != null || !single),
         actionSupport = if (single && unreadable) stringResource(R.string.img_tool_unreadable_short)
             else if (sameFormat) stringResource(R.string.img_convert_already, formatLabel(source)) else null
@@ -459,12 +490,12 @@ internal fun ResizeImageDialog(
     val image = (load as? ImageLoad.Ready)?.image
     val unreadable = load is ImageLoad.Failed
     // 0: by percentage; 1: to a size in pixels.
-    var mode by rememberSaveable { mutableIntStateOf(0) }
-    var percent by rememberSaveable { mutableIntStateOf(50) }
+    var mode by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_RESIZE_IMG_MODE, listOf(0, 1), 0)) }
+    var percent by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_RESIZE_IMG_PERCENT, (10..300).toList(), 50)) }
     var widthInput by rememberSaveable { mutableStateOf("") }
     var heightInput by rememberSaveable { mutableStateOf("") }
-    var linked by rememberSaveable { mutableStateOf(true) }
-    var fit by rememberSaveable { mutableStateOf(ImageResizeFit.FIT) }
+    var linked by rememberSaveable { mutableStateOf(readToolInt(context, PREF_RESIZE_IMG_LINKED, listOf(0, 1), 1) == 1) }
+    var fit by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_RESIZE_IMG_FIT, ImageResizeFit.FIT)) }
     var pickedFormat by rememberSaveable { mutableStateOf<ImageExportFormat?>(null) }
 
     val img = image
@@ -523,7 +554,13 @@ internal fun ResizeImageDialog(
         demoToolId = "resize_img",
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_resize_img_action),
-        onAction = { onConfirm(ImageResizeConfig(targetWidth = boxW, targetHeight = boxH, outputFormat = format, fit = usedFit)) },
+        onAction = {
+            saveToolInt(context, PREF_RESIZE_IMG_MODE, mode)
+            saveToolInt(context, PREF_RESIZE_IMG_PERCENT, percent)
+            saveToolInt(context, PREF_RESIZE_IMG_LINKED, if (linked) 1 else 0)
+            saveToolChoice(context, PREF_RESIZE_IMG_FIT, fit)
+            onConfirm(ImageResizeConfig(targetWidth = boxW, targetHeight = boxH, outputFormat = format, fit = usedFit))
+        },
         actionEnabled = img != null && valid && !unchanged,
         actionSupport = when {
             unreadable -> stringResource(R.string.img_tool_unreadable_short)

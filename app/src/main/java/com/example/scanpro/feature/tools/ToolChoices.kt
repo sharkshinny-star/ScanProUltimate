@@ -60,6 +60,15 @@ internal const val PREF_IMG2PDF_SIZE = "images_to_pdf_size"
 internal const val PREF_IMG2PDF_QUALITY = "images_to_pdf_quality"
 internal const val PREF_IMG2PDF_MARGIN = "images_to_pdf_margin"
 internal const val PREF_SPLIT_MODE = "split_mode"
+internal const val PREF_COMPRESS_IMG_MODE = "compress_img_mode"
+internal const val PREF_COMPRESS_IMG_QUALITY = "compress_img_quality"
+internal const val PREF_COMPRESS_IMG_SIDE = "compress_img_max_side"
+internal const val PREF_CONVERT_IMG_FORMAT = "convert_img_format"
+internal const val PREF_CONVERT_IMG_QUALITY = "convert_img_quality"
+internal const val PREF_RESIZE_IMG_MODE = "resize_img_mode"
+internal const val PREF_RESIZE_IMG_PERCENT = "resize_img_percent"
+internal const val PREF_RESIZE_IMG_LINKED = "resize_img_linked"
+internal const val PREF_RESIZE_IMG_FIT = "resize_img_fit"
 
 /** The script choice shared by Make searchable and PDF to text, as one card per script. */
 @Composable
