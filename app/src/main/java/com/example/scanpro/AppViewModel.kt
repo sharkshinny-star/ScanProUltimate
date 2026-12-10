@@ -236,6 +236,29 @@ class AppViewModel @Inject constructor(
     private val _standalonePdf = MutableStateFlow<ExternalPdfViewRequest?>(null)
     val standalonePdf: StateFlow<ExternalPdfViewRequest?> = _standalonePdf.asStateFlow()
 
+    /** Photos another app sent, waiting for the camera's review to take them (F482); null when there are none. */
+    private val _photosToReview = MutableStateFlow<List<Uri>?>(null)
+    val photosToReview: StateFlow<List<Uri>?> = _photosToReview.asStateFlow()
+
+    /**
+     * Photos from another app (share, "Open with"). They open in the scan review first, as in other scanner apps, to be
+     * cropped, filtered, put in order and named before they are saved; with "Review after scan" set to Never they are
+     * saved straight away, as scans are. Call through [submitExternalImport], so nothing shows before unlock.
+     */
+    fun reviewExternalPhotos(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        if (reviewMode.value == com.example.scanpro.model.ReviewMode.NEVER) {
+            importImages(uris)
+            return
+        }
+        // The viewer-only screen gives way: the newest thing the person sent is what they want to see.
+        if (_standalonePdf.value != null) leaveStandalonePdf()
+        _photosToReview.value = uris
+    }
+
+    /** Hands the photos to the camera's review once; later calls get nothing. */
+    fun takePhotosToReview(): List<Uri> = _photosToReview.value.orEmpty().also { _photosToReview.value = null }
+
     /** Leaves the viewer-only screen for the full app (after "Add to library"). */
     fun leaveStandalonePdf() {
         _standalonePdf.value = null

@@ -212,6 +212,14 @@ fun ScanProApp(
                     }
                 }
 
+                // Photos another app sent open in the scan review first (F482), to crop, filter and name them before saving.
+                val photosToReview by viewModel.photosToReview.collectAsStateWithLifecycle()
+                LaunchedEffect(photosToReview) {
+                    if (photosToReview.isNullOrEmpty()) return@LaunchedEffect
+                    // Not launchSingleTop: an open camera would be reused without the photos.
+                    navController.navigate(ScanProDestinations.cameraIncoming())
+                }
+
                 // A PDF another app asked to view opens in the viewer, not copied into the library (R95 (1)).
                 LaunchedEffect(externalPdfViewRequest) {
                     val request = externalPdfViewRequest ?: return@LaunchedEffect
@@ -296,7 +304,8 @@ fun ScanProApp(
                                 reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
                                 scannerEngine = scannerEngine,
                                 playServicesAvailable = { com.example.scanpro.scanner.googlePlayServicesAvailable(context) },
-                                onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) }
+                                onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
+                                takeIncomingPhotos = viewModel::takePhotosToReview
                             )
                         }
                     }

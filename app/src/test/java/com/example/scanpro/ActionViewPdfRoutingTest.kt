@@ -130,6 +130,20 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
     }
 
     @Test
+    fun `photos from another app wait for the scan review, once`() {
+        val photos = listOf(Uri.parse("content://com.other.files.provider/photos/1"), Uri.parse("content://com.other.files.provider/photos/2"))
+        appViewModel.queueExternalPdfView(Uri.parse("content://com.other.files.provider/docs/3"), closeAppOnBack = true)
+        appViewModel.reviewExternalPhotos(photos)
+        assertEquals(photos, appViewModel.photosToReview.value)
+        assertNull("the viewer-only screen gives way to the review", appViewModel.standalonePdf.value)
+        assertEquals(photos, appViewModel.takePhotosToReview())
+        assertNull(appViewModel.photosToReview.value)
+        assertTrue("taken once", appViewModel.takePhotosToReview().isEmpty())
+        val isEmpty = runBlocking(Dispatchers.IO) { db.loadAll(includeTrashed = true).isEmpty() }
+        assertTrue("nothing is saved before the review", isEmpty)
+    }
+
+    @Test
     fun `one shared file is routed like open with`() {
         val pdf = Uri.parse("content://com.other.files.provider/docs/1")
         val photo = Uri.parse("content://com.other.files.provider/photos/2")

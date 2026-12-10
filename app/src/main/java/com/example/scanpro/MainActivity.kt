@@ -472,14 +472,14 @@ class MainActivity : FragmentActivity() {
                 val uri = com.example.scanpro.core.ui.sharedStream(intent)
                 // One shared file is handled as "Open with" is, as other PDF apps do: a PDF opens in the viewer (importing
                 // it drew every page as a picture first, slow for a long file, and added a copy nobody asked for; the
-                // viewer's "Add to library" imports it in one tap); a photo is imported as a new document.
+                // viewer's "Add to library" imports it in one tap); a photo opens in the scan review (F482).
                 if (uri != null) {
                     dispatchExternalViewIntent(
                         uri = uri,
                         isAllowed = ::isAllowedExternalUri,
                         typeOf = ::typeOf,
                         onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.importImages(images) } }
+                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
                     )
                 }
             }
@@ -503,8 +503,9 @@ class MainActivity : FragmentActivity() {
                 val pdfs = uris.filter { types(it) == MimeTypes.PDF || it.toString().endsWith(".pdf", ignoreCase = true) }
                 val images = uris.filter { it !in pdfs && types(it).startsWith(MimeTypes.IMAGE_PREFIX) }
                 pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
+                // The photos open in the scan review first (F482), as one document to crop, filter and order.
                 if (images.isNotEmpty()) {
-                    appViewModel.submitExternalImport { appViewModel.importImages(images) }
+                    appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }
                 }
             }
             Intent.ACTION_VIEW -> {
@@ -516,7 +517,7 @@ class MainActivity : FragmentActivity() {
                         typeOf = ::typeOf,
                         // Queued like an import, so a locked library is opened only after unlock.
                         onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.importImages(images) } }
+                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
                     )
                 }
             }

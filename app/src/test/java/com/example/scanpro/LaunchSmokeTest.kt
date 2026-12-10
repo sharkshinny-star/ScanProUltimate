@@ -101,6 +101,32 @@ class LaunchSmokeTest {
         }
     }
 
+    /**
+     * F482: a photo shared to ScanPro opens the camera screen's review (which takes the photos over) instead of being
+     * saved at once. The photo here cannot be read (no such provider), so the review closes again with a message; what
+     * is checked is that the camera route took the photos and the app is still open.
+     */
+    @Test
+    @Config(sdk = [24, 37])
+    fun `a shared photo is handed to the scan review`() {
+        // A language already chosen, so the first-run picker does not stand in front of the app's screens.
+        ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("app_locale", Context.MODE_PRIVATE)
+            .edit().putString("tag", "en").commit()
+        val share = Intent(Intent.ACTION_SEND).setType("image/jpeg")
+            .putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse("content://com.other.gallery/photos/1"))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        launch(share).use { scenario ->
+            settle()
+            scenario.onActivity { activity ->
+                val viewModel = androidx.lifecycle.ViewModelProvider(activity)[AppViewModel::class.java]
+                assertNull("the camera's review took the photos", viewModel.photosToReview.value)
+                // The camera screen tried to copy it in and said why it could not: the review path really ran.
+                org.junit.Assert.assertNotNull(org.robolectric.shadows.ShadowToast.getLatestToast())
+                assertFalse(activity.isFinishing)
+            }
+        }
+    }
+
     private fun launch(intent: Intent): ActivityScenario<MainActivity> =
         ActivityScenario.launch<MainActivity>(intent.setClass(ApplicationProvider.getApplicationContext(), MainActivity::class.java))
             .also { it.moveToState(Lifecycle.State.RESUMED) }

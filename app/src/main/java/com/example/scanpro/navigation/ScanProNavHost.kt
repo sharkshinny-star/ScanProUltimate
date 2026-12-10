@@ -84,6 +84,8 @@ fun ScanProNavHost(
     playServicesAvailable: () -> Boolean = { true },
     /** Said once when Scan opens ScanPro Native Camera because ML Kit cannot run here. */
     onNativeCameraUsed: () -> Unit = {},
+    /** Hands over (and forgets) the photos another app sent, for the camera's review (F482). */
+    takeIncomingPhotos: () -> List<android.net.Uri> = { emptyList() },
 ) {
     val context = LocalContext.current
     val pdfDocumentTitle = stringResource(R.string.nav_pdf_document)
@@ -282,7 +284,8 @@ fun ScanProNavHost(
                 navArgument(ScanProDestinations.CAMERA_MODE_ARG) { type = NavType.StringType; defaultValue = "" },
                 navArgument(ScanProDestinations.CAMERA_RETAKE_ARG) { type = NavType.StringType; defaultValue = "" },
                 navArgument(ScanProDestinations.CAMERA_FOLDER_ARG) { type = NavType.StringType; defaultValue = "" },
-                navArgument(ScanProDestinations.CAMERA_APPEND_ARG) { type = NavType.StringType; defaultValue = "" }
+                navArgument(ScanProDestinations.CAMERA_APPEND_ARG) { type = NavType.StringType; defaultValue = "" },
+                navArgument(ScanProDestinations.CAMERA_INCOMING_ARG) { type = NavType.StringType; defaultValue = "" }
             )
         ) { entry ->
             val retake = ScanProDestinations.parseRetake(entry.arguments?.getString(ScanProDestinations.CAMERA_RETAKE_ARG))
@@ -290,9 +293,14 @@ fun ScanProNavHost(
             // Act only while this screen is resumed, so a double tap during the exit animation can't
             // import twice or pop Home and leave an empty screen.
             fun resumed() = entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            // Photos another app sent, taken over once by this screen (it keeps its pages through a screen turn itself).
+            val incoming = androidx.compose.runtime.remember {
+                if (entry.arguments?.getString(ScanProDestinations.CAMERA_INCOMING_ARG) == "true") takeIncomingPhotos() else emptyList()
+            }
             CameraScannerScreen(
                 // A shortcut or quick action names its mode; otherwise the camera opens in the mode chosen in Settings.
                 initialMode = entry.arguments?.getString(ScanProDestinations.CAMERA_MODE_ARG).orEmpty().ifEmpty { defaultScanMode },
+                incomingPhotos = incoming,
                 defaultFilter = defaultFilter,
                 reviewMode = reviewMode,
                 retakeOfPage = retake?.position,

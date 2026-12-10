@@ -240,6 +240,11 @@ private var oldSessionsCleaned = false
 fun CameraScannerScreen(
     /** Mode to open in: a [ScanMode] name, "QR", or empty for the usual document mode. */
     initialMode: String = "",
+    /**
+     * Photos another app sent to ScanPro (share, "Open with"; F482): copied in like gallery picks and shown in the
+     * review at once, so they can be cropped, filtered, reordered and named before they are saved. Empty for a scan.
+     */
+    incomingPhotos: List<Uri> = emptyList(),
     /** Filter new scans start with, from Settings; null keeps each mode's own. */
     defaultFilter: PageFilter? = null,
     /** Check pages before saving (Settings, R26): ALWAYS opens the review on Done; the others save at once when nothing needs a look. */
@@ -567,10 +572,11 @@ fun CameraScannerScreen(
         if (!it) permissionRefused = true
     }
 
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
+    /** Copies [uris] (gallery picks, or photos another app sent) into this session as pages. */
+    suspend fun addPicks(uris: List<Uri>) {
         if (uris.isNotEmpty()) {
             val remaining = (pageLimit - pages.size).coerceAtLeast(0)
-            scope.launch {
+            run {
                 // Copy picks into the session folder: the picker's read grant ends with the process,
                 // so pages restored after process death would otherwise be unreadable.
                 val made = java.util.Collections.synchronizedList(mutableListOf<PickResult>())
@@ -611,6 +617,33 @@ fun CameraScannerScreen(
                     pages.isNotEmpty() -> resources.getQuantityString(R.plurals.scan_status_pages_ready, pages.size, pages.size)
                     else -> resources.getString(R.string.scan_status_select_document)
                 }
+            }
+        }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
+        scope.launch { addPicks(uris) }
+    }
+
+    // Photos another app sent: copied in once (a screen turn keeps the pages, not the job), then straight to the review.
+    // Until they are in, a plain progress screen stands in for the camera and its permission panel.
+    var incomingTaken by rememberSaveable { mutableStateOf(false) }
+    var importingIncoming by remember { mutableStateOf(incomingPhotos.isNotEmpty() && !incomingTaken) }
+    if (incomingPhotos.isNotEmpty()) {
+        LaunchedEffect(Unit) {
+            if (incomingTaken) return@LaunchedEffect
+            incomingTaken = true
+            try {
+                addPicks(incomingPhotos)
+            } finally {
+                importingIncoming = false
+            }
+            if (pages.isNotEmpty()) {
+                reviewIndex = 0
+                reviewing = true
+            } else {
+                // Nothing readable came (all HEIC or unreadable; the toast said why): nothing to review.
+                onClose()
             }
         }
     }
@@ -1528,6 +1561,32 @@ fun CameraScannerScreen(
     // every thumbnail again from the full photos while the camera was starting up.
     val stripThumbnails = remember { capturedStripCache() }
 
+    // "Discard these pages?" when leaving with pages not saved; shown over the camera and over the review.
+    val quitDialog: @Composable () -> Unit = {
+        if (confirmQuit) {
+            AlertDialog(
+                onDismissRequest = { confirmQuit = false },
+                title = { Text(stringResource(R.string.scan_quit_title)) },
+                text = {
+                    Column(
+                        Modifier.verticalScroll(
+                        rememberScrollState()
+                    )) { Text(stringResource(R.string.scan_quit_body)) }
+                },
+                confirmButton = { TextButton(onClick = { confirmQuit = false; closeScreen() }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text(stringResource(R.string.common_cancel)) } }
+            )
+        }
+    }
+
+    // Photos from another app being copied in: a plain progress screen, not the camera or its permission panel.
+    if (importingIncoming) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator(color = Color.White)
+        }
+        return
+    }
+
     // Pages already taken (restored after the system closed the app, which also takes back a one-time camera
     // permission) go to the review, which needs no camera: the permission panel used to hide them, Back did nothing
     // and its Cancel deleted every page without asking.
@@ -1561,7 +1620,9 @@ fun CameraScannerScreen(
             processing = processing,
             onIndexChange = { reviewIndex = it },
             onAdd = { retakeIndex = -1; returnToReview = true; reviewing = false },
-            onBack = { retakeIndex = -1; returnToReview = true; reviewing = false },
+            // Without the camera there is nothing to go back to (Back did nothing here): it asks to discard instead, as
+            // closing the camera does. Photos from another app are often reviewed this way, with the camera never allowed.
+            onBack = { if (!permissionGranted) requestClose() else { retakeIndex = -1; returnToReview = true; reviewing = false } },
             onDone = ::saveReviewed,
             onRetake = {
                 if (idComposite != null && pages.getOrNull(reviewIndex)?.toString() == idComposite) {
@@ -1603,6 +1664,7 @@ fun CameraScannerScreen(
                     .forEach { stripThumbnails.remove(it) }
             }
         )
+        quitDialog()
         return
     }
 
@@ -1913,20 +1975,7 @@ fun CameraScannerScreen(
                 }
             }
         }
-        if (confirmQuit) {
-            AlertDialog(
-                onDismissRequest = { confirmQuit = false },
-                title = { Text(stringResource(R.string.scan_quit_title)) },
-                text = {
-                    Column(
-                        Modifier.verticalScroll(
-                        rememberScrollState()
-                    )) { Text(stringResource(R.string.scan_quit_body)) }
-                },
-                confirmButton = { TextButton(onClick = { confirmQuit = false; closeScreen() }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) } },
-                dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text(stringResource(R.string.common_cancel)) } }
-            )
-        }
+        quitDialog()
 
         Row(
             modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp, start = 12.dp, end = 12.dp + panelClearance),
