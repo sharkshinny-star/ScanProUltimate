@@ -210,7 +210,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
 - **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
   - Next: Do each with a test that drives the real code.
-- **R232** (Device check (F480); external PDFs). Robolectric only. On a phone: (a) from Files by Google (or the maker's file manager) open a 50+ MB PDF with ScanPro: page 1 should show in about a second, not after a copy; Back returns to the file manager.
+- **R232** (Device check (F480, F481); external PDFs). Robolectric only. On a phone: (a) from Files by Google (or the maker's file manager) open a 50+ MB PDF with ScanPro: page 1 should show in about a second, not after a copy; Back returns to the file manager.
   - Next: Record results here.
 
 ### P3

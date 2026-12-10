@@ -89,8 +89,7 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
         assertNotNull("external PDF viewer request must be emitted", request)
         assertEquals(pdfUri, request?.uri)
         assertEquals("Quarterly Report.pdf", request?.title)
-        // Not started for this PDF here, so Back stays inside ScanPro.
-        assertEquals(false, request?.closeAppOnBack)
+        assertNull("not started for this PDF here: the full app shows it", appViewModel.standalonePdf.value)
         val isEmpty = runBlocking(Dispatchers.IO) {
             db.loadAll(includeTrashed = true).isEmpty()
         }
@@ -101,24 +100,33 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
     }
 
     @Test
-    fun `a pdf that started the app asks the viewer to go back to the other app`() {
+    fun `a pdf that started the app is shown on its own, at once`() {
         val authority = "com.other.files.provider"
         val provider = Robolectric.buildContentProvider(FakeDisplayNameProvider::class.java).create(authority).get()
         org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(authority, provider)
         val pdfUri = Uri.parse("content://$authority/docs/7")
 
         appViewModel.queueExternalPdfView(pdfUri, closeAppOnBack = true)
+        // Set before any frame, so the first frame is already the viewer (no Home flash).
+        assertEquals(pdfUri, appViewModel.standalonePdf.value?.uri)
+        assertNull("the full app's navigation is not asked to open it", appViewModel.externalPdfViewRequest.value)
+        assertEquals("kept for a restart before it is shown", pdfUri, appViewModel.pendingExternalPdfView)
+
         val deadline = System.currentTimeMillis() + 3_000L
-        while (appViewModel.externalPdfViewRequest.value == null && System.currentTimeMillis() < deadline) {
+        while (appViewModel.standalonePdf.value?.title.isNullOrEmpty() && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
             Thread.sleep(100)
         }
-        val request = appViewModel.externalPdfViewRequest.value
-        assertNotNull(request)
-        assertEquals(true, request?.closeAppOnBack)
-        assertNull("nothing left waiting once it is shown", appViewModel.pendingExternalPdfView)
-        val route = com.example.scanpro.navigation.ScanProDestinations.pdfViewer(pdfUri, "x", external = true, closeApp = true)
-        assertTrue(route.endsWith("&closeApp=true"))
+        assertEquals("Quarterly Report.pdf", appViewModel.standalonePdf.value?.title)
+
+        // Another PDF sent while it is up replaces it in the same screen.
+        val second = Uri.parse("content://$authority/docs/8")
+        appViewModel.queueExternalPdfView(second)
+        assertEquals(second, appViewModel.standalonePdf.value?.uri)
+
+        appViewModel.leaveStandalonePdf()
+        assertNull(appViewModel.standalonePdf.value)
+        assertNull(appViewModel.pendingExternalPdfView)
     }
 
     @Test

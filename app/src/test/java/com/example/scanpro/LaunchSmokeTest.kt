@@ -12,6 +12,7 @@ import com.example.scanpro.core.text.AppLocale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +76,28 @@ class LaunchSmokeTest {
         launch(fromHistory).use { scenario ->
             settle()
             scenario.onActivity { activity -> assertNull(shadowOf(activity).nextStartedActivity) }
+        }
+    }
+
+    /**
+     * F481: "Open with ScanPro" on a PDF from a file manager starts the viewer alone (no Home behind it), and Back
+     * closes ScanPro so the person is back in the file manager. On the oldest and newest versions only: the rest is
+     * the same code.
+     */
+    @Test
+    @Config(sdk = [24, 37])
+    fun `a pdf opened from another app shows only the viewer and back returns to that app`() {
+        val open = Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse("content://com.other.files/docs/1"), "application/pdf")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        launch(open).use { scenario ->
+            settle()
+            scenario.onActivity { activity ->
+                val viewModel = androidx.lifecycle.ViewModelProvider(activity)[AppViewModel::class.java]
+                assertEquals("content://com.other.files/docs/1", viewModel.standalonePdf.value?.uri?.toString())
+                assertNull("the full app is not asked to navigate", viewModel.externalPdfViewRequest.value)
+                activity.onBackPressedDispatcher.onBackPressed()
+                assertTrue("Back closes ScanPro, back to the other app", activity.isFinishing)
+            }
         }
     }
 

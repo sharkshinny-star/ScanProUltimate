@@ -146,6 +146,22 @@ fun ScanProApp(
         }
     }
 
+    // Started just to show another app's PDF: the viewer alone, before the first-run language picker too (it is for the
+    // app; the viewer needs no choices). Home and the rest are built only if the person adds the PDF to the library.
+    val standalonePdf by viewModel.standalonePdf.collectAsStateWithLifecycle()
+    standalonePdf?.let { request ->
+        ExternalPdfOnly(
+            request = request,
+            onClose = { context.findActivity()?.finish() },
+            onAddToLibrary = { password ->
+                viewModel.leaveStandalonePdf()
+                // The import opens the new document when it is done, over Home.
+                viewModel.importPdf(request.uri, password)
+            }
+        )
+        return
+    }
+
     unlockedState.SaveableStateProvider("unlocked-app") {
         // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
         // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
@@ -200,7 +216,7 @@ fun ScanProApp(
                 LaunchedEffect(externalPdfViewRequest) {
                     val request = externalPdfViewRequest ?: return@LaunchedEffect
                     // Not launchSingleTop: it would reuse an open viewer with its old page, zoom and search.
-                    navController.navigate(ScanProDestinations.pdfViewer(request.uri, request.title, external = true, closeApp = request.closeAppOnBack))
+                    navController.navigate(ScanProDestinations.pdfViewer(request.uri, request.title, external = true))
                     viewModel.clearExternalPdfViewRequest()
                 }
 

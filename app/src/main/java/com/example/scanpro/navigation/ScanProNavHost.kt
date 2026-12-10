@@ -34,7 +34,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.shareFile
-import com.example.scanpro.core.util.findActivity
 import com.example.scanpro.core.ui.shareUri
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageAdjustments
@@ -215,8 +214,7 @@ fun ScanProNavHost(
             arguments = listOf(
                 navArgument(ScanProDestinations.PDF_URI_ARG) { type = NavType.StringType },
                 navArgument(ScanProDestinations.PDF_TITLE_ARG) { type = NavType.StringType; defaultValue = "" },
-                navArgument(ScanProDestinations.PDF_EXTERNAL_ARG) { type = NavType.BoolType; defaultValue = false },
-                navArgument(ScanProDestinations.PDF_CLOSE_APP_ARG) { type = NavType.BoolType; defaultValue = false }
+                navArgument(ScanProDestinations.PDF_EXTERNAL_ARG) { type = NavType.BoolType; defaultValue = false }
             )
         ) { entry ->
             val pdfUri = entry.arguments?.getString(ScanProDestinations.PDF_URI_ARG).orEmpty().toUri()
@@ -226,20 +224,10 @@ fun ScanProNavHost(
             // One of the moments after which the "default PDF viewer" sheet may be offered on Home.
             LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
             val isExternal = entry.arguments?.getBoolean(ScanProDestinations.PDF_EXTERNAL_ARG) == true
-            // Opened by another app on a fresh start (a file manager's "Open with", a share): Back goes back to that app,
-            // as in other PDF viewers, instead of into ScanPro's Home, which the person never asked for. When ScanPro was
-            // already open, Back returns to where they were. The viewer's own Back handlers (search) still come first.
-            val closeApp = isExternal && entry.arguments?.getBoolean(ScanProDestinations.PDF_CLOSE_APP_ARG) == true &&
-                navController.previousBackStackEntry?.destination?.route in ScanProDestinations.topLevel
-            val leave: () -> Unit = {
-                val activity = if (closeApp) context.findActivity() else null
-                if (activity != null) activity.finish() else navController.popBackStack()
-            }
-            androidx.activity.compose.BackHandler(enabled = closeApp) { leave() }
             PdfViewerScreen(
                 title = title,
                 pdfUri = pdfUri,
-                onBack = dropUnlessResumed { leave() },
+                onBack = dropUnlessResumed { navController.popBackStack() },
                 // A PDF opened from another app is shown in place; this copies it into the library, which then opens the copy.
                 onAddToLibraryWithPassword = if (isExternal) { { password -> onImportPdfUriWithPassword(pdfUri, password); navController.popBackStack() } } else null,
                 onShare = { sharePdf(context, pdfUri, title) }
@@ -373,7 +361,7 @@ fun ScanProNavHost(
 }
 
 /** Shares the PDF the viewer shows: ScanPro's own files through its FileProvider, others as they are. */
-private fun sharePdf(context: android.content.Context, pdfUri: android.net.Uri, title: String) {
+internal fun sharePdf(context: android.content.Context, pdfUri: android.net.Uri, title: String) {
     val path = pdfUri.path.orEmpty()
     when {
         // Files ScanPro made are shared through its FileProvider; picked files are passed on as they are.

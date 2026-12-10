@@ -207,24 +207,39 @@ class AppViewModel @Inject constructor(
     fun requestOpenDocument(id: String) = operations.requestOpenDocument(id)
 
     /** An external PDF (ACTION_VIEW) to show in the viewer: its address and display name, if the sender gave one. */
-    data class ExternalPdfViewRequest(val uri: Uri, val title: String, val closeAppOnBack: Boolean = false)
+    data class ExternalPdfViewRequest(val uri: Uri, val title: String)
     private val _externalPdfViewRequest = MutableStateFlow<ExternalPdfViewRequest?>(null)
     val externalPdfViewRequest: StateFlow<ExternalPdfViewRequest?> = _externalPdfViewRequest.asStateFlow()
 
     /** Opens a PDF from another app in the viewer, without copying it into the library. */
-    fun requestExternalPdfView(uri: Uri, closeAppOnBack: Boolean = false) {
+    fun requestExternalPdfView(uri: Uri) {
         viewModelScope.launch {
-            // The sender's display name is read off the main thread: a provider can be slow.
-            val name = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                        if (c.moveToFirst()) c.getString(0) else null
-                    }
-                }.getOrNull()
-            }
             // An empty title lets the viewer use its own default.
-            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, name.orEmpty(), closeAppOnBack)
+            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, displayName(uri).orEmpty())
         }
+    }
+
+    /** The sender's name for [uri], read off the main thread: a provider can be slow. */
+    private suspend fun displayName(uri: Uri): String? = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * A PDF that started the app by itself (another app's "Open with" or share, F481): only the viewer is shown, as in
+     * other PDF apps, and Home is never built behind it; Back closes ScanPro and returns to that app. Behind the lock
+     * screen like everything else. Null when the app is shown normally.
+     */
+    private val _standalonePdf = MutableStateFlow<ExternalPdfViewRequest?>(null)
+    val standalonePdf: StateFlow<ExternalPdfViewRequest?> = _standalonePdf.asStateFlow()
+
+    /** Leaves the viewer-only screen for the full app (after "Add to library"). */
+    fun leaveStandalonePdf() {
+        _standalonePdf.value = null
+        pendingExternalPdfView = null
     }
     fun clearExternalPdfViewRequest() { _externalPdfViewRequest.value = null }
 
@@ -236,7 +251,17 @@ class AppViewModel @Inject constructor(
         private set
     fun queueExternalPdfView(uri: Uri, closeAppOnBack: Boolean = false) {
         pendingExternalPdfView = uri
-        submitExternalImport { pendingExternalPdfView = null; requestExternalPdfView(uri, closeAppOnBack) }
+        // A second PDF sent while the viewer-only screen is up replaces the one shown, in the same screen.
+        if (closeAppOnBack || _standalonePdf.value != null) {
+            // Set at once (MainActivity calls this before its first frame), so the first frame is already the viewer.
+            _standalonePdf.value = ExternalPdfViewRequest(uri, "")
+            viewModelScope.launch {
+                val name = displayName(uri) ?: return@launch
+                if (_standalonePdf.value?.uri == uri) _standalonePdf.value = ExternalPdfViewRequest(uri, name)
+            }
+            return
+        }
+        submitExternalImport { pendingExternalPdfView = null; requestExternalPdfView(uri) }
     }
 
     /** Runs an import that came from another app now, or after unlock if the library is locked. */
