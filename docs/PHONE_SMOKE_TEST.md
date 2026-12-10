@@ -8,6 +8,9 @@ main app's data; record PASS, FAIL or NOT RUN for every step, with the build's s
 Android version. Never write PASS for a step you did not do. On a FAIL: save the logcat lines and a screenshot, do not
 fix code, carry on with the remaining steps.
 
+On a brand other than the owner's phone, run `bash scripts/oem-smoke.sh --serial <serial>` first (F492): it does the
+adb-only checks (cold start, Open with, Share, rotation, dark theme, largest font, background) with screenshots.
+
 ## Steps
 
 | # | Do | Expect |

@@ -50,6 +50,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-10, F490 and F491 on `f62bcc0`, Linux cloud container)
 
 `bash scripts/check-before-push.sh`: SUCCESS, `:app:testDebugUnitTest` 2,261 run, 0 failed, 165 skipped; lint passed. Scan bench enhance, t50, t74, marks identical to F465. Not run: release build, phone.
+## Latest results (2026-12-10, F492 OEM smoke kit, Linux cloud container, no phone)
+
+- `scripts/oem-smoke.sh`: `bash -n` passed; dry runs against a fake adb (a scripted Samsung SM-A546E): all steps ran, settings restore calls issued on exit, test files removed, exit 0 without crashes and exit 5 with a fake crash. No app code changed, so no Gradle run.
+- Not run: the script on any real phone (R237), shellcheck (not installed).
 
 ## Latest results (2026-12-10, full suite and lint on `00646b0` (quality-plan run plus F485), Linux cloud container)
 
