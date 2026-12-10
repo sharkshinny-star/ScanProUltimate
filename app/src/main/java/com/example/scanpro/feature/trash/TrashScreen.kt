@@ -380,7 +380,10 @@ internal fun TrashScreen(
     if (deleteSingleDocId != null) {
         ConfirmDialog(
             title = stringResource(R.string.trash_delete_dialog_title),
-            message = stringResource(R.string.trash_delete_dialog_message),
+            // Name the document: the action cannot be undone and the list may hold several similar scans.
+            message = documents.firstOrNull { it.id == deleteSingleDocId }?.title?.takeIf { it.isNotBlank() }
+                ?.let { stringResource(R.string.trash_delete_dialog_named, it) }
+                ?: stringResource(R.string.trash_delete_dialog_message),
             confirmLabel = stringResource(R.string.common_delete),
             destructive = true,
             onDismiss = { deleteSingleDocId = null },

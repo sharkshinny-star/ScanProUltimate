@@ -41,11 +41,11 @@ class TrashRowTapTest {
         sizeBytes = 2048, isTrashed = true, trashedAt = now - 60_000
     )
 
-    private fun render(busy: Boolean = false) {
+    private fun render(busy: Boolean = false, docs: List<DocumentSummary> = listOf(doc("a", "Invoice March"), doc("b", "Lease"))) {
         rule.setContent {
             MaterialTheme {
                 TrashScreen(
-                    documents = listOf(doc("a", "Invoice March"), doc("b", "Lease")), busy = busy,
+                    documents = docs, busy = busy,
                     snackbarHostState = remember { SnackbarHostState() }, onBack = {}, onRestore = {},
                     onDeleteForever = {}, onEmptyTrash = {}
                 )
@@ -89,5 +89,24 @@ class TrashRowTapTest {
         rule.waitForIdle()
         rule.onNodeWithText("Delete permanently").assertDoesNotExist()
         rule.onAllNodesWithContentDescription("More actions").fetchSemanticsNodes().let { assertEquals(3, it.size) }
+    }
+
+    /** first-run-home-2: the Delete permanently dialog names the document it will destroy. */
+    @Test fun deleteDialogNamesTheDocument() {
+        render(docs = listOf(doc("a", "Passport scan"), doc("b", "Passport scan copy")))
+        rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "a").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete permanently").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("\u201cPassport scan\u201d will be deleted for good. This can't be undone.").assertIsDisplayed()
+    }
+
+    @Test fun deleteDialogFallsBackWhenTheTitleIsBlank() {
+        render(docs = listOf(doc("a", " ")))
+        rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "a").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete permanently").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("This document will be deleted for good. This can't be undone.").assertIsDisplayed()
     }
 }

@@ -75,6 +75,7 @@
     <string name="trash_delete_permanently">ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</string>
     <string name="trash_delete_dialog_title">ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೇ?</string>
     <string name="trash_delete_dialog_message">ಈ ಡಾಕ್ಯುಮೆಂಟ್ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
+    <string name="trash_delete_dialog_named">“%1$s” ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="trash_empty_dialog_title">ರೀಸೈಕಲ್ ಬಿನ್ ಖಾಲಿ ಮಾಡಬೇಕೇ?</string>
     <string name="trash_empty_dialog_message">ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುವ ಎಲ್ಲಾ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="settings_feedback">ಪ್ರತಿಕ್ರಿಯೆ ನೀಡಿ</string>

@@ -75,6 +75,7 @@
     <string name="trash_delete_permanently">நிரந்தரமாக நீக்கு</string>
     <string name="trash_delete_dialog_title">நிரந்தரமாக நீக்கவா?</string>
     <string name="trash_delete_dialog_message">இந்த ஆவணம் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>
+    <string name="trash_delete_dialog_named">“%1$s” நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>
     <string name="trash_empty_dialog_title">குப்பைத் தொட்டியைக் காலி செய்யவா?</string>
     <string name="trash_empty_dialog_message">குப்பைத் தொட்டியில் உள்ள எல்லா ஆவணங்களும் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>
     <string name="settings_feedback">கருத்து தெரிவி</string>

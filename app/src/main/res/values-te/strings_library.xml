@@ -75,6 +75,7 @@
     <string name="trash_delete_permanently">శాశ్వతంగా తొలగించండి</string>
     <string name="trash_delete_dialog_title">శాశ్వతంగా తొలగించాలా?</string>
     <string name="trash_delete_dialog_message">ఈ డాక్యుమెంట్ శాశ్వతంగా తొలగించబడుతుంది. దీన్ని అన్‌డూ చేయలేరు.</string>
+    <string name="trash_delete_dialog_named">“%1$s” శాశ్వతంగా తొలగించబడుతుంది. దీన్ని అన్‌డూ చేయలేరు.</string>
     <string name="trash_empty_dialog_title">రీసైకిల్ బిన్ ఖాళీ చేయాలా?</string>
     <string name="trash_empty_dialog_message">రీసైకిల్ బిన్‌లోని అన్ని డాక్యుమెంట్‌లు శాశ్వతంగా తొలగించబడతాయి. దీన్ని అన్‌డూ చేయలేరు.</string>
     <string name="settings_feedback">అభిప్రాయం ఇవ్వండి</string>

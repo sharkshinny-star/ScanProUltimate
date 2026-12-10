@@ -75,6 +75,7 @@
     <string name="trash_delete_permanently">എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്യുക</string>
     <string name="trash_delete_dialog_title">എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്യണോ?</string>
     <string name="trash_delete_dialog_message">ഈ ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
+    <string name="trash_delete_dialog_named">“%1$s” എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
     <string name="trash_empty_dialog_title">റീസൈക്കിൾ ബിൻ ശൂന്യമാക്കണോ?</string>
     <string name="trash_empty_dialog_message">റീസൈക്കിൾ ബിന്നിലെ എല്ലാ ഡോക്യുമെന്റുകളും എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
     <string name="settings_feedback">അഭിപ്രായം അറിയിക്കുക</string>

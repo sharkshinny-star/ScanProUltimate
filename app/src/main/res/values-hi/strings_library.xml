@@ -75,6 +75,7 @@
     <string name="trash_delete_permanently">हमेशा के लिए डिलीट करें</string>
     <string name="trash_delete_dialog_title">हमेशा के लिए डिलीट करें?</string>
     <string name="trash_delete_dialog_message">यह डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएगा। इसे पहले जैसा नहीं किया जा सकता।</string>
+    <string name="trash_delete_dialog_named">“%1$s” हमेशा के लिए डिलीट हो जाएगा। इसे पहले जैसा नहीं किया जा सकता।</string>
     <string name="trash_empty_dialog_title">रीसायकल बिन खाली करें?</string>
     <string name="trash_empty_dialog_message">रीसायकल बिन के सभी डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएंगे। इसे पहले जैसा नहीं किया जा सकता।</string>
     <string name="settings_feedback">फ़ीडबैक दें</string>
