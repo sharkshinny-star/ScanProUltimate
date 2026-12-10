@@ -82,6 +82,40 @@ class AutoEnhanceTest {
         out.release()
     }
 
+    /** P2-8 step 4: a hard shadow left a dark band on the paper just inside its edge (216 of 245 before). */
+    @Test
+    fun aHardShadowLeavesNoDarkBandAtItsEdge() {
+        val shadowed = page(light = { fx -> if (fx < 0.4) doubleArrayOf(0.45, 0.45, 0.44) else doubleArrayOf(1.0, 1.0, 1.0) })
+        val out = AutoEnhance.apply(shadowed)
+        val ratio = paperAt(out, 0.37) / paperAt(out, 0.8)
+        assertTrue("paper beside the edge matches lit paper ($ratio)", ratio >= 0.95)
+        out.release()
+    }
+
+    /** P2-8 step 4: a shadow at 22% of the light, under the paper floor, was not lifted at all (53 of 245 before). */
+    @Test
+    fun aDeepShadowOverTextIsEvenedOut() {
+        val shadowed = page(light = { fx -> if (fx < 0.4) doubleArrayOf(0.22, 0.22, 0.215) else doubleArrayOf(1.0, 1.0, 1.0) })
+        val out = AutoEnhance.apply(shadowed)
+        val ratio = paperAt(out, 0.12) / paperAt(out, 0.8)
+        assertTrue("deep shadow and lit paper now match ($ratio)", ratio in 0.95..1.05)
+        assertTrue("ink stays dark (${inkMean(out)})", inkMean(out) < 60)
+        out.release()
+    }
+
+    /** The deep-shadow rule never takes a solid dark block on the page for shaded paper. */
+    @Test
+    fun aSolidDarkBlockIsNotLifted() {
+        val m = page()
+        val fill = byteArrayOf(30, 30, 30)
+        for (y in 150 until 400) for (x in 60 until 300) m.put(y, x, fill)
+        val out = AutoEnhance.apply(m)
+        val g = gray(out)
+        val level = Core.mean(g.submat(200, 350, 100, 260)).`val`[0]
+        g.release(); out.release()
+        assertTrue("dark block kept dark ($level)", level < 50)
+    }
+
     @Test
     fun aPageMostlyInASoftShadowIsStillFlattened() {
         // T123: 70% of the page at 45% of the light, with a soft edge: too little bright paper for the global page test.

@@ -372,6 +372,7 @@ internal object AutoEnhance {
         val notDark = Mat(); Imgproc.threshold(gray, notDark, PAPER_FLOOR * percentile(gray, 0.9), 255.0, Imgproc.THRESH_BINARY)
         Core.bitwise_and(paper, notDark, paper)
         addStains(paper, bright, sat, hue, notDark, closed)
+        addDeepShadows(paper, bright, grey, gray, closedGray)
         listOf(gray, closedGray, grayF, closedF, bright, hsv, sat, hue, grey, notDark).forEach { it.release() }
 
         val paperPixels = Core.countNonZero(paper)
@@ -405,6 +406,7 @@ internal object AutoEnhance {
         val weak = Mat(); Core.compare(wideW, Scalar(0.02), weak, Core.CMP_LT)
         light.setTo(overall, weak)
         listOf(wideNum, wideW, wideW3, wide).forEach { it.release() }
+        keepHardEdges(light, closed, paper)
         // Never boost more than MAX_GAIN, never darken the paper.
         val floor = PAPER_TARGET / MAX_GAIN
         Core.max(light, Scalar(floor, floor, floor), light)
@@ -414,6 +416,98 @@ internal object AutoEnhance {
         listOf(paper, closed, weight, wBlur, closedF3, weight3, wBlur3, light, weak).forEach { it.release() }
         return light8
     }
+
+    /**
+     * Deep shadows (P2-8 step 4): paper under a shadow darker than [PAPER_FLOOR] of the page's level was never counted as
+     * paper (the floor keeps a black area from being taken for paper), so the shadow stayed. A large area whose closed
+     * (stroke-free) level is under the floor but not near black joins [paper] only when it carries text: between
+     * [DEEP_INK_MIN] and [DEEP_INK_MAX] of it is ink, clearly darker than the paper around it. A solid dark block or a blank
+     * dark area has no such marks, and a photo or texture has too many in-between tones, so they are left alone; only the
+     * area's grey, locally bright pixels are added, as for lit paper.
+     */
+    private fun addDeepShadows(paper: Mat, bright: Mat, grey: Mat, gray: Mat, closedGray: Mat) {
+        val level = percentile(closedGray, 0.9)
+        val candidate = Mat(); Core.inRange(closedGray, Scalar(max(DEEP_MIN_LEVEL * level, 255.0 / MAX_GAIN)), Scalar(PAPER_FLOOR * level), candidate)
+        val labels = Mat(); val stats = Mat(); val centroids = Mat()
+        val count = Imgproc.connectedComponentsWithStats(candidate, labels, stats, centroids, 8, CvType.CV_32S)
+        try {
+            if (count <= 1) return
+            val minArea = DEEP_MIN_AREA * gray.total()
+            val big = (1 until count).filter { stats.get(it, Imgproc.CC_STAT_AREA)[0] >= minArea }
+            if (big.isEmpty()) return
+            val n = gray.total().toInt()
+            val lab = IntArray(n).also { labels.get(0, 0, it) }
+            val g = ByteArray(n).also { gray.get(0, 0, it) }
+            val c = ByteArray(n).also { closedGray.get(0, 0, it) }
+            val area = IntArray(count); val ink = IntArray(count); val pap = IntArray(count); val mid = IntArray(count)
+            for (i in 0 until n) {
+                val l = lab[i]
+                if (l == 0) continue
+                area[l]++
+                val gv = g[i].toInt() and 0xFF; val cv = c[i].toInt() and 0xFF
+                if (gv < DEEP_INK_RATIO * cv) ink[l]++ else if (gv >= DEEP_PAPER_RATIO * cv) pap[l]++ else mid[l]++
+            }
+            // Text is two-toned: mostly paper near the closed level, some ink well below it, few tones between. A photo,
+            // a texture or a dark print has many in-between tones and much less paper (measured on the 112 DocScanner
+            // dev pages: text areas are at least 0.84 paper and at most 0.12 between; textured dark blocks 0.38 to 0.55
+            // paper and 0.25 to 0.37 between).
+            val keep = big.filter {
+                val a = area[it].toDouble()
+                ink[it] / a in DEEP_INK_MIN..DEEP_INK_MAX && pap[it] / a >= DEEP_PAPER_MIN && mid[it] / a <= DEEP_MID_MAX
+            }.toSet()
+            if (keep.isEmpty()) return
+            val mask = ByteArray(n) { if (lab[it] in keep) -1 else 0 }
+            val region = Mat(gray.size(), CvType.CV_8U).also { it.put(0, 0, mask) }
+            Core.bitwise_and(region, bright, region)
+            Core.bitwise_and(region, grey, region)
+            Core.bitwise_or(paper, region, paper)
+            region.release()
+        } finally {
+            listOf(candidate, labels, stats, centroids).forEach { it.release() }
+        }
+    }
+
+    /** Deep-shadow paper: closed level above this share of the page's (not near black), area, and the ink share range. */
+    private const val DEEP_MIN_LEVEL = 0.10
+    private const val DEEP_MIN_AREA = 0.03
+    private const val DEEP_INK_RATIO = 0.6
+    private const val DEEP_INK_MIN = 0.01
+    private const val DEEP_INK_MAX = 0.45
+    /** A pixel at least this share of the closed level is paper; the area must be this much paper, and this little between. */
+    private const val DEEP_PAPER_RATIO = 0.85
+    private const val DEEP_PAPER_MIN = 0.75
+    private const val DEEP_MID_MAX = 0.20
+
+    /**
+     * Hard shadow edges (P2-8 step 4): the blurred estimate spreads a shadow's sharp edge over a few σ, so the paper just
+     * inside the shadow was divided by light from the lit side and kept a dark band. On paper pixels where the closed page
+     * (stroke-free, and a close keeps a straight edge where it is) is far from the estimate, the closed value itself is the
+     * light. Uniform paper, where the two agree within [EDGE_FROM], is left exactly as before; coloured areas and photos are
+     * not paper, so they are never touched.
+     */
+    private fun keepHardEdges(light: Mat, closed: Mat, paper: Mat) {
+        val closedF = Mat(); closed.convertTo(closedF, CvType.CV_32FC3)
+        val lightGray = Mat(); Imgproc.cvtColor(light, lightGray, Imgproc.COLOR_RGB2GRAY)
+        val closedGray = Mat(); Imgproc.cvtColor(closedF, closedGray, Imgproc.COLOR_RGB2GRAY)
+        // |closed − light| / light, then a ramp from EDGE_FROM to EDGE_FULL, only on paper.
+        val dev = Mat(); Core.absdiff(closedGray, lightGray, dev)
+        Core.max(lightGray, Scalar(1.0), lightGray)
+        Core.divide(dev, lightGray, dev)
+        val w = Mat(); Core.subtract(dev, Scalar(EDGE_FROM), w)
+        Core.multiply(w, Scalar(1.0 / (EDGE_FULL - EDGE_FROM)), w)
+        Core.min(w, Scalar(1.0), w); Core.max(w, Scalar(0.0), w)
+        val paperF = Mat(); paper.convertTo(paperF, CvType.CV_32F, 1.0 / 255.0)
+        Core.multiply(w, paperF, w)
+        val w3 = Mat(); Imgproc.cvtColor(w, w3, Imgproc.COLOR_GRAY2RGB)
+        // light += w · (closed − light)
+        val diff = Mat(); Core.subtract(closedF, light, diff)
+        Core.multiply(diff, w3, diff)
+        Core.add(light, diff, light)
+        listOf(closedF, lightGray, closedGray, dev, w, paperF, w3, diff).forEach { it.release() }
+    }
+
+    private const val EDGE_FROM = 0.06
+    private const val EDGE_FULL = 0.12
 
     /**
      * Sensor noise at full size, in grey levels: the median absolute deviation of the luminance minus its 5 × 5 blur
