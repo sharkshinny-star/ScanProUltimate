@@ -77,10 +77,17 @@ object PdfOcrEngine {
                 var searchable = 0
                 var empty = 0
                 ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfRenderer(pfd).use { renderer ->
+                    // The shared opener names a protected or broken file in the app's words, not the renderer's.
+                    PdfToolsEngine.openRenderer(pfd, input).use { renderer ->
                         needsText.forEachIndexed { step, index ->
                             if (!coroutineContext.isActive) throw InterruptedException("OCR cancelled")
                             onProgress(step + 1, needsText.size, AppStrings.get(R.string.tools_progress_processing_page, index + 1, total))
+                            // PDFBox can count more pages than the system renderer draws (a damaged page tree);
+                            // such a page cannot be read, so it is counted as one with no text found.
+                            if (index >= renderer.pageCount) {
+                                empty++
+                                return@forEachIndexed
+                            }
                             renderPage(renderer, index, pageImage)
                             val result = ocr.recognizeDetailed(pageImage, script)
                             val written = PdfTextLayer.addInvisibleWords(document, document.getPage(index), result.words, font)
