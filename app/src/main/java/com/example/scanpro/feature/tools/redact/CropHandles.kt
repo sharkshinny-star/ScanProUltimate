@@ -67,3 +67,73 @@ internal fun dragCrop(crop: CropFraction, handle: CropHandle, dx: Float, dy: Flo
     }
     return CropFraction(l, t, r, b)
 }
+
+/**
+ * F518: a page size the crop frame can be held to (the owner's reference: Custom, A4, Letter, Legal, each upright or
+ * turned). [FREE] is any shape; the others are their paper's width and height in millimetres, portrait.
+ */
+internal enum class CropShape(val widthMm: Float, val heightMm: Float) {
+    FREE(0f, 0f), A4(210f, 297f), LETTER(215.9f, 279.4f), LEGAL(215.9f, 355.6f);
+
+    /**
+     * Width over height of this shape in page fractions, on a page of [pageW] × [pageH] points, turned when [landscape];
+     * null for [FREE].
+     */
+    fun fractionRatio(landscape: Boolean, pageW: Float, pageH: Float): Float? {
+        if (this == FREE || pageW <= 0f || pageH <= 0f) return null
+        val (w, h) = if (landscape) heightMm to widthMm else widthMm to heightMm
+        return w / h * pageH / pageW
+    }
+}
+
+/**
+ * The largest frame of width-over-height [ratio] (in page fractions) that fits on the page, centred as near [around]'s
+ * centre as the page allows: what picking a page size does to the frame.
+ */
+internal fun fitCropRatio(around: CropFraction, ratio: Float): CropFraction {
+    var w = 1f
+    var h = w / ratio
+    if (h > 1f) { h = 1f; w = ratio }
+    val cx = ((around.left + around.right) / 2f).coerceIn(w / 2f, 1f - w / 2f)
+    val cy = ((around.top + around.bottom) / 2f).coerceIn(h / 2f, 1f - h / 2f)
+    return CropFraction(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+}
+
+/**
+ * [dragCrop] with the frame held to width-over-height [ratio] (page fractions). A corner keeps the opposite corner where
+ * it is; a side keeps the opposite side, and the frame grows or shrinks evenly about its middle the other way. The
+ * frame stays on the page and no smaller than [minWidth] × [minHeight].
+ */
+internal fun dragCropLocked(crop: CropFraction, handle: CropHandle, dx: Float, dy: Float, ratio: Float, minWidth: Float, minHeight: Float): CropFraction {
+    if (handle == CropHandle.MOVE) return dragCrop(crop, handle, dx, dy, minWidth, minHeight)
+    val free = dragCrop(crop, handle, dx, dy, 0f, 0f)
+    var w: Float
+    var h: Float
+    when (handle) {
+        CropHandle.LEFT, CropHandle.RIGHT -> { w = free.width; h = w / ratio }
+        CropHandle.TOP, CropHandle.BOTTOM -> { h = free.height; w = h * ratio }
+        else -> { w = max(free.width, free.height * ratio); h = w / ratio }
+    }
+    // -1: the frame lies before the anchor, 1: after it, 0: centred on it.
+    val sx = when (handle) {
+        CropHandle.TOP_LEFT, CropHandle.LEFT, CropHandle.BOTTOM_LEFT -> -1
+        CropHandle.TOP_RIGHT, CropHandle.RIGHT, CropHandle.BOTTOM_RIGHT -> 1
+        else -> 0
+    }
+    val sy = when (handle) {
+        CropHandle.TOP_LEFT, CropHandle.TOP, CropHandle.TOP_RIGHT -> -1
+        CropHandle.BOTTOM_LEFT, CropHandle.BOTTOM, CropHandle.BOTTOM_RIGHT -> 1
+        else -> 0
+    }
+    val ax = when (sx) { -1 -> crop.right; 1 -> crop.left; else -> (crop.left + crop.right) / 2f }
+    val ay = when (sy) { -1 -> crop.bottom; 1 -> crop.top; else -> (crop.top + crop.bottom) / 2f }
+    val maxW = when (sx) { -1 -> ax; 1 -> 1f - ax; else -> 2f * min(ax, 1f - ax) }
+    val maxH = when (sy) { -1 -> ay; 1 -> 1f - ay; else -> 2f * min(ay, 1f - ay) }
+    val fit = min(1f, min(maxW / w.coerceAtLeast(1e-6f), maxH / h.coerceAtLeast(1e-6f)))
+    w *= fit; h *= fit
+    val least = max(minWidth, minHeight * ratio)
+    if (w < least) { w = min(least, maxW); h = w / ratio }
+    val left = when (sx) { -1 -> ax - w; 1 -> ax; else -> ax - w / 2f }
+    val top = when (sy) { -1 -> ay - h; 1 -> ay; else -> ay - h / 2f }
+    return CropFraction(left.coerceIn(0f, 1f), top.coerceIn(0f, 1f), (left + w).coerceIn(0f, 1f), (top + h).coerceIn(0f, 1f))
+}

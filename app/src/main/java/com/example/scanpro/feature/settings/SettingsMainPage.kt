@@ -48,6 +48,7 @@ import com.example.scanpro.core.designsystem.BrandMark
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.data.OversizedPdfs
+import com.example.scanpro.model.cameraMode
 
 /**
  * Settings pages (F140). The main page lists them in [group]s, each with a one-line summary: the current state where
@@ -151,7 +152,7 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String?
 /** "Document · High · Latin": what the Scanning page is set to, which reads better than three cut-off setting names. */
 @Composable
 private fun scanningSummary(scanMode: String, quality: com.example.scanpro.model.PdfQuality, script: com.example.scanpro.model.OcrScript): String {
-    val mode = com.example.scanpro.model.ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.labelRes) }
+    val mode = com.example.scanpro.model.ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.cameraMode.labelRes) }
         ?: if (scanMode == "QR") stringResource(R.string.scan_qr_code) else stringResource(com.example.scanpro.model.ScanMode.DOCUMENT.labelRes)
     return listOf(mode, stringResource(quality.labelRes), stringResource(script.labelRes)).joinToString(" · ")
 }

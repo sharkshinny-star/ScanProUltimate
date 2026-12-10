@@ -131,8 +131,8 @@ class GlareShowThroughTest {
     @Test
     fun showThroughOnBlankPaperIsLiftedAndThePrintKept() {
         val probe = AutoEnhance.Probe()
-        val on = enhanced(page(between = 0.10, soft = true), steps = true, probe = probe)
-        val off = enhanced(page(between = 0.10, soft = true), steps = false)
+        val on = enhanced(page(between = 0.17, soft = true), steps = true, probe = probe)
+        val off = enhanced(page(between = 0.17, soft = true), steps = false)
         assertTrue("show-through found (share ${probe.ghostShare}, depth ${probe.ghostDepth}, sharp ${probe.ghostSharpShare}, step ${probe.ghostStep})", probe.ghostLifted)
         val ghostOff = meanWhere(off, ::isBetween)
         val ghostOn = meanWhere(on, ::isBetween)
@@ -168,8 +168,8 @@ class GlareShowThroughTest {
     /** R221: only the marks' surroundings are lifted; blank paper elsewhere stays as the page had it. */
     @Test
     fun theLiftStaysNearTheMarksFound() {
-        val on = enhanced(page(between = 0.10, soft = true), steps = true)
-        val off = enhanced(page(between = 0.10, soft = true), steps = false)
+        val on = enhanced(page(between = 0.17, soft = true), steps = true)
+        val off = enhanced(page(between = 0.17, soft = true), steps = false)
         // The margin under the last text line holds no marks and is further than the lift's reach: untouched.
         val margin = { x: Int, y: Int -> y in 520..550 && x in 30..370 }
         assertEquals(meanWhere(off, margin), meanWhere(on, margin), 0.01)

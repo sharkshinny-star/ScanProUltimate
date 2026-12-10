@@ -77,6 +77,16 @@ enum class ScanMode(@StringRes val labelRes: Int) {
     TEXT(R.string.data_scan_mode_text)
 }
 
+/**
+ * F513: the modes the camera offers. Receipt and Whiteboard were Document with another hint and starting filter, so they
+ * are no longer separate camera modes (as in Google's scanner): Document finds the page, and Whiteboard stays one tap
+ * away in the review's filter strip. The enum values stay, so documents and settings saved with them still read.
+ */
+val CAMERA_SCAN_MODES: List<ScanMode> = listOf(ScanMode.DOCUMENT, ScanMode.ID_CARD, ScanMode.BOOK, ScanMode.TEXT)
+
+/** The camera mode for a mode saved before F513 (a shortcut, the default-mode setting): Receipt and Whiteboard open Document. */
+val ScanMode.cameraMode: ScanMode get() = if (this in CAMERA_SCAN_MODES) this else ScanMode.DOCUMENT
+
 /** The look a new scan starts with in each mode; the review screen's filter strip can change it per page. */
 val ScanMode.defaultFilter: PageFilter
     get() = when (this) {

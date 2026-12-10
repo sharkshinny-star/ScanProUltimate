@@ -187,6 +187,59 @@ fun OpenBookArt(modifier: Modifier = Modifier, leftFirst: Boolean = true) {
 }
 
 /**
+ * ID card mode, Passport (F512): an open passport on the desk, the photo page on the right with its photo, details and the
+ * two machine-readable lines at the bottom, the brackets and scan line on that page only (the page the camera keeps).
+ */
+@Composable
+fun PassportArt(modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val beamLoop = loop("passport", 2_600)
+    Canvas(modifier.fillMaxSize()) {
+        val beam = beamLoop()
+        drawDesk(dark = true)
+        val pageW = min(size.width * 0.4f, size.height * 0.62f / 0.7f)
+        val pageH = pageW * 0.7f
+        val top = (size.height - pageH) / 2f + size.height * 0.04f
+        val left = (size.width - pageW * 2f) / 2f
+        val cover = Rect(Offset(left - pageW * 0.03f, top - pageW * 0.03f), Size(pageW * 2.06f, pageH + pageW * 0.06f))
+        drawPaperShadow(cover, pageW * 0.03f)
+        drawRoundRect(Color(0xFF1F2A5C), cover.topLeft, cover.size, CornerRadius(pageW * 0.04f))
+        val visa = Rect(Offset(left, top), Size(pageW, pageH))
+        val photoPage = Rect(Offset(left + pageW, top), Size(pageW, pageH))
+        // The facing page: faint visa-page pattern, out of the scan.
+        drawRect(Color(0xFFEDE9DD), visa.topLeft, visa.size)
+        for (i in 1..5) drawCircle(InkFaint.copy(alpha = 0.35f), pageH * 0.09f * i, visa.center, style = Stroke(pageH * 0.008f))
+        // The photo page.
+        drawRect(Brush.linearGradient(listOf(Color(0xFFF7F4EA), Color(0xFFE7EEF3)), photoPage.topLeft, photoPage.bottomRight), photoPage.topLeft, photoPage.size)
+        drawLine(Color.Black.copy(alpha = 0.18f), Offset(photoPage.left, top), Offset(photoPage.left, photoPage.bottom), pageW * 0.012f)
+        val w = photoPage.width
+        val h = photoPage.height
+        drawCentredText(measurer, "PASSPORT", Offset(photoPage.left + w * 0.5f, photoPage.top + h * 0.09f), h * 0.08f, Color(0xFF1F2A5C), FontWeight.Black)
+        val photo = Rect(Offset(photoPage.left + w * 0.06f, photoPage.top + h * 0.2f), Size(w * 0.27f, h * 0.46f))
+        drawRoundRect(Color(0xFFD5DDE2), photo.topLeft, photo.size, CornerRadius(h * 0.02f))
+        drawCircle(Color(0xFF7D8B96), photo.width * 0.24f, Offset(photo.center.x, photo.top + photo.height * 0.36f))
+        drawRoundRect(Color(0xFF7D8B96), Offset(photo.left + photo.width * 0.14f, photo.top + photo.height * 0.66f), Size(photo.width * 0.72f, photo.height * 0.34f), CornerRadius(photo.width * 0.3f))
+        val x = photoPage.left + w * 0.39f
+        val bar = h * 0.04f
+        var y = photoPage.top + h * 0.22f
+        floatArrayOf(0.42f, 0.34f, 0.28f, 0.36f).forEach { fraction ->
+            drawRoundRect(InkSoft, Offset(x, y), Size(w * 0.14f, bar * 0.6f), CornerRadius(bar))
+            drawRoundRect(Ink, Offset(x, y + bar * 1.0f), Size(w * fraction, bar * 0.9f), CornerRadius(bar))
+            y += bar * 2.7f
+        }
+        // The two machine-readable lines.
+        val mrzHeight = h * 0.07f
+        listOf("P<IND<<SAMPLE<<NAME<<<<<<<<<<<", "X0000000<0IND0001017M3001017<<<").forEachIndexed { i, line ->
+            drawCentredText(
+                measurer, line, Offset(photoPage.center.x, photoPage.bottom - h * (0.2f - i * 0.1f)), mrzHeight, Ink, FontWeight.Medium, FontFamily.Monospace
+            )
+        }
+        drawScanBeam(photoPage, beam)
+        drawBrackets(photoPage.inflate(w * 0.04f), w * 0.12f, 3.5.dp.toPx(), lerpColour(Color.White.copy(alpha = 0.6f), ScanBlue, beam))
+    }
+}
+
+/**
  * Draws the built-in sample page (the "How to scan" sample) to a bitmap: a page lying slightly turned on a wooden desk,
  * so the normal edge detection, crop and filters have something real to work on. [width] x [height] pixels.
  */

@@ -37,11 +37,18 @@ internal class OutlineTracker {
         }
         val aligned = if (current != null) detected.alignTo(current) else detected
         if (current == null) {
+            // F510: a first outline is drawn only once [APPEAR_FRAMES] frames in a row agree, so a stray rectangle
+            // found for one frame in a room or on a bed never flashes on the screen.
+            val candidate = pending
+            val alignedCandidate = if (candidate != null) aligned.alignTo(candidate) else aligned
+            if (candidate != null && farthestCorner(candidate, alignedCandidate) <= JUMP) pendingFrames++ else pendingFrames = 1
+            pending = alignedCandidate
+            if (pendingFrames < APPEAR_FRAMES) return null
             lastSeenAt = now
             pending = null
             pendingFrames = 0
-            shown = aligned
-            return aligned
+            shown = alignedCandidate
+            return alignedCandidate
         }
         // The farthest corner decides whether this is the same outline: when only one side jumps (a card's face with
         // and without its header band, one page of a book against both), the mean of four corners stays small.
@@ -66,7 +73,7 @@ internal class OutlineTracker {
         return shown
     }
 
-    /** Forgets the page: the next outline found is shown at once (camera reopened, mode changed, page captured). */
+    /** Forgets the page: the next outline is shown once it has been found [APPEAR_FRAMES] times (camera reopened, mode changed, page captured). */
     fun reset() {
         shown = null
         pending = null
@@ -76,6 +83,8 @@ internal class OutlineTracker {
     companion object {
         /** A page lost for longer than this is no longer drawn; a blurred or blocked frame or two is bridged. */
         const val HOLD_MS = 400L
+        /** F510: frames in a row that must agree before a first outline is drawn. */
+        const val APPEAR_FRAMES = 3
         /** A corner moving farther than this in one frame makes a new outline another object, not the same page moving. */
         const val JUMP = 0.07f
         /** Frames in a row that must agree before a far outline replaces the one shown. */

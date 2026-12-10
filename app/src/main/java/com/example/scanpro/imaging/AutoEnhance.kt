@@ -149,6 +149,18 @@ internal object AutoEnhance {
     }
 
     /**
+     * F514: whether the photo as taken ([rgb], full size) is a picture rather than a page, the same test [apply] makes.
+     * Auto Clean after Enhance asks this of the photo before it was enhanced: a dark photo of a patterned bedsheet,
+     * brightened by Enhance, had light patches that passed for paper and got the page treatment (ink stretch, sharpen),
+     * which made it harsh, grainy and over-coloured.
+     */
+    internal fun looksLikePicture(rgb: Mat): Boolean {
+        if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return false
+        val small = downscaled(rgb)
+        try { return !isPage(small) } finally { small.release() }
+    }
+
+    /**
      * Whether [small] is a page of paper. Judged on a copy whose channels are scaled so their bright end reaches the same
      * level: paper in a dim room or under a coloured lamp is grey or tinted until then, and was taken for a picture.
      */
@@ -723,7 +735,7 @@ internal object AutoEnhance {
      */
     private const val GHOST_QUANTILE = 0.8
     private const val GHOST_MAX_DEPTH = 0.12
-    private const val GHOST_MIN_DEPTH = 0.03
+    private const val GHOST_MIN_DEPTH = 0.065
     /** The front's print (the darkest [GHOST_PRINT_QUANTILE] of the page) is at least [GHOST_PRINT_MIN] deep and [GHOST_PRINT_RATIO] times the marks. */
     private const val GHOST_PRINT_QUANTILE = 0.01
     private const val GHOST_PRINT_MIN = 0.45
@@ -736,7 +748,7 @@ internal object AutoEnhance {
     private const val GHOST_LIFT_SPREAD = 24.0
     /** R221: a mark edge is sharp when its gradient (levels per pixel) exceeds [GHOST_SHARP] of the marks' peak depth; more than [GHOST_MAX_SHARP] of the marks sharp is pencil or print, not show-through. The lift reaches [GHOST_ZONE_GROW] pixels around the marks. */
     private const val GHOST_SHARP = 0.35
-    private const val GHOST_MAX_SHARP = 0.5
+    private const val GHOST_MAX_SHARP = 0.30
     private const val GHOST_ZONE_GROW = 7.0
 
     /** Grey of [rgb] sampled with nearest neighbours at [size]: single full-size pixels, so stroke cores keep their level. */

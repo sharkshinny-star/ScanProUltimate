@@ -87,6 +87,7 @@
     <!-- Crop PDF pages and Redact text (F172): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_crop_pdf">PDF ಪುಟಗಳನ್ನು ಕತ್ತರಿಸಿ</string>
     <string name="tools_tile_crop_pdf">ಪುಟ ಕತ್ತರಿಸು</string>
+    <string name="edit_crop_shape">ಪುಟದ ಆಕಾರ</string>
     <string name="tools_desc_crop_pdf">ಅಂಚುಗಳು ಅಥವಾ ಖಾಲಿ ಜಾಗ ತೆಗೆಯಿರಿ</string>
     <string name="hint_tool_crop_pdf">ಪ್ರತಿ ಪುಟದ ಅಂಚುಗಳನ್ನು ಕತ್ತರಿಸಿ: ವಿಷಯದ ಸುತ್ತ ತಾನಾಗಿ, ಅಥವಾ ಮಿಲಿಮೀಟರ್‌ನಲ್ಲಿ. ಪಠ್ಯ ಪದರ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="tools_crop_pdf_body">ಸ್ವಯಂ ಪ್ರತಿ ಪುಟವನ್ನು ವಿಷಯದ ಸುತ್ತ ಸ್ವಲ್ಪ ಜಾಗ ಬಿಟ್ಟು ಕತ್ತರಿಸುತ್ತದೆ; ಅಂಚುಗಳು ನೀವು ನಿಗದಿಪಡಿಸಿದ ಪ್ರಮಾಣವನ್ನು ಪ್ರತಿ ಪುಟದಿಂದ ತೋರಿಸಿದಂತೆ ಕತ್ತರಿಸುತ್ತದೆ. ಏನನ್ನೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ನಂತರ ದುರಸ್ತಿ ಮೂಲಕ ಪುಟಗಳನ್ನು ಮರಳಿ ಪಡೆಯಬಹುದು.</string>

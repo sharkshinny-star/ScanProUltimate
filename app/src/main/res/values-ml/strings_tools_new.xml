@@ -87,6 +87,7 @@
     <!-- Crop PDF pages and Redact text (F172): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_crop_pdf">PDF പേജുകൾ ക്രോപ്പ് ചെയ്യുക</string>
     <string name="tools_tile_crop_pdf">പേജ് ക്രോപ്പ്</string>
+    <string name="edit_crop_shape">പേജിന്റെ ആകൃതി</string>
     <string name="tools_desc_crop_pdf">മാർജിനുകളോ വെള്ള സ്ഥലമോ നീക്കുക</string>
     <string name="hint_tool_crop_pdf">ഓരോ പേജിന്റെയും മാർജിനുകൾ മുറിക്കുക: ഉള്ളടക്കത്തിന് ചുറ്റും സ്വയമേവ, അല്ലെങ്കിൽ മില്ലിമീറ്ററിൽ. ടെക്സ്റ്റ് ലെയർ നിലനിൽക്കും.</string>
     <string name="tools_crop_pdf_body">ഓട്ടോ ഓരോ പേജും ഉള്ളടക്കത്തിന് ചുറ്റും അൽപ്പം ഇടം വിട്ട് മുറിക്കുന്നു; മാർജിനുകൾ നിങ്ങൾ നിശ്ചയിച്ച അളവ് ഓരോ പേജിൽ നിന്നും കാണിക്കുന്നതുപോലെ മുറിക്കുന്നു. ഒന്നും മായ്ക്കുന്നില്ല, അതിനാൽ പിന്നീട് റിപ്പയർ ഉപയോഗിച്ച് പേജുകൾ തിരികെ നൽകാം.</string>

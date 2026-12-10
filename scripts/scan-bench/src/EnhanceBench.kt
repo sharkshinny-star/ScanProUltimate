@@ -401,6 +401,11 @@ private fun docScannerFilters() {
         if (hasColour) colourPhotos++
         val flatMasks = RealBench.Masks(masks.flatPaper, masks.ink, masks.mid, masks.flatPaper, masks.textArea)
         inputBlind += RealBench.blindScores(page, flatMasks)
+        System.getenv("BENCH_PROBE")?.let { re -> if (Regex(re).containsMatchIn(row.id)) {
+            val pr = com.example.scanpro.imaging.AutoEnhance.Probe()
+            com.example.scanpro.imaging.AutoEnhance.apply(page.clone(), true, true, pr).release()
+            println("PROBE ${row.id}: glareCells=${pr.glareCells} glareLift=${pr.glareLift} ghostLifted=${pr.ghostLifted} ghostShare=${pr.ghostShare} ghostDepth=${pr.ghostDepth} ghostSharp=${pr.ghostSharp} sharpShare=${pr.ghostSharpShare} usualPaper=${pr.usualPaper} printDepth=${pr.printDepth} paperShare=${pr.paperShare} ghostStep=${pr.ghostStep}")
+        } }
         ENHANCE_FILTERS.forEach { filter ->
             val out = MatFilters.look(page.clone(), filter, PageAdjustments.DEFAULT)
             System.getenv("T123_DUMP")?.let { d -> if (filter == PageFilter.AUTO && Regex(System.getenv("T123_IDS") ?: "x").containsMatchIn(row.id)) {

@@ -20,4 +20,6 @@
     <string name="intro_book_order_right_first">വലത് പേജ് ആദ്യം സേവ് ചെയ്യും (B | A). മാറ്റാൻ ടാപ്പ് ചെയ്യുക.</string>
     <string name="intro_book_two_pages">രണ്ട് പേജുകൾ</string>
     <string name="intro_idcard_body">കാർഡ് ഒരു സാധാരണ പ്രതലത്തിൽ പരന്നു വെച്ച് ഫ്രെയിം നിറയ്ക്കുക. ആദ്യം മുൻവശം, പിന്നെ പിൻവശം സ്കാൻ ചെയ്യുക; ScanPro രണ്ടു വശങ്ങളും ഒരു പേജിൽ വെക്കുന്നു.</string>
+    <string name="scan_passport_intro_title">പാസ്‌പോർട്ട് സ്കാൻ ചെയ്യൽ</string>
+    <string name="intro_passport_body">പാസ്‌പോർട്ട് ഫോട്ടോ പേജിൽ തുറന്ന് പരത്തി വയ്ക്കുക. താഴെയുള്ള അക്ഷരങ്ങളുടെ രണ്ട് വരികൾ കാണുന്ന വിധം പേജ് അതിരുകൾക്കുള്ളിൽ വയ്ക്കുക.</string>
 </resources>

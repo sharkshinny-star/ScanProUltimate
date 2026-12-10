@@ -20,4 +20,6 @@
     <string name="intro_book_order_right_first">दायाँ पेज पहले सेव होगा (B | A)। बदलने के लिए टैप करें।</string>
     <string name="intro_book_two_pages">दो पेज</string>
     <string name="intro_idcard_body">कार्ड को सादी सतह पर सीधा रखें और फ़्रेम भरें। पहले आगे का हिस्सा, फिर पीछे का स्कैन करें; ScanPro दोनों ओर एक पेज पर रखता है।</string>
+    <string name="scan_passport_intro_title">पासपोर्ट स्कैन करना</string>
+    <string name="intro_passport_body">पासपोर्ट को फ़ोटो वाले पेज पर खोलकर सीधा रखें। पेज को किनारों के अंदर रखें, और नीचे की अक्षरों वाली दो पंक्तियाँ दिखती रहें।</string>
 </resources>

@@ -288,12 +288,14 @@ object ImageProcessor {
      * pixels as [MatFilters.style] per filter, without running the step five times.
      */
     internal fun <T> eachLook(base: Mat, adjustments: PageAdjustments, convert: (Mat) -> T): Map<PageFilter, T> {
+        // F514: judged on the page before Enhance, so Auto Clean treats a photo as a photo after Enhance brightened it.
+        val picture = adjustments.enhance && AutoEnhance.looksLikePicture(base)
         val enhanced = if (adjustments.enhance) AutoEnhance.apply(base.clone()) else null
         val plain = adjustments.copy(enhance = false)
         try {
             return PageFilter.entries.associateWith { filter ->
-                val start = if (filter == PageFilter.ORIGINAL || enhanced == null) base else enhanced
-                val styled = MatFilters.style(start.clone(), filter, plain)
+                val start = if (filter == PageFilter.ORIGINAL || enhanced == null || (picture && filter == PageFilter.AUTO)) base else enhanced
+                val styled = MatFilters.style(start.clone(), filter, plain, picture = picture && filter == PageFilter.AUTO)
                 try {
                     convert(styled)
                 } finally {

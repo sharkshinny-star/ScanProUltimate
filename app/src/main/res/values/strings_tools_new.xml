@@ -96,7 +96,8 @@
     <string name="hint_tool_pdf_info">See the hidden details of any file (photos, documents, music, videos, archives), edit them where the format allows, or remove them for privacy.</string>
     <!-- Crop PDF pages and Redact text (F172). -->
     <string name="tools_card_crop_pdf">Crop PDF pages</string>
-    <string name="tools_tile_crop_pdf">Crop pages</string>
+    <string name="tools_tile_crop_pdf">Crop PDF</string>
+    <string name="edit_crop_shape">Page shape</string>
     <string name="tools_desc_crop_pdf">Trim margins or white space</string>
     <string name="hint_tool_crop_pdf">Trim the margins of every page, automatically around the content or by the millimetre. The text layer is kept.</string>
     <string name="tools_crop_pdf_body">Auto trims each page to its content with a little padding; By hand keeps what you frame, the same on every page or page by page. Nothing is deleted, so the pages can be uncropped later with Repair.</string>

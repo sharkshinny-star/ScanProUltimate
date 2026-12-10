@@ -20,4 +20,6 @@
     <string name="intro_book_order_right_first">కుడి పేజీ ముందుగా సేవ్ అవుతుంది (B | A). మార్చడానికి నొక్కండి.</string>
     <string name="intro_book_two_pages">రెండు పేజీలు</string>
     <string name="intro_idcard_body">కార్డును సాదా ఉపరితలంపై చదునుగా ఉంచి ఫ్రేమ్‌ను నింపండి. ముందుగా ముందు వైపు, తర్వాత వెనుక వైపు స్కాన్ చేయండి; ScanPro రెండు వైపులనూ ఒకే పేజీలో ఉంచుతుంది.</string>
+    <string name="scan_passport_intro_title">పాస్‌పోర్ట్ స్కాన్ చేయడం</string>
+    <string name="intro_passport_body">పాస్‌పోర్ట్‌ను ఫోటో పేజీ వద్ద తెరిచి సమతలంగా ఉంచండి. కింద ఉన్న రెండు అక్షరాల వరుసలు కనిపించేలా పేజీని అంచుల లోపల ఉంచండి.</string>
 </resources>

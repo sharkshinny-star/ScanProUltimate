@@ -87,6 +87,7 @@
     <!-- Crop PDF pages and Redact text (F172): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_crop_pdf">PDF పేజీలను క్రాప్ చేయండి</string>
     <string name="tools_tile_crop_pdf">పేజీ క్రాప్</string>
+    <string name="edit_crop_shape">పేజీ ఆకారం</string>
     <string name="tools_desc_crop_pdf">మార్జిన్లు లేదా ఖాళీ స్థలం తీసేయండి</string>
     <string name="hint_tool_crop_pdf">ప్రతి పేజీ మార్జిన్లను కత్తిరించండి: కంటెంట్ చుట్టూ ఆటోమేటిక్‌గా, లేదా మిల్లీమీటర్లలో. టెక్స్ట్ లేయర్ అలాగే ఉంటుంది.</string>
     <string name="tools_crop_pdf_body">ఆటో ప్రతి పేజీని కంటెంట్ చుట్టూ కొంత ఖాళీతో కత్తిరిస్తుంది; మార్జిన్లు మీరు సెట్ చేసిన మొత్తాన్ని ప్రతి పేజీ నుండి చూపించినట్లుగా కత్తిరిస్తుంది. ఏదీ తొలగించబడదు, కాబట్టి తర్వాత రిపేర్‌తో పేజీలను తిరిగి పొందవచ్చు.</string>

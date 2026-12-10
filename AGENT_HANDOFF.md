@@ -30,6 +30,8 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 **Keep these four files current:** `AGENT_HANDOFF.md`, `BUILD_AND_TEST.md`, `AUDIT_FINDINGS.md`, `ARCHITECTURE.md`.
 
+- 2026-12-10 Camera batch F510–F515 (outline only over pages, zoom pill, Passport intro, Receipt/Whiteboard folded, Enhance on photos, quality notice; device check R250). F516 F445 follow-up: D15-S4 and D22-S3 traced (show-through lift on shallow / soft marks); gates tightened (`GHOST_MIN_DEPTH` 0.065, `GHOST_MAX_SHARP` 0.30); new bench option `BENCH_PROBE`. Steps stay OFF: 13 photos still lose local contrast with glare on. Floors baseline for WHITEBOARD refreshed (it had drifted before this change).
+
 ## 1. Current state
 
 - **Branch:** `claude/awesome-clarke-ussjo3` on `sharkshinny-star/ScanProUltimate`.

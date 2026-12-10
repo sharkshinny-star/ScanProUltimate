@@ -17,15 +17,37 @@ class OutlineTrackerTest {
     private val page = box(0.2f, 0.1f, 0.8f, 0.9f)
     private val desk = box(0.02f, 0.02f, 0.98f, 0.6f)
 
+    /** Shows [quad] as a first outline: F510 draws it once [OutlineTracker.APPEAR_FRAMES] frames agree. */
+    private fun OutlineTracker.lockOn(quad: CropQuad): CropQuad? {
+        var shown: CropQuad? = null
+        repeat(OutlineTracker.APPEAR_FRAMES) { shown = update(quad, 0) }
+        return shown
+    }
+
     @Test
-    fun `the first outline is shown at once`() {
-        assertEquals(page, OutlineTracker().update(page, 0))
+    fun `the first outline is shown once a few frames agree`() {
+        val tracker = OutlineTracker()
+        repeat(OutlineTracker.APPEAR_FRAMES - 1) { assertNull(tracker.update(page, 33L * it)) }
+        assertEquals(page, tracker.update(page, 200))
+    }
+
+    @Test
+    fun `a rectangle found for a single frame in a room is never drawn`() {
+        // F510: the detector finds a different stray rectangle each frame over a bed or a wall; none is drawn.
+        val tracker = OutlineTracker()
+        val other = box(0.5f, 0.5f, 0.98f, 0.98f)
+        var now = 0L
+        repeat(4) {
+            now += 33; assertNull(tracker.update(desk, now))
+            now += 33; assertNull(tracker.update(other, now))
+            now += 33; assertNull(tracker.update(null, now))
+        }
     }
 
     @Test
     fun `a frame or two without a page keeps the outline, a long gap drops it`() {
         val tracker = OutlineTracker()
-        tracker.update(page, 0)
+        tracker.lockOn(page)
         assertEquals(page, tracker.update(null, 66))
         assertEquals(page, tracker.update(null, 133))
         assertEquals(page, tracker.update(null, OutlineTracker.HOLD_MS))
@@ -35,7 +57,7 @@ class OutlineTrackerTest {
     @Test
     fun `one stray outline far away is ignored`() {
         val tracker = OutlineTracker()
-        tracker.update(page, 0)
+        tracker.lockOn(page)
         assertEquals(page, tracker.update(desk, 33))
         // The page is back the next frame: nothing moved.
         assertEquals(page, tracker.update(page, 66))
@@ -44,7 +66,7 @@ class OutlineTrackerTest {
     @Test
     fun `a far outline the detector repeats replaces the one shown in one step`() {
         val tracker = OutlineTracker()
-        tracker.update(page, 0)
+        tracker.lockOn(page)
         var shown: CropQuad? = null
         repeat(OutlineTracker.JUMP_FRAMES) { frame -> shown = tracker.update(desk, 33L * (frame + 1)) }
         assertEquals(desk, shown)
@@ -53,7 +75,7 @@ class OutlineTrackerTest {
     @Test
     fun `stray frames that do not agree with each other never replace the outline`() {
         val tracker = OutlineTracker()
-        tracker.update(page, 0)
+        tracker.lockOn(page)
         val other = box(0.5f, 0.5f, 0.98f, 0.98f)
         var now = 0L
         repeat(3) {
@@ -71,7 +93,7 @@ class OutlineTrackerTest {
         val card = box(0.1f, 0.3f, 0.9f, 0.8f)
         assertTrue(OutlineTracker.cornerDistance(face, card) < OutlineTracker.JUMP)
         val tracker = OutlineTracker()
-        tracker.update(face, 0)
+        tracker.lockOn(face)
         assertEquals(face, tracker.update(card, 33))
         assertEquals(face, tracker.update(face, 66))
     }
@@ -79,14 +101,14 @@ class OutlineTrackerTest {
     @Test
     fun `a far outline is taken once the one shown has had no support for the hold time`() {
         val tracker = OutlineTracker()
-        tracker.update(page, 0)
+        tracker.lockOn(page)
         assertEquals(desk, tracker.update(desk, OutlineTracker.HOLD_MS + 1))
     }
 
     @Test
     fun `trembling barely moves the outline and a real move is followed quickly`() {
         val tracker = OutlineTracker()
-        tracker.update(page, 0)
+        tracker.lockOn(page)
         val trembling = box(0.202f, 0.102f, 0.802f, 0.902f)
         val afterTremble = tracker.update(trembling, 33)
         assertNotNull(afterTremble)
@@ -94,7 +116,7 @@ class OutlineTrackerTest {
 
         val moved = box(0.24f, 0.13f, 0.84f, 0.93f)
         val fresh = OutlineTracker()
-        fresh.update(page, 0)
+        fresh.lockOn(page)
         val afterMove = fresh.update(moved, 33)!!
         val whole = OutlineTracker.cornerDistance(page, moved)
         assertTrue(OutlineTracker.cornerDistance(page, afterMove) > whole * 0.75f)
@@ -108,11 +130,12 @@ class OutlineTrackerTest {
     }
 
     @Test
-    fun `after a reset the next outline is shown at once`() {
+    fun `after a reset the next outline is shown once it is found again`() {
         val tracker = OutlineTracker()
-        tracker.update(page, 0)
+        tracker.lockOn(page)
         tracker.reset()
-        assertEquals(desk, tracker.update(desk, 33))
+        assertNull(tracker.update(desk, 33))
+        assertEquals(desk, tracker.lockOn(desk))
     }
 
     // ID card mode: the card's own outline inside the guide.

@@ -21,4 +21,6 @@
     <string name="intro_book_order_right_first">Right page saved first (B | A). Tap to swap.</string>
     <string name="intro_book_two_pages">Two pages</string>
     <string name="intro_idcard_body">Place the card flat on a plain surface and fill the frame. Scan the front, then the back; ScanPro puts both sides on one page.</string>
+    <string name="scan_passport_intro_title">Scanning a passport</string>
+    <string name="intro_passport_body">Open the passport at the photo page and lay it flat. Fit the page inside the borders, with the two lines of letters at the bottom in view.</string>
 </resources>
