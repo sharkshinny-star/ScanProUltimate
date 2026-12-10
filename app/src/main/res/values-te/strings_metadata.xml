@@ -61,4 +61,40 @@
         <item quantity="one">మొత్తం %1$d చూపండి</item>
         <item quantity="other">మొత్తం %1$d చూపండి</item>
     </plurals>
+    <!-- File info: names of the details the app names itself, and the values it writes itself. -->
+    <string name="meta_field_file_name">పేరు</string>
+    <string name="meta_field_format">ఫార్మాట్</string>
+    <string name="meta_field_type">రకం</string>
+    <string name="meta_field_name_says">పేరు ప్రకారం</string>
+    <string name="meta_field_size">పరిమాణం</string>
+    <string name="meta_field_last_changed">చివరి మార్పు</string>
+    <string name="meta_field_sha256">SHA-256</string>
+    <string name="meta_field_title">శీర్షిక</string>
+    <string name="meta_field_author">రచయిత</string>
+    <string name="meta_field_subject">విషయం</string>
+    <string name="meta_field_keywords">కీవర్డ్‌లు</string>
+    <string name="meta_field_created_with">దీనితో సృష్టించబడింది</string>
+    <string name="meta_field_pdf_producer">PDF ప్రొడ్యూసర్</string>
+    <string name="meta_field_created">సృష్టించినది</string>
+    <string name="meta_field_modified">మార్చినది</string>
+    <string name="meta_field_pages">పేజీలు</string>
+    <string name="meta_field_pdf_version">PDF వెర్షన్</string>
+    <string name="meta_field_restrictions">పరిమితులు</string>
+    <string name="meta_field_xmp">XMP మెటాడేటా</string>
+    <string name="meta_field_dimensions">కొలతలు</string>
+    <string name="meta_field_megapixels">మెగాపిక్సెల్</string>
+    <string name="meta_field_resolution">రిజల్యూషన్</string>
+    <string name="meta_field_turned">తిప్పబడింది</string>
+    <string name="meta_field_coordinates">కోఆర్డినేట్‌లు</string>
+    <string name="meta_field_altitude">ఎత్తు</string>
+    <string name="meta_field_description">వివరణ</string>
+    <string name="meta_field_artist">కళాకారుడు</string>
+    <string name="meta_field_copyright">కాపీరైట్</string>
+    <string name="meta_field_comment">వ్యాఖ్య</string>
+    <string name="meta_field_camera_make">కెమెరా కంపెనీ</string>
+    <string name="meta_field_camera_model">కెమెరా మోడల్</string>
+    <string name="meta_field_software">సాఫ్ట్‌వేర్</string>
+    <string name="meta_field_date_taken">తీసిన తేదీ</string>
+    <string name="meta_value_owner_password">అవును (యజమాని పాస్‌వర్డ్)</string>
+    <string name="meta_value_xmp_present">ఉంది (పైన ఉన్న వివరాలనే మళ్లీ కలిగి ఉంది)</string>
 </resources>

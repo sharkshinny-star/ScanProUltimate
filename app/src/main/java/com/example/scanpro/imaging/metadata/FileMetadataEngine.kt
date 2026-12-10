@@ -70,6 +70,32 @@ object FileMetadataEngine {
         ExifInterface.TAG_GPS_H_POSITIONING_ERROR, ExifInterface.TAG_GPS_VERSION_ID
     )
 
+    /**
+     * Shown names of the details the app names itself, by field id, so File info reads in the phone's language. The
+     * field's [MetaField.name] stays English: it is the key in exports. Format tags (EXIF, IPTC, XMP, ID3) keep their own
+     * names and get no label.
+     */
+    internal val FIELD_LABELS: Map<String, Int> = mapOf(
+        "file.name" to R.string.meta_field_file_name, "file.format" to R.string.meta_field_format,
+        "file.mime" to R.string.meta_field_type, "file.mismatch" to R.string.meta_field_name_says,
+        "file.size" to R.string.meta_field_size, "file.modified" to R.string.meta_field_last_changed,
+        "file.sha256" to R.string.meta_field_sha256,
+        "pdf.title" to R.string.meta_field_title, "pdf.author" to R.string.meta_field_author,
+        "pdf.subject" to R.string.meta_field_subject, "pdf.keywords" to R.string.meta_field_keywords,
+        "pdf.creator" to R.string.meta_field_created_with, "pdf.producer" to R.string.meta_field_pdf_producer,
+        "pdf.created" to R.string.meta_field_created, "pdf.modified" to R.string.meta_field_modified,
+        "pdf.pages" to R.string.meta_field_pages, "pdf.version" to R.string.meta_field_pdf_version,
+        "pdf.encrypted" to R.string.meta_field_restrictions, "pdf.xmp" to R.string.meta_field_xmp,
+        "image.size" to R.string.meta_field_dimensions, "image.megapixels" to R.string.meta_field_megapixels,
+        "image.dpi" to R.string.meta_field_resolution, "image.orientation" to R.string.meta_field_turned,
+        "video.size" to R.string.meta_field_dimensions, "video.rotation" to R.string.meta_field_turned,
+        "location.coordinates" to R.string.meta_field_coordinates, "location.altitude" to R.string.meta_field_altitude,
+        "exif.description" to R.string.meta_field_description, "exif.artist" to R.string.meta_field_artist,
+        "exif.copyright" to R.string.meta_field_copyright, "exif.comment" to R.string.meta_field_comment,
+        "exif.make" to R.string.meta_field_camera_make, "exif.model" to R.string.meta_field_camera_model,
+        "exif.software" to R.string.meta_field_software, "exif.dateTaken" to R.string.meta_field_date_taken,
+    )
+
     private class PdfField(val id: String, val name: String, val sensitivity: Sensitivity = Sensitivity.NONE)
     private val PDF_FIELDS = listOf(
         PdfField("pdf.title", "Title"), PdfField("pdf.author", "Author", Sensitivity.PERSONAL), PdfField("pdf.subject", "Subject"),
@@ -135,7 +161,7 @@ object FileMetadataEngine {
 
         var abilities = MetadataAbilities(readOnlyReason = R.string.meta_readonly_format)
         when (format.family) {
-            FileFamily.PDF -> abilities = readPdf(file, fields)
+            FileFamily.PDF -> abilities = readPdf(context, file, fields)
             FileFamily.IMAGE, FileFamily.RAW_IMAGE -> abilities = readImage(file, format, fields)
             FileFamily.AUDIO -> abilities = readAudio(file, fields)
             FileFamily.VIDEO -> { readMedia(file, fields, video = true); readTagDirectories(file, fields); abilities = MetadataAbilities(readOnlyReason = R.string.meta_readonly_video) }
@@ -153,7 +179,8 @@ object FileMetadataEngine {
             FileFamily.VECTOR_IMAGE -> readSvg(file, format, fields)
             FileFamily.OTHER -> Unit
         }
-        return FileMetadata(name, format, file.length(), fields, abilities)
+        val labelled = fields.map { f -> FIELD_LABELS[f.id]?.let { f.copy(label = it) } ?: f }
+        return FileMetadata(name, format, file.length(), labelled, abilities)
     }
 
     private fun sha256(file: File): String {
@@ -165,7 +192,7 @@ object FileMetadataEngine {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun readPdf(file: File, fields: MutableList<MetaField>): MetadataAbilities = try {
+    private fun readPdf(context: Context, file: File, fields: MutableList<MetaField>): MetadataAbilities = try {
         PdfToolsEngine.openPdf(file).use { doc ->
             val info = doc.documentInformation
             val values = mapOf("pdf.title" to info.title, "pdf.author" to info.author, "pdf.subject" to info.subject,
@@ -179,9 +206,9 @@ object FileMetadataEngine {
             date(info.modificationDate)?.let { fields += MetaField("pdf.modified", MetaGroup.DOCUMENT, "Modified", it, source = "PDF") }
             fields += MetaField("pdf.pages", MetaGroup.CONTENTS, "Pages", doc.numberOfPages.toString(), source = "PDF")
             fields += MetaField("pdf.version", MetaGroup.CONTENTS, "PDF version", doc.version.toString(), source = "PDF")
-            if (doc.isEncrypted) fields += MetaField("pdf.encrypted", MetaGroup.CONTENTS, "Restrictions", "Yes (owner password)", source = "PDF")
+            if (doc.isEncrypted) fields += MetaField("pdf.encrypted", MetaGroup.CONTENTS, "Restrictions", context.getString(R.string.meta_value_owner_password), source = "PDF")
             doc.documentCatalog.metadata?.let {
-                fields += MetaField("pdf.xmp", MetaGroup.TAGS, "XMP metadata", "Present (repeats the details above)", sensitivity = Sensitivity.PERSONAL, source = "XMP")
+                fields += MetaField("pdf.xmp", MetaGroup.TAGS, "XMP metadata", context.getString(R.string.meta_value_xmp_present), sensitivity = Sensitivity.PERSONAL, source = "XMP")
             }
             // Other keys apps put in the information dictionary (company, source file paths...).
             info.metadataKeys.filter { it !in setOf("Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped") }.forEach { key ->

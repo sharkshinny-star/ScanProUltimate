@@ -61,4 +61,40 @@
         <item quantity="one">എല്ലാം (%1$d) കാണിക്കുക</item>
         <item quantity="other">എല്ലാം (%1$d) കാണിക്കുക</item>
     </plurals>
+    <!-- File info: names of the details the app names itself, and the values it writes itself. -->
+    <string name="meta_field_file_name">പേര്</string>
+    <string name="meta_field_format">ഫോർമാറ്റ്</string>
+    <string name="meta_field_type">തരം</string>
+    <string name="meta_field_name_says">പേരിൽ പറയുന്നത്</string>
+    <string name="meta_field_size">വലുപ്പം</string>
+    <string name="meta_field_last_changed">അവസാനം മാറ്റിയത്</string>
+    <string name="meta_field_sha256">SHA-256</string>
+    <string name="meta_field_title">തലക്കെട്ട്</string>
+    <string name="meta_field_author">രചയിതാവ്</string>
+    <string name="meta_field_subject">വിഷയം</string>
+    <string name="meta_field_keywords">കീവേഡുകൾ</string>
+    <string name="meta_field_created_with">ഇതുപയോഗിച്ച് സൃഷ്ടിച്ചു</string>
+    <string name="meta_field_pdf_producer">PDF പ്രൊഡ്യൂസർ</string>
+    <string name="meta_field_created">സൃഷ്ടിച്ചത്</string>
+    <string name="meta_field_modified">മാറ്റിയത്</string>
+    <string name="meta_field_pages">പേജുകൾ</string>
+    <string name="meta_field_pdf_version">PDF പതിപ്പ്</string>
+    <string name="meta_field_restrictions">നിയന്ത്രണങ്ങൾ</string>
+    <string name="meta_field_xmp">XMP മെറ്റാഡാറ്റ</string>
+    <string name="meta_field_dimensions">അളവുകൾ</string>
+    <string name="meta_field_megapixels">മെഗാപിക്സൽ</string>
+    <string name="meta_field_resolution">റെസല്യൂഷൻ</string>
+    <string name="meta_field_turned">തിരിച്ചത്</string>
+    <string name="meta_field_coordinates">കോർഡിനേറ്റുകൾ</string>
+    <string name="meta_field_altitude">ഉയരം</string>
+    <string name="meta_field_description">വിവരണം</string>
+    <string name="meta_field_artist">കലാകാരൻ</string>
+    <string name="meta_field_copyright">പകർപ്പവകാശം</string>
+    <string name="meta_field_comment">കമന്റ്</string>
+    <string name="meta_field_camera_make">ക്യാമറ കമ്പനി</string>
+    <string name="meta_field_camera_model">ക്യാമറ മോഡൽ</string>
+    <string name="meta_field_software">സോഫ്റ്റ്‌വെയർ</string>
+    <string name="meta_field_date_taken">എടുത്ത തീയതി</string>
+    <string name="meta_value_owner_password">ഉണ്ട് (ഉടമയുടെ പാസ്‌വേഡ്)</string>
+    <string name="meta_value_xmp_present">ഉണ്ട് (മുകളിലെ വിവരങ്ങൾ ആവർത്തിക്കുന്നു)</string>
 </resources>

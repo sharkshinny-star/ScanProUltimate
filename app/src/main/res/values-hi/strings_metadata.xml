@@ -61,4 +61,40 @@
         <item quantity="one">सभी %1$d दिखाएँ</item>
         <item quantity="other">सभी %1$d दिखाएँ</item>
     </plurals>
+    <!-- File info: names of the details the app names itself, and the values it writes itself. -->
+    <string name="meta_field_file_name">नाम</string>
+    <string name="meta_field_format">फ़ॉर्मैट</string>
+    <string name="meta_field_type">प्रकार</string>
+    <string name="meta_field_name_says">नाम के अनुसार</string>
+    <string name="meta_field_size">आकार</string>
+    <string name="meta_field_last_changed">पिछला बदलाव</string>
+    <string name="meta_field_sha256">SHA-256</string>
+    <string name="meta_field_title">शीर्षक</string>
+    <string name="meta_field_author">लेखक</string>
+    <string name="meta_field_subject">विषय</string>
+    <string name="meta_field_keywords">कीवर्ड</string>
+    <string name="meta_field_created_with">इससे बनाया गया</string>
+    <string name="meta_field_pdf_producer">PDF प्रोड्यूसर</string>
+    <string name="meta_field_created">बनाया गया</string>
+    <string name="meta_field_modified">बदला गया</string>
+    <string name="meta_field_pages">पेज</string>
+    <string name="meta_field_pdf_version">PDF वर्शन</string>
+    <string name="meta_field_restrictions">प्रतिबंध</string>
+    <string name="meta_field_xmp">XMP मेटाडेटा</string>
+    <string name="meta_field_dimensions">माप</string>
+    <string name="meta_field_megapixels">मेगापिक्सेल</string>
+    <string name="meta_field_resolution">रिज़ॉल्यूशन</string>
+    <string name="meta_field_turned">घुमाया गया</string>
+    <string name="meta_field_coordinates">निर्देशांक</string>
+    <string name="meta_field_altitude">ऊंचाई</string>
+    <string name="meta_field_description">विवरण</string>
+    <string name="meta_field_artist">कलाकार</string>
+    <string name="meta_field_copyright">कॉपीराइट</string>
+    <string name="meta_field_comment">टिप्पणी</string>
+    <string name="meta_field_camera_make">कैमरा कंपनी</string>
+    <string name="meta_field_camera_model">कैमरा मॉडल</string>
+    <string name="meta_field_software">सॉफ़्टवेयर</string>
+    <string name="meta_field_date_taken">ली गई तारीख</string>
+    <string name="meta_value_owner_password">हाँ (ओनर पासवर्ड)</string>
+    <string name="meta_value_xmp_present">मौजूद (ऊपर के विवरण दोहराता है)</string>
 </resources>

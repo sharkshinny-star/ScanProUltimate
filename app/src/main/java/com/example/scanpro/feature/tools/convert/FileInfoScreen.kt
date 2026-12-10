@@ -192,10 +192,11 @@ internal fun FileInfoScreen(
         if (field == null) {
             editing = null
         } else {
+            val shownName = fieldName(field)
             TextInputDialog(
-                title = field.name,
+                title = shownName,
                 initial = pending[field.id] ?: field.value,
-                label = field.name,
+                label = shownName,
                 allowBlank = true,
                 message = stringResource(R.string.meta_edit_hint),
                 onDismiss = { editing = null }
@@ -275,12 +276,17 @@ private fun FieldGroup(
     }
 }
 
+/** The app's own name for a detail in the phone's language; a format tag keeps the name its format gives it. */
+@Composable
+private fun fieldName(field: MetaField): String = if (field.label != 0) stringResource(field.label) else field.name
+
 @Composable
 private fun FieldRow(field: MetaField, pendingValue: String?, showLocks: Boolean, onEdit: (MetaField) -> Unit) {
     val changed = pendingValue != null
     val value = pendingValue ?: field.value
     val readOnly = stringResource(R.string.meta_read_only)
-    val editLabel = stringResource(R.string.meta_edit_field, field.name)
+    val name = fieldName(field)
+    val editLabel = stringResource(R.string.meta_edit_field, name)
     Row(
         Modifier
             .fillMaxWidth()
@@ -290,7 +296,7 @@ private fun FieldRow(field: MetaField, pendingValue: String?, showLocks: Boolean
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(field.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 // Why the privacy actions would take it out.
                 when (field.sensitivity) {
                     Sensitivity.LOCATION -> Icon(Icons.Default.LocationOn, stringResource(R.string.meta_is_location), tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 4.dp).size(14.dp))
