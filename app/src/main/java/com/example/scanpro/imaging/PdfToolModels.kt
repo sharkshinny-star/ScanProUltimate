@@ -16,6 +16,11 @@ data class PdfToolResult(
     val message: String,
     /** True only for the compress tools: the result card then shows the saving ('80% smaller'). Other tools show just [message]. */
     val comparesSize: Boolean = false,
+    /**
+     * The part of [message] that warns the person (a change left out, old words still in the file). Edit PDF keeps it for
+     * each mode it writes, so a copy saved after switching modes still carries what an earlier mode's engine said.
+     */
+    val warnings: String = "",
 )
 
 /**

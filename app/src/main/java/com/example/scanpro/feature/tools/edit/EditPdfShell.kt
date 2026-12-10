@@ -156,9 +156,11 @@ internal fun EditPdfShell(
         EditModeBar(
             mode = state.mode,
             onMode = onMode,
-            canUndo = undo.canUndo || state.applied,
+            // With changes still in the open editor but no Undo step for them (its history did not survive the app being
+            // ended, or is longer than what is kept), going back a mode would throw those changes away: not offered.
+            canUndo = undo.canUndo || (state.applied && pending == null),
             canRedo = undo.canRedo,
-            onUndo = { if (undo.canUndo) undo.undo() else stepBack() },
+            onUndo = { if (undo.canUndo) undo.undo() else if (pending == null) stepBack() },
             onRedo = undo.redo,
             canSave = hasChanges,
             onSave = { askSave = true },

@@ -13,4 +13,5 @@
     <string name="edit_session_save_copy">Save a copy</string>
     <string name="edit_session_save_copy_note">A new PDF is saved in Your results. The original is not changed.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_err_restore">Your unsaved changes to this PDF could not be kept after the app was closed. Open the PDF again to start over (a protected PDF asks for its password again).</string>
 </resources>

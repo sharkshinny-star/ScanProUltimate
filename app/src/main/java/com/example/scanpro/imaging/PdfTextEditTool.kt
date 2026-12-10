@@ -269,14 +269,14 @@ internal object PdfTextEditTool {
                     }
                     document.numberOfPages to outcome
                 }
-                val notes = buildList {
-                    add(AppStrings.plural(R.plurals.tools_edit_done, outcome.applied, outcome.applied))
+                val warnings = buildList {
                     if (outcome.shaped > 0) add(AppStrings.plural(R.plurals.tools_edit_shaped, outcome.shaped, outcome.shaped))
                     val similar = outcome.similarFont - outcome.shaped
                     if (similar > 0) add(AppStrings.plural(R.plurals.tools_edit_similar_font, similar, similar))
                     if (outcome.skipped > 0) add(AppStrings.plural(R.plurals.tools_edit_skipped, outcome.skipped, outcome.skipped))
                     if (outcome.covered > 0) add(AppStrings.plural(R.plurals.tools_edit_covered, outcome.covered, outcome.covered))
                 }
+                val notes = listOf(AppStrings.plural(R.plurals.tools_edit_done, outcome.applied, outcome.applied)) + warnings
                 // Cancelled while saving: leave no finished-looking file behind (the catch below removes it).
                 ensureActive()
                 // The finished PDF goes into place in one step (F448: it used to be deleted here, so no file came out).
@@ -286,7 +286,8 @@ internal object PdfTextEditTool {
                     pageCount = pages,
                     originalSizeBytes = temp.length(),
                     outputSizeBytes = outputFile.length(),
-                    message = notes.joinToString(" ")
+                    message = notes.joinToString(" "),
+                    warnings = warnings.joinToString(" ")
                 )
             } catch (error: Throwable) {
                 staging.delete()

@@ -65,6 +65,14 @@ class GlareShowThroughTest {
     private fun band(x: Int, y: Int) = abs((x - 200.0) * 1.0 - (y - 280.0) * 0.45) / hypot(0.45, 1.0)
 
     @Test
+    fun theStepsAreOffByDefaultSoTheAppOutputIsUnchanged() {
+        fun glarePage() = page(exposure = { 0.86 }, glare = { x, y -> 110.0 * exp(-(band(x, y) / 45.0) * (band(x, y) / 45.0)) })
+        val byDefault = bytesOf(AutoEnhance.apply(glarePage()))
+        val off = enhanced(glarePage(), steps = false)
+        assertTrue("default output is byte-identical to both steps off", byDefault.contentEquals(off))
+    }
+
+    @Test
     fun glareOnAPageWithHeadroomIsTakenOut() {
         // Exposed at 86 % (paper 211), plus up to 110 levels of glare along a band: the paper clips, the ink turns grey.
         fun glarePage() = page(exposure = { 0.86 }, glare = { x, y -> 110.0 * exp(-(band(x, y) / 45.0) * (band(x, y) / 45.0)) })

@@ -12,4 +12,5 @@
     <string name="edit_session_save_copy">ಪ್ರತಿಯನ್ನು ಉಳಿಸಿ</string>
     <string name="edit_session_save_copy_note">ಹೊಸ PDF ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಉಳಿಯುತ್ತದೆ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_err_restore">ಅಪ್ಲಿಕೇಶನ್ ಮುಚ್ಚಿದ ನಂತರ ಈ PDF ನ ಉಳಿಸದ ಬದಲಾವಣೆಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳಲಾಗಲಿಲ್ಲ. PDF ಅನ್ನು ಮತ್ತೆ ತೆರೆದು ಮೊದಲಿನಿಂದ ಆರಂಭಿಸಿ (ರಕ್ಷಿತ PDF ಮತ್ತೆ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುತ್ತದೆ).</string>
 </resources>

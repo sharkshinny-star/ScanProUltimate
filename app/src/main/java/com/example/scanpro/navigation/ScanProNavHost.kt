@@ -130,13 +130,31 @@ fun ScanProNavHost(
                 androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides this) {
                 // UI audit row 16: a window 840 dp or wider shows the open document beside Files; phones never do.
                 val twoPane = route == ScanProDestinations.FILES && isListDetailWindow()
-                val paneNav = if (route == ScanProDestinations.FILES) androidx.navigation.compose.rememberNavController() else null
+                // The document shown beside the list is kept here, saved with the screen, and not read back from the pane's
+                // NavController: that one only holds its entries while its NavHost is composed, so a window narrowed while
+                // another screen (the camera) was on top would have lost the document. The counter starts the pane afresh
+                // after the document has moved to full screen, so it does not come back, closed, when the window widens.
+                var paneDocumentId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                var paneGeneration by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+                val paneNav = if (route == ScanProDestinations.FILES) {
+                    androidx.compose.runtime.key(paneGeneration) { androidx.navigation.compose.rememberNavController() }
+                } else null
                 val paneEntry = paneNav?.currentBackStackEntryAsState()?.value
-                val paneDocument = paneEntry?.takeIf { it.destination.route == ScanProDestinations.DOCUMENT }
-                    ?.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG)
+                // While the pane is on screen it reports what it shows: a document, or (closed in the pane) nothing.
+                LaunchedEffect(twoPane, paneEntry) {
+                    if (twoPane && paneEntry != null) {
+                        paneDocumentId = paneEntry.takeIf { it.destination.route == ScanProDestinations.DOCUMENT }
+                            ?.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG)
+                    }
+                }
                 // Narrowed with a document open (split-screen, a tablet turned upright): it carries on full screen.
                 LaunchedEffect(twoPane) {
-                    if (!twoPane && paneDocument != null) navController.navigate(ScanProDestinations.document(paneDocument))
+                    val open = paneDocumentId
+                    if (!twoPane && open != null) {
+                        paneDocumentId = null
+                        paneGeneration++
+                        navController.navigate(ScanProDestinations.document(open))
+                    }
                 }
                 val library = @Composable {
                 LibraryRoute(
@@ -144,6 +162,7 @@ fun ScanProNavHost(
                     snackbarHostState = snackbarHostState,
                     onOpenDocument = { id ->
                         if (twoPane && paneNav != null) {
+                            paneDocumentId = id
                             paneNav.navigate(ScanProDestinations.document(id)) { popUpTo(PANE_EMPTY); launchSingleTop = true }
                         } else {
                             navController.navigate(ScanProDestinations.document(id))
@@ -170,8 +189,9 @@ fun ScanProNavHost(
                     onTab = onTab
                 )
                 }
-                if (twoPane && paneNav != null) {
+                if (route == ScanProDestinations.FILES && paneNav != null) {
                     ListDetailLayout(
+                        twoPane = twoPane,
                         list = library,
                         detail = {
                             DocumentPaneHost(
@@ -253,31 +273,29 @@ fun ScanProNavHost(
                     )
                 )
             }
-            if (twoPane) {
-                // Back closes the open PDF first, as it does for a document beside Files.
-                androidx.activity.compose.BackHandler(enabled = openUri != null) { openUri = null }
-                ListDetailLayout(
-                    list = list,
-                    detail = {
-                        val uri = openUri
-                        if (uri == null) {
-                            DocumentPaneEmpty()
-                        } else {
-                            androidx.compose.runtime.key(uri) {
-                                LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
-                                PdfViewerScreen(
-                                    title = openTitle,
-                                    pdfUri = uri.toUri(),
-                                    onBack = { openUri = null },
-                                    onShare = { sharePdf(context, uri.toUri(), openTitle) }
-                                )
-                            }
+            ListDetailLayout(
+                twoPane = twoPane,
+                list = list,
+                detail = {
+                    val uri = openUri
+                    if (uri == null) {
+                        DocumentPaneEmpty()
+                    } else {
+                        // Registered here, after the list's own Back handler (up one folder), so Back closes the open
+                        // PDF first, as it does for a document beside Files.
+                        androidx.activity.compose.BackHandler { openUri = null }
+                        androidx.compose.runtime.key(uri) {
+                            LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
+                            PdfViewerScreen(
+                                title = openTitle,
+                                pdfUri = uri.toUri(),
+                                onBack = { openUri = null },
+                                onShare = { sharePdf(context, uri.toUri(), openTitle) }
+                            )
                         }
                     }
-                )
-            } else {
-                list()
-            }
+                }
+            )
         }
         composable(
             route = ScanProDestinations.CAMERA_ROUTE,

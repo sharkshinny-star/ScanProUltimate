@@ -12,6 +12,7 @@ import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfTextEditTool
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +59,15 @@ class EditPdfSessionViewModel @Inject constructor(
     /** The message of a change that could not be applied (its changes stay in the editor), or 0. */
     val failure: StateFlow<Int> = _failure.asStateFlow()
 
+    private val _notice = MutableStateFlow(0)
+    /**
+     * The message (a string resource, or 0) about a session that could not be kept after the app was ended, for the Tools
+     * screen to show once: the session is not on screen any more, so the editor cannot show it.
+     */
+    val notice: StateFlow<Int> = _notice.asStateFlow()
+
+    fun clearNotice() { _notice.value = 0 }
+
     private var dir: File? = saved.get<String>(KEY_DIR)?.let(::File)
 
     init {
@@ -65,11 +75,17 @@ class EditPdfSessionViewModel @Inject constructor(
         if (folder != null) {
             val restored = runCatching { File(folder, STATE_FILE).readText() }.getOrNull()?.let(EditSessionState::decode)
             // A working copy the cache sweep took away cannot be edited on: start again rather than show a broken file.
-            if (restored != null && restored.segments.all { fileOf(it.result)?.exists() == true }) {
+            // A session on the unlocked copy of a protected PDF cannot come back either: the password was kept in memory
+            // only, so a copy saved from it could not be locked again, and an open copy of a protected file is never
+            // written. Either way the person is told, not left with a screen that quietly vanished.
+            if (restored != null && !restored.locked && restored.segments.all { fileOf(it.result)?.exists() == true }) {
+                // Marked as used at once: the sweep runs on another thread at start-up and the first timed touch is minutes away.
+                runCatching { folder.setLastModified(System.currentTimeMillis()) }
                 _state.value = restored
             } else {
                 dir = null
                 saved.remove<String>(KEY_DIR)
+                _notice.value = R.string.edit_session_err_restore
                 viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
             }
         }
@@ -78,15 +94,27 @@ class EditPdfSessionViewModel @Inject constructor(
         // loses the working copies of the modes before it.
         viewModelScope.launch {
             while (true) {
+                dir?.let { folder -> withContext(Dispatchers.IO) { if (folder.isDirectory) folder.setLastModified(System.currentTimeMillis()) } }
                 delay(KEEP_FRESH_MS)
-                val folder = dir ?: continue
-                withContext(Dispatchers.IO) { if (folder.isDirectory) folder.setLastModified(System.currentTimeMillis()) }
             }
         }
     }
 
-    /** Opens the screen on [source] in [mode]; the same PDF again ("Try again" after a save) keeps the work done. */
-    internal fun start(source: Uri, mode: EditMode) {
+    override fun onCleared() {
+        // A session on an unlocked copy of a protected PDF can never be restored (its password goes with this view model),
+        // so its copies are deleted now, not at the sweep. Any other session stays for a restore after the system ended
+        // only the screen; the sweep removes it an hour after its last change.
+        val folder = dir ?: return
+        if (_state.value?.locked != true) return
+        dir = null
+        CoroutineScope(Dispatchers.IO).launch { folder.deleteRecursively() }
+    }
+
+    /**
+     * Opens the screen on [source] in [mode]; the same PDF again ("Try again" after a save) keeps the work done. [locked]
+     * is true when [source] is the unlocked copy of a protected PDF whose password the tools screen still holds.
+     */
+    internal fun start(source: Uri, mode: EditMode, locked: Boolean = false) {
         val current = _state.value
         if (current != null && current.source == source.toString()) return
         val folder = File(context.cacheDir, "pdfedit_session_${UUID.randomUUID()}")
@@ -94,7 +122,7 @@ class EditPdfSessionViewModel @Inject constructor(
         dir = folder
         saved[KEY_DIR] = folder.path
         _failure.value = 0
-        update(EditSessionState(source.toString(), mode))
+        update(EditSessionState(source.toString(), mode, locked = locked))
     }
 
     /** Ends the session: its working copies are deleted. */
@@ -168,18 +196,20 @@ class EditPdfSessionViewModel @Inject constructor(
         _busy.value = true
         viewModelScope.launch {
             val out = File(folder, "step_${st.segments.size + 1}_${UUID.randomUUID().toString().take(8)}.pdf")
-            val ok = withContext(Dispatchers.IO) {
+            val outcome = withContext(Dispatchers.IO) {
                 runCatching {
                     folder.mkdirs()
-                    work(Uri.parse(st.base), out)
+                    val result = work(Uri.parse(st.base), out)
                     check(out.length() > 0)
-                }.onFailure { out.delete() }.isSuccess
+                    // What the engine said (a change left out, old words still in the file) goes with the saved copy.
+                    (result as? com.example.scanpro.imaging.PdfToolResult)?.warnings.orEmpty()
+                }.onFailure { out.delete() }
             }
             _busy.value = false
             // Closed meanwhile: the copy belongs to nothing.
             if (_state.value == null || dir != folder) { out.delete(); return@launch }
-            if (!ok) { _failure.value = failureMessage; return@launch }
-            update(st.afterApply(made.first, Uri.fromFile(out).toString(), made.second, next))
+            if (outcome.isFailure) { _failure.value = failureMessage; return@launch }
+            update(st.afterApply(made.first, Uri.fromFile(out).toString(), made.second, next, outcome.getOrDefault("")))
             onApplied()
         }
     }

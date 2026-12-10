@@ -200,6 +200,16 @@ fun PdfToolsScreen(
     // The one Edit PDF screen (P2-1): Edit PDF, Annotate PDF and Add image or stamp open it in their mode.
     val editSession: com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val editSessionState by editSession.state.collectAsStateWithLifecycle()
+    // A session that could not be kept after the app was ended (a protected PDF, or working copies the sweep removed):
+    // said once as a message, since the editor it belonged to is not on screen.
+    val editSessionNotice by editSession.notice.collectAsStateWithLifecycle()
+    val editSessionNoticeText = if (editSessionNotice != 0) stringResource(editSessionNotice) else null
+    LaunchedEffect(editSessionNoticeText) {
+        if (editSessionNoticeText != null) {
+            viewModel.showMessage(editSessionNoticeText)
+            editSession.clearNotice()
+        }
+    }
     // Fill scanned forms (N8) keeps what was typed in a view model with saved state too.
     val fillScanViewModel: FillScanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val fillScanState by fillScanViewModel.state.collectAsStateWithLifecycle()
@@ -474,12 +484,12 @@ fun PdfToolsScreen(
             "blank_pages" -> viewModel.findBlankPages(uri)
             "greyscale" -> showGreyscaleDialog = true
             "invert_pdf" -> showInvertDialog = true
-            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT)
+            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT, locked = viewModel.isUnlockedCopy(uri))
             "flatten" -> showFlattenDialog = true
             "crop_pdf" -> showCropPdfDialog = true
             "redact" -> showRedactDialog = true
             "redact_box" -> showRedactBoxesEditor = true
-            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP)
+            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
             "fill_scan" -> fillScanViewModel.open(uri)
             "straighten" -> straightenUri = uri
             "nup" -> showNupDialog = true
@@ -490,7 +500,7 @@ fun PdfToolsScreen(
             // One PDF sent here from a recent file or a result: a batch of one.
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
-            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE)
+            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
             "sanitise" -> showSanitisePage = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -774,7 +784,7 @@ fun PdfToolsScreen(
                         fileName = sourceName,
                         onSave = { state, pending, name ->
                             savingEditor = EDITOR_EDIT_SESSION
-                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, editSession::write)
+                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
                         },
                         onClosed = viewModel::forgetUnlockedSource
                     )
@@ -871,7 +881,9 @@ fun PdfToolsScreen(
                     } else null,
                     onDismiss = {
                         viewModel.clearFailure()
-                        if (formSession == null && !signOpen) viewModel.forgetUnlockedSource()
+                        // The Edit PDF screen is still open on the unlocked copy (a failed save shows the editor again): keep it and
+                        // its password, or the next Save would write an open copy of a protected PDF.
+                        if (formSession == null && !signOpen && editSessionState == null) viewModel.forgetUnlockedSource()
                     }
                 )
             }
