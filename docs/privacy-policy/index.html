@@ -41,7 +41,7 @@
 <strong>In short</strong>
 <ul>
   <li>Your scans, photos, recognised text and documents stay on your phone. ScanPro has no account and no server of its own, and it does not show ads.</li>
-  <li>Google's ML Kit, which powers text recognition, barcode scanning, translation and the document-scanner fallback, sends Google small diagnostic reports. They never contain your images or text.</li>
+  <li>Google's ML Kit, which powers text recognition, barcode scanning, translation and Google's document scanner (an option you can choose, also used if the app's own camera cannot start), sends Google small diagnostic reports. They never contain your images or text.</li>
   <li>The app uses the internet only to download parts Google provides: language and recognition models for ML Kit, the optional translation module from Google Play, and Google Play's rating card. Your documents are never uploaded.</li>
   <li>Your documents never leave your phone unless you share, export or email them yourself.</li>
 </ul>
@@ -57,7 +57,7 @@
 <p>Text recognition, barcode and QR scanning, language detection, and the document-insight features (for example spotting a receipt total or a business card) run on your device. Recognised text is stored locally so you can search it, correct it, copy it and export it. Scanning a business card offers to open your Contacts app with the details filled in; ScanPro does not read your contacts. Scanning a Wi-Fi code can open Android's own "save this network" prompt; the password is never included when you share the code.</p>
 
 <h2>4. Google ML Kit and the diagnostic data it sends</h2>
-<p>ScanPro uses Google's ML Kit libraries for text recognition (Latin, Devanagari, Chinese, Japanese and Korean), barcode scanning, language identification, translation and, on compatible phones, Google's document-scanner fallback. According to Google's <a href="https://developers.google.com/ml-kit/android-data-disclosure">ML Kit data disclosure</a>, these libraries send Google the following over HTTPS, for diagnostics and usage analytics, and do not pass it to third parties:</p>
+<p>ScanPro uses Google's ML Kit libraries for text recognition (Latin, Devanagari, Chinese, Japanese and Korean), barcode scanning, language identification, translation and, on compatible phones, Google's document scanner, which you can choose in Settings or from Home and which also takes over if the app's own camera cannot start. According to Google's <a href="https://developers.google.com/ml-kit/android-data-disclosure">ML Kit data disclosure</a>, these libraries send Google the following over HTTPS, for diagnostics and usage analytics, and do not pass it to third parties:</p>
 <table>
   <tr><th>What</th><th>Examples</th></tr>
   <tr><td>Device information</td><td>Manufacturer, model, Android version and build</td></tr>
