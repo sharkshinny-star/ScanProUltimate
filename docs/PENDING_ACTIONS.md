@@ -67,7 +67,7 @@ next build or two. P3 is worthwhile but can wait.
 | ID | Action | Who | Context | How | Done when |
 |---|---|---|---|---|---|
 | P3-1 | New tools: Enhance photo, Rotate and flip, Remove shadow, Image to text, Delete pages, Add scan to PDF, Translate PDF, ID card scan | Cloud (mid) | Ideas agreed with the owner; mostly reuse existing code | Section 2 below. First check none already exists inside another screen. | Each tool has a tile, tests and a device-check row |
-| P3-2 | Later tool merges (Convert to PDF; page actions inside Organise) | Cloud (mid) | These change flows, not only tiles | Section 2 below | Old names still found by search; tests per flow |
+| P3-2 | Later tool merges (Convert to PDF; page actions inside Organise) | Cloud (mid) | These change flows, not only tiles | Section 2 below | Old names still found by search; tests per flow. **Built 2026-12-10 (F468):** Convert to PDF `a46cbe6`, Remove blank pages and Crop pages from the Organise menu `f78e4ee` (Rotate and Extract were already Organise modes); nothing skipped; phone check R225, leftovers R226 |
 | P3-3 | Page detection to 90% with a ready-made model | Cloud (mid to measure, top to integrate) | Only if P2-5 shows a large gap. Training our own failed four times for lack of licensed real photos. | `docs/TECH_UPGRADE_PLAN.md`, Upgrade 1, Stage A then B | Stage A table recorded; a model ships only if it meets every acceptance line |
 | P3-4 | Verify PDF digital signature (Aadhaar and other signed PDFs) | Cloud (mid, top review) | A feature for the Indian market; no new library needed | Section 3 below | As section 3 says; `SECURITY.md` updated first |
 | P3-5 | True 50 MP capture; offline text recognition; PDF engine review | Cloud + phone | After-launch upgrades | `docs/TECH_UPGRADE_PLAN.md`, Upgrades 2 to 4 | Each upgrade's acceptance list |
@@ -263,7 +263,9 @@ menus), so nothing is built twice.
 - **ID card scan:** front and back on one page; medium; do last.
 - **Later merges:** Images to PDF + Office to PDF as one "Convert to PDF" that detects the file type; Rotate,
   Extract, Remove blank pages and Crop pages as actions inside Organise PDF. These change flows, not only tiles:
-  each needs its own tests.
+  each needs its own tests. **Done 2026-12-10 (F468, `a46cbe6`, `f78e4ee`).** Design notes: Convert to PDF routes by MIME
+  type (all pictures to Images to PDF, one other file to Office to PDF, any other mix refused with a snackbar); the old tools
+  stay search-only; two Office files still get the mixed-files message (R226).
 
 ## 3. Verify PDF digital signature (Aadhaar and other signed PDFs)
 
