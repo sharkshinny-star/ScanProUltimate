@@ -2103,7 +2103,7 @@ fun CameraScannerScreen(
                         }
                     }
                 }
-                FlashCycleButton(flashMode, hasFlash, onClick = { setFlash(FlashSupport.next(flashMode, hasFlash)) })
+                FlashCycleButton(flashMode, hasFlash, onClick = { setFlash(FlashSupport.next(flashMode, hasFlash, qrOnly = barcodeMode)) }, qrOnly = barcodeMode)
                 Box {
                     Surface(shape = CircleShape, color = CameraGlass) {
                         IconButton(onClick = { overflowOpen = true }) {

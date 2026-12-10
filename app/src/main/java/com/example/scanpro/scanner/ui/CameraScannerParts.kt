@@ -574,9 +574,20 @@ internal object FlashSupport {
         else -> androidx.camera.core.ImageCapture.FLASH_MODE_OFF
     }
 
-    /** The next setting of the flash button (Off, Auto, On, Torch); stays Off without a flash unit. */
-    fun next(mode: FlashMode, hasFlash: Boolean): FlashMode =
-        if (!hasFlash) FlashMode.OFF else FlashMode.entries[(mode.ordinal + 1) % FlashMode.entries.size]
+    /**
+     * The next setting of the flash button (Off, Auto, On, Torch); stays Off without a flash unit. flash-4: in QR mode no
+     * photo is taken, so Auto and On give no light there; the button toggles between Off and Torch, and a tap from a
+     * saved Auto or On goes straight to Torch (that tap replaces the saved choice).
+     */
+    fun next(mode: FlashMode, hasFlash: Boolean, qrOnly: Boolean = false): FlashMode = when {
+        !hasFlash -> FlashMode.OFF
+        qrOnly -> if (mode == FlashMode.TORCH) FlashMode.OFF else FlashMode.TORCH
+        else -> FlashMode.entries[(mode.ordinal + 1) % FlashMode.entries.size]
+    }
+
+    /** flash-4: the setting the flash button shows; in QR mode a saved Auto or On gives no light, so it shows as Off. */
+    fun shown(mode: FlashMode, qrOnly: Boolean): FlashMode =
+        if (qrOnly && (mode == FlashMode.AUTO || mode == FlashMode.ON)) FlashMode.OFF else mode
 
     /** The low-light hint offers the flash only when there is one. */
     @StringRes
@@ -617,12 +628,13 @@ internal fun CameraHintPill(
 }
 
 /**
- * One flash button cycling Off, Auto, On, Torch (R31); amber while any light is chosen. Not drawn at all on a camera
+ * One flash button cycling Off, Auto, On, Torch (R31), or Off and Torch in QR mode (flash-4); amber while any light is chosen. Not drawn at all on a camera
  * with no flash unit (flash-1); the 48 dp box around the circle takes the tap.
  */
 @Composable
-internal fun FlashCycleButton(mode: FlashMode, hasFlash: Boolean, onClick: () -> Unit) {
+internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: () -> Unit, qrOnly: Boolean = false) {
     if (!hasFlash) return
+    val mode = FlashSupport.shown(savedMode, qrOnly)
     val flashState = stringResource(R.string.scan_flash_state, stringResource(mode.labelRes))
     val flashActive = mode != FlashMode.OFF
     CameraGlassTarget(

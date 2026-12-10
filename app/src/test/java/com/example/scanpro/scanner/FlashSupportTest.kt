@@ -61,4 +61,20 @@ class FlashSupportTest {
         assertEquals(add, FlashSupport.shownGuidance(tap, tap, add, torchOn = false, hasFlash = false))
         assertEquals("Hold steady", FlashSupport.shownGuidance("Hold steady", tap, add, torchOn = true, hasFlash = true))
     }
+
+    /** flash-4: QR mode takes no photo, so the button goes Off to Torch and back; Auto and On show as Off there. */
+    @Test
+    fun qrModeTogglesOnlyBetweenOffAndTorch() {
+        listOf(FlashMode.OFF, FlashMode.AUTO, FlashMode.ON).forEach {
+            assertEquals(FlashMode.TORCH, FlashSupport.next(it, hasFlash = true, qrOnly = true))
+        }
+        assertEquals(FlashMode.OFF, FlashSupport.next(FlashMode.TORCH, hasFlash = true, qrOnly = true))
+        assertEquals(FlashMode.OFF, FlashSupport.next(FlashMode.AUTO, hasFlash = false, qrOnly = true))
+        assertEquals(FlashMode.OFF, FlashSupport.shown(FlashMode.AUTO, qrOnly = true))
+        assertEquals(FlashMode.OFF, FlashSupport.shown(FlashMode.ON, qrOnly = true))
+        assertEquals(FlashMode.TORCH, FlashSupport.shown(FlashMode.TORCH, qrOnly = true))
+        FlashMode.entries.forEach { assertEquals(it, FlashSupport.shown(it, qrOnly = false)) }
+        val cycle = generateSequence(FlashMode.OFF) { FlashSupport.next(it, true, qrOnly = false) }.take(5).toList()
+        assertEquals(listOf(FlashMode.OFF, FlashMode.AUTO, FlashMode.ON, FlashMode.TORCH, FlashMode.OFF), cycle)
+    }
 }
