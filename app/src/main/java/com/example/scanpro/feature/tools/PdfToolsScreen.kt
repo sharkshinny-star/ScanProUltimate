@@ -792,6 +792,14 @@ fun PdfToolsScreen(
                     val sourceName by produceState("", session.source) {
                         value = withContext(Dispatchers.IO) { PdfToolsEngine.sourceBaseName(context, Uri.parse(session.source)) }
                     }
+                    // Save to the original (PLAN-edit-3): offered only when the opened PDF can be written; a signed one warns first.
+                    val original by produceState<Uri?>(null, session.source, session.locked) {
+                        value = withContext(Dispatchers.IO) { viewModel.originalToOverwrite(Uri.parse(session.source), session.locked) }
+                    }
+                    val originalSigned by produceState(false, session.source, original) {
+                        value = original != null &&
+                            withContext(Dispatchers.IO) { com.example.scanpro.imaging.isDigitallySigned(context, Uri.parse(session.source)) }
+                    }
                     com.example.scanpro.feature.tools.edit.EditPdfShell(
                         session = editSession,
                         text = editPdfChanges,
@@ -801,7 +809,16 @@ fun PdfToolsScreen(
                             savingEditor = EDITOR_EDIT_SESSION
                             viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
                         },
-                        onClosed = viewModel::forgetUnlockedSource
+                        onClosed = viewModel::forgetUnlockedSource,
+                        onSaveToOriginal = original?.let { target ->
+                            { state, pending ->
+                                savingEditor = EDITOR_EDIT_SESSION
+                                viewModel.saveEditSession(
+                                    Uri.parse(state.base), pending, sourceName, state.locked, state.notes, editSession::write, overwrite = target
+                                )
+                            }
+                        },
+                        originalSigned = originalSigned
                     )
                 }
             }

@@ -256,10 +256,16 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     /** One job at a time; a second request while one runs is refused with a message rather than queued silently. */
-    private fun launchTool(@StringRes label: Int, @StringRes failure: Int, repeatWith: Repeat? = null, work: suspend () -> PdfToolResult?) =
-        launchTool(context.getString(label), context.getString(failure), repeatWith, work)
+    private fun launchTool(
+        @StringRes label: Int, @StringRes failure: Int, repeatWith: Repeat? = null,
+        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null, work: suspend () -> PdfToolResult?
+    ) = launchTool(context.getString(label), context.getString(failure), repeatWith, afterProtection, work)
 
-    private fun launchTool(label: String, failure: String, repeatWith: Repeat? = null, work: suspend () -> PdfToolResult?) {
+    /** [afterProtection] runs on the finished result once it is locked again (if it had to be), before it is kept. */
+    private fun launchTool(
+        label: String, failure: String, repeatWith: Repeat? = null,
+        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null, work: suspend () -> PdfToolResult?
+    ) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
             return
@@ -280,7 +286,9 @@ class PdfToolsViewModel @Inject constructor(
                 // being copied after the progress reaches 100%, and that copy must survive the user switching apps too.
                 val result = operations.keepAlive(label) {
                     withContext(BackgroundWork.tools) {
-                        work()?.let { restoreProtection(it) }?.let { it.copy(outputFile = results.keep(it.outputFile)) }
+                        work()?.let { restoreProtection(it) }
+                            ?.let { afterProtection?.invoke(it) ?: it }
+                            ?.let { it.copy(outputFile = results.keep(it.outputFile)) }
                     }
                 }
                 // The result is already kept; the card now plays its finish before the result screen takes over.
@@ -659,10 +667,25 @@ class PdfToolsViewModel @Inject constructor(
      */
     private var reprotectPassword: String? = null
 
+    /** The protected PDF [workingCopy] was unlocked from, so Edit PDF can save over it (locked again) (PLAN-edit-3). */
+    private var workingCopyOrigin: Uri? = null
+
     private fun releaseWorkingCopy() {
         workingCopy?.delete()
         workingCopy = null
         reprotectPassword = null
+        workingCopyOrigin = null
+    }
+
+    /**
+     * The PDF an Edit PDF session on [source] may save over, or null when only Save a copy is offered: the opened file
+     * itself, or for the unlocked copy of a protected PDF ([locked]) the protected file it came from, and only when
+     * ScanPro may write to it ([canWriteOriginal]). Queries the provider: call it off the main thread.
+     */
+    internal fun originalToOverwrite(source: Uri, locked: Boolean): Uri? {
+        val original = if (!locked) source
+        else workingCopyOrigin?.takeIf { canLockAgain(true) && workingCopy?.let(Uri::fromFile) == source }
+        return original?.takeIf { com.example.scanpro.imaging.canWriteOriginal(context, it) }
     }
 
     /** Forgets the unlocked copy when a tool that does not use it starts, so its password is never applied to other files. */
@@ -775,6 +798,7 @@ class PdfToolsViewModel @Inject constructor(
                 if (PdfToolsEngine.decryptCopy(context, uri, password, dest)) {
                     workingCopy = dest
                     reprotectPassword = password
+                    workingCopyOrigin = uri
                     _toolReady.value = ToolTarget(tool, Uri.fromFile(dest))
                 } else {
                     dest.delete()
@@ -1287,8 +1311,13 @@ class PdfToolsViewModel @Inject constructor(
         name: String,
         locked: Boolean,
         notes: String,
-        write: suspend (com.example.scanpro.feature.tools.edit.PendingEdits, Uri, java.io.File) -> PdfToolResult
-    ) = launchTool(R.string.tools_edit_progress, R.string.tools_edit_err_failed) {
+        write: suspend (com.example.scanpro.feature.tools.edit.PendingEdits, Uri, java.io.File) -> PdfToolResult,
+        /** The opened PDF to save over ([originalToOverwrite]), or null for Save a copy. */
+        overwrite: Uri? = null
+    ) = launchTool(
+        R.string.tools_edit_progress, R.string.tools_edit_err_failed,
+        afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, locked) } }
+    ) {
         if (!canLockAgain(locked)) userError(R.string.msg_tools_reprotect_failed)
         val trimmed = name.trim()
         val chosen = (if (trimmed.endsWith(".pdf", ignoreCase = true)) trimmed.dropLast(4) else trimmed).trim()
@@ -1311,6 +1340,33 @@ class PdfToolsViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Writes the finished edit over [original] (PLAN-edit-3; the owner asked on 2026-12-10 to save the same PDF). The
+     * version before the edits goes to Your results first and stays there; on any failure the original is left as it
+     * was (or put back from that copy) and the edits are still kept as a copy, so nothing is lost either way.
+     */
+    private suspend fun saveOverOriginal(original: Uri, result: PdfToolResult, locked: Boolean): PdfToolResult = withContext(Dispatchers.IO) {
+        val base = PdfToolsEngine.sourceBaseName(context, original)
+        val safety = PdfToolsEngine.outputLocation(context, context.getString(R.string.edit_session_before_edit_name, base) + ".pdf")
+        val outcome = com.example.scanpro.imaging.OriginalPdfReplace.replace(
+            edited = result.outputFile,
+            password = if (locked) reprotectPassword else null,
+            expectProtected = locked,
+            safetyCopy = safety,
+            readOriginal = { context.contentResolver.openInputStream(original) },
+            writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
+        )
+        val kept = outcome.safetyCopy?.let { results.keep(it) }
+        val note = when (outcome) {
+            is com.example.scanpro.imaging.OriginalPdfReplace.Outcome.Replaced ->
+                context.getString(R.string.msg_edit_saved_original, kept?.name.orEmpty())
+            is com.example.scanpro.imaging.OriginalPdfReplace.Outcome.RestoreFailed ->
+                context.getString(R.string.msg_edit_original_damaged, kept?.name.orEmpty())
+            else -> context.getString(R.string.msg_edit_original_unchanged)
+        }
+        result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
     }
 
     fun invertColors(uri: Uri): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it) }) {

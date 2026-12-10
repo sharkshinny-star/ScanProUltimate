@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
@@ -78,6 +79,7 @@ internal class EditHost(
 
 internal const val EDIT_MODE_BAR_TAG = "edit_mode_bar"
 internal const val EDIT_SAVE_TAG = "edit_mode_save"
+internal const val EDIT_SAVE_ORIGINAL_TAG = "edit_save_original"
 
 /**
  * The one Edit PDF screen (P2-1 steps 1 and 3): the existing editors, each with the same mode bar (Edit text, Add text,
@@ -92,7 +94,11 @@ internal fun EditPdfShell(
     /** The PDF's own name without ".pdf", for the saved file's name. */
     fileName: String,
     onSave: (EditSessionState, PendingEdits?, String) -> Unit,
-    onClosed: () -> Unit
+    onClosed: () -> Unit,
+    /** Save to the original (PLAN-edit-3): null when the opened PDF cannot be written, so only Save a copy is offered. */
+    onSaveToOriginal: ((EditSessionState, PendingEdits?) -> Unit)? = null,
+    /** The opened PDF is digitally signed: Save to the original warns first that the signature stops being valid. */
+    originalSigned: Boolean = false
 ) {
     val current by session.state.collectAsStateWithLifecycle()
     val state = current ?: return
@@ -231,15 +237,32 @@ internal fun EditPdfShell(
         EditSaveDialog(
             suggested = saveNameOffered(typedName, "$fileName edited"),
             onDismiss = { askSave = false; typedName = "" },
-            onSaveCopy = { name -> askSave = false; typedName = ""; onSave(state, pending, name) }
+            onSaveCopy = { name -> askSave = false; typedName = ""; onSave(state, pending, name) },
+            onSaveToOriginal = onSaveToOriginal?.let { save -> { askSave = false; typedName = ""; save(state, pending) } },
+            originalSigned = originalSigned
         )
     }
 }
 
-/** Asks for the saved file's name. Save a copy writes a new PDF to Your results; the original is not changed. */
+/**
+ * Asks for the saved file's name. Save a copy writes a new PDF to Your results; the original is not changed. When
+ * [onSaveToOriginal] is given (the opened PDF can be written), Save to the original replaces it, keeping the version
+ * before the edits in Your results; a signed PDF ([originalSigned]) asks first, as the signature stops being valid.
+ */
 @Composable
-internal fun EditSaveDialog(suggested: String, onDismiss: () -> Unit, onSaveCopy: (String) -> Unit) {
+internal fun EditSaveDialog(
+    suggested: String,
+    onDismiss: () -> Unit,
+    onSaveCopy: (String) -> Unit,
+    onSaveToOriginal: (() -> Unit)? = null,
+    originalSigned: Boolean = false
+) {
     var name by rememberSaveable { mutableStateOf(suggested) }
+    var askSigned by rememberSaveable { mutableStateOf(false) }
+    if (askSigned && onSaveToOriginal != null) {
+        SignedOriginalWarning(onConfirm = { askSigned = false; onSaveToOriginal() }, onDismiss = { askSigned = false })
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_session_save_title)) },
@@ -259,11 +282,42 @@ internal fun EditSaveDialog(suggested: String, onDismiss: () -> Unit, onSaveCopy
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (onSaveToOriginal != null) {
+                    SaveToOriginalChoice(onClick = { if (originalSigned) askSigned = true else onSaveToOriginal() })
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = { onSaveCopy(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.edit_session_save_copy)) }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+    )
+}
+
+/** Save to the original's note and button, inside the Save dialog's column; the button is a 48 dp target. */
+@Composable
+internal fun SaveToOriginalChoice(onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.edit_session_save_original_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextButton(
+            onClick = onClick,
+            modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp).testTag(EDIT_SAVE_ORIGINAL_TAG)
+        ) { Text(stringResource(R.string.edit_session_save_original)) }
+    }
+}
+
+/** Asked before saving over a digitally signed PDF: the saved file's signature stops being valid. */
+@Composable
+internal fun SignedOriginalWarning(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_session_signed_title)) },
+        text = { Text(stringResource(R.string.edit_session_signed_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.edit_session_signed_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }

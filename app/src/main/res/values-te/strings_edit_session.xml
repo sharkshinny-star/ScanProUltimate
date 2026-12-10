@@ -13,4 +13,14 @@
     <string name="edit_session_save_copy_note">కొత్త PDF మీ ఫలితాల్లో సేవ్ అవుతుంది. అసలు ఫైల్ మారదు.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
     <string name="edit_session_err_restore">యాప్ మూసివేసిన తర్వాత ఈ PDFలో సేవ్ చేయని మార్పులను ఉంచలేకపోయాం. PDFని మళ్లీ తెరిచి మొదటి నుండి ప్రారంభించండి (రక్షిత PDF మళ్లీ పాస్‌వర్డ్ అడుగుతుంది).</string>
+    <!-- PLAN-edit-3: Save to the original. -->
+    <string name="edit_session_save_original">అసలు ఫైల్‌లో సేవ్ చేయండి</string>
+    <string name="edit_session_save_original_note">అసలు ఫైల్‌లో సేవ్ చేస్తే మీరు తెరిచిన PDF మారుతుంది. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో ఉంచబడుతుంది.</string>
+    <string name="edit_session_before_edit_name">%1$s మార్పులకు ముందు</string>
+    <string name="edit_session_signed_title">సంతకం చెల్లదు</string>
+    <string name="edit_session_signed_body">ఈ PDFకి డిజిటల్ సంతకం ఉంది. దానిపై మార్పులు సేవ్ చేస్తే సంతకం చెల్లదు. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో ఉంచబడుతుంది.</string>
+    <string name="edit_session_signed_confirm">అయినా సేవ్ చేయండి</string>
+    <string name="msg_edit_saved_original">అసలు ఫైల్‌లో సేవ్ అయింది. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో %1$s పేరుతో ఉంది.</string>
+    <string name="msg_edit_original_unchanged">అసలు ఫైల్‌ను మార్చలేకపోయాం, కాబట్టి అది అలాగే ఉంది. మీ మార్పులు మీ ఫలితాల్లో కాపీగా సేవ్ అయ్యాయి.</string>
+    <string name="msg_edit_original_damaged">అసలు ఫైల్‌ను సేవ్ చేయలేకపోయాం, అది పాడై ఉండవచ్చు. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో %1$s పేరుతో ఉంది.</string>
 </resources>

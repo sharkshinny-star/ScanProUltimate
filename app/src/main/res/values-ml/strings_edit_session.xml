@@ -13,4 +13,14 @@
     <string name="edit_session_save_copy_note">പുതിയ PDF നിങ്ങളുടെ ഫലങ്ങളിൽ സേവ് ചെയ്യപ്പെടും. യഥാർത്ഥ ഫയൽ മാറില്ല.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
     <string name="edit_session_err_restore">ആപ്പ് അടച്ചതിനു ശേഷം ഈ PDF-ലെ സേവ് ചെയ്യാത്ത മാറ്റങ്ങൾ നിലനിർത്താൻ കഴിഞ്ഞില്ല. PDF വീണ്ടും തുറന്ന് ആദ്യം മുതൽ തുടങ്ങുക (സംരക്ഷിത PDF വീണ്ടും പാസ്‌വേഡ് ചോദിക്കും).</string>
+    <!-- PLAN-edit-3: Save to the original. -->
+    <string name="edit_session_save_original">യഥാർത്ഥ ഫയലിൽ സേവ് ചെയ്യുക</string>
+    <string name="edit_session_save_original_note">യഥാർത്ഥ ഫയലിൽ സേവ് ചെയ്താൽ നിങ്ങൾ തുറന്ന PDF മാറും. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് നിങ്ങളുടെ ഫലങ്ങളിൽ സൂക്ഷിക്കും.</string>
+    <string name="edit_session_before_edit_name">%1$s മാറ്റങ്ങൾക്ക് മുമ്പ്</string>
+    <string name="edit_session_signed_title">ഒപ്പ് സാധുവല്ലാതാകും</string>
+    <string name="edit_session_signed_body">ഈ PDF-ൽ ഡിജിറ്റൽ ഒപ്പുണ്ട്. ഇതിന് മുകളിൽ മാറ്റങ്ങൾ സേവ് ചെയ്താൽ ഒപ്പ് അസാധുവാകും. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് നിങ്ങളുടെ ഫലങ്ങളിൽ സൂക്ഷിക്കും.</string>
+    <string name="edit_session_signed_confirm">എന്നാലും സേവ് ചെയ്യുക</string>
+    <string name="msg_edit_saved_original">യഥാർത്ഥ ഫയലിൽ സേവ് ചെയ്തു. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് നിങ്ങളുടെ ഫലങ്ങളിൽ %1$s എന്ന പേരിലുണ്ട്.</string>
+    <string name="msg_edit_original_unchanged">യഥാർത്ഥ ഫയൽ മാറ്റാനായില്ല, അതിനാൽ അത് പഴയതുപോലെയുണ്ട്. നിങ്ങളുടെ മാറ്റങ്ങൾ ഫലങ്ങളിൽ ഒരു പകർപ്പായി സേവ് ചെയ്തിട്ടുണ്ട്.</string>
+    <string name="msg_edit_original_damaged">യഥാർത്ഥ ഫയൽ സേവ് ചെയ്യാനായില്ല, അത് കേടായിരിക്കാം. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് നിങ്ങളുടെ ഫലങ്ങളിൽ %1$s എന്ന പേരിലുണ്ട്.</string>
 </resources>

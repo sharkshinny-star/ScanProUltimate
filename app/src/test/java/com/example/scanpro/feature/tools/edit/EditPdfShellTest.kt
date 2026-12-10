@@ -2,6 +2,10 @@ package com.example.scanpro.feature.tools.edit
 
 import android.app.Application
 import android.net.Uri
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -358,6 +362,26 @@ class EditPdfShellTest {
         assertEquals("Lease signed", saveNameOffered("Lease signed", "Letter edited"))
         assertEquals("Letter edited", saveNameOffered("", "Letter edited"))
         assertEquals("Letter edited", saveNameOffered("   ", "Letter edited"))
+    }
+
+    @Test fun saveToTheOriginalIsA48DpTarget() {
+        var chosen = 0
+        rule.setContent { MaterialTheme { Column(Modifier.width(300.dp)) { SaveToOriginalChoice(onClick = { chosen++ }) } } }
+        val density = context.resources.displayMetrics.density
+        val button = rule.onNodeWithTag(EDIT_SAVE_ORIGINAL_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue("Save to the original at $button is a 48 dp target", button.height / density >= 47.5f && button.right / density <= 300.5f)
+        rule.onNodeWithTag(EDIT_SAVE_ORIGINAL_TAG).performClick()
+        assertEquals(1, chosen)
+    }
+
+    @Test fun aSignedPdfWarnsBeforeSavingToTheOriginal() {
+        var saved = 0
+        var dismissed = 0
+        rule.setContent { MaterialTheme { SignedOriginalWarning(onConfirm = { saved++ }, onDismiss = { dismissed++ }) } }
+        rule.onNodeWithText("Signature will stop being valid").fetchSemanticsNode()
+        rule.onNodeWithText("Save anyway").performClick()
+        assertEquals(1, saved)
+        assertEquals(0, dismissed)
     }
 
     private fun showShell(

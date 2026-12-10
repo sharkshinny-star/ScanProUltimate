@@ -1,0 +1,118 @@
+package com.example.scanpro.imaging
+
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.MessageDigest
+
+/**
+ * Saves an edited PDF over the file the person opened (PLAN-edit-3), without ever losing the original:
+ * 1. the edited file is opened again and checked (it reads, has pages, and is still protected when the source was);
+ * 2. the original as it is now is copied to [Outcome.safetyCopy] before anything is written to it;
+ * 3. the edited file is written over the original ("wt", truncating) and read back, and its hash must match;
+ * 4. if the write fails part-way, or the read-back differs, the safety copy is written back.
+ * The safety copy is kept either way, so the version before the edits can always be found.
+ * Plain streams only, so the steps are tested on the JVM without a content provider.
+ */
+object OriginalPdfReplace {
+
+    sealed interface Outcome {
+        val safetyCopy: File?
+        /** The original now holds the edited PDF. */
+        data class Replaced(override val safetyCopy: File) : Outcome
+        /** Nothing was written to the original (the edited file failed its check, or the original could not be read). */
+        data class Untouched(override val safetyCopy: File?, val cause: Throwable) : Outcome
+        /** The write failed and the original was put back from the safety copy. */
+        data class Restored(override val safetyCopy: File, val cause: Throwable) : Outcome
+        /** The write failed and putting the original back failed too: only the safety copy holds it now. */
+        data class RestoreFailed(override val safetyCopy: File, val cause: Throwable) : Outcome
+    }
+
+    fun replace(
+        edited: File,
+        password: String?,
+        expectProtected: Boolean,
+        safetyCopy: File,
+        readOriginal: () -> InputStream?,
+        writeOriginal: () -> OutputStream?
+    ): Outcome {
+        try {
+            check(edited, password, expectProtected)
+        } catch (error: Exception) {
+            return Outcome.Untouched(null, error)
+        }
+        try {
+            (readOriginal() ?: error("cannot read the original")).use { input -> safetyCopy.outputStream().use { input.copyTo(it) } }
+            if (safetyCopy.length() == 0L) error("the original is empty")
+        } catch (error: Exception) {
+            safetyCopy.delete()
+            return Outcome.Untouched(null, error)
+        }
+        var started = false
+        try {
+            (writeOriginal() ?: error("cannot write the original")).use { out ->
+                started = true
+                edited.inputStream().use { it.copyTo(out) }
+            }
+            val written = (readOriginal() ?: error("cannot read the original back")).use(::sha256)
+            if (!written.contentEquals(edited.inputStream().use(::sha256))) error("the saved file differs from the edited one")
+            return Outcome.Replaced(safetyCopy)
+        } catch (error: Exception) {
+            if (!started) return Outcome.Untouched(safetyCopy, error)
+            return try {
+                (writeOriginal() ?: error("cannot write the original")).use { out -> safetyCopy.inputStream().use { it.copyTo(out) } }
+                val back = (readOriginal() ?: error("cannot read the original back")).use(::sha256)
+                if (back.contentEquals(safetyCopy.inputStream().use(::sha256))) Outcome.Restored(safetyCopy, error)
+                else Outcome.RestoreFailed(safetyCopy, error)
+            } catch (_: Exception) {
+                Outcome.RestoreFailed(safetyCopy, error)
+            }
+        }
+    }
+
+    /** The edited file opens (with [password] when protected), has pages, and is protected exactly when the source was. */
+    private fun check(edited: File, password: String?, expectProtected: Boolean) {
+        if (!edited.isFile || edited.length() == 0L) error("the edited file is missing")
+        PdfToolsEngine.openPdf(edited, password.orEmpty()).use { doc ->
+            if (doc.numberOfPages <= 0) error("the edited file has no pages")
+            if (doc.isEncrypted != expectProtected) error("the edited file's protection does not match the original")
+        }
+    }
+
+    private fun sha256(input: InputStream): ByteArray {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            digest.update(buffer, 0, read)
+        }
+        return digest.digest()
+    }
+}
+
+/**
+ * True when [uri] is a PDF the person opened from another app or the file picker that ScanPro may write back to:
+ * a content URI from another provider, with a write grant, and (for a document) a provider that says it supports
+ * writing. Read-only providers, files inside ScanPro and plain file paths are offered Save a copy only.
+ * Queries the provider: call it off the main thread.
+ */
+fun canWriteOriginal(context: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
+    if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT) return false
+    val authority = uri.authority ?: return false
+    if (authority.startsWith(context.packageName)) return false
+    val granted = context.checkCallingOrSelfUriPermission(uri, android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    if (granted != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+    if (!android.provider.DocumentsContract.isDocumentUri(context, uri)) return true
+    context.contentResolver.query(uri, arrayOf(android.provider.DocumentsContract.Document.COLUMN_FLAGS), null, null, null)?.use { cursor ->
+        cursor.moveToFirst() && (cursor.getInt(0) and android.provider.DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0
+    } ?: false
+}.getOrDefault(false)
+
+/** True when the PDF at [uri] carries a digital signature; false when it cannot be read. Call it off the main thread. */
+fun isDigitallySigned(context: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        com.tom_roush.pdfbox.pdmodel.PDDocument.load(input, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())
+            .use { it.signatureDictionaries.isNotEmpty() }
+    } ?: false
+}.getOrDefault(false)
