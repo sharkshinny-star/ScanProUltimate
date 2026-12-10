@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-134 open items: 1 P0, 23 P1, 63 P2, 47 P3.
+135 open items: 1 P0, 23 P1, 63 P2, 48 P3.
 
 ### P0
 
@@ -159,7 +159,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R131** (Test matrix and thermals (T56 sweep); `PHONE_PASS.md` (S63, S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,143,155`). No step or owner covers Android 12–16, minSdk 24, or a low or mid-range 4–6 GB phone, and `connectedAndroidTest` has none either (PHONE_PASS rule 4 forbids running it on the owner's phone).
   - Next: S63 now records battery and temperature (pass: under 42.0 °C, about 10 points of battery); the device matrix is still an owner decision.
 - **R132** (Accessibility pass (T56 sweep); `PHONE_PASS.md`, `PLAY_STORE_CHECKLIST.md:146,148`, `ROADMAP.md:76`, `docs/archive/UX_REVIEW.md` D7, …). Code pass done in F381 (`05fe071`): the real screens and five tools are scanned for unnamed controls, 48 dp targets, headings and contrast, light and dark, and every contentDescription string exists in all six locales; the move buttons now say why they cannot act.
-  - Next: Left: (1) text that does not fit at 200% font is reported in `app/build/a11y/*-200.txt` (84 nodes: top-bar titles, tab chips, fixed-height buttons, settings rows) but not failed, because Robolectric's font metrics are not a phone's; (2) the Settings and Tools top-bar titles, nav labels and fixed-height buttons need `cappedFontScale` or a taller box once the phone shows which are really cut; (3) TalkBack order and announcements are not testable here.
+  - Next: Left: (1) and (2) settled in F545: the 84 (later 36) cut-off reports were measuring artefacts; at 200% none is cut and the check now fails the build; (3) TalkBack order and announcements are not testable here.
 - **R138** (Reliability audit (T56 sweep); `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, …). Writes and cancellation audited (table in `ARCHITECTURE.md`, F354) and the `img2pdf_order_*` leftover is swept at start-up (already by `CacheCleaner`, now tested).
   - Next: Backup format now documented (`ARCHITECTURE.md`) and v1/v2 samples restored in `BackupFixtureTest` (F421). Left: no backup from a released build is kept (none was ever saved); the Settings storage card is not rechecked after the sweep.
 - **R144** (Device check (T52 post-scan changes); `scanner/ui/ScanReviewScreen.kt`, `scanner/ui/CameraScannerScreen.kt`, …). F361 was checked under Robolectric only (switch rows, 360 dp bounds, saved state). Speed was not measured on a phone.
@@ -243,6 +243,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the phone, Auto on: a text page with a hand or phone shadow over most of it comes out evenly white; a photo or a colourful picture is not flattened.
 - **R239** (Device check (F493: button and Empty bin); `core/designsystem/Brand.kt`, `feature/trash/TrashScreen.kt`). Robolectric layout tests only.
   - Next: On the phone at the largest text size: the intro and permission dialogs' main buttons show their whole label; at normal size they look as before. Recycle bin, Empty bin: the dialog gives the number of documents.
+- **R265** (Device check (F546): Lock screen without the footer; `feature/lock/LockScreen.kt`). Robolectric only.
+  - Next: On a phone with app lock on: the lock screen shows the mark, title, message and Unlock, and nothing at the bottom; at the largest font it scrolls and Unlock is reachable.
 - **R255** (Device check (F533: water notice pictures and snooze); `core/notifications/AppNotifications.kt`). Robolectric only; how One UI, MIUI and Pixel crop the large icon and the picture was not seen.
   - Next: On the phone with water reminders on: the notice shows the photo (small, and large when expanded); "In 30 min" brings it back about half an hour later; "I drank" and "Skip" put it away.
 - **R227** (Device check (F463: deep and hard-edged shadows); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only, never seen on a phone.

@@ -50,7 +50,7 @@ internal object A11yChecks {
                     val layout = results.firstOrNull()
                     // Text that wants to wrap in full (no line limit) but whose box is too small for it. A single line
                     // that ends in an ellipsis by design (a title with maxLines) is not counted here.
-                    // Width is judged by the lines themselves (F534): didOverflowWidth is also true for text in a
+                    // Width is judged by the lines themselves (F545): didOverflowWidth is also true for text in a
                     // horizontally scrolling row (chips, tabs), laid out against a very wide limit and then given its
                     // own width, although every glyph is inside the box.
                     if (layout != null && node.boundsInRoot.width > 0f && layout.layoutInput.maxLines == Int.MAX_VALUE &&

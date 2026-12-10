@@ -56,6 +56,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 `:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` passed. Targeted tests: `AddScanHandBackTest` 3, `AddScanEngineTest` 1, `DeletePagesModeLayoutTest` 3, `ToolCatalogueTest` 12: 19 tests, 0 failed. Not run: full suite, lint, release build, phone (R256).
 
 ## Earlier results (2026-12-10, full suite and lint after the new tools run, `d886d26` and `0804b60` (F495), Linux cloud container)
+## Latest results (2026-12-10, F545 200% text check and F546 Lock footer, code `12a7e6f`, Linux cloud container, SDK 37.1)
+
+- `scripts/check-before-push.sh` on `12a7e6f`: 2,312 tests, 0 failed, 165 skipped; lint passed. `A11yScreensTest` now fails on cut text (0 at 200%), `A11yToolsTest` runs at 200% (0 findings), new `LockScreenLayoutTest` (2).
+- Not run: release build on this commit, anything on a phone at the largest font (S69, R256).
+
 ## Latest results (2026-12-10, F532 low-memory image limits, code `bd14d25`, Linux cloud container, SDK 37.1)
 
 - `scripts/check-before-push.sh` on `bd14d25`: 2,309 tests, 0 failed, 165 skipped; lint passed. New `DeviceMemoryTest` (4), `RenderLimitTest` +1.
