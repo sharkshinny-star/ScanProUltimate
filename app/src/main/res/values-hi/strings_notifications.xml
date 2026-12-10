@@ -43,6 +43,7 @@
     <string name="notify_water_body_last">आज की आख़िरी याद: एक और गिलास आपको चलाए रखेगा।</string>
     <string name="notify_water_drank">पी लिया</string>
     <string name="notify_water_skip">छोड़ें</string>
+    <string name="notify_water_snooze">30 मिनट बाद</string>
     <string name="settings_group_water_times">पानी के रिमाइंडर का समय</string>
     <string name="settings_notify_water_first_title">पहला रिमाइंडर</string>
     <string name="settings_notify_water_last_title">इसके बाद रिमाइंडर नहीं</string>

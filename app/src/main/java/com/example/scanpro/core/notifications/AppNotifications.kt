@@ -97,8 +97,10 @@ class AppNotifications @Inject constructor(
     }
 
     /**
-     * One of the day's drink-water reminders ([HydrationSchedule]); [wording] picks the text. Nothing private in it,
-     * so it reads the same on the lock screen. "I drank" and "Skip" both put the notice away; neither is recorded.
+     * One of the day's drink-water reminders ([HydrationSchedule]); [wording] picks the text and the photo of a glass of
+     * water for the time of day. Nothing private in it, so it reads the same on the lock screen. "I drank" and "Skip"
+     * both only put it away and neither answer is kept (a plain reminder, not a tracker: see `PLAY_STORE_CHECKLIST.md`
+     * section 3); "In 30 min" brings it back once, half an hour later.
      */
     suspend fun drinkWater(wording: HydrationSchedule.Wording) {
         if (!settings.hydrationReminders.first()) return
@@ -108,16 +110,12 @@ class AppNotifications @Inject constructor(
             HydrationSchedule.Wording.LATER -> R.string.notify_water_body_later
             HydrationSchedule.Wording.LAST -> R.string.notify_water_body_last
         }
-        fun button(label: Int, action: String) = NotificationCompat.Action(
-            0,
-            context.getString(label),
-            PendingIntent.getBroadcast(
-                context,
-                ID_WATER,
-                Intent(context, com.example.scanpro.work.HydrationActionReceiver::class.java).setAction(action),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        )
+        val (icon, banner) = when (wording) {
+            HydrationSchedule.Wording.MORNING -> R.drawable.notify_water_morning to R.drawable.notify_water_banner_morning
+            HydrationSchedule.Wording.MIDDAY -> R.drawable.notify_water_midday to R.drawable.notify_water_banner_midday
+            HydrationSchedule.Wording.LATER -> R.drawable.notify_water_later to R.drawable.notify_water_banner_later
+            HydrationSchedule.Wording.LAST -> R.drawable.notify_water_last to R.drawable.notify_water_banner_last
+        }
         post(
             id = ID_WATER,
             channel = CHANNEL_WATER,
@@ -126,12 +124,33 @@ class AppNotifications @Inject constructor(
             tap = openAppIntent(),
             neutralWhenLocked = false,
             actions = listOf(
-                button(R.string.notify_water_drank, com.example.scanpro.work.HydrationActionReceiver.ACTION_DRANK),
-                button(R.string.notify_water_skip, com.example.scanpro.work.HydrationActionReceiver.ACTION_SKIP)
+                waterButton(R.string.notify_water_drank, com.example.scanpro.work.HydrationActionReceiver.ACTION_DRANK),
+                waterButton(R.string.notify_water_snooze, com.example.scanpro.work.HydrationActionReceiver.ACTION_SNOOZE),
+                waterButton(R.string.notify_water_skip, com.example.scanpro.work.HydrationActionReceiver.ACTION_SKIP)
             ),
-            timeoutMs = WATER_TIMEOUT_MS
+            timeoutMs = WATER_TIMEOUT_MS,
+            look = Look(largeIcon = icon, picture = banner)
         )
     }
+
+    private fun waterButton(label: Int, action: String) = NotificationCompat.Action(
+        0,
+        context.getString(label),
+        PendingIntent.getBroadcast(
+            context,
+            // One request code per button: with one shared code the system would hand every button the same intent.
+            ID_WATER + action.hashCode(),
+            Intent(context, com.example.scanpro.work.HydrationActionReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    )
+
+    /** Pictures on a notice (the drink-water ones); resources, decoded only when the notice is posted. */
+    private class Look(val largeIcon: Int?, val picture: Int?)
+
+    private fun bitmap(res: Int): android.graphics.Bitmap? = runCatching {
+        android.graphics.BitmapFactory.decodeResource(context.resources, res)
+    }.getOrNull()
 
     fun clearDrinkWater() = NotificationManagerCompat.from(context).cancel(ID_WATER)
 
@@ -183,7 +202,8 @@ class AppNotifications @Inject constructor(
         neutralWhenLocked: Boolean = true,
         actions: List<NotificationCompat.Action> = emptyList(),
         /** The notice removes itself after this long; 0 keeps it until dismissed. */
-        timeoutMs: Long = 0
+        timeoutMs: Long = 0,
+        look: Look? = null
     ) {
         if (!canPost()) return
         ensureChannels()
@@ -199,6 +219,21 @@ class AppNotifications @Inject constructor(
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(title)
             .apply { if (!body.isNullOrBlank()) setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)) }
+            .apply {
+                if (look == null) return@apply
+                setColor(WATER_ACCENT)
+                val icon = look.largeIcon?.let(::bitmap)
+                icon?.let { setLargeIcon(it) }
+                // Expanded: the photo, with the text under it; the small picture is hidden then, as the photo shows it.
+                look.picture?.let(::bitmap)?.let { picture ->
+                    setStyle(
+                        NotificationCompat.BigPictureStyle()
+                            .bigPicture(picture)
+                            .bigLargeIcon(null as android.graphics.Bitmap?)
+                            .setSummaryText(body)
+                    )
+                }
+            }
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
@@ -249,5 +284,7 @@ class AppNotifications @Inject constructor(
         const val ID_WATER = 0x5CB4
         /** A reminder nobody looked at goes away after an hour, so the three never read as a backlog. */
         const val WATER_TIMEOUT_MS = 60L * 60 * 1000
+        /** Water blue for the drink-water notices' accent (app name, buttons). */
+        private const val WATER_ACCENT = 0xFF0288D1.toInt()
     }
 }

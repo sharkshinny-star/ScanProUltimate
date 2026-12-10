@@ -43,6 +43,7 @@
     <string name="notify_water_body_last">ఈ రోజు చివరి గుర్తు: మరో గ్లాసు మిమ్మల్ని ఉత్సాహంగా ఉంచుతుంది.</string>
     <string name="notify_water_drank">తాగాను</string>
     <string name="notify_water_skip">దాటవేయి</string>
+    <string name="notify_water_snooze">30 నిమిషాల్లో</string>
     <string name="settings_group_water_times">నీళ్ల రిమైండర్ సమయాలు</string>
     <string name="settings_notify_water_first_title">మొదటి రిమైండర్</string>
     <string name="settings_notify_water_last_title">దీని తర్వాత రిమైండర్లు వద్దు</string>

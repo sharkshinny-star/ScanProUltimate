@@ -43,6 +43,7 @@
     <string name="notify_water_body_last">இன்றின் கடைசி நினைவூட்டல்: இன்னொரு டம்ளர் உங்களை உற்சாகமாக வைக்கும்.</string>
     <string name="notify_water_drank">குடித்துவிட்டேன்</string>
     <string name="notify_water_skip">தவிர்</string>
+    <string name="notify_water_snooze">30 நிமிடத்தில்</string>
     <string name="settings_group_water_times">தண்ணீர் நினைவூட்டல் நேரங்கள்</string>
     <string name="settings_notify_water_first_title">முதல் நினைவூட்டல்</string>
     <string name="settings_notify_water_last_title">இதற்குப் பிறகு நினைவூட்டல் வேண்டாம்</string>

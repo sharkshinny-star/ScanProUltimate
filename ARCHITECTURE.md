@@ -349,8 +349,12 @@ between them (default 09:00, 18:00 and three hours: 09:00, 12:00, 15:00, 18:00 l
 to at least an hour). `work/HydrationReminders` (Hilt singleton) keeps exactly one delayed `HydrationWorker` in a unique
 WorkManager queue: each run shows the notice (skipped when more than 45 min late, or when its time is no longer one of
 the day's reminders) and queues the next with `APPEND_OR_REPLACE`, so no exact-alarm or boot permission is needed and
-the queue survives restarts (`ScanProApplication` re-syncs it at start). Channel `drink_water`; the notice carries "I
-drank" and "Skip" (`HydrationActionReceiver`, not exported), which both only put it away: nothing about the answer is
+the queue survives restarts (`ScanProApplication` re-syncs it at start). Channel `drink_water`; the notice (F533) carries a
+rendered photo of a glass of water for the time of day as its large icon and, expanded, as a `BigPictureStyle` picture
+(`res/drawable-nodpi/notify_water_*.webp`, 52 KB in all, made by `scripts/notification-art/water_scene.py` with Blender's
+Python module, not part of the build) and a water-blue accent. "In 30 min" queues one extra `HydrationWorker` in its own
+unique queue (`KEY_SNOOZE`, outside the timetable). "I
+drank" and "Skip" (`HydrationActionReceiver`, not exported) both only put it away: nothing about the answer is
 stored, so the app keeps no record of drinking (a plain reminder, not a tracker, for Play's Health apps declaration;
 see `PLAY_STORE_CHECKLIST.md` section 3). It times itself out after an hour. Preferences `notify_drink_water`
 (`SettingsStore.hydrationReminders`, default on) and `drink_water_first_minute` / `drink_water_last_minute` /
