@@ -51,6 +51,13 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-10, release build and filter bench on `e5556cf`, Linux cloud container, SDK 37.1)
+
+- `-Pscanpro.sideload=true :app:assembleRelease`: passed (unsigned here, no upload key: arm64 46.1 MB, armeabi-v7a 35.6 MB, x86_64 54.4 MB, universal 109.9 MB).
+- `-Pscanpro.allowMissingPolicy=true :app:bundleRelease`: passed, `app-release.aab` 62.7 MB; `scripts/ci/r8-keep-check.py`: PASS (12,717 classes, 22 named classes, 2 packages, 7 ML Kit registrars).
+- scan-bench `enhance` (DocScanner dev included), `t50`, `t74`, `marks`, `stage2`: identical to `f445-*-after` apart from timing lines, so F443 (R216 colour guard) and F445 together change nothing on the bench. Page finder not re-run (no detector change since `b9e4906`).
+- Not run: Play download size per phone (no bundletool here), anything on a phone (R201, R202, R217, R219, R220).
+
 ## Latest results (2026-12-09, combined tip `1f8f307`: F443 plus the P2 batch, Linux cloud container, SDK 37.1)
 
 - `scripts/check-before-push.sh` on `1f8f307`: 2,102 tests, 0 failed, 165 skipped; `:app:lintDebug` passed. This is the full run the P2 batch had not finished.
