@@ -871,8 +871,8 @@ class PdfToolsViewModel @Inject constructor(
     /**
      * Add scan to PDF: the pages scanned for this tool are drawn with the outline, filter and sliders chosen on the
      * camera's review screen, as a scan saved to the library is, then added after the last page of [baseUri]. The photos
-     * exist nowhere else: when they cannot be added (or the run is stopped) they are kept under "Unsaved scans", and
-     * only once the PDF is written is the camera session removed.
+     * exist nowhere else, so the session is marked as an unsaved scan before the run starts (the saved-state copy is
+     * gone by then, and a killed process never reaches the catch below); only once the PDF is written is it removed.
      */
     fun addScanToPdf(baseUri: Uri, scan: ToolScanPages) {
         if (job?.isActive == true) {
@@ -880,6 +880,7 @@ class PdfToolsViewModel @Inject constructor(
             return
         }
         launchTool(R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed) {
+            withContext(NonCancellable + Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
             val dir = File(context.cacheDir, "add_scan_pages_${java.util.UUID.randomUUID()}").apply { mkdirs() }
             try {
                 val pages = scan.uris.mapIndexed { index, uri ->

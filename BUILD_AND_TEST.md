@@ -47,7 +47,11 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, full suite and lint after the new tools run, `d886d26` and `0804b60` (F495), Linux cloud container)
+## Latest results (2026-12-10, F531-F533 Delete pages mode and Add scan to PDF with its review fix, Linux cloud container)
+
+`:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` passed. Targeted tests: `AddScanHandBackTest` 3, `AddScanEngineTest` 1, `DeletePagesModeLayoutTest` 3, `ToolCatalogueTest` 12: 19 tests, 0 failed. Not run: full suite, lint, release build, phone (R253).
+
+## Earlier results (2026-12-10, full suite and lint after the new tools run, `d886d26` and `0804b60` (F495), Linux cloud container)
 
 `:app:testDebugUnitTest` at the default 4g test heap: the test JVM was OOM-killed (exit 137, memory-cgroup kill in dmesg) with no failures so far (2,078 tests, 7 skipped). Re-run with `-Pscanpro.testHeap=2g` on `d886d26`: exit 0, 2,277 tests, 0 failures or errors, 165 skipped (mostly screenshot classes, off by default), 401 result files. `:app:lintDebug`: 1 error (`LocalContextGetResourceValueCall`, `ToolResultDialog.kt:436`, from `191fbc4`), fixed in `0804b60`; lint then exit 0, 0 errors, 114 warnings. `ResultCopyTextTest` 2/2 after the fix. Not run: the full suite after `0804b60` (one-line change), any release build, anything on a phone (R237).
 
