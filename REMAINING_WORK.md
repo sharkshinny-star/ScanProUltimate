@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-126 open items: 1 P0, 24 P1, 55 P2, 46 P3.
+125 open items: 1 P0, 24 P1, 55 P2, 45 P3.
 
 ### P0
 
@@ -215,12 +215,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R233** (Device check (F465: grey photos on a page); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only. On the 3 DocScanner photos with coloured areas the approximate colour error moved both ways (median up, worst case down).
+  - Next: On the phone, Auto on: a page with a black-and-white photo or a grey chart keeps the photo's tones (not washed out); a page with a colour photo keeps its colours; plain text pages look as before.
 - **R230** (Left open from the UI/UX and tools run review; `imaging/PdfCropRedactTools.kt`, `feature/tools/ToolCatalogue.kt`, …). Review nits not fixed: (a) a redact box on a page PDFBox counts but `PdfRenderer` lacks throws in `openPage` and shows the generic failure, not `tools_redact_box_err_missing_pages`; (b) two or more Office files in Convert to PDF get "Pick pictures, or one Office file, not both"; (c)… (more in the row)
   - Next: (a) put boxes at index >= `renderer.pageCount` in `missing`; (b) add a one-Office-file case and message; (c) a single-threaded dispatcher or `Mutex` for state writes; (d) a test through `PdfPageOrganizerSheet` and `PdfToolsScreen`; then the full suite.
-- **R228** (Intermittent unit test: `SignPdfScreenTest.addingATextStampEnablesSaveAndSignsOnePlacement`; `feature/tools/SignPdfScreenTest`). Failed once in a full `testDebugUnitTest` run on `596e568` ("Signature or text on page 1" node not found) and passed twice when run alone on the same code; earlier full runs that day passed it.
-  - Next: Make the test wait for the stamp node (`waitUntil` on the content description) before asserting; rerun the full suite. Do not mark it ignored.
-- **R225** (Grey textured block on a page lightened by Auto (existing behaviour); `imaging/AutoEnhance.kt` (`paperLight`)). Found while measuring F463 and unchanged by it: a dark grey textured block (grey 40 to 90, or a striped grey photo) on a white page is lifted from about 65 to 200 (and 54 to 153).
-  - Next: Check on a real page with a black-and-white photo; if it washes out, keep paper-light estimates out of areas with many in-between tones (the measure F463 uses for deep shadows) and add a test.
 - **R226** (Hard shadow over most of a page not treated as a page; `imaging/AutoEnhance.kt` (`isPage`, `shadedPage`)). Found while measuring F463: a hard-edged shadow at 45% of the light over 70% of the page takes the picture route (not flattened, shadow paper about 105 of 255), while the same shadow over 40% is flattened.
   - Next: Find which page test fails for it (raw paper share, colour or shade-tolerant share) and widen it without letting pictures in; test with the probe case.
 - **R227** (Device check (F463: deep and hard-edged shadows); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only, never seen on a phone.

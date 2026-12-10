@@ -46,7 +46,7 @@ Measured (`scan-bench stage2`, `results/f445-stage2-after.txt`; zoneC and ghost 
 - The show-through lift as a soft-weighted blend (`onNeutralPixels` with a zone) and the glare correction in floating point over whole strips (F445): on 12 MP pages they cost +20% to +40% per filter (show_through) and +19% to +51% (glare_band). Replaced by a masked table look-up and 8-bit arithmetic over the glare's columns only.
 
 ## Known gaps
-- Since F463 a shadow below 35% of the paper level is flattened when it carries text (blank deep-shadow paper is still left), and hard edges no longer leave a band. A hard shadow over most of the page is not treated as a page (R226); a grey textured block on a page is lightened (R225, older behaviour).
+- Since F463 a shadow below 35% of the paper level is flattened when it carries text (blank deep-shadow paper is still left), and hard edges no longer leave a band. A hard shadow over most of the page is not treated as a page (R226); a grey textured block on a page was lightened (R225), fixed in F465.
 - Real-photo bench is small (112 mostly clean textbook pages) and synthetic scenes are saturated, so they no longer guide work. The `norm` threshold 0.90 comes from this data only: real shaded pages scored 0.93 to 0.99; a dense synthetic page scored 0.81.
 - No picture corpus (non-page photos) to check the rescue rule never flattens a picture; only `aColourfulPictureIsNotFlattened` guards it.
 - No phone check yet (R195).
