@@ -206,7 +206,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
 - **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
-- **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`, `FilesListDetailTest.kt`). Turn the F445 steps on again only after a bench on real photos (P2-8 step 1, the owner's hard-case photos): the narrowing (F461) is tested on synthetic pages only.
+- **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). Turn the F445 steps on again only after a bench on real photos (P2-8 step 1, the owner's hard-case photos): the narrowing (F461) is tested on synthetic pages only.
   - Next: Do each with a test that drives the real code.
 
 ### P3
