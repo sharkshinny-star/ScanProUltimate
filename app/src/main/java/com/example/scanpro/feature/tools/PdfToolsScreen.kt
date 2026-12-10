@@ -144,6 +144,11 @@ private val OFFICE_MIME_TYPES = arrayOf(
 fun PdfToolsScreen(
     onOpenPdfViewer: (Uri, String) -> Unit,
     bottomBar: @Composable () -> Unit = {},
+    /** Opens the camera for Add scan to PDF; its pages come back as [scannedPages]. Null where there is no camera. */
+    onScanForTool: (() -> Unit)? = null,
+    /** Pages the camera handed back for Add scan to PDF, until [onScannedPagesTaken] is called. */
+    scannedPages: ToolScanPages? = null,
+    onScannedPagesTaken: () -> Unit = {},
     viewModel: PdfToolsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -513,6 +518,8 @@ fun PdfToolsScreen(
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
             "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
+            // The PDF stays in pendingUri while the camera is open; the pages come back through scannedPages below.
+            ADD_SCAN_ID -> onScanForTool?.invoke()
             "sanitise" -> showSanitisePage = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -537,6 +544,15 @@ fun PdfToolsScreen(
             viewModel.forgetUnlockedSource()
             if (!repeatIfPending(tool, uri)) openTool(tool, uri)
         }
+    }
+    // Add scan to PDF: the camera's pages go after the last page of the PDF picked before it opened. With no such PDF
+    // left (another tool picked, or its unlocked copy gone after the app was closed) they are kept as an unsaved scan.
+    LaunchedEffect(scannedPages) {
+        val scan = scannedPages ?: return@LaunchedEffect
+        onScannedPagesTaken()
+        val base = pendingUri?.takeIf { selectedTool == ADD_SCAN_ID }
+            ?.takeIf { it.scheme != "file" || it.path?.let { path -> java.io.File(path).exists() } == true }
+        if (base != null) viewModel.addScanToPdf(base, scan) else viewModel.keepScanUnsaved(scan)
     }
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
     LaunchedEffect(toolReady) {
@@ -1608,7 +1624,7 @@ private val RETRYABLE_TOOLS = setOf(
     "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "ocr", "page_numbers",
     "watermark", "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "pdf2text", "pdf2excel",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
-    "add_image", "sanitise",
+    "add_image", ADD_SCAN_ID, "sanitise",
     "bookmarks", "pdfa"
 )
 
@@ -1625,7 +1641,7 @@ private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "c
 private val OPENS_PAGES = setOf(
     "compress", "pdf2img", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "fill", "ocr", "page_numbers", "watermark",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
-    "add_image", "sanitise",
+    "add_image", ADD_SCAN_ID, "sanitise",
     "bookmarks", "pdfa"
 )
 

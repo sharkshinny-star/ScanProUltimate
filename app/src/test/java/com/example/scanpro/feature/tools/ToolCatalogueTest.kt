@@ -122,4 +122,12 @@ class ToolCatalogueTest {
         assertTrue(DELETE_PAGES_ID in TOOL_DESCRIPTIONS)
         assertTrue(toolIntro(DELETE_PAGES_ID) != null)
     }
+
+    @Test
+    fun addScanIsAnOrganiseTileWithADescriptionAndIntroduction() {
+        assertTrue(ADD_SCAN_ID in TOOL_SECTIONS.first { it.id == "organise" }.tiles.map { it.id })
+        assertTrue(ADD_SCAN_ID in TOOL_DESCRIPTIONS)
+        assertTrue(toolIntro(ADD_SCAN_ID) != null)
+        assertEquals(null, organiserModeFor(ADD_SCAN_ID))
+    }
 }

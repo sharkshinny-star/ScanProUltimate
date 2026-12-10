@@ -670,4 +670,12 @@
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="tools_preview_swipe_hint">बाकी देखने के लिए स्वाइप करें</string>
     <string name="doc_move_unavailable">इसे हिलाने की जगह नहीं है</string>
+    <!-- Add scan to PDF (NEXT2-add-scan). -->
+    <string name="tools_card_add_scan">PDF में स्कैन जोड़ें</string>
+    <string name="tools_tile_add_scan">स्कैन जोड़ें</string>
+    <string name="tools_desc_add_scan">कैमरे से पेज स्कैन करें और उन्हें PDF के अंत में जोड़ें</string>
+    <string name="hint_tool_add_scan">एक PDF चुनें, फिर कैमरे से पेज स्कैन करें। उन्हें किसी भी स्कैन की तरह क्रॉप और साफ़ किया जाता है और PDF के आख़िरी पेज के बाद नई PDF के रूप में जोड़ा जाता है।</string>
+    <string name="msg_tools_adding_scan">स्कैन किए गए पेज जोड़े जा रहे हैं…</string>
+    <string name="msg_tools_add_scan_failed">स्कैन किए गए पेज नहीं जोड़े जा सके। वे बिना सेव हुए स्कैन में रखे गए हैं।</string>
+    <string name="msg_tools_scan_kept">PDF अब खुली नहीं थी, इसलिए स्कैन किए गए पेज बिना सेव हुए स्कैन में रखे गए हैं।</string>
 </resources>

@@ -43,6 +43,8 @@ import com.example.scanpro.feature.document.DocumentRoute
 import com.example.scanpro.feature.library.LibraryRoute
 import com.example.scanpro.feature.settings.SettingsRoute
 import com.example.scanpro.feature.tools.PdfToolsScreen
+import com.example.scanpro.feature.tools.ToolScanPages
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.feature.kept.KeptScansRoute
 import com.example.scanpro.feature.qr.QrGeneratorRoute
 import com.example.scanpro.feature.qr.QrHistoryRoute
@@ -205,10 +207,16 @@ fun ScanProNavHost(
                 onOpenRecycleBin = { navController.navigate(ScanProDestinations.TRASH) }
             )
         }
-        composable(ScanProDestinations.TOOLS) {
+        composable(ScanProDestinations.TOOLS) { entry ->
+            // Pages the camera scanned for Add scan to PDF, handed back through this screen's saved state.
+            val scanned by entry.savedStateHandle.getStateFlow<android.os.Bundle?>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY, null)
+                .collectAsStateWithLifecycle()
             PdfToolsScreen(
                 onOpenPdfViewer = onOpenPdfViewer,
-                bottomBar = { ScanProBottomBar(selectedRoute = ScanProDestinations.TOOLS, onTab = onTab, onScan = onScan) }
+                bottomBar = { ScanProBottomBar(selectedRoute = ScanProDestinations.TOOLS, onTab = onTab, onScan = onScan) },
+                onScanForTool = dropUnlessResumed { navController.navigate(ScanProDestinations.cameraForTools()) },
+                scannedPages = ToolScanPages.fromBundle(scanned),
+                onScannedPagesTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY) }
             )
         }
         composable(
@@ -285,9 +293,11 @@ fun ScanProNavHost(
                 navArgument(ScanProDestinations.CAMERA_RETAKE_ARG) { type = NavType.StringType; defaultValue = "" },
                 navArgument(ScanProDestinations.CAMERA_FOLDER_ARG) { type = NavType.StringType; defaultValue = "" },
                 navArgument(ScanProDestinations.CAMERA_APPEND_ARG) { type = NavType.StringType; defaultValue = "" },
-                navArgument(ScanProDestinations.CAMERA_INCOMING_ARG) { type = NavType.StringType; defaultValue = "" }
+                navArgument(ScanProDestinations.CAMERA_INCOMING_ARG) { type = NavType.StringType; defaultValue = "" },
+                navArgument(ScanProDestinations.CAMERA_RETURN_ARG) { type = NavType.StringType; defaultValue = "" }
             )
         ) { entry ->
+            val returnsToTools = ScanProDestinations.returnsToTools(entry.arguments?.getString(ScanProDestinations.CAMERA_RETURN_ARG))
             val retake = ScanProDestinations.parseRetake(entry.arguments?.getString(ScanProDestinations.CAMERA_RETAKE_ARG))
             val appendTo = entry.arguments?.getString(ScanProDestinations.CAMERA_APPEND_ARG)?.takeIf { it.isNotBlank() }
             // Act only while this screen is resumed, so a double tap during the exit animation can't
@@ -306,7 +316,7 @@ fun ScanProNavHost(
                 retakeOfPage = retake?.position,
                 folders = saveFolders,
                 initialFolder = entry.arguments?.getString(ScanProDestinations.CAMERA_FOLDER_ARG).orEmpty(),
-                appending = appendTo != null,
+                appending = appendTo != null || returnsToTools,
                 onOpenQrHistory = { if (resumed()) navController.navigate(ScanProDestinations.QR_HISTORY) { launchSingleTop = true } },
                 onOpenQrGenerator = { if (resumed()) navController.navigate(ScanProDestinations.QR_GENERATOR) { launchSingleTop = true } },
                 onClose = dropUnlessResumed { navController.popBackStack() },
@@ -314,7 +324,11 @@ fun ScanProNavHost(
                     if (resumed()) {
                         if (retake != null) onCameraRetakeComplete(retake, uris.first(), crops.first(), filters.first(), adjustments.firstOrNull())
                         else if (appendTo != null) onCameraAppendComplete(appendTo, uris, crops, filters, adjustments)
-                        else onCameraScanComplete(uris, mode, crops, filters, adjustments, name, folder)
+                        else if (!handBackToTools(
+                                navController.previousBackStackEntry?.destination?.route, navController.previousBackStackEntry?.savedStateHandle,
+                                returnsToTools, ToolScanPages(uris, crops, filters, adjustments)
+                            ))
+                            onCameraScanComplete(uris, mode, crops, filters, adjustments, name, folder)
                         navController.popBackStack()
                     }
                 },
@@ -483,4 +497,19 @@ fun NavHostController.navigateToTopLevel(route: String) {
         launchSingleTop = true
         restoreState = route != ScanProDestinations.SETTINGS
     }
+}
+
+/**
+ * Hands pages the camera scanned for a tool back to the Tools screen it was opened from, in that screen's saved state.
+ * False when the camera was not opened for a tool or that screen is not under it; the pages are then saved as a scan.
+ */
+internal fun handBackToTools(
+    previousRoute: String?,
+    previousState: androidx.lifecycle.SavedStateHandle?,
+    returnsToTools: Boolean,
+    pages: ToolScanPages
+): Boolean {
+    if (!returnsToTools || previousRoute != ScanProDestinations.TOOLS || previousState == null) return false
+    previousState[ScanProDestinations.TOOLS_SCAN_RESULT_KEY] = pages.toBundle()
+    return true
 }

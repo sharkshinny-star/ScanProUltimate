@@ -670,4 +670,12 @@
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="tools_preview_swipe_hint">മറ്റുള്ളവയ്ക്ക് സ്വൈപ്പ് ചെയ്യുക</string>
     <string name="doc_move_unavailable">നീക്കാൻ സ്ഥലമില്ല</string>
+    <!-- Add scan to PDF (NEXT2-add-scan). -->
+    <string name="tools_card_add_scan">PDF-ലേക്ക് സ്കാൻ ചേർക്കുക</string>
+    <string name="tools_tile_add_scan">സ്കാൻ ചേർക്കുക</string>
+    <string name="tools_desc_add_scan">ക്യാമറ ഉപയോഗിച്ച് പേജുകൾ സ്കാൻ ചെയ്ത് PDF-ന്റെ അവസാനം ചേർക്കുക</string>
+    <string name="hint_tool_add_scan">ഒരു PDF തിരഞ്ഞെടുക്കുക, തുടർന്ന് ക്യാമറ ഉപയോഗിച്ച് പേജുകൾ സ്കാൻ ചെയ്യുക. ഏതൊരു സ്കാനും പോലെ അവ ക്രോപ്പ് ചെയ്ത് വൃത്തിയാക്കി PDF-ന്റെ അവസാന പേജിന് ശേഷം പുതിയ PDF ആയി ചേർക്കുന്നു.</string>
+    <string name="msg_tools_adding_scan">സ്കാൻ ചെയ്ത പേജുകൾ ചേർക്കുന്നു…</string>
+    <string name="msg_tools_add_scan_failed">സ്കാൻ ചെയ്ത പേജുകൾ ചേർക്കാനായില്ല. അവ സേവ് ചെയ്യാത്ത സ്കാനുകളിൽ സൂക്ഷിച്ചിരിക്കുന്നു.</string>
+    <string name="msg_tools_scan_kept">PDF തുറന്നിരുന്നില്ല, അതിനാൽ സ്കാൻ ചെയ്ത പേജുകൾ സേവ് ചെയ്യാത്ത സ്കാനുകളിൽ സൂക്ഷിച്ചിരിക്കുന്നു.</string>
 </resources>

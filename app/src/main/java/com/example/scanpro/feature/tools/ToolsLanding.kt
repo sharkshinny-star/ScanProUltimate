@@ -209,6 +209,7 @@ private val TOOL_KEYWORDS = mapOf(
     // numbers, Compress PDF) stay here so search still finds the tools under them (R205).
     "organize" to "organise pages arrange reorder rearrange delete remove pages sort rotate turn flip sideways upside down orientation extract pull out select",
     "delete_pages" to "remove pages erase drop unwanted page discard",
+    "add_scan" to "scan camera photo append add pages end attach",
     "rotate" to "turn flip sideways upside down orientation",
     "extract" to "pull out select pages",
     "compress" to "compress pdf shrink reduce smaller size email optimise optimize",
@@ -580,6 +581,7 @@ internal val TOOL_DESCRIPTIONS: Map<String, Int> = mapOf(
     "split" to R.string.tools_desc_split,
     "organize" to R.string.tools_desc_organize,
     "delete_pages" to R.string.tools_desc_delete_pages,
+    "add_scan" to R.string.tools_desc_add_scan,
     "redact_choice" to R.string.tools_desc_redact,
     "fill_choice" to R.string.tools_desc_fill,
     "pdf2img_choice" to R.string.tools_desc_pdf2img,

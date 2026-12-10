@@ -18,12 +18,24 @@ object ScanProDestinations {
     const val CAMERA_APPEND_ARG = "append"
     /** Camera opened on photos another app sent (F482): they go straight to the review; "true" or empty. */
     const val CAMERA_INCOMING_ARG = "incoming"
-    const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}&$CAMERA_INCOMING_ARG={$CAMERA_INCOMING_ARG}"
+    /**
+     * Camera opened by a tool (Add scan to PDF): its pages are handed back to the screen that opened it, under
+     * [TOOLS_SCAN_RESULT_KEY] in that screen's saved state, instead of being saved as a document. [CAMERA_RETURN_TOOLS] or empty.
+     */
+    const val CAMERA_RETURN_ARG = "returnTo"
+    const val CAMERA_RETURN_TOOLS = "tools"
+    /** The saved-state key under which the Tools screen receives pages scanned for it (a Bundle, see ToolScanPages). */
+    const val TOOLS_SCAN_RESULT_KEY = "tools_scan_pages"
+    const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}&$CAMERA_INCOMING_ARG={$CAMERA_INCOMING_ARG}&$CAMERA_RETURN_ARG={$CAMERA_RETURN_ARG}"
     const val CAMERA_QR = "QR"
     fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=${android.net.Uri.encode(mode)}"
     fun cameraAppend(documentId: String) = "camera?$CAMERA_APPEND_ARG=$documentId"
     /** The review for photos another app sent, in Document mode whatever the default mode is (ID card keeps one or two). */
     fun cameraIncoming() = "camera?$CAMERA_MODE_ARG=${com.example.scanpro.model.ScanMode.DOCUMENT.name}&$CAMERA_INCOMING_ARG=true"
+    /** The camera in Document mode for a tool: its pages come back to the Tools screen rather than being saved. */
+    fun cameraForTools() = "camera?$CAMERA_MODE_ARG=${com.example.scanpro.model.ScanMode.DOCUMENT.name}&$CAMERA_RETURN_ARG=$CAMERA_RETURN_TOOLS"
+    /** Whether a [CAMERA_RETURN_ARG] value asks for the pages to go back to the Tools screen. */
+    fun returnsToTools(value: String?): Boolean = value == CAMERA_RETURN_TOOLS
     fun cameraInFolder(folder: String) = if (folder.isBlank()) CAMERA else "camera?$CAMERA_FOLDER_ARG=${android.net.Uri.encode(folder)}"
     fun cameraRetake(documentId: String, pageId: String, position: Int) = "camera?$CAMERA_RETAKE_ARG=$documentId/$pageId/$position"
 

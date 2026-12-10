@@ -110,6 +110,9 @@ internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "pdf2excel", "img
 /** The tile that opens the page organiser in its Delete pages mode (P3-1): tapping a page marks it to be deleted. */
 internal const val DELETE_PAGES_ID = "delete_pages"
 
+/** Add scan to PDF: pages scanned with the camera go after the last page of a picked PDF. */
+internal const val ADD_SCAN_ID = "add_scan"
+
 /**
  * Which mode of the page organiser [tool] opens, or null for a tool that is not a page organiser. Rotate and Extract
  * are its own modes; Delete pages opens its own "delete" mode, titled Delete pages, where every page starts kept and
@@ -194,6 +197,7 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("split", R.string.tools_card_split, Icons.AutoMirrored.Filled.CallSplit, TileTone.Indigo),
             PdfToolCard("organize", R.string.tools_card_organize, Icons.Default.Description, TileTone.Sky, label = R.string.tools_tile_organize),
             PdfToolCard("delete_pages", R.string.tools_card_delete_pages, Icons.Default.Delete, TileTone.Rose),
+            PdfToolCard(ADD_SCAN_ID, R.string.tools_card_add_scan, Icons.Default.AddPhotoAlternate, TileTone.Teal, label = R.string.tools_tile_add_scan),
             PdfToolCard("bookmarks", R.string.tools_card_bookmarks, Icons.Default.Bookmarks, TileTone.Violet, label = R.string.tools_tile_bookmarks),
             PdfToolCard("rotate", R.string.tools_card_rotate, Icons.AutoMirrored.Filled.RotateRight, TileTone.Sky, label = R.string.tools_tile_rotate),
             PdfToolCard("extract", R.string.tools_card_extract, Icons.AutoMirrored.Filled.DriveFileMove, TileTone.Indigo, label = R.string.tools_tile_extract),

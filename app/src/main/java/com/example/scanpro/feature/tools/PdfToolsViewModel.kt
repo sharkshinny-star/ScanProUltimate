@@ -63,6 +63,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import com.example.scanpro.work.ImportScanWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -863,6 +866,61 @@ class PdfToolsViewModel @Inject constructor(
                 null
             }
         }
+    }
+
+    /**
+     * Add scan to PDF: the pages scanned for this tool are drawn with the outline, filter and sliders chosen on the
+     * camera's review screen, as a scan saved to the library is, then added after the last page of [baseUri]. The photos
+     * exist nowhere else: when they cannot be added (or the run is stopped) they are kept under "Unsaved scans", and
+     * only once the PDF is written is the camera session removed.
+     */
+    fun addScanToPdf(baseUri: Uri, scan: ToolScanPages) {
+        if (job?.isActive == true) {
+            keepScanUnsaved(scan)
+            return
+        }
+        launchTool(R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed) {
+            val dir = File(context.cacheDir, "add_scan_pages_${java.util.UUID.randomUUID()}").apply { mkdirs() }
+            try {
+                val pages = scan.uris.mapIndexed { index, uri ->
+                    currentCoroutineContext().ensureActive()
+                    report(index + 1, scan.uris.size, context.getString(R.string.msg_tools_adding_scan))
+                    val source = uri.takeIf { it.scheme == "file" }?.path?.let(::File)?.takeIf { it.isFile }
+                        ?: PdfToolsEngine.copyUriToTemp(context, uri, "page_$index.jpg").let { temp -> File(dir, temp.name).takeIf { temp.renameTo(it) } ?: temp }
+                    val drawn = File(dir, "scan_${index.toString().padStart(3, '0')}.jpg")
+                    com.example.scanpro.imaging.ImageProcessor.renderPage(
+                        source, drawn,
+                        scan.filters.getOrNull(index) ?: com.example.scanpro.model.PageFilter.ORIGINAL,
+                        0,
+                        scan.crops.getOrNull(index) ?: com.example.scanpro.model.CropQuad.DEFAULT,
+                        scan.adjustments.getOrNull(index)?.normalized() ?: com.example.scanpro.model.PageAdjustments.DEFAULT
+                    )
+                    Uri.fromFile(drawn)
+                }
+                com.example.scanpro.imaging.AddScanEngine.appendImages(context, baseUri, pages, named(baseUri, "with scan"), ::report)
+                    .also { withContext(NonCancellable + Dispatchers.IO) { deleteScanSession(scan) } }
+            } catch (error: Throwable) {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    ImportScanWorker.keepUnsaved(scan.toImportRequest(), error.takeUnless { it is CancellationException || it is InterruptedException })
+                }
+                throw error
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
+            }
+        }
+    }
+
+    /** Pages scanned for Add scan to PDF that have no PDF to go to: kept under "Unsaved scans", and the user is told. */
+    fun keepScanUnsaved(scan: ToolScanPages) {
+        viewModelScope.launch(Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
+        _message.value = context.getString(R.string.msg_tools_scan_kept)
+    }
+
+    private fun deleteScanSession(scan: ToolScanPages) {
+        val photo = scan.uris.firstOrNull()?.takeIf { it.scheme == "file" } ?: return
+        photo.path?.let { File(it).parentFile }
+            ?.takeIf { it.parentFile?.name == com.example.scanpro.scanner.ui.SESSION_ROOT }
+            ?.deleteRecursively()
     }
 
     fun imagesToPdf(

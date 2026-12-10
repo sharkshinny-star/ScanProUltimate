@@ -65,6 +65,7 @@ internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "fill_scan" -> ToolIntro(R.string.hint_tool_fill_scan, HintInput.Pdf)
     "straighten" -> ToolIntro(R.string.hint_tool_straighten, HintInput.Pdf)
     "add_image" -> ToolIntro(R.string.hint_tool_add_image, HintInput.Pdf)
+    ADD_SCAN_ID -> ToolIntro(R.string.hint_tool_add_scan, HintInput.Pdf)
     "sanitise" -> ToolIntro(R.string.hint_tool_sanitise, HintInput.Pdf)
     "nup" -> ToolIntro(R.string.hint_tool_nup, HintInput.Pdf)
     "compare" -> ToolIntro(R.string.hint_tool_compare, HintInput.Pdfs)

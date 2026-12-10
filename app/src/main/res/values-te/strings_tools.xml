@@ -670,4 +670,12 @@
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="tools_preview_swipe_hint">ఇతరాల కోసం స్వైప్ చేయండి</string>
     <string name="doc_move_unavailable">కదపడానికి చోటు లేదు</string>
+    <!-- Add scan to PDF (NEXT2-add-scan). -->
+    <string name="tools_card_add_scan">PDFకి స్కాన్ జోడించండి</string>
+    <string name="tools_tile_add_scan">స్కాన్ జోడించండి</string>
+    <string name="tools_desc_add_scan">కెమెరాతో పేజీలను స్కాన్ చేసి PDF చివరలో జోడించండి</string>
+    <string name="hint_tool_add_scan">ఒక PDFని ఎంచుకుని, తర్వాత కెమెరాతో పేజీలను స్కాన్ చేయండి. ఏ స్కాన్‌లాగైనా వాటిని క్రాప్ చేసి శుభ్రం చేసి, PDF చివరి పేజీ తర్వాత కొత్త PDFగా జోడిస్తారు.</string>
+    <string name="msg_tools_adding_scan">స్కాన్ చేసిన పేజీలను జోడిస్తోంది…</string>
+    <string name="msg_tools_add_scan_failed">స్కాన్ చేసిన పేజీలను జోడించలేకపోయాము. వాటిని సేవ్ కాని స్కాన్‌లలో ఉంచాము.</string>
+    <string name="msg_tools_scan_kept">PDF ఇక తెరిచి లేదు, కాబట్టి స్కాన్ చేసిన పేజీలను సేవ్ కాని స్కాన్‌లలో ఉంచాము.</string>
 </resources>

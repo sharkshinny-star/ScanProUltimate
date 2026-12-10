@@ -704,4 +704,12 @@
         <item quantity="other">%d lines drawn as shapes so their letters join properly.</item>
     </plurals>
     <string name="doc_move_unavailable">Nowhere to move it</string>
+    <!-- Add scan to PDF (NEXT2-add-scan). -->
+    <string name="tools_card_add_scan">Add scan to PDF</string>
+    <string name="tools_tile_add_scan">Add scan</string>
+    <string name="tools_desc_add_scan">Scan pages with the camera and add them to the end of a PDF</string>
+    <string name="hint_tool_add_scan">Pick a PDF, then scan pages with the camera. They are cropped and cleaned up as in any scan and added after the PDF\'s last page, as a new PDF.</string>
+    <string name="msg_tools_adding_scan">Adding the scanned pages…</string>
+    <string name="msg_tools_add_scan_failed">Could not add the scanned pages. They are kept in Unsaved scans.</string>
+    <string name="msg_tools_scan_kept">The PDF was no longer open, so the scanned pages are kept in Unsaved scans.</string>
 </resources>
