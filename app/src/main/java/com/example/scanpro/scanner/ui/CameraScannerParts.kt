@@ -1066,6 +1066,23 @@ internal val lateCaptures = kotlinx.coroutines.flow.MutableStateFlow<Map<String,
  * Holds the single observer of a camera's state. Each bind of the camera used to add another observer to its own
  * LiveData and none was ever removed, so stale observers of earlier bindings kept writing the screen's error text.
  */
+/**
+ * flash-2: tells when a bound camera has just opened again. CameraX turns the torch off whenever the camera closes
+ * (screen off, Home, another app or the flashlight tile taking it) and reopens the same camera on return, so nothing
+ * re-keyed the flash effect and the button stayed amber with no light. Counts each change into OPEN once only, so a
+ * repeated OPEN (LiveData re-delivers the last state when the screen starts again) cannot re-apply it in a loop.
+ */
+internal class CameraOpenTracker {
+    private var open = false
+
+    /** True only when the camera moves into OPEN from any other state. */
+    fun onState(isOpen: Boolean): Boolean {
+        val opened = isOpen && !open
+        open = isOpen
+        return opened
+    }
+}
+
 internal class CameraStateWatch {
     private var data: androidx.lifecycle.LiveData<androidx.camera.core.CameraState>? = null
     private var observer: androidx.lifecycle.Observer<androidx.camera.core.CameraState>? = null

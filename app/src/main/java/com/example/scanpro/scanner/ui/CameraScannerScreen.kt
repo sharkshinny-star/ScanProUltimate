@@ -357,6 +357,10 @@ fun CameraScannerScreen(
     }
     // flash-1: false on a camera with no flash unit (front-only tablets); set when the camera binds.
     var hasFlash by remember { mutableStateOf(true) }
+    // flash-2: bumped each time the bound camera opens again (back from Home or the lock screen, or after another app
+    // or the flashlight tile let go of it). CameraX turns the torch off when the camera closes, so the flash effect
+    // below keys on this to light it again.
+    var cameraOpenTick by remember { mutableIntStateOf(0) }
     val torchEnabled = FlashSupport.effectiveTorch(flashMode, hasFlash)
     fun setFlash(mode: FlashMode) {
         flashMode = mode
@@ -1405,7 +1409,9 @@ fun CameraScannerScreen(
                 // No detection frames, so nothing updates the guidance: say what to do instead of "point at a document".
                 if (!setup.allStreams && !qrOnly) liveGuidance = resources.getString(R.string.scan_guidance_no_live_outline)
                 // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
+                val openTracker = CameraOpenTracker()
                 cameraStateWatch.watch(camera.cameraInfo.cameraState, lifecycleOwner) { state ->
+                    if (openTracker.onState(state.type == androidx.camera.core.CameraState.Type.OPEN)) cameraOpenTick++
                     val error = state.error
                     // The camera's driver refused these streams although CameraX accepted them: try the same setup once
                     // more (a passing stream error), then bind a smaller one (R109, CameraErrorRecovery).
@@ -1563,8 +1569,9 @@ fun CameraScannerScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(flashMode, boundCamera, hasFlash) {
+    LaunchedEffect(flashMode, boundCamera, hasFlash, cameraOpenTick) {
         // torchEnabled follows flashMode and hasFlash, this effect's keys, so Torch applies the moment it is picked.
+        // cameraOpenTick re-applies it when the same camera opens again (flash-2); enableTorch is idempotent.
         if (hasFlash) boundCamera?.cameraControl?.enableTorch(torchEnabled)
         imageCapture?.flashMode = FlashSupport.captureFlashMode(flashMode, hasFlash)
     }
