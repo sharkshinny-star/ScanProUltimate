@@ -205,12 +205,13 @@ internal fun rememberToolsMemory(): ToolsMemory {
 private val TOOL_KEYWORDS = mapOf(
     "merge" to "join combine put together concatenate",
     "split" to "separate divide cut apart",
-    // Organise also rotates and extracts, so it answers for both.
-    "organize" to "reorder rearrange delete remove pages sort rotate turn flip sideways upside down orientation extract pull out select",
+    // Organise also rotates and extracts, so it answers for both. Older names (Organise pages, Arrange, Add page
+    // numbers, Compress PDF) stay here so search still finds the tools under them (R205).
+    "organize" to "organise pages arrange reorder rearrange delete remove pages sort rotate turn flip sideways upside down orientation extract pull out select",
     "rotate" to "turn flip sideways upside down orientation",
     "extract" to "pull out select pages",
-    "compress" to "shrink reduce smaller size email optimise optimize",
-    "page_numbers" to "number footer header count paginate numbering",
+    "compress" to "compress pdf shrink reduce smaller size email optimise optimize",
+    "page_numbers" to "add page numbers number footer header count paginate numbering",
     "sign" to "signature e-sign autograph initials",
     "watermark" to "stamp draft confidential text overlay copyright brand",
     "img2pdf" to "photos pictures jpg png create make pdf",

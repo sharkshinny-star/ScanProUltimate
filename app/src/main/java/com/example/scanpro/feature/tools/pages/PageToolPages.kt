@@ -238,7 +238,7 @@ internal fun SplitDialog(
     }
 
     ToolPage(
-        title = stringResource(R.string.tools_split_pdf),
+        title = stringResource(R.string.tools_card_split),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_split_pdf),
         actionIcon = Icons.AutoMirrored.Filled.CallSplit,
@@ -568,7 +568,7 @@ internal fun PageNumbersPdfDialog(
     }
 
     ToolPage(
-        title = stringResource(R.string.tools_page_numbers_title),
+        title = stringResource(R.string.tools_card_page_numbers),
         onClose = onDismiss,
         actionLabel = stringResource(
             when {

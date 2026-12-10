@@ -46,7 +46,6 @@
     <string name="tools_organizer_open_failed">ഈ PDF തുറക്കാനായില്ല</string>
     <string name="tools_organizer_extract_title">എടുക്കേണ്ട പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
     <string name="tools_organizer_rotate_title">പേജുകൾ തിരിക്കുക</string>
-    <string name="tools_organizer_organize_title">പേജുകൾ ക്രമീകരിക്കുക</string>
     <string name="tools_organizer_extract_count">എടുക്കുക (%1$d)</string>
     <string name="tools_organizer_save_count">സേവ് ചെയ്യുക (%1$d)</string>
     <string name="tools_organizer_save_pdf">PDF സേവ് ചെയ്യുക</string>
@@ -175,7 +174,6 @@
     <string name="tools_result_saved_badge">%1$d%% കുറവ്</string>
     <string name="tools_compress_progress_page">പേജ് %1$d / %2$d കംപ്രസ് ചെയ്യുന്നു…</string>
     <string name="tools_compress_progress_rebuilding">കംപ്രസ് ചെയ്ത PDF പുനർനിർമ്മിക്കുന്നു…</string>
-    <string name="tools_pdf2img_dialog_title">PDF ചിത്രങ്ങളാക്കുക</string>
     <string name="tools_pdf2img_format">ഫോർമാറ്റ്</string>
     <string name="tools_pdf2img_resolution">റെസല്യൂഷൻ</string>
     <string name="tools_pdf2img_pages">പേജുകൾ</string>
@@ -246,7 +244,6 @@
     <string name="tools_card_resize_img">ചിത്രം റീസൈസ് ചെയ്യുക</string>
     <string name="tools_tile_resize_img">റീസൈസ്</string>
 
-    <string name="tools_compress_img_title">ചിത്രം കംപ്രസ് ചെയ്യുക</string>
     <string name="tools_compress_img_target_kb">ലക്ഷ്യ വലിപ്പം (KB)</string>
     <string name="tools_compress_img_custom_size">ഇഷ്‌ടാനുസൃതം</string>
     <string name="tools_compress_img_mode_target">ലക്ഷ്യ വലിപ്പം</string>
@@ -255,7 +252,6 @@
     <string name="tools_compress_img_help">ജോബ് പോർട്ടലുകൾ, പാസ്‌പോർട്ട്/വിസ ഫോട്ടോകൾ, കെവൈസി അപ്‌ലോഡുകൾ എന്നിവയ്ക്കായി വലിപ്പം കുറയ്ക്കുന്നു.</string>
     <string name="tools_compress_img_success">ചിത്രം %1$d%% ചുരുക്കി (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_title">ചിത്രം മാറ്റുക</string>
     <string name="tools_convert_img_format_png_desc">ഗുണമേന്മ നഷ്ടപ്പെടാതെ 100%% സൂക്ഷിക്കുന്നു (ലോസ്‌ലെസ്സ്).</string>
     <string name="tools_convert_img_format_jpg_desc">ചെറിയ ഫയൽ വലിപ്പം, സാർവത്രിക അനുയോജ്യത. സുതാര്യമായ ഭാഗങ്ങൾ വെളുത്തതാകും.</string>
     <string name="tools_convert_img_format_webp_desc">മികച്ച കംപ്രഷനുള്ള ആധുനിക വെബ് ഫോർമാറ്റ്.</string>
@@ -264,7 +260,6 @@
         <item quantity="other">%1$d ചിത്രങ്ങൾ പരിവർത്തനം ചെയ്തു</item>
     </plurals>
 
-    <string name="tools_resize_img_title">ചിത്രം റീസൈസ് ചെയ്യുക</string>
     <string name="tools_resize_img_width">വീതി (px)</string>
     <string name="tools_resize_img_height">ഉയരം (px)</string>
     <string name="tools_resize_img_lock_aspect">ആസ്പെക്റ്റ് റേഷ്യോ നിലനിർത്തുക</string>
@@ -327,7 +322,6 @@
 
     <string name="tools_card_page_numbers">പേജ് നമ്പറുകൾ</string>
     <string name="tools_tile_page_numbers">നമ്പറുകൾ</string>
-    <string name="tools_page_numbers_title">പേജ് നമ്പറുകൾ ചേർക്കുക</string>
     <string name="tools_page_numbers_position_label">സ്ഥാനം</string>
     <string name="tools_page_numbers_format_label">നമ്പർ ഫോർമാറ്റ്</string>
     <string name="tools_page_numbers_skip_cover">ആദ്യ പേജ് ഒഴിവാക്കുക</string>
@@ -442,7 +436,7 @@
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-കൾ ഒന്നാക്കി ചേർക്കുക</string>
     <string name="tools_desc_split">പേജുകൾ വേറെ ഫയലുകളാക്കുക</string>
-    <string name="tools_mode_arrange">ക്രമം മാറ്റുക</string>
+    <string name="tools_mode_arrange">ക്രമീകരിക്കുക</string>
     <string name="tools_desc_organize">പേജുകൾ ക്രമീകരിക്കുക, തിരിക്കുക, എടുക്കുക, നീക്കുക</string>
     <string name="tools_desc_rotate">പേജുകൾ ശരിയായി തിരിക്കുക</string>
     <string name="tools_desc_extract">തിരഞ്ഞെടുത്ത പേജുകൾ PDF ആയി സേവ് ചെയ്യുക</string>

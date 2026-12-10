@@ -395,7 +395,7 @@ internal fun PdfToImagesDialog(
     }
 
     ToolPage(
-        title = stringResource(R.string.tools_pdf2img_dialog_title),
+        title = stringResource(R.string.tools_card_pdf2img),
         onClose = onDismiss,
         actionLabel = if (count > 0) pluralStringResource(R.plurals.cvt_pdf2img_action, count, count) else stringResource(R.string.tools_pdf2img_export_button),
         onAction = {

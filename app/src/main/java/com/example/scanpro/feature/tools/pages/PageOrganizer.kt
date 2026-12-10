@@ -218,7 +218,7 @@ internal fun PdfPageOrganizerSheet(
 
     if (mode == "organize" || mode == "extract") {
         if (isLoading) {
-            val titleRes = if (mode == "extract") R.string.tools_organizer_extract_title else R.string.tools_organizer_organize_title
+            val titleRes = if (mode == "extract") R.string.tools_organizer_extract_title else R.string.tools_card_organize
             AlertDialog(
                 onDismissRequest = onClose,
                 title = { Text(stringResource(titleRes)) },
@@ -359,7 +359,7 @@ internal fun PdfPageOrganizerSheet(
                         // The bar is narrow: a short title here, and "Select pages to extract" in the line under it.
                         "extract" -> R.string.tools_organizer_extract_short_title
                         "rotate" -> R.string.tools_organizer_rotate_title
-                        else -> R.string.tools_organizer_organize_title
+                        else -> R.string.tools_card_organize
                     }
                 ),
                 onClose = requestClose,

@@ -154,7 +154,7 @@ internal fun CompressImageDialog(
     }
 
     ToolPage(
-        title = stringResource(R.string.tools_compress_img_title),
+        title = stringResource(R.string.tools_card_compress_img),
         demoToolId = "compress_img",
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_compress_img_action),
@@ -310,8 +310,8 @@ internal fun ConvertImageDialog(
     }
 
     ToolPage(
-        title = if (single) stringResource(R.string.tools_convert_img_title)
-        else stringResource(R.string.tools_convert_img_title) + " (${uris.size})",
+        title = if (single) stringResource(R.string.tools_card_convert_img)
+        else stringResource(R.string.tools_card_convert_img) + " (${uris.size})",
         demoToolId = "convert_img",
         onClose = onDismiss,
         actionLabel = if (exportPdf) stringResource(R.string.img_convert_make_pdf) else stringResource(R.string.img_convert_action, formatLabel(format)),
@@ -550,7 +550,7 @@ internal fun ResizeImageDialog(
     }
 
     ToolPage(
-        title = stringResource(R.string.tools_resize_img_title),
+        title = stringResource(R.string.tools_card_resize_img),
         demoToolId = "resize_img",
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_resize_img_action),

@@ -139,7 +139,7 @@ internal fun CompressPdfDialog(
     val previewImage = remember(previewBitmap) { previewBitmap?.asImageBitmap() }
 
     ToolPage(
-        title = stringResource(R.string.tools_compress_pdf),
+        title = stringResource(R.string.tools_card_compress),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_compress_pdf),
         onAction = {

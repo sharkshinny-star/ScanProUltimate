@@ -46,7 +46,6 @@
     <string name="tools_organizer_open_failed">यह PDF खुल नहीं सकी</string>
     <string name="tools_organizer_extract_title">निकालने के लिए पेज चुनें</string>
     <string name="tools_organizer_rotate_title">पेज घुमाएं</string>
-    <string name="tools_organizer_organize_title">पेज व्यवस्थित करें</string>
     <string name="tools_organizer_extract_count">निकालें (%1$d)</string>
     <string name="tools_organizer_save_count">सेव करें (%1$d)</string>
     <string name="tools_organizer_save_pdf">PDF सेव करें</string>
@@ -175,7 +174,6 @@
     <string name="tools_result_saved_badge">%1$d%% छोटा</string>
     <string name="tools_compress_progress_page">पेज %1$d / %2$d कंप्रेस हो रहा है…</string>
     <string name="tools_compress_progress_rebuilding">कंप्रेस की गई PDF तैयार हो रही है…</string>
-    <string name="tools_pdf2img_dialog_title">PDF से इमेज</string>
     <string name="tools_pdf2img_format">फ़ॉर्मेट</string>
     <string name="tools_pdf2img_resolution">रिज़ॉल्यूशन</string>
     <string name="tools_pdf2img_pages">पेज</string>
@@ -246,7 +244,6 @@
     <string name="tools_card_resize_img">इमेज रीसाइज़ करें</string>
     <string name="tools_tile_resize_img">रीसाइज़</string>
 
-    <string name="tools_compress_img_title">इमेज कंप्रेस करें</string>
     <string name="tools_compress_img_target_kb">टारगेट साइज़ (KB)</string>
     <string name="tools_compress_img_custom_size">कस्टम</string>
     <string name="tools_compress_img_mode_target">टारगेट साइज़</string>
@@ -255,7 +252,6 @@
     <string name="tools_compress_img_help">जॉब पोर्टल, पासपोर्ट/वीज़ा फ़ोटो और KYC अपलोड के लिए साइज़ छोटा करता है।</string>
     <string name="tools_compress_img_success">इमेज %1$d%% छोटी हुई (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_title">इमेज कनवर्ट करें</string>
     <string name="tools_convert_img_format_png_desc">100%% बिना क्वालिटी नुकसान के (लॉसलेस)। पारदर्शिता सुरक्षित।</string>
     <string name="tools_convert_img_format_jpg_desc">छोटा फ़ाइल साइज़, सार्वभौमिक संगतता। पारदर्शी भाग सफ़ेद होंगे।</string>
     <string name="tools_convert_img_format_webp_desc">उत्कृष्ट कंप्रेशन वाला आधुनिक वेब फ़ॉर्मेट।</string>
@@ -264,7 +260,6 @@
         <item quantity="other">%1$d इमेज बदली गईं</item>
     </plurals>
 
-    <string name="tools_resize_img_title">इमेज रीसाइज़ करें</string>
     <string name="tools_resize_img_width">चौड़ाई (px)</string>
     <string name="tools_resize_img_height">ऊंचाई (px)</string>
     <string name="tools_resize_img_lock_aspect">आस्पेक्ट अनुपात बनाए रखें</string>
@@ -327,7 +322,6 @@
 
     <string name="tools_card_page_numbers">पेज नंबर</string>
     <string name="tools_tile_page_numbers">पेज नंबर</string>
-    <string name="tools_page_numbers_title">पेज नंबर जोड़ें</string>
     <string name="tools_page_numbers_position_label">स्थान</string>
     <string name="tools_page_numbers_format_label">नंबर प्रारूप</string>
     <string name="tools_page_numbers_skip_cover">पहला पेज (कवर) छोड़ें</string>
@@ -442,7 +436,7 @@
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF को एक में जोड़ें</string>
     <string name="tools_desc_split">पेजों को अलग फ़ाइलों में बाँटें</string>
-    <string name="tools_mode_arrange">क्रम बदलें</string>
+    <string name="tools_mode_arrange">व्यवस्थित करें</string>
     <string name="tools_desc_organize">पेज का क्रम बदलें, घुमाएं, निकालें या हटाएँ</string>
     <string name="tools_desc_rotate">पेज सही दिशा में घुमाएँ</string>
     <string name="tools_desc_extract">चुने हुए पेज PDF में सहेजें</string>

@@ -46,7 +46,6 @@
     <string name="tools_organizer_open_failed">இந்த PDF-ஐத் திறக்க முடியவில்லை</string>
     <string name="tools_organizer_extract_title">பிரித்தெடுக்க வேண்டிய பக்கங்களைத் தேர்ந்தெடுங்கள்</string>
     <string name="tools_organizer_rotate_title">பக்கங்களைச் சுழற்று</string>
-    <string name="tools_organizer_organize_title">பக்கங்களை ஒழுங்குபடுத்து</string>
     <string name="tools_organizer_extract_count">பிரித்தெடு (%1$d)</string>
     <string name="tools_organizer_save_count">சேமி (%1$d)</string>
     <string name="tools_organizer_save_pdf">PDF சேமி</string>
@@ -175,7 +174,6 @@
     <string name="tools_result_saved_badge">%1$d%% சிறியது</string>
     <string name="tools_compress_progress_page">பக்கம் %1$d / %2$d சுருக்கப்படுகிறது…</string>
     <string name="tools_compress_progress_rebuilding">சுருக்கப்பட்ட PDF மீண்டும் உருவாக்கப்படுகிறது…</string>
-    <string name="tools_pdf2img_dialog_title">PDF-ஐப் படங்களாக்கு</string>
     <string name="tools_pdf2img_format">வடிவம்</string>
     <string name="tools_pdf2img_resolution">தெளிவுத்திறன்</string>
     <string name="tools_pdf2img_pages">பக்கங்கள்</string>
@@ -246,7 +244,6 @@
     <string name="tools_card_resize_img">பட அளவை மாற்று</string>
     <string name="tools_tile_resize_img">மறுஅளவிடு</string>
 
-    <string name="tools_compress_img_title">படத்தைச் சுருக்கு</string>
     <string name="tools_compress_img_target_kb">இலக்கு அளவு (KB)</string>
     <string name="tools_compress_img_custom_size">விருப்ப அளவு</string>
     <string name="tools_compress_img_mode_target">இலக்கு அளவு</string>
@@ -255,7 +252,6 @@
     <string name="tools_compress_img_help">வேலை இணையதளங்கள், பாஸ்போர்ட்/விசா படங்கள் மற்றும் KYC பதிவேற்றங்களுக்காக ஃபைல் அளவைக் குறைக்கிறது.</string>
     <string name="tools_compress_img_success">படம் %1$d%% சுருக்கப்பட்டது (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_title">படத்தை மாற்று</string>
     <string name="tools_convert_img_format_png_desc">தர இழப்பு இன்றி 100%% துல்லியமாக மாற்றும் (லாஸ்லெஸ்).</string>
     <string name="tools_convert_img_format_jpg_desc">சிறிய ஃபைல் அளவு, அனைத்து சாதனங்களுக்கும் பொருந்தும். ஒளிபுகும் பகுதிகள் வெள்ளை நிறமாகும்.</string>
     <string name="tools_convert_img_format_webp_desc">சிறந்த சுருக்கத் திறன் கொண்ட நவீன வலை வடிவம்.</string>
@@ -264,7 +260,6 @@
         <item quantity="other">%1$d படங்கள் மாற்றப்பட்டன</item>
     </plurals>
 
-    <string name="tools_resize_img_title">பட அளவை மாற்று</string>
     <string name="tools_resize_img_width">அகலம் (px)</string>
     <string name="tools_resize_img_height">உயரம் (px)</string>
     <string name="tools_resize_img_lock_aspect">விகிதத்தைப் பேணுக</string>
@@ -327,7 +322,6 @@
 
     <string name="tools_card_page_numbers">பக்க எண்கள்</string>
     <string name="tools_tile_page_numbers">எண்கள்</string>
-    <string name="tools_page_numbers_title">பக்க எண்களைச் சேர்க்கவும்</string>
     <string name="tools_page_numbers_position_label">நிலை</string>
     <string name="tools_page_numbers_format_label">எண் வடிவம்</string>
     <string name="tools_page_numbers_skip_cover">முதல் பக்கத்தைத் தவிர்க்கவும்</string>
@@ -442,7 +436,7 @@
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-களை ஒன்றாக இணைக்கவும்</string>
     <string name="tools_desc_split">பக்கங்களைத் தனிக் கோப்புகளாகப் பிரிக்கவும்</string>
-    <string name="tools_mode_arrange">வரிசைப்படுத்து</string>
+    <string name="tools_mode_arrange">ஒழுங்குபடுத்து</string>
     <string name="tools_desc_organize">பக்கங்களை வரிசைப்படுத்து, சுழற்று, பிரித்தெடு, நீக்கு</string>
     <string name="tools_desc_rotate">பக்கங்களைச் சரியாகச் சுழற்றவும்</string>
     <string name="tools_desc_extract">தேர்ந்த பக்கங்களை PDF ஆகச் சேமிக்கவும்</string>

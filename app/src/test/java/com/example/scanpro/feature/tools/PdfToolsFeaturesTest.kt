@@ -177,7 +177,7 @@ class PdfToolsFeaturesTest {
         assertEquals("Split PDF", app.getString(com.example.scanpro.R.string.tools_card_split))
         assertEquals(ORGANISE_PDF, app.getString(com.example.scanpro.R.string.tools_card_organize))
         assertEquals(ORGANISE_PDF, app.getString(com.example.scanpro.R.string.tools_tile_organize))
-        assertEquals("Arrange", app.getString(com.example.scanpro.R.string.tools_mode_arrange))
+        assertEquals("Organise", app.getString(com.example.scanpro.R.string.tools_mode_arrange))
         assertEquals("PDF to Word, Excel or text", app.getString(com.example.scanpro.R.string.tools_card_pdf2text))
         assertTrue(app.getString(com.example.scanpro.R.string.tools_split_single_page_desc).contains(ONE_PAGE))
         assertTrue(app.getString(com.example.scanpro.R.string.tools_organize_single_page_desc).contains(ONE_PAGE))

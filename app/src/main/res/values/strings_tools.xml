@@ -63,7 +63,6 @@
     <string name="tools_organizer_open_failed">Could not open this PDF</string>
     <string name="tools_organizer_extract_title">Select pages to extract</string>
     <string name="tools_organizer_rotate_title">Rotate pages</string>
-    <string name="tools_organizer_organize_title">Organise pages</string>
     <string name="tools_organizer_extract_count">Extract (%1$d)</string>
     <string name="tools_organizer_save_count">Save (%1$d)</string>
     <string name="tools_organizer_save_pdf">Save PDF</string>
@@ -206,7 +205,6 @@
     <string name="tools_result_saved_badge">%1$d%% smaller</string>
     <string name="tools_compress_progress_page">Compressing page %1$d of %2$d…</string>
     <string name="tools_compress_progress_rebuilding">Rebuilding compressed PDF…</string>
-    <string name="tools_pdf2img_dialog_title">PDF to images</string>
     <string name="tools_pdf2img_format">Format</string>
     <string name="tools_pdf2img_resolution">Resolution</string>
     <string name="tools_pdf2img_pages">Pages</string>
@@ -280,7 +278,6 @@
     <string name="tools_card_resize_img">Resize Image</string>
     <string name="tools_tile_resize_img">Resize</string>
 
-    <string name="tools_compress_img_title">Compress Image</string>
     <string name="tools_compress_img_target_kb">Target size (KB)</string>
     <string name="tools_compress_img_custom_size">Custom</string>
     <string name="tools_compress_img_mode_target">Target size</string>
@@ -289,7 +286,6 @@
     <string name="tools_compress_img_help">Optimises file size for job portals, passport/visa photos and KYC uploads.</string>
     <string name="tools_compress_img_success">Image compressed by %1$d%% (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_title">Convert Image</string>
     <string name="tools_convert_img_format_png_desc">100% lossless fidelity. Zero compression artifacts. Preserves transparency.</string>
     <string name="tools_convert_img_format_jpg_desc">Small file size, universal compatibility. Clean white background for transparency.</string>
     <string name="tools_convert_img_format_webp_desc">Modern web format with superior compression efficiency.</string>
@@ -298,7 +294,6 @@
         <item quantity="other">%1$d images converted</item>
     </plurals>
 
-    <string name="tools_resize_img_title">Resize Image</string>
     <string name="tools_resize_img_width">Width (px)</string>
     <string name="tools_resize_img_height">Height (px)</string>
     <string name="tools_resize_img_lock_aspect">Maintain aspect ratio</string>
@@ -367,7 +362,6 @@
     <!-- Page Numbers Tool -->
     <string name="tools_card_page_numbers">Page numbers</string>
     <string name="tools_tile_page_numbers">Numbers</string>
-    <string name="tools_page_numbers_title">Add page numbers</string>
     <string name="tools_page_numbers_position_label">Position</string>
     <string name="tools_page_numbers_format_label">Numbering format</string>
     <string name="tools_page_numbers_skip_cover">Skip first page (cover)</string>
@@ -483,7 +477,7 @@
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">Combine PDFs into one</string>
     <string name="tools_desc_split">Separate pages into files</string>
-    <string name="tools_mode_arrange">Arrange</string>
+    <string name="tools_mode_arrange">Organise</string>
     <string name="tools_desc_organize">Reorder, rotate, extract or delete pages</string>
     <string name="tools_desc_rotate">Turn pages the right way up</string>
     <string name="tools_desc_extract">Save chosen pages as a PDF</string>

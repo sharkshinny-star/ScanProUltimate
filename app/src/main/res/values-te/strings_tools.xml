@@ -46,7 +46,6 @@
     <string name="tools_organizer_open_failed">ఈ PDFని తెరవలేకపోయాం</string>
     <string name="tools_organizer_extract_title">తీయడానికి పేజీలు ఎంచుకోండి</string>
     <string name="tools_organizer_rotate_title">పేజీలు తిప్పండి</string>
-    <string name="tools_organizer_organize_title">పేజీలను క్రమపరచండి</string>
     <string name="tools_organizer_extract_count">తీయండి (%1$d)</string>
     <string name="tools_organizer_save_count">సేవ్ చేయండి (%1$d)</string>
     <string name="tools_organizer_save_pdf">PDF సేవ్ చేయండి</string>
@@ -175,7 +174,6 @@
     <string name="tools_result_saved_badge">%1$d%% చిన్నది</string>
     <string name="tools_compress_progress_page">పేజీ %1$d/%2$d కంప్రెస్ అవుతోంది…</string>
     <string name="tools_compress_progress_rebuilding">కంప్రెస్ చేసిన PDF రూపొందించబడుతోంది…</string>
-    <string name="tools_pdf2img_dialog_title">PDF నుండి చిత్రాలు</string>
     <string name="tools_pdf2img_format">ఫార్మాట్</string>
     <string name="tools_pdf2img_resolution">రిజల్యూషన్</string>
     <string name="tools_pdf2img_pages">పేజీలు</string>
@@ -246,7 +244,6 @@
     <string name="tools_card_resize_img">చిత్ర పరిమాణం మార్చు</string>
     <string name="tools_tile_resize_img">రీసైజ్</string>
 
-    <string name="tools_compress_img_title">చిత్రాన్ని కుదించు</string>
     <string name="tools_compress_img_target_kb">లక్ష్య పరిమాణం (KB)</string>
     <string name="tools_compress_img_custom_size">అనుకూల</string>
     <string name="tools_compress_img_mode_target">లక్ష్య పరిమాణం</string>
@@ -255,7 +252,6 @@
     <string name="tools_compress_img_help">జాబ్ పోర్టల్స్, పాస్‌పోర్ట్/వీసా ఫోటోలు మరియు కేవైసీ అప్‌లోడ్‌ల కోసం సైజును ఆప్టిమైజ్ చేస్తుంది.</string>
     <string name="tools_compress_img_success">చిత్రం %1$d%% కుదించబడింది (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_title">చిత్రాన్ని మార్చు</string>
     <string name="tools_convert_img_format_png_desc">నాణ్యత కోల్పోకుండా 100%% యథాతథంగా ఉంచుతుంది (లాస్‌లెస్).</string>
     <string name="tools_convert_img_format_jpg_desc">చిన్న ఫైల్ పరిమాణం, అన్ని పరికరాలకు అనుకూలం. పారదర్శక భాగాలు తెలుపుగా మారుతాయి.</string>
     <string name="tools_convert_img_format_webp_desc">ఉత్తమ కంప్రెషన్‌తో ఆధునిక వెబ్ ఫార్మాట్.</string>
@@ -264,7 +260,6 @@
         <item quantity="other">%1$d చిత్రాలు మార్చబడ్డాయి</item>
     </plurals>
 
-    <string name="tools_resize_img_title">చిత్ర పరిమాణం మార్చు</string>
     <string name="tools_resize_img_width">వెడల్పు (px)</string>
     <string name="tools_resize_img_height">ఎత్తు (px)</string>
     <string name="tools_resize_img_lock_aspect">నిష్పత్తిని కొనసాగించు</string>
@@ -327,7 +322,6 @@
 
     <string name="tools_card_page_numbers">పేజీ సంఖ్యలు</string>
     <string name="tools_tile_page_numbers">సంఖ్యలు</string>
-    <string name="tools_page_numbers_title">పేజీ సంఖ్యలను జోడించండి</string>
     <string name="tools_page_numbers_position_label">స్థానం</string>
     <string name="tools_page_numbers_format_label">సంఖ్య ఆకృతి</string>
     <string name="tools_page_numbers_skip_cover">మొదటి పేజీని దాటవేయండి</string>
@@ -442,7 +436,7 @@
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDFలను ఒకటిగా కలపండి</string>
     <string name="tools_desc_split">పేజీలను వేర్వేరు ఫైళ్లుగా విభజించండి</string>
-    <string name="tools_mode_arrange">క్రమం మార్చు</string>
+    <string name="tools_mode_arrange">క్రమపరచండి</string>
     <string name="tools_desc_organize">పేజీల క్రమం మార్చండి, తిప్పండి, తీయండి, తొలగించండి</string>
     <string name="tools_desc_rotate">పేజీలను సరిగ్గా తిప్పండి</string>
     <string name="tools_desc_extract">ఎంచుకున్న పేజీలను PDFగా సేవ్ చేయండి</string>
