@@ -87,6 +87,8 @@ fun SignPdfScreen(
     busy: Boolean,
     onSign: (source: File, placements: List<SignPlacement>, name: String) -> Unit,
     onClosed: () -> Unit = {},
+    // The page picture; a test passes a stand-in because the platform PdfRenderer does not render under Robolectric.
+    pageImage: suspend (File, Int, Int) -> Bitmap? = viewModel::renderPage,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saved by viewModel.savedSignatures.collectAsStateWithLifecycle()
@@ -168,7 +170,7 @@ fun SignPdfScreen(
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        SignPagePreview(viewModel, state, file)
+                        SignPagePreview(viewModel, state, file, pageImage)
                     }
                     val selected = state.selected
                     val placement = state.placements.getOrNull(selected)
@@ -297,11 +299,16 @@ fun SignPdfScreen(
 
 /** The page being signed, with the stamps placed on it; dragging a stamp moves it. */
 @Composable
-private fun SignPagePreview(viewModel: SignPdfViewModel, state: SignUiState, file: File) {
+private fun SignPagePreview(
+    viewModel: SignPdfViewModel,
+    state: SignUiState,
+    file: File,
+    pageImage: suspend (File, Int, Int) -> Bitmap?,
+) {
     val page = state.page
     val rendered by produceState<Bitmap?>(null, file, page) {
         value = null
-        value = viewModel.renderPage(file, page, PAGE_RENDER_WIDTH)
+        value = pageImage(file, page, PAGE_RENDER_WIDTH)
     }
     val image = rendered
     if (image == null) {
@@ -310,7 +317,7 @@ private fun SignPagePreview(viewModel: SignPdfViewModel, state: SignUiState, fil
     }
     // Wrapped once per page picture: this recomposes on every frame of a stamp drag, and a new wrapper each time gave
     // the page's Image a new painter and redrew it.
-    val pageImage = remember(image) { image.asImageBitmap() }
+    val pageBitmap = remember(image) { image.asImageBitmap() }
     val density = LocalDensity.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val aspect = image.width.toFloat() / image.height.toFloat()
@@ -324,7 +331,7 @@ private fun SignPagePreview(viewModel: SignPdfViewModel, state: SignUiState, fil
                 .pointerInput(Unit) { detectTapGestures { viewModel.select(-1) } }
         ) {
             Image(
-                bitmap = pageImage,
+                bitmap = pageBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
