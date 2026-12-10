@@ -35,6 +35,7 @@ import com.tom_roush.pdfbox.util.Matrix
 import com.tom_roush.pdfbox.util.Vector
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -103,6 +104,11 @@ internal object PdfTextEditor {
         val bold: Boolean,
         val italic: Boolean,
         val colour: Int,
+        /**
+         * Text drawn invisibly (rendering mode 3 or 7): the hidden layer OCR puts over a scanned photo so its words can
+         * be found and copied. The words seen are pixels of the photo, so this text can't be edited: [apply] skips it.
+         */
+        val invisible: Boolean = false,
     )
 
     /**
@@ -241,7 +247,9 @@ internal object PdfTextEditor {
                 // The font is chosen before anything is cut: a line whose new text no font can draw is left as it was,
                 // rather than cut out and not written back.
                 val choice = if (data == null || edit.text.isEmpty()) null else chooseFont(page, data, edit, unicodeOnce, shaper, carried)
-                if (data == null || (edit.text.isNotEmpty() && choice == null)) { skipped++; continue }
+                // Hidden OCR text: cutting it would change nothing seen, and drawing new words would put them over the
+                // photo of the old ones. Left as it was.
+                if (data == null || data.span.invisible || (edit.text.isNotEmpty() && choice == null)) { skipped++; continue }
                 chosen += Planned(edit, data, choice, analysis)
                 val ops = opsOfEdit.getOrPut(edit) { HashSet() }
                 for (glyph in glyphsOf(analysis, data)) {
@@ -437,7 +445,7 @@ internal object PdfTextEditor {
         reader.endLine()
         val page = doc.getPage(pageIndex)
         val shape = PageShape(page.cropBox.lowerLeftX, page.cropBox.lowerLeftY, page.cropBox.width, page.cropBox.height, ((page.rotation % 360) + 360) % 360)
-        return PageAnalysis(shape, buildSpans(pageIndex, reader.lines, reader.colours, shape), reader.glyphs, reader.glyphOf, reader.ops)
+        return PageAnalysis(shape, buildSpans(pageIndex, reader.lines, reader.colours, reader.hidden, shape), reader.glyphs, reader.glyphOf, reader.ops)
     }
 
     /**
@@ -453,6 +461,8 @@ internal object PdfTextEditor {
         val glyphs = ArrayList<Glyph>()
         val glyphOf = IdentityHashMap<TextPosition, Glyph>()
         val colours = IdentityHashMap<TextPosition, Int>()
+        /** Letters drawn neither filled nor stroked (rendering mode 3 or 7): an OCR layer's hidden words. */
+        val hidden: MutableSet<TextPosition> = Collections.newSetFromMap(IdentityHashMap())
         val lines = ArrayList<List<Pair<TextPosition, Boolean>>>()
         private var line = ArrayList<Pair<TextPosition, Boolean>>()
         private var wordBreak = false
@@ -517,6 +527,8 @@ internal object PdfTextEditor {
             glyphs += glyph
             glyphOf[text] = glyph
             colours[text] = runCatching { graphicsState.nonStrokingColor.toRGB() }.getOrDefault(0)
+            val mode = graphicsState.textState.renderingMode
+            if (mode != null && !mode.isFill && !mode.isStroke) hidden += text
             super.processTextPosition(text)
         }
 
@@ -577,7 +589,9 @@ internal object PdfTextEditor {
         return hypot(dx, dy)
     }
 
-    private fun buildSpans(page: Int, lines: List<List<Pair<TextPosition, Boolean>>>, colours: Map<TextPosition, Int>, shape: PageShape): List<SpanData> {
+    private fun buildSpans(
+        page: Int, lines: List<List<Pair<TextPosition, Boolean>>>, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>, shape: PageShape
+    ): List<SpanData> {
         val spans = ArrayList<SpanData>()
         for (line in lines) {
             var run = ArrayList<TextPosition>()
@@ -590,7 +604,7 @@ internal object PdfTextEditor {
                 if (glyphs.isEmpty()) { run = ArrayList(); text.clear(); return }
                 // Reading order with plain letters: a Hebrew or Arabic line came out backwards in the edit box and in
                 // Find, and was drawn reversed again by the shaper when edited (R94).
-                spans += makeSpan(page, spans.size, glyphs, VisualText.logical(text.toString().trim()), colours, shape)
+                spans += makeSpan(page, spans.size, glyphs, VisualText.logical(text.toString().trim()), colours, hidden, shape)
                 run = ArrayList()
                 text.clear()
             }
@@ -599,7 +613,8 @@ internal object PdfTextEditor {
                 if (previous != null) {
                     val size = previous.fontSizeInPt.coerceAtLeast(1f)
                     val gap = position.xDirAdj - (previous.xDirAdj + previous.widthDirAdj)
-                    val sameStyle = previous.font?.name == position.font?.name && abs(previous.fontSizeInPt - position.fontSizeInPt) < 0.5f
+                    val sameStyle = previous.font?.name == position.font?.name && abs(previous.fontSizeInPt - position.fontSizeInPt) < 0.5f &&
+                        (previous in hidden) == (position in hidden)
                     val sameLine = abs(previous.yDirAdj - position.yDirAdj) < size * 0.3f
                     if (!sameStyle || !sameLine || gap > size * 2f || gap < -size) emit()
                 }
@@ -612,7 +627,9 @@ internal object PdfTextEditor {
         return spans
     }
 
-    private fun makeSpan(page: Int, index: Int, run: List<TextPosition>, text: String, colours: Map<TextPosition, Int>, shape: PageShape): SpanData {
+    private fun makeSpan(
+        page: Int, index: Int, run: List<TextPosition>, text: String, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>, shape: PageShape
+    ): SpanData {
         val first = run.first()
         val size = first.fontSizeInPt.takeIf { it > 0f } ?: (first.heightDir * 1.4f).coerceAtLeast(1f)
         val font = first.font
@@ -644,7 +661,8 @@ internal object PdfTextEditor {
             fontSize = size,
             bold = isBold(font),
             italic = isItalic(font),
-            colour = colours[first] ?: 0
+            colour = colours[first] ?: 0,
+            invisible = run.all { it in hidden }
         )
         return SpanData(span, run, shape.x, shape.y)
     }
@@ -940,6 +958,7 @@ internal object PdfTextEditor {
         var count = 0
         val handled = HashSet<Pair<Int, Int>>()
         for (span in found) {
+            if (span.invisible) continue // hidden OCR text over a photo can't be edited
             handled += span.page to span.index
             val existing = next.lastOrNull { !it.isNew && it.page == span.page && it.index == span.index }
             val replaced = replaceIn(existing?.text ?: span.text, query, replacement, matchCase) ?: continue

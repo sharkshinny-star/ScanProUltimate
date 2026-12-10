@@ -448,7 +448,13 @@ internal fun EditPdfTextEditor(
             }
         },
         onPage = { page -> pageIndex = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)); selected = null },
-        onSelect = { target -> selected = target },
+        onSelect = { target ->
+            // Hidden OCR text over a scanned photo can't be edited (the words seen are pixels): say so, select nothing.
+            if (target != null && spanOf(target)?.invisible == true) {
+                selected = null
+                android.widget.Toast.makeText(context, R.string.tools_edit_hidden_text, android.widget.Toast.LENGTH_LONG).show()
+            } else selected = target
+        },
         onTapPoint = { x, y ->
             adding = false
             // The new words take the size and font of the nearest line; the tap is their middle, so the baseline sits

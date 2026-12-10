@@ -635,4 +635,43 @@ class PdfTextEditorTest {
             assertEquals("Times-Roman", PdfTextEditor.spans(doc, 0).first { it.text == "Plain words" }.fontName)
         }
     }
+
+    /**
+     * A scanned page made searchable: a photo with the OCR words drawn invisibly (rendering mode 3) over it. Editing
+     * that text used to cut nothing seen and draw the new words over the photo of the old ones; now those lines are
+     * marked hidden and an edit of them is skipped, while visible text on the same page still edits.
+     */
+    @Test fun hiddenOcrTextOverAPhotoIsMarkedAndNotEdited() {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        val photo = android.graphics.Bitmap.createBitmap(40, 40, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFDDDDDD.toInt()) }
+        val image = com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, photo)
+        PDPageContentStream(doc, page).use { cs ->
+            cs.drawImage(image, 0f, 0f, PDRectangle.A4.width, PDRectangle.A4.height)
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f)
+            cs.setRenderingMode(com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode.NEITHER)
+            cs.newLineAtOffset(72f, 700f); cs.showText("Invoice 2024"); cs.endText()
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f)
+            cs.setRenderingMode(com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode.FILL)
+            cs.newLineAtOffset(72f, 600f); cs.showText("Stamped note"); cs.endText()
+        }
+        reload(doc).use { saved ->
+            val spans = PdfTextEditor.spans(saved, 0)
+            val hidden = spans.first { it.text == "Invoice 2024" }
+            val shown = spans.first { it.text == "Stamped note" }
+            assertTrue(hidden.invisible)
+            assertFalse(shown.invisible)
+            val edit = PdfTextEditor.unchanged(hidden).copy(text = "Invoice 2025")
+            val outcome = PdfTextEditor.apply(saved, listOf(edit, PdfTextEditor.unchanged(shown).copy(text = "New note")))
+            assertEquals(1, outcome.skipped)
+            assertEquals(1, outcome.applied)
+            val after = text(saved)
+            assertTrue(after.contains("Invoice 2024"))
+            assertFalse(after.contains("Invoice 2025"))
+            assertTrue(after.contains("New note"))
+            // Replace all leaves hidden lines alone too.
+            assertEquals(0, PdfTextEditor.replaceAll(emptyList(), listOf(hidden), "2024", "2025", matchCase = true).second)
+        }
+    }
 }

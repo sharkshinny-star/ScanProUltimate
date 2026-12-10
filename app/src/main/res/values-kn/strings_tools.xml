@@ -491,6 +491,7 @@
     <string name="hint_tool_edit_pdf">ಪಠ್ಯದ ಯಾವುದೇ ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಅದರ ಪದಗಳು, ಫಾಂಟ್, ಬೋಲ್ಡ್, ಇಟಾಲಿಕ್ ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಿ. ನೀವು ಬರೆಯುವ ಅಕ್ಷರಗಳು PDF ನ ಫಾಂಟ್‌ನಲ್ಲಿ ಇದ್ದರೆ ಅದೇ ಫಾಂಟ್ ಉಳಿಯುತ್ತದೆ. ಹೊಸ PDF ಉಳಿಸಲಾಗುತ್ತದೆ; ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="tools_edit_save">PDF ಉಳಿಸಿ</string>
     <string name="tools_edit_no_text">ಈ ಪುಟದಲ್ಲಿ ಪಠ್ಯವಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟ ಒಂದು ಚಿತ್ರ: ಮೊದಲು \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ.</string>
+    <string name="tools_edit_hidden_text">ಈ ಪಠ್ಯ ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟದ ಮರೆಯಾದ OCR ಪದರ. ಕಾಣುವ ಪದಗಳು ಚಿತ್ರದ ಭಾಗ, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ಅವುಗಳನ್ನು ಸಂಪಾದಿಸಲು ಆಗುವುದಿಲ್ಲ. Redact areas ಮೂಲಕ ಅವನ್ನು ಮುಚ್ಚಿ, ನಂತರ Add text ಬಳಸಿ.</string>
     <string name="tools_edit_past_edge">ಕೆಲವು ಪಠ್ಯ ಪುಟದ ಅಂಚನ್ನು ಮೀರುತ್ತಿದೆ ಮತ್ತು ಕತ್ತರಿಸಲ್ಪಡುತ್ತದೆ. ಅದನ್ನು ಪುಟದಲ್ಲಿ ಇರಿಸಲು ವ್ರ್ಯಾಪಿಂಗ್ ಆನ್ ಮಾಡಿ.</string>
     <string name="tools_edit_err_open">ಈ PDF ಅನ್ನು ಬದಲಿಸಲು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ.</string>
     <string name="tools_edit_dialog_title">ಪಠ್ಯ ಬದಲಿಸಿ</string>

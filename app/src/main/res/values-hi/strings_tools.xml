@@ -491,6 +491,7 @@
     <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें। आपके लिखे अक्षर PDF के अपने फ़ॉन्ट में हों तो वही फ़ॉन्ट रहता है। नई PDF सेव होती है; मूल फ़ाइल नहीं बदलती।</string>
     <string name="tools_edit_save">PDF सेव करें</string>
     <string name="tools_edit_no_text">इस पेज पर कोई टेक्स्ट नहीं है। स्कैन किया पेज एक तस्वीर होता है: पहले \"खोजने योग्य बनाएँ\" इस्तेमाल करें।</string>
+    <string name="tools_edit_hidden_text">यह टेक्स्ट स्कैन किए पेज की छिपी OCR परत है। दिखने वाले शब्द तस्वीर का हिस्सा हैं, इसलिए उन्हें यहाँ संपादित नहीं किया जा सकता। उन्हें Redact areas से ढकें, फिर Add text इस्तेमाल करें।</string>
     <string name="tools_edit_past_edge">कुछ टेक्स्ट पेज के किनारे से बाहर जा रहा है और कट जाएगा। उसे पेज पर रखने के लिए रैपिंग चालू करें।</string>
     <string name="tools_edit_err_open">इस PDF को बदलने के लिए खोला नहीं जा सका।</string>
     <string name="tools_edit_dialog_title">टेक्स्ट बदलें</string>
