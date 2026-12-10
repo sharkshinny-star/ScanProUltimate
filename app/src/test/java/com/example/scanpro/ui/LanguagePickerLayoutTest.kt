@@ -3,6 +3,9 @@ package com.example.scanpro.ui
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
@@ -57,5 +60,12 @@ class LanguagePickerLayoutTest {
     @Test fun continueButtonStaysFiftyTwoDpAtNormalTextSize() {
         render(1f)
         assertEquals(52f, heights().first, 0.5f)
+    }
+
+    /** first-run-permissions-4: TalkBack heading navigation finds the title of the first screen a new user sees. */
+    @Test fun titleIsAHeading() {
+        render(1f)
+        val title = ApplicationProvider.getApplicationContext<Application>().getString(R.string.language_picker_title)
+        compose.onNodeWithText(title).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 }

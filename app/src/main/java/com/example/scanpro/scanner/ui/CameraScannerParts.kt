@@ -100,6 +100,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.indication
@@ -378,7 +379,8 @@ internal fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback
             Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(44.dp))
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.scan_permission_title), style = MaterialTheme.typography.titleLarge)
+                // A heading, so TalkBack heading navigation finds this first-run screen.
+                Text(stringResource(R.string.scan_permission_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(if (askable) R.string.scan_permission_body else R.string.scan_permission_denied_body))
                 Spacer(Modifier.height(16.dp))
