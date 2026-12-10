@@ -870,10 +870,12 @@ fun ScanReviewScreen(
                         }
                     }
                 ) {
-                    Icon(Icons.Default.Gesture, contentDescription = null, Modifier.size(16.dp))
+                    // The on state shows as a Check icon and the stateDescription, not a glyph in the label that
+                    // TalkBack would read aloud (review-after-scan-2).
+                    Icon(if (curveMode) Icons.Default.Check else Icons.Default.Gesture, contentDescription = null, Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        stringResource(R.string.scan_review_curve) + if (curveMode) " ✓" else "",
+                        stringResource(R.string.scan_review_curve),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)

@@ -20,6 +20,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -111,6 +113,22 @@ class ScanReviewTouchTargetLayoutTest {
         assertTarget(app.getString(R.string.scan_review_no_crop))
         assertTarget(app.getString(R.string.scan_review_curve))
         assertSaveOnScreen()
+    }
+
+    // review-after-scan-2: turning Curve on keeps the label as the plain string (no appended check mark for TalkBack to
+    // read) and reports the state through stateDescription.
+    @Test
+    fun curveOnKeepsPlainLabelAndReportsState() {
+        show()
+        button(app.getString(R.string.doc_crop)).performClick()
+        val curve = app.getString(R.string.scan_review_curve)
+        val enabledCurve = hasText(curve, substring = true) and hasClickAction() and isEnabled()
+        compose.waitUntil(5_000) { compose.onAllNodes(enabledCurve).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(enabledCurve).performClick()
+        compose.waitForIdle()
+        compose.onNode(enabledCurve)
+            .assertTextEquals(curve)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, app.getString(R.string.scan_review_state_on)))
     }
 
     @Test
