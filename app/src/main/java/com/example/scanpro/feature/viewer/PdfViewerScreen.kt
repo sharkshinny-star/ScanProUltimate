@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
@@ -593,7 +594,8 @@ fun PdfViewerScreen(
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_go_to_page)) },
                                         onClick = { showMenu = false; showJumpDialog = true },
-                                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
+                                        // A numbered-list icon, not the magnifier the top bar's Search already uses.
+                                        leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) }
                                     )
                                 }
                                 DropdownMenuItem(
