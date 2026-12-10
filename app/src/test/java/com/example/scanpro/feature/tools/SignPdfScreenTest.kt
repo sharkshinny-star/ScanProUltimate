@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -116,6 +117,10 @@ class SignPdfScreenTest {
         save.assertIsEnabled()
         assertTrue("save touch height", save.fetchSemanticsNode().touchBoundsInRoot.height / density >= 47.5f)
         // A date stamp is as big as its text (about 116 x 30 dp): its height is under 48 dp by design; it can be enlarged with the Size slider.
+        // The stamp picture is decoded off the main thread; in the full suite it can reach the unmerged tree a frame
+        // before the merged one, so wait for the node the finder reads rather than only the view model.
+        val stampText = context.getString(com.example.scanpro.R.string.sign_stamp_description, 1)
+        waitFor("stamp drawn") { rule.onAllNodesWithContentDescription(stampText).fetchSemanticsNodes().isNotEmpty() }
         val stamp = rule.onNodeWithContentDescriptionStamp().fetchSemanticsNode().boundsInRoot
         assertTrue("stamp ${stamp.width / density} x ${stamp.height / density} dp", stamp.width / density >= 48f && stamp.height / density >= 24f)
         save.performClick()
