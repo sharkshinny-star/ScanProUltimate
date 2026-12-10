@@ -64,6 +64,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-10, `c5403e0`: R224 minors; full suite 2,109 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
 ## Latest results (2026-12-10, `fc14326`: F445 narrowing; full suite 2,153 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, scan-bench not run, nothing on a phone)
 ## Latest results (2026-12-10, F462 on top of `fc14326`: full suite 2,154 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
+## Latest results (2026-12-10, `f17abc1`: Edit-text tests, scan-bench floors, `--bench`; full suite 2,156 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; sideload `assembleRelease` passed, 16 KB check on its universal APK: 20 libraries, 0 misaligned, zipalign OK; scan-bench floors baselines made and checked twice (enhance, stage2, marks); not run: the bundle and R8 keep check, anything on a phone). This is the commit to name for the next upload once the phone checks pass (P1-5).
+
+## Earlier results (2026-12-10, F462 on top of `fc14326`: full suite 2,154 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
 
 ## Earlier results (2026-12-10, `fc14326`: F445 narrowing; full suite 2,153 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, scan-bench not run, nothing on a phone)
 
