@@ -97,4 +97,14 @@
     <string name="meta_field_date_taken">எடுத்த தேதி</string>
     <string name="meta_value_owner_password">ஆம் (உரிமையாளர் கடவுச்சொல்)</string>
     <string name="meta_value_xmp_present">உள்ளது (மேலே உள்ள விவரங்களையே மீண்டும் கொண்டுள்ளது)</string>
+    <string name="meta_section_signatures">டிஜிட்டல் கையொப்பங்கள்</string>
+    <string name="meta_sig_intact">கையொப்பமிட்ட பிறகு மாற்றமில்லை</string>
+    <string name="meta_sig_changed_after">கையொப்பமிட்ட பிறகு மாற்றப்பட்டது: கையொப்பமிட்ட பதிப்பு சரியாக உள்ளது, ஆனால் கோப்பில் பின்னர் சேர்க்கப்பட்டது</string>
+    <string name="meta_sig_broken">கையொப்பத்துடன் பொருந்தவில்லை: கோப்பு மாற்றப்பட்டது அல்லது கையொப்பம் சேதமடைந்தது</string>
+    <string name="meta_sig_unsupported">இந்தச் சரிபார்ப்பால் படிக்க முடியாத கையொப்ப வகை</string>
+    <string name="meta_sig_by">%1$s கையொப்பமிட்டது</string>
+    <string name="meta_sig_by_on">%1$s அவர்களால் %2$s அன்று கையொப்பமிடப்பட்டது</string>
+    <string name="meta_sig_signer_unknown">பெயரில்லாத கையொப்பமிட்டவர்</string>
+    <string name="meta_sig_trust_note">கோப்பு இன்னும் அதன் கையொப்பங்களுடன் பொருந்துகிறதா என்பதை மட்டுமே இது சரிபார்க்கிறது. யார் கையொப்பமிட்டார் என்பது உறுதிப்படுத்தப்படவில்லை: கையொப்பமிட்டவரின் சான்றிதழும் அது ரத்து செய்யப்பட்டதா என்பதும் சரிபார்க்கப்படவில்லை. ScanPro-க்கு UIDAI அல்லது எந்த அரசுடனும் தொடர்பு இல்லை.</string>
+    <string name="meta_sig_locked">இந்த PDF கடவுச்சொல்லால் பாதுகாக்கப்பட்டுள்ளது, எனவே அதன் கையொப்பங்கள் இங்கே இன்னும் சரிபார்க்கப்படவில்லை.</string>
 </resources>

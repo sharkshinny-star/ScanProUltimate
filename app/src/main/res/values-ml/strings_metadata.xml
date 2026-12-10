@@ -97,4 +97,14 @@
     <string name="meta_field_date_taken">എടുത്ത തീയതി</string>
     <string name="meta_value_owner_password">ഉണ്ട് (ഉടമയുടെ പാസ്‌വേഡ്)</string>
     <string name="meta_value_xmp_present">ഉണ്ട് (മുകളിലെ വിവരങ്ങൾ ആവർത്തിക്കുന്നു)</string>
+    <string name="meta_section_signatures">ഡിജിറ്റൽ ഒപ്പുകൾ</string>
+    <string name="meta_sig_intact">ഒപ്പിട്ടതിനുശേഷം മാറ്റമില്ല</string>
+    <string name="meta_sig_changed_after">ഒപ്പിട്ടതിനുശേഷം മാറ്റി: ഒപ്പിട്ട പതിപ്പ് ശരിയാണ്, പക്ഷേ ഫയലിൽ പിന്നീട് ചേർത്തു</string>
+    <string name="meta_sig_broken">ഒപ്പുമായി പൊരുത്തപ്പെടുന്നില്ല: ഫയൽ മാറ്റിയിരിക്കുന്നു അല്ലെങ്കിൽ ഒപ്പ് കേടായിരിക്കുന്നു</string>
+    <string name="meta_sig_unsupported">ഈ പരിശോധനയ്ക്ക് വായിക്കാനാവാത്ത ഒപ്പ് തരം</string>
+    <string name="meta_sig_by">%1$s ഒപ്പിട്ടത്</string>
+    <string name="meta_sig_by_on">%1$s %2$s-ന് ഒപ്പിട്ടത്</string>
+    <string name="meta_sig_signer_unknown">പേരില്ലാത്ത ഒപ്പിട്ടയാൾ</string>
+    <string name="meta_sig_trust_note">ഫയൽ ഇപ്പോഴും അതിന്റെ ഒപ്പുകളുമായി പൊരുത്തപ്പെടുന്നുണ്ടോ എന്ന് മാത്രമാണ് ഇത് പരിശോധിക്കുന്നത്. ആരാണ് ഒപ്പിട്ടതെന്ന് സ്ഥിരീകരിക്കുന്നില്ല: ഒപ്പിട്ടയാളുടെ സർട്ടിഫിക്കറ്റും അത് റദ്ദാക്കിയോ എന്നതും പരിശോധിക്കുന്നില്ല. ScanPro-യ്ക്ക് UIDAI-യുമായോ ഏതെങ്കിലും സർക്കാരുമായോ ബന്ധമില്ല.</string>
+    <string name="meta_sig_locked">ഈ PDF പാസ്‌വേഡ് കൊണ്ട് സംരക്ഷിച്ചിരിക്കുന്നു, അതിനാൽ ഇതിന്റെ ഒപ്പുകൾ ഇവിടെ ഇതുവരെ പരിശോധിക്കുന്നില്ല.</string>
 </resources>

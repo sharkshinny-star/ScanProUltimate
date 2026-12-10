@@ -46,6 +46,11 @@ is a security-sensitive change (see below).
 8. **Files from outside the app** (imported PDFs, images, backups) are untrusted input: errors become messages, never
    crashes; no path from inside an archive is trusted (zip-slip); size limits apply.
 9. **Before each release** run the checklist in `THREAT_MODEL.md` section 4.
+10. **Signature checks never over-claim** (P3-4, F537). The PDF signature check says a signature is intact only when
+    the signed bytes verify against the signature and cover the whole file; anything else is "changed after signing",
+    "broken" or "not supported". It never says a signer is trusted or not revoked: certificate trust (UIDAI, India's
+    CCA roots) and revocation are shown as **not checked** until they are built and reviewed. It makes no network call,
+    stores nothing, never logs the document's password or contents, and claims no link with UIDAI or any government.
 
 ## Reporting a problem
 

@@ -187,7 +187,6 @@
     <string name="trash_msg_restoring_all">എല്ലാം പുനഃസ്ഥാപിക്കുന്നു…</string>
     <string name="trash_msg_all_restored">എല്ലാ ഡോക്യുമെന്റുകളും പുനഃസ്ഥാപിച്ചു</string>
     <string name="lock_message">നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ ഈ ഡിവൈസിൽ സ്വകാര്യമായി ഇരിക്കും. ഫിംഗർപ്രിന്റ്, ഫേസ് അല്ലെങ്കിൽ സ്ക്രീൻ ലോക്ക് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക.</string>
-    <string name="lock_private_by_design">പൂർണ്ണമായും സ്വകാര്യം</string>
     <string name="settings_section_backup">ബാക്കപ്പ്</string>
     <string name="settings_section_appearance">രൂപം</string>
     <string name="settings_section_scanning">സ്കാനിംഗ്</string>

@@ -187,7 +187,6 @@
     <string name="trash_msg_restoring_all">అన్నీ రీస్టోర్ చేస్తోంది…</string>
     <string name="trash_msg_all_restored">అన్ని డాక్యుమెంట్‌లు రీస్టోర్ అయ్యాయి</string>
     <string name="lock_message">మీ డాక్యుమెంట్‌లు ఈ డివైజ్‌లోనే ప్రైవేట్‌గా ఉంటాయి. మీ వేలిముద్ర, ఫేస్ లేదా స్క్రీన్ లాక్‌తో అన్‌లాక్ చేయండి.</string>
-    <string name="lock_private_by_design">పూర్తిగా ప్రైవేట్</string>
     <string name="settings_section_backup">బ్యాకప్</string>
     <string name="settings_section_appearance">రూపం</string>
     <string name="settings_section_scanning">స్కానింగ్</string>

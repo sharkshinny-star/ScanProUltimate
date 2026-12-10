@@ -288,6 +288,8 @@ menus), so nothing is built twice.
 
 ## 3. Verify PDF digital signature (Aadhaar and other signed PDFs)
 
+**Status 2026-12-10:** integrity part built (F537, File info); password prompt, signer trust and the second review are open (R258).
+
 - A general "Verify signature" tool: after the user opens a signed PDF (entering its password if it has one), check
   on the phone that the document is unchanged since signing and that the signer's certificate chains to a trusted
   root; show valid, altered or signer not recognised, with signer name and date.

@@ -187,7 +187,6 @@
     <string name="trash_msg_restoring_all">அனைத்தும் மீட்டெடுக்கப்படுகின்றன…</string>
     <string name="trash_msg_all_restored">எல்லா ஆவணங்களும் மீட்டெடுக்கப்பட்டன</string>
     <string name="lock_message">உங்கள் ஆவணங்கள் இந்தச் சாதனத்தில் தனிப்பட்டதாக இருக்கும். கைரேகை, முகம் அல்லது ஸ்கிரீன் லாக் மூலம் அன்லாக் செய்யுங்கள்.</string>
-    <string name="lock_private_by_design">முழுமையான தனியுரிமை</string>
     <string name="settings_section_backup">பேக்கப்</string>
     <string name="settings_section_appearance">தோற்றம்</string>
     <string name="settings_section_scanning">ஸ்கேனிங்</string>

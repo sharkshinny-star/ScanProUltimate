@@ -97,4 +97,14 @@
     <string name="meta_field_date_taken">తీసిన తేదీ</string>
     <string name="meta_value_owner_password">అవును (యజమాని పాస్‌వర్డ్)</string>
     <string name="meta_value_xmp_present">ఉంది (పైన ఉన్న వివరాలనే మళ్లీ కలిగి ఉంది)</string>
+    <string name="meta_section_signatures">డిజిటల్ సంతకాలు</string>
+    <string name="meta_sig_intact">సంతకం చేసినప్పటి నుండి మార్పు లేదు</string>
+    <string name="meta_sig_changed_after">సంతకం తర్వాత మార్చబడింది: సంతకం చేసిన వెర్షన్ సరిగ్గా ఉంది, కానీ ఫైల్‌కు తర్వాత జోడించబడింది</string>
+    <string name="meta_sig_broken">సంతకంతో సరిపోలడం లేదు: ఫైల్ మార్చబడింది లేదా సంతకం దెబ్బతింది</string>
+    <string name="meta_sig_unsupported">ఈ తనిఖీ చదవలేని సంతకం రకం</string>
+    <string name="meta_sig_by">%1$s సంతకం చేశారు</string>
+    <string name="meta_sig_by_on">%1$s %2$s న సంతకం చేశారు</string>
+    <string name="meta_sig_signer_unknown">పేరు లేని సంతకందారు</string>
+    <string name="meta_sig_trust_note">ఫైల్ ఇంకా తన సంతకాలతో సరిపోలుతుందో లేదో మాత్రమే ఇది తనిఖీ చేస్తుంది. ఎవరు సంతకం చేశారో ధృవీకరించదు: సంతకందారు సర్టిఫికెట్ మరియు అది రద్దు అయిందో లేదో తనిఖీ చేయదు. ScanPro కు UIDAI లేదా ఏ ప్రభుత్వంతోనూ సంబంధం లేదు.</string>
+    <string name="meta_sig_locked">ఈ PDF పాస్‌వర్డ్‌తో రక్షించబడింది, కాబట్టి దీని సంతకాలు ఇక్కడ ఇంకా తనిఖీ చేయబడవు.</string>
 </resources>

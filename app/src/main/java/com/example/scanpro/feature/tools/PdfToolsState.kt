@@ -54,7 +54,16 @@ data class ToolTarget(val tool: String, val uri: Uri)
 data class BlankPagesFound(val uri: Uri, val pageCount: Int, val blankPages: List<Int>)
 
 /** A file open in File info and metadata, with what was read from it. */
-data class FileInfoSession(val uri: Uri, val meta: com.example.scanpro.imaging.metadata.FileMetadata)
+/**
+ * The file open in File info. For a PDF, [signatures] holds its digital signature checks (F537; empty when unsigned,
+ * null when not a PDF or not checked) and [signaturesLocked] says the PDF is protected, so they were not checked.
+ */
+data class FileInfoSession(
+    val uri: Uri,
+    val meta: com.example.scanpro.imaging.metadata.FileMetadata,
+    val signatures: List<com.example.scanpro.imaging.PdfSignatureCheck.Result>? = null,
+    val signaturesLocked: Boolean = false,
+)
 
 /** Where unlocked working copies of protected PDFs live while a tool uses them; swept at start-up. */
 const val WORKING_COPY_DIR = "tool_input"

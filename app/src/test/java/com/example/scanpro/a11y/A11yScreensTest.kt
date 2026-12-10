@@ -248,9 +248,10 @@ class A11yScreensTest(private val dark: Boolean, private val big: Boolean) {
         val tag = "$name-${if (dark) "dark" else "light"}-${if (big) "200" else "100"}"
         val found = A11yChecks.findings(compose, checkText = big)
         File(outDir, "$tag.txt").writeText(found.joinToString("\n"))
-        // Text that does not fit is reported (build/a11y) but does not fail the build: Robolectric's font metrics are not
-        // a phone's, so the verdict needs PHONE_PASS S69 at the largest size. Everything else fails.
-        val fresh = found.filterNot { it.rule == "text cut off" || A11yBaseline.allows(name, it) }
+        // Text that does not fit fails too since F545: the check now measures the lines themselves, and the 36 cut-off
+        // reports before it were all measuring artefacts (text in scrolling rows, centred text), none cut on screen.
+        // A phone at its largest size (PHONE_PASS S69) remains the final word.
+        val fresh = found.filterNot { A11yBaseline.allows(name, it) }
         org.junit.Assert.assertTrue("$tag has ${fresh.size} accessibility findings:\n" + fresh.joinToString("\n"), fresh.isEmpty())
     }
 }

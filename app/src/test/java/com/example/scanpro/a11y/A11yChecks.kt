@@ -50,8 +50,11 @@ internal object A11yChecks {
                     val layout = results.firstOrNull()
                     // Text that wants to wrap in full (no line limit) but whose box is too small for it. A single line
                     // that ends in an ellipsis by design (a title with maxLines) is not counted here.
+                    // Width is judged by the lines themselves (F545): didOverflowWidth is also true for text in a
+                    // horizontally scrolling row (chips, tabs), laid out against a very wide limit and then given its
+                    // own width, although every glyph is inside the box.
                     if (layout != null && node.boundsInRoot.width > 0f && layout.layoutInput.maxLines == Int.MAX_VALUE &&
-                        (layout.didOverflowHeight || layout.didOverflowWidth)
+                        (layout.didOverflowHeight || linesStickOut(layout))
                     ) out += A11yFinding("text cut off", describe(node))
                 }
             }
@@ -91,4 +94,16 @@ internal object A11yChecks {
         val text = label(node).take(40)
         return "[$role${if (tag.isNotEmpty()) " #$tag" else ""}] \"$text\" at ${node.boundsInRoot.left.toInt()},${node.boundsInRoot.top.toInt()}"
     }
+}
+
+/**
+ * True when the text's lines are wider than the text's own box. Measured as the span from the leftmost line start to
+ * the rightmost line end, not against line positions: centred text in a wrap-content box reports its lines as if
+ * centred in the wider layout limit (an "Unlock" label at 218..484 px in a 267 px box), yet draws in full.
+ */
+internal fun linesStickOut(layout: TextLayoutResult): Boolean {
+    if (layout.lineCount == 0) return false
+    val left = (0 until layout.lineCount).minOf { layout.getLineLeft(it) }
+    val right = (0 until layout.lineCount).maxOf { layout.getLineRight(it) }
+    return right - left > layout.size.width + 1f
 }
