@@ -1069,6 +1069,12 @@ class PdfToolsViewModel @Inject constructor(
             ImageToolsEngine.enhanceImage(context, uri, config, java.io.File(context.cacheDir, "exports"), ::report)
         }
 
+    /** Image to text (P3-1): the words in one picture, read on the device, as a .txt file to copy, share or save. */
+    fun imageToText(uri: Uri, script: OcrScript) =
+        launchTool(R.string.tools_progress_img2text, R.string.tools_err_img2text) {
+            ImageToolsEngine.imageToText(context, uri, script, ocr, java.io.File(context.cacheDir, "exports"), ::report)
+        }
+
     fun watermarkPdf(uri: Uri, config: WatermarkConfig): Unit =
         launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat("watermark") { watermarkPdf(it, config) }) {
             val out = named(uri, "watermarked", "pdf")

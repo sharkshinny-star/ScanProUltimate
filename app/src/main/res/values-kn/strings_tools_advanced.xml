@@ -66,4 +66,5 @@
     <string name="tools_batch_chain_delete_body">ಇದರ ಹಂತಗಳನ್ನು ನಿಮ್ಮ ಉಳಿಸಿದ ಸರಣಿಗಳಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ಇದರಿಂದ ಮಾಡಿದ ಫೈಲ್‌ಗಳು ಉಳಿಯುತ್ತವೆ.</string>
     <string name="bookmarks_keeps_link">ಈ ಬುಕ್‌ಮಾರ್ಕ್ ವೆಬ್ ಪುಟ ಅಥವಾ ಇನ್ನೊಂದು ಫೈಲ್ ತೆರೆಯುತ್ತದೆ. ಅದನ್ನು ಉಳಿಸಲು ಪುಟವನ್ನು ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಅಲ್ಲಿಗೆ ಕಳುಹಿಸಲು ಪುಟ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.</string>
     <string name="tools_result_repeat">ಇನ್ನೊಂದು PDF ಮೇಲೆ ಇದೇ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="tools_result_copy_text">ಪಠ್ಯ ನಕಲಿಸಿ</string>
 </resources>

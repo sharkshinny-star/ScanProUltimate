@@ -73,4 +73,16 @@
     <string name="tools_enhance_img_done">%1$d × %2$d px ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ (%3$s)</string>
     <string name="tools_progress_enhancing_img">ಫೋಟೋ ಸುಧಾರಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_err_enhance_img">ಫೋಟೋ ಸುಧಾರಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="tools_card_img2text">ಚಿತ್ರದಿಂದ ಪಠ್ಯ</string>
+    <string name="tools_tile_img2text">ಪಠ್ಯಕ್ಕೆ</string>
+    <string name="tools_desc_img2text">ಫೋಟೋದಲ್ಲಿನ ಪದಗಳನ್ನು ಓದಿ, ನಕಲಿಸಿ ಅಥವಾ ಉಳಿಸಿ</string>
+    <string name="tools_img2text_action">ಪಠ್ಯ ಓದಿ</string>
+    <string name="tools_img2text_body">ಪದಗಳನ್ನು ಈ ಫೋನ್‌ನಲ್ಲೇ ಓದಲಾಗುತ್ತದೆ; ಏನನ್ನೂ ಅಪ್‌ಲೋಡ್ ಮಾಡುವುದಿಲ್ಲ. ಚಿತ್ರ ಯಾವ ಲಿಪಿಯಲ್ಲಿದೆ ಎಂದು ಆರಿಸಿ.</string>
+    <string name="tools_progress_img2text">ಪಠ್ಯ ಓದಲಾಗುತ್ತಿದೆ…</string>
+    <string name="tools_err_img2text">ಚಿತ್ರದಿಂದ ಪಠ್ಯ ಓದಲಾಗಲಿಲ್ಲ</string>
+    <string name="tools_err_img2text_none">ಈ ಚಿತ್ರದಲ್ಲಿ ಯಾವುದೇ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ</string>
+    <plurals name="tools_img2text_done">
+        <item quantity="one">%1$d ಪದ ಓದಲಾಗಿದೆ</item>
+        <item quantity="other">%1$d ಪದಗಳನ್ನು ಓದಲಾಗಿದೆ</item>
+    </plurals>
 </resources>

@@ -31,6 +31,7 @@ import com.example.scanpro.feature.tools.image.ImageCropEditor
 import com.example.scanpro.feature.tools.image.ImagesToPdfEditor
 import com.example.scanpro.feature.tools.image.ResizeImageDialog
 import com.example.scanpro.feature.tools.image.EnhanceImagePage
+import com.example.scanpro.feature.tools.image.ImageToTextPage
 import com.example.scanpro.feature.tools.image.StraightenPagesEditor
 import com.example.scanpro.feature.tools.pages.BlankPagesDialog
 import com.example.scanpro.feature.tools.pages.BookmarksEditorPage
@@ -278,6 +279,7 @@ fun PdfToolsScreen(
     var showConvertImageDialog by rememberSaveable { mutableStateOf(false) }
     var showResizeImageDialog by rememberSaveable { mutableStateOf(false) }
     var showEnhanceImagePage by rememberSaveable { mutableStateOf(false) }
+    var showImageToTextPage by rememberSaveable { mutableStateOf(false) }
     var showPdfToImagesDialog by rememberSaveable { mutableStateOf(false) }
     // Office to PDF, Extract images and Repair open their own pages first (F211), so the result is known before running.
     var officeUri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -425,6 +427,7 @@ fun PdfToolsScreen(
             "compress_img" -> showCompressImageDialog = true
             "resize_img" -> showResizeImageDialog = true
             "enhance_img" -> showEnhanceImagePage = true
+            "img2text" -> showImageToTextPage = true
         }
     }
     val multiImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -486,6 +489,7 @@ fun PdfToolsScreen(
             }
             "resize_img" -> showResizeImageDialog = true
             "enhance_img" -> showEnhanceImagePage = true
+            "img2text" -> showImageToTextPage = true
             "sign" -> signViewModel.open(uri)
             "pdf2text" -> { pdfTextFormat = TextExportFormat.WORD; showPdfToTextDialog = true }
             "pdf2excel" -> { pdfTextFormat = TextExportFormat.EXCEL; showPdfToTextDialog = true }
@@ -704,7 +708,7 @@ fun PdfToolsScreen(
             "office" -> officePicker.launchOrExplain(context, OFFICE_MIME_TYPES)
             CONVERT_TO_PDF_ID -> convertPicker.launchOrExplain(context, arrayOf("image/*") + OFFICE_MIME_TYPES)
             "pdf_info" -> anyFilePicker.launchOrExplain(context, arrayOf("*/*"))
-            "crop_img", "compress_img", "resize_img", "enhance_img" -> singleImagePicker.launchOrExplain(context, "image/*")
+            "crop_img", "compress_img", "resize_img", "enhance_img", "img2text" -> singleImagePicker.launchOrExplain(context, "image/*")
             "convert_img" -> multiImagePicker.launchOrExplain(context, "image/*")
             else -> singlePdfPicker.launchOrExplain(context, arrayOf(MimeTypes.PDF))
         }
@@ -1084,6 +1088,20 @@ fun PdfToolsScreen(
                         onConfirm = { config ->
                             showEnhanceImagePage = false
                             viewModel.enhanceImage(uri, config)
+                        }
+                    )
+                }
+            }
+
+            if (showImageToTextPage && uri != null) {
+                optionsMemory.SaveableStateProvider("showImageToTextPage") {
+                    ImageToTextPage(
+                        context = context,
+                        uri = uri,
+                        onDismiss = { showImageToTextPage = false },
+                        onConfirm = { script ->
+                            showImageToTextPage = false
+                            viewModel.imageToText(uri, script)
                         }
                     )
                 }
@@ -1587,14 +1605,14 @@ private const val RESULTS_SHOWN = 5
 /** Tools that work on one picked file, so a failed run can be tried again with the same file. */
 private val RETRYABLE_TOOLS = setOf(
     "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "ocr", "page_numbers",
-    "watermark", "crop_img", "compress_img", "resize_img", "enhance_img", "pdf2text", "pdf2excel",
+    "watermark", "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "pdf2text", "pdf2excel",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
     "add_image", "sanitise",
     "bookmarks", "pdfa"
 )
 
 /** Tools whose input is a picture, not a PDF: their failures are never offered Repair. */
-private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", "convert_img", "enhance_img")
+private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", "convert_img", "enhance_img", "img2text")
 
 /** Tools that start from several files or from a document that is not a PDF: after a failure they can only be picked again. */
 private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "convert_img", "batch")
@@ -1706,6 +1724,7 @@ private val OPTION_PAGES = listOf(
     "showCompressImageDialog",
     "showResizeImageDialog",
     "showEnhanceImagePage",
+    "showImageToTextPage",
     "showPdfToImagesDialog",
     "showPdfToTextDialog",
     "showOcrDialog",

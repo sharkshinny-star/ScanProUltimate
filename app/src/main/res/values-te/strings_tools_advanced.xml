@@ -66,4 +66,5 @@
     <string name="tools_batch_chain_delete_body">దీని దశలు మీరు సేవ్ చేసిన చైన్‌ల నుండి తీసివేయబడతాయి. దీనితో చేసిన ఫైళ్లు అలాగే ఉంటాయి.</string>
     <string name="bookmarks_keeps_link">ఈ బుక్‌మార్క్ ఒక వెబ్ పేజీని లేదా వేరే ఫైల్‌ను తెరుస్తుంది. దాన్ని ఉంచడానికి పేజీని ఖాళీగా వదలండి, లేదా అక్కడికి వెళ్లేలా పేజీ సంఖ్య ఇవ్వండి.</string>
     <string name="tools_result_repeat">మరో PDFపై ఇవే సెట్టింగ్‌లు</string>
+    <string name="tools_result_copy_text">టెక్స్ట్ కాపీ చేయండి</string>
 </resources>

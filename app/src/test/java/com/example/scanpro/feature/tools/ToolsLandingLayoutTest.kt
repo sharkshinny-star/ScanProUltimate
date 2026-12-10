@@ -86,7 +86,7 @@ class ToolsLandingLayoutTest {
 
     private fun checkImagesTab() {
         rule.onNodeWithTag("tools-tab-images").performClick()
-        listOf("crop_img", IMAGE_SIZE_TILE.id, "resize_img", "enhance_img").forEach { id ->
+        listOf("crop_img", IMAGE_SIZE_TILE.id, "resize_img", "enhance_img", "img2text").forEach { id ->
             scrollTo("image-$id")
             rule.onNodeWithTag("image-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }

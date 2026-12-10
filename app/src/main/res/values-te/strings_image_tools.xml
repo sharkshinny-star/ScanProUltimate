@@ -73,4 +73,16 @@
     <string name="tools_enhance_img_done">%1$d × %2$d px వద్ద సేవ్ చేయబడింది (%3$s)</string>
     <string name="tools_progress_enhancing_img">ఫోటో మెరుగుపరుస్తోంది…</string>
     <string name="tools_err_enhance_img">ఫోటోను మెరుగుపరచలేకపోయాము</string>
+    <string name="tools_card_img2text">చిత్రం నుండి టెక్స్ట్</string>
+    <string name="tools_tile_img2text">టెక్స్ట్‌గా</string>
+    <string name="tools_desc_img2text">ఫోటోలోని పదాలను చదివి కాపీ చేయండి లేదా సేవ్ చేయండి</string>
+    <string name="tools_img2text_action">టెక్స్ట్ చదవండి</string>
+    <string name="tools_img2text_body">పదాలు ఈ ఫోన్‌లోనే చదవబడతాయి; ఏదీ అప్‌లోడ్ కాదు. చిత్రం ఏ లిపిలో ఉందో ఎంచుకోండి.</string>
+    <string name="tools_progress_img2text">టెక్స్ట్ చదువుతోంది…</string>
+    <string name="tools_err_img2text">చిత్రం నుండి టెక్స్ట్ చదవలేకపోయింది</string>
+    <string name="tools_err_img2text_none">ఈ చిత్రంలో టెక్స్ట్ ఏదీ కనిపించలేదు</string>
+    <plurals name="tools_img2text_done">
+        <item quantity="one">%1$d పదం చదవబడింది</item>
+        <item quantity="other">%1$d పదాలు చదవబడ్డాయి</item>
+    </plurals>
 </resources>

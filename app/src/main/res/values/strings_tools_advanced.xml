@@ -67,4 +67,5 @@
     <string name="tools_batch_chain_delete_body">Its steps are removed from your saved chains. Files made with it are kept.</string>
     <string name="bookmarks_keeps_link">This bookmark opens a web page or another file. Leave the page empty to keep that, or type a page to send it there instead.</string>
     <string name="tools_result_repeat">Same settings on another PDF</string>
+    <string name="tools_result_copy_text">Copy text</string>
 </resources>

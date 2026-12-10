@@ -20,13 +20,13 @@ class NextToolsTest {
     fun `every offered tool is a real tile`() {
         // A renamed tile id would otherwise drop out of the row without anyone noticing.
         assertEquals(8, nextToolsFor("PDF", justUsed = null).size)
-        assertEquals(5, nextToolsFor("jpg", justUsed = null).size)
+        assertEquals(6, nextToolsFor("jpg", justUsed = null).size)
     }
 
     @Test
     fun `a picture result offers the image tools`() {
         val offered = nextToolsFor("png", justUsed = "resize_img").map { it.id }
-        assertEquals(listOf("compress_img", "crop_img", "enhance_img", "convert_img"), offered)
+        assertEquals(listOf("compress_img", "crop_img", "enhance_img", "img2text", "convert_img"), offered)
     }
 
     @Test

@@ -73,4 +73,16 @@
     <string name="tools_enhance_img_done">%1$d × %2$d px இல் சேமிக்கப்பட்டது (%3$s)</string>
     <string name="tools_progress_enhancing_img">புகைப்படம் மேம்படுத்தப்படுகிறது…</string>
     <string name="tools_err_enhance_img">புகைப்படத்தை மேம்படுத்த முடியவில்லை</string>
+    <string name="tools_card_img2text">படத்திலிருந்து உரை</string>
+    <string name="tools_tile_img2text">உரையாக</string>
+    <string name="tools_desc_img2text">புகைப்படத்தில் உள்ள சொற்களைப் படித்து நகலெடுக்கவும் அல்லது சேமிக்கவும்</string>
+    <string name="tools_img2text_action">உரையைப் படி</string>
+    <string name="tools_img2text_body">சொற்கள் இந்த ஃபோனிலேயே படிக்கப்படுகின்றன; எதுவும் பதிவேற்றப்படாது. படம் எந்த எழுத்துமுறையில் உள்ளது என்பதைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="tools_progress_img2text">உரை படிக்கப்படுகிறது…</string>
+    <string name="tools_err_img2text">படத்திலிருந்து உரையைப் படிக்க முடியவில்லை</string>
+    <string name="tools_err_img2text_none">இந்தப் படத்தில் உரை எதுவும் கிடைக்கவில்லை</string>
+    <plurals name="tools_img2text_done">
+        <item quantity="one">%1$d சொல் படிக்கப்பட்டது</item>
+        <item quantity="other">%1$d சொற்கள் படிக்கப்பட்டன</item>
+    </plurals>
 </resources>

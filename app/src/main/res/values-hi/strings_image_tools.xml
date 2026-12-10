@@ -73,4 +73,16 @@
     <string name="tools_enhance_img_done">%1$d × %2$d px पर सेव किया गया (%3$s)</string>
     <string name="tools_progress_enhancing_img">फ़ोटो सुधारी जा रही है…</string>
     <string name="tools_err_enhance_img">फ़ोटो सुधारी नहीं जा सकी</string>
+    <string name="tools_card_img2text">इमेज से टेक्स्ट</string>
+    <string name="tools_tile_img2text">टेक्स्ट में</string>
+    <string name="tools_desc_img2text">फ़ोटो के शब्द पढ़ें और कॉपी या सेव करें</string>
+    <string name="tools_img2text_action">टेक्स्ट पढ़ें</string>
+    <string name="tools_img2text_body">शब्द इसी फ़ोन पर पढ़े जाते हैं; कुछ भी अपलोड नहीं होता। तस्वीर जिस लिपि में है वह चुनें।</string>
+    <string name="tools_progress_img2text">टेक्स्ट पढ़ा जा रहा है…</string>
+    <string name="tools_err_img2text">तस्वीर से टेक्स्ट नहीं पढ़ा जा सका</string>
+    <string name="tools_err_img2text_none">इस तस्वीर में कोई टेक्स्ट नहीं मिला</string>
+    <plurals name="tools_img2text_done">
+        <item quantity="one">%1$d शब्द पढ़ा गया</item>
+        <item quantity="other">%1$d शब्द पढ़े गए</item>
+    </plurals>
 </resources>

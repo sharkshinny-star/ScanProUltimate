@@ -253,6 +253,7 @@ private val TOOL_KEYWORDS = mapOf(
     "convert_img" to "jpg jpeg png webp format change",
     "resize_img" to "dimensions width height pixels scale passport",
     "enhance_img" to "enhance clean auto colour color black white shadow rotate turn flip mirror photo picture",
+    "img2text" to "ocr text read words copy extract photo picture recognise recognize",
     "viewer" to "read open view"
 )
 
@@ -629,6 +630,7 @@ internal val TOOL_DESCRIPTIONS: Map<String, Int> = mapOf(
     "convert_img" to R.string.tools_desc_convert_img,
     "resize_img" to R.string.tools_desc_resize_img,
     "enhance_img" to R.string.tools_desc_enhance_img,
+    "img2text" to R.string.tools_desc_img2text,
     "viewer" to R.string.tools_desc_viewer
 )
 

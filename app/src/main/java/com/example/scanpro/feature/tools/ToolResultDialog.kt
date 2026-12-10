@@ -73,6 +73,10 @@ import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.shareFile
+import com.example.scanpro.core.ui.copyText
+import com.example.scanpro.core.ui.MAX_INLINE_TEXT_CHARS
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.ui.platform.testTag
 import com.example.scanpro.imaging.PdfToolResult
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -125,6 +129,21 @@ private fun loadResultPreview(file: File, heightPx: Int): ResultPreview = runCat
         else -> ResultPreview.Placeholder(placeholderFor(file))
     }
 }.getOrElse { ResultPreview.Placeholder(placeholderFor(file)) }
+
+/** The start of a text result, for the result card: a few hundred characters, never the whole file. */
+internal fun readTextExcerpt(file: File, maxChars: Int = 600): String = file.bufferedReader().use { reader ->
+    val buffer = CharArray(maxChars)
+    var read = 0
+    while (read < maxChars) {
+        val n = reader.read(buffer, read, maxChars - read)
+        if (n < 0) break
+        read += n
+    }
+    String(buffer, 0, read).trim()
+}
+
+/** A text result larger than this is not copied (the clipboard refuses very long text anyway). */
+private const val MAX_COPIED_TEXT_BYTES = 4L * MAX_INLINE_TEXT_CHARS
 
 /** More files than this go out as the zip itself: a share intent carrying hundreds of links can fail to start. */
 internal const val MAX_SHARED_PARTS = 200
@@ -379,6 +398,51 @@ internal fun ResultDialog(
                             Icon(Icons.AutoMirrored.Filled.ArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             SizeColumn(stringResource(R.string.img_tool_result), formatBytes(context, result.outputSizeBytes), highlight = false)
                         }
+                    }
+                }
+
+                if (mime == "text/plain") {
+                    // Text results (Image to text, PDF to plain text): the first lines are shown here, and the whole
+                    // text is one tap from the clipboard, without opening another app.
+                    val excerpt by produceState<String?>(null, file) {
+                        value = withContext(Dispatchers.IO) { runCatching { readTextExcerpt(file) }.getOrNull() }
+                    }
+                    excerpt?.takeIf { it.isNotBlank() }?.let { shownText ->
+                        Spacer(Modifier.height(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 140.dp).testTag("result-text")
+                        ) {
+                            Text(
+                                shownText,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 6,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                val all = withContext(Dispatchers.IO) {
+                                    runCatching { file.takeIf { it.length() <= MAX_COPIED_TEXT_BYTES }?.readText() }.getOrNull()
+                                }
+                                // The clipboard and its toast belong on the main thread.
+                                withContext(Dispatchers.Main) {
+                                    if (all != null) copyText(context, all.trimEnd())
+                                    else android.widget.Toast.makeText(
+                                        context, context.getString(R.string.core_text_too_long_to_copy), android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("result-copy-text")
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.tools_result_copy_text))
                     }
                 }
 

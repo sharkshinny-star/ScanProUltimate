@@ -66,4 +66,5 @@
     <string name="tools_batch_chain_delete_body">इसके चरण आपकी सहेजी गई चेन से हट जाएँगे। इससे बनी फ़ाइलें बनी रहेंगी।</string>
     <string name="bookmarks_keeps_link">यह बुकमार्क कोई वेब पेज या दूसरी फ़ाइल खोलता है। उसे रखने के लिए पेज खाली छोड़ें, या पेज नंबर लिखें ताकि यह उस पेज पर जाए।</string>
     <string name="tools_result_repeat">दूसरी PDF पर यही सेटिंग</string>
+    <string name="tools_result_copy_text">टेक्स्ट कॉपी करें</string>
 </resources>

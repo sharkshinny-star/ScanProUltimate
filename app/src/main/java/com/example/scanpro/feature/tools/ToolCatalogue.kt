@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.FactCheck
@@ -256,7 +257,8 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("compress_img", R.string.tools_card_compress_img, Icons.Default.Compress, TileTone.Amber, label = R.string.tools_tile_compress_img),
             PdfToolCard("convert_img", R.string.tools_card_convert_img, Icons.Default.SyncAlt, TileTone.Teal, label = R.string.tools_tile_convert_img),
             PdfToolCard("resize_img", R.string.tools_card_resize_img, Icons.Default.AspectRatio, TileTone.Sky, label = R.string.tools_tile_resize_img),
-            PdfToolCard("enhance_img", R.string.tools_card_enhance_img, Icons.Default.AutoFixHigh, TileTone.Teal, label = R.string.tools_tile_enhance_img)
+            PdfToolCard("enhance_img", R.string.tools_card_enhance_img, Icons.Default.AutoFixHigh, TileTone.Teal, label = R.string.tools_tile_enhance_img),
+            PdfToolCard("img2text", R.string.tools_card_img2text, Icons.AutoMirrored.Filled.TextSnippet, TileTone.Violet, label = R.string.tools_tile_img2text)
         )
     )
 )

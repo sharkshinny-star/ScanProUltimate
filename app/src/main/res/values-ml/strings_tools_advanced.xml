@@ -66,4 +66,5 @@
     <string name="tools_batch_chain_delete_body">ഇതിന്റെ ഘട്ടങ്ങൾ നിങ്ങൾ സേവ് ചെയ്ത ശൃംഖലകളിൽ നിന്ന് നീക്കം ചെയ്യും. ഇതുകൊണ്ട് നിർമ്മിച്ച ഫയലുകൾ നിലനിൽക്കും.</string>
     <string name="bookmarks_keeps_link">ഈ ബുക്ക്‌മാർക്ക് ഒരു വെബ് പേജോ മറ്റൊരു ഫയലോ തുറക്കുന്നു. അത് നിലനിർത്താൻ പേജ് ശൂന്യമായി വിടുക, അല്ലെങ്കിൽ അവിടേക്ക് പോകാൻ ഒരു പേജ് നമ്പർ നൽകുക.</string>
     <string name="tools_result_repeat">മറ്റൊരു PDF-ൽ ഇതേ ക്രമീകരണങ്ങൾ</string>
+    <string name="tools_result_copy_text">ടെക്സ്റ്റ് പകർത്തുക</string>
 </resources>

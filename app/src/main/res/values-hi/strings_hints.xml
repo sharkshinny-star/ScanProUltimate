@@ -44,4 +44,5 @@
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="hint_tool_step_pick_any">कोई भी फ़ाइल चुनें: PDF, फ़ोटो, दस्तावेज़, गाना, वीडियो या आर्काइव</string>
     <string name="hint_tool_enhance_img">किसी भी फ़ोटो को स्कैन की तरह साफ़ करें (ऑटो क्लीन, मैजिक कलर या B&amp;W), छाया हटाएँ, या उसे घुमाएँ और मिरर करें। एक नई तस्वीर सेव होती है; मूल तस्वीर वैसी ही रहती है।</string>
+    <string name="hint_tool_img2text">किसी फ़ोटो या स्क्रीनशॉट के शब्द इसी फ़ोन पर पढ़ें, फिर उन्हें कॉपी, शेयर या टेक्स्ट फ़ाइल के रूप में सेव करें। तस्वीर वैसी ही रहती है।</string>
 </resources>

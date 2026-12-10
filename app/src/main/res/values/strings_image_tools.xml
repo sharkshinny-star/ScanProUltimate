@@ -83,4 +83,16 @@
     <string name="tools_enhance_img_done">Saved at %1$d × %2$d px (%3$s)</string>
     <string name="tools_progress_enhancing_img">Enhancing photo…</string>
     <string name="tools_err_enhance_img">Could not enhance photo</string>
+    <string name="tools_card_img2text">Image to Text</string>
+    <string name="tools_tile_img2text">To text</string>
+    <string name="tools_desc_img2text">Read the words in a photo and copy or save them</string>
+    <string name="tools_img2text_action">Read text</string>
+    <string name="tools_img2text_body">The words are read on this phone; nothing is uploaded. Pick the writing system the picture is written in.</string>
+    <string name="tools_progress_img2text">Reading text…</string>
+    <string name="tools_err_img2text">Could not read text from the picture</string>
+    <string name="tools_err_img2text_none">No text was found in this picture</string>
+    <plurals name="tools_img2text_done">
+        <item quantity="one">%1$d word read</item>
+        <item quantity="other">%1$d words read</item>
+    </plurals>
 </resources>

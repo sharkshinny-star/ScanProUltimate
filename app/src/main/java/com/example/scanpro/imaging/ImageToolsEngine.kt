@@ -110,6 +110,9 @@ object ImageToolsEngine {
      */
     const val MAX_IMAGE_SIDE = 8000
 
+    /** Image to text hands the OCR a picture no larger than the OCR reads anyway (its own 2400-pixel limit). */
+    private const val OCR_SIDE = 2400
+
     /**
      * The most pixels Resize will make. 8000 x 8000 is 256 MB as a bitmap, and a JPEG of a transparent picture needs a
      * second copy beside it; 24 megapixels (6000 x 4000, 96 MB) leaves room on phones with a small memory limit.
@@ -336,6 +339,58 @@ object ImageToolsEngine {
             )
         } finally {
             tempFile.delete()
+        }
+    }
+
+    /**
+     * Image to text (P3-1): reads [inputUri] with the on-device OCR in [script] and writes what it found as a .txt file.
+     * The picture is turned upright first (phone photos are often stored sideways with an EXIF turn, which the OCR
+     * would otherwise read sideways) and laid on white, so dark writing on a see-through picture stays readable.
+     */
+    suspend fun imageToText(
+        context: Context,
+        inputUri: Uri,
+        script: com.example.scanpro.model.OcrScript,
+        ocr: OcrEngine,
+        outputDir: File,
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+    ): PdfToolResult = withContext(BackgroundWork.tools) {
+        val tempFile = PdfToolsEngine.copyUriToTemp(context, inputUri, "img2text_in_${UUID.randomUUID()}.tmp")
+        val upright = File(context.cacheDir, "img2text_page_${UUID.randomUUID()}.jpg")
+        try {
+            val originalSize = tempFile.length()
+            userRequire(originalSize > 0, R.string.tools_err_image_unreadable, 1)
+            onProgress(0, 2, AppStrings.get(R.string.tools_progress_img2text))
+            // The text model first, so a missing download is one clear error.
+            ocr.prepare(script)
+            val bitmap = ImageProcessor.decodeOrientedScaled(tempFile.absolutePath, OCR_SIDE)
+                ?: userError(R.string.tools_err_image_undecodable, 1)
+            val flat = prepareForFormat(bitmap, ImageExportFormat.JPEG, inPlace = false)
+            try {
+                FileOutputStream(upright).buffered(COPY_BUFFER).use { out -> encodeToStream(flat, ImageExportFormat.JPEG, 95, out) }
+            } finally {
+                if (flat !== bitmap) flat.recycle()
+                bitmap.recycle()
+            }
+            onProgress(1, 2, AppStrings.get(R.string.tools_progress_img2text))
+            val text = ocr.recognizeDetailed(upright, script).text.trim()
+            userRequire(text.isNotEmpty(), R.string.tools_err_img2text_none)
+            val base = PdfToolsEngine.sourceBaseName(context, inputUri, "image")
+            val outputFile = PdfToolsEngine.uniqueFile(outputDir.also { it.mkdirs() }, "$base text.txt")
+            outputFile.deleteIfFails { outputFile.writeText(text + "\n", Charsets.UTF_8) }
+            onProgress(2, 2, AppStrings.get(R.string.tools_progress_img2text))
+            val words = text.split(Regex("\\s+")).count { it.isNotEmpty() }
+            PdfToolResult(
+                outputFile = outputFile,
+                pageCount = 1,
+                // Zero: the text is not a smaller copy of the picture, so no size comparison.
+                originalSizeBytes = 0,
+                outputSizeBytes = outputFile.length(),
+                message = context.resources.getQuantityString(R.plurals.tools_img2text_done, words, words),
+            )
+        } finally {
+            tempFile.delete()
+            upright.delete()
         }
     }
 
