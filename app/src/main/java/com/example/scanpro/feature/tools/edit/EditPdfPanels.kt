@@ -710,7 +710,8 @@ private fun StylesSheet(current: PdfTextEditor.Edit, originalColour: Int, onClos
         Label(stringResource(R.string.tools_edit_theme_colours))
         ColourGrid(draft.colour, originalColour) { draft = draft.copy(colour = it) }
         Label(stringResource(R.string.tools_edit_highlight_colour))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 4 dp gaps keep all six targets at least 48 dp wide on a 360 dp phone.
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             HIGHLIGHT_COLOURS.forEach { colour ->
                 Swatch(
                     Color(0xFF000000.toInt() or colour),
@@ -722,7 +723,9 @@ private fun StylesSheet(current: PdfTextEditor.Edit, originalColour: Int, onClos
             }
             val none = stringResource(R.string.tools_edit_none)
             Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.RadioButton) { draft = draft.copy(highlight = null) }.semantics { contentDescription = none },
+                Modifier.weight(1f).heightIn(min = 48.dp)
+                    .selectable(selected = draft.highlight == null, role = Role.RadioButton) { draft = draft.copy(highlight = null) }
+                    .semantics { contentDescription = none },
                 contentAlignment = Alignment.Center
             ) {
                 Box(
@@ -1009,7 +1012,7 @@ private fun Swatch(
     Box(
         modifier
             .heightIn(min = 48.dp)
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -1024,13 +1027,13 @@ private fun Swatch(
     }
 }
 
-/** The theme's colours in two rows of eight; the first patch of all is the colour the line has in the PDF. */
+/** The theme's colours in four rows of four (wide enough to tap); the first patch of all is the colour the line has in the PDF. */
 @Composable
 private fun ColourGrid(chosen: Int?, originalColour: Int, onPick: (Int?) -> Unit) {
     val same = stringResource(R.string.tools_edit_colour_same)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val all: List<Int?> = listOf<Int?>(null) + THEME_COLOURS.drop(1)
-        all.chunked(8).forEach { row ->
+        all.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { colour ->
                     val label = if (colour == null) same else String.format(Locale.ROOT, "#%06X", colour and 0xFFFFFF)
