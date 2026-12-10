@@ -20,6 +20,12 @@
     <string name="tools_result_preview_pdf">PDF ప్రివ్యూ</string>
     <string name="tools_result_open">తెరవండి</string>
     <string name="tools_result_share_zip">ఒకే zipగా షేర్ చేయండి</string>
+    <string name="tools_result_save_to_photos">ఫోటోలలో సేవ్ చేయండి</string>
+    <plurals name="tools_result_saved_to_photos">
+        <item quantity="one">%1$d చిత్రం ఫోటోలలో సేవ్ చేయబడింది</item>
+        <item quantity="other">%1$d చిత్రాలు ఫోటోలలో సేవ్ చేయబడ్డాయి</item>
+    </plurals>
+    <string name="tools_result_save_to_photos_failed">ఫోటోలలో సేవ్ చేయడం సాధ్యపడలేదు</string>
     <string name="tools_unlock_no_open_password_title">తెరవడానికి పాస్‌వర్డ్ లేదు</string>
     <string name="tools_unlock_no_password_title">ఈ PDFకి పాస్‌వర్డ్ లేదు</string>
     <string name="tools_unlock_restricted_body">ఈ PDF పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది, కానీ దీనికి ఎడిటింగ్ లేదా కాపీయింగ్ పరిమితులు ఉన్నాయి. మీరు వాటిని తీసేయవచ్చు, లేదా చూడవచ్చు.</string>

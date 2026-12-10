@@ -971,6 +971,7 @@ fun PdfToolsScreen(
                         startTool(next.id, Uri.fromFile(file))
                     },
                     onSaveAs = { saveCopy(result.outputFile) },
+                    offerSaveToPhotos = selectedTool == "pdf2img" || selectedTool == "extract_images",
                     onRepeat = ALL_TOOLS.firstOrNull { it.id == selectedTool }
                         ?.takeIf { card -> repeatTool != null && sameRepeatTool(repeatTool, card.id) }
                         ?.let { card -> { viewModel.clearResult(); repeatPending = card.id; openTool(card) } }

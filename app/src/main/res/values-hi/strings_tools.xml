@@ -20,6 +20,12 @@
     <string name="tools_result_preview_pdf">PDF प्रीव्यू</string>
     <string name="tools_result_open">खोलें</string>
     <string name="tools_result_share_zip">एक zip के रूप में साझा करें</string>
+    <string name="tools_result_save_to_photos">फ़ोटो में सहेजें</string>
+    <plurals name="tools_result_saved_to_photos">
+        <item quantity="one">%1$d तस्वीर फ़ोटो में सहेजी गई</item>
+        <item quantity="other">%1$d तस्वीरें फ़ोटो में सहेजी गईं</item>
+    </plurals>
+    <string name="tools_result_save_to_photos_failed">फ़ोटो में सहेजा नहीं जा सका</string>
     <string name="tools_unlock_no_open_password_title">खोलने के लिए पासवर्ड नहीं है</string>
     <string name="tools_unlock_no_password_title">इस PDF पर पासवर्ड नहीं है</string>
     <string name="tools_unlock_restricted_body">यह PDF बिना पासवर्ड के खुलती है, पर इसमें एडिट या कॉपी करने पर पाबंदियां हैं। आप उन्हें हटा सकते हैं, या सिर्फ़ इसे देख सकते हैं।</string>

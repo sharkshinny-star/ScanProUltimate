@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Replay
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.GallerySaver
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.core.ui.copyText
@@ -216,7 +218,11 @@ internal fun ResultDialog(
     nextTools: List<PdfToolCard> = emptyList(),
     onContinue: (PdfToolCard) -> Unit = {},
     /** E11: the same tool with the same choices on another PDF; null when this run cannot be repeated. */
-    onRepeat: (() -> Unit)? = null
+    onRepeat: (() -> Unit)? = null,
+    /** True for tools that make pictures (PDF to images, Extract images): the card then offers Save to Photos. */
+    offerSaveToPhotos: Boolean = false,
+    /** Whether this phone can save to the gallery without a permission; a parameter so tests can check older Android. */
+    gallerySupported: Boolean = GallerySaver.isSupported
 ) {
     val context = LocalContext.current
     val file = result.outputFile
@@ -246,6 +252,25 @@ internal fun ResultDialog(
             else -> R.string.tools_result_save_image_cd
         }
     )
+    // Pictures go to the gallery: a zip in Downloads is a dead end on a phone. Android 10 and later only (no permission).
+    val showSaveToPhotos = offerSaveToPhotos && gallerySupported && (isBundle || GallerySaver.imageMimeFor(file) != null)
+    var savingToPhotos by remember { mutableStateOf(false) }
+    val saveToPhotosFailed = stringResource(R.string.tools_result_save_to_photos_failed)
+    val saveToPhotos: () -> Unit = {
+        if (!savingToPhotos) {
+            savingToPhotos = true
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    val pictures = if (isBundle) unpackForSharing(context.cacheDir, file).orEmpty() else listOf(file)
+                    GallerySaver.save(context, pictures)
+                }
+                savingToPhotos = false
+                val message = if (saved > 0) context.resources.getQuantityString(R.plurals.tools_result_saved_to_photos, saved, saved)
+                else saveToPhotosFailed
+                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val heightPx = with(androidx.compose.ui.platform.LocalDensity.current) { 156.dp.roundToPx() }
     val preview by produceState<ResultPreview?>(null, file) { value = withContext(BackgroundWork.thumbnails) { loadResultPreview(file, heightPx) } }
 
@@ -491,6 +516,25 @@ internal fun ResultDialog(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
+                        )
+                    }
+                }
+                if (showSaveToPhotos) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = saveToPhotos,
+                        enabled = !savingToPhotos,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp, max = 64.dp).testTag("result-save-to-photos"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(R.string.tools_result_save_to_photos),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
                         )
                     }
                 }

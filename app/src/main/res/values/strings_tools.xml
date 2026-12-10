@@ -25,6 +25,12 @@
     <string name="tools_result_preview_pdf">Preview PDF</string>
     <string name="tools_result_open">Open</string>
     <string name="tools_result_share_zip">Share as one zip</string>
+    <string name="tools_result_save_to_photos">Save to Photos</string>
+    <plurals name="tools_result_saved_to_photos">
+        <item quantity="one">%1$d picture saved to Photos</item>
+        <item quantity="other">%1$d pictures saved to Photos</item>
+    </plurals>
+    <string name="tools_result_save_to_photos_failed">Could not save to Photos</string>
 
 
 

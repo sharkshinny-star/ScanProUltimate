@@ -20,6 +20,12 @@
     <string name="tools_result_preview_pdf">PDF முன்னோட்டம்</string>
     <string name="tools_result_open">திற</string>
     <string name="tools_result_share_zip">ஒரே zip ஆகப் பகிர்</string>
+    <string name="tools_result_save_to_photos">படங்களில் சேமி</string>
+    <plurals name="tools_result_saved_to_photos">
+        <item quantity="one">%1$d படம் படங்களில் சேமிக்கப்பட்டது</item>
+        <item quantity="other">%1$d படங்கள் படங்களில் சேமிக்கப்பட்டன</item>
+    </plurals>
+    <string name="tools_result_save_to_photos_failed">படங்களில் சேமிக்க முடியவில்லை</string>
     <string name="tools_unlock_no_open_password_title">திறக்க பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_no_password_title">இந்த PDF-க்கு பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_restricted_body">இந்த PDF பாஸ்வேர்டு இல்லாமல் திறக்கும், ஆனால் திருத்துதல் அல்லது நகலெடுத்தல் கட்டுப்பாடுகள் உள்ளன. அவற்றை நீக்கலாம், அல்லது பார்க்க மட்டும் செய்யலாம்.</string>
