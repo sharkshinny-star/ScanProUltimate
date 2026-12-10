@@ -49,6 +49,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 ## Latest results (2026-12-10, F538-F544 and F547 camera, first-run, tools and UX run, code `bc64f1b` to `9af90c2`, Linux cloud container)
 
+- Full `:app:testDebugUnitTest` + `:app:lintDebug` on the merged tip `9f9833f`: 2,418 tests, 0 failed, 165 skipped; lint passed. Nothing run on a phone (R266); no release build.
 Each item: `:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` clean and its targeted test classes passed (counts in F538-F544 and F547). Full `:app:testDebugUnitTest` on `9cfe7ce`: 2,121 tests, 1 failed, 7 skipped (Gradle and the XML results agree). The failure was `PdfAExportToolsTest.ownerRestrictedInputIsExportedWithoutItsRestrictions`, a class-order dependence on the process-wide AppStrings; fixed in the test only (`9af90c2`, F544) and that class rerun alone: 7 tests, 0 failed. The full suite was not rerun after the fix. The total (2,121, 7 skipped) is lower than the 2,312 (165 skipped) on `7e46309`; the cause was not looked into. `XlsxExporterTest` rerun after the review fix `9cfe7ce`: 6 tests, 0 failed. `:app:lintDebug` on `9af90c2`: exit 0, 0 errors, 118 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R266).
 
 ## Earlier results (2026-12-10, full suite and lint on `7e46309` (F534-F536), Linux cloud container)
