@@ -115,10 +115,29 @@ fun shareImages(context: Context, document: ScanDocument) {
     }
 }
 
+/**
+ * Text longer than this is not put in an intent extra or on the clipboard. Strings cross the binder as UTF-16, and a
+ * transaction over about 1 MB throws TransactionTooLargeException, so a long OCR'd book would close the app.
+ */
+internal const val MAX_INLINE_TEXT_CHARS = 100_000
+
 fun shareOcrText(context: Context, document: ScanDocument) {
     val text = document.ocrText
     if (text.isBlank()) {
         Toast.makeText(context, context.getString(R.string.core_no_text_to_share), Toast.LENGTH_SHORT).show()
+        return
+    }
+    val chooserTitle = context.getString(R.string.core_share_recognized_text)
+    if (text.length > MAX_INLINE_TEXT_CHARS) {
+        // Too long for an extra: share it as a .txt file in the export cache instead (a few MB at most).
+        val file = runCatching {
+            File(shareFolder(context), "${com.example.scanpro.data.fileSafeName(document.title)}.txt").apply { writeText(text) }
+        }.getOrNull()
+        if (file == null) {
+            Toast.makeText(context, context.getString(R.string.core_no_app_can_share), Toast.LENGTH_SHORT).show()
+            return
+        }
+        shareFile(context, file.path, "text/plain", chooserTitle)
         return
     }
     val intent = Intent(Intent.ACTION_SEND).apply {
@@ -126,7 +145,11 @@ fun shareOcrText(context: Context, document: ScanDocument) {
         putExtra(Intent.EXTRA_SUBJECT, document.title)
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    context.startActivity(Intent.createChooser(intent, context.getString(R.string.core_share_recognized_text)))
+    try {
+        context.startActivity(Intent.createChooser(intent, chooserTitle))
+    } catch (_: RuntimeException) {
+        Toast.makeText(context, context.getString(R.string.core_no_app_can_share), Toast.LENGTH_SHORT).show()
+    }
 }
 
 fun openPdf(context: Context, document: ScanDocument) {
@@ -144,6 +167,10 @@ fun openPdf(context: Context, document: ScanDocument) {
 }
 
 fun copyText(context: Context, text: String) {
+    if (text.length > MAX_INLINE_TEXT_CHARS) {
+        Toast.makeText(context, context.getString(R.string.core_text_too_long_to_copy), Toast.LENGTH_LONG).show()
+        return
+    }
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clip = ClipData.newPlainText(context.getString(R.string.core_clip_recognized_text), text).apply {
         // Scans often hold IDs and account numbers; keep them out of the clipboard preview on Android 13+.
@@ -151,8 +178,13 @@ fun copyText(context: Context, text: String) {
             putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
         }
     }
-    clipboard.setPrimaryClip(clip)
-    Toast.makeText(context, context.getString(R.string.core_text_copied), Toast.LENGTH_SHORT).show()
+    val copied = try {
+        clipboard.setPrimaryClip(clip)
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
+    Toast.makeText(context, context.getString(if (copied) R.string.core_text_copied else R.string.core_text_too_long_to_copy), Toast.LENGTH_SHORT).show()
 }
 
 fun pagesLabel(context: Context, count: Int): String = context.resources.getQuantityString(R.plurals.core_pages, count, count)

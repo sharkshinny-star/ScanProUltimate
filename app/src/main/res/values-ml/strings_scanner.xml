@@ -52,6 +52,7 @@
     <string name="core_install_pdf_viewer">ഈ ഫയൽ തുറക്കാൻ ഒരു PDF വ്യൂവർ ഇൻസ്റ്റാൾ ചെയ്യുക</string>
     <string name="core_clip_recognized_text">തിരിച്ചറിഞ്ഞ ടെക്സ്റ്റ്</string>
     <string name="core_text_copied">ടെക്സ്റ്റ് കോപ്പി ചെയ്തു</string>
+    <string name="core_text_too_long_to_copy">കോപ്പി ചെയ്യാൻ ടെക്സ്റ്റ് വളരെ കൂടുതലാണ്. പകരം ടെക്സ്റ്റ് പങ്കിടുക.</string>
     <string name="core_export_file_missing">എക്സ്പോർട്ട് ഫയൽ കാണാനില്ല</string>
     <string name="core_no_app_can_share">ഈ ഫയൽ പങ്കിടാൻ ഒരു ആപ്പും ഇല്ല</string>
     <string name="core_pdf_not_found">PDF കണ്ടെത്താനായില്ല</string>

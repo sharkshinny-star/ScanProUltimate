@@ -52,6 +52,7 @@
     <string name="core_install_pdf_viewer">இந்த ஃபைலைத் திறக்க ஒரு PDF வியூவரை நிறுவுங்கள்</string>
     <string name="core_clip_recognized_text">அடையாளம் காணப்பட்ட உரை</string>
     <string name="core_text_copied">உரை நகலெடுக்கப்பட்டது</string>
+    <string name="core_text_too_long_to_copy">நகலெடுக்க உரை மிக அதிகம். பதிலாக உரையைப் பகிரவும்.</string>
     <string name="core_export_file_missing">ஏற்றுமதி ஃபைல் காணவில்லை</string>
     <string name="core_no_app_can_share">இந்த ஃபைலைப் பகிர எந்த ஆப்பும் இல்லை</string>
     <string name="core_pdf_not_found">PDF-ஐக் கண்டுபிடிக்க முடியவில்லை</string>

@@ -60,6 +60,7 @@
     <string name="core_install_pdf_viewer">Install a PDF viewer to open this file</string>
     <string name="core_clip_recognized_text">Recognised text</string>
     <string name="core_text_copied">Text copied</string>
+    <string name="core_text_too_long_to_copy">Too much text to copy. Use Share text instead.</string>
     <string name="core_export_file_missing">Export file is missing</string>
     <string name="core_no_app_can_share">No app can share this file</string>
     <string name="core_pdf_not_found">The PDF could not be found</string>

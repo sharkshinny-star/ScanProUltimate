@@ -52,6 +52,7 @@
     <string name="core_install_pdf_viewer">ఈ ఫైల్ తెరవడానికి PDF వ్యూయర్ ఇన్‌స్టాల్ చేయండి</string>
     <string name="core_clip_recognized_text">గుర్తించిన టెక్స్ట్</string>
     <string name="core_text_copied">టెక్స్ట్ కాపీ అయింది</string>
+    <string name="core_text_too_long_to_copy">కాపీ చేయడానికి టెక్స్ట్ చాలా ఎక్కువగా ఉంది. బదులుగా టెక్స్ట్ షేర్ చేయండి.</string>
     <string name="core_export_file_missing">ఎక్స్‌పోర్ట్ ఫైల్ లేదు</string>
     <string name="core_no_app_can_share">ఈ ఫైల్‌ను షేర్ చేయగల యాప్ ఏదీ లేదు</string>
     <string name="core_pdf_not_found">PDF కనిపించలేదు</string>

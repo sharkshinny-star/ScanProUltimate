@@ -52,6 +52,7 @@
     <string name="core_install_pdf_viewer">ಈ ಫೈಲ್ ತೆರೆಯಲು PDF ವೀಕ್ಷಕ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ</string>
     <string name="core_clip_recognized_text">ಗುರುತಿಸಿದ ಪಠ್ಯ</string>
     <string name="core_text_copied">ಪಠ್ಯ ಕಾಪಿ ಆಗಿದೆ</string>
+    <string name="core_text_too_long_to_copy">ಕಾಪಿ ಮಾಡಲು ಪಠ್ಯ ತುಂಬಾ ಹೆಚ್ಚಿದೆ. ಬದಲಿಗೆ ಪಠ್ಯ ಹಂಚಿಕೊಳ್ಳಿ.</string>
     <string name="core_export_file_missing">ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಫೈಲ್ ಕಾಣೆಯಾಗಿದೆ</string>
     <string name="core_no_app_can_share">ಈ ಫೈಲ್ ಹಂಚಿಕೊಳ್ಳಲು ಯಾವುದೇ ಆ್ಯಪ್ ಇಲ್ಲ</string>
     <string name="core_pdf_not_found">PDF ಸಿಗಲಿಲ್ಲ</string>

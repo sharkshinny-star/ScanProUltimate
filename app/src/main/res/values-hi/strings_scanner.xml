@@ -52,6 +52,7 @@
     <string name="core_install_pdf_viewer">यह फ़ाइल खोलने के लिए कोई PDF व्यूअर इंस्टॉल करें</string>
     <string name="core_clip_recognized_text">पहचाना गया टेक्स्ट</string>
     <string name="core_text_copied">टेक्स्ट कॉपी हो गया</string>
+    <string name="core_text_too_long_to_copy">कॉपी करने के लिए टेक्स्ट बहुत ज़्यादा है। इसके बजाय टेक्स्ट शेयर करें।</string>
     <string name="core_export_file_missing">एक्सपोर्ट फ़ाइल नहीं मिली</string>
     <string name="core_no_app_can_share">कोई भी ऐप यह फ़ाइल शेयर नहीं कर सकता</string>
     <string name="core_pdf_not_found">PDF नहीं मिली</string>
