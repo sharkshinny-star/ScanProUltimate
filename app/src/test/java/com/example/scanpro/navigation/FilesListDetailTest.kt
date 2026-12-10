@@ -13,6 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -207,5 +211,41 @@ class FilesListDetailTest {
         two = false
         rule.waitForIdle()
         assertEquals("the list was composed once, not recreated on each switch", 1, created)
+    }
+
+    /** R222: narrowing with a document open carries it to full screen once; widening again shows an empty pane, not the old one. */
+    @Test fun aDocumentOpenInThePaneMovesToFullScreenWhenTheWindowNarrowsAndDoesNotComeBack() {
+        var two by androidx.compose.runtime.mutableStateOf(true)
+        val carried = mutableListOf<String>()
+        lateinit var pane: DocumentPane
+        rule.setContent {
+            pane = rememberDocumentPane(active = true, twoPane = two, onCarryToFullScreen = { carried += it })
+            val nav = pane.nav!!
+            NavHost(nav, startDestination = PANE_EMPTY) {
+                composable(PANE_EMPTY) { Text("pane empty") }
+                composable(ScanProDestinations.DOCUMENT, arguments = listOf(navArgument(ScanProDestinations.DOCUMENT_ID_ARG) { type = NavType.StringType })) { entry ->
+                    Text("document ${entry.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG)}")
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("pane empty").assertExists()
+        rule.runOnUiThread { pane.open("d1") }
+        rule.waitForIdle()
+        rule.onNodeWithText("document d1").assertExists()
+        // Opening another replaces the one shown.
+        rule.runOnUiThread { pane.open("d2") }
+        rule.waitForIdle()
+        rule.onNodeWithText("document d2").assertExists()
+
+        two = false
+        rule.waitForIdle()
+        assertEquals(listOf("d2"), carried)
+        two = true
+        rule.waitForIdle()
+        rule.onNodeWithText("pane empty").assertExists()
+        two = false
+        rule.waitForIdle()
+        assertEquals("not carried a second time", listOf("d2"), carried)
     }
 }

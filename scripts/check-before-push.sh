@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Pre-push gates: unit suite, lint and (with --release) the release builds plus the R8 keep check.
-# Usage: bash scripts/check-before-push.sh [--release] [--allow-dirty]
+# Usage: bash scripts/check-before-push.sh [--release] [--bench] [--allow-dirty]
 #
 # The gates must test exactly what will be pushed. On 2026-12-07 tests were pushed without the app code they test:
 # they passed on the Mac only because that code was uncommitted there, and the pushed branch did not compile. So this
 # script refuses to run while app code, tests or build files have uncommitted or untracked changes: commit first
 # (locally), then run it, then push. --allow-dirty runs anyway and says the result does not cover the push.
-# Not covered yet: the scan-bench floors (scripts/scan-bench/README.md), which scanner and filter work still needs.
+# --bench also runs the scan-bench floors for the page filters (scripts/scan-bench/check-floors.sh, about 2 minutes): use it
+# whenever imaging code changed. The page-finder (scanner) bench is not covered: it takes far longer.
 # Output is kept short: Gradle runs quietly into a log, and only its last lines are shown when a step fails.
 
 set -euo pipefail
@@ -25,12 +26,14 @@ fi
 if [ -n "$JAVA_HOME" ]; then export JAVA_HOME; fi
 
 RELEASE=0
+BENCH=0
 ALLOW_DIRTY=0
 for arg in "$@"; do
     case "$arg" in
         --release|--full) RELEASE=1 ;;
+        --bench) BENCH=1 ;;
         --allow-dirty) ALLOW_DIRTY=1 ;;
-        *) echo "Unknown option: $arg (use --release, --allow-dirty)" >&2; exit 2 ;;
+        *) echo "Unknown option: $arg (use --release, --bench, --allow-dirty)" >&2; exit 2 ;;
     esac
 done
 
@@ -76,6 +79,10 @@ print(f"    {t} run, {f + e} failed, {s} skipped")
 EOF
 
 step "Lint (:app:lintDebug)" "${GRADLE[@]}" :app:lintDebug
+
+if [ "$BENCH" = 1 ]; then
+    step "Scan-bench floors (filters)" bash scripts/scan-bench/check-floors.sh
+fi
 
 if [ "$RELEASE" = 1 ]; then
     # Two separate builds: the sideload switch changes the build, so the Play bundle must not be made with it.

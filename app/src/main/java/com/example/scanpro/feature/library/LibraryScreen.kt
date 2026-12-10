@@ -486,7 +486,13 @@ internal fun LibraryScreen(
                         when {
                             selecting -> TitleWithStatus(pluralStringResource(R.plurals.lib_title_selected_count, selected.size, selected.size), if (busy) busyLabel else null)
                             isHome -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                BrandLockup(subtitle = stringResource(com.example.scanpro.core.designsystem.greetingRes()))
+                                // The mark's scan line sweeps once per launch and after each new document; the count is
+                                // only passed once the library has loaded, so the first load is not taken for a new scan.
+                                BrandLockup(
+                                    subtitle = stringResource(com.example.scanpro.core.designsystem.greetingRes()),
+                                    sweep = true,
+                                    documentCount = overview.documentCount.takeIf { overview.revision > 0L }
+                                )
                                 com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
                             }
                             isSearch -> Text(stringResource(R.string.common_search), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() })

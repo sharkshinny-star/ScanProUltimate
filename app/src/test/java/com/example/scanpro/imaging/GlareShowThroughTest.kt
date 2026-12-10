@@ -34,19 +34,37 @@ class GlareShowThroughTest {
      * multiplied by [exposure], plus [glare] levels of added light at each point (clipped like a sensor).
      */
     private fun page(
-        paper: Int = 245, ink: Int = 35, between: Double = 0.0, exposure: (Int) -> Double = { 1.0 }, glare: (Int, Int) -> Double = { _, _ -> 0.0 }
+        paper: Int = 245, ink: Int = 35, between: Double = 0.0, exposure: (Int) -> Double = { 1.0 }, glare: (Int, Int) -> Double = { _, _ -> 0.0 },
+        soft: Boolean = false, inkColour: IntArray? = null
     ): Mat {
         val bytes = ByteArray(w * h * 3)
+        // Show-through is blurred by the paper: [soft] spreads the marks over a few pixels (σ 2.5), pencil stays crisp.
+        val weight = if (soft) blurred { x, y -> if (isBetween(x, y)) 1.0 else 0.0 } else null
         for (y in 0 until h) for (x in 0 until w) {
+            val printed = isPrint(x, y)
             val base = when {
-                isPrint(x, y) -> ink.toDouble()
+                printed -> ink.toDouble()
+                weight != null -> paper * (1.0 - between * weight[y * w + x])
                 isBetween(x, y) -> paper * (1.0 - between)
                 else -> paper.toDouble()
             }
-            val v = (base * exposure(x) + glare(x, y)).coerceIn(0.0, 255.0)
-            for (c in 0 until 3) bytes[(y * w + x) * 3 + c] = v.toInt().toByte()
+            for (c in 0 until 3) {
+                val level = if (printed && inkColour != null) inkColour[c].toDouble() else base
+                val v = (level * exposure(x) + glare(x, y)).coerceIn(0.0, 255.0)
+                bytes[(y * w + x) * 3 + c] = v.toInt().toByte()
+            }
         }
         return Mat(h, w, CvType.CV_8UC3).also { it.put(0, 0, bytes) }
+    }
+
+    /** [f] over the page, blurred with a Gaussian of σ 2.5 (two passes). */
+    private fun blurred(f: (Int, Int) -> Double): FloatArray {
+        val k = DoubleArray(17) { exp(-((it - 8) * (it - 8)) / (2 * 2.5 * 2.5)) }.let { a -> val t = a.sum(); a.map { it / t } }
+        val a = FloatArray(w * h) { f(it % w, it / w).toFloat() }
+        val b = FloatArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) { var v = 0.0; for (i in -8..8) v += k[i + 8] * a[y * w + (x + i).coerceIn(0, w - 1)]; b[y * w + x] = v.toFloat() }
+        for (y in 0 until h) for (x in 0 until w) { var v = 0.0; for (i in -8..8) v += k[i + 8] * b[(y + i).coerceIn(0, h - 1) * w + x]; a[y * w + x] = v.toFloat() }
+        return a
     }
 
     private fun bytesOf(m: Mat): ByteArray = ByteArray((m.total() * m.channels()).toInt()).also { m.get(0, 0, it); m.release() }
@@ -113,13 +131,13 @@ class GlareShowThroughTest {
     @Test
     fun showThroughOnBlankPaperIsLiftedAndThePrintKept() {
         val probe = AutoEnhance.Probe()
-        val on = enhanced(page(between = 0.10), steps = true, probe = probe)
-        val off = enhanced(page(between = 0.10), steps = false)
-        assertTrue("show-through found (share ${probe.ghostShare}, depth ${probe.ghostDepth})", probe.ghostLifted)
+        val on = enhanced(page(between = 0.10, soft = true), steps = true, probe = probe)
+        val off = enhanced(page(between = 0.10, soft = true), steps = false)
+        assertTrue("show-through found (share ${probe.ghostShare}, depth ${probe.ghostDepth}, sharp ${probe.ghostSharpShare}, step ${probe.ghostStep})", probe.ghostLifted)
         val ghostOff = meanWhere(off, ::isBetween)
         val ghostOn = meanWhere(on, ::isBetween)
-        assertTrue("the back page showed ($ghostOff)", ghostOff < 228.0)
-        assertTrue("and is lifted to the paper ($ghostOn)", ghostOn > 240.0)
+        assertTrue("the back page showed ($ghostOff)", ghostOff < 240.0)
+        assertTrue("and is lifted towards the paper ($ghostOn)", ghostOn > ghostOff + 4.0 && ghostOn > 241.0)
         assertEquals("print", meanWhere(off, ::isPrint), meanWhere(on, ::isPrint), 1.0)
     }
 
@@ -135,5 +153,45 @@ class GlareShowThroughTest {
         val faintOn = enhanced(page(ink = 200, between = 0.10), steps = true, probe = faint)
         assertFalse("faint print lifted (print depth ${faint.printDepth})", faint.ghostLifted)
         assertArrayEquals(enhanced(page(ink = 200, between = 0.10), steps = false), faintOn)
+    }
+
+    /** R221: faint pencil or hairlines with crisp edges are not show-through, even at show-through's depth. */
+    @Test
+    fun crispFaintPencilIsKeptAsItIs() {
+        val probe = AutoEnhance.Probe()
+        val on = enhanced(page(between = 0.10), steps = true, probe = probe)
+        assertFalse("crisp 10 % pencil lifted", probe.ghostLifted)
+        assertTrue("seen as crisp", probe.ghostSharp)
+        assertArrayEquals(enhanced(page(between = 0.10), steps = false), on)
+    }
+
+    /** R221: only the marks' surroundings are lifted; blank paper elsewhere stays as the page had it. */
+    @Test
+    fun theLiftStaysNearTheMarksFound() {
+        val on = enhanced(page(between = 0.10, soft = true), steps = true)
+        val off = enhanced(page(between = 0.10, soft = true), steps = false)
+        // The margin under the last text line holds no marks and is further than the lift's reach: untouched.
+        val margin = { x: Int, y: Int -> y in 520..550 && x in 30..370 }
+        assertEquals(meanWhere(off, margin), meanWhere(on, margin), 0.01)
+    }
+
+    /** R221: a lamp over a page whose only marks are pencil (or pale print) is not glare to take out. */
+    @Test
+    fun pencilUnderALampIsNotTakenForWashedOutInk() {
+        fun lamp() = page(ink = 150, exposure = { 0.86 }, glare = { x, y -> 110.0 * exp(-(band(x, y) / 45.0) * (band(x, y) / 45.0)) })
+        val probe = AutoEnhance.Probe()
+        val on = enhanced(lamp(), steps = true, probe = probe)
+        assertEquals("glare cells", 0, probe.glareCells)
+        assertArrayEquals(enhanced(lamp(), steps = false), on)
+    }
+
+    /** R221: coloured print under a lamp (orange blocks, a stamp) is not ink the glare washed out. */
+    @Test
+    fun colouredPrintUnderALampIsNotTakenForGlare() {
+        fun lamp() = page(inkColour = intArrayOf(140, 60, 10), exposure = { 0.86 }, glare = { x, y -> 110.0 * exp(-(band(x, y) / 45.0) * (band(x, y) / 45.0)) })
+        val probe = AutoEnhance.Probe()
+        val on = enhanced(lamp(), steps = true, probe = probe)
+        assertEquals("glare cells", 0, probe.glareCells)
+        assertArrayEquals(enhanced(lamp(), steps = false), on)
     }
 }

@@ -52,10 +52,36 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - Full `:app:testDebugUnitTest` on `964a1ee`: **2,202 tests, 1 failed, 165 skipped** (Gradle summary and the JUnit XML agree). The first attempt ran nothing: the Gradle daemon was killed for lack of memory.
   The failure: `SignPdfScreenTest.addingATextStampEnablesSaveAndSignsOnePlacement` (line 119; the stamp node was not yet in the merged semantics tree). The class passes alone, 3/3. `866937d` makes the test wait for the merged node; class 3/3 alone. **The full suite was not re-run after `866937d`.**
 - `:app:lintDebug`: first run 1 error (`LocalContextGetResourceValueCall`, `PdfToolsScreen.kt:602`, from `a46cbe6`), 110 warnings; after `028c6fc` **0 errors, 110 warnings**. Tools tests after the fix: 25 tests, 0 failures.
-- Per-item targeted tests (compile plus the named classes) for F461-F469 are listed in `AUDIT_FINDINGS.md`. Some Robolectric runs aborted with `Class not found: java/nio/FloatBuffer` / SIGABRT (exit 134) before running any test and passed on re-run (environment, already known as flaky).
-- NOT RUN: release build (`assembleRelease`, `bundleRelease`) on this code, scan-bench, macrobenchmark, anything on a phone (device check R225).
+- Per-item targeted tests (compile plus the named classes) for F471-F479 are listed in `AUDIT_FINDINGS.md`. Some Robolectric runs aborted with `Class not found: java/nio/FloatBuffer` / SIGABRT (exit 134) before running any test and passed on re-run (environment, already known as flaky).
+- NOT RUN: release build (`assembleRelease`, `bundleRelease`) on this code, scan-bench, macrobenchmark, anything on a phone (device check R229).
 
 ## Latest results (2026-12-10, F454 branch repair, Mac, Android Studio agent, JBR of Android Studio Preview 2)
+## Latest results (2026-12-10, F464 Home header motion, code `6a26dc4` (tested as `fdbaab9`, same code before a docs-only rebase), Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
+
+- `scripts/check-before-push.sh` on `fdbaab9`: 2,162 tests, 1 failed, 165 skipped. The failure, `ToolChoicesMemoryTest.imagesToPdfKeepsSizeQualityAndMargin` (Compose internal error "calling recordModificationsOf and applyChanges concurrently"), passed when run again on its own together with `ImageToolChoicesMemoryTest` and the header tests, so it looks like a flake. The gate stops after a failed suite, so `:app:lintDebug` was run separately: 0 errors, 109 warnings. New `HeaderSceneMotionTest` 5/5 pass. Not run: release build, device checks (R89), CI.
+## Latest results (2026-12-10, pushed tip `596e568`: F463 on top of the R224 navigation work)
+
+- `scripts/check-before-push.sh`: 2,157 tests, 1 failed (`SignPdfScreenTest.addingATextStampEnablesSaveAndSignsOnePlacement`), 165 skipped; the same test class then passed twice on its own (3/3 each time), so it is recorded as intermittent (R228). `:app:lintDebug` run separately: passed.
+- Not run: release build on this tip, anything on a phone.
+
+## Latest results (2026-12-10, F463 deep and hard-edged shadows, code `0f76fb6`, Linux cloud container, SDK 37.1)
+
+- `scripts/check-before-push.sh` on the combined tip `612814c` (F463 on top of the F461 narrowing): 2,156 tests, 0 failed, 165 skipped, lint passed. Earlier, before that rebase: 2,152 tests, 0 failed, 165 skipped; `:app:lintDebug` passed. A first attempt stopped at 888 tests: a leftover Gradle daemon from a targeted run plus the gate's own ran out of memory; stop daemons before the gate.
+- scan-bench before/after on the same tip (`scripts/scan-bench/results/f463-*-before/after.txt`): `enhance`, `t50`, `t74`, `marks`; figures in F463. `t74 time` on this machine: Auto with Enhance 473 ms before, 466 and 492 ms after (noise).
+- Not run: release build (done on `e5556cf` the same day, before F461), page-finder bench (no detector change), anything on a phone (R227).
+
+## Latest results (2026-12-10, `c5403e0`: R224 minors; full suite 2,109 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
+## Latest results (2026-12-10, `fc14326`: F445 narrowing; full suite 2,153 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, scan-bench not run, nothing on a phone)
+## Latest results (2026-12-10, F462 on top of `fc14326`: full suite 2,154 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
+## Latest results (2026-12-10, `f17abc1`: Edit-text tests, scan-bench floors, `--bench`; full suite 2,156 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; sideload `assembleRelease` passed, 16 KB check on its universal APK: 20 libraries, 0 misaligned, zipalign OK; scan-bench floors baselines made and checked twice (enhance, stage2, marks); not run: the bundle and R8 keep check, anything on a phone). This is the commit to name for the next upload once the phone checks pass (P1-5).
+
+## Earlier results (2026-12-10, F462 on top of `fc14326`: full suite 2,154 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
+
+## Earlier results (2026-12-10, `fc14326`: F445 narrowing; full suite 2,153 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, scan-bench not run, nothing on a phone)
+
+## Earlier results (2026-12-10, `c5403e0`: R224 minors; full suite 2,109 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
+
+## Earlier results (2026-12-10, F454 branch repair, Mac, Android Studio agent, JBR of Android Studio Preview 2)
 
 - Tree: cloud tip `e5556cf` plus F454 (Mac's Enhance switch and chip, notification fix, R223 defaults, `versionCode` 8, records); the Mac's duplicate P2-3/F434 layouts dropped after they failed `EditPdfShellTest`, `DocumentToolsAndGridLayoutTest` and `PdfViewerAddToLibraryLayoutTest`. No phone connected.
 - Full `:app:testDebugUnitTest`: **2,103 tests, 0 failed, 0 errors, 290 skipped** (BUILD SUCCESSFUL in 6 min 12 s; totals summed from the JUnit XML).

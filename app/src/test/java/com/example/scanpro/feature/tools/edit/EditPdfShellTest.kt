@@ -65,7 +65,11 @@ class EditPdfShellTest {
 
     /** A new view model over a copy of [handle]'s saved values: what the system hands back after it ended the app. */
     private fun restoredFrom(handle: SavedStateHandle) =
-        EditPdfSessionViewModel(context, SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })).also { sessions += it }
+        EditPdfSessionViewModel(context, SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })).also {
+            sessions += it
+            // The session file is read off the main thread: wait until the restore has either brought the session back or been refused.
+            waitFor("the restore to finish") { it.state.value != null || it.notice.value != 0 }
+        }
 
     private fun session(handle: SavedStateHandle = SavedStateHandle()) = EditPdfSessionViewModel(context, handle).also { sessions += it }
     private fun annotator() = AnnotatePdfViewModel(context, SavedStateHandle()).also { annotators += it }
@@ -176,10 +180,7 @@ class EditPdfShellTest {
         assertTrue(text.edits.isEmpty())
 
         // Undo in Image or stamp (nothing of its own): back into the text editor, the last text change undone.
-        val textSegment = session.stepBack()!!
-        assertEquals(EditorKind.TEXT, textSegment.kind)
-        text.restore(textSegment.base, TextSnapshot.decode(textSegment.snapshot)!!)
-        assertTrue(text.undo())
+        stepBackIntoEditor(session, text, annotate)
         assertEquals(listOf(added("Paid", 1)), text.edits)
         assertEquals(EditMode.EDIT_TEXT, session.state.value!!.mode)
         // A new change clears Redo.
@@ -189,12 +190,10 @@ class EditPdfShellTest {
         assertTrue(text.undo())
         assertTrue(text.undo())
         assertFalse(text.undo())
+        assertEquals(EditMode.EDIT_TEXT, session.state.value!!.mode)
 
         // Nothing left in the text editor: Undo steps back into Mark up, the newest annotation undone.
-        val markSegment = session.stepBack()!!
-        assertEquals(EditorKind.MARK_UP, markSegment.kind)
-        annotate.openWith(Uri.parse(markSegment.base), MarkUpSnapshot.decode(markSegment.snapshot)!!)
-        annotate.undo()
+        stepBackIntoEditor(session, text, annotate)
         assertEquals(listOf(box), annotate.state.value.annotations)
         assertEquals(firstBase, session.state.value!!.base)
         assertNull(session.stepBack())
@@ -324,14 +323,50 @@ class EditPdfShellTest {
         rule.onNodeWithContentDescription("Undo").assertIsEnabled()
     }
 
-    private fun showShell(session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel, closed: () -> Unit = {}) {
-        val textEditor = EditPdfTextViewModel(SavedStateHandle())
+    /** R224: many quick changes leave the newest state in session.json, not one that finished later. */
+    @Test fun theSessionFileEndsAsTheLastChangeLeftIt() {
+        val handle = SavedStateHandle()
+        val session = session(handle)
+        session.start(Uri.fromFile(pdf()), EditMode.MARK_UP)
+        val modes = listOf(EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP)
+        modes.forEach { session.switchMode(it, null) }
+        val file = File(File(handle.get<String>("pdfedit_session_dir")!!), "session.json")
+        val last = session.state.value!!
+        waitFor("the file to hold the last state") { file.exists() && runCatching { EditSessionState.decode(file.readText()) == last }.getOrDefault(false) }
+    }
+
+
+    /** R224: going from Add text to Edit text stops waiting for the tap that places new text. */
+    @Test fun leavingAddTextForEditTextClearsThePlacementWait() {
+        val session = session()
+        session.start(Uri.fromFile(pdf()), EditMode.ADD_TEXT)
+        showShell(session, annotator(), waitForAnnotate = false)
+        val hint = context.getString(R.string.tools_edit_add_hint)
+        rule.waitUntil(60_000) { rule.onAllNodesWithText(hint).fetchSemantics().isNotEmpty() }
+        rule.onNodeWithText(context.getString(R.string.edit_session_mode_edit_text)).performClick()
+        rule.waitForIdle()
+        assertEquals(EditMode.EDIT_TEXT, session.state.value!!.mode)
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(hint).fetchSemantics().isEmpty() }
+    }
+
+    /** R224: the name typed in the editor's own Save panel is the one the Save dialog offers; blank falls back to the suggestion. */
+    @Test fun theSaveDialogOffersTheNameTypedInThePanel() {
+        assertEquals("Lease signed", saveNameOffered("Lease signed", "Letter edited"))
+        assertEquals("Letter edited", saveNameOffered("", "Letter edited"))
+        assertEquals("Letter edited", saveNameOffered("   ", "Letter edited"))
+    }
+
+    private fun showShell(
+        session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel,
+        textEditor: EditPdfTextViewModel = EditPdfTextViewModel(SavedStateHandle()), waitForAnnotate: Boolean = true,
+        closed: () -> Unit = {}
+    ) {
         rule.setContent {
             MaterialTheme {
                 EditPdfShell(session, textEditor, annotate, "Letter", onSave = { _, _, _ -> }, onClosed = closed)
             }
         }
-        rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
+        if (waitForAnnotate) rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
         rule.waitForIdle()
     }
 

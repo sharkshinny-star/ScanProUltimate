@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,7 +71,9 @@ internal class EditHost(
     /** Back or close: the screen asks Save, Discard or Keep editing. */
     val onClose: () -> Unit,
     /** The text editor started or stopped waiting for the tap that places new text (Add text mode). */
-    val onAdding: (Boolean) -> Unit = {}
+    val onAdding: (Boolean) -> Unit = {},
+    /** The editor is busy on its own (Replace all is searching): the mode bar waits, so nothing is switched away mid-change. */
+    val onBusy: (Boolean) -> Unit = {}
 )
 
 internal const val EDIT_MODE_BAR_TAG = "edit_mode_bar"
@@ -99,6 +102,9 @@ internal fun EditPdfShell(
     var addTextRequest by rememberSaveable { mutableIntStateOf(0) }
     var askClose by rememberSaveable { mutableStateOf(false) }
     var askSave by rememberSaveable { mutableStateOf(false) }
+    // The name typed in the editor's own Save panel, kept for the Save dialog (blank: the suggested name).
+    var typedName by rememberSaveable { mutableStateOf("") }
+    var editorBusy by remember { mutableStateOf(false) }
     val base = Uri.parse(state.base)
 
     // Read here (not only inside the handlers) so the bar's Save follows each change.
@@ -133,22 +139,7 @@ internal fun EditPdfShell(
         if (next == EditMode.ADD_TEXT) addTextRequest++
         session.switchMode(next, pending) { clearEditor(leaving) }
     }
-    val stepBack: () -> Unit = step@{
-        val segment = session.stepBack() ?: return@step
-        // The open mode had nothing left to undo; its Redo steps go with it.
-        clearEditor(state.mode.editor)
-        when (segment.kind) {
-            EditorKind.TEXT -> TextSnapshot.decode(segment.snapshot)?.let { snap ->
-                text.restore(segment.base, snap)
-                text.undo()
-            }
-            EditorKind.MARK_UP -> MarkUpSnapshot.decode(segment.snapshot)?.let { snap ->
-                annotate.openWith(Uri.parse(segment.base), snap)
-                annotate.undo()
-            }
-            EditorKind.IMAGE -> Unit
-        }
-    }
+    val stepBack: () -> Unit = { stepBackIntoEditor(session, text, annotate) }
     val close: () -> Unit = {
         if (hasChanges) askClose = true else { clearEditor(state.mode.editor); session.close(); onClosed() }
     }
@@ -164,12 +155,13 @@ internal fun EditPdfShell(
             onRedo = undo.redo,
             canSave = hasChanges,
             onSave = { askSave = true },
-            enabled = !busy
+            enabled = !busy && !editorBusy
         )
     }
     val host = EditHost(
         bar = bar,
         onClose = close,
+        onBusy = { editorBusy = it },
         onAdding = { adding ->
             if (!adding && state.mode == EditMode.ADD_TEXT) session.switchMode(EditMode.EDIT_TEXT, null)
             if (adding && state.mode == EditMode.EDIT_TEXT) session.switchMode(EditMode.ADD_TEXT, null)
@@ -181,7 +173,7 @@ internal fun EditPdfShell(
             uri = base,
             suggestedName = "$fileName edited",
             onDismiss = close,
-            onSave = { _, _ -> askSave = true },
+            onSave = { _, name -> typedName = name; askSave = true },
             changes = text,
             host = host,
             addTextRequest = addTextRequest,
@@ -237,9 +229,9 @@ internal fun EditPdfShell(
     }
     if (askSave) {
         EditSaveDialog(
-            suggested = "$fileName edited",
-            onDismiss = { askSave = false },
-            onSaveCopy = { name -> askSave = false; onSave(state, pending, name) }
+            suggested = saveNameOffered(typedName, "$fileName edited"),
+            onDismiss = { askSave = false; typedName = "" },
+            onSaveCopy = { name -> askSave = false; typedName = ""; onSave(state, pending, name) }
         )
     }
 }
@@ -347,3 +339,32 @@ internal fun EditModeBar(
         }
     }
 }
+
+/**
+ * Undo with nothing left in the open editor: the newest working copy is taken back and the editor it came from is
+ * opened on it with its own Undo steps, then undoes one change. The screen and its tests both call this.
+ */
+internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfTextViewModel, annotate: AnnotatePdfViewModel) {
+    val open = session.state.value?.mode?.editor
+    val segment = session.stepBack() ?: return
+    // The open mode had nothing left to undo; its Redo steps go with it.
+    when (open) {
+        EditorKind.TEXT -> text.clear()
+        EditorKind.MARK_UP -> annotate.close()
+        else -> Unit
+    }
+    when (segment.kind) {
+        EditorKind.TEXT -> TextSnapshot.decode(segment.snapshot)?.let { snap ->
+            text.restore(segment.base, snap)
+            text.undo()
+        }
+        EditorKind.MARK_UP -> MarkUpSnapshot.decode(segment.snapshot)?.let { snap ->
+            annotate.openWith(Uri.parse(segment.base), snap)
+            annotate.undo()
+        }
+        EditorKind.IMAGE -> Unit
+    }
+}
+
+/** The name the Save dialog starts with: the one typed in the editor's own Save panel, or [suggested] when none was. */
+internal fun saveNameOffered(typed: String, suggested: String): String = typed.ifBlank { suggested }
