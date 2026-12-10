@@ -40,14 +40,26 @@ class A11yToolsTest {
 
     private fun check(name: String, content: @Composable () -> Unit) {
         val dark = androidx.compose.runtime.mutableStateOf(false)
-        rule.setContent { ScanProTheme(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT) { content() } }
-        for (isDark in listOf(false, true)) {
-            rule.runOnIdle { dark.value = isDark }
+        val big = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            ScanProTheme(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT) {
+                // 200% text (OEM row 7, F545): the largest size, applied linearly, which is harsher than Android 14's
+                // non-linear scaling of large text.
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, if (big.value) 2f else density.fontScale),
+                    content = content
+                )
+            }
+        }
+        for (isBig in listOf(false, true)) for (isDark in listOf(false, true)) {
+            rule.runOnIdle { dark.value = isDark; big.value = isBig }
             rule.waitForIdle()
-            val found = A11yChecks.findings(rule, requireHeading = true)
-            File(File("build/a11y").apply { mkdirs() }, "tool-$name-${if (isDark) "dark" else "light"}.txt").writeText(found.joinToString("\n"))
+            val found = A11yChecks.findings(rule, requireHeading = true, checkText = isBig)
+            val tag = "${if (isDark) "dark" else "light"}${if (isBig) "-200" else ""}"
+            File(File("build/a11y").apply { mkdirs() }, "tool-$name-$tag.txt").writeText(found.joinToString("\n"))
             val fresh = found.filterNot { A11yBaseline.allows(name, it) }
-            assertTrue("$name (${if (isDark) "dark" else "light"}) has ${fresh.size} findings:\n" + fresh.joinToString("\n"), fresh.isEmpty())
+            assertTrue("$name ($tag) has ${fresh.size} findings:\n" + fresh.joinToString("\n"), fresh.isEmpty())
         }
     }
 

@@ -210,7 +210,6 @@
     <string name="trash_msg_restoring_all">Restoring everything…</string>
     <string name="trash_msg_all_restored">All documents restored</string>
     <string name="lock_message">Your documents stay private on this device. Unlock with your fingerprint, face or screen lock.</string>
-    <string name="lock_private_by_design">Private by design</string>
     <string name="settings_section_backup">Backup</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_scanning">Scanning</string>

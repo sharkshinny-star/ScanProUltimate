@@ -187,7 +187,6 @@
     <string name="trash_msg_restoring_all">सब कुछ वापस लाया जा रहा है…</string>
     <string name="trash_msg_all_restored">सभी डॉक्यूमेंट वापस आ गए</string>
     <string name="lock_message">आपके डॉक्यूमेंट इस डिवाइस पर प्राइवेट रहते हैं। फ़िंगरप्रिंट, फ़ेस या स्क्रीन लॉक से अनलॉक करें।</string>
-    <string name="lock_private_by_design">पूरी तरह प्राइवेट</string>
     <string name="settings_section_backup">बैकअप</string>
     <string name="settings_section_appearance">दिखावट</string>
     <string name="settings_section_scanning">स्कैनिंग</string>
