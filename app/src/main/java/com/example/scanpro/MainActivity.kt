@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.scanpro.core.security.ShortcutToken
 import com.example.scanpro.core.util.MimeTypes
+import com.example.scanpro.core.util.preferHighestRefreshRate
 import com.example.scanpro.ui.EmphasizedDecelerate
 import com.example.scanpro.ui.LaunchIntro
 import androidx.core.content.ContextCompat
@@ -155,6 +156,8 @@ class MainActivity : FragmentActivity() {
             // No translucent scrim behind the gesture bar; the status bar never had one on these versions.
             window.isNavigationBarContrastEnforced = false
         }
+        // Highest refresh rate the display offers at its current resolution (PLAN-perf-4).
+        preferHighestRefreshRate()
         // Off the main thread at start-up: publishing reads this install's shortcut token from disk on first use and
         // makes a call to the system's shortcut service, neither of which the first frame should wait for.
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { publishShortcuts() }
