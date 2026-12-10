@@ -47,6 +47,9 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-10, F464 Home header motion, code `6a26dc4` (tested as `fdbaab9`, same code before a docs-only rebase), Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
+
+- `scripts/check-before-push.sh` on `fdbaab9`: 2,162 tests, 1 failed, 165 skipped. The failure, `ToolChoicesMemoryTest.imagesToPdfKeepsSizeQualityAndMargin` (Compose internal error "calling recordModificationsOf and applyChanges concurrently"), passed when run again on its own together with `ImageToolChoicesMemoryTest` and the header tests, so it looks like a flake. The gate stops after a failed suite, so `:app:lintDebug` was run separately: 0 errors, 109 warnings. New `HeaderSceneMotionTest` 5/5 pass. Not run: release build, device checks (R89), CI.
 ## Latest results (2026-12-10, pushed tip `596e568`: F463 on top of the R224 navigation work)
 
 - `scripts/check-before-push.sh`: 2,157 tests, 1 failed (`SignPdfScreenTest.addingATextStampEnablesSaveAndSignsOnePlacement`), 165 skipped; the same test class then passed twice on its own (3/3 each time), so it is recorded as intermittent (R228). `:app:lintDebug` run separately: passed.
