@@ -70,12 +70,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import com.example.scanpro.navigation.ScanButtonRaise
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -1427,18 +1429,27 @@ fun PdfToolsScreen(
         if (target == ToolsFocus.RESULTS) showAllResults = true
         listState.scrollToKey(target.key)
     }
+    // R61: like Library and Settings, the bar takes the surfaceContainer tint once the list scrolls under it. The offset
+    // is reset on a tab switch or a jump, where the list's own position changes without a scroll the bar saw.
+    val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior()
+    LaunchedEffect(toolsMemory.tab, focus) { scrollBehavior.state.contentOffset = 0f }
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (!editorOpen) {
                 TopAppBar(
                     title = { Text(stringResource(R.string.tools_screen_title)) },
-                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                    scrollBehavior = scrollBehavior,
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
                 )
             }
         },
         bottomBar = { if (!editorOpen) bottomBar() },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = if (!editorOpen) ScanButtonRaise else 0.dp)) }
     ) { padding ->
         Box(
             modifier = Modifier

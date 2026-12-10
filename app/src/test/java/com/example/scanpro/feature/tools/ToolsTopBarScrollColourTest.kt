@@ -52,6 +52,8 @@ class ToolsTopBarScrollColourTest {
         assertEquals(background.toArgb(), pixel())
         assertNotEquals(background.toArgb(), scrolled.toArgb())
         rule.onNodeWithTag("tools-list").performTouchInput { swipeUp() }
+        // Let the bar's colour transition finish before reading the pixel.
+        rule.mainClock.advanceTimeBy(2_000)
         rule.waitForIdle()
         assertEquals(scrolled.toArgb(), pixel())
         assertEquals("bar height", barHeight, bar())
