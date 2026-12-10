@@ -215,11 +215,11 @@ private val TOOL_KEYWORDS = mapOf(
     "watermark" to "stamp draft confidential text overlay copyright brand",
     "img2pdf" to "photos pictures jpg png create make pdf",
     "office" to "word excel powerpoint docx xlsx pptx slides csv document spreadsheet",
-    "ocr" to "scan recognise read text searchable",
+    "ocr" to "ocr optical character recognition recognise recognize scan read text searchable image to text",
     "fill" to "form fields sign complete type",
     "pdf2img" to "export pictures jpg png save as images",
     // Excel is a format of PDF to Word, Excel or text, so it answers for it too.
-    "pdf2text" to "txt copy words plain text word docx excel xlsx spreadsheet table sheet cells csv",
+    "pdf2text" to "ocr txt copy words plain text word docx excel xlsx spreadsheet table sheet cells csv",
     "pdf2excel" to "excel xlsx spreadsheet table sheet cells csv",
     "protect" to "password encrypt lock secure",
     "unlock" to "remove password decrypt open",
