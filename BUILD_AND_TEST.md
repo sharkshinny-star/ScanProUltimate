@@ -72,7 +72,7 @@ Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `Tool
 - Full `:app:testDebugUnitTest`: 2,288 tests, 1 failed, 165 skipped. The failure, `AnnotateSessionTest.aSmallSessionStaysInTheSavedState` (expected 3, was 1), passed when re-run alone and does not touch the F523 code: recorded as a flake. `:app:lintDebug` passed (run separately, since the gate stops at the first failure).
 - Not run: release build on this tip, anything on a phone (R238, R251).
 
-## Latest results (2026-12-10, F531 on `90f55a8`, Linux cloud container)
+## Latest results (2026-12-10, F533 on `90f55a8`, Linux cloud container)
 
 `bash scripts/check-before-push.sh`: SUCCESS, `:app:testDebugUnitTest` 2,305 run, 0 failed, 165 skipped; lint passed. Not run: release build, phone.
 
