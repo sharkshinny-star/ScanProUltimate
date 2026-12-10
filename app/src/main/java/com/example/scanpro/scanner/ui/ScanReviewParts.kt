@@ -355,6 +355,8 @@ internal fun SaveOptionCell(
         modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, onClickLabel = onClickLabel, onClick = onClick)
+            // At least 48 dp tall so the row is easy to hit with a thumb (two small lines alone are about 40 dp).
+            .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -405,7 +407,7 @@ internal fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (I
                     .clip(RoundedCornerShape(10.dp))
                     .background(container)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tool.panel) })
-                    .heightIn(min = 38.dp)
+                    .heightIn(min = 48.dp) // a full 48 dp touch target
                     .padding(horizontal = 4.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center

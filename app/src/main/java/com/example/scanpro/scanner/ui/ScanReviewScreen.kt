@@ -797,7 +797,8 @@ fun ScanReviewScreen(
             )
         ) {
         if (panel == PANEL_CROP) {
-            // Dedicated Crop controls directly under the canvas (Adobe Scan style: Auto-detect, No crop, Curve/Straighten).
+            // Dedicated Crop controls directly under the canvas (Adobe Scan style: Auto-detect, No crop, Curve/Straighten),
+            // each at least 48 dp tall so it is easy to hit with a thumb.
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -807,7 +808,7 @@ fun ScanReviewScreen(
             ) {
                 OutlinedButton(
                     enabled = !blocked && bitmap != null,
-                    modifier = Modifier.weight(1f).heightIn(min = 38.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                     onClick = {
                         val image = bitmap ?: return@OutlinedButton
@@ -830,7 +831,7 @@ fun ScanReviewScreen(
                 }
                 OutlinedButton(
                     enabled = !blocked && bitmap != null,
-                    modifier = Modifier.weight(1f).heightIn(min = 38.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                     onClick = { quads[key] = CropQuad.DEFAULT; onCropEdited?.invoke(key) }
                 ) {
@@ -848,7 +849,7 @@ fun ScanReviewScreen(
                     enabled = !blocked && bitmap != null && quads[key] != null,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 38.dp)
+                        .heightIn(min = 48.dp)
                         .semantics { if (curveMode) stateDescription = curveOn },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                     colors = if (curveMode) ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) else ButtonDefaults.outlinedButtonColors(),
