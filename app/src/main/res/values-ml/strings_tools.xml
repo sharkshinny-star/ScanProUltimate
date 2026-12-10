@@ -453,6 +453,9 @@
     <string name="tools_desc_sign">നിങ്ങളുടെ ഒപ്പ് ചേർക്കുക</string>
     <string name="tools_desc_img2pdf">ഫോട്ടോകൾ PDF ആക്കുക</string>
     <string name="tools_desc_office">Word, Excel, PowerPoint-ൽ നിന്ന് PDF</string>
+    <string name="tools_card_convert_pdf">PDF ആക്കി മാറ്റുക</string>
+    <string name="tools_desc_convert_pdf">ഫോട്ടോകൾ, അല്ലെങ്കിൽ Word, Excel, PowerPoint എന്നിവ PDF ആക്കുക</string>
+    <string name="tools_convert_pdf_mixed">ചിത്രങ്ങൾ അല്ലെങ്കിൽ ഒരു Office ഫയൽ തിരഞ്ഞെടുക്കുക, രണ്ടും വേണ്ട</string>
     <string name="tools_desc_ocr">സ്കാൻ ടെക്സ്റ്റ് തിരയാവുന്നതാക്കുക</string>
     <string name="tools_desc_fill">PDF ഫോമുകൾ പൂരിപ്പിക്കുക</string>
     <string name="tools_desc_pdf2img">പേജുകൾ ചിത്രങ്ങളായി സേവ് ചെയ്യുക</string>

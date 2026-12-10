@@ -80,7 +80,7 @@ internal fun RecentPdfRow(pdf: RecentPdf, onOpen: () -> Unit, onUseWith: (String
         Box(Modifier.align(Alignment.TopEnd)) {
             DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
                 // Office to PDF takes a Word, Excel or text file, never a PDF: its entry did nothing here.
-                PDF_TOOLS.filter { it.id !in setOf("merge", "img2pdf", "office") }.forEach { tool ->
+                PDF_TOOLS.filter { it.id !in setOf("merge", "img2pdf", "office", CONVERT_TO_PDF_ID) }.forEach { tool ->
                     DropdownMenuItem(
                         text = { Text(stringResource(tool.title)) },
                         leadingIcon = { Icon(tool.icon, contentDescription = null) },

@@ -33,6 +33,7 @@ internal val CONVERT_TOOL_SCENES: Map<String, DemoScene> by lazy {
     mapOf(
         "pdf2img" to PdfToImagesScene,
         "img2pdf" to ImagesToPdfScene,
+        "convert_pdf" to ImagesToPdfScene,
         "office" to OfficeToPdfScene,
         "pdf2text" to PdfToWordScene,
         "pdf2excel" to PdfToExcelScene,

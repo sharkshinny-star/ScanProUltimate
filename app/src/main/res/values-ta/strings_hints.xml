@@ -15,6 +15,7 @@
     <string name="hint_tool_sign">உங்கள் கையொப்பத்தை வரைந்து, எந்தப் பக்கத்திலும் வையுங்கள்.</string>
     <string name="hint_tool_img2pdf">புகைப்படங்களையும் படங்களையும் நீங்கள் தேர்ந்தெடுக்கும் வரிசையில் ஒரே PDF-ஆக மாற்றுங்கள்.</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, உரை மற்றும் வலை ஃபைல்களை உங்கள் ஃபோனிலேயே PDF-ஆக மாற்றுங்கள்.</string>
+    <string name="hint_tool_convert_pdf">ஒரு PDF உருவாக்க புகைப்படங்களைத் தேர்ந்தெடுக்கவும், அல்லது PDF ஆக மாற்ற Word, Excel, PowerPoint, உரை அல்லது வலை கோப்பைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="hint_tool_ocr">ஸ்கேன் செய்த பக்கங்களில் உள்ள உரையை ஃபோனிலேயே படியுங்கள்; பிறகு அதைத் தேடலாம், தேர்ந்தெடுக்கலாம், நகலெடுக்கலாம்.</string>
     <string name="hint_tool_fill">PDF படிவத்தின் புலங்களில் தட்டச்சு செய்து, நிரப்பிய நகலைச் சேமியுங்கள்.</string>
     <string name="hint_tool_pdf2img">PDF-இன் ஒவ்வொரு பக்கத்தையும் படமாகச் சேமியுங்கள்.</string>

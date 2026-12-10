@@ -214,6 +214,7 @@ private val TOOL_KEYWORDS = mapOf(
     "sign" to "signature e-sign autograph initials",
     "watermark" to "stamp draft confidential text overlay copyright brand",
     "img2pdf" to "photos pictures jpg png create make pdf",
+    CONVERT_TO_PDF_ID to "photos pictures images jpg png word excel powerpoint docx xlsx pptx office document create make",
     "office" to "word excel powerpoint docx xlsx pptx slides csv document spreadsheet",
     "ocr" to "ocr optical character recognition recognise recognize scan read text searchable image to text",
     "fill" to "form fields sign complete type",
@@ -280,22 +281,26 @@ private val SEARCH_FILLER = setOf(
 
 /**
  * The indices of [texts] that match the typed [words], best first (E10). Filler words are dropped. Tools whose name holds
- * every word come first, then tools whose name, section or keywords hold every word. When nothing holds every word,
- * the tools that match the most words are offered instead of an empty list.
+ * every word come first, then tools whose name, section or keywords hold every word. Within each, tools that hold a
+ * typed word whole come before those where it only starts a longer word ("word" puts Office to PDF before the
+ * "words" of Edit PDF). When nothing holds every word, the tools that match the most words are offered instead of an
+ * empty list.
  */
 internal fun rankToolSearch(words: List<String>, texts: List<ToolSearchText>): List<Int> {
     val meaningful = words.filter { it !in SEARCH_FILLER }.ifEmpty { words }
     if (meaningful.isEmpty()) return emptyList()
     fun inName(word: String, t: ToolSearchText) = toolSearchMatches(word, t.name)
     fun anywhere(word: String, t: ToolSearchText) = toolSearchMatches(word, t.name) || toolSearchMatches(word, t.rest)
+    fun whole(word: String, t: ToolSearchText) = (t.name.split(WORD_BREAK) + t.rest.split(WORD_BREAK)).any { it == word }
     val full = texts.indices.mapNotNull { i ->
         val t = texts[i]
+        val partial = meaningful.count { !whole(it, t) }
         when {
-            meaningful.all { inName(it, t) } -> 0 to i
-            meaningful.all { anywhere(it, t) } -> 1 to i
+            meaningful.all { inName(it, t) } -> Triple(0, partial, i)
+            meaningful.all { anywhere(it, t) } -> Triple(1, partial, i)
             else -> null
         }
-    }.sortedBy { it.first }.map { it.second }
+    }.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }
     if (full.isNotEmpty()) return full
     return texts.indices
         .map { i -> i to meaningful.count { anywhere(it, texts[i]) } }
@@ -606,6 +611,7 @@ internal val TOOL_DESCRIPTIONS: Map<String, Int> = mapOf(
     "watermark" to R.string.tools_desc_watermark,
     "sign" to R.string.tools_desc_sign,
     "img2pdf" to R.string.tools_desc_img2pdf,
+    CONVERT_TO_PDF_ID to R.string.tools_desc_convert_pdf,
     "office" to R.string.tools_desc_office,
     "ocr" to R.string.tools_desc_ocr,
     "fill" to R.string.tools_desc_fill,

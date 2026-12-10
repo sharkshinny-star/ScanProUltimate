@@ -15,6 +15,7 @@
     <string name="hint_tool_sign">ನಿಮ್ಮ ಸಹಿಯನ್ನು ಬರೆಯಿರಿ ಮತ್ತು ಅದನ್ನು ಯಾವುದೇ ಪುಟದಲ್ಲಿ ಇರಿಸಿ.</string>
     <string name="hint_tool_img2pdf">ಫೋಟೋಗಳು ಮತ್ತು ಚಿತ್ರಗಳನ್ನು ನೀವು ಆರಿಸಿದ ಕ್ರಮದಲ್ಲಿ ಒಂದೇ PDF ಆಗಿ ಮಾಡಿ.</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, ಪಠ್ಯ ಮತ್ತು ವೆಬ್ ಫೈಲ್‌ಗಳನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ PDF ಆಗಿ ಪರಿವರ್ತಿಸಿ.</string>
+    <string name="hint_tool_convert_pdf">ಒಂದು PDF ಮಾಡಲು ಫೋಟೋಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ PDF ಆಗಿ ಪರಿವರ್ತಿಸಲು Word, Excel, PowerPoint, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="hint_tool_ocr">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳ ಪಠ್ಯವನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಓದಿ, ಆಗ ನೀವು ಅದನ್ನು ಹುಡುಕಬಹುದು, ಆಯ್ಕೆಮಾಡಬಹುದು ಮತ್ತು ನಕಲಿಸಬಹುದು.</string>
     <string name="hint_tool_fill">PDF ಫಾರ್ಮ್‌ನ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ ಮತ್ತು ಭರ್ತಿ ಮಾಡಿದ ಪ್ರತಿಯನ್ನು ಉಳಿಸಿ.</string>
     <string name="hint_tool_pdf2img">PDF ನ ಪ್ರತಿ ಪುಟವನ್ನು ಚಿತ್ರವಾಗಿ ಉಳಿಸಿ.</string>

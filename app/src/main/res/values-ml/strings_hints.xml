@@ -15,6 +15,7 @@
     <string name="hint_tool_sign">നിങ്ങളുടെ ഒപ്പ് വരച്ച് ഏത് പേജിലും വയ്ക്കുക.</string>
     <string name="hint_tool_img2pdf">ഫോട്ടോകളും ചിത്രങ്ങളും നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ക്രമത്തിൽ ഒരു PDF ആക്കുക.</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, ടെക്സ്റ്റ്, വെബ് ഫയലുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ PDF ആക്കുക.</string>
+    <string name="hint_tool_convert_pdf">ഒരു PDF ഉണ്ടാക്കാൻ ഫോട്ടോകൾ തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ PDF ആക്കാൻ Word, Excel, PowerPoint, ടെക്സ്റ്റ് അല്ലെങ്കിൽ വെബ് ഫയൽ തിരഞ്ഞെടുക്കുക.</string>
     <string name="hint_tool_ocr">സ്കാൻ ചെയ്ത പേജുകളിലെ ടെക്സ്റ്റ് ഫോണിൽ തന്നെ വായിക്കുക, അപ്പോൾ നിങ്ങൾക്ക് അത് തിരയാനും തിരഞ്ഞെടുക്കാനും പകർത്താനും കഴിയും.</string>
     <string name="hint_tool_fill">ഒരു PDF ഫോമിലെ ഫീൽഡുകളിൽ ടൈപ്പ് ചെയ്ത് പൂരിപ്പിച്ച പകർപ്പ് സേവ് ചെയ്യുക.</string>
     <string name="hint_tool_pdf2img">PDF-ന്റെ ഓരോ പേജും ചിത്രമായി സേവ് ചെയ്യുക.</string>

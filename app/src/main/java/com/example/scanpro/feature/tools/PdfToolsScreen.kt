@@ -593,6 +593,16 @@ fun PdfToolsScreen(
             imagesToOrder = uris
         }
     }
+    // Convert to PDF (P3-2): one picker for pictures and Office files; the pick goes on to the existing tool for its type.
+    val convertPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty() || selectedTool != CONVERT_TO_PDF_ID) return@rememberLauncherForActivityResult
+        when (convertToPdfRoute(uris.map { context.contentResolver.getType(it) })) {
+            ConvertToPdfRoute.IMAGES -> { selectedTool = "img2pdf"; imagesToOrder = uris }
+            ConvertToPdfRoute.OFFICE -> { selectedTool = "office"; officeUri = uris.first() }
+            ConvertToPdfRoute.MIXED -> recentScope.launch { snackbarHostState.showSnackbar(context.getString(R.string.tools_convert_pdf_mixed)) }
+            null -> Unit
+        }
+    }
     // Files on this phone handed files over (F168): the same flow as picking them here.
     val handoff by com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.pending.collectAsStateWithLifecycle()
     LaunchedEffect(handoff) {
@@ -686,6 +696,7 @@ fun PdfToolsScreen(
             "merge", "compare", "batch" -> multiPdfPicker.launchOrExplain(context, arrayOf("application/pdf"))
             "img2pdf" -> imagesPicker.launchOrExplain(context, "image/*")
             "office" -> officePicker.launchOrExplain(context, OFFICE_MIME_TYPES)
+            CONVERT_TO_PDF_ID -> convertPicker.launchOrExplain(context, arrayOf("image/*") + OFFICE_MIME_TYPES)
             "pdf_info" -> anyFilePicker.launchOrExplain(context, arrayOf("*/*"))
             "crop_img", "compress_img", "resize_img" -> singleImagePicker.launchOrExplain(context, "image/*")
             "convert_img" -> multiImagePicker.launchOrExplain(context, "image/*")

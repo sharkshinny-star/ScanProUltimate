@@ -494,6 +494,9 @@
     <string name="tools_desc_sign">Add your signature</string>
     <string name="tools_desc_img2pdf">Turn photos into a PDF</string>
     <string name="tools_desc_office">Word, Excel, PowerPoint to PDF</string>
+    <string name="tools_card_convert_pdf">Convert to PDF</string>
+    <string name="tools_desc_convert_pdf">Photos, or Word, Excel, PowerPoint, to PDF</string>
+    <string name="tools_convert_pdf_mixed">Pick pictures, or one Office file, not both</string>
     <string name="tools_desc_ocr">Make scanned text searchable</string>
     <string name="tools_desc_fill">Fill in PDF forms</string>
     <string name="tools_desc_pdf2img">Save pages as images</string>

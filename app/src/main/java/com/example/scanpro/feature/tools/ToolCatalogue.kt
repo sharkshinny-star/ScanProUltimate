@@ -99,12 +99,31 @@ internal const val IMAGE_SECTION_ID = "image"
 /**
  * Tools with no tile on the landing: Organise pages already rotates and extracts, and PDF to Excel is one of the
  * formats of PDF to Word, Excel or text (F160). All of them are still found by search; Rotate and Extract open
- * Organise in that mode, with its Arrange/Rotate/Extract switch.
+ * Organise in that mode, with its Arrange/Rotate/Extract switch. Images to PDF and Office to PDF share the one
+ * Convert to PDF tile, which sends each pick to one of them by its file type (P3-2).
  */
-internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "pdf2excel")
+internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "pdf2excel", "img2pdf", "office")
+
+/** The tile that takes pictures or an Office file and opens Images to PDF or Office to PDF to match (P3-2). */
+internal const val CONVERT_TO_PDF_ID = "convert_pdf"
+
+/** Which existing tool a Convert to PDF pick goes to. */
+internal enum class ConvertToPdfRoute { IMAGES, OFFICE, MIXED }
+
+/**
+ * Routes a Convert to PDF pick by the files' MIME types: only pictures go to Images to PDF, a single other file to
+ * Office to PDF (which checks the file itself, so an unknown type gets its usual message), anything else is refused.
+ * Null for an empty pick.
+ */
+internal fun convertToPdfRoute(mimeTypes: List<String?>): ConvertToPdfRoute? = when {
+    mimeTypes.isEmpty() -> null
+    mimeTypes.all { it?.lowercase()?.startsWith("image/") == true } -> ConvertToPdfRoute.IMAGES
+    mimeTypes.size == 1 -> ConvertToPdfRoute.OFFICE
+    else -> ConvertToPdfRoute.MIXED
+}
 
 /** "Most used" at the top of the PDF tab, in the owner's order; each tool also keeps its tile in its own group. */
-internal val MOST_USED_TOOL_IDS = listOf("merge", "compress", "img2pdf", "sign", "split", "ocr", "protect", "organize")
+internal val MOST_USED_TOOL_IDS = listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr", "protect", "organize")
 
 /** The "Advanced" group at the foot of the PDF tab (folded until opened), in the owner's order. */
 internal val ADVANCED_TOOL_IDS = listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "batch")
@@ -195,6 +214,7 @@ internal val TOOL_SECTIONS = listOf(
     ),
     ToolSection(
         "convert", R.string.tools_section_convert, listOf(
+            PdfToolCard(CONVERT_TO_PDF_ID, R.string.tools_card_convert_pdf, Icons.Default.PictureAsPdf, TileTone.Coral),
             PdfToolCard("img2pdf", R.string.tools_images_to_pdf, Icons.Default.Image, TileTone.Coral),
             PdfToolCard("office", R.string.tools_card_office, Icons.AutoMirrored.Filled.Article, TileTone.Sky, label = R.string.tools_tile_office),
             PdfToolCard("pdf2img", R.string.tools_card_pdf2img, Icons.Default.PictureAsPdf, TileTone.Coral),

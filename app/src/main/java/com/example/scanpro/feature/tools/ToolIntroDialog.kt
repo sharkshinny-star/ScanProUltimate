@@ -37,6 +37,7 @@ internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "sign" -> ToolIntro(R.string.hint_tool_sign, HintInput.Pdf)
     "img2pdf" -> ToolIntro(R.string.hint_tool_img2pdf, HintInput.Images)
     "office" -> ToolIntro(R.string.hint_tool_office, HintInput.Office)
+    CONVERT_TO_PDF_ID -> ToolIntro(R.string.hint_tool_convert_pdf, HintInput.AnyFile)
     "ocr" -> ToolIntro(R.string.hint_tool_ocr, HintInput.Pdf)
     "fill" -> ToolIntro(R.string.hint_tool_fill, HintInput.Pdf)
     "pdf2img" -> ToolIntro(R.string.hint_tool_pdf2img, HintInput.Pdf)

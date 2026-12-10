@@ -30,7 +30,7 @@ class ToolCatalogueTest {
 
     @Test
     fun mostUsedIsTheOwnersEightInOrderAndEachKeepsItsGroupTile() {
-        assertEquals(listOf("merge", "compress", "img2pdf", "sign", "split", "ocr", "protect", "organize"), MOST_USED_TOOL_IDS)
+        assertEquals(listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr", "protect", "organize"), MOST_USED_TOOL_IDS)
         assertEquals(MOST_USED_TOOL_IDS, toolsById(MOST_USED_TOOL_IDS).map { it.id })
         MOST_USED_TOOL_IDS.forEach { assertTrue("$it should also be in its group", it in pdfTileIds) }
     }
@@ -74,7 +74,24 @@ class ToolCatalogueTest {
             assertTrue("${tool.id} has no tile and is not search-only", tool.id in byTile || tool.id in SEARCH_ONLY_TOOL_IDS)
         }
         assertEquals(ALL_TOOLS.size, ALL_TOOLS.map { it.id }.toSet().size)
-        assertEquals(setOf("rotate", "extract", "pdf2excel"), SEARCH_ONLY_TOOL_IDS)
+        assertEquals(setOf("rotate", "extract", "pdf2excel", "img2pdf", "office"), SEARCH_ONLY_TOOL_IDS)
+    }
+
+    @Test
+    fun convertToPdfIsOneTileThatRoutesByFileType() {
+        val convert = TOOL_SECTIONS.first { it.id == "convert" }
+        assertEquals(CONVERT_TO_PDF_ID, convert.tiles.first().id)
+        assertFalse("img2pdf" in tileIds)
+        assertFalse("office" in tileIds)
+        assertTrue("img2pdf" in allIds && "office" in allIds)
+        assertEquals(ConvertToPdfRoute.IMAGES, convertToPdfRoute(listOf("image/jpeg", "image/png", "IMAGE/HEIC")))
+        assertEquals(ConvertToPdfRoute.OFFICE, convertToPdfRoute(listOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")))
+        assertEquals(ConvertToPdfRoute.OFFICE, convertToPdfRoute(listOf("text/csv")))
+        assertEquals(ConvertToPdfRoute.OFFICE, convertToPdfRoute(listOf(null)))
+        assertEquals(ConvertToPdfRoute.MIXED, convertToPdfRoute(listOf("image/jpeg", "application/msword")))
+        assertEquals(ConvertToPdfRoute.MIXED, convertToPdfRoute(listOf("application/msword", "application/vnd.ms-excel")))
+        assertEquals(ConvertToPdfRoute.MIXED, convertToPdfRoute(listOf("image/jpeg", null)))
+        assertEquals(null, convertToPdfRoute(emptyList()))
     }
 
     @Test

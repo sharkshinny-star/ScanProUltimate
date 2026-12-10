@@ -18,6 +18,7 @@
     <string name="hint_tool_sign">Draw your signature and place it on any page.</string>
     <string name="hint_tool_img2pdf">Turn photos and images into one PDF, in the order you choose.</string>
     <string name="hint_tool_office">Turn Word, Excel, PowerPoint, text and web files into PDFs on your phone.</string>
+    <string name="hint_tool_convert_pdf">Pick photos to make one PDF, or a Word, Excel, PowerPoint, text or web file to turn into a PDF.</string>
     <string name="hint_tool_ocr">Read the text in scanned pages on your phone, so you can search, select and copy it.</string>
     <string name="hint_tool_fill">Type into the fields of a PDF form and save the filled-in copy.</string>
     <string name="hint_tool_pdf2img">Save each page of a PDF as an image.</string>

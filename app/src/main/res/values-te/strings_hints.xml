@@ -15,6 +15,7 @@
     <string name="hint_tool_sign">మీ సంతకాన్ని గీసి, ఏ పేజీపైనైనా ఉంచండి.</string>
     <string name="hint_tool_img2pdf">ఫోటోలు, చిత్రాలను మీరు ఎంచుకున్న క్రమంలో ఒకే PDFగా మార్చండి.</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, టెక్స్ట్, వెబ్ ఫైల్స్‌ను మీ ఫోన్‌లోనే PDFలుగా మార్చండి.</string>
+    <string name="hint_tool_convert_pdf">ఒక PDF చేయడానికి ఫోటోలను ఎంచుకోండి, లేదా PDFగా మార్చడానికి Word, Excel, PowerPoint, టెక్స్ట్ లేదా వెబ్ ఫైల్‌ను ఎంచుకోండి.</string>
     <string name="hint_tool_ocr">స్కాన్ చేసిన పేజీలలోని టెక్స్ట్‌ను మీ ఫోన్‌లోనే చదవండి, అప్పుడు మీరు దాన్ని సెర్చ్ చేయవచ్చు, ఎంచుకోవచ్చు, కాపీ చేయవచ్చు.</string>
     <string name="hint_tool_fill">PDF ఫారమ్‌లోని ఫీల్డ్‌లలో టైప్ చేసి, నింపిన కాపీని సేవ్ చేయండి.</string>
     <string name="hint_tool_pdf2img">PDFలోని ప్రతి పేజీని చిత్రంగా సేవ్ చేయండి.</string>

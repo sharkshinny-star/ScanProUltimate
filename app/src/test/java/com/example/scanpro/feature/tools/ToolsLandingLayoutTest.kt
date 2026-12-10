@@ -147,9 +147,10 @@ class ToolsLandingLayoutTest {
             "Extract pages" to "extract", "PDF to Excel" to "pdf2excel", "Repair" to "repair", "Compare" to "compare",
             "Resize" to "resize_img", "Crop image" to "crop_img", "Invert PDF colours" to "invert_pdf", "Remove hidden data" to "sanitise",
             "Extract images" to "extract_images", "Header and footer" to "header_footer", "Convert Image" to "convert_img", "Greyscale" to "greyscale",
-            "OCR" to "ocr", "optical character recognition" to "ocr"
+            "OCR" to "ocr", "optical character recognition" to "ocr",
+            "Images to PDF" to "img2pdf", "Word to PDF" to CONVERT_TO_PDF_ID, "Office to PDF" to "office", "Convert to PDF" to CONVERT_TO_PDF_ID
         ).forEach { (typed, id) ->
-            assertTrue("\"$typed\" should find $id", searchTools(typed, res).take(3).any { it.tool.id == id })
+            assertTrue("\"$typed\" should find $id: ${searchTools(typed, res).map { it.tool.id }}", searchTools(typed, res).take(3).any { it.tool.id == id })
         }
     }
 }

@@ -15,6 +15,7 @@
     <string name="hint_tool_sign">अपना हस्ताक्षर बनाएँ और उसे किसी भी पेज पर लगाएँ।</string>
     <string name="hint_tool_img2pdf">फ़ोटो और इमेज को अपने चुने हुए क्रम में एक PDF में बदलें।</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, टेक्स्ट और वेब फ़ाइलों को अपने फ़ोन पर ही PDF में बदलें।</string>
+    <string name="hint_tool_convert_pdf">एक PDF बनाने के लिए फ़ोटो चुनें, या PDF में बदलने के लिए Word, Excel, PowerPoint, टेक्स्ट या वेब फ़ाइल चुनें।</string>
     <string name="hint_tool_ocr">स्कैन किए गए पेजों का टेक्स्ट फ़ोन पर ही पढ़ें, ताकि आप उसे खोज, चुन और कॉपी कर सकें।</string>
     <string name="hint_tool_fill">PDF फ़ॉर्म के खानों में टाइप करें और भरी हुई कॉपी सेव करें।</string>
     <string name="hint_tool_pdf2img">PDF के हर पेज को इमेज के रूप में सेव करें।</string>
