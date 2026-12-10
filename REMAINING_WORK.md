@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-130 open items: 1 P0, 23 P1, 61 P2, 45 P3.
+131 open items: 1 P0, 23 P1, 62 P2, 45 P3.
 
 ### P0
 
@@ -108,6 +108,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Record results here.
 - **R253** (Device check (F531: dim-room page outline); `scanner/DocumentEdgeDetector.kt`). Bench only.
   - Next: On a phone in a dim room, shoot a page on a dark desk: the saved page is cropped to the page, not the whole photo; no outline is drawn over a room or a dark desk with no page.
+- **R254** (Device check (F532): low-memory phone; image limits). Not run on such a phone.
+  - Next: On a 2 or 3 GB phone (or Android 7 to 9), release build: the diagnostics report says "Low-memory limits: true"; scan 10 pages with HD on, export a PDF, run a 50-page merge and a batch image tool; no crash or kill, pages sharp. On a 4 GB+ phone it says false and HD pages keep 4600 px.
 - **R252** (Device check (F530: whiteboard auto-detect); `imaging/WhiteboardLook.kt`, `scanner/ui/CameraScannerScreen.kt`). No real whiteboard photo was ever tested (none in DocScanner or the owner's set).
   - Next: On a phone in Document mode: shoot 3 whiteboards (black, coloured markers; whole and part of the board) and 3 pages (printed, handwritten, a wide printed sheet): the boards open on Whiteboard in review, the pages on the usual look; picking a look first, or a default in Settings, is never overridden.
 - **R250** (Device check (F510–F515: camera and review); `scanner/*`, `imaging/MatFilters.kt`). Unit tests only, no phone.

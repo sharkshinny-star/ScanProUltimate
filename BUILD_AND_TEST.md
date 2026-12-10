@@ -47,6 +47,11 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-10, F532 low-memory image limits, code `bd14d25`, Linux cloud container, SDK 37.1)
+
+- `scripts/check-before-push.sh` on `bd14d25`: 2,309 tests, 0 failed, 165 skipped; lint passed. New `DeviceMemoryTest` (4), `RenderLimitTest` +1.
+- Not run: release build on this commit, anything on a low-memory phone (R254).
+
 ## Latest results (2026-12-10, F530 whiteboard auto-detect, code `6ab0c93` (pushed rebased as `a5806ec0`), Linux cloud container)
 
 - Full `:app:testDebugUnitTest` on `6ab0c93`: 2,288 tests, 0 failed, 165 skipped. A first run in the same chain aborted (test JVM exit 134, no crash log) after 92 tests with 0 failed; the rerun alone passed. `lintDebug` was not rerun after that abort (it passed on the earlier merged tip, 2,282/0/165).
