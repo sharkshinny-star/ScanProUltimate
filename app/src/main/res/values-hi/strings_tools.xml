@@ -594,6 +594,7 @@
     <string name="tools_edit_styles">शैलियां</string>
     <string name="tools_edit_format">फ़ॉर्मैट</string>
     <string name="tools_edit_duplicate">प्रतिलिपि</string>
+    <string name="tools_edit_paragraph_block">अनुच्छेद संपादित करें</string>
     <string name="tools_edit_edit">बदलें</string>
     <string name="tools_edit_edit_selected">चुना हुआ टेक्स्ट बदलें</string>
     <string name="tools_edit_sheet_font">फ़ॉन्ट और शैली</string>

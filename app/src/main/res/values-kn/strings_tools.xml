@@ -594,6 +594,7 @@
     <string name="tools_edit_styles">ಶೈಲಿಗಳು</string>
     <string name="tools_edit_format">ಫಾರ್ಮ್ಯಾಟ್</string>
     <string name="tools_edit_duplicate">ನಕಲು</string>
+    <string name="tools_edit_paragraph_block">ಪ್ಯಾರಾಗ್ರಾಫ್ ಸಂಪಾದಿಸಿ</string>
     <string name="tools_edit_edit">ಬದಲಿಸಿ</string>
     <string name="tools_edit_edit_selected">ಆಯ್ದ ಪಠ್ಯ ಬದಲಿಸಿ</string>
     <string name="tools_edit_sheet_font">ಫಾಂಟ್ ಮತ್ತು ಶೈಲಿ</string>

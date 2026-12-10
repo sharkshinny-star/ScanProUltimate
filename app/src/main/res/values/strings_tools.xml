@@ -630,6 +630,7 @@
     <string name="tools_edit_styles">Styles</string>
     <string name="tools_edit_format">Format</string>
     <string name="tools_edit_duplicate">Duplicate</string>
+    <string name="tools_edit_paragraph_block">Edit paragraph</string>
     <string name="tools_edit_edit">Edit</string>
     <string name="tools_edit_edit_selected">Edit selected text</string>
     <string name="tools_edit_sheet_font">Font &amp; style</string>

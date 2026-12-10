@@ -594,6 +594,7 @@
     <string name="tools_edit_styles">ശൈലികൾ</string>
     <string name="tools_edit_format">ഫോർമാറ്റ്</string>
     <string name="tools_edit_duplicate">പകർപ്പ്</string>
+    <string name="tools_edit_paragraph_block">ഖണ്ഡിക എഡിറ്റ് ചെയ്യുക</string>
     <string name="tools_edit_edit">മാറ്റുക</string>
     <string name="tools_edit_edit_selected">തിരഞ്ഞെടുത്ത ടെക്സ്റ്റ് മാറ്റുക</string>
     <string name="tools_edit_sheet_font">ഫോണ്ടും ശൈലിയും</string>

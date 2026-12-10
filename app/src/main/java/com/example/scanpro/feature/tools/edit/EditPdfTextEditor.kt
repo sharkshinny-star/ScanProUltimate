@@ -162,6 +162,8 @@ internal class EditorCalls(
     val onAddText: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
     val onDelete: () -> Unit = {},
+    /** Opens the words of the whole paragraph the selected line is in, to change as one block. */
+    val onEditParagraph: () -> Unit = {},
     val onSetText: (String) -> Unit = {},
     val onReplaceAll: (query: String, replacement: String, matchCase: Boolean) -> Unit = { _, _, _ -> },
     val onOpenChange: (PdfTextEditor.Edit) -> Unit = {},
@@ -387,7 +389,9 @@ internal fun EditPdfTextEditor(
     // and each piece of added text.
     val boxes = remember(pageSpans, preview, pageEdits, pageIndex) {
         val placed = preview?.placed.orEmpty().associateBy { it.edit.target }
-        val lines = pageSpans.orEmpty().map { span ->
+        // The other lines of a paragraph changed as one block are drawn with its first line, inside that line's box.
+        val inBlocks = pageEdits.filterNot { it.isNew }.flatMap { it.joined }.toSet()
+        val lines = pageSpans.orEmpty().filterNot { it.index in inBlocks }.map { span ->
             val target = EditTarget(pageIndex, span.index, 0)
             val at = placed[target]
             val down = preview?.moved?.get(span.index) ?: 0f
@@ -491,9 +495,26 @@ internal fun EditPdfTextEditor(
             if (target != null && target.index == PdfTextEditor.NEW) { commit(edits.filterNot { it.target == target }); selected = null }
             else change { it.copy(text = "") }
         },
+        onEditParagraph = para@{
+            val target = selected?.takeIf { it.index >= 0 } ?: return@para
+            // Already a block: its words are what the text sheet shows.
+            if (standing(target)?.joined?.isNotEmpty() == true) { sheet = EditorSheet.TEXT; return@para }
+            val block = PdfTextEditor.paragraph(pageSpans.orEmpty(), target.index) ?: return@para
+            selected = block.target
+            pending = block
+            sheet = EditorSheet.TEXT
+        },
         onSetText = { text ->
             val fresh = pending
-            if (fresh != null) {
+            if (fresh != null && !fresh.isNew) {
+                // A paragraph's words as one block: its lines' own changes give way to it.
+                if (text != fresh.text) {
+                    val others = fresh.joined.toSet()
+                    val kept = edits.filterNot { !it.isNew && it.page == fresh.page && it.index in others }
+                    commit(PdfTextEditor.withEdit(kept, fresh.copy(text = text), spanOf(fresh.target)?.let(::baseEdit)))
+                }
+                pending = null
+            } else if (fresh != null) {
                 if (text.isNotBlank()) { commit(edits + fresh.copy(text = text)); selected = fresh.target }
                 pending = null
             } else change { it.copy(text = text) }

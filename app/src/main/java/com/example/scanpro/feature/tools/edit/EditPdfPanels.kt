@@ -92,6 +92,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -468,7 +469,7 @@ private fun SheetFrame(
 /** The words of the selection (or of new text): typed in a field, with line breaks where Enter is pressed. */
 @Composable
 private fun TextSheet(edit: PdfTextEditor.Edit, onClose: () -> Unit, onSetText: (String) -> Unit) {
-    var text by rememberSaveable(edit.page, edit.index, edit.id) { mutableStateOf(edit.text) }
+    var text by rememberSaveable(edit.page, edit.index, edit.id, edit.joined.size) { mutableStateOf(edit.text) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     SheetFrame(
@@ -689,6 +690,10 @@ private fun ActionsSheet(onClose: () -> Unit, calls: EditorCalls) {
             Tile(stringResource(R.string.tools_edit_duplicate), Icons.Default.ContentCopy, false, Modifier.weight(1f)) { calls.onDuplicate(); onClose() }
             Tile(stringResource(R.string.tools_edit_move), Icons.Default.OpenWith, false, Modifier.weight(1f)) { calls.onSheet(EditorSheet.POSITION) }
             Tile(stringResource(R.string.tools_edit_delete), Icons.Default.Delete, false, Modifier.weight(1f), tint = MaterialTheme.colorScheme.error) { calls.onDelete(); onClose() }
+        }
+        // The whole paragraph the line is in, as one block that wraps again when its words change (PLAN-edit-2).
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(stringResource(R.string.tools_edit_paragraph_block), Icons.AutoMirrored.Filled.WrapText, false, Modifier.weight(1f).testTag("edit_paragraph")) { calls.onEditParagraph() }
         }
     }
 }

@@ -594,6 +594,7 @@
     <string name="tools_edit_styles">శైలులు</string>
     <string name="tools_edit_format">ఫార్మాట్</string>
     <string name="tools_edit_duplicate">నకలు</string>
+    <string name="tools_edit_paragraph_block">పేరాను సవరించండి</string>
     <string name="tools_edit_edit">మార్చు</string>
     <string name="tools_edit_edit_selected">ఎంచుకున్న టెక్స్ట్‌ను మార్చు</string>
     <string name="tools_edit_sheet_font">ఫాంట్ మరియు శైలి</string>

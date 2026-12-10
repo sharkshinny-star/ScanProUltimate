@@ -594,6 +594,7 @@
     <string name="tools_edit_styles">பாணிகள்</string>
     <string name="tools_edit_format">வடிவமை</string>
     <string name="tools_edit_duplicate">நகல்</string>
+    <string name="tools_edit_paragraph_block">பத்தியைத் திருத்து</string>
     <string name="tools_edit_edit">மாற்று</string>
     <string name="tools_edit_edit_selected">தேர்ந்தெடுத்த உரையை மாற்று</string>
     <string name="tools_edit_sheet_font">எழுத்துரு மற்றும் பாணி</string>
