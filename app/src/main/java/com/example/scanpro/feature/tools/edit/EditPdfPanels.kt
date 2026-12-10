@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -294,16 +297,19 @@ private fun HomeTab(state: EditorState, calls: EditorCalls) {
                 }
             }
             Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 24.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            // A single-choice group of its own: the style buttons and colour box beside it are not part of it.
+            Row(Modifier.weight(4f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf(
                 Triple(PdfTextEditor.Align.LEFT, Icons.AutoMirrored.Filled.FormatAlignLeft, R.string.tools_edit_align_left),
                 Triple(PdfTextEditor.Align.CENTRE, Icons.Default.FormatAlignCenter, R.string.tools_edit_align_centre),
                 Triple(PdfTextEditor.Align.RIGHT, Icons.AutoMirrored.Filled.FormatAlignRight, R.string.tools_edit_align_right),
                 Triple(PdfTextEditor.Align.JUSTIFY, Icons.Default.FormatAlignJustify, R.string.tools_edit_align_justify)
             ).forEach { (align, icon, label) ->
-                Square(icon, stringResource(label), shown.align == align, on, bordered = false) {
+                Square(icon, stringResource(label), shown.align == align, on, bordered = false, radio = true) {
                     // Justify only shows on text that runs over several lines, so it turns wrapping on.
                     calls.onChange { it.copy(align = align, wrap = it.wrap || align == PdfTextEditor.Align.JUSTIFY) }
                 }
+            }
             }
         }
     }
@@ -836,13 +842,17 @@ private fun Stepper(
 
 /** A square on/off button with an icon, as wide as its share of the row. */
 @Composable
-private fun RowScope.Square(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean, bordered: Boolean = true, onClick: () -> Unit) {
+private fun RowScope.Square(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean, bordered: Boolean = true, radio: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier.weight(1f).heightIn(min = 48.dp).clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .then(if (bordered || selected) Modifier.border(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
-            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
+            // Reports on/off (or chosen) to TalkBack, not just a colour: toggleable for styles, selectable for a choice of one.
+            .then(
+                if (radio) Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                else Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+            )
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
