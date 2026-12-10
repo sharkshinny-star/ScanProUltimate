@@ -496,26 +496,54 @@ internal sealed interface PendingSignature {
     class Saved(val file: java.io.File) : PendingSignature
 }
 
-/** Writes a freshly drawn signature to the scratch file the saver restores it from, off the main thread. */
+/**
+ * A new scratch file for one drawn signature in [dir]. Each drawing gets its own name, so a restore never finds the
+ * PNG of an earlier signature in place of the one just drawn.
+ */
+internal fun newSignatureScratch(dir: java.io.File) = java.io.File(dir, "$SIGNATURE_SCRATCH_PREFIX${System.nanoTime()}.png")
+
+private const val SIGNATURE_SCRATCH_PREFIX = "pending_signature"
+
+/**
+ * Writes a freshly drawn signature to the scratch file the saver restores it from, off the main thread. It is written
+ * to a temporary file and renamed only when complete, so a half-written PNG is never found under [scratch]'s name.
+ * Scratch files of earlier signatures in the same folder are removed (cache files of this screen only).
+ */
 internal suspend fun writePendingSignature(bitmap: Bitmap, scratch: java.io.File) =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        runCatching { scratch.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }.isSuccess
+        val part = java.io.File(scratch.parentFile, scratch.name + ".part")
+        val written = runCatching {
+            part.outputStream().use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) error("compress failed") }
+            if (!part.renameTo(scratch)) error("rename failed")
+        }.isSuccess
+        part.delete()
+        scratch.parentFile?.listFiles { f -> f.name.startsWith(SIGNATURE_SCRATCH_PREFIX) && f.name != scratch.name && !f.name.endsWith(".part") }
+            ?.forEach { it.delete() }
+        written
     }
 
-/** Keeps only a path or a flag: no PNG is compressed or decoded here, as save and restore run on the main thread. */
-internal fun pendingSignatureSaver(scratch: java.io.File) = androidx.compose.runtime.saveable.Saver<PendingSignature?, String>(
+/**
+ * Keeps only a path or a flag: no PNG is compressed or decoded here, as save and restore run on the main thread.
+ * A drawn signature keeps the path of its own scratch file, which must be inside [scratchDir] and complete; when the
+ * phone turned before it was written, nothing is restored rather than an older signature.
+ */
+internal fun pendingSignatureSaver(scratchDir: java.io.File) = androidx.compose.runtime.saveable.Saver<PendingSignature?, String>(
     save = { pending ->
         when (pending) {
             null -> ""
             is PendingSignature.Saved -> "S|" + pending.file.absolutePath
-            is PendingSignature.Drawn -> "D|" + pending.keep
+            is PendingSignature.Drawn -> "D|" + pending.keep + "|" + pending.file.absolutePath
         }
     },
     restore = { saved ->
         when {
             saved.startsWith("S|") -> java.io.File(saved.removePrefix("S|")).takeIf { it.isFile }?.let { PendingSignature.Saved(it) }
-            saved.startsWith("D|") -> scratch.takeIf { it.isFile }
-                ?.let { PendingSignature.Drawn(null, saved.removePrefix("D|").toBoolean(), it) }
+            saved.startsWith("D|") -> {
+                val parts = saved.removePrefix("D|").split("|", limit = 2)
+                parts.getOrNull(1)?.let { java.io.File(it) }
+                    ?.takeIf { it.isFile && it.parentFile?.absolutePath == scratchDir.absolutePath && it.name.startsWith(SIGNATURE_SCRATCH_PREFIX) }
+                    ?.let { PendingSignature.Drawn(null, parts[0].toBoolean(), it) }
+            }
             else -> null
         }
     }

@@ -534,7 +534,7 @@ internal fun DocumentDetailScreen(
     var folderOpen by rememberSaveable { mutableStateOf(false) }
     var signatureOpen by rememberSaveable { mutableStateOf(false) }
     // Saved (a drawn one through a small file in the cache): turning the phone during placement lost it (F293).
-    val signatureScratch = remember(context) { java.io.File(context.cacheDir, "pending_signature.png") }
+    val signatureScratch = remember(context) { context.cacheDir }
     val signatureSaver = remember(signatureScratch) { pendingSignatureSaver(signatureScratch) }
     var pendingSignature by rememberSaveable(stateSaver = signatureSaver) { mutableStateOf<PendingSignature?>(null) }
     var watermarkOpen by rememberSaveable { mutableStateOf(false) }
@@ -1461,8 +1461,9 @@ internal fun DocumentDetailScreen(
             onDismiss = { signatureOpen = false }
         ) { bitmap, keep ->
             signatureOpen = false
-            pendingSignature = PendingSignature.Drawn(bitmap, keep, signatureScratch)
-            scope.launch { writePendingSignature(bitmap, signatureScratch) }
+            val scratch = newSignatureScratch(signatureScratch)
+            pendingSignature = PendingSignature.Drawn(bitmap, keep, scratch)
+            scope.launch { writePendingSignature(bitmap, scratch) }
         }
     }
     // Second step: put the signature where it belongs on the page, then Save.

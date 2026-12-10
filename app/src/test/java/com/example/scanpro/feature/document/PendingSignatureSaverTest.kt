@@ -35,18 +35,18 @@ class PendingSignatureSaverTest {
 
     @Test
     fun savingADrawnSignatureWritesNothing() {
-        val scratch = folder.root.resolve("pending_signature.png")
-        val saver = pendingSignatureSaver(scratch)
+        val scratch = newSignatureScratch(folder.root)
+        val saver = pendingSignatureSaver(folder.root)
         val saved = with(saver) { scope.save(PendingSignature.Drawn(signature(), keep = true, file = scratch)) }
-        assertEquals("D|true", saved)
+        assertEquals("D|true|" + scratch.absolutePath, saved)
         assertFalse("save must not compress a PNG on the main thread", scratch.exists())
     }
 
     @Test
     fun restoreKeepsOnlyThePathAndLoadReadsTheFileLater() {
-        val scratch = folder.root.resolve("pending_signature.png")
+        val scratch = newSignatureScratch(folder.root)
         assertTrue(runBlocking { writePendingSignature(signature(), scratch) })
-        val restored = pendingSignatureSaver(scratch).restore("D|false") as PendingSignature.Drawn
+        val restored = pendingSignatureSaver(folder.root).restore("D|false|" + scratch.absolutePath) as PendingSignature.Drawn
         assertNull("restore must not decode the PNG on the main thread", restored.bitmap)
         assertFalse(restored.keep)
         val loaded = restored.load()
@@ -57,7 +57,23 @@ class PendingSignatureSaverTest {
 
     @Test
     fun restoreWithoutTheScratchFileGivesNothing() {
-        val scratch = folder.root.resolve("missing.png")
-        assertNull(pendingSignatureSaver(scratch).restore("D|true"))
+        val scratch = newSignatureScratch(folder.root)
+        assertNull(pendingSignatureSaver(folder.root).restore("D|true|" + scratch.absolutePath))
+        assertNull(pendingSignatureSaver(folder.root).restore("D|true"))
+    }
+
+    /** Review of PLAN-perf-3: a restore before the new PNG was written found the earlier signature's file instead. */
+    @Test
+    fun aRestoreNeverFindsAnEarlierSignature() {
+        val older = newSignatureScratch(folder.root)
+        assertTrue(runBlocking { writePendingSignature(signature(), older) })
+        Thread.sleep(1)
+        val newer = newSignatureScratch(folder.root)
+        assertTrue(newer != older)
+        // Turned before the newer one was written: nothing comes back, not the older drawing.
+        assertNull(pendingSignatureSaver(folder.root).restore("D|true|" + newer.absolutePath))
+        assertTrue(runBlocking { writePendingSignature(signature(), newer) })
+        assertFalse("the earlier scratch file is cleared", older.exists())
+        assertNotNull(pendingSignatureSaver(folder.root).restore("D|true|" + newer.absolutePath))
     }
 }

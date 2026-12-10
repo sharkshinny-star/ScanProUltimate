@@ -715,6 +715,25 @@ class PdfTextEditorTest {
         }
     }
 
+    @Test fun aParagraphKeepsTheChangesAlreadyMadeToItsLines() {
+        blocks().use { doc ->
+            val spans = PdfTextEditor.spans(doc, 0)
+            val byText = spans.associateBy { it.text }
+            val first = byText.getValue(oldLines[0])
+            val second = byText.getValue(oldLines[1])
+            val earlier = listOf(
+                PdfTextEditor.unchanged(first).copy(bold = true, dx = 3f),
+                PdfTextEditor.unchanged(second).copy(text = "fixed second line")
+            )
+            val edit = PdfTextEditor.paragraph(spans, first.index, earlier)!!
+            assertEquals((listOf(oldLines[0], "fixed second line") + oldLines.drop(2)).joinToString(" "), edit.text)
+            assertTrue(edit.bold)
+            assertEquals(3f, edit.dx, 0f)
+            assertTrue(edit.wrap)
+            assertEquals(3, edit.joined.size)
+        }
+    }
+
     @Test fun anEditedParagraphReWrapsInItsColumnAndPushesTheNextOneDown() {
         blocks().use { doc0 ->
             val before = PdfTextEditor.spans(doc0, 0)

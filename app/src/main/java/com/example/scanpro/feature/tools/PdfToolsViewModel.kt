@@ -680,10 +680,12 @@ class PdfToolsViewModel @Inject constructor(
     /**
      * The PDF an Edit PDF session on [source] may save over, or null when only Save a copy is offered: the opened file
      * itself, or for the unlocked copy of a protected PDF ([locked]) the protected file it came from, and only when
-     * ScanPro may write to it ([canWriteOriginal]). Queries the provider: call it off the main thread.
+     * ScanPro may write to it ([canWriteOriginal]). Never an open file that carries an owner password. Queries the provider: call it off the main thread.
      */
     internal fun originalToOverwrite(source: Uri, locked: Boolean): Uri? {
-        val original = if (!locked) source
+        // An unlocked source with only an owner password (restrictions, no open password) would lose its restrictions:
+        // the edit is saved without encryption and nothing can lock it again, so only Save a copy is offered for it.
+        val original = if (!locked) source.takeUnless { com.example.scanpro.imaging.isEncryptedOrUnreadable(context, it) }
         else workingCopyOrigin?.takeIf { canLockAgain(true) && workingCopy?.let(Uri::fromFile) == source }
         return original?.takeIf { com.example.scanpro.imaging.canWriteOriginal(context, it) }
     }

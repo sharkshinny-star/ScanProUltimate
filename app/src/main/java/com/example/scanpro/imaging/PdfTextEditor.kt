@@ -978,13 +978,18 @@ internal object PdfTextEditor {
      * The paragraph [index] is in ([paragraphOf]) as one edit that changes nothing yet: its lines' words joined by
      * spaces, wrapping at the paragraph's width, with the paragraph's own line spacing. Its [Edit.text] can then be
      * changed as a whole (empty removes the paragraph; a typed line break starts a new one below it).
+     * Changes already made to its lines ([edits]) are carried over: each line reads as it was changed to (a removed line
+     * adds no words), and the block keeps the first line's own change (weight, size, colour, position), so nothing
+     * done before is lost when the paragraph is changed as one.
      */
-    fun paragraph(spans: List<Span>, index: Int): Edit? {
+    fun paragraph(spans: List<Span>, index: Int, edits: List<Edit> = emptyList()): Edit? {
         val lines = paragraphOf(spans, index).mapNotNull { i -> spans.firstOrNull { it.index == i } }
         val first = lines.firstOrNull() ?: return null
+        fun changed(span: Span) = edits.lastOrNull { !it.isNew && it.page == span.page && it.index == span.index }
         val spacing = if (lines.size < 2) LINE_SPACING else ((lines.last().top - first.top) / (lines.size - 1) / first.fontSize.coerceAtLeast(1f))
-        return unchanged(first).copy(
-            text = lines.joinToString(" ") { it.text.trim() }, wrap = true, lineSpacing = spacing, joined = lines.drop(1).map { it.index }
+        return (changed(first) ?: unchanged(first)).copy(
+            text = lines.map { (changed(it)?.text ?: it.text).trim() }.filter { it.isNotEmpty() }.joinToString(" "),
+            wrap = true, lineSpacing = spacing, joined = lines.drop(1).map { it.index }
         )
     }
 

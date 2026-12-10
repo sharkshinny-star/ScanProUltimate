@@ -107,6 +107,21 @@ class OriginalPdfReplaceTest {
         assertArrayEquals(locked.readBytes(), second.bytes)
     }
 
+    /** Review of PLAN-edit-3: a PDF with only an owner password opens freely, but must not be saved over without it. */
+    @Test fun anOwnerPasswordOnlyPdfIsSeenAsEncrypted() {
+        val plain = pdf("plain.pdf", 1)
+        val restricted = File(dir, "restricted.pdf")
+        PDDocument().use { d ->
+            d.addPage(PDPage())
+            val permissions = com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission().apply { setCanPrint(false); setCanExtractContent(false) }
+            d.protect(com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy("owner", "", permissions).apply { encryptionKeyLength = 128 })
+            d.save(restricted)
+        }
+        assertFalse(isEncryptedOrUnreadable(context, Uri.fromFile(plain)))
+        assertTrue(isEncryptedOrUnreadable(context, Uri.fromFile(restricted)))
+        assertTrue(isEncryptedOrUnreadable(context, Uri.fromFile(File(dir, "missing.pdf"))))
+    }
+
     @Test fun filesScanProMayNotWriteAreOfferedSaveACopyOnly() {
         assertFalse(canWriteOriginal(context, Uri.fromFile(pdf("plain.pdf", 1))))
         assertFalse(canWriteOriginal(context, Uri.parse("content://${context.packageName}.files/results/a.pdf")))

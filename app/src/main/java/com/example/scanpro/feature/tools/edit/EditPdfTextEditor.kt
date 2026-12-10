@@ -499,7 +499,7 @@ internal fun EditPdfTextEditor(
             val target = selected?.takeIf { it.index >= 0 } ?: return@para
             // Already a block: its words are what the text sheet shows.
             if (standing(target)?.joined?.isNotEmpty() == true) { sheet = EditorSheet.TEXT; return@para }
-            val block = PdfTextEditor.paragraph(pageSpans.orEmpty(), target.index) ?: return@para
+            val block = PdfTextEditor.paragraph(pageSpans.orEmpty(), target.index, edits) ?: return@para
             selected = block.target
             pending = block
             sheet = EditorSheet.TEXT

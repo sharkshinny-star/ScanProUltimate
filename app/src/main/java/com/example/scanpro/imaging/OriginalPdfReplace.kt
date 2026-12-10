@@ -116,3 +116,15 @@ fun isDigitallySigned(context: android.content.Context, uri: android.net.Uri): B
             .use { it.signatureDictionaries.isNotEmpty() }
     } ?: false
 }.getOrDefault(false)
+
+/**
+ * True when the PDF at [uri] is encrypted (an open password or only an owner password with restrictions), or cannot be
+ * read. Edit PDF saves without the encryption, so such a file is never written over in place: its restrictions would
+ * be lost without a word. Call it off the main thread.
+ */
+fun isEncryptedOrUnreadable(context: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        com.tom_roush.pdfbox.pdmodel.PDDocument.load(input, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())
+            .use { it.isEncrypted }
+    } ?: true
+}.getOrDefault(true)
