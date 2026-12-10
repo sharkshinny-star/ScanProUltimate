@@ -17,7 +17,7 @@ import kotlin.coroutines.cancellation.CancellationException
 /**
  * R152: the encrypted backup on a schedule, into the folder the user chose with the system picker. On-device only:
  * no network, no account. Each run goes into a new dated folder; the oldest of this app's own folders are removed
- * beyond [ScheduledBackupFolders.KEEP]. Not measured on a phone (PHONE_PASS).
+ * beyond [ScheduledBackupFolders.KEEP] (after a partial run the last complete run's folder is kept too). Not measured on a phone (PHONE_PASS).
  */
 @HiltWorker
 class ScheduledBackupWorker @AssistedInject constructor(
@@ -41,10 +41,13 @@ class ScheduledBackupWorker @AssistedInject constructor(
             val now = System.currentTimeMillis()
             val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now))
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
-                runCatching { prune(folder) }
+                runCatching { prune(folder, protect = null) }
                 store.record(ScheduledBackupStatus.OK, now)
             } else {
-                // Skipped documents: keep the older folders, they may hold the only good copy (BUG-data-1).
+                // Skipped documents: keep the last complete run's folder, it may hold the only good copy (BUG-data-1),
+                // but still prune the rest so a document that never reads does not grow the folder without limit.
+                val lastComplete = state.lastRunAt.takeIf { it > 0L }?.let(ScheduledBackupFolders::nameFor)
+                runCatching { prune(folder, protect = lastComplete) }
                 store.record(ScheduledBackupStatus.PARTIAL, now)
             }
             if (outcome.written > 0) settings.recordBackup(now)
@@ -58,7 +61,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
         }
     }
 
-    private fun prune(tree: android.net.Uri) {
+    private fun prune(tree: android.net.Uri, protect: String?) {
         val resolver = applicationContext.contentResolver
         val parentId = DocumentsContract.getTreeDocumentId(tree)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
@@ -68,7 +71,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
                 if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) found[c.getString(1)] = c.getString(0)
             }
         }
-        ScheduledBackupFolders.toPrune(found.keys.toList()).forEach { name ->
+        ScheduledBackupFolders.toPrune(found.keys.toList(), protect = protect).forEach { name ->
             runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, found.getValue(name))) }
         }
     }

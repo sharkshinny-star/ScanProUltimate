@@ -9,7 +9,7 @@ had ever been built).
 |---|---|
 | JDK | 17 or newer |
 | Gradle (wrapper) | 9.9.2 |
-| Android Gradle Plugin | 9.6.0-alpha06 |
+| Android Gradle Plugin | 9.6.0-alpha08 (raised from alpha06 in `804e698` without a mention in its message; that commit's full unit suite ran on alpha08) |
 | Kotlin / Compose compiler | 2.4.21 |
 | KSP | 2.3.14 |
 | Android SDK | platform 37 (`compileSdk 37`), `targetSdk 37`, `minSdk 24` |

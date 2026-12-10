@@ -710,11 +710,6 @@ internal fun OrganizerPageCard(
     }
 }
 
-/**
- * The organiser's bar: close, the title on one line (it shrinks a little before it is cut short), Undo, the menu and
- * a compact Save button, so the actions leave the title room on a narrow phone.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 /** Page tools that work on the whole PDF, offered from the organiser's menu: tool id to its name. */
 internal val ORGANIZER_OTHER_TOOLS = listOf(
     "blank_pages" to R.string.tools_card_blank_pages,
@@ -735,6 +730,11 @@ internal fun OrganizerOtherToolItems(onOpenTool: (tool: String) -> Unit) {
     }
 }
 
+/**
+ * The organiser's bar: close, the title on one line (it shrinks a little before it is cut short), Undo, the menu and
+ * a compact Save button, so the actions leave the title room on a narrow phone.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OrganizerTopBar(
     title: String,

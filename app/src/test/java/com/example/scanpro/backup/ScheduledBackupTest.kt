@@ -39,6 +39,17 @@ class ScheduledBackupTest {
         assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 0, skipped = 0)))
     }
 
+    @Test fun partialRunsStillPruneButKeepTheLastCompleteFolder() {
+        // One document never reads: daily partial runs after the complete run of 2026-12-01 (BUG-data-1 review fix).
+        val names = listOf("ScanPro backup 2026-12-01", "ScanPro backup 2026-12-01 (1)") +
+            (2..9).map { "ScanPro backup 2026-12-0$it" }
+        val pruned = ScheduledBackupFolders.toPrune(names, protect = "ScanPro backup 2026-12-01")
+        assertEquals((2..6).map { "ScanPro backup 2026-12-0$it" }.reversed(), pruned)
+        val kept = names - pruned.toSet()
+        assertEquals(5, kept.size) // the newest KEEP plus the last complete run (and its same-day copy)
+        assertTrue("ScanPro backup 2026-12-01" in kept && "ScanPro backup 2026-12-01 (1)" in kept)
+    }
+
     @Test fun folderNameIsDated() {
         assertTrue(Regex("""ScanPro backup \d{4}-\d{2}-\d{2}""").matches(ScheduledBackupFolders.nameFor(0L)))
     }

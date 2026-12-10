@@ -122,16 +122,21 @@ object ScheduledBackupFolders {
     fun nameFor(now: Long): String =
         "ScanPro backup " + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(now))
 
-    /** Names to delete so only the newest [keep] of this app's own backup folders remain; the user's other folders are untouched. */
     /**
-     * BUG-data-1: older folders are removed only after a complete run. If a document was skipped (unreadable pages) or nothing
-     * was written, the older folders may hold the last good copy of it, so they are kept. PARTIAL is not stored as a last
-     * successful time (KEY_LAST_AT stays OK-only on purpose).
+     * BUG-data-1: a complete run prunes freely. If a document was skipped (unreadable pages) or nothing was written, the
+     * folder of the last complete run may hold the last good copy of it, so that folder is kept as well. PARTIAL is not
+     * stored as a last successful time (KEY_LAST_AT stays OK-only on purpose).
      */
     fun shouldPrune(outcome: com.example.scanpro.data.BackupOutcome): Boolean = outcome.skipped == 0 && outcome.written > 0
 
-    fun toPrune(names: List<String>, keep: Int = KEEP): List<String> =
+    /**
+     * Names to delete so only the newest [keep] of this app's own backup folders remain, plus the folders named [protect]
+     * (the last complete run, with any " (n)" copy the picker made the same day). The user's other folders are untouched.
+     * Keeping [protect] after partial runs bounds the folder count at [keep] + 1 instead of letting it grow without limit.
+     */
+    fun toPrune(names: List<String>, keep: Int = KEEP, protect: String? = null): List<String> =
         names.filter(pattern::matches).sortedDescending().drop(keep)
+            .filterNot { protect != null && (it == protect || it.startsWith("$protect (")) }
 }
 
 object ScheduledBackupScheduler {
