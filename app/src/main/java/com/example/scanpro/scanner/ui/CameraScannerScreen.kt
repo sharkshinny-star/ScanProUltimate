@@ -105,9 +105,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.FlashAuto
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PanTool
@@ -358,7 +355,9 @@ fun CameraScannerScreen(
     var flashMode by rememberSaveable {
         mutableStateOf(runCatching { FlashMode.valueOf(prefs.getString("flash", null).orEmpty()) }.getOrDefault(FlashMode.OFF))
     }
-    val torchEnabled = flashMode == FlashMode.TORCH
+    // flash-1: false on a camera with no flash unit (front-only tablets); set when the camera binds.
+    var hasFlash by remember { mutableStateOf(true) }
+    val torchEnabled = FlashSupport.effectiveTorch(flashMode, hasFlash)
     fun setFlash(mode: FlashMode) {
         flashMode = mode
         prefs.edit { putString("flash", mode.name) }
@@ -718,7 +717,7 @@ fun CameraScannerScreen(
                 )
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
                 guidanceHold.update(result.guidance.labelRes, android.os.SystemClock.uptimeMillis())?.let { label ->
-                    liveGuidance = resources.getString(label)
+                    liveGuidance = resources.getString(FlashSupport.guidanceRes(label, hasFlash))
                 }
             },
             onAutoCapture = { autoCaptureSignal++ },
@@ -1169,7 +1168,7 @@ fun CameraScannerScreen(
         // is always handed on (onPhotoSaved keeps it across a rotation or deletes it).
         val focusPage = previewQuadAtCapture?.takeIf { !it.isDefault }
         val frame = detection
-        val flashMayFire = flashMode == FlashMode.ON || flashMode == FlashMode.AUTO
+        val flashMayFire = FlashSupport.captureFlashMode(flashMode, hasFlash) != ImageCapture.FLASH_MODE_OFF
         scope.launch(kotlinx.coroutines.NonCancellable) {
             val camera = boundCamera
             val now = android.os.SystemClock.uptimeMillis()
@@ -1399,6 +1398,7 @@ fun CameraScannerScreen(
                         "max-resolution mode: ${CaptureSizes.describe(CaptureSizes.maxResolutionSizes(provider, cameraSelector))}"
                 )
                 imageCapture = capture.takeIf { it in useCases }
+                hasFlash = camera.cameraInfo.hasFlashUnit()
                 boundCamera = camera
                 boundUseCases = useCases
                 cameraError = null
@@ -1563,14 +1563,10 @@ fun CameraScannerScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(flashMode, boundCamera) {
-        // torchEnabled follows flashMode, one of this effect's keys, so Torch applies the moment it is picked.
-        boundCamera?.cameraControl?.enableTorch(torchEnabled)
-        imageCapture?.flashMode = when (flashMode) {
-            FlashMode.AUTO -> ImageCapture.FLASH_MODE_AUTO
-            FlashMode.ON -> ImageCapture.FLASH_MODE_ON
-            else -> ImageCapture.FLASH_MODE_OFF
-        }
+    LaunchedEffect(flashMode, boundCamera, hasFlash) {
+        // torchEnabled follows flashMode and hasFlash, this effect's keys, so Torch applies the moment it is picked.
+        if (hasFlash) boundCamera?.cameraControl?.enableTorch(torchEnabled)
+        imageCapture?.flashMode = FlashSupport.captureFlashMode(flashMode, hasFlash)
     }
 
     // snapshotFlow, not effect keys: a pinch changes the zoom every frame, and re-keying the effect on it
@@ -1966,8 +1962,8 @@ fun CameraScannerScreen(
             retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
         ) {
-            // In low light the hint is the button: one tap turns the torch on.
-            val dark = detection?.isDark == true && !torchEnabled
+            // In low light the hint is the button: one tap turns the torch on (only on a camera with a flash unit).
+            val dark = detection?.isDark == true && !torchEnabled && hasFlash
             // A tilted page remains capturable: the geometric hint is advice, not an auto-capture veto.
             val found = stable && detection?.isReady == true
             Surface(
@@ -2091,29 +2087,7 @@ fun CameraScannerScreen(
                         }
                     }
                 }
-                // One flash button cycling Off → Auto → On → Torch (R31); amber while any light is chosen.
-                val flashState = stringResource(R.string.scan_flash_state, stringResource(flashMode.labelRes))
-                val flashActive = flashMode != FlashMode.OFF
-                Surface(
-                    shape = CircleShape,
-                    color = if (flashActive) TorchOn else CameraGlass,
-                    contentColor = if (flashActive) Color(0xFF222222) else Color.White
-                ) {
-                    IconButton(onClick = {
-                        val cycle = FlashMode.entries
-                        setFlash(cycle[(cycle.indexOf(flashMode) + 1) % cycle.size])
-                    }) {
-                        Icon(
-                            when (flashMode) {
-                                FlashMode.AUTO -> Icons.Default.FlashAuto
-                                FlashMode.ON -> Icons.Default.FlashOn
-                                FlashMode.TORCH -> Icons.Default.Bolt
-                                else -> Icons.Default.FlashOff
-                            },
-                            contentDescription = flashState
-                        )
-                    }
-                }
+                FlashCycleButton(flashMode, hasFlash, onClick = { setFlash(FlashSupport.next(flashMode, hasFlash)) })
                 Box {
                     Surface(shape = CircleShape, color = CameraGlass) {
                         IconButton(onClick = { overflowOpen = true }) {

@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.scanner.ui.BookOrderSwapButton
 import com.example.scanpro.scanner.ui.CameraGridToggle
+import com.example.scanpro.scanner.ui.FlashCycleButton
+import com.example.scanpro.scanner.ui.FlashMode
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,4 +102,33 @@ class CameraTouchTargetLayoutTest {
     @Test fun rightFirstGridOnAt1x() = check(1f, leftFirst = false, grid = true)
     @Test fun leftFirstGridOnAt2x() = check(2f, leftFirst = true, grid = true)
     @Test fun rightFirstGridOffAt2x() = check(2f, leftFirst = false, grid = false)
+
+    /**
+     * flash-1: the real flash button is 48 dp on a camera with a flash unit and not drawn at all without one, while the
+     * other top-bar button beside it keeps its 48 dp.
+     */
+    private fun renderFlashRow(hasFlash: Boolean, taps: IntArray) {
+        rule.setContent {
+            Row(Modifier.fillMaxWidth().wrapContentHeight(), horizontalArrangement = Arrangement.End) {
+                FlashCycleButton(FlashMode.TORCH, hasFlash, onClick = { taps[0]++ })
+                CameraGridToggle(showGrid = false, gridLabel = "Show grid", onLabel = "On", offLabel = "Off", onClick = {})
+            }
+        }
+    }
+
+    @Test fun flashButtonIs48dpWithAFlashUnit() {
+        val taps = IntArray(1)
+        renderFlashRow(hasFlash = true, taps)
+        assertAtLeast48("Flash: torch")
+        assertAtLeast48("Show grid")
+        rule.onNodeWithContentDescription("Flash: torch").performTouchInput { click(Offset(2.dp.toPx(), 2.dp.toPx())) }
+        rule.waitForIdle()
+        assertEquals(1, taps[0])
+    }
+
+    @Test fun flashButtonIsNotDrawnWithoutAFlashUnit() {
+        renderFlashRow(hasFlash = false, IntArray(1))
+        assertEquals(0, rule.onAllNodesWithContentDescription("Flash", substring = true).fetchSemanticsNodes().size)
+        assertAtLeast48("Show grid")
+    }
 }

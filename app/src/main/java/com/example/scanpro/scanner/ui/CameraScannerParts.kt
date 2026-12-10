@@ -54,6 +54,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.FlashAuto
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -536,6 +540,61 @@ internal fun deleteInBackground(file: File) {
 /** Flash setting for the shutter; torch is the steady light the low-light hint offers. */
 enum class FlashMode(@StringRes val labelRes: Int) {
     OFF(R.string.scan_flash_off), AUTO(R.string.scan_flash_auto), ON(R.string.scan_flash_on), TORCH(R.string.scan_flash_torch)
+}
+
+/**
+ * flash-1: what the flash setting does on a camera with or without a flash unit. Front-only tablets and some phones have
+ * none: there Torch gave no light, yet the screen treated the page as lit and stopped the dark-room exposure boost.
+ * The saved choice is kept as it is, so it applies again on a camera that has a flash.
+ */
+internal object FlashSupport {
+    /** The torch is really on only when the camera has a flash unit. */
+    fun effectiveTorch(mode: FlashMode, hasFlash: Boolean): Boolean = hasFlash && mode == FlashMode.TORCH
+
+    /** The ImageCapture flash mode for the shutter; always off without a flash unit. */
+    fun captureFlashMode(mode: FlashMode, hasFlash: Boolean): Int = when {
+        !hasFlash -> androidx.camera.core.ImageCapture.FLASH_MODE_OFF
+        mode == FlashMode.AUTO -> androidx.camera.core.ImageCapture.FLASH_MODE_AUTO
+        mode == FlashMode.ON -> androidx.camera.core.ImageCapture.FLASH_MODE_ON
+        else -> androidx.camera.core.ImageCapture.FLASH_MODE_OFF
+    }
+
+    /** The next setting of the flash button (Off, Auto, On, Torch); stays Off without a flash unit. */
+    fun next(mode: FlashMode, hasFlash: Boolean): FlashMode =
+        if (!hasFlash) FlashMode.OFF else FlashMode.entries[(mode.ordinal + 1) % FlashMode.entries.size]
+
+    /** The low-light hint offers the flash only when there is one. */
+    @StringRes
+    fun guidanceRes(@StringRes labelRes: Int, hasFlash: Boolean): Int =
+        if (!hasFlash && labelRes == R.string.scan_guidance_more_light) R.string.scan_guidance_more_light_no_flash else labelRes
+}
+
+/**
+ * One flash button cycling Off, Auto, On, Torch (R31); amber while any light is chosen. Not drawn at all on a camera
+ * with no flash unit (flash-1); the 48 dp box around the circle takes the tap.
+ */
+@Composable
+internal fun FlashCycleButton(mode: FlashMode, hasFlash: Boolean, onClick: () -> Unit) {
+    if (!hasFlash) return
+    val flashState = stringResource(R.string.scan_flash_state, stringResource(mode.labelRes))
+    val flashActive = mode != FlashMode.OFF
+    CameraGlassTarget(
+        onClick = onClick, description = flashState, shape = CircleShape,
+        color = if (flashActive) TorchOn else CameraGlass,
+        contentColor = if (flashActive) Color(0xFF222222) else Color.White,
+    ) {
+        // The same 40 dp circle as before; the clickable node around it is 48 dp.
+        Icon(
+            when (mode) {
+                FlashMode.AUTO -> Icons.Default.FlashAuto
+                FlashMode.ON -> Icons.Default.FlashOn
+                FlashMode.TORCH -> Icons.Default.Bolt
+                else -> Icons.Default.FlashOff
+            },
+            contentDescription = null,
+            modifier = Modifier.padding(8.dp).size(24.dp)
+        )
+    }
 }
 
 /**

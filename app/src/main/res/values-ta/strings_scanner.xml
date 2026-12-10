@@ -115,6 +115,7 @@
     <string name="scan_guidance_point_at_document">கேமராவை ஆவணத்தை நோக்கிக் காட்டுங்கள்</string>
     <string name="scan_guidance_no_live_outline">புகைப்படம் எடுங்கள் · பக்கம் பிறகு க்ராப் செய்யப்படும்</string>
     <string name="scan_guidance_more_light">மிக இருட்டு · ஃபிளாஷுக்குத் தட்டவும்</string>
+    <string name="scan_guidance_more_light_no_flash">மிக இருட்டு · கூடுதல் வெளிச்சம் தேவை</string>
     <string name="scan_guidance_hold_steady">அசையாமல் பிடியுங்கள் · படம் மங்கலாக உள்ளது</string>
     <string name="scan_guidance_move_closer">அருகில் சென்று பக்கத்தை நடுவில் வையுங்கள்</string>
     <string name="scan_guidance_ready">தயார்</string>
