@@ -1,5 +1,7 @@
 package com.example.scanpro.core.operations
 
+import com.example.scanpro.core.text.failureText
+import com.example.scanpro.core.text.isAppMessage
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import android.content.Context
 import com.example.scanpro.R
@@ -248,7 +250,7 @@ class OperationRunner @Inject constructor(
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         _message.value = UiMessage(context.getString(R.string.common_stopped))
                     } catch (error: Throwable) {
-                        val text = outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.message ?: context.getString(R.string.common_something_went_wrong)
+                        val text = operationFailureText(context, error)
                         _message.value = UiMessage(text)
                         if (label != null) runCatching { notifications.taskFailed(text) }
                     } finally {
@@ -268,6 +270,16 @@ class OperationRunner @Inject constructor(
             }
         }
     }
+}
+
+/**
+ * What a failed queued operation shows in the snackbar and the task-failed notice: the out-of-space line, the app's
+ * own (translated) message, or the generic "Something went wrong". Library and platform text is logged, not shown.
+ */
+internal fun operationFailureText(context: Context, error: Throwable): String {
+    val outOfSpace = outOfSpaceMessageRes(error)?.let { context.getString(it) }
+    if (outOfSpace == null && !isAppMessage(error)) com.example.scanpro.core.diagnostics.SafeLog.w("ScanProOps", "Operation failed", error)
+    return failureText(error, context.getString(R.string.common_something_went_wrong), outOfSpace)
 }
 
 /** Thrown by an action that found nothing to do: the runner shows [message] (if any) instead of the success message. */

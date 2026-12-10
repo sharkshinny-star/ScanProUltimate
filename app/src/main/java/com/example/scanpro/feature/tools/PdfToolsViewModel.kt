@@ -1129,7 +1129,10 @@ class PdfToolsViewModel @Inject constructor(
                 ) } finally { batchRunning = false }
                 val skipped = batchSkippedReport(outcome.skipped)
                 if (outcome.outputs.isEmpty()) {
-                    throw IllegalStateException(listOf(context.getString(R.string.tools_batch_err_none), skipped).filter { it.isNotEmpty() }.joinToString("\n"))
+                    // The app's own text, so the failure line keeps the skipped list instead of the generic "Could not" (E01).
+                    throw object : com.example.scanpro.core.text.UserFacingException(R.string.tools_batch_err_none) {
+                        override val message: String get() = listOf(super.message, skipped).filter { it.isNotEmpty() }.joinToString("\n")
+                    }
                 }
                 val output = PdfToolsEngine.bundleOutputs(context, outcome.outputs, "Batch $stamp")
                 // The zip holds them now; the loose copies would only double the space used.

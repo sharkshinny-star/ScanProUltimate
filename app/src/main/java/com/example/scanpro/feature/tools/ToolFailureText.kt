@@ -29,17 +29,14 @@ internal fun compareLockNoticeRes(originalPassword: String?, changedPassword: St
     } else null
 
 /** Whether [error] carries a message the app wrote for people, not a library's internal text (E01). */
-internal fun isAppMessage(error: Throwable): Boolean =
-    error is com.example.scanpro.core.text.UserFacingException ||
-        error is com.example.scanpro.core.text.UserFacingPluralException ||
-        error is com.example.scanpro.imaging.OfficeConversionException
+internal fun isAppMessage(error: Throwable): Boolean = com.example.scanpro.core.text.isAppMessage(error)
 
 /**
  * The text a failed tool shows (E01): [outOfSpace] when the disk was full, the app's own message when [error] has one,
  * and otherwise [fallback], the tool's "Could not …" line. Exceptions from libraries never reach the user as text.
  */
 internal fun toolFailureText(error: Throwable, fallback: String, outOfSpace: String? = null): String =
-    outOfSpace ?: error.message?.takeIf { isAppMessage(error) && it.isNotBlank() } ?: fallback
+    com.example.scanpro.core.text.failureText(error, fallback, outOfSpace)
 
 /** The message after Save in a result (E08): the copy's own name when the picker's provider gives one, else [generic]. */
 internal fun savedCopyMessage(displayName: String?, named: (String) -> String, generic: String): String =

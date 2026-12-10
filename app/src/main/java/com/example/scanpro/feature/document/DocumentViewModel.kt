@@ -215,7 +215,7 @@ class DocumentViewModel @Inject constructor(
 
     fun stampSavedSignature(pageId: String, file: java.io.File, placement: SignaturePlacement? = null) =
         run(R.string.msg_adding_signature, R.string.msg_signature_added) {
-            val bitmap = ImageProcessor.decodeScaled(file.absolutePath, 1600) ?: error(context.getString(R.string.msg_saved_signature_unreadable))
+            val bitmap = ImageProcessor.decodeScaled(file.absolutePath, 1600) ?: com.example.scanpro.core.text.userError(R.string.msg_saved_signature_unreadable)
             try {
                 repository.stampSignature(id, pageId, bitmap, placement)
             } finally {
@@ -394,7 +394,7 @@ class DocumentViewModel @Inject constructor(
                     withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) } }
                 }
             )
-            if (!saved) throw IllegalStateException(context.getString(R.string.doc_could_not_save_pdf))
+            if (!saved) com.example.scanpro.core.text.userError(R.string.doc_could_not_save_pdf)
         }
     }
 
