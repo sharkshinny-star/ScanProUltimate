@@ -243,6 +243,8 @@ fun SettingsScreen(
     // opens its page and lights the row up there.
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
+    // e2e-ux-5: on the main page, Back clears a typed search first, as Library's selection and the viewer search do.
+    BackHandler(enabled = page == null && query.isNotBlank()) { query = "" }
     val resources = LocalResources.current
     val pageBySection = remember(resources) { SettingsPage.entries.associateBy { resources.getString(it.title) } }
     val motion = rememberMotionEnabled()
