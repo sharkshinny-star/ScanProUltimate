@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -321,11 +322,21 @@ private fun HomeTab(state: EditorState, calls: EditorCalls) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Segment(Icons.AutoMirrored.Filled.WrapText, stringResource(R.string.tools_edit_wrapping), Modifier.weight(1f)) { calls.onSheet(EditorSheet.PARAGRAPH) }
-            Outlined(Modifier.padding(vertical = 6.dp).height(32.dp).clickable { calls.onChange { it.copy(wrap = !it.wrap) } }) {
-                Text(
-                    stringResource(if (shown.wrap) R.string.tools_edit_wrap_auto else R.string.common_off), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 14.dp)
-                )
+            // A switch with a 48 dp touch area round the pill; the pill grows with large text rather than clipping it.
+            val wrapLabel = stringResource(R.string.tools_edit_wrapping)
+            Box(
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(14.dp))
+                    .toggleable(value = shown.wrap, role = Role.Switch, onValueChange = { on -> calls.onChange { it.copy(wrap = on) } })
+                    .semantics { contentDescription = wrapLabel },
+                contentAlignment = Alignment.Center
+            ) {
+                Outlined(Modifier.heightIn(min = 32.dp)) {
+                    Text(
+                        stringResource(if (shown.wrap) R.string.tools_edit_wrap_auto else R.string.common_off), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+                    )
+                }
             }
             // Styles and colours, and the finer typography: icons, to leave the row to the wrapping control.
             IconButton(onClick = { calls.onSheet(EditorSheet.STYLES) }) { Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.tools_edit_styles), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
