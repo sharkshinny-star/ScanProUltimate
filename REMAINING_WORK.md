@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-119 open items: 1 P0, 24 P1, 53 P2, 41 P3.
+122 open items: 1 P0, 24 P1, 53 P2, 44 P3.
 
 ### P0
 
@@ -211,6 +211,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R225** (Grey textured block on a page lightened by Auto (existing behaviour); `imaging/AutoEnhance.kt` (`paperLight`)). Found while measuring F463 and unchanged by it: a dark grey textured block (grey 40 to 90, or a striped grey photo) on a white page is lifted from about 65 to 200 (and 54 to 153).
+  - Next: Check on a real page with a black-and-white photo; if it washes out, keep paper-light estimates out of areas with many in-between tones (the measure F463 uses for deep shadows) and add a test.
+- **R226** (Hard shadow over most of a page not treated as a page; `imaging/AutoEnhance.kt` (`isPage`, `shadedPage`)). Found while measuring F463: a hard-edged shadow at 45% of the light over 70% of the page takes the picture route (not flattened, shadow paper about 105 of 255), while the same shadow over 40% is flattened.
+  - Next: Find which page test fails for it (raw paper share, colour or shade-tolerant share) and widen it without letting pictures in; test with the probe case.
+- **R227** (Device check (F463: deep and hard-edged shadows); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only, never seen on a phone.
+  - Next: On the phone, Auto on: a page half in a very dark shadow (a phone or hand held low, the shadow much darker than a third of the paper) comes out even with the text kept; a page with a sharp-edged shadow shows no dark band along the edge; a page with a black box or a dark photo on it keeps them dark.
 - **R220** (Device check (F443: review fixes); `imaging/AutoEnhance.kt`, `feature/tools/PdfToolsScreen.kt`, `feature/library/LibraryViewModel.kt`). Unit tests and the desktop scan-bench only, never seen on a phone.
   - Next: On the phone: Auto on a colourful photo with some white wall or sky keeps its colours, and a page under a soft hand shadow is still flattened; delete a tool result, turn the phone during the Undo message, tap Undo (the file is back); delete again and press Home (after reopening, the file is gone); remove a folder, move one of its documents elsewhere, tap Undo (that document stays where it was moved).
 - **R209** (Device check (F442: adaptive page grid, viewer menu order, More tools); `feature/document/DocumentScreen.kt`, `DocumentScreenParts.kt`, `feature/viewer/PdfViewerScreen.kt`). Robolectric only, never seen on a phone. The hi, kn, ml, ta, te words for "More tools" (`doc_more_tools`) are machine-written.

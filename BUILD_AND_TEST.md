@@ -47,6 +47,14 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-10, F463 deep and hard-edged shadows, code `0f76fb6`, Linux cloud container, SDK 37.1)
+
+- `scripts/check-before-push.sh` on the combined tip `612814c` (F463 on top of the F461 narrowing): 2,156 tests, 0 failed, 165 skipped, lint passed. Earlier, before that rebase: 2,152 tests, 0 failed, 165 skipped; `:app:lintDebug` passed. A first attempt stopped at 888 tests: a leftover Gradle daemon from a targeted run plus the gate's own ran out of memory; stop daemons before the gate.
+- scan-bench before/after on the same tip (`scripts/scan-bench/results/f463-*-before/after.txt`): `enhance`, `t50`, `t74`, `marks`; figures in F463. `t74 time` on this machine: Auto with Enhance 473 ms before, 466 and 492 ms after (noise).
+- Not run: release build (done on `e5556cf` the same day, before F461), page-finder bench (no detector change), anything on a phone (R227).
+
+## Latest results (2026-12-10, `c5403e0`: R224 minors; full suite 2,109 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
+## Latest results (2026-12-10, `fc14326`: F445 narrowing; full suite 2,153 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, scan-bench not run, nothing on a phone)
 ## Latest results (2026-12-10, F462 on top of `fc14326`: full suite 2,154 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
 
 ## Earlier results (2026-12-10, `fc14326`: F445 narrowing; full suite 2,153 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, scan-bench not run, nothing on a phone)
