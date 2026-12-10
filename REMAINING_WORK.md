@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-130 open items: 1 P0, 24 P1, 59 P2, 46 P3.
+131 open items: 1 P0, 24 P1, 59 P2, 47 P3.
 
 ### P0
 
@@ -227,10 +227,12 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Make the overwrite step non-cancellable or report it after cancel; skip joined lines in `replaceAll`; reword the hint; then move callers to `ScanProLoading`.
 - **R233** (Device check (F465: grey photos on a page); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only. On the 3 DocScanner photos with coloured areas the approximate colour error moved both ways (median up, worst case down).
   - Next: On the phone, Auto on: a page with a black-and-white photo or a grey chart keeps the photo's tones (not washed out); a page with a colour photo keeps its colours; plain text pages look as before.
-- **R230** (Left open from the UI/UX and tools run review; `feature/tools/pages/OrganizerOtherToolsTest.kt`, `core/designsystem/IllustratedDialog.kt`, tests). (a) to (c) fixed in F491. Still open: (d) `OrganizerOtherToolsTest` never runs the discard dialog or the `openTool` wiring; no `RedactEndToEndTest`; `GradientButton` in `IllustratedDialog` keeps a fixed size; the Empty bin dialog has no document count; unit-test `Class not found… (more in the row)
-  - Next: (d) a test through `PdfPageOrganizerSheet` and `PdfToolsScreen`; the rest as listed.
+- **R230** (Left open from the UI/UX and tools run review; `feature/tools/pages/OrganizerOtherToolsTest.kt`, `feature/tools/pages/PageOrganizer.kt`, tests). (a) to (c) fixed in F491; the button size and the Empty bin count fixed in F493. Still open: (d) `OrganizerOtherToolsTest` never runs the discard dialog or the `openTool` wiring, and there is no `RedactEndToEndTest`.
+  - Next: Give `PdfPageOrganizerSheet` a stand-in page source for tests, as `RedactBoxesEditor` has, then drive the discard dialog through it; a redact end-to-end test as an instrumented test on a device.
 - **R237** (Device check (F490: page mostly in shadow); `imaging/AutoEnhance.kt`). Unit tests on synthetic pages only; desktop bench numbers unchanged (no bench photo has such a shadow). A shadow over 85% of a page still takes the picture route (too little lit paper).
   - Next: On the phone, Auto on: a text page with a hand or phone shadow over most of it comes out evenly white; a photo or a colourful picture is not flattened.
+- **R239** (Device check (F493: button and Empty bin); `core/designsystem/Brand.kt`, `feature/trash/TrashScreen.kt`). Robolectric layout tests only.
+  - Next: On the phone at the largest text size: the intro and permission dialogs' main buttons show their whole label; at normal size they look as before. Recycle bin, Empty bin: the dialog gives the number of documents.
 - **R227** (Device check (F463: deep and hard-edged shadows); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only, never seen on a phone.
   - Next: On the phone, Auto on: a page half in a very dark shadow (a phone or hand held low, the shadow much darker than a third of the paper) comes out even with the text kept; a page with a sharp-edged shadow shows no dark band along the edge; a page with a black box or a dark photo on it keeps them dark.
 - **R220** (Device check (F443: review fixes); `imaging/AutoEnhance.kt`, `feature/tools/PdfToolsScreen.kt`, `feature/library/LibraryViewModel.kt`). Unit tests and the desktop scan-bench only, never seen on a phone.
