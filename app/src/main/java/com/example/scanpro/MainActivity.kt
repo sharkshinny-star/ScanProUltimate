@@ -142,11 +142,11 @@ class MainActivity : FragmentActivity() {
         // A recreated activity (rotation, theme change) still holds the original intent; only act on it once.
         // Reopening from Recents after backing out redelivers the intent the task started with (a shared PDF, a
         // shortcut); every action here is one-shot, so it is not replayed then.
-        if (savedInstanceState == null && !launchedFromHistory(intent)) handleIntent(intent)
+        if (savedInstanceState == null && !launchedFromHistory(intent)) handleIntent(intent, freshStart = true)
         // A PDF from another app still waiting for unlock when Android closed the process: queue it again.
         if (savedInstanceState != null && viewModel.pendingExternalPdfView == null) {
             androidx.core.os.BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
-                ?.takeIf(::isAllowedExternalUri)?.let(viewModel::queueExternalPdfView)
+                ?.takeIf(::isAllowedExternalUri)?.let { viewModel.queueExternalPdfView(it, closeAppOnBack = true) }
         }
         enableEdgeToEdge()
         // The app draws behind both system bars; screens pad their own content with the insets. The
@@ -426,15 +426,16 @@ class MainActivity : FragmentActivity() {
      * (a class it doesn't have, a wrong type): reading them throws, and that used to close ScanPro on launch (T3). Such an
      * intent is ignored and the app opens normally.
      */
-    private fun handleIntent(intent: Intent?) {
+    private fun handleIntent(intent: Intent?, freshStart: Boolean = false) {
         try {
-            dispatchIntent(intent)
+            dispatchIntent(intent, freshStart)
         } catch (unreadable: RuntimeException) {
             android.util.Log.w("ScanPro", "Ignored an intent whose extras could not be read", unreadable)
         }
     }
 
-    private fun dispatchIntent(intent: Intent?) {
+    /** [freshStart]: this activity was started for [intent] (not handed it while already open). */
+    private fun dispatchIntent(intent: Intent?, freshStart: Boolean) {
         if (intent == null) return
         // Queued imports outlive this Activity (they wait in the ViewModel until unlock), so capture
         // the ViewModel itself rather than `this`, which would leak a rotated-away Activity.
@@ -473,13 +474,17 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_SEND -> {
                 // Another app's extras: unreadable ones are ignored rather than closing ScanPro (T3).
                 val uri = com.example.scanpro.core.ui.sharedStream(intent)
-                if (uri != null && isAllowedExternalUri(uri)) {
-                    val uriType = typeOf(uri)
-                    if (uriType == MimeTypes.PDF) {
-                        appViewModel.submitExternalImport { appViewModel.importPdf(uri) }
-                    } else if (uriType.startsWith(MimeTypes.IMAGE_PREFIX)) {
-                        appViewModel.submitExternalImport { appViewModel.importImages(listOf(uri)) }
-                    }
+                // One shared file is handled as "Open with" is, as other PDF apps do: a PDF opens in the viewer (importing
+                // it drew every page as a picture first, slow for a long file, and added a copy nobody asked for; the
+                // viewer's "Add to library" imports it in one tap); a photo opens in the scan review (F482).
+                if (uri != null) {
+                    dispatchExternalViewIntent(
+                        uri = uri,
+                        isAllowed = ::isAllowedExternalUri,
+                        typeOf = ::typeOf,
+                        onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
+                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
+                    )
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
@@ -502,8 +507,9 @@ class MainActivity : FragmentActivity() {
                 val pdfs = uris.filter { types(it) == MimeTypes.PDF || it.toString().endsWith(".pdf", ignoreCase = true) }
                 val images = uris.filter { it !in pdfs && types(it).startsWith(MimeTypes.IMAGE_PREFIX) }
                 pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
+                // The photos open in the scan review first (F482), as one document to crop, filter and order.
                 if (images.isNotEmpty()) {
-                    appViewModel.submitExternalImport { appViewModel.importImages(images) }
+                    appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }
                 }
             }
             Intent.ACTION_VIEW -> {
@@ -514,8 +520,8 @@ class MainActivity : FragmentActivity() {
                         isAllowed = ::isAllowedExternalUri,
                         typeOf = ::typeOf,
                         // Queued like an import, so a locked library is opened only after unlock.
-                        onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.importImages(images) } }
+                        onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
+                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
                     )
                 }
             }

@@ -16,10 +16,14 @@ object ScanProDestinations {
     const val CAMERA_FOLDER_ARG = "folder"
     /** Camera opened from a saved document to add pages to it: the document's id. */
     const val CAMERA_APPEND_ARG = "append"
-    const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}"
+    /** Camera opened on photos another app sent (F482): they go straight to the review; "true" or empty. */
+    const val CAMERA_INCOMING_ARG = "incoming"
+    const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}&$CAMERA_INCOMING_ARG={$CAMERA_INCOMING_ARG}"
     const val CAMERA_QR = "QR"
     fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=${android.net.Uri.encode(mode)}"
     fun cameraAppend(documentId: String) = "camera?$CAMERA_APPEND_ARG=$documentId"
+    /** The review for photos another app sent, in Document mode whatever the default mode is (ID card keeps one or two). */
+    fun cameraIncoming() = "camera?$CAMERA_MODE_ARG=${com.example.scanpro.model.ScanMode.DOCUMENT.name}&$CAMERA_INCOMING_ARG=true"
     fun cameraInFolder(folder: String) = if (folder.isBlank()) CAMERA else "camera?$CAMERA_FOLDER_ARG=${android.net.Uri.encode(folder)}"
     fun cameraRetake(documentId: String, pageId: String, position: Int) = "camera?$CAMERA_RETAKE_ARG=$documentId/$pageId/$position"
 

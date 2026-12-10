@@ -47,13 +47,34 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, full suite and lint on `00646b0` (quality-plan run plus F480), Linux cloud container)
+## Latest results (2026-12-10, full suite and lint on `00646b0` (quality-plan run plus F485), Linux cloud container)
 
-`:app:testDebugUnitTest` exited 0; all 395 result XML files were rewritten in the run: 2,252 tests, 0 failures or errors, 165 skipped. `:app:lintDebug` exited 0: 0 errors, 113 warnings (counted from `lint-results-debug.sarif`; not compared with the previous 110). No fixes were needed. Targeted tests run with each plan commit are in F481-F484. Scan bench: DocScanner `split=val diag` headline 93/112 under 2 %, as before; `dataset selftest` passed. Not run: any release build (`assembleRelease`, `bundleRelease`) after `579b4e4`, anything on a phone (R231).
+`:app:testDebugUnitTest` exited 0; all 395 result XML files were rewritten in the run: 2,252 tests, 0 failures or errors, 165 skipped. `:app:lintDebug` exited 0: 0 errors, 113 warnings (counted from `lint-results-debug.sarif`; not compared with the previous 110). No fixes were needed. Targeted tests run with each plan commit are in F486-F489. Scan bench: DocScanner `split=val diag` headline 93/112 under 2 %, as before; `dataset selftest` passed. Not run: any release build (`assembleRelease`, `bundleRelease`) after `579b4e4`, anything on a phone (R235).
 
-## Latest results (2026-12-10, quality-plan review fixes F480 on top of `7aa2d50`, Linux cloud container)
+## Latest results (2026-12-10, quality-plan review fixes F485 on top of `7aa2d50`, Linux cloud container)
 
-`:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` passed. Targeted tests: `OriginalPdfReplaceTest` 6 tests 0 failed, `PendingSignatureSaverTest` 4 tests 0 failed, `PdfTextEditorTest` 40 tests 0 failed. Not run: the full suite, lint, any release build, anything on a phone (R231). The tests run for the plan commits `427950a` to `7aa2d50` themselves were not recorded.
+`:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` passed. Targeted tests: `OriginalPdfReplaceTest` 6 tests 0 failed, `PendingSignatureSaverTest` 4 tests 0 failed, `PdfTextEditorTest` 40 tests 0 failed. Not run: the full suite, lint, any release build, anything on a phone (R235). The tests run for the plan commits `427950a` to `7aa2d50` themselves were not recorded.
+## Latest results (2026-12-10, F482 photo review from other apps, code `e568cc0`, Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
+
+- `scripts/check-before-push.sh` on `e568cc0`: 2,227 tests, 0 failed, 165 skipped; lint passed. Not run: release build, device checks (R234), CI.
+## Latest results (2026-12-10, full suite on tip `69d69f8`, plus a dropped grain experiment)
+
+- `scripts/check-before-push.sh` on `69d69f8` (F465 records, after the F480 merge): 2,222 tests, 0 failed, 165 skipped; `:app:lintDebug` passed.
+- scan-bench `enhance`, `t50`, `t74`, `marks` for an uncommitted paper-grain change (R231 groundwork): too small a gain for the cost; figures in `docs/IMAGE_QUALITY_NEXT.md` (Dropped). No app code changed.
+- Not run: release build, anything on a phone.
+
+## Latest results (2026-12-10, F481 viewer-only start, code `4b0855c`, Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
+
+- `scripts/check-before-push.sh` on `4b0855c`: 2,224 tests, 0 failed, 165 skipped; lint passed. Not run: release build, device checks (R232), CI.
+
+## Latest results (2026-12-10, F465 grey photos on a page (R225), code `5c9d741` on top of the merged open-items and UI/UX runs)
+
+- `scripts/check-before-push.sh`: 2,219 tests, 0 failed, 165 skipped; `:app:lintDebug` passed.
+- scan-bench `enhance`, `t50`, `t74`, `marks` against `f463-*-after`: synthetic identical; DocScanner figures in F465 (`results/f465-*-after.txt`).
+- Not run: release build on this tip, anything on a phone (R233).
+## Latest results (2026-12-10, F480 external PDFs, code `2a0fd27`, Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
+
+- `scripts/check-before-push.sh` on `2a0fd27`: 2,221 tests, 0 failed, 165 skipped; lint passed. Not run: release build, device checks (R232), CI.
 
 ## Latest results (2026-12-10, open-items run and UI/UX and tools run, code `028c6fc`, Linux cloud container, SDK 37.1)
 
@@ -81,7 +102,11 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-10, `c5403e0`: R224 minors; full suite 2,109 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
 ## Latest results (2026-12-10, `fc14326`: F445 narrowing; full suite 2,153 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, scan-bench not run, nothing on a phone)
 ## Latest results (2026-12-10, F462 on top of `fc14326`: full suite 2,154 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
-## Latest results (2026-12-10, `f17abc1`: Edit-text tests, scan-bench floors, `--bench`; full suite 2,156 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; sideload `assembleRelease` passed, 16 KB check on its universal APK: 20 libraries, 0 misaligned, zipalign OK; scan-bench floors baselines made and checked twice (enhance, stage2, marks); not run: the bundle and R8 keep check, anything on a phone). This is the commit to name for the next upload once the phone checks pass (P1-5).
+## Latest results (2026-12-10, real-photo bench of F445 and a noise experiment, on `2bbcc0d`)
+
+- `scan-bench enhance` on the 112 DocScanner dev photos (downloaded into the ignored folder; bench only), steps off against on, photo by photo with the new `BENCH_DUMP=<file>` option: see R224. Noise experiment (`NOISE_LIMIT` 1.2): see R231. Neither changed the app. Not run: a phone.
+
+## Earlier results (2026-12-10, `f17abc1`: Edit-text tests, scan-bench floors, `--bench`; full suite 2,156 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; sideload `assembleRelease` passed, 16 KB check on its universal APK: 20 libraries, 0 misaligned, zipalign OK; scan-bench floors baselines made and checked twice (enhance, stage2, marks); not run: the bundle and R8 keep check, anything on a phone). This is the commit to name for the next upload once the phone checks pass (P1-5).
 
 ## Earlier results (2026-12-10, F462 on top of `fc14326`: full suite 2,154 tests, 0 failed, 165 skipped; `:app:lintDebug` passed; no release build, nothing on a phone)
 

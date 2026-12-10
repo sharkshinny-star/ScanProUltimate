@@ -146,6 +146,22 @@ fun ScanProApp(
         }
     }
 
+    // Started just to show another app's PDF: the viewer alone, before the first-run language picker too (it is for the
+    // app; the viewer needs no choices). Home and the rest are built only if the person adds the PDF to the library.
+    val standalonePdf by viewModel.standalonePdf.collectAsStateWithLifecycle()
+    standalonePdf?.let { request ->
+        ExternalPdfOnly(
+            request = request,
+            onClose = { context.findActivity()?.finish() },
+            onAddToLibrary = { password ->
+                viewModel.leaveStandalonePdf()
+                // The import opens the new document when it is done, over Home.
+                viewModel.importPdf(request.uri, password)
+            }
+        )
+        return
+    }
+
     unlockedState.SaveableStateProvider("unlocked-app") {
         // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
         // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
@@ -194,6 +210,14 @@ fun ScanProApp(
                         navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
                         viewModel.clearOpenDocumentRequest()
                     }
+                }
+
+                // Photos another app sent open in the scan review first (F482), to crop, filter and name them before saving.
+                val photosToReview by viewModel.photosToReview.collectAsStateWithLifecycle()
+                LaunchedEffect(photosToReview) {
+                    if (photosToReview.isNullOrEmpty()) return@LaunchedEffect
+                    // Not launchSingleTop: an open camera would be reused without the photos.
+                    navController.navigate(ScanProDestinations.cameraIncoming())
                 }
 
                 // A PDF another app asked to view opens in the viewer, not copied into the library (R95 (1)).
@@ -280,7 +304,8 @@ fun ScanProApp(
                                 reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
                                 scannerEngine = scannerEngine,
                                 playServicesAvailable = { com.example.scanpro.scanner.googlePlayServicesAvailable(context) },
-                                onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) }
+                                onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
+                                takeIncomingPhotos = viewModel::takePhotosToReview
                             )
                         }
                     }

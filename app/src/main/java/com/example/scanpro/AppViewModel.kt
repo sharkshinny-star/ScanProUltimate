@@ -214,17 +214,55 @@ class AppViewModel @Inject constructor(
     /** Opens a PDF from another app in the viewer, without copying it into the library. */
     fun requestExternalPdfView(uri: Uri) {
         viewModelScope.launch {
-            // The sender's display name is read off the main thread: a provider can be slow.
-            val name = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                        if (c.moveToFirst()) c.getString(0) else null
-                    }
-                }.getOrNull()
-            }
             // An empty title lets the viewer use its own default.
-            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, name.orEmpty())
+            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, displayName(uri).orEmpty())
         }
+    }
+
+    /** The sender's name for [uri], read off the main thread: a provider can be slow. */
+    private suspend fun displayName(uri: Uri): String? = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * A PDF that started the app by itself (another app's "Open with" or share, F481): only the viewer is shown, as in
+     * other PDF apps, and Home is never built behind it; Back closes ScanPro and returns to that app. Behind the lock
+     * screen like everything else. Null when the app is shown normally.
+     */
+    private val _standalonePdf = MutableStateFlow<ExternalPdfViewRequest?>(null)
+    val standalonePdf: StateFlow<ExternalPdfViewRequest?> = _standalonePdf.asStateFlow()
+
+    /** Photos another app sent, waiting for the camera's review to take them (F482); null when there are none. */
+    private val _photosToReview = MutableStateFlow<List<Uri>?>(null)
+    val photosToReview: StateFlow<List<Uri>?> = _photosToReview.asStateFlow()
+
+    /**
+     * Photos from another app (share, "Open with"). They open in the scan review first, as in other scanner apps, to be
+     * cropped, filtered, put in order and named before they are saved; with "Review after scan" set to Never they are
+     * saved straight away, as scans are. Call through [submitExternalImport], so nothing shows before unlock.
+     */
+    fun reviewExternalPhotos(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        if (reviewMode.value == com.example.scanpro.model.ReviewMode.NEVER) {
+            importImages(uris)
+            return
+        }
+        // The viewer-only screen gives way: the newest thing the person sent is what they want to see.
+        if (_standalonePdf.value != null) leaveStandalonePdf()
+        _photosToReview.value = uris
+    }
+
+    /** Hands the photos to the camera's review once; later calls get nothing. */
+    fun takePhotosToReview(): List<Uri> = _photosToReview.value.orEmpty().also { _photosToReview.value = null }
+
+    /** Leaves the viewer-only screen for the full app (after "Add to library"). */
+    fun leaveStandalonePdf() {
+        _standalonePdf.value = null
+        pendingExternalPdfView = null
     }
     fun clearExternalPdfViewRequest() { _externalPdfViewRequest.value = null }
 
@@ -234,8 +272,18 @@ class AppViewModel @Inject constructor(
      */
     @Volatile var pendingExternalPdfView: Uri? = null
         private set
-    fun queueExternalPdfView(uri: Uri) {
+    fun queueExternalPdfView(uri: Uri, closeAppOnBack: Boolean = false) {
         pendingExternalPdfView = uri
+        // A second PDF sent while the viewer-only screen is up replaces the one shown, in the same screen.
+        if (closeAppOnBack || _standalonePdf.value != null) {
+            // Set at once (MainActivity calls this before its first frame), so the first frame is already the viewer.
+            _standalonePdf.value = ExternalPdfViewRequest(uri, "")
+            viewModelScope.launch {
+                val name = displayName(uri) ?: return@launch
+                if (_standalonePdf.value?.uri == uri) _standalonePdf.value = ExternalPdfViewRequest(uri, name)
+            }
+            return
+        }
         submitExternalImport { pendingExternalPdfView = null; requestExternalPdfView(uri) }
     }
 

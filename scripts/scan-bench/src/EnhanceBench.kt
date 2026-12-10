@@ -441,6 +441,12 @@ private fun docScannerFilters() {
         q(b.map { it.paperSigmaL }, 0.5), q(b.map { it.paperSigmaL }, 0.9), q(b.map { it.noise }, 0.5), q(b.map { it.noise }, 0.9), q(b.map { it.sharp }, 0.5), q(b.map { it.sharp }, 0.9), q(b.map { it.cast }, 0.5)))
     blindRow("input", inputBlind)
     ENHANCE_FILTERS.forEach { f -> blindRow(f.name, results.getValue(f).map { it.blind }) }
+    // BENCH_DUMP=<file>: one line per photo for Auto (id, contrast, dC, dE, paper σL, noise, sharp), to compare two runs photo by photo.
+    System.getenv("BENCH_DUMP")?.let { path ->
+        java.io.File(path).writeText(results.getValue(PageFilter.AUTO).joinToString("\n") {
+            "%s,%.3f,%.3f,%.3f,%.3f,%.3f,%.0f".format(java.util.Locale.ROOT, it.id, it.contrast, it.dC, it.dE, it.blind.paperSigmaL, it.blind.noise, it.blind.sharp)
+        } + "\n")
+    }
     run {
         val auto = results.getValue(PageFilter.AUTO)
         println("worst paper σL with Auto (photo: input → output, noise): " + auto.indices.sortedByDescending { auto[it].blind.paperSigmaL }.take(6).joinToString { i ->

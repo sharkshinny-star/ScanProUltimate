@@ -89,6 +89,7 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
         assertNotNull("external PDF viewer request must be emitted", request)
         assertEquals(pdfUri, request?.uri)
         assertEquals("Quarterly Report.pdf", request?.title)
+        assertNull("not started for this PDF here: the full app shows it", appViewModel.standalonePdf.value)
         val isEmpty = runBlocking(Dispatchers.IO) {
             db.loadAll(includeTrashed = true).isEmpty()
         }
@@ -96,6 +97,66 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
 
         appViewModel.clearExternalPdfViewRequest()
         assertNull(appViewModel.externalPdfViewRequest.value)
+    }
+
+    @Test
+    fun `a pdf that started the app is shown on its own, at once`() {
+        val authority = "com.other.files.provider"
+        val provider = Robolectric.buildContentProvider(FakeDisplayNameProvider::class.java).create(authority).get()
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(authority, provider)
+        val pdfUri = Uri.parse("content://$authority/docs/7")
+
+        appViewModel.queueExternalPdfView(pdfUri, closeAppOnBack = true)
+        // Set before any frame, so the first frame is already the viewer (no Home flash).
+        assertEquals(pdfUri, appViewModel.standalonePdf.value?.uri)
+        assertNull("the full app's navigation is not asked to open it", appViewModel.externalPdfViewRequest.value)
+        assertEquals("kept for a restart before it is shown", pdfUri, appViewModel.pendingExternalPdfView)
+
+        val deadline = System.currentTimeMillis() + 3_000L
+        while (appViewModel.standalonePdf.value?.title.isNullOrEmpty() && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+            Thread.sleep(100)
+        }
+        assertEquals("Quarterly Report.pdf", appViewModel.standalonePdf.value?.title)
+
+        // Another PDF sent while it is up replaces it in the same screen.
+        val second = Uri.parse("content://$authority/docs/8")
+        appViewModel.queueExternalPdfView(second)
+        assertEquals(second, appViewModel.standalonePdf.value?.uri)
+
+        appViewModel.leaveStandalonePdf()
+        assertNull(appViewModel.standalonePdf.value)
+        assertNull(appViewModel.pendingExternalPdfView)
+    }
+
+    @Test
+    fun `photos from another app wait for the scan review, once`() {
+        val photos = listOf(Uri.parse("content://com.other.files.provider/photos/1"), Uri.parse("content://com.other.files.provider/photos/2"))
+        appViewModel.queueExternalPdfView(Uri.parse("content://com.other.files.provider/docs/3"), closeAppOnBack = true)
+        appViewModel.reviewExternalPhotos(photos)
+        assertEquals(photos, appViewModel.photosToReview.value)
+        assertNull("the viewer-only screen gives way to the review", appViewModel.standalonePdf.value)
+        assertEquals(photos, appViewModel.takePhotosToReview())
+        assertNull(appViewModel.photosToReview.value)
+        assertTrue("taken once", appViewModel.takePhotosToReview().isEmpty())
+        val isEmpty = runBlocking(Dispatchers.IO) { db.loadAll(includeTrashed = true).isEmpty() }
+        assertTrue("nothing is saved before the review", isEmpty)
+    }
+
+    @Test
+    fun `one shared file is routed like open with`() {
+        val pdf = Uri.parse("content://com.other.files.provider/docs/1")
+        val photo = Uri.parse("content://com.other.files.provider/photos/2")
+        val opened = mutableListOf<Uri>()
+        val imported = mutableListOf<List<Uri>>()
+        for ((uri, type) in listOf(pdf to MimeTypes.PDF, photo to "image/jpeg")) {
+            dispatchExternalViewIntent(uri, { isForeignContentUri(it, context.packageName) }, { type }, { opened += it }, { imported += it })
+        }
+        assertEquals(listOf(pdf), opened)
+        assertEquals(listOf(listOf(photo)), imported)
+        // ScanPro's own files are never opened for another app.
+        dispatchExternalViewIntent(Uri.parse("content://${context.packageName}.fileprovider/x.pdf"), { isForeignContentUri(it, context.packageName) }, { MimeTypes.PDF }, { opened += it }, { imported += it })
+        assertEquals(1, opened.size)
     }
 
     @Test
