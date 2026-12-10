@@ -64,13 +64,15 @@ object XlsxExporter {
     }
 
     /**
-     * "1,234.50" → "1234.50", Indian grouping "1,23,456.78" → "123456.78", accounting negative "(1,234.00)" → "-1234.00";
+     * "1,234.50" → "1234.50", Indian grouping "1,23,456.78" → "123456.78", accounting negative "(1,234.00)" → "-1234.00"
+     * (only with a separator or decimal part, so "(1)" and "(2023)" stay text);
      * text that isn't a plain number (or has a leading zero like a code) → null.
      */
     internal fun numberOrNull(text: String): String? {
         val bracketed = text.length > 2 && text.startsWith("(") && text.endsWith(")")
         val body = if (bracketed) text.substring(1, text.length - 1) else text
-        if (bracketed && body.startsWith("-")) return null
+        // A bare bracketed whole number is a clause or item marker ("(1)") or a year ("(2023)"), not a negative amount.
+        if (bracketed && (body.startsWith("-") || (',' !in body && '.' !in body))) return null
         if (!NUMBER.matches(body)) return null
         val digits = body.replace(",", "")
         if (digits.trimStart('-').let { it.length > 1 && it.startsWith("0") && !it.startsWith("0.") }) return null
