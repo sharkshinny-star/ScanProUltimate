@@ -261,6 +261,17 @@ menus), so nothing is built twice.
   scan to PDF (camera capture appended through the existing merge path), Translate PDF (reuse the existing
   translation).
 - **ID card scan:** front and back on one page; medium; do last.
+- **Delete pages: done 2026-12-10 (F531, `411e769`).** Add scan to PDF: done 2026-12-10 (F532, `0f1548e`; review fix F533, `7e46309`).
+- **Translate PDF: skipped 2026-12-10 (NEXT2-translate-pdf, R254).** Not fully offline: `:translate` (ML Kit Translate and
+  Language ID) downloads a language pack per pair on first use, and Play delivers the module itself. Design if the owner
+  accepts that download (as the scan Translate already does): a Translate PDF tile takes the text page by page with
+  `PdfToTextEngine` (a PDF with no text gets "use Make searchable first"), passes it to `TranslationFeature`/`Translator`
+  (`TranslationEngine.chunkAtBoundaries` splits long text), saves like PDF to text, tested with a fake `Translator`. No new dependency.
+- **ID card on one page: skipped 2026-12-10 (NEXT2-idcard-onepage, R254): already built.** Both sides (default) is composed
+  by `IdCardComposer.compose` on one A4-shaped page, tested by `IdCardComposerTest`. Open owner question: the card prints about
+  2.1 times its real 85.6 x 54 mm size. True size at 2000 px per card would be a 4900 x 6940 px page (about 136 MB bitmap);
+  capped at A4 300 dpi (2480 x 3508) each card is about 1010 px. Design: an Actual size / Fill page choice in `arrange()`, card
+  width pageWidth * 85.6/210 at about 300 dpi, pair in the top half with 10 mm margins, unit-test the positions; export keeps A4 at 300 dpi.
 - **Add scan to PDF: skipped 2026-12-10 (new tools run, R240).** The camera can only start a new scan or append to a
   library document (`CAMERA_APPEND_ARG`, `AppViewModel.appendPagesFromCamera`); `PdfToolsEngine.mergePdfs` takes PDFs
   only. Split it in two: (a) an engine step `appendImagesToPdf(context, pdfUri, images, outputFile, password)` (one A4

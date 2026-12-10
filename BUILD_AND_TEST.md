@@ -47,7 +47,11 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, F531-F533 Delete pages mode and Add scan to PDF with its review fix, Linux cloud container)
+## Latest results (2026-12-10, full suite and lint on `7e46309` (F531-F533), Linux cloud container)
+
+`:app:testDebugUnitTest` exited 0; all 410 result files were rewritten in the run: 2,312 tests, 2,147 passed, 165 skipped, 0 failures or errors. `:app:lintDebug` exited 0: 0 errors, 114 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R253).
+
+## Earlier results (2026-12-10, F531-F533 Delete pages mode and Add scan to PDF with its review fix, Linux cloud container)
 
 `:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` passed. Targeted tests: `AddScanHandBackTest` 3, `AddScanEngineTest` 1, `DeletePagesModeLayoutTest` 3, `ToolCatalogueTest` 12: 19 tests, 0 failed. Not run: full suite, lint, release build, phone (R253).
 
