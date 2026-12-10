@@ -12,6 +12,5 @@
     <string name="edit_session_save_copy">ಪ್ರತಿಯನ್ನು ಉಳಿಸಿ</string>
     <string name="edit_session_save_copy_note">ಹೊಸ PDF ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಉಳಿಯುತ್ತದೆ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
-    <string name="edit_session_lost_swept">ಆ್ಯಪ್ ಮುಚ್ಚಿದಾಗ ನಿಮ್ಮ PDF ಸಂಪಾದನೆ ಅವಧಿ ಕೊನೆಗೊಂಡಿತು ಮತ್ತು ಹಿಂದಿನ ಬದಲಾವಣೆಗಳು ಕಳೆದುಹೋದವು. ಮತ್ತೆ ಆರಂಭಿಸಲು PDF ಅನ್ನು ಪುನಃ ತೆರೆಯಿರಿ.</string>
-    <string name="edit_session_lost_locked">ಆ್ಯಪ್ ಮರುಪ್ರಾರಂಭವಾದಾಗ ಪಾಸ್‌ವರ್ಡ್ ಇರುವ ಈ PDF ಅನ್ನು ಮುಚ್ಚಲಾಯಿತು, ಹೀಗಾಗಿ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದ ಪ್ರತಿ ಉಳಿಯುವುದಿಲ್ಲ. ಮುಂದುವರಿಸಲು ಅದನ್ನು ಪುನಃ ತೆರೆದು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
+    <string name="edit_session_err_restore">ಅಪ್ಲಿಕೇಶನ್ ಮುಚ್ಚಿದ ನಂತರ ಈ PDF ನ ಉಳಿಸದ ಬದಲಾವಣೆಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳಲಾಗಲಿಲ್ಲ. PDF ಅನ್ನು ಮತ್ತೆ ತೆರೆದು ಮೊದಲಿನಿಂದ ಆರಂಭಿಸಿ (ರಕ್ಷಿತ PDF ಮತ್ತೆ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುತ್ತದೆ).</string>
 </resources>

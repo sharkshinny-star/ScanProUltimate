@@ -321,7 +321,7 @@ data class ScanDocument(
     val isFavorite: Boolean = false,
     val tags: List<String> = emptyList(),
     val folderName: String = "",
-    val pdfQuality: PdfQuality = PdfQuality.BALANCED,
+    val pdfQuality: PdfQuality = PdfQuality.HIGH,
     val pdfPageSize: PdfPageSize = PdfPageSize.A4,
     val searchablePdf: Boolean = true,
     val pageNumbers: Boolean = false,

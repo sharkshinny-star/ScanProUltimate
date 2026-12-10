@@ -1,6 +1,8 @@
-# ScanPro Ultimate — Google Play Release Checklist
+# ScanPro Ultimate — Google Play Submission Checklist
 
-This checklist is intentionally conservative. Complete it against the Play Console and a real signed release build before publishing.
+This is the top-level **Play Console submission & product checklist** (identity, privacy, declarations, functional QA, store listing). For the gated release-readiness tracker (Gates A–O and per-commit audit evidence), see [`docs/playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md`](docs/playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md).
+
+Complete both against Play Console and a real signed release build before publishing.
 
 ## 1. Identity and signing
 

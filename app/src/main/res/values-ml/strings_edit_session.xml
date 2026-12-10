@@ -12,6 +12,5 @@
     <string name="edit_session_save_copy">ഒരു പകർപ്പ് സേവ് ചെയ്യുക</string>
     <string name="edit_session_save_copy_note">പുതിയ PDF നിങ്ങളുടെ ഫലങ്ങളിൽ സേവ് ചെയ്യപ്പെടും. യഥാർത്ഥ ഫയൽ മാറില്ല.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
-    <string name="edit_session_lost_swept">ആപ്പ് അടഞ്ഞപ്പോൾ നിങ്ങളുടെ PDF എഡിറ്റ് സെഷൻ അവസാനിച്ചു, മുൻപത്തെ മാറ്റങ്ങൾ നഷ്ടപ്പെട്ടു. വീണ്ടും തുടങ്ങാൻ PDF വീണ്ടും തുറക്കുക.</string>
-    <string name="edit_session_lost_locked">ആപ്പ് വീണ്ടും തുടങ്ങിയപ്പോൾ പാസ്‌വേഡ് ഉള്ള ഈ PDF അടച്ചു, അതിനാൽ പാസ്‌വേഡ് ഇല്ലാത്ത പകർപ്പ് ശേഷിക്കില്ല. തുടരാൻ ഇത് വീണ്ടും തുറന്ന് പാസ്‌വേഡ് നൽകുക.</string>
+    <string name="edit_session_err_restore">ആപ്പ് അടച്ചതിനു ശേഷം ഈ PDF-ലെ സേവ് ചെയ്യാത്ത മാറ്റങ്ങൾ നിലനിർത്താൻ കഴിഞ്ഞില്ല. PDF വീണ്ടും തുറന്ന് ആദ്യം മുതൽ തുടങ്ങുക (സംരക്ഷിത PDF വീണ്ടും പാസ്‌വേഡ് ചോദിക്കും).</string>
 </resources>

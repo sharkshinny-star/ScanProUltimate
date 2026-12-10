@@ -169,6 +169,8 @@ PDF-to-PowerPoint export classes, Jaudiotagger.
 - The owner's own photos may be used for testing and training.
 - Approved UI work: undo for destructive actions, landscape action bar, tablet two-pane layout. Phone portrait must
   stay as it is; no data or schema change for undo.
+- Google's ML Kit document scanner stays (2026-12-10): "Scan with Google" on Home, the Scanner engine choice in
+  Settings and the camera's fallbacks. An Android Studio session had removed it without the owner's word (F454).
 
 ## 9. Still to do
 

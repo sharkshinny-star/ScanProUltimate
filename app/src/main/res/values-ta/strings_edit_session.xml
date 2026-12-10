@@ -12,6 +12,5 @@
     <string name="edit_session_save_copy">நகலைச் சேமி</string>
     <string name="edit_session_save_copy_note">புதிய PDF உங்கள் முடிவுகளில் சேமிக்கப்படும். மூலக் கோப்பு மாறாது.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
-    <string name="edit_session_lost_swept">செயலி மூடப்பட்டபோது உங்கள் PDF திருத்த அமர்வு முடிந்தது, முந்தைய மாற்றங்கள் இழக்கப்பட்டன. மீண்டும் தொடங்க PDF ஐ மீண்டும் திறக்கவும்.</string>
-    <string name="edit_session_lost_locked">செயலி மீண்டும் தொடங்கியபோது கடவுச்சொல் உள்ள இந்த PDF மூடப்பட்டது, இதனால் கடவுச்சொல் இல்லாத நகல் எதுவும் இருக்காது. தொடர, அதை மீண்டும் திறந்து கடவுச்சொல்லை உள்ளிடவும்.</string>
+    <string name="edit_session_err_restore">பயன்பாடு மூடப்பட்ட பிறகு இந்த PDF-இன் சேமிக்காத மாற்றங்களை வைத்திருக்க முடியவில்லை. PDF-ஐ மீண்டும் திறந்து முதலிலிருந்து தொடங்குங்கள் (பாதுகாக்கப்பட்ட PDF மீண்டும் கடவுச்சொல் கேட்கும்).</string>
 </resources>

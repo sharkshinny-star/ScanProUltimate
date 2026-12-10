@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -72,6 +76,7 @@ class FilesListDetailTest {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 wide = isListDetailWindow()
                 ListDetailLayout(
+                    twoPane = true,
                     list = { Box(Modifier.fillMaxSize()) { Text("Files list") } },
                     detail = {
                         DocumentDetailScreen(
@@ -151,6 +156,7 @@ class FilesListDetailTest {
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 ListDetailLayout(
+                    twoPane = true,
                     list = { Text("On this phone") },
                     detail = {
                         com.example.scanpro.feature.viewer.PdfViewerScreen(
@@ -175,11 +181,31 @@ class FilesListDetailTest {
     @Test fun theEmptyPaneSaysWhatToDo() {
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
-                ListDetailLayout(list = { Text("Files list") }, detail = { DocumentPaneEmpty() })
+                ListDetailLayout(twoPane = true, list = { Text("Files list") }, detail = { DocumentPaneEmpty() })
             }
         }
         rule.waitForIdle()
         val text = rule.onNodeWithText(app.getString(R.string.files_pane_empty)).fetchSemanticsNode().boundsInRoot
         assertTrue("shown in the detail pane", text.left / rule.density.density >= boundsDp(DETAIL_PANE_TAG).left - 0.5f)
+    }
+
+    @Test fun theListKeepsItsStateWhenTheWindowCrossesTheTwoPaneWidth() {
+        var two by mutableStateOf(false)
+        var created = 0
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                ListDetailLayout(
+                    twoPane = two,
+                    list = { remember { created++; mutableIntStateOf(7) }; Text("Files list") },
+                    detail = { DocumentPaneEmpty() }
+                )
+            }
+        }
+        rule.waitForIdle()
+        two = true
+        rule.waitForIdle()
+        two = false
+        rule.waitForIdle()
+        assertEquals("the list was composed once, not recreated on each switch", 1, created)
     }
 }

@@ -36,7 +36,14 @@ internal fun editModeForTool(toolId: String): EditMode? = when (toolId) {
  * paths or uri strings) when the person moved to another mode or added a picture. [snapshot] holds that editor's
  * changes and their Undo steps, so Undo can step back into it one change at a time (P2-1 step 3).
  */
-internal data class EditSegment(val kind: EditorKind, val base: String, val result: String, val snapshot: String)
+internal data class EditSegment(
+    val kind: EditorKind,
+    val base: String,
+    val result: String,
+    val snapshot: String,
+    /** What the engine said when it wrote [result] (a change left out, old words still in the file); shown with the saved copy. */
+    val notes: String = ""
+)
 
 /**
  * Where an Edit PDF session stands. Changes are applied to a working copy in app-private storage each time the person
@@ -46,7 +53,13 @@ internal data class EditSegment(val kind: EditorKind, val base: String, val resu
 internal data class EditSessionState(
     val source: String,
     val mode: EditMode,
-    val segments: List<EditSegment> = emptyList()
+    val segments: List<EditSegment> = emptyList(),
+    /**
+     * True when [source] is the unlocked copy of a password-protected PDF. The password is kept in memory only, so a
+     * session restored after the app was ended can no longer lock a saved copy again, and Save refuses rather than write
+     * an open copy of a protected file.
+     */
+    val locked: Boolean = false
 ) {
     /** The PDF the open editor works on: the newest working copy, or the source. */
     val base: String get() = segments.lastOrNull()?.result ?: source
@@ -55,8 +68,11 @@ internal data class EditSessionState(
     val applied: Boolean get() = segments.isNotEmpty()
 
     /** A new working copy [result] made from [base] by the [kind] editor, whose changes were [snapshot]. */
-    fun afterApply(kind: EditorKind, result: String, snapshot: String, next: EditMode = mode): EditSessionState =
-        copy(segments = segments + EditSegment(kind, base, result, snapshot), mode = next)
+    fun afterApply(kind: EditorKind, result: String, snapshot: String, next: EditMode = mode, notes: String = ""): EditSessionState =
+        copy(segments = segments + EditSegment(kind, base, result, snapshot, notes), mode = next)
+
+    /** What the engine said about the copies made so far, to go with the saved file. */
+    val notes: String get() = segments.map { it.notes }.filter { it.isNotBlank() }.distinct().joinToString(" ")
 
     /**
      * Undo with nothing left to undo in the open editor: the newest segment is taken back. Returns the state after
@@ -76,9 +92,13 @@ internal data class EditSessionState(
     fun encode(): String = JSONObject()
         .put("source", source)
         .put("mode", mode.name)
+        .put("locked", locked)
         .put("segments", JSONArray().also { arr ->
             segments.forEach { s ->
-                arr.put(JSONObject().put("kind", s.kind.name).put("base", s.base).put("result", s.result).put("snapshot", s.snapshot))
+                arr.put(
+                    JSONObject().put("kind", s.kind.name).put("base", s.base).put("result", s.result)
+                        .put("snapshot", s.snapshot).put("notes", s.notes)
+                )
             }
         })
         .toString()
@@ -92,8 +112,12 @@ internal data class EditSessionState(
                 mode = EditMode.valueOf(o.getString("mode")),
                 segments = (0 until arr.length()).map { i ->
                     val s = arr.getJSONObject(i)
-                    EditSegment(EditorKind.valueOf(s.getString("kind")), s.getString("base"), s.getString("result"), s.getString("snapshot"))
-                }
+                    EditSegment(
+                        EditorKind.valueOf(s.getString("kind")), s.getString("base"), s.getString("result"),
+                        s.getString("snapshot"), s.optString("notes", "")
+                    )
+                },
+                locked = o.optBoolean("locked", false)
             )
         }.getOrNull()
     }

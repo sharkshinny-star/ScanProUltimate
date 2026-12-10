@@ -1,6 +1,6 @@
 # Build and test
 
-Last updated: 2026-11-27 (F295: After-scan filters & tools improvements; `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `:app:testDebugUnitTest` 1,053 passed, 207 skipped, 0 failed; see Latest results). Earlier same day (F294: Launch-readiness & Play release hardening; `scanpro.allFilesAccess=false` by default in `gradle.properties`, LiteRT 2.3.0 R8 keep rules, `THIRD_PARTY_NOTICES.md` updated; `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `lint-results-debug.txt` 0 errors, `:app:testDebugUnitTest` 1,050/1,050 passed [207 skipped]; see Latest results). Earlier 2026-11-22 (F287: Scanning quality, detection & filters overhaul for dark documents and crop grid UI; compileDebugKotlin 0 errors, testDebugUnitTest 1032/1032 passed, assembleDebug succeeded; see Latest results). Earlier 2026-11-22 (F264: Play Store release readiness, live edge detection & subpixel perspective warping overhaul; compileDebugKotlin 0 errors, QuadMathTest 13/13 pass, scanner suite 45/45 pass, imaging suite 32/32 pass, tools suite 55/55 pass; see Latest results). Earlier 2026-11-20 (F250: static analysis duplicate string literal cleanup in test files and OpenCV public field rule suppressions; compileDebugKotlin 0 errors, assembleDebug 0 errors, targeted unit tests 123/123 pass. Earlier same day: F249 FIXME comment removal across 16 OpenCV classes; F248 duplicate strings in production code; F247 CameraX 1.7.0, KSP 2.3.14, LeakCanary in catalog; see Latest results). Earlier: 2026-11-17 (resolved CameraScannerScreen & ScanProApp compile errors, PageAreaDecodeTest destructuring, 800 tests 0 failed, lint 0 errors, assembleDebug passed). Supersedes `docs/archive/BUILD_STATUS.md` (8 October 2026, written before the project
+Last updated: 2026-12-10 (F454 branch repair on the Mac: full `:app:testDebugUnitTest` 2,103 tests 0 failed 290 skipped; see Latest results). Earlier 2026-12-10 (Android Studio session's `P2-3` edits, not built then); earlier 2026-12-08 verified `F434`/`F435`/`a11y` Robolectric batches: 12 + 12 + 69 passed, 0 failed; see Latest results). Earlier: 2026-11-27 (F295: After-scan filters & tools improvements; `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`, `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `:app:testDebugUnitTest` 1,053 passed, 207 skipped, 0 failed; see Latest results). Earlier same day (F294: Launch-readiness & Play release hardening; `scanpro.allFilesAccess=false` by default in `gradle.properties`, LiteRT 2.3.0 R8 keep rules, `THIRD_PARTY_NOTICES.md` updated; `:app:compileReleaseKotlin`, `:translate:compileReleaseKotlin`, `:app:lintVitalRelease` PASS, `lint-results-debug.txt` 0 errors, `:app:testDebugUnitTest` 1,050/1,050 passed [207 skipped]; see Latest results). Earlier 2026-11-22 (F287: Scanning quality, detection & filters overhaul for dark documents and crop grid UI; compileDebugKotlin 0 errors, testDebugUnitTest 1032/1032 passed, assembleDebug succeeded; see Latest results). Earlier 2026-11-22 (F264: Play Store release readiness, live edge detection & subpixel perspective warping overhaul; compileDebugKotlin 0 errors, QuadMathTest 13/13 pass, scanner suite 45/45 pass, imaging suite 32/32 pass, tools suite 55/55 pass; see Latest results). Earlier 2026-11-20 (F250: static analysis duplicate string literal cleanup in test files and OpenCV public field rule suppressions; compileDebugKotlin 0 errors, assembleDebug 0 errors, targeted unit tests 123/123 pass. Earlier same day: F249 FIXME comment removal across 16 OpenCV classes; F248 duplicate strings in production code; F247 CameraX 1.7.0, KSP 2.3.14, LeakCanary in catalog; see Latest results). Earlier: 2026-11-17 (resolved CameraScannerScreen & ScanProApp compile errors, PageAreaDecodeTest destructuring, 800 tests 0 failed, lint 0 errors, assembleDebug passed). Supersedes `docs/archive/BUILD_STATUS.md` (8 October 2026, written before the project
 had ever been built).
 
 ## Toolchain
@@ -47,9 +47,41 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-10, F454 branch repair, Mac, Android Studio agent, JBR of Android Studio Preview 2)
+
+- Tree: cloud tip `e5556cf` plus F454 (Mac's Enhance switch and chip, notification fix, R223 defaults, `versionCode` 8, records); the Mac's duplicate P2-3/F434 layouts dropped after they failed `EditPdfShellTest`, `DocumentToolsAndGridLayoutTest` and `PdfViewerAddToLibraryLayoutTest`. No phone connected.
+- Full `:app:testDebugUnitTest`: **2,103 tests, 0 failed, 0 errors, 290 skipped** (BUILD SUCCESSFUL in 6 min 12 s; totals summed from the JUnit XML).
+- `:app:lintDebug` on the earlier repaired tree (before the rebase onto `e5556cf`): 0 errors, 100 warnings. Not re-run on the final tree; the release build below runs `lintVitalRelease`.
+- `:app:bundleRelease -Pscanpro.allFilesAccess=false`: **BUILD SUCCESSFUL** (21 min 34 s; R8 `minifyReleaseWithR8` and `lintVitalRelease` passed). `app-release.aab` 62,628,177 bytes, **unsigned** (no `SCANPRO_*` signing keys on the Mac; the owner runs `scripts/setup-upload-key.sh`). `versionCode` 8. Closes the R184 check for this tip.
+- NOT RUN: phone checks (R203, R223), macrobenchmark, scan-bench (no scanner or filter code changed).
+
+## Latest results (2026-12-10, P2-3 uncommitted working tree, Android Studio IDE session — no shell or ADB)
+
+- Edited 13 UI files in the working tree for short-landscape side rails (`isShortLandscapeWindow()`, `>= 600.dp` wide & `< 480.dp` tall) and `840.dp+` tablet two-pane layouts (`isExpandedWindow()`).
+- `studio_analyze_file` reported 0 errors on 6 checked files (`ImageCropEditor.kt`, `RedactBoxesEditor.kt`, `MergeEditor.kt`, `StraightenPagesEditor.kt`, `DocumentScreen.kt`, `PdfViewerScreen.kt`); not re-run on the earlier 7 files (`ScanProBottomBar.kt`, `AnnotatePdfEditor.kt`, `FillScanEditor.kt`, `WatermarkEditor.kt`, `EditPdfTextEditor.kt`, `EditPdfPanels.kt`, `SignPdfScreen.kt`).
+- NOT RUN since `P2-3` edits began: `:app:compileDebugKotlin`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:bundleRelease`, `python3 -I scripts/remaining-work.py`, and device checks (`R202`). Known pending test adjustment: `DocumentScreenF434Test` (`w900dp` now renders two-pane ~3 grid columns beside the `360.dp` detail pane rather than 5 single-pane columns).
+
+## Latest results (2026-12-08, F434 / F435 / P2-2 + P3-6 docs, before P2-3 edits)
+
+- Targeted Robolectric batches passed: `DocumentScreenF434Test`, `ActionViewPdfRoutingTest`, `PdfViewerAddToLibraryLayoutTest`, `HomeGoogleScanLayoutTest`, `ScannerNamesAndWordsTest` (**12 passed, 0 failed, 0 skipped**); `ShareInThreeTapsTest`, `ThumbReachTest`, `DocumentMarkupChipTest`, `EnhanceRowLargeFontTest` (**12 passed, 0 failed, 0 skipped**); `com.example.scanpro.a11y.*` (**69 passed, 0 failed, 0 skipped**).
+- `P3-6` documentation tidy-up completed (no code changes). Full `:app:testDebugUnitTest`, `:app:lintDebug` and device checks were not run in this session.
 
 
 
+
+## Latest results (2026-12-10, `ca703e5`: R221 and R222 fixes, Linux cloud container, SDK 37.1)
+
+- `:app:testDebugUnitTest` (full, `-Pscanpro.testHeap=2560m`): 2,107 tests, 0 failed, 165 skipped. `:app:lintDebug`: passed. `:app:assembleRelease`: passed; `check-16kb-alignment.sh` on the release APK: 16 libraries, 0 misaligned, zipalign OK.
+- Not run: `scripts/check-before-push.sh`, scan-bench after the F445 default change, anything on a phone. Note: two earlier full runs were OOM-killed by stray Gradle processes; kill them before a run.
+
+## Previous results (2026-12-09, combined tip `1f8f307`: F443 plus the P2 batch, Linux cloud container, SDK 37.1)
+
+## Latest results (2026-12-10, release build and filter bench on `e5556cf`, Linux cloud container, SDK 37.1)
+
+- `-Pscanpro.sideload=true :app:assembleRelease`: passed (unsigned here, no upload key: arm64 46.1 MB, armeabi-v7a 35.6 MB, x86_64 54.4 MB, universal 109.9 MB).
+- `-Pscanpro.allowMissingPolicy=true :app:bundleRelease`: passed, `app-release.aab` 62.7 MB; `scripts/ci/r8-keep-check.py`: PASS (12,717 classes, 22 named classes, 2 packages, 7 ML Kit registrars).
+- scan-bench `enhance` (DocScanner dev included), `t50`, `t74`, `marks`, `stage2`: identical to `f445-*-after` apart from timing lines, so F443 (R216 colour guard) and F445 together change nothing on the bench. Page finder not re-run (no detector change since `b9e4906`).
+- Not run: Play download size per phone (no bundletool here), anything on a phone (R201, R202, R217, R219, R220).
 
 ## Latest results (2026-12-09, combined tip `1f8f307`: F443 plus the P2 batch, Linux cloud container, SDK 37.1)
 

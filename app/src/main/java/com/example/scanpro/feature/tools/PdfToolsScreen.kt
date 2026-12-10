@@ -70,14 +70,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import com.example.scanpro.navigation.ScanButtonRaise
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -202,6 +200,16 @@ fun PdfToolsScreen(
     // The one Edit PDF screen (P2-1): Edit PDF, Annotate PDF and Add image or stamp open it in their mode.
     val editSession: com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val editSessionState by editSession.state.collectAsStateWithLifecycle()
+    // A session that could not be kept after the app was ended (a protected PDF, or working copies the sweep removed):
+    // said once as a message, since the editor it belonged to is not on screen.
+    val editSessionNotice by editSession.notice.collectAsStateWithLifecycle()
+    val editSessionNoticeText = if (editSessionNotice != 0) stringResource(editSessionNotice) else null
+    LaunchedEffect(editSessionNoticeText) {
+        if (editSessionNoticeText != null) {
+            viewModel.showMessage(editSessionNoticeText)
+            editSession.clearNotice()
+        }
+    }
     // Fill scanned forms (N8) keeps what was typed in a view model with saved state too.
     val fillScanViewModel: FillScanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val fillScanState by fillScanViewModel.state.collectAsStateWithLifecycle()
@@ -375,10 +383,6 @@ fun PdfToolsScreen(
     var insertBase by rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val sourcePassword by viewModel.sourcePassword.collectAsStateWithLifecycle()
 
-    val editNotice by editSession.notice.collectAsStateWithLifecycle()
-    LaunchedEffect(editNotice) {
-        if (editNotice != 0) { snackbarHostState.showSnackbar(context.getString(editNotice)); editSession.clearNotice() }
-    }
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(text)
@@ -480,12 +484,12 @@ fun PdfToolsScreen(
             "blank_pages" -> viewModel.findBlankPages(uri)
             "greyscale" -> showGreyscaleDialog = true
             "invert_pdf" -> showInvertDialog = true
-            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT, viewModel.hasUnlockedSource)
+            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT, locked = viewModel.isUnlockedCopy(uri))
             "flatten" -> showFlattenDialog = true
             "crop_pdf" -> showCropPdfDialog = true
             "redact" -> showRedactDialog = true
             "redact_box" -> showRedactBoxesEditor = true
-            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP, viewModel.hasUnlockedSource)
+            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
             "fill_scan" -> fillScanViewModel.open(uri)
             "straighten" -> straightenUri = uri
             "nup" -> showNupDialog = true
@@ -496,7 +500,7 @@ fun PdfToolsScreen(
             // One PDF sent here from a recent file or a result: a batch of one.
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
-            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE, viewModel.hasUnlockedSource)
+            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
             "sanitise" -> showSanitisePage = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -780,7 +784,7 @@ fun PdfToolsScreen(
                         fileName = sourceName,
                         onSave = { state, pending, name ->
                             savingEditor = EDITOR_EDIT_SESSION
-                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, editSession::write)
+                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
                         },
                         onClosed = viewModel::forgetUnlockedSource
                     )
@@ -877,6 +881,8 @@ fun PdfToolsScreen(
                     } else null,
                     onDismiss = {
                         viewModel.clearFailure()
+                        // The Edit PDF screen is still open on the unlocked copy (a failed save shows the editor again): keep it and
+                        // its password, or the next Save would write an open copy of a protected PDF.
                         if (formSession == null && !signOpen && editSessionState == null) viewModel.forgetUnlockedSource()
                     }
                 )
@@ -1421,27 +1427,18 @@ fun PdfToolsScreen(
         if (target == ToolsFocus.RESULTS) showAllResults = true
         listState.scrollToKey(target.key)
     }
-    // R61: like Library and Settings, the bar takes the surfaceContainer tint once the list scrolls under it. The offset
-    // is reset on a tab switch or a jump, where the list's own position changes without a scroll the bar saw.
-    val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior()
-    LaunchedEffect(toolsMemory.tab, focus) { scrollBehavior.state.contentOffset = 0f }
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (!editorOpen) {
                 TopAppBar(
                     title = { Text(stringResource(R.string.tools_screen_title)) },
-                    scrollBehavior = scrollBehavior,
-                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
                 )
             }
         },
         bottomBar = { if (!editorOpen) bottomBar() },
-        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = if (!editorOpen) ScanButtonRaise else 0.dp)) }
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
             modifier = Modifier

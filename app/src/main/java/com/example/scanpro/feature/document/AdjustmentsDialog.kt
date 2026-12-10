@@ -2,50 +2,53 @@ package com.example.scanpro.feature.document
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.model.PageAdjustments
-import com.example.scanpro.model.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.withContext
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanPage
 import java.io.File
 import kotlin.math.roundToInt
-import androidx.compose.ui.res.pluralStringResource
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** Low-resolution live preview; full-resolution processing is committed only on Apply. */
 @Composable
@@ -62,8 +65,9 @@ fun AdjustmentsDialog(
     var saturation by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.saturation) }
     var removeShadows by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeShadows) }
     var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
-    // The page's own enhance switch is kept (T52): Apply here used to turn it back on.
-    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, enhance = page.adjustments.enhance).normalized()
+    var enhance by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.enhance) }
+    val enhanceOriginal = page.filter == PageFilter.ORIGINAL
+    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, enhance = enhance).normalized()
 
     val base by produceState<Bitmap?>(
         initialValue = null,
@@ -132,6 +136,13 @@ fun AdjustmentsDialog(
                 }
 
                 Spacer(Modifier.height(8.dp))
+                CleanupSwitch(
+                    title = stringResource(R.string.settings_enhance_title),
+                    subtitle = stringResource(if (enhanceOriginal) R.string.scan_review_enhance_original else R.string.settings_enhance_body),
+                    checked = enhance && !enhanceOriginal,
+                    enabled = !enhanceOriginal,
+                    modifier = Modifier.testTag("adjustments_enhance")
+                ) { enhance = it }
                 CleanupSwitch(stringResource(R.string.doc_remove_shadows), stringResource(R.string.doc_remove_shadows_hint), removeShadows) { removeShadows = it }
                 CleanupSwitch(stringResource(R.string.doc_remove_fingers), stringResource(R.string.doc_remove_fingers_hint), removeFingers) { removeFingers = it }
                 if (pageCount > 1) {
@@ -152,6 +163,7 @@ fun AdjustmentsDialog(
                 saturation = 1f
                 removeShadows = false
                 removeFingers = false
+                enhance = PageAdjustments.DEFAULT.enhance
             }) { Text(stringResource(R.string.common_reset)) }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
@@ -159,11 +171,19 @@ fun AdjustmentsDialog(
 }
 
 @Composable
-private fun CleanupSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun CleanupSwitch(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .alpha(if (enabled) 1f else 0.38f)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -171,7 +191,7 @@ private fun CleanupSwitch(title: String, subtitle: String, checked: Boolean, onC
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

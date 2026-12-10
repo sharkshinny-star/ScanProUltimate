@@ -32,7 +32,8 @@ android {
         minSdk = 24
         //noinspection EditedTargetSdkVersion
         targetSdk = 37
-        versionCode = 7
+        // 8: the first Play upload is planned from c8b595e6 (code 7); Play rejects a repeated code (2026-12-10).
+        versionCode = 8
         versionName = "4.2.0"
 
         vectorDrawables { useSupportLibrary = true }

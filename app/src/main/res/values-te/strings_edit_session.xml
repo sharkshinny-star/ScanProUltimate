@@ -12,6 +12,5 @@
     <string name="edit_session_save_copy">కాపీని సేవ్ చేయండి</string>
     <string name="edit_session_save_copy_note">కొత్త PDF మీ ఫలితాల్లో సేవ్ అవుతుంది. అసలు ఫైల్ మారదు.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
-    <string name="edit_session_lost_swept">యాప్ మూసివేయబడినప్పుడు మీ PDF ఎడిట్ సెషన్ ముగిసింది, ముందటి మార్పులు పోయాయి. మళ్లీ మొదలుపెట్టడానికి PDF ను మళ్లీ తెరవండి.</string>
-    <string name="edit_session_lost_locked">యాప్ మళ్లీ మొదలైనప్పుడు పాస్‌వర్డ్ ఉన్న ఈ PDF మూసివేయబడింది, కాబట్టి పాస్‌వర్డ్ లేని ప్రతి మిగలదు. కొనసాగడానికి దాన్ని మళ్లీ తెరిచి పాస్‌వర్డ్ ఇవ్వండి.</string>
+    <string name="edit_session_err_restore">యాప్ మూసివేసిన తర్వాత ఈ PDFలో సేవ్ చేయని మార్పులను ఉంచలేకపోయాం. PDFని మళ్లీ తెరిచి మొదటి నుండి ప్రారంభించండి (రక్షిత PDF మళ్లీ పాస్‌వర్డ్ అడుగుతుంది).</string>
 </resources>

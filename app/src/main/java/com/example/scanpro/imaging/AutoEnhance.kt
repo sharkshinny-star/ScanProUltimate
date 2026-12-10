@@ -126,8 +126,7 @@ internal object AutoEnhance {
 
     /**
      * Enhances [rgb] and returns the result; see the class note for ownership. [glare] and [showThrough] switch the
-     * stage 2c steps (off by default until R221's fixes land: they can whiten faint pencil and recolour marks; the bench and
-     * GlareShowThroughTest turn them on), [probe] records what they found.
+     * stage 2c steps (off by default since R221: the show-through lift could whiten faint pencil, print and hairlines and the glare step could fire on grey content; the bench and tests switch them on), [probe] records what they found.
      */
     fun apply(rgb: Mat, glare: Boolean = false, showThrough: Boolean = false, probe: Probe? = null): Mat {
         if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return rgb

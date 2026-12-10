@@ -2,7 +2,6 @@ package com.example.scanpro.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,19 +44,25 @@ fun isListDetailWindow(): Boolean {
 }
 
 /**
- * The list on the start side, 40 % of the width kept between 360 and 480 dp (a phone-sized list, which its own tests
- * cover), and [detail] filling the rest. Only used when [isListDetailWindow]: phones keep one screen at a time.
+ * With [twoPane] the list sits on the start side, 40 % of the width kept between 360 and 480 dp (a phone-sized list,
+ * which its own tests cover), and [detail] fills the rest. Without it the list fills the screen and [detail] is not
+ * composed, as on a phone. The list is composed from the same place either way, so turning a tablet, or a window
+ * crossing [LIST_DETAIL_DP], keeps what the list holds (a selection, an open dialog, the tab, the scroll position)
+ * instead of building it again.
  */
 @Composable
 internal fun ListDetailLayout(
+    twoPane: Boolean,
     list: @Composable () -> Unit,
     detail: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val listWidth = (maxWidth * 0.4f).coerceIn(360.dp, 480.dp)
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.requiredWidth(listWidth).fillMaxHeight().testTag(LIST_PANE_TAG)) { list() }
+    // The window's width, as isListDetailWindow reads it; no subcomposition, so a phone's layout work is a Row and a Box.
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    Row(modifier.fillMaxSize()) {
+        val listModifier = if (twoPane) Modifier.requiredWidth((windowWidth * 0.4f).coerceIn(360.dp, 480.dp)) else Modifier.weight(1f)
+        Box(listModifier.fillMaxHeight().testTag(LIST_PANE_TAG)) { list() }
+        if (twoPane) {
             VerticalDivider()
             Box(Modifier.weight(1f).fillMaxHeight().testTag(DETAIL_PANE_TAG)) { detail() }
         }

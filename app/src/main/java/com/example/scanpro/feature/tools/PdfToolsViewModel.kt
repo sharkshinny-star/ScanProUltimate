@@ -176,6 +176,9 @@ class PdfToolsViewModel @Inject constructor(
 
     fun clearResult() { _result.value = null }
     fun clearMessage() { _message.value = null }
+
+    /** Shows [text] the way the tools' own messages are shown. */
+    fun showMessage(text: String) { _message.value = text }
     fun clearUnlockNotice() { _unlockNotice.value = null }
     fun clearPasswordNeeded() { _passwordNeeded.value = null }
 
@@ -665,8 +668,15 @@ class PdfToolsViewModel @Inject constructor(
     /** Forgets the unlocked copy when a tool that does not use it starts, so its password is never applied to other files. */
     fun forgetUnlockedSource() = releaseWorkingCopy()
 
-    /** Whether the open file is an unlocked copy of a protected PDF (its password is held for re-protecting). */
-    val hasUnlockedSource: Boolean get() = reprotectPassword != null
+    /** True when [uri] is the unlocked copy of a protected PDF whose password is held here, so a result made from it is locked again. */
+    fun isUnlockedCopy(uri: Uri): Boolean = reprotectPassword != null && workingCopy?.let(Uri::fromFile) == uri
+
+    /**
+     * Whether a copy saved from an Edit PDF session may be written. A session on the unlocked copy of a protected PDF
+     * ([locked]) needs that copy's password still held here: without it (the app was ended and restarted, or the copy was
+     * released) the result could not be locked again and would be an open copy of a protected file, so it is refused.
+     */
+    internal fun canLockAgain(locked: Boolean): Boolean = !locked || (reprotectPassword != null && workingCopy != null)
 
     /**
      * A PDF made from an unlocked working copy is locked again with the password the user typed, so a protected file does
@@ -1264,19 +1274,26 @@ class PdfToolsViewModel @Inject constructor(
 
     /**
      * Edit PDF's Save a copy (P2-1): the open mode's [pending] changes written on the session's newest working copy
-     * [base] (or that copy as it is) into a new file in Your results called [name]. The original is not changed.
+     * [base] (or that copy as it is) into a new file in Your results called [name]. The original is not changed. [locked]
+     * says the session started on the unlocked copy of a protected PDF (see [canLockAgain]); [notes] is what the engine
+     * said about the earlier modes' copies, added to the result's own.
      */
     internal fun saveEditSession(
         base: Uri,
         pending: com.example.scanpro.feature.tools.edit.PendingEdits?,
         name: String,
+        locked: Boolean,
+        notes: String,
         write: suspend (com.example.scanpro.feature.tools.edit.PendingEdits, Uri, java.io.File) -> PdfToolResult
     ) = launchTool(R.string.tools_edit_progress, R.string.tools_edit_err_failed) {
+        if (!canLockAgain(locked)) userError(R.string.msg_tools_reprotect_failed)
         val trimmed = name.trim()
         val chosen = (if (trimmed.endsWith(".pdf", ignoreCase = true)) trimmed.dropLast(4) else trimmed).trim()
         val output = PdfToolsEngine.outputLocation(context, com.example.scanpro.data.fileSafeName(chosen.ifEmpty { "edited" }) + ".pdf")
         if (pending != null && !pending.isEmpty) {
-            write(pending, base, output)
+            write(pending, base, output).let { done ->
+                done.copy(message = listOf(notes, done.message).filter { it.isNotBlank() }.joinToString(" "))
+            }
         } else {
             withContext(Dispatchers.IO) {
                 val staging = java.io.File(output.parentFile, "${output.name}.tmp_${java.util.UUID.randomUUID()}")
@@ -1285,7 +1302,7 @@ class PdfToolsViewModel @Inject constructor(
                         ?: error("cannot read the working copy")
                     val pages = com.tom_roush.pdfbox.pdmodel.PDDocument.load(staging).use { it.numberOfPages }
                     if (!staging.renameTo(output)) { staging.copyTo(output, overwrite = true) }
-                    PdfToolResult(output, pages, output.length(), output.length(), "")
+                    PdfToolResult(output, pages, output.length(), output.length(), notes)
                 } finally {
                     staging.delete()
                 }

@@ -941,6 +941,13 @@ fun ScanReviewScreen(
                         leadingIcon = if (pageAdjustments.removeFingers) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
                         label = { Text(stringResource(R.string.doc_remove_fingers)) }
                     )
+                    FilterChip(
+                        selected = pageAdjustments.enhance && pageFilter != PageFilter.ORIGINAL,
+                        enabled = !blocked && pageFilter != PageFilter.ORIGINAL,
+                        onClick = { updateAdjustments(enhance = !pageAdjustments.enhance) },
+                        leadingIcon = if (pageAdjustments.enhance && pageFilter != PageFilter.ORIGINAL) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
+                        label = { Text(stringResource(R.string.scan_review_enhance)) }
+                    )
                 }
                 AdjustmentRow(stringResource(R.string.doc_brightness), sliders.first, !blocked) { updateAdjustments(bri = it) }
                 AdjustmentRow(stringResource(R.string.doc_contrast), sliders.second, !blocked) { updateAdjustments(con = it) }
