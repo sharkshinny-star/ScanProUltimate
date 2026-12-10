@@ -61,4 +61,14 @@
         <item quantity="one">सभी %1$d दिखाएँ</item>
         <item quantity="other">सभी %1$d दिखाएँ</item>
     </plurals>
+    <string name="meta_section_signatures">डिजिटल हस्ताक्षर</string>
+    <string name="meta_sig_intact">हस्ताक्षर के बाद से कोई बदलाव नहीं</string>
+    <string name="meta_sig_changed_after">हस्ताक्षर के बाद बदला गया: हस्ताक्षरित संस्करण सही है, लेकिन फ़ाइल में बाद में कुछ जोड़ा गया</string>
+    <string name="meta_sig_broken">हस्ताक्षर से मेल नहीं खाता: फ़ाइल बदली गई है या हस्ताक्षर खराब है</string>
+    <string name="meta_sig_unsupported">ऐसा हस्ताक्षर प्रकार जिसे यह जाँच नहीं पढ़ सकती</string>
+    <string name="meta_sig_by">%1$s द्वारा हस्ताक्षरित</string>
+    <string name="meta_sig_by_on">%1$s द्वारा %2$s को हस्ताक्षरित</string>
+    <string name="meta_sig_signer_unknown">बिना नाम वाले हस्ताक्षरकर्ता</string>
+    <string name="meta_sig_trust_note">यह केवल जाँचता है कि फ़ाइल अब भी अपने हस्ताक्षरों से मेल खाती है। हस्ताक्षर किसने किया, इसकी पुष्टि नहीं होती: हस्ताक्षरकर्ता का प्रमाणपत्र और उसका रद्द होना नहीं जाँचा जाता। ScanPro का UIDAI या किसी सरकार से कोई संबंध नहीं है।</string>
+    <string name="meta_sig_locked">यह PDF पासवर्ड से सुरक्षित है, इसलिए इसके हस्ताक्षर अभी यहाँ नहीं जाँचे जाते।</string>
 </resources>

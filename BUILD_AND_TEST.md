@@ -47,6 +47,12 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-10, F531 dim-page outline and F537 PDF signature check, Linux cloud container)
+
+- Full `:app:testDebugUnitTest` + `:app:lintDebug` on `855f6773` (F531): 2,304 tests, 0 failed, 165 skipped; lint passed. Its `assembleRelease` in the same chain failed only because the F537 file, being written meanwhile, did not compile yet (fixed); see the F537 release run below.
+- F537: `PdfSignatureCheckTest` 6/6, `SignatureSectionTest` 3/3. Full suite, lint and release for F537: see the next entry.
+- scan-bench for F531: DocScanner dev 93 → 94/112 within 2 %, held-out test 32/48 (unchanged), synthetic bench identical.
+- NOT RUN: anything on a phone (R253, R258).
 ## Latest results (2026-12-10, full suite and lint on `7e46309` (F534-F536), Linux cloud container)
 
 `:app:testDebugUnitTest` exited 0; all 410 result files were rewritten in the run: 2,312 tests, 2,147 passed, 165 skipped, 0 failures or errors. `:app:lintDebug` exited 0: 0 errors, 114 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R256).

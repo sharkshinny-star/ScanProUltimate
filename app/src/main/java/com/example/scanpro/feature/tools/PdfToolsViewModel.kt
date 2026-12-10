@@ -1488,7 +1488,26 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     fun openFileInfo(uri: Uri) = launchTool(R.string.meta_progress_reading, R.string.meta_err_read) {
-        _fileInfo.value = FileInfoSession(uri, com.example.scanpro.imaging.metadata.FileMetadataEngine.read(context, uri))
+        val meta = com.example.scanpro.imaging.metadata.FileMetadataEngine.read(context, uri)
+        var signatures: List<com.example.scanpro.imaging.PdfSignatureCheck.Result>? = null
+        var locked = false
+        if (meta.format.family == com.example.scanpro.imaging.metadata.FileFamily.PDF) {
+            // F537: checked on a byte-for-byte copy of the file as it is (never on an unlocked or re-saved copy, which would
+            // no longer match its signatures); a check that fails leaves the section out rather than saying anything.
+            val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "signature_check.pdf") }.getOrNull()
+            try {
+                if (copy != null) signatures = com.example.scanpro.imaging.PdfSignatureCheck.check(copy)
+            } catch (_: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+                locked = true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                signatures = null
+            } finally {
+                copy?.delete()
+            }
+        }
+        _fileInfo.value = FileInfoSession(uri, meta, signatures, locked)
         endedWithQuestion = true
         null
     }

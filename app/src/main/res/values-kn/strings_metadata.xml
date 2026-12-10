@@ -61,4 +61,14 @@
         <item quantity="one">ಎಲ್ಲಾ %1$d ತೋರಿಸಿ</item>
         <item quantity="other">ಎಲ್ಲಾ %1$d ತೋರಿಸಿ</item>
     </plurals>
+    <string name="meta_section_signatures">ಡಿಜಿಟಲ್ ಸಹಿಗಳು</string>
+    <string name="meta_sig_intact">ಸಹಿ ಮಾಡಿದ ನಂತರ ಬದಲಾಗಿಲ್ಲ</string>
+    <string name="meta_sig_changed_after">ಸಹಿಯ ನಂತರ ಬದಲಾಗಿದೆ: ಸಹಿ ಮಾಡಿದ ಆವೃತ್ತಿ ಸರಿಯಾಗಿದೆ, ಆದರೆ ಫೈಲ್‌ಗೆ ನಂತರ ಸೇರಿಸಲಾಗಿದೆ</string>
+    <string name="meta_sig_broken">ಸಹಿಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ: ಫೈಲ್ ಬದಲಾಗಿದೆ ಅಥವಾ ಸಹಿ ಹಾನಿಯಾಗಿದೆ</string>
+    <string name="meta_sig_unsupported">ಈ ಪರಿಶೀಲನೆ ಓದಲಾಗದ ಸಹಿ ಪ್ರಕಾರ</string>
+    <string name="meta_sig_by">%1$s ಅವರಿಂದ ಸಹಿ</string>
+    <string name="meta_sig_by_on">%1$s ಅವರಿಂದ %2$s ರಂದು ಸಹಿ</string>
+    <string name="meta_sig_signer_unknown">ಹೆಸರಿಲ್ಲದ ಸಹಿದಾರ</string>
+    <string name="meta_sig_trust_note">ಫೈಲ್ ಇನ್ನೂ ತನ್ನ ಸಹಿಗಳಿಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆಯೇ ಎಂಬುದನ್ನು ಮಾತ್ರ ಇದು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಯಾರು ಸಹಿ ಮಾಡಿದರು ಎಂಬುದನ್ನು ದೃಢೀಕರಿಸುವುದಿಲ್ಲ: ಸಹಿದಾರನ ಪ್ರಮಾಣಪತ್ರ ಮತ್ತು ಅದು ರದ್ದಾಗಿದೆಯೇ ಎಂಬುದನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ. ScanPro ಗೆ UIDAI ಅಥವಾ ಯಾವುದೇ ಸರ್ಕಾರದೊಂದಿಗೆ ಸಂಬಂಧವಿಲ್ಲ.</string>
+    <string name="meta_sig_locked">ಈ PDF ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿದೆ, ಆದ್ದರಿಂದ ಇದರ ಸಹಿಗಳನ್ನು ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಲಾಗುವುದಿಲ್ಲ.</string>
 </resources>

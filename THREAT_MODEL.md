@@ -90,6 +90,7 @@ S6, accepted and disclosed). Watermark and Sign PDF make no permanence claim (S1
 | S14 | Locked folders hide, they do not encrypt | Stated in settings; library, search, Recent and the bin honour it (`FolderLock`), phone check S66. |
 | S17 | `documents/` root in the file provider | Grants are per link; provider not exported. |
 | S20 | Malformed PDFs in process | Errors become messages; no network. |
+| S21 | PDF signature check (F537) reports integrity only | A wrong "valid" is the risk. Intact means the CMS signature verifies over the signed byte ranges read from the file itself and those ranges cover the whole file (an update after signing, as in shadow attacks, shows "changed after signing"). Signer trust and revocation are shown as not checked; no certificate store is consulted and nothing goes online. Malformed signatures become "broken" or "not supported", never a crash. |
 
 ## 4. Per-release penetration checklist
 

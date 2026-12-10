@@ -37,6 +37,11 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import com.example.scanpro.imaging.PdfSignatureCheck
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
@@ -148,6 +154,8 @@ internal fun FileInfoScreen(
                 ToolHint(stringResource(R.string.meta_privacy_hint))
             }
         }
+
+        SignatureSection(session)
 
         OutlinedTextField(
             value = query,
@@ -322,5 +330,42 @@ private fun FieldRow(field: MetaField, pendingValue: String?, showLocks: Boolean
             field.editable -> Icon(Icons.Default.Edit, editLabel, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp).size(18.dp))
             showLocks -> Icon(Icons.Default.Lock, readOnly, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(start = 8.dp).size(16.dp).semantics { contentDescription = readOnly })
         }
+    }
+}
+
+/**
+ * F537: each digital signature's state, worded so it never claims more than was checked: integrity only; who signed it
+ * and whether the certificate was revoked are said to be not checked (`SECURITY.md` rule 10).
+ */
+@Composable
+internal fun SignatureSection(session: FileInfoSession) {
+    val results = session.signatures
+    if (!session.signaturesLocked && results.isNullOrEmpty()) return
+    ToolSection(stringResource(R.string.meta_section_signatures)) {
+        if (session.signaturesLocked) {
+            ToolHint(stringResource(R.string.meta_sig_locked))
+            return@ToolSection
+        }
+        val dateFormat = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+        results.orEmpty().forEach { result ->
+            val (icon, tint, state) = when (result.integrity) {
+                PdfSignatureCheck.Integrity.INTACT -> Triple(Icons.Default.CheckCircle, MaterialTheme.colorScheme.primary, R.string.meta_sig_intact)
+                PdfSignatureCheck.Integrity.CHANGED_AFTER -> Triple(Icons.Default.Warning, MaterialTheme.colorScheme.tertiary, R.string.meta_sig_changed_after)
+                PdfSignatureCheck.Integrity.BROKEN -> Triple(Icons.Default.Error, MaterialTheme.colorScheme.error, R.string.meta_sig_broken)
+                PdfSignatureCheck.Integrity.UNSUPPORTED -> Triple(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.onSurfaceVariant, R.string.meta_sig_unsupported)
+            }
+            Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(top = 2.dp).size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(state), style = MaterialTheme.typography.bodyMedium)
+                    val who = result.signer ?: stringResource(R.string.meta_sig_signer_unknown)
+                    val line = result.signedAt?.let { stringResource(R.string.meta_sig_by_on, who, dateFormat.format(it)) }
+                        ?: stringResource(R.string.meta_sig_by, who)
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        ToolHint(stringResource(R.string.meta_sig_trust_note))
     }
 }
