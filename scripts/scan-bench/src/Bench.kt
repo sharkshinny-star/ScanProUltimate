@@ -448,7 +448,7 @@ fun main(args: Array<String>) {
         }
         return
     }
-    if ("jitter" in args) { jitterBench("extra" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only="), benchModel, ::log); return }
+    if ("jitter" in args) { jitterBench("extra" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only="), benchModel, ::log, args.toList()); return }
     if ("enhance" in args) { enhanceBench(args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")); return }
     args.firstOrNull { it.startsWith("images=") }?.let { dir ->
         predictImages(dir.removePrefix("images="), args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=") ?: "classical.jsonl")
@@ -582,7 +582,7 @@ fun main(args: Array<String>) {
  * corner more than [OutlineTracker.JUMP] from where it was in the previous frame) and trembling (mean corner movement between frames,
  * in thousandths of the frame).
  */
-fun jitterBench(extra: Boolean, only: String?, benchModel: TfliteFormat.ParsedModel?, log: (String) -> Unit = ::println) {
+fun jitterBench(extra: Boolean, only: String?, benchModel: TfliteFormat.ParsedModel?, log: (String) -> Unit = ::println, args: List<String> = emptyList()) {
     val frames = 24
     var rawMissing = 0; var rawJumps = 0; var shownMissing = 0; var shownJumps = 0
     val rawTremble = mutableListOf<Double>(); val shownTremble = mutableListOf<Double>()
@@ -602,7 +602,8 @@ fun jitterBench(extra: Boolean, only: String?, benchModel: TfliteFormat.ParsedMo
             fun quarter(full: Mat): Mat { val small = Mat(); Imgproc.resize(full, small, Size(full.cols() / 4.0, full.rows() / 4.0), 0.0, 0.0, Imgproc.INTER_AREA); full.release(); return small }
             val chroma = quarter(DocumentEdgeDetector.chromaMap(rgba)); val planes = quarter(DocumentEdgeDetector.colourPlanes(rgba))
             val seg = inferBenchSeg(benchModel, gray, planes)
-            val raw = DocumentEdgeDetector.detect(gray, chroma, planes, seg).quad
+            val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.model.ScanMode.ID_CARD else com.example.scanpro.model.ScanMode.DOCUMENT
+            val raw = DocumentEdgeDetector.detect(gray, chroma, planes, seg, sceneMode).quad
             frame.release(); gray.release(); rgba.release(); chroma.release(); planes.release()
             val shown = tracker.update(raw, i * 66L)
             if (raw == null) rm++ else previousRaw?.let { p -> val d = com.example.scanpro.scanner.OutlineTracker.cornerDistance(p, raw).toDouble(); if (com.example.scanpro.scanner.OutlineTracker.farthestCorner(p, raw) > com.example.scanpro.scanner.OutlineTracker.JUMP) rj++ else rt += d * 1000 }
