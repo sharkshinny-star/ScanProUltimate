@@ -37,6 +37,7 @@ Measured (`scan-bench stage2`, `results/f445-stage2-after.txt`; zoneC and ghost 
 - Not run: phone (R210); no real glare photo exists in the bench, so the glare step's real-world effect is unmeasured.
 
 ## Dropped (measured, not worth it; do not retry as is)
+- Paper grain coring in `AutoEnhance` (R231 groundwork, 2026-12-10, not committed): after the light is divided out, values within t of the paper level pulled towards it (d → d³/(d²+t²), t = k × measured noise). Against `f465-*-after`: k = 2 (t 1.5–8): DocScanner Auto noise median 2.24 → 2.15, p90 4.24 → 3.99, paper σL p90 3.45 → 3.39; synthetic ΔE mean 3.4 → 3.5, worst 4.5 → 4.9 (dark_room). k = 4 (t up to 12): noise 2.24 → 2.11 only, dark_room ΔE 3.5 → 4.4 and dim_noisy 4.5 → 5.4 with more clipping. The grain is mostly put back by the filters' own levels stretch and sharpening (`MatFilters.cleanPage`, sharpen 0.80) after Auto enhance, so smoothing before them removes little. Next try belongs in the filter stage, judged on the owner's Google-versus-ScanPro pairs (R231).
 - Snapping flat near-white paper to white: σL 2.00 → 1.97, noise 2.31 → 2.19.
 - Text sharpening and halo work: halo is already 0 on synthetic scenes, `sharpenText` is guarded.
 - A separate soft-shadow rule in the paper mask: the shadow was already counted as paper.
