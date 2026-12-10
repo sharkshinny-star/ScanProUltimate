@@ -48,7 +48,9 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.foundation.layout.aspectRatio
@@ -129,7 +131,9 @@ internal fun PdfPageOrganizerSheet(
     onClose: () -> Unit,
     onApply: (pageSpecs: List<PageSpec>, extractedIndices: List<Int>, rotationsMap: Map<Int, Int>) -> Unit,
     /** Organise only: puts pages from another PDF into the pages as arranged now. */
-    onInsertPages: ((kept: List<PageSpec>) -> Unit)? = null
+    onInsertPages: ((kept: List<PageSpec>) -> Unit)? = null,
+    /** Opens another page tool (Remove blank pages, Crop pages) on the same PDF; null hides those menu items. */
+    onOpenTool: ((tool: String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     // Extract starts with nothing chosen; Organise starts with every page kept (untick to delete one).
@@ -319,6 +323,14 @@ internal fun PdfPageOrganizerSheet(
             onDiscard = { confirmClose = false; onClose() }
         )
     }
+    // Leaving for another page tool with unapplied edits asks first, as closing does.
+    var pendingTool by rememberSaveable { mutableStateOf<String?>(null) }
+    pendingTool?.let { tool ->
+        com.example.scanpro.core.ui.DiscardEditsDialog(
+            onKeepEditing = { pendingTool = null },
+            onDiscard = { pendingTool = null; onOpenTool?.invoke(tool) }
+        )
+    }
     // Each mode starts from the PDF as it is: page order, no turns, and Extract with nothing chosen yet.
     fun switchMode(target: String) {
         val reset = pages.sortedBy { it.index }.map { it.copy(rotation = 0, selected = target != "extract") }
@@ -377,6 +389,12 @@ internal fun PdfPageOrganizerSheet(
                                 onInsertPages(pages.filter { it.selected }.map { PageSpec(it.index, it.rotation) })
                             }
                         )
+                    }
+                    if (onOpenTool != null) {
+                        OrganizerOtherToolItems { tool ->
+                            organizerMenu = false
+                            if (hasEdits) pendingTool = tool else onOpenTool(tool)
+                        }
                     }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.common_reset)) },
@@ -697,6 +715,26 @@ internal fun OrganizerPageCard(
  * a compact Save button, so the actions leave the title room on a narrow phone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+/** Page tools that work on the whole PDF, offered from the organiser's menu: tool id to its name. */
+internal val ORGANIZER_OTHER_TOOLS = listOf(
+    "blank_pages" to R.string.tools_card_blank_pages,
+    "crop_pdf" to R.string.tools_card_crop_pdf
+)
+
+/** Menu items that open Remove blank pages and Crop pages on the PDF in the organiser. */
+@Composable
+internal fun OrganizerOtherToolItems(onOpenTool: (tool: String) -> Unit) {
+    ORGANIZER_OTHER_TOOLS.forEach { (tool, label) ->
+        DropdownMenuItem(
+            text = { Text(stringResource(label)) },
+            leadingIcon = {
+                Icon(if (tool == "crop_pdf") Icons.Default.Crop else Icons.Default.DeleteSweep, contentDescription = null)
+            },
+            onClick = { onOpenTool(tool) }
+        )
+    }
+}
+
 @Composable
 internal fun OrganizerTopBar(
     title: String,

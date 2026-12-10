@@ -1381,7 +1381,9 @@ fun PdfToolsScreen(
                         showOrganizerSheet = false
                         viewModel.organize(organizerMode, uri, pageSpecs, extractedIndices, rotationsMap)
                     },
-                    onInsertPages = { kept -> insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } }
+                    onInsertPages = { kept -> insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
+                    // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
+                    onOpenTool = { other -> showOrganizerSheet = false; openTool(other, uri) }
                 )
             }
 
