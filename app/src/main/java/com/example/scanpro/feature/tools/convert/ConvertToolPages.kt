@@ -60,6 +60,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.feature.tools.PREF_IMG2PDF_MARGIN
+import com.example.scanpro.feature.tools.PREF_IMG2PDF_QUALITY
+import com.example.scanpro.feature.tools.PREF_IMG2PDF_SIZE
+import com.example.scanpro.feature.tools.PREF_IMG_EXPORT_DPI
+import com.example.scanpro.feature.tools.PREF_IMG_EXPORT_FORMAT
+import com.example.scanpro.feature.tools.readToolChoice
+import com.example.scanpro.feature.tools.readToolInt
+import com.example.scanpro.feature.tools.saveToolChoice
+import com.example.scanpro.feature.tools.saveToolInt
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -325,8 +334,11 @@ internal fun PdfToImagesDialog(
     onDismiss: () -> Unit,
     onConfirm: (format: ImageExportFormat, pages: List<Int>?, scale: Float) -> Unit
 ) {
-    var format by rememberSaveable { mutableStateOf(ImageExportFormat.JPEG) }
-    var dpi by rememberSaveable { mutableIntStateOf(PdfToImagesMath.DEFAULT_DPI) }
+    val context = LocalContext.current
+    var format by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_IMG_EXPORT_FORMAT, ImageExportFormat.JPEG)) }
+    var dpi by rememberSaveable {
+        mutableIntStateOf(readToolInt(context, PREF_IMG_EXPORT_DPI, PdfToImagesMath.DPI_CHOICES, PdfToImagesMath.DEFAULT_DPI))
+    }
     var allPages by rememberSaveable { mutableStateOf(true) }
     var rangesText by rememberSaveable { mutableStateOf("") }
     val opened by rememberOpenedPdf(uri, allPageSizes = true)
@@ -386,7 +398,13 @@ internal fun PdfToImagesDialog(
         title = stringResource(R.string.tools_pdf2img_dialog_title),
         onClose = onDismiss,
         actionLabel = if (count > 0) pluralStringResource(R.plurals.cvt_pdf2img_action, count, count) else stringResource(R.string.tools_pdf2img_export_button),
-        onAction = { if (chosen != null) onConfirm(format, if (allPages) null else chosen, scale) },
+        onAction = {
+            if (chosen != null) {
+                saveToolChoice(context, PREF_IMG_EXPORT_FORMAT, format)
+                saveToolInt(context, PREF_IMG_EXPORT_DPI, dpi)
+                onConfirm(format, if (allPages) null else chosen, scale)
+            }
+        },
         actionEnabled = !chosen.isNullOrEmpty(),
         actionSupport = support,
         demoToolId = "pdf2img"
@@ -542,9 +560,9 @@ internal fun ImagesToPdfDialog(
     onConfirm: (PdfPageSize, PdfQuality, ImageMargin) -> Unit
 ) {
     val context = LocalContext.current
-    var size by rememberSaveable { mutableStateOf(PdfPageSize.AUTO) }
-    var quality by rememberSaveable { mutableStateOf(PdfQuality.BALANCED) }
-    var margin by rememberSaveable { mutableStateOf(ImageMargin.SMALL) }
+    var size by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_IMG2PDF_SIZE, PdfPageSize.AUTO)) }
+    var quality by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_IMG2PDF_QUALITY, PdfQuality.BALANCED)) }
+    var margin by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_IMG2PDF_MARGIN, ImageMargin.SMALL)) }
     val picked by produceState<PickedImages?>(null, images) {
         value = withContext(Dispatchers.IO) {
             val items = images.mapNotNull { readPicked(context, it) }
@@ -574,7 +592,12 @@ internal fun ImagesToPdfDialog(
         title = pluralStringResource(R.plurals.tools_img2pdf_title, count, count),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_img2pdf_create),
-        onAction = { onConfirm(size, quality, margin) },
+        onAction = {
+            saveToolChoice(context, PREF_IMG2PDF_SIZE, size)
+            saveToolChoice(context, PREF_IMG2PDF_QUALITY, quality)
+            saveToolChoice(context, PREF_IMG2PDF_MARGIN, margin)
+            onConfirm(size, quality, margin)
+        },
         actionEnabled = loaded != null && loaded.items.isNotEmpty(),
         actionSupport = when {
             loaded == null -> stringResource(R.string.cvt_reading_images)

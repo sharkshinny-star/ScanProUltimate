@@ -97,6 +97,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.feature.tools.PREF_SPLIT_MODE
+import com.example.scanpro.feature.tools.readToolChoice
+import com.example.scanpro.feature.tools.saveToolChoice
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -188,7 +191,7 @@ internal fun SplitDialog(
 ) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
-    var mode by rememberSaveable { mutableStateOf(SplitMode.SINGLE_PAGES) }
+    var mode by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_SPLIT_MODE, SplitMode.SINGLE_PAGES)) }
     var rangesText by rememberSaveable { mutableStateOf("") }
     var chunkText by rememberSaveable { mutableStateOf("") }
     var sizeText by rememberSaveable { mutableStateOf("") }
@@ -239,7 +242,7 @@ internal fun SplitDialog(
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_split_pdf),
         actionIcon = Icons.AutoMirrored.Filled.CallSplit,
-        onAction = { onConfirm(mode, rangesText, if (mode == SplitMode.EVERY_N_PAGES) everyN ?: 1 else 1, if (mode == SplitMode.BY_SIZE) sizeLimit ?: 0L else 0L) },
+        onAction = { saveToolChoice(context, PREF_SPLIT_MODE, mode); onConfirm(mode, rangesText, if (mode == SplitMode.EVERY_N_PAGES) everyN ?: 1 else 1, if (mode == SplitMode.BY_SIZE) sizeLimit ?: 0L else 0L) },
         actionEnabled = problem == null,
         actionSupport = problem ?: when {
             mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {

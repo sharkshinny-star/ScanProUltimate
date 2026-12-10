@@ -34,6 +34,33 @@ internal fun rememberOcrScriptChoice(context: Context, script: OcrScript) {
     context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putString(LAST_OCR_SCRIPT, script.name).apply()
 }
 
+/** A saved enum choice for [key], or [default] when nothing is saved or the saved name is no longer an entry. */
+internal inline fun <reified E : Enum<E>> readToolChoice(context: Context, key: String, default: E): E {
+    val saved = context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getString(key, null)
+    return enumValues<E>().firstOrNull { it.name == saved } ?: default
+}
+
+internal fun saveToolChoice(context: Context, key: String, value: Enum<*>) {
+    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putString(key, value.name).apply()
+}
+
+/** A saved int choice for [key] if it is one of [allowed], otherwise [default]. */
+internal fun readToolInt(context: Context, key: String, allowed: Collection<Int>, default: Int): Int {
+    val saved = context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getInt(key, default)
+    return if (saved in allowed) saved else default
+}
+
+internal fun saveToolInt(context: Context, key: String, value: Int) {
+    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putInt(key, value).apply()
+}
+
+internal const val PREF_IMG_EXPORT_FORMAT = "pdf_to_images_format"
+internal const val PREF_IMG_EXPORT_DPI = "pdf_to_images_dpi"
+internal const val PREF_IMG2PDF_SIZE = "images_to_pdf_size"
+internal const val PREF_IMG2PDF_QUALITY = "images_to_pdf_quality"
+internal const val PREF_IMG2PDF_MARGIN = "images_to_pdf_margin"
+internal const val PREF_SPLIT_MODE = "split_mode"
+
 /** The script choice shared by Make searchable and PDF to text, as one card per script. */
 @Composable
 internal fun OcrScriptChoices(selected: OcrScript, onSelect: (OcrScript) -> Unit) {
