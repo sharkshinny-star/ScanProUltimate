@@ -47,6 +47,10 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-10, full suite and lint on `00646b0` (quality-plan run plus F480), Linux cloud container)
+
+`:app:testDebugUnitTest` exited 0; all 395 result XML files were rewritten in the run: 2,252 tests, 0 failures or errors, 165 skipped. `:app:lintDebug` exited 0: 0 errors, 113 warnings (counted from `lint-results-debug.sarif`; not compared with the previous 110). No fixes were needed. Targeted tests run with each plan commit are in F481-F484. Scan bench: DocScanner `split=val diag` headline 93/112 under 2 %, as before; `dataset selftest` passed. Not run: any release build (`assembleRelease`, `bundleRelease`) after `579b4e4`, anything on a phone (R231).
+
 ## Latest results (2026-12-10, quality-plan review fixes F480 on top of `7aa2d50`, Linux cloud container)
 
 `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` passed. Targeted tests: `OriginalPdfReplaceTest` 6 tests 0 failed, `PendingSignatureSaverTest` 4 tests 0 failed, `PdfTextEditorTest` 40 tests 0 failed. Not run: the full suite, lint, any release build, anything on a phone (R231). The tests run for the plan commits `427950a` to `7aa2d50` themselves were not recorded.
