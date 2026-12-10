@@ -39,6 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -262,11 +267,19 @@ fun IllustratedDialog(
             extra?.invoke(this)
             Spacer(Modifier.height(20.dp))
             if (buttonsInRow && dismissText != null) {
-                // Skip / Try now side by side, the main action on the end.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(52.dp)) { Text(dismissText) }
+                // Skip / Try now side by side, the main action on the end. The row is as tall as the taller
+                // button, so a label that wraps at large text grows both buttons instead of being clipped.
+                Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp).testTag("illustratedDialogDismiss")
+                    ) { Text(dismissText, textAlign = TextAlign.Center) }
                     Spacer(Modifier.width(12.dp))
-                    GradientButton(text = confirmText, onClick = onConfirm, modifier = Modifier.weight(1f))
+                    GradientButton(
+                        text = confirmText,
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("illustratedDialogConfirm")
+                    )
                 }
             } else {
                 GradientButton(text = confirmText, onClick = onConfirm, modifier = Modifier.fillMaxWidth())
