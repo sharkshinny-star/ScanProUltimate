@@ -66,9 +66,14 @@ internal object MatFilters {
      * The named filter followed by the user's tonal adjustments. Every named filter except Original starts from the
      * auto-enhanced page when the page's [PageAdjustments.enhance] is on (T50); Original stays the photo as taken.
      */
-    fun style(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments): Mat {
-        var page = if (adjustments.enhance && filter != PageFilter.ORIGINAL) rgb.then { AutoEnhance.apply(it) } else rgb
-        page = page.then { applyNamedFilter(it, filter) }
+    fun style(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments, picture: Boolean? = null): Mat {
+        // F514: with Enhance on, Auto Clean keeps the verdict made on the photo as taken (page or picture). A picture is
+        // not enhanced first: Auto Clean's photo look already balances, levels and lifts it, and the two lifts stacked
+        // doubled the grain of a dim photo.
+        val isPicture = picture ?: (adjustments.enhance && filter == PageFilter.AUTO && AutoEnhance.looksLikePicture(rgb))
+        val enhance = adjustments.enhance && filter != PageFilter.ORIGINAL && !(filter == PageFilter.AUTO && isPicture)
+        var page = if (enhance) rgb.then { AutoEnhance.apply(it) } else rgb
+        page = page.then { applyNamedFilter(it, filter, isPicture) }
         if (!adjustments.isTonallyNeutral()) page = page.then { applyUserAdjustments(it, adjustments.normalized()) }
         return page
     }
@@ -78,9 +83,9 @@ internal object MatFilters {
         style(cleanUp(rgb, adjustments), filter, adjustments)
 
     /** Applies [filter] to a 3-channel RGB image; returns [source] itself for the original look. */
-    internal fun applyNamedFilter(source: Mat, filter: PageFilter): Mat = when (filter) {
+    internal fun applyNamedFilter(source: Mat, filter: PageFilter, picture: Boolean = false): Mat = when (filter) {
         PageFilter.ORIGINAL -> source
-        PageFilter.AUTO -> smartAuto(source)
+        PageFilter.AUTO -> if (picture) autoPhoto(source) else smartAuto(source)
         PageFilter.COLOR -> colourDocument(source)
         PageFilter.GRAY -> greyDocument(source)
         PageFilter.BW -> blackWhiteDocument(source)

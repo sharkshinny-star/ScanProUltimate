@@ -28,6 +28,7 @@ import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.cameraMode
 import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.ocr.OcrLanguageTiers
@@ -76,8 +77,10 @@ internal fun ScanningPage(
         SettingsMenuRow(
             title = stringResource(R.string.settings_default_mode_title),
             icon = Icons.Rounded.CameraAlt,
-            options = ScanMode.entries.map { it.name } + "QR",
-            selected = defaultScanMode.takeIf { it == "QR" || ScanMode.entries.any { m -> m.name == it } } ?: ScanMode.DOCUMENT.name,
+            options = com.example.scanpro.model.CAMERA_SCAN_MODES.map { it.name } + "QR",
+            // F513: a Receipt or Whiteboard default saved before reads as Document, the mode the camera opens in.
+            selected = if (defaultScanMode == "QR") "QR" else
+                (ScanMode.entries.firstOrNull { it.name == defaultScanMode }?.cameraMode ?: ScanMode.DOCUMENT).name,
             onSelect = onDefaultScanModeChange
         ) { name -> if (name == "QR") qrLabel else stringResource(ScanMode.valueOf(name).labelRes) }
         // Starting filter: "Automatic" keeps each mode's own (Auto Clean, Whiteboard, Original for ID cards).

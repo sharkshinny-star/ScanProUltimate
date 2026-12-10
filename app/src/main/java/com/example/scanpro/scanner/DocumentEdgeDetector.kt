@@ -83,6 +83,16 @@ data class DocumentDetection(
      * kindly, but a small thing in the frame (a sticker, a phone, a card of another kind) is not the page and must not
      * cut it down. [minArea] 0 keeps even small outlines, for modes whose subject is small (an ID card).
      */
+    /**
+     * F510: whether the live camera draws this outline at all. Like Google's scanner, no outline is drawn over a room, a
+     * bed or a dark frame: only an outline that is usable as a page ([isUsableOutline]), found with the confidence the
+     * guidance asks for, in a lit frame, and not taken for clutter (a dark-rimmed object, or a low ML page score).
+     * Before this, every outline the detector returned was drawn, even while the hint said "Point the camera at a document".
+     */
+    fun showsLiveOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
+        isUsableOutline(minArea) && !isDark && confidence >= LIVE_OUTLINE_CONFIDENCE &&
+            (if (mlPageScore >= 0f) mlPageScore >= 0.48f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
+
     fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
         quad != null && confidence >= MIN_OUTLINE_CONFIDENCE &&
             areaRatio >= (if (clearPageOutline) minOf(minArea, MIN_FAR_PAGE_AREA) else minArea) && !fillsFrame &&
@@ -98,6 +108,8 @@ data class DocumentDetection(
          */
         const val MIN_FAR_PAGE_AREA = 0.05f
         const val MIN_OUTLINE_CONFIDENCE = 0.34f
+        /** F510: the live outline is drawn from the confidence at which the hint stops asking to move closer. */
+        const val LIVE_OUTLINE_CONFIDENCE = 0.48f
         /** Three, not four: an object at the frame edge has a side with no surface outside it to compare. */
         const val FRAMED_OBJECT_SIDES = 3
     }

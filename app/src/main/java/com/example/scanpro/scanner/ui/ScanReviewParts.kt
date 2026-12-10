@@ -318,7 +318,9 @@ internal fun QualityNotice(issues: Set<PageIssue>, onRetake: (() -> Unit)?, modi
             Icon(Icons.Default.Warning, contentDescription = null, tint = QualityAmber, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                PageIssue.entries.filter { it in issues }.map { stringResource(it.messageRes) }.joinToString("\n"),
+                qualityMessages(issues).map { stringResource(it) }.let { lines ->
+                    if (lines.size == 1) lines.single() else lines.joinToString("\n") { "\u2022 $it" }
+                },
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp)
             )
@@ -336,6 +338,21 @@ internal fun QualityNotice(issues: Set<PageIssue>, onRetake: (() -> Unit)?, modi
             } else {
                 Spacer(Modifier.width(8.dp))
             }
+        }
+    }
+}
+
+/**
+ * F515: the notice's lines, most serious first. Blurred and too dark together read as one sentence (they were two run-on
+ * lines, "…hard to read" straight into "This page looks too dark"); several different issues each get a bullet.
+ */
+internal fun qualityMessages(issues: Set<PageIssue>): List<Int> {
+    val both = PageIssue.BLURRY in issues && PageIssue.DARK in issues
+    return PageIssue.entries.filter { it in issues }.mapNotNull { issue ->
+        when {
+            both && issue == PageIssue.BLURRY -> R.string.scan_quality_blurry_dark
+            both && issue == PageIssue.DARK -> null
+            else -> issue.messageRes
         }
     }
 }

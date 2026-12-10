@@ -280,6 +280,7 @@
     <string name="scan_quality_blurry">यह पेज धुंधला लग रहा है: छोटा टेक्स्ट पढ़ना मुश्किल हो सकता है</string>
     <string name="scan_quality_glare">चमक इस पेज का कुछ हिस्सा छिपा रही है</string>
     <string name="scan_quality_dark">यह पेज बहुत गहरा लग रहा है</string>
+    <string name="scan_quality_blurry_dark">यह पेज धुंधला और बहुत गहरा लग रहा है: छोटा टेक्स्ट पढ़ना मुश्किल हो सकता है</string>
     <string name="scan_quality_blank">यह पेज खाली लग रहा है</string>
     <string name="scan_quality_not_checked">इस पेज की क्वालिटी जांची नहीं जा सकी: सेव करने से पहले इसे देख लें</string>
     <string name="scan_quality_check_edges">पेज के किनारे जाँचें</string>

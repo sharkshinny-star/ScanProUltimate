@@ -232,7 +232,7 @@ private val TOOL_KEYWORDS = mapOf(
     "edit_pdf" to "edit change text words font bold italic size typo correct fix rewrite modify",
     "invert_pdf" to "invert negative dark mode night reading black background white text colours colors reverse",
     "flatten" to "lock form fields annotations comments stamps uneditable merge layers",
-    "crop_pdf" to "trim margins cut edges white space borders auto page size",
+    "crop_pdf" to "crop pdf crop pages trim margins cut edges white space borders auto page size",
     "redact" to "black out hide remove words censor private sensitive erase text names numbers",
     "nup" to "n-up two four pages per sheet print booklet handout grid combine side by side",
     "bookmarks" to "bookmarks outline table of contents toc chapters headings navigation index sections nest",

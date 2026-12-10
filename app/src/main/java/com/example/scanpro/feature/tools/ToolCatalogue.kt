@@ -124,17 +124,19 @@ internal fun organiserModeFor(tool: String): String? = when (tool) {
 internal const val CONVERT_TO_PDF_ID = "convert_pdf"
 
 /** Which existing tool a Convert to PDF pick goes to. */
-internal enum class ConvertToPdfRoute { IMAGES, OFFICE, MIXED }
+internal enum class ConvertToPdfRoute { IMAGES, OFFICE, MIXED, MANY_OFFICE }
 
 /**
  * Routes a Convert to PDF pick by the files' MIME types: only pictures go to Images to PDF, a single other file to
- * Office to PDF (which checks the file itself, so an unknown type gets its usual message), anything else is refused.
+ * Office to PDF (which checks the file itself, so an unknown type gets its usual message), anything else is refused:
+ * several files with no pictures among them get their own message (R230), pictures mixed with other files another.
  * Null for an empty pick.
  */
 internal fun convertToPdfRoute(mimeTypes: List<String?>): ConvertToPdfRoute? = when {
     mimeTypes.isEmpty() -> null
     mimeTypes.all { it?.lowercase()?.startsWith("image/") == true } -> ConvertToPdfRoute.IMAGES
     mimeTypes.size == 1 -> ConvertToPdfRoute.OFFICE
+    mimeTypes.none { it?.lowercase()?.startsWith("image/") == true } -> ConvertToPdfRoute.MANY_OFFICE
     else -> ConvertToPdfRoute.MIXED
 }
 

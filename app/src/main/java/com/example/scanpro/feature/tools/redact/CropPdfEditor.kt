@@ -159,6 +159,36 @@ internal fun ManualCropSection(
         )
     }
 
+    // F518: hold the frame to a page size (A4, Letter, Legal, upright or turned), as the owner's reference app does.
+    var shape by rememberSaveable { mutableStateOf(CropShape.FREE) }
+    var landscape by rememberSaveable { mutableStateOf(false) }
+    val ratio = shape.fractionRatio(landscape, widthPt.toFloat(), heightPt.toFloat())
+    ToolSection(stringResource(R.string.edit_crop_shape)) {
+        SegmentedChoice(
+            options = listOf(
+                CropShape.FREE to stringResource(R.string.img_crop_free),
+                CropShape.A4 to stringResource(R.string.data_page_size_a4),
+                CropShape.LETTER to stringResource(R.string.data_page_size_letter),
+                CropShape.LEGAL to stringResource(R.string.data_page_size_legal)
+            ),
+            selected = shape,
+            onSelect = { picked ->
+                shape = picked
+                picked.fractionRatio(landscape, widthPt.toFloat(), heightPt.toFloat())?.let { edit(fitCropRatio(shown, it)) }
+            }
+        )
+        if (shape != CropShape.FREE) {
+            SegmentedChoice(
+                options = listOf(false to stringResource(R.string.cvt_portrait), true to stringResource(R.string.cvt_landscape)),
+                selected = landscape,
+                onSelect = { turned ->
+                    landscape = turned
+                    shape.fractionRatio(turned, widthPt.toFloat(), heightPt.toFloat())?.let { edit(fitCropRatio(shown, it)) }
+                }
+            )
+        }
+    }
+
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onPageChange(index - 1) }, enabled = index > 0) {
             Icon(Icons.AutoMirrored.Filled.NavigateBefore, stringResource(R.string.scan_review_previous_page))
@@ -189,6 +219,7 @@ internal fun ManualCropSection(
         crop = shown,
         minWidth = minWidth,
         minHeight = minHeight,
+        ratio = ratio,
         previewing = previewing,
         onChange = ::edit,
         modifier = Modifier.fillMaxWidth().height(380.dp)
@@ -280,6 +311,7 @@ private fun PageCropBox(
     crop: CropFraction,
     minWidth: Float,
     minHeight: Float,
+    ratio: Float?,
     previewing: Boolean,
     onChange: (CropFraction) -> Unit,
     modifier: Modifier,
@@ -296,6 +328,7 @@ private fun PageCropBox(
     val latestChange by rememberUpdatedState(onChange)
     val latestMinWidth by rememberUpdatedState(minWidth)
     val latestMinHeight by rememberUpdatedState(minHeight)
+    val latestRatio by rememberUpdatedState(ratio)
     var dragging by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val outline = MaterialTheme.colorScheme.outlineVariant
@@ -325,7 +358,10 @@ private fun PageCropBox(
                     try {
                         drag(down.id) { change ->
                             val moved = change.positionChange()
-                            working = dragCrop(working, handle, moved.x / rect.width, moved.y / rect.height, latestMinWidth, latestMinHeight)
+                            val dx = moved.x / rect.width
+                            val dy = moved.y / rect.height
+                            working = latestRatio?.let { dragCropLocked(working, handle, dx, dy, it, latestMinWidth, latestMinHeight) }
+                                ?: dragCrop(working, handle, dx, dy, latestMinWidth, latestMinHeight)
                             latestChange(working)
                             change.consume()
                         }

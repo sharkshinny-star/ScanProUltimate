@@ -398,7 +398,8 @@ internal fun TrashScreen(
     if (showEmptyDialog) {
         ConfirmDialog(
             title = stringResource(R.string.trash_empty_dialog_title),
-            message = stringResource(R.string.trash_empty_dialog_message),
+            // How many documents go (R230): "Every document" alone did not say whether that was 2 or 200.
+            message = pluralStringResource(R.plurals.trash_empty_dialog_message, documents.size, documents.size),
             confirmLabel = stringResource(R.string.trash_empty_action),
             destructive = true,
             onDismiss = { showEmptyDialog = false },

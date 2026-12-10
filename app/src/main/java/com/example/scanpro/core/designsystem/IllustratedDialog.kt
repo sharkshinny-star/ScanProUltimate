@@ -282,7 +282,7 @@ fun IllustratedDialog(
                     )
                 }
             } else {
-                GradientButton(text = confirmText, onClick = onConfirm, modifier = Modifier.fillMaxWidth())
+                GradientButton(text = confirmText, onClick = onConfirm, modifier = Modifier.fillMaxWidth().testTag("illustratedDialogConfirm"))
             }
             if (dismissText != null && !buttonsInRow) {
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(dismissText) }

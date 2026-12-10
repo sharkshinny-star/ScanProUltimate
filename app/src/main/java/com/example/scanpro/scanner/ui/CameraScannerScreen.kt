@@ -190,6 +190,8 @@ import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.CAMERA_SCAN_MODES
+import com.example.scanpro.model.cameraMode
 import com.example.scanpro.model.defaultFilter
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
@@ -412,7 +414,7 @@ fun CameraScannerScreen(
     var autoCaptureSignal by remember { mutableIntStateOf(0) }
     // Saveable, so captured pages survive rotation and process death instead of being lost (and
     // their files orphaned) when the activity is recreated.
-    var scanMode by rememberSaveable { mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode } ?: ScanMode.DOCUMENT) }
+    var scanMode by rememberSaveable { mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode }?.cameraMode ?: ScanMode.DOCUMENT) }
     androidx.compose.runtime.SideEffect { inspectingCards.set(scanMode == ScanMode.ID_CARD) }
     LaunchedEffect(Unit) { DocumentMlRuntime.warmUp(context) }
     // Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
@@ -434,20 +436,26 @@ fun CameraScannerScreen(
     var introMode by rememberSaveable { mutableStateOf<String?>(null) }
     // "Try now" on the Document explainer: the built-in sample page goes through the normal review (crop, filters).
     var trySample by remember { mutableStateOf(false) }
-    LaunchedEffect(scanMode, permissionGranted) {
+    LaunchedEffect(scanMode, idKind, permissionGranted) {
         // Not over the camera-permission card: two prompts at once. It shows once the camera is usable.
         if (!permissionGranted) return@LaunchedEffect
-        val key = scanMode.introPrefKey()
-        if (key != null && scanMode.name !in introShownFor && !prefs.getBoolean(key, false)) {
-            introShownFor = introShownFor + scanMode.name
-            introMode = scanMode.name
+        // F512: Passport has its own explainer (the photo page); the ID card one shows the card's two sides.
+        val passport = scanMode == ScanMode.ID_CARD && idKind == IdCardKind.PASSPORT
+        val key = if (passport) PASSPORT_INTRO_KEY else scanMode.introPrefKey()
+        val name = if (passport) PASSPORT_INTRO else scanMode.name
+        if (key != null && name !in introShownFor && !prefs.getBoolean(key, false)) {
+            introShownFor = introShownFor + name
+            introMode = name
             // Remembered as soon as it is shown, so leaving the app or the camera with it open does not bring it back.
             prefs.edit { putBoolean(key, true) }
         }
     }
     introMode?.let { name ->
+        if (name == PASSPORT_INTRO) {
+            ScanIntroDialog(ScanMode.ID_CARD, passport = true, onStart = { introMode = null })
+        }
         val mode = ScanMode.entries.firstOrNull { it.name == name }
-        if (mode == null) {
+        if (name == PASSPORT_INTRO) Unit else if (mode == null) {
             introMode = null
         } else {
             ScanIntroDialog(
@@ -684,7 +692,11 @@ fun CameraScannerScreen(
                 // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
                 darkRoom?.update(result.brightness, android.os.SystemClock.uptimeMillis(), exposureIndex, exposureByUser, torchEnabled)
                     ?.let { exposureIndex = it }
-                shownQuad = outlineTracker.update(result.quad, android.os.SystemClock.uptimeMillis())
+                // F510: only an outline that looks like a page is drawn; clutter, a dark frame or a weak guess draws nothing.
+                val pageMinArea = if (scanMode == ScanMode.ID_CARD) 0f else com.example.scanpro.scanner.DocumentDetection.MIN_PAGE_AREA
+                shownQuad = outlineTracker.update(
+                    result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, android.os.SystemClock.uptimeMillis()
+                )
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
                 guidanceHold.update(result.guidance.labelRes, android.os.SystemClock.uptimeMillis())?.let { label ->
                     liveGuidance = resources.getString(label)
@@ -1870,7 +1882,13 @@ fun CameraScannerScreen(
                 zoomRatio = { zoomRatio },
                 maxZoomRatio = maxZoomRatio,
                 onZoomChange = { zoomRatio = it },
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp + panelClearance)
+                // F511: portrait puts the pill bottom-centre just above the panel (and above the page thumbnails once
+                // there are any), as camera apps do; at the right edge it sat on the ID card guide's corner and the
+                // book frame. Landscape keeps it at the edge beside the side panel.
+                modifier = if (landscape) Modifier.align(Alignment.CenterEnd).padding(end = 12.dp + panelClearance) else
+                    Modifier.align(Alignment.BottomCenter).padding(
+                        bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 12.dp + (if (pages.isNotEmpty()) 84.dp else 0.dp)
+                    )
             )
         }
         if (status != null && !landscape) {
@@ -2311,7 +2329,7 @@ fun CameraScannerScreen(
             // Tapping a mode says what it does. Once a page is taken the modes stay put, and a tap says why.
             val modeLockedMessage = stringResource(R.string.scan_mode_locked)
             val modeTabs: @Composable () -> Unit = {
-                listOf(ScanMode.DOCUMENT, ScanMode.RECEIPT, ScanMode.WHITEBOARD, ScanMode.ID_CARD, ScanMode.BOOK, ScanMode.TEXT).forEach { mode ->
+                CAMERA_SCAN_MODES.forEach { mode ->
                     val hint = stringResource(modeHint(mode))
                     ModeTab(stringResource(mode.labelRes), selected = !barcodeMode && scanMode == mode, enabled = modesEnabled) {
                         if (modesEnabled) {

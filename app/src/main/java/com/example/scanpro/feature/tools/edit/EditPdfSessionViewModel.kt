@@ -248,7 +248,9 @@ class EditPdfSessionViewModel @Inject constructor(
         val folder = dir ?: return
         dir = null
         saved.remove<String>(KEY_DIR)
-        viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
+        // On the state writer, after any write still queued (R230): run on its own, the delete could finish first and the
+        // pending write's mkdirs would bring the folder back.
+        viewModelScope.launch(stateWriter) { folder.deleteRecursively() }
     }
 
     /** The working copy behind [uri] when it is one of this session's files; never the PDF the session started from. */

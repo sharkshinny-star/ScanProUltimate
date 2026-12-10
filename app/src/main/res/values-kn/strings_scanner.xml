@@ -280,6 +280,7 @@
     <string name="scan_quality_blurry">ಈ ಪುಟ ಮಸುಕಾಗಿ ಕಾಣುತ್ತದೆ: ಚಿಕ್ಕ ಪಠ್ಯ ಓದಲು ಕಷ್ಟವಾಗಬಹುದು</string>
     <string name="scan_quality_glare">ಹೊಳಪು ಈ ಪುಟದ ಒಂದು ಭಾಗವನ್ನು ಮರೆಮಾಡುತ್ತಿದೆ</string>
     <string name="scan_quality_dark">ಈ ಪುಟ ತುಂಬಾ ಕತ್ತಲಾಗಿ ಕಾಣುತ್ತದೆ</string>
+    <string name="scan_quality_blurry_dark">ಈ ಪುಟ ಮಸುಕಾಗಿ ಮತ್ತು ತುಂಬಾ ಕತ್ತಲಾಗಿ ಕಾಣುತ್ತದೆ: ಚಿಕ್ಕ ಪಠ್ಯ ಓದಲು ಕಷ್ಟವಾಗಬಹುದು</string>
     <string name="scan_quality_blank">ಈ ಪುಟ ಖಾಲಿಯಾಗಿ ಕಾಣುತ್ತದೆ</string>
     <string name="scan_quality_not_checked">ಈ ಪುಟದ ಗುಣಮಟ್ಟ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ: ಉಳಿಸುವ ಮೊದಲು ನೋಡಿ</string>
     <string name="scan_quality_check_edges">ಪುಟದ ಅಂಚುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>

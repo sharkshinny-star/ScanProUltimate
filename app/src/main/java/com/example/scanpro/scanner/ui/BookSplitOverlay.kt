@@ -31,7 +31,7 @@ import com.example.scanpro.model.NormalizedPoint
 @Composable
 internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> CropQuad?, accent: Color, leftFirst: Boolean, mirrored: Boolean = false) {
     val measurer = rememberTextMeasurer()
-    val letterStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 120.sp, lineHeight = 120.sp, fontWeight = FontWeight.Black, color = Color.White.copy(alpha = 0.5f))
+    val letterStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 72.sp, fontWeight = FontWeight.Black, color = Color.White.copy(alpha = 0.5f))
     val (leftLetter, rightLetter) = bookHalfLetters(leftFirst)
     Canvas(Modifier.fillMaxSize()) {
         val dash = PathEffect.dashPathEffect(floatArrayOf(18f, 12f))

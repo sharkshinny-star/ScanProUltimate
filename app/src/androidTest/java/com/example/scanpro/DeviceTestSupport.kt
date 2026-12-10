@@ -36,8 +36,9 @@ fun ensureWelcomePassed(context: Context) {
     FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
     context.getSharedPreferences("scanner_prefs", Context.MODE_PRIVATE).edit()
         .putBoolean("document_intro_off", true)
-        .putBoolean("idcard_intro_off", true)
-        .putBoolean("book_intro_off", true)
+        .putBoolean("idcard_intro_v2_off", true)
+        .putBoolean("passport_intro_off", true)
+        .putBoolean("book_intro_v2_off", true)
         .commit()
     runBlocking {
         SettingsStore(context).setWelcomeSeen()

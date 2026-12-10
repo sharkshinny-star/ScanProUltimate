@@ -87,6 +87,7 @@
     <!-- Crop PDF pages and Redact text (F172): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_crop_pdf">PDF पेज क्रॉप करें</string>
     <string name="tools_tile_crop_pdf">पेज क्रॉप</string>
+    <string name="edit_crop_shape">पेज का आकार</string>
     <string name="tools_desc_crop_pdf">हाशिये या खाली जगह काटें</string>
     <string name="hint_tool_crop_pdf">हर पेज के हाशिये काटें: अपने आप सामग्री के चारों ओर, या मिलीमीटर में। टेक्स्ट परत बनी रहती है।</string>
     <string name="tools_crop_pdf_body">ऑटो हर पेज को उसकी सामग्री के चारों ओर थोड़ी जगह छोड़कर काटता है; हाशिये में आप हर पेज से तय मात्रा काटते हैं, जैसा वह दिखता है। कुछ भी मिटाया नहीं जाता, इसलिए बाद में रिपेयर से पेज वापस पूरे किए जा सकते हैं।</string>

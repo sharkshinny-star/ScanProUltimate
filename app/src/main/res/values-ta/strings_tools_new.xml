@@ -87,6 +87,7 @@
     <!-- Crop PDF pages and Redact text (F172): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_crop_pdf">PDF பக்கங்களை வெட்டு</string>
     <string name="tools_tile_crop_pdf">பக்க வெட்டு</string>
+    <string name="edit_crop_shape">பக்க வடிவம்</string>
     <string name="tools_desc_crop_pdf">ஓரங்களை அல்லது வெற்றிடத்தை நீக்கு</string>
     <string name="hint_tool_crop_pdf">ஒவ்வொரு பக்கத்தின் ஓரங்களையும் வெட்டுங்கள்: உள்ளடக்கத்தைச் சுற்றி தானாக, அல்லது மில்லிமீட்டரில். உரை அடுக்கு அப்படியே இருக்கும்.</string>
     <string name="tools_crop_pdf_body">தானியங்கி ஒவ்வொரு பக்கத்தையும் உள்ளடக்கத்தைச் சுற்றி சிறிது இடைவெளியுடன் வெட்டுகிறது; ஓரங்கள் நீங்கள் அமைத்த அளவை ஒவ்வொரு பக்கத்திலிருந்தும் காட்டப்படும் விதத்தில் வெட்டுகிறது. எதுவும் நீக்கப்படவில்லை, எனவே பின்னர் பழுதுநீக்கம் மூலம் பக்கங்களை மீட்கலாம்.</string>

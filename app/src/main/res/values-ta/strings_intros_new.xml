@@ -20,4 +20,6 @@
     <string name="intro_book_order_right_first">வலது பக்கம் முதலில் சேமிக்கப்படும் (B | A). மாற்ற தட்டவும்.</string>
     <string name="intro_book_two_pages">இரண்டு பக்கங்கள்</string>
     <string name="intro_idcard_body">அட்டையை சமதளப் பரப்பில் தட்டையாக வைத்து சட்டகத்தை நிரப்புங்கள். முதலில் முன்பக்கம், பின் பின்பக்கம் ஸ்கேன் செய்யுங்கள்; ScanPro இரு பக்கங்களையும் ஒரே பக்கத்தில் வைக்கும்.</string>
+    <string name="scan_passport_intro_title">பாஸ்போர்ட்டை ஸ்கேன் செய்தல்</string>
+    <string name="intro_passport_body">பாஸ்போர்ட்டை புகைப்படப் பக்கத்தில் திறந்து சமமாக வைக்கவும். கீழே உள்ள இரண்டு எழுத்து வரிகள் தெரியும்படி பக்கத்தை எல்லைகளுக்குள் வைக்கவும்.</string>
 </resources>

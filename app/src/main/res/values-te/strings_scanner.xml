@@ -280,6 +280,7 @@
     <string name="scan_quality_blurry">ఈ పేజీ మసకగా ఉంది: చిన్న టెక్స్ట్ చదవడం కష్టం కావచ్చు</string>
     <string name="scan_quality_glare">మెరుపు ఈ పేజీలో కొంత భాగాన్ని దాచేస్తోంది</string>
     <string name="scan_quality_dark">ఈ పేజీ చాలా చీకటిగా ఉంది</string>
+    <string name="scan_quality_blurry_dark">ఈ పేజీ మసకగా, చాలా చీకటిగా ఉంది: చిన్న టెక్స్ట్ చదవడం కష్టం కావచ్చు</string>
     <string name="scan_quality_blank">ఈ పేజీ ఖాళీగా ఉంది</string>
     <string name="scan_quality_not_checked">ఈ పేజీ క్వాలిటీని తనిఖీ చేయలేకపోయాం: సేవ్ చేసే ముందు చూడండి</string>
     <string name="scan_quality_check_edges">పేజీ అంచులను తనిఖీ చేయండి</string>

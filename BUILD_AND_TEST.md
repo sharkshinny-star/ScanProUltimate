@@ -51,9 +51,26 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 `:app:testDebugUnitTest` at the default 4g test heap: the test JVM was OOM-killed (exit 137, memory-cgroup kill in dmesg) with no failures so far (2,078 tests, 7 skipped). Re-run with `-Pscanpro.testHeap=2g` on `d886d26`: exit 0, 2,277 tests, 0 failures or errors, 165 skipped (mostly screenshot classes, off by default), 401 result files. `:app:lintDebug`: 1 error (`LocalContextGetResourceValueCall`, `ToolResultDialog.kt:436`, from `191fbc4`), fixed in `0804b60`; lint then exit 0, 0 errors, 114 warnings. `ResultCopyTextTest` 2/2 after the fix. Not run: the full suite after `0804b60` (one-line change), any release build, anything on a phone (R237).
 
-## Latest results (2026-12-10, new tools run `b78f7b5` to `c4c80bb` (F490-F494), Linux cloud container)
+## Latest results (2026-12-10, new tools run `b78f7b5` to `c4c80bb` (F519-F494), Linux cloud container)
 
 Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `ToolCatalogueTest` 11, `ToolEnginesEndToEndTest` 6, `ImageEnhanceEngineTest` 5, `EnhanceImagePageLayoutTest` 1, `ImageToTextEngineTest` 2, `ImageToTextPageLayoutTest` 1, `ResultCopyTextTest` 2, `NextToolsTest` 4, `ToolsLandingLayoutTest` 9, `PdfToolsFeaturesTest` 18: 63 tests, 0 failed. `check-floors.sh` on `191fbc4`: page-finder floors kept (DocScanner val 107/112 found, 93/112 under 2 %); filter floors reported CHANGED (drift older than F494, not explained; `scripts/scan-bench/results/floors-finder-2026-12-10.txt`). Not run: the full suite, lint, any release build, anything on a phone (R237).
+## Latest results (2026-12-10, F493 on `ceed7fb`, Linux cloud container)
+
+`bash scripts/check-before-push.sh`: SUCCESS, `:app:testDebugUnitTest` 2,270 run, 0 failed, 165 skipped; lint passed. Not run: release build, phone.
+
+## Latest results (2026-12-10, camera batch F510-F518, code to `4620206`, Linux cloud container)
+
+- Full `:app:testDebugUnitTest` on `56d2845`: 2,235 tests, 0 failed, 165 skipped. `lintDebug` passed (exit 0).
+- On `4620206` (F517/F518): crop tests (`*Crop*`, incl. `CropShapeTest`) 53 tests, 0 failed; `lintDebug` passed. Full suite NOT re-run after F517/F518.
+- `:app:assembleRelease` on `4620206`: passed (first try died with a daemon OOM; re-run alone with `-Xmx4g`). 16 KB check on the fresh `app-release-unsigned.apk` (61.1 MB): 16 64-bit libraries, 0 misaligned, `zipalign -P 16` OK.
+- NOT RUN: Play bundle, `check-before-push.sh`, anything on a phone (R250).
+## Latest results (2026-12-10, F490 and F491 on `f62bcc0`, Linux cloud container)
+
+`bash scripts/check-before-push.sh`: SUCCESS, `:app:testDebugUnitTest` 2,261 run, 0 failed, 165 skipped; lint passed. Scan bench enhance, t50, t74, marks identical to F465. Not run: release build, phone.
+## Latest results (2026-12-10, F492 OEM smoke kit, Linux cloud container, no phone)
+
+- `scripts/oem-smoke.sh`: `bash -n` passed; dry runs against a fake adb (a scripted Samsung SM-A546E): all steps ran, settings restore calls issued on exit, test files removed, exit 0 without crashes and exit 5 with a fake crash. No app code changed, so no Gradle run.
+- Not run: the script on any real phone (R237), shellcheck (not installed).
 
 ## Latest results (2026-12-10, full suite and lint on `00646b0` (quality-plan run plus F485), Linux cloud container)
 
@@ -62,6 +79,12 @@ Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `Tool
 ## Latest results (2026-12-10, quality-plan review fixes F485 on top of `7aa2d50`, Linux cloud container)
 
 `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` passed. Targeted tests: `OriginalPdfReplaceTest` 6 tests 0 failed, `PendingSignatureSaverTest` 4 tests 0 failed, `PdfTextEditorTest` 40 tests 0 failed. Not run: the full suite, lint, any release build, anything on a phone (R235). The tests run for the plan commits `427950a` to `7aa2d50` themselves were not recorded.
+## Latest results (2026-12-10, F483 release build and 16 KB check, code `cf3a380`, Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
+
+- `scripts/check-before-push.sh --release` on `cf3a380`: unit suite, lint, sideload `assembleRelease`, Play `bundleRelease` (privacy policy check waived for a test bundle), R8 keep check: all passed.
+- 16 KB: `check-16kb-alignment.sh` on the sideload APKs: universal 20, arm64-v8a 10, x86_64 10 libraries, 0 misaligned, `zipalign -P 16` OK. New `check-16kb-bundle.sh` on the Play bundle (bundletool 1.18.3): 12 64-bit split APKs (base and `translate`), 60 libraries, 0 misaligned, zipalign OK on each.
+- Not run: a 16 KB device or emulator, any phone, CI.
+
 ## Latest results (2026-12-10, F482 photo review from other apps, code `e568cc0`, Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
 
 - `scripts/check-before-push.sh` on `e568cc0`: 2,227 tests, 0 failed, 165 skipped; lint passed. Not run: release build, device checks (R234), CI.

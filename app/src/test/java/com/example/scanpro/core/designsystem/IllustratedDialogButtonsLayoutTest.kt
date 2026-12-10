@@ -58,4 +58,45 @@ class IllustratedDialogButtonsLayoutTest {
         assertTrue("both buttons are the same height: $dh / $ch", kotlin.math.abs((dh - ch).value) <= 0.5f)
         assertTrue("Try now still takes its half: $confirm", (confirm.right - confirm.left) >= 100.dp)
     }
+
+    /** R230: the single main button kept a fixed 56 dp, so a label that wrapped at large text was clipped. */
+    @Test
+    fun aWrappedMainLabelGrowsTheButtonButStaysBounded() {
+        val label = "Scan the first page of your document now"
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                IllustratedDialog(
+                    title = "Scan your first page",
+                    body = "Point the camera at a page.",
+                    confirmText = label,
+                    onConfirm = {},
+                    onDismiss = {},
+                    illustration = { Box {} },
+                    dismissText = "Skip"
+                )
+            }
+        }
+        rule.waitForIdle()
+        val confirm = rule.onNodeWithTag("illustratedDialogConfirm", useUnmergedTree = true).getBoundsInRoot()
+        val text = rule.onNodeWithText(label, useUnmergedTree = true).getBoundsInRoot()
+        val ch = confirm.bottom - confirm.top
+        // Two lines at twice the text size need about 80 dp; a fixed 56 dp button cut the label to fit.
+        assertTrue("the wrapped label keeps both lines (not cut to 56 dp): $text", text.bottom - text.top > 70.dp)
+        assertTrue("the label fits inside the button: $text / $confirm", text.top >= confirm.top - 0.5.dp && text.bottom <= confirm.bottom + 0.5.dp)
+        assertTrue("the button is at least 56 dp: $ch", ch >= 55.5.dp)
+        assertTrue("the button does not stretch down the dialog: $ch", ch < 200.dp)
+    }
+
+    @Test
+    fun aShortMainLabelKeepsTheUsualHeight() {
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                IllustratedDialog(title = "Done", body = "Saved.", confirmText = "OK", onConfirm = {}, onDismiss = {}, illustration = { Box {} })
+            }
+        }
+        rule.waitForIdle()
+        val confirm = rule.onNodeWithTag("illustratedDialogConfirm", useUnmergedTree = true).getBoundsInRoot()
+        val ch = confirm.bottom - confirm.top
+        assertTrue("one line at twice the text size stays near 56 dp: $ch", ch >= 55.5.dp && ch < 80.dp)
+    }
 }

@@ -737,10 +737,8 @@ private fun ScanHeroCard(
             ) {
                 val modes = listOf(
                     ScanMode.ID_CARD.name to stringResource(ScanMode.ID_CARD.labelRes),
-                    ScanMode.RECEIPT.name to stringResource(ScanMode.RECEIPT.labelRes),
                     ScanMode.BOOK.name to stringResource(ScanMode.BOOK.labelRes),
-                    com.example.scanpro.navigation.ScanProDestinations.CAMERA_QR to stringResource(R.string.scan_qr_code),
-                    ScanMode.WHITEBOARD.name to stringResource(ScanMode.WHITEBOARD.labelRes)
+                    com.example.scanpro.navigation.ScanProDestinations.CAMERA_QR to stringResource(R.string.scan_qr_code)
                 )
                 modes.forEach { (mode, label) ->
                     Text(

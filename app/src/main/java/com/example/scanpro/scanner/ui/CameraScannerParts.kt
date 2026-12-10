@@ -812,15 +812,21 @@ internal fun ThirdsGrid() {
 
 /** Preference key that silences a mode's first-use explainer; null for modes without one. Book keeps its original key. */
 internal fun ScanMode.introPrefKey(): String? = when (this) {
-    ScanMode.BOOK -> "book_intro_off"
-    ScanMode.ID_CARD -> "idcard_intro_off"
+    // F512: new keys for Book and ID card, so the explainers (now with a Passport one) show once more after this update.
+    ScanMode.BOOK -> "book_intro_v2_off"
+    ScanMode.ID_CARD -> "idcard_intro_v2_off"
     ScanMode.DOCUMENT -> "document_intro_off"
     else -> null
 }
 
+/** F512: Passport (ID card mode) has its own first-use explainer: the photo page, not a card's two sides. */
+internal const val PASSPORT_INTRO_KEY = "passport_intro_off"
+/** The intro shown for Passport, stored where a [ScanMode] name would be. */
+internal const val PASSPORT_INTRO = "PASSPORT"
+
 /** Settings > Show introductions again (F146): the mode explainers show again even where "Don't remind me again" was ticked. */
 internal fun resetScanIntros(context: android.content.Context) {
-    val keys = ScanMode.entries.mapNotNull { it.introPrefKey() }
+    val keys = ScanMode.entries.mapNotNull { it.introPrefKey() } + PASSPORT_INTRO_KEY
     context.getSharedPreferences("scanner_prefs", android.content.Context.MODE_PRIVATE).edit { keys.forEach { remove(it) } }
 }
 
@@ -831,12 +837,15 @@ internal fun resetScanIntros(context: android.content.Context) {
  * book with the A / B halves the viewfinder shows. Each shows once (remembered the moment it appears), with no tick box.
  */
 @Composable
-internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, onStart: () -> Unit) {
+internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, passport: Boolean = false, onStart: () -> Unit) {
     val sample = mode != ScanMode.BOOK && mode != ScanMode.ID_CARD
-    val (title, body) = when (mode) {
+    val (title, body) = when {
+        passport -> R.string.scan_passport_intro_title to R.string.intro_passport_body
+        else -> when (mode) {
         ScanMode.BOOK -> R.string.scan_book_intro_title to R.string.intro_book_body
         ScanMode.ID_CARD -> R.string.scan_idcard_intro_title to R.string.intro_idcard_body
         else -> R.string.intro_doc_title to R.string.intro_doc_body
+        }
     }
     val frontLabel = stringResource(R.string.scan_id_side_front)
     val backLabel = stringResource(R.string.scan_id_side_back)
@@ -846,10 +855,13 @@ internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, onStar
         pictureHeight = 236.dp,
         illustration = {
             val art = Modifier.fillMaxSize()
-            when (mode) {
+            when {
+                passport -> com.example.scanpro.core.designsystem.PassportArt(art)
+                else -> when (mode) {
                 ScanMode.BOOK -> com.example.scanpro.core.designsystem.OpenBookArt(art)
                 ScanMode.ID_CARD -> com.example.scanpro.core.designsystem.IdCardArt(frontLabel, backLabel, art)
                 else -> com.example.scanpro.core.designsystem.SampleDocumentArt(art)
+                }
             }
         },
         confirmText = stringResource(if (sample && onTry != null) R.string.intro_doc_try else R.string.scan_book_intro_start),
