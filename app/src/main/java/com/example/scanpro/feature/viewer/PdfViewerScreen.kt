@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -56,6 +57,7 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import androidx.compose.material3.DropdownMenu
@@ -756,6 +758,18 @@ fun PdfViewerScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
+                        // A way out in the content area: a damaged file opened from another app otherwise ends here
+                        // with only the small top-bar arrow to tap.
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .widthIn(max = 360.dp)
+                                .fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.common_back))
+                        }
                     }
                 }
                 isImageMode && imageBitmap != null -> {
