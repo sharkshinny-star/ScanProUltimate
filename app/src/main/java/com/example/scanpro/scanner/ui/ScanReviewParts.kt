@@ -94,6 +94,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -452,14 +453,22 @@ internal const val PANEL_REORDER = 3
 /** One slider row: label · slider · value, with the value as a whole number from −50 to 50. */
 @Composable
 internal fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.width(88.dp))
+    // At least 48 dp tall so the slider takes taps on a full target; the label wraps to two lines and the value box
+    // grows at large font sizes rather than clipping (a11y-adaptive-2).
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(min = 88.dp, max = 120.dp)
+        )
         Slider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.roundToInt().coerceIn(REVIEW_SLIDER_MIN, REVIEW_SLIDER_MAX)) },
             valueRange = REVIEW_SLIDER_MIN.toFloat()..REVIEW_SLIDER_MAX.toFloat(),
             enabled = enabled,
-            modifier = Modifier.weight(1f).semantics { contentDescription = label }
+            modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = value.toString() }
         )
         Text(
             value.toString(),
@@ -467,7 +476,7 @@ internal fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueC
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End,
             maxLines = 1,
-            modifier = Modifier.width(36.dp)
+            modifier = Modifier.widthIn(min = 36.dp)
         )
     }
 }
