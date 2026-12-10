@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-130 open items: 1 P0, 23 P1, 61 P2, 45 P3.
+129 open items: 1 P0, 23 P1, 60 P2, 45 P3.
 
 ### P0
 
@@ -106,7 +106,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the phone (release build, 360 dp, 2x font, one Indic locale): (1) Tools > Images > Enhance photo: each look (Original, Auto Clean, Magic Colour, B&W), Remove shadows, Rotate and Mirror change the preview; the preview stays inside its box; Save writes a new picture in the source's format and the original is kept; a PNG with transparency comes out on white. (2) Image to text: Read text on a photo of a printed page gives a .txt result; a picture with no words shows the message, not an empty file; a Hindi or Tamil page with that script chosen. (3) The result card of a text result shows its first lines in a bounded box and Copy text copies the whole text (paste it elsewhere). (4) Delete pages tile: opens Organise with every page ticked; unticking pages and saving removes only those, the source PDF is kept. (5) Tool page titles match their tile names (Organise PDF, Compress PDF, Page numbers) and the chip reads Organise. Record the outcome here.
 - **R234** (Device check (F482); photos from other apps). Robolectric only. On a phone: share 1 and then 5 photos from Google Photos or the gallery to ScanPro, and "Open with" one from the file manager: the review opens on page 1 with outlines found, filters and order work, Save creates one document.
   - Next: Record results here.
-- **R251** (Device check (F530: whiteboard auto-detect); `imaging/WhiteboardLook.kt`, `scanner/ui/CameraScannerScreen.kt`). No real whiteboard photo was ever tested (none in DocScanner or the owner's set).
+- **R252** (Device check (F530: whiteboard auto-detect); `imaging/WhiteboardLook.kt`, `scanner/ui/CameraScannerScreen.kt`). No real whiteboard photo was ever tested (none in DocScanner or the owner's set).
   - Next: On a phone in Document mode: shoot 3 whiteboards (black, coloured markers; whole and part of the board) and 3 pages (printed, handwritten, a wide printed sheet): the boards open on Whiteboard in review, the pages on the usual look; picking a look first, or a default in Settings, is never overridden.
 - **R250** (Device check (F510–F515: camera and review); `scanner/*`, `imaging/MatFilters.kt`). Unit tests only, no phone.
   - Next: On the phone: (a) point the camera at a room, a bed, a dark table: no blue outline; at a page: the outline appears within about a third of a second and auto-capture still fires; (b) ID card and Book: the 1x pill sits bottom-centre, clear of the guides; (c) first ID card, Passport and Book use: the explainer shows once; (d) mode strip: Document, ID card, Book, Extract text; (e) a dim photo of a patterned cloth, Auto Clean, Enhance on vs off: no harsh grain or colour; (f) a blurred, dark page: one sentence in the notice; (g) Tools › Crop PDF › Manual: pick A4, then Landscape, drag each corner and side: the frame keeps its shape and stays on the page.
@@ -212,8 +212,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Re-run CI; try "Recover missing documents" on a device after moving a database aside.
 - **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ui/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
-- **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
-  - Next: Do each with a test that drives the real code.
 - **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
   - Next: Do each with a test that drives the real code.
 - **R251** (Device check (F523): phone without Google Play services; OCR, QR). Not run on such a phone.
