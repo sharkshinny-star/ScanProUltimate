@@ -19,6 +19,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.core.designsystem.bookHalfLetters
 import com.example.scanpro.model.CropQuad
+import com.example.scanpro.scanner.normalisedToFitCenter
 import com.example.scanpro.model.NormalizedPoint
 
 /**
@@ -28,7 +29,7 @@ import com.example.scanpro.model.NormalizedPoint
  * ([bookHalfLetters]), so swapping the order visibly swaps the letters.
  */
 @Composable
-internal fun BookSplitGuide(detection: DocumentDetection?, quad: () -> CropQuad?, accent: Color, leftFirst: Boolean) {
+internal fun BookSplitGuide(detection: DocumentDetection?, quad: () -> CropQuad?, accent: Color, leftFirst: Boolean, mirrored: Boolean = false) {
     val measurer = rememberTextMeasurer()
     val letterStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 120.sp, lineHeight = 120.sp, fontWeight = FontWeight.Black, color = Color.White.copy(alpha = 0.5f))
     val (leftLetter, rightLetter) = bookHalfLetters(leftFirst)
@@ -40,10 +41,8 @@ internal fun BookSplitGuide(detection: DocumentDetection?, quad: () -> CropQuad?
         if (detection != null && outline != null) {
             val frameWidth = detection.frameWidth.toFloat().coerceAtLeast(1f)
             val frameHeight = detection.frameHeight.toFloat().coerceAtLeast(1f)
-            val scale = minOf(size.width / frameWidth, size.height / frameHeight)
-            val left = (size.width - frameWidth * scale) / 2f
-            val top = (size.height - frameHeight * scale) / 2f
-            fun point(x: Float, y: Float): Offset = Offset(left + x * frameWidth * scale, top + y * frameHeight * scale)
+            fun point(x: Float, y: Float): Offset =
+                normalisedToFitCenter(x, y, frameWidth, frameHeight, size.width, size.height, mirrored).let { (px, py) -> Offset(px, py) }
             // The cut is at half the width of the page once it is straightened (BookSpread.split), and under perspective that
             // is not the line between the midpoints of the top and bottom edges: it is the image of the page's middle line.
             val map = com.example.scanpro.imaging.Homography.squareToQuad(

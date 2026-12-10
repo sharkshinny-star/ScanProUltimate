@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
  * the code it opens.
  */
 @Composable
-internal fun QrCodeOutlines(frame: FrameCodes, onPick: (ScannedCode) -> Unit) {
+internal fun QrCodeOutlines(frame: FrameCodes, mirrored: Boolean = false, onPick: (ScannedCode) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewWidth = constraints.maxWidth.toFloat()
         val viewHeight = constraints.maxHeight.toFloat()
@@ -56,7 +56,7 @@ internal fun QrCodeOutlines(frame: FrameCodes, onPick: (ScannedCode) -> Unit) {
         val minTouch = with(density) { 48.dp.toPx() }
         val shape = RoundedCornerShape(10.dp)
         frame.codes.forEach { item ->
-            val mapped = item.box?.let { mapToFitCenter(it, frame.imageWidth, frame.imageHeight, viewWidth, viewHeight) }
+            val mapped = item.box?.let { mapToFitCenter(it, frame.imageWidth, frame.imageHeight, viewWidth, viewHeight, mirrored) }
             if (mapped != null) {
                 val box = withMinimumTouchSize(mapped, minTouch, viewWidth, viewHeight)
                 val description = stringResource(R.string.qr_outline_description, codeSummary(item.code))

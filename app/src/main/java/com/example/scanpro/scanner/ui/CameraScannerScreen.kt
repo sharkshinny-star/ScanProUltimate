@@ -1737,7 +1737,8 @@ fun CameraScannerScreen(
                     detection = if (tracking) detection else null,
                     quad = { if (tracking) shownQuad else null },
                     accent = scanLine,
-                    leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout)
+                    leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout),
+                    mirrored = frontCamera
                 )
             }
             if (scanMode == ScanMode.ID_CARD) {
@@ -1786,7 +1787,7 @@ fun CameraScannerScreen(
             }
             outlinedFrame?.let { frame ->
                 if (barcodeMode && foundCode == null && !qrBatch) {
-                    QrCodeOutlines(frame) { picked ->
+                    QrCodeOutlines(frame, mirrored = frontCamera) { picked ->
                         barcodeAnalyzer.pause()
                         codeFeedback()
                         outlinedFrame = null
