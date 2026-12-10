@@ -28,7 +28,9 @@ data class UiMessage(
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
     /** Runs when the message goes away without its action being taken, e.g. to purge what Undo would have restored. */
-    val onDismiss: (() -> Unit)? = null
+    val onDismiss: (() -> Unit)? = null,
+    /** A failed operation: shown for longer, so the reason a save or share did not happen is not missed (e2e-ux-3). */
+    val isError: Boolean = false
 )
 
 /** A file produced by an export that the UI should hand to the share sheet. */
@@ -251,7 +253,7 @@ class OperationRunner @Inject constructor(
                         _message.value = UiMessage(context.getString(R.string.common_stopped))
                     } catch (error: Throwable) {
                         val text = operationFailureText(context, error)
-                        _message.value = UiMessage(text)
+                        _message.value = UiMessage(text, isError = true)
                         if (label != null) runCatching { notifications.taskFailed(text) }
                     } finally {
                         current = null

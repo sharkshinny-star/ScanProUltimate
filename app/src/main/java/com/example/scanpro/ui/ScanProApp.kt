@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.scanpro.AppViewModel
+import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.R
 import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.core.ui.shareFile
@@ -108,8 +109,7 @@ fun ScanProApp(
                 snackbarHostState.showSnackbar(
                     message = current.text,
                     actionLabel = current.actionLabel,
-                    // Leave undoable messages up long enough to react to.
-                    duration = if (current.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short
+                    duration = snackbarDurationFor(current)
                 )
             } catch (cancelled: CancellationException) {
                 // A newer message replaced this one: its undo window is over, so run its dismiss step (e.g. purge a
@@ -536,3 +536,7 @@ fun ScanProApp(
         }
     }
 }
+
+/** Undoable messages and failures stay up long enough to react to or read; plain notices go quickly (e2e-ux-3). */
+internal fun snackbarDurationFor(message: UiMessage): SnackbarDuration =
+    if (message.actionLabel != null || message.isError) SnackbarDuration.Long else SnackbarDuration.Short
