@@ -43,6 +43,7 @@
     <string name="notify_water_body_last">ಇಂದಿನ ಕೊನೆಯ ನೆನಪು: ಇನ್ನೊಂದು ಲೋಟ ನಿಮ್ಮನ್ನು ಚೈತನ್ಯದಿಂದ ಇಡುತ್ತದೆ.</string>
     <string name="notify_water_drank">ಕುಡಿದೆ</string>
     <string name="notify_water_skip">ಬಿಟ್ಟುಬಿಡಿ</string>
+    <string name="notify_water_snooze">30 ನಿಮಿಷದ ನಂತರ</string>
     <string name="settings_group_water_times">ನೀರಿನ ಜ್ಞಾಪನೆ ಸಮಯ</string>
     <string name="settings_notify_water_first_title">ಮೊದಲ ಜ್ಞಾಪನೆ</string>
     <string name="settings_notify_water_last_title">ಇದರ ನಂತರ ಜ್ಞಾಪನೆ ಇಲ್ಲ</string>
