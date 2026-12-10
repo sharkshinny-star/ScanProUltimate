@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-131 open items: 1 P0, 23 P1, 62 P2, 45 P3.
+132 open items: 1 P0, 23 P1, 62 P2, 46 P3.
 
 ### P0
 
@@ -239,6 +239,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the phone, Auto on: a text page with a hand or phone shadow over most of it comes out evenly white; a photo or a colourful picture is not flattened.
 - **R239** (Device check (F493: button and Empty bin); `core/designsystem/Brand.kt`, `feature/trash/TrashScreen.kt`). Robolectric layout tests only.
   - Next: On the phone at the largest text size: the intro and permission dialogs' main buttons show their whole label; at normal size they look as before. Recycle bin, Empty bin: the dialog gives the number of documents.
+- **R255** (Device check (F533: water notice pictures and snooze); `core/notifications/AppNotifications.kt`). Robolectric only; how One UI, MIUI and Pixel crop the large icon and the picture was not seen.
+  - Next: On the phone with water reminders on: the notice shows the photo (small, and large when expanded); "In 30 min" brings it back about half an hour later; "I drank" and "Skip" put it away.
 - **R227** (Device check (F463: deep and hard-edged shadows); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only, never seen on a phone.
   - Next: On the phone, Auto on: a page half in a very dark shadow (a phone or hand held low, the shadow much darker than a third of the paper) comes out even with the text kept; a page with a sharp-edged shadow shows no dark band along the edge; a page with a black box or a dark photo on it keeps them dark.
 - **R220** (Device check (F443: review fixes); `imaging/AutoEnhance.kt`, `feature/tools/PdfToolsScreen.kt`, `feature/library/LibraryViewModel.kt`). Unit tests and the desktop scan-bench only, never seen on a phone.
