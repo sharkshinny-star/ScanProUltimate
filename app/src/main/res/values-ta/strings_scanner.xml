@@ -187,8 +187,8 @@
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">விரிப்பு %1$d மற்றும் %2$d பக்கங்களாகப் பிரிக்கப்பட்டது</string>
     <string name="scan_take_photo">ஃபோட்டோ எடு</string>
     <string name="scan_import_photos">ஃபோட்டோக்களை இறக்குமதி செய்</string>
-    <string name="scan_permission_title">கேமரா அனுமதி</string>
-    <string name="scan_permission_body">Pro ஸ்கேனருக்கு ஸ்கேன் செய்யும்போது மட்டுமே கேமரா அணுகல் தேவை. இயல்பாக உங்கள் ஆவணங்கள் இந்தச் சாதனத்திலேயே இருக்கும்.</string>
+    <string name="scan_permission_title">ஸ்கேன் செய்ய கேமராவை அனுமதிக்கவும்</string>
+    <string name="scan_permission_body">ஸ்கேன் செய்யும்போது மட்டுமே ScanPro கேமராவைப் பயன்படுத்துகிறது. உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்.</string>
     <string name="scan_permission_allow">கேமராவை அனுமதி</string>
     <string name="scan_permission_open_settings">ஆப் அமைப்புகளைத் திற</string>
     <string name="scan_permission_use_compat">Google ML Kit AI ஸ்கேனர் பயன்படுத்தவும்</string>

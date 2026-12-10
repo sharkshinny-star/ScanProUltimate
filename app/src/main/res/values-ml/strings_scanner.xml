@@ -187,8 +187,8 @@
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">സ്പ്രെഡ് %1$d, %2$d പേജുകളായി വിഭജിച്ചു</string>
     <string name="scan_take_photo">ഫോട്ടോ എടുക്കുക</string>
     <string name="scan_import_photos">ഫോട്ടോകൾ ഇംപോർട്ട് ചെയ്യുക</string>
-    <string name="scan_permission_title">ക്യാമറ അനുമതി</string>
-    <string name="scan_permission_body">സ്കാൻ ചെയ്യുമ്പോൾ മാത്രമേ Pro സ്കാനറിന് ക്യാമറ ആക്സസ് വേണ്ടൂ. നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ ഡിഫോൾട്ടായി ഈ ഡിവൈസിൽ തന്നെ ഇരിക്കും.</string>
+    <string name="scan_permission_title">സ്കാൻ ചെയ്യാൻ ക്യാമറ അനുവദിക്കുക</string>
+    <string name="scan_permission_body">സ്കാൻ ചെയ്യുമ്പോൾ മാത്രമേ ScanPro ക്യാമറ ഉപയോഗിക്കൂ. നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും.</string>
     <string name="scan_permission_allow">ക്യാമറ അനുവദിക്കുക</string>
     <string name="scan_permission_open_settings">ആപ്പ് ക്രമീകരണങ്ങൾ തുറക്കുക</string>
     <string name="scan_permission_use_compat">Google ML Kit AI സ്കാനർ ഉപയോഗിക്കുക</string>

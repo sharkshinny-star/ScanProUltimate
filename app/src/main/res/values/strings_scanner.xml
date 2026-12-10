@@ -209,8 +209,8 @@
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">Spread split into pages %1$d and %2$d</string>
     <string name="scan_take_photo">Take photo</string>
     <string name="scan_import_photos">Import photos</string>
-    <string name="scan_permission_title">Camera permission</string>
-    <string name="scan_permission_body">The Pro scanner needs camera access only while you scan. Your documents stay on this device by default.</string>
+    <string name="scan_permission_title">Allow the camera to scan</string>
+    <string name="scan_permission_body">ScanPro uses the camera only while you scan. Your documents stay on your phone.</string>
     <string name="scan_permission_allow">Allow camera</string>
     <string name="scan_permission_open_settings">Open app settings</string>
     <string name="scan_permission_use_compat">Use Google ML Kit AI Scanner</string>

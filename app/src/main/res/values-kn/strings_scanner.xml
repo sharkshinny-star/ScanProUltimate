@@ -187,8 +187,8 @@
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">ಹರಡಿದ ಪುಟವನ್ನು %1$d ಮತ್ತು %2$d ಪುಟಗಳಾಗಿ ವಿಭಜಿಸಲಾಗಿದೆ</string>
     <string name="scan_take_photo">ಫೋಟೋ ತೆಗೆಯಿರಿ</string>
     <string name="scan_import_photos">ಫೋಟೋ ಇಂಪೋರ್ಟ್ ಮಾಡಿ</string>
-    <string name="scan_permission_title">ಕ್ಯಾಮೆರಾ ಅನುಮತಿ</string>
-    <string name="scan_permission_body">ಪ್ರೊ ಸ್ಕ್ಯಾನರ್‌ಗೆ ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡುವಾಗ ಮಾತ್ರ ಕ್ಯಾಮೆರಾ ಬೇಕು. ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಡೀಫಾಲ್ಟ್ ಆಗಿ ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ.</string>
+    <string name="scan_permission_title">ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಕ್ಯಾಮೆರಾವನ್ನು ಅನುಮತಿಸಿ</string>
+    <string name="scan_permission_body">ScanPro ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡುವಾಗ ಮಾತ್ರ ಕ್ಯಾಮೆರಾ ಬಳಸುತ್ತದೆ. ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ.</string>
     <string name="scan_permission_allow">ಕ್ಯಾಮೆರಾ ಅನುಮತಿಸಿ</string>
     <string name="scan_permission_open_settings">ಆ್ಯಪ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
     <string name="scan_permission_use_compat">Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ</string>

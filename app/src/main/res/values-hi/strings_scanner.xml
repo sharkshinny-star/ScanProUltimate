@@ -187,8 +187,8 @@
     <string name="scan_status_spread_split" tools:ignore="PluralsCandidate">फैले पन्ने को पेज %1$d और %2$d में बाँटा</string>
     <string name="scan_take_photo">फ़ोटो लें</string>
     <string name="scan_import_photos">फ़ोटो इंपोर्ट करें</string>
-    <string name="scan_permission_title">कैमरा अनुमति</string>
-    <string name="scan_permission_body">Pro स्कैनर को सिर्फ़ स्कैन करते समय कैमरे की ज़रूरत होती है। आपके डॉक्यूमेंट डिफ़ॉल्ट रूप से इसी डिवाइस पर रहते हैं।</string>
+    <string name="scan_permission_title">स्कैन के लिए कैमरा चालू करने दें</string>
+    <string name="scan_permission_body">ScanPro सिर्फ़ स्कैन करते समय कैमरे का इस्तेमाल करता है। आपके डॉक्यूमेंट आपके फ़ोन पर ही रहते हैं।</string>
     <string name="scan_permission_allow">कैमरा चालू करें</string>
     <string name="scan_permission_open_settings">ऐप सेटिंग्स खोलें</string>
     <string name="scan_permission_use_compat">Google ML Kit AI स्कैनर इस्तेमाल करें</string>
