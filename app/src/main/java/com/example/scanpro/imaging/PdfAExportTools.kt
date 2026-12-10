@@ -137,8 +137,13 @@ object PdfAExportTools {
         var flatCopy: File? = null
         try {
             val originalSize = temp.length()
+            var restrictionsRemoved = false
             val (pages, report) = PdfToolsEngine.loadPdf(temp).use { doc ->
-                userRequire(!doc.isEncrypted, R.string.pdfa_err_encrypted)
+                // A file that needs a password fails in loadPdf (and reaches PDF/A as an unlocked copy). One with only
+                // print or copy restrictions opens without one, as in every other tool, and is saved without them:
+                // PDF/A does not allow protection, and the message says they were removed.
+                restrictionsRemoved = doc.isEncrypted
+                userRequire(!doc.isEncrypted || doc.isAllSecurityToBeRemoved, R.string.pdfa_err_encrypted)
                 userRequire(doc.numberOfPages > 0, R.string.tools_err_no_pages)
                 // The page as the system's renderer shows it: opened only when a page has to become a picture.
                 val draw: (Int, Bitmap) -> Unit = { index, target ->
@@ -163,7 +168,7 @@ object PdfAExportTools {
                 pageCount = pages,
                 originalSizeBytes = originalSize,
                 outputSizeBytes = outputFile.length(),
-                message = message(report)
+                message = message(report, restrictionsRemoved)
             )
         } finally {
             runCatching { open?.close() }
@@ -174,17 +179,18 @@ object PdfAExportTools {
         }
     }
 
-    private fun message(report: Report): String {
+    private fun message(report: Report, restrictionsRemoved: Boolean = false): String {
         val parts = ArrayList<String>()
         parts += AppStrings.get(R.string.pdfa_done)
         if (report.fontsEmbedded > 0) parts += AppStrings.plural(R.plurals.pdfa_done_fonts, report.fontsEmbedded, report.fontsEmbedded)
         if (report.pagesRasterised > 0) parts += AppStrings.plural(R.plurals.pdfa_done_pages, report.pagesRasterised, report.pagesRasterised)
         if (report.itemsRemoved > 0) parts += AppStrings.plural(R.plurals.pdfa_done_removed, report.itemsRemoved, report.itemsRemoved)
+        if (restrictionsRemoved) parts += AppStrings.get(R.string.pdfa_done_restrictions_removed)
         return parts.joinToString(" ")
     }
 
     /**
-     * Makes [doc] (already open, not encrypted) a PDF/A-2b candidate in place. [draw] renders page i as displayed into
+     * Makes [doc] (already open; not encrypted, or set to be saved without its security) a PDF/A-2b candidate in place. [draw] renders page i as displayed into
      * the bitmap given (white background added here); it is called only for pages that must become pictures.
      */
     internal suspend fun convert(
@@ -194,7 +200,7 @@ object PdfAExportTools {
         now: Calendar,
         onPage: (current: Int, total: Int) -> Unit = { _, _ -> }
     ): Report {
-        userRequire(!doc.isEncrypted, R.string.pdfa_err_encrypted)
+        userRequire(!doc.isEncrypted || doc.isAllSecurityToBeRemoved, R.string.pdfa_err_encrypted)
         var removed = 0
         removed += cleanCatalog(doc)
         val total = doc.numberOfPages

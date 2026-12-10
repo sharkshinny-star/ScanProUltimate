@@ -592,6 +592,7 @@
     <string name="pdfa_body">A protected PDF asks for its password. The PDF/A copy then opens without one, as PDF/A requires. The original file is kept.</string>
     <string name="pdfa_progress">Making PDF/A copy…</string>
     <string name="pdfa_done">Made for PDF/A-2b (not validated).</string>
+    <string name="pdfa_done_restrictions_removed">Print and copy restrictions were removed: PDF/A does not allow them.</string>
     <plurals name="pdfa_done_fonts">
         <item quantity="one">%d font embedded.</item>
         <item quantity="other">%d fonts embedded.</item>

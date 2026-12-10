@@ -580,6 +580,7 @@
     <string name="pdfa_body">రక్షిత PDF ముందుగా దాని పాస్‌వర్డ్ అడుగుతుంది. ఆపై PDF/A కాపీ పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది, PDF/Aకి అది అవసరం. అసలు ఫైల్ అలాగే ఉంటుంది.</string>
     <string name="pdfa_progress">PDF/A కాపీ తయారవుతోంది…</string>
     <string name="pdfa_done">PDF/A-2b కోసం తయారైంది (తనిఖీ చేయలేదు).</string>
+    <string name="pdfa_done_restrictions_removed">ముద్రణ, కాపీ పరిమితులు తీసివేయబడ్డాయి: PDF/A వాటిని అనుమతించదు.</string>
     <plurals name="pdfa_done_fonts">
         <item quantity="one">%d ఫాంట్ ఎంబెడ్ అయింది.</item>
         <item quantity="other">%d ఫాంట్‌లు ఎంబెడ్ అయ్యాయి.</item>

@@ -580,6 +580,7 @@
     <string name="pdfa_body">സംരക്ഷിത PDF ആദ്യം അതിന്റെ പാസ്‌വേഡ് ചോദിക്കും. തുടർന്ന് PDF/A പകർപ്പ് പാസ്‌വേഡില്ലാതെ തുറക്കും, PDF/A അങ്ങനെ ആവശ്യപ്പെടുന്നു. യഥാർത്ഥ ഫയൽ നിലനിൽക്കും.</string>
     <string name="pdfa_progress">PDF/A പകർപ്പ് ഉണ്ടാക്കുന്നു…</string>
     <string name="pdfa_done">PDF/A-2b-നായി നിർമ്മിച്ചു (പരിശോധിച്ചിട്ടില്ല).</string>
+    <string name="pdfa_done_restrictions_removed">പ്രിന്റ്, പകർപ്പ് നിയന്ത്രണങ്ങൾ നീക്കം ചെയ്തു: PDF/A അവ അനുവദിക്കുന്നില്ല.</string>
     <plurals name="pdfa_done_fonts">
         <item quantity="one">%d ഫോണ്ട് എംബെഡ് ചെയ്തു.</item>
         <item quantity="other">%d ഫോണ്ടുകൾ എംബെഡ് ചെയ്തു.</item>

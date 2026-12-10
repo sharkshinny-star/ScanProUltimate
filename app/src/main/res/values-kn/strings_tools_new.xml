@@ -580,6 +580,7 @@
     <string name="pdfa_body">ಸುರಕ್ಷಿತ PDF ಮೊದಲು ಅದರ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುತ್ತದೆ. ನಂತರ PDF/A ಪ್ರತಿ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ, PDF/A ಗೆ ಅದು ಅಗತ್ಯ. ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="pdfa_progress">PDF/A ಪ್ರತಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="pdfa_done">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ (ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ).</string>
+    <string name="pdfa_done_restrictions_removed">ಮುದ್ರಣ ಮತ್ತು ನಕಲು ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ: PDF/A ಅವುಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ.</string>
     <plurals name="pdfa_done_fonts">
         <item quantity="one">%d ಫಾಂಟ್ ಎಂಬೆಡ್ ಮಾಡಲಾಗಿದೆ.</item>
         <item quantity="other">%d ಫಾಂಟ್‌ಗಳನ್ನು ಎಂಬೆಡ್ ಮಾಡಲಾಗಿದೆ.</item>

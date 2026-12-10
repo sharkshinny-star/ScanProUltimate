@@ -45,7 +45,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * PDF/A export (N6): the copy has an sRGB output intent, XMP that agrees with the document information, embedded
- * fonts on every page, no scripts or protection; pages that cannot conform become pictures; protected input is refused.
+ * fonts on every page, no scripts or protection; pages that cannot conform become pictures; input that needs a password is refused, and
+ * print or copy restrictions alone are removed.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -185,21 +186,56 @@ class PdfAExportToolsTest {
         }
     }
 
+    private fun locked(userPassword: String): File {
+        val file = folder.newFile("locked_${userPassword.length}.pdf")
+        PDDocument().use { doc ->
+            doc.addPage(PDPage(PDRectangle.A4))
+            PDPageContentStream(doc, doc.getPage(0)).use { cs -> text(cs, PDType1Font.HELVETICA, "Bank statement") }
+            val perms = AccessPermission().apply { setCanPrint(false); setCanExtractContent(false); setCanModify(false) }
+            doc.protect(StandardProtectionPolicy("owner", userPassword, perms).apply { encryptionKeyLength = 128 })
+            doc.save(file)
+        }
+        return file
+    }
+
+    /** A PDF with only print or copy restrictions opens without a password, so PDF/A exports it without them. */
     @Test
-    fun protectedInputIsRefused() {
-        for (userPassword in listOf("", "secret")) {
-            val file = folder.newFile("locked_${userPassword.length}.pdf")
-            PDDocument().use { doc ->
-                doc.addPage(PDPage())
-                doc.protect(StandardProtectionPolicy("owner", userPassword, AccessPermission()).apply { encryptionKeyLength = 128 })
-                doc.save(file)
-            }
-            val out = File(folder.root, "locked_out_${userPassword.length}.pdf")
+    fun ownerRestrictedInputIsExportedWithoutItsRestrictions() {
+        val out = File(folder.root, "restricted_out.pdf")
+        val result = runBlocking { PdfAExportTools.export(context, Uri.fromFile(locked("")), out, "ScanPro") }
+        // AppStrings is not set up here, so the message names each string by its id.
+        assertTrue(result.message, result.message.contains("#${com.example.scanpro.R.string.pdfa_done_restrictions_removed}"))
+        PDDocument.load(out).use { doc ->
+            assertFalse(doc.isEncrypted)
+            val xmp = doc.documentCatalog.metadata.createInputStream().use { String(it.readBytes(), Charsets.UTF_8) }
+            assertTrue(xmp.contains("<pdfaid:part>2</pdfaid:part>"))
+            assertTrue(PDFTextStripper().getText(doc).contains("Bank statement"))
+        }
+    }
+
+    @Test
+    fun passwordProtectedInputIsRefused() {
+        val out = File(folder.root, "locked_out.pdf")
+        try {
+            runBlocking { PdfAExportTools.export(context, Uri.fromFile(locked("secret")), out, "ScanPro") }
+            fail("a file that needs a password must be refused")
+        } catch (expected: UserFacingException) {
+            assertEquals(com.example.scanpro.R.string.tools_err_password_protected, expected.messageRes)
+            assertFalse(out.exists())
+        }
+    }
+
+    /** An encrypted document that is not set to be saved without its security is still refused by convert. */
+    @Test
+    fun convertRefusesADocumentStillEncrypted() {
+        PDDocument.load(locked("")).use { doc ->
+            assertTrue(doc.isEncrypted)
+            assertFalse(doc.isAllSecurityToBeRemoved)
             try {
-                runBlocking { PdfAExportTools.export(context, Uri.fromFile(file), out, "ScanPro") }
-                fail("a protected file must be refused")
+                runBlocking { PdfAExportTools.convert(doc, greyPage, "ScanPro", Calendar.getInstance()) }
+                fail("an encrypted document must be refused")
             } catch (expected: UserFacingException) {
-                assertFalse(out.exists())
+                assertEquals(com.example.scanpro.R.string.pdfa_err_encrypted, expected.messageRes)
             }
         }
     }
