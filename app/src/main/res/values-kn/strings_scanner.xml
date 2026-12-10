@@ -232,7 +232,8 @@
     <string name="scan_error_camera_stream">ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಪ್ರಿವ್ಯೂ ಆರಂಭಿಸಲು ಆಗಲಿಲ್ಲ.</string>
     <string name="scan_error_camera_stopped">ಕ್ಯಾಮೆರಾ ಕೆಲಸ ನಿಲ್ಲಿಸಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ Google ML Kit AI ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
     <string name="scan_error_camera_stopped_no_play">ಕ್ಯಾಮರಾ ಕೆಲಸ ನಿಲ್ಲಿಸಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
-    <string name="scan_flash_state">ಫ್ಲ್ಯಾಶ್: %1$s</string>
+    <string name="scan_flash">ಫ್ಲ್ಯಾಶ್</string>
+    <string name="scan_flash_change">ಫ್ಲ್ಯಾಶ್ ಬದಲಿಸಿ</string>
     <string name="scan_zoom_level">ಜೂಮ್ %1$s</string>
     <string name="scan_flash_off">ಆಫ್</string>
     <string name="scan_flash_auto">ಆಟೋ</string>

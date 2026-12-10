@@ -232,7 +232,8 @@
     <string name="scan_error_camera_stream">இந்தச் சாதனத்தில் கேமரா முன்னோட்டத்தைத் தொடங்க முடியவில்லை.</string>
     <string name="scan_error_camera_stopped">கேமரா வேலை செய்வதை நிறுத்தியது. மீண்டும் முயலவும் அல்லது Google ML Kit AI ஸ்கேனர் பயன்படுத்தவும்.</string>
     <string name="scan_error_camera_stopped_no_play">கேமரா வேலை செய்வதை நிறுத்தியது. மீண்டும் முயலவும், அல்லது புகைப்படங்களை இறக்குமதி செய்யவும்.</string>
-    <string name="scan_flash_state">ஃபிளாஷ்: %1$s</string>
+    <string name="scan_flash">ஃபிளாஷ்</string>
+    <string name="scan_flash_change">ஃபிளாஷை மாற்று</string>
     <string name="scan_zoom_level">ஜூம் %1$s</string>
     <string name="scan_flash_off">ஆஃப்</string>
     <string name="scan_flash_auto">ஆட்டோ</string>

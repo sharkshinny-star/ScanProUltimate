@@ -54,10 +54,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.FlashAuto
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -635,10 +635,13 @@ internal fun CameraHintPill(
 internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: () -> Unit, qrOnly: Boolean = false) {
     if (!hasFlash) return
     val mode = FlashSupport.shown(savedMode, qrOnly)
-    val flashState = stringResource(R.string.scan_flash_state, stringResource(mode.labelRes))
+    // flash-6: TalkBack reads "Flash", the mode as its state and "Change flash" as the action, so a tap announces the new mode.
+    val flashLabel = stringResource(R.string.scan_flash)
+    val flashState = stringResource(mode.labelRes)
+    val flashChange = stringResource(R.string.scan_flash_change)
     val flashActive = mode != FlashMode.OFF
     CameraGlassTarget(
-        onClick = onClick, description = flashState, shape = CircleShape,
+        onClick = onClick, description = flashLabel, state = flashState, clickLabel = flashChange, shape = CircleShape,
         color = if (flashActive) TorchOn else CameraGlass,
         contentColor = if (flashActive) Color(0xFF222222) else Color.White,
     ) {
@@ -647,7 +650,8 @@ internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: 
             when (mode) {
                 FlashMode.AUTO -> Icons.Default.FlashAuto
                 FlashMode.ON -> Icons.Default.FlashOn
-                FlashMode.TORCH -> Icons.Default.Bolt
+                // flash-6: a torch, not the bolt the low-light hint shows, so the two are not confused.
+                FlashMode.TORCH -> Icons.Default.FlashlightOn
                 else -> Icons.Default.FlashOff
             },
             contentDescription = null,
@@ -1219,6 +1223,7 @@ private fun CameraGlassTarget(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     state: String? = null,
+    clickLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -1229,6 +1234,7 @@ private fun CameraGlassTarget(
                 interactionSource = interaction,
                 indication = null,
                 enabled = enabled,
+                onClickLabel = clickLabel,
                 role = androidx.compose.ui.semantics.Role.Button,
                 onClick = onClick,
             )

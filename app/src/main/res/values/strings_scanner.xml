@@ -257,7 +257,8 @@
     <string name="scan_error_camera_stream">The camera could not start a preview on this device.</string>
     <string name="scan_error_camera_stopped">The camera stopped working. Try again or use Google ML Kit AI Scanner.</string>
     <string name="scan_error_camera_stopped_no_play">The camera stopped working. Try again, or import photos instead.</string>
-    <string name="scan_flash_state">Flash: %1$s</string>
+    <string name="scan_flash">Flash</string>
+    <string name="scan_flash_change">Change flash</string>
     <string name="scan_zoom_level">Zoom %1$s</string>
     <string name="scan_flash_off">off</string>
     <string name="scan_flash_auto">auto</string>

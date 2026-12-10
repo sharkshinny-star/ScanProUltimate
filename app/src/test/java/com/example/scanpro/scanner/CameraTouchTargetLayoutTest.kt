@@ -27,6 +27,10 @@ import com.example.scanpro.scanner.ui.BookOrderSwapButton
 import com.example.scanpro.scanner.ui.CameraGridToggle
 import com.example.scanpro.scanner.ui.FlashCycleButton
 import com.example.scanpro.scanner.ui.FlashMode
+import com.example.scanpro.scanner.ui.FlashSupport
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import org.junit.Assert.assertEquals
@@ -119,11 +123,30 @@ class CameraTouchTargetLayoutTest {
     @Test fun flashButtonIs48dpWithAFlashUnit() {
         val taps = IntArray(1)
         renderFlashRow(hasFlash = true, taps)
-        assertAtLeast48("Flash: torch")
+        assertAtLeast48("Flash")
         assertAtLeast48("Show grid")
-        rule.onNodeWithContentDescription("Flash: torch").performTouchInput { click(Offset(2.dp.toPx(), 2.dp.toPx())) }
+        rule.onNodeWithContentDescription("Flash").performTouchInput { click(Offset(2.dp.toPx(), 2.dp.toPx())) }
         rule.waitForIdle()
         assertEquals(1, taps[0])
+    }
+
+    /**
+     * flash-6: the flash button reads "Flash" with the mode as its state and "Change flash" as its action, so TalkBack
+     * announces the new mode after a tap; three taps from Off give Torch and the target stays 48 dp.
+     */
+    @Test fun flashButtonAnnouncesItsModeAndAction() {
+        rule.setContent {
+            var mode by remember { mutableStateOf(FlashMode.OFF) }
+            Row(Modifier.fillMaxWidth().wrapContentHeight(), horizontalArrangement = Arrangement.End) {
+                FlashCycleButton(mode, hasFlash = true, onClick = { mode = FlashSupport.next(mode, hasFlash = true) })
+            }
+        }
+        val flash = rule.onNodeWithContentDescription("Flash")
+        flash.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "off"))
+        flash.assert(SemanticsMatcher("has click label Change flash") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Change flash" })
+        repeat(3) { flash.performClick(); rule.waitForIdle() }
+        flash.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "torch"))
+        assertAtLeast48("Flash")
     }
 
     @Test fun flashButtonIsNotDrawnWithoutAFlashUnit() {
