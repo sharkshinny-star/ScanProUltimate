@@ -674,4 +674,115 @@ class PdfTextEditorTest {
             assertEquals(0, PdfTextEditor.replaceAll(emptyList(), listOf(hidden), "2024", "2025", matchCase = true).second)
         }
     }
+
+    // ---- a paragraph edited as one block (PLAN-edit-2) ----------------------------------------------------------------
+
+    private val oldLines = listOf("Old words in a quiet line", "more old text sits down here", "and yet one more short row", "the last line ends it")
+
+    /** A heading, a four-line paragraph with a second column beside it, then a second paragraph and a footer. */
+    private fun blocks(): PDDocument {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            fun line(font: PDType1Font, size: Float, x: Float, y: Float, text: String) {
+                cs.beginText(); cs.setFont(font, size); cs.newLineAtOffset(x, y); cs.showText(text); cs.endText()
+            }
+            line(PDType1Font.HELVETICA_BOLD, 16f, 72f, 740f, "A Heading")
+            oldLines.forEachIndexed { i, text -> line(PDType1Font.HELVETICA, 11f, 72f, 720f - i * 14f, text) }
+            listOf("Column two first", "column two second").forEachIndexed { i, text -> line(PDType1Font.HELVETICA, 11f, 330f, 720f - i * 14f, text) }
+            listOf("Next paragraph starts", "and goes on here").forEachIndexed { i, text -> line(PDType1Font.HELVETICA, 11f, 72f, 650f - i * 14f, text) }
+            line(PDType1Font.HELVETICA, 9f, 72f, 40f, "Footer")
+        }
+        return reload(doc)
+    }
+
+    @Test fun aParagraphIsItsLinesInOneColumnWithoutTheHeadingOrTheNextParagraph() {
+        blocks().use { doc ->
+            val spans = PdfTextEditor.spans(doc, 0)
+            val byText = spans.associateBy { it.text }
+            val para = PdfTextEditor.paragraphOf(spans, byText.getValue("more old text sits down here").index)
+            assertEquals(oldLines, para.map { i -> spans.first { it.index == i }.text })
+            // The column beside it is a paragraph of its own; the heading and the next paragraph stand apart.
+            assertEquals(listOf("Column two first", "column two second"), PdfTextEditor.paragraphOf(spans, byText.getValue("Column two first").index).map { i -> spans.first { it.index == i }.text })
+            assertEquals(listOf(byText.getValue("A Heading").index), PdfTextEditor.paragraphOf(spans, byText.getValue("A Heading").index))
+            assertEquals(2, PdfTextEditor.paragraphOf(spans, byText.getValue("and goes on here").index).size)
+            val edit = PdfTextEditor.paragraph(spans, byText.getValue("the last line ends it").index)!!
+            assertEquals(oldLines.joinToString(" "), edit.text)
+            assertEquals(byText.getValue(oldLines[0]).index, edit.index)
+            assertEquals(3, edit.joined.size)
+            assertEquals(14f / 11f, edit.lineSpacing, 0.02f)
+        }
+    }
+
+    @Test fun anEditedParagraphReWrapsInItsColumnAndPushesTheNextOneDown() {
+        blocks().use { doc0 ->
+            val before = PdfTextEditor.spans(doc0, 0)
+            val byText = before.associateBy { it.text }
+            val edit = PdfTextEditor.paragraph(before, byText.getValue(oldLines[0]).index)!!
+            val columnRight = oldLines.maxOf { byText.getValue(it).right }
+            val added = (1..20).joinToString(" ") { "word$it" }
+            val text = "New start of this paragraph " + added
+            PdfTextEditor.apply(doc0, listOf(edit.copy(text = text)))
+            reload(doc0).use { doc ->
+                val all = PDFTextStripper().getText(doc)
+                for (old in listOf("Old", "quiet", "sits", "yet", "ends")) assertFalse(old, all.contains(old))
+                val after = PdfTextEditor.spans(doc, 0)
+                val next = after.first { it.text == "Next paragraph starts" }
+                val mine = after.filter { it.left < 300f && it.top > byText.getValue("A Heading").bottom && it.top < next.top - 1f }.sortedBy { it.top }
+                assertTrue("more lines than before: ${mine.size}", mine.size > oldLines.size)
+                assertEquals(text, mine.joinToString(" ") { it.text })
+                // Nothing past the paragraph's own right edge, so the column beside it is untouched.
+                for (line in mine) assertTrue("${line.text} ends at ${line.right}", line.right <= columnRight + 0.5f)
+                for (name in listOf("Column two first", "column two second", "A Heading", "Footer")) assertEquals(name, byText.getValue(name).top, after.first { it.text == name }.top, 0.1f)
+                // The next paragraph moved down, and both its lines by the same amount, never up.
+                val moved = next.top - byText.getValue("Next paragraph starts").top
+                assertTrue("moved $moved", moved > 1f)
+                assertEquals(moved, after.first { it.text == "and goes on here" }.top - byText.getValue("and goes on here").top, 0.3f)
+                // Its last line sits clear of the next paragraph.
+                assertTrue(mine.last().bottom <= next.top)
+            }
+        }
+    }
+
+    @Test fun anUnchangedOrShorterParagraphNeverPullsTextUpAndDeletingRemovesEveryLine() {
+        blocks().use { doc0 ->
+            val before = PdfTextEditor.spans(doc0, 0)
+            val byText = before.associateBy { it.text }
+            val edit = PdfTextEditor.paragraph(before, byText.getValue(oldLines[1]).index)!!
+            val outcome = PdfTextEditor.apply(doc0, listOf(edit.copy(text = "Short now")))
+            assertTrue(outcome.moved.isEmpty())
+            reload(doc0).use { doc ->
+                val after = PdfTextEditor.spans(doc, 0)
+                assertEquals(byText.getValue("Next paragraph starts").top, after.first { it.text == "Next paragraph starts" }.top, 0.1f)
+                assertEquals(byText.getValue(oldLines[0]).top, after.first { it.text == "Short now" }.top, 0.3f)
+                for (old in oldLines) assertTrue(after.none { it.text == old })
+            }
+        }
+        blocks().use { doc0 ->
+            val before = PdfTextEditor.spans(doc0, 0)
+            val edit = PdfTextEditor.paragraph(before, before.first { it.text == oldLines[2] }.index)!!
+            // A separate edit of a line inside the paragraph is part of the block's and is not drawn twice.
+            PdfTextEditor.apply(doc0, listOf(edit.copy(text = ""), PdfTextEditor.unchanged(before.first { it.text == oldLines[3] }).copy(text = "Stray")))
+            reload(doc0).use { doc ->
+                val words = PDFTextStripper().getText(doc)
+                for (old in listOf("Old", "quiet", "sits", "yet", "ends", "Stray")) assertFalse(old, words.contains(old))
+                assertTrue(words.contains("Column two first") && words.contains("Next paragraph starts"))
+            }
+        }
+    }
+
+    @Test fun undoingTheParagraphEditLeavesThePageAsItWas() {
+        blocks().use { doc0 ->
+            val before = PdfTextEditor.spans(doc0, 0)
+            val edit = PdfTextEditor.paragraph(before, before.first { it.text == oldLines[0] }.index)!!
+            val original = PdfTextEditor.unchanged(before.first { it.text == oldLines[0] })
+            val edits = PdfTextEditor.withEdit(emptyList(), edit.copy(text = "Changed"), original)
+            // Undo goes back to the changes before the step: none. The page then reads as it did.
+            val undone = PdfTextEditor.withEdit(edits, original, original)
+            assertTrue(undone.isEmpty())
+            PdfTextEditor.apply(doc0, undone)
+            reload(doc0).use { doc -> assertEquals(before, PdfTextEditor.spans(doc, 0)) }
+        }
+    }
 }

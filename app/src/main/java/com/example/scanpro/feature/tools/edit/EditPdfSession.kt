@@ -138,7 +138,7 @@ internal data class TextSnapshot(val edits: List<PdfTextEditor.Edit>, val histor
         }.getOrNull()
 
         /** The type of each of [PdfTextEditor.Edit.flat]'s fields: Int, String, Boolean or Float. */
-        private const val FIELD_TYPES = "IISSBBFIFFSBFFBBIFFBSSFFFFI"
+        private const val FIELD_TYPES = "IISSBBFIFFSBFFBBIFFBSSFFFFIS"
 
         private fun encodeEdits(edits: List<PdfTextEditor.Edit>) = JSONArray().also { arr ->
             edits.forEach { edit -> arr.put(JSONArray().also { f -> edit.flat().forEach { v -> f.put(if (v is Float) v.toDouble() else v) } }) }
@@ -147,10 +147,12 @@ internal data class TextSnapshot(val edits: List<PdfTextEditor.Edit>, val histor
         private fun decodeEdits(arr: JSONArray): List<PdfTextEditor.Edit> = (0 until arr.length()).map { i ->
             val f = arr.getJSONArray(i)
             editOf(FIELD_TYPES.mapIndexed { k, type ->
-                when (type) {
-                    'I' -> f.getInt(k)
-                    'S' -> f.getString(k)
-                    'B' -> f.getBoolean(k)
+                when {
+                    // Saved before paragraphs were edited as one block: no joined lines.
+                    k >= f.length() && type == 'S' -> ""
+                    type == 'I' -> f.getInt(k)
+                    type == 'S' -> f.getString(k)
+                    type == 'B' -> f.getBoolean(k)
                     else -> f.getDouble(k).toFloat()
                 }
             })

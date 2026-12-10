@@ -169,11 +169,12 @@ internal class EditorCalls(
     val onSave: (String) -> Unit = {}
 )
 
-internal const val EDIT_FIELDS = 27
+internal const val EDIT_FIELDS = 28
 
 internal fun PdfTextEditor.Edit.flat(): List<Any> = listOf(
     page, index, text, family.name, bold, italic, size, colour ?: -1, x, y, align.name, wrap, dx, dy, underline, strike,
-    highlight ?: -1, lineSpacing, letterSpacing, pushBelow, list.name, script.name, indentLeft, indentRight, spaceBefore, spaceAfter, id
+    highlight ?: -1, lineSpacing, letterSpacing, pushBelow, list.name, script.name, indentLeft, indentRight, spaceBefore, spaceAfter, id,
+    joined.joinToString(",")
 )
 
 internal fun editOf(f: List<Any>) = PdfTextEditor.Edit(
@@ -184,7 +185,8 @@ internal fun editOf(f: List<Any>) = PdfTextEditor.Edit(
     highlight = (f[16] as Int).takeIf { it >= 0 }, lineSpacing = f[17] as Float, letterSpacing = f[18] as Float,
     pushBelow = f[19] as Boolean, list = PdfTextEditor.ListStyle.valueOf(f[20] as String),
     script = PdfTextEditor.Script.valueOf(f[21] as String), indentLeft = f[22] as Float, indentRight = f[23] as Float,
-    spaceBefore = f[24] as Float, spaceAfter = f[25] as Float, id = f[26] as Int
+    spaceBefore = f[24] as Float, spaceAfter = f[25] as Float, id = f[26] as Int,
+    joined = (f.getOrNull(27) as? String).orEmpty().split(',').mapNotNull { it.toIntOrNull() }
 )
 
 /** Saves a single [PdfTextEditor.Edit] across rotation. */

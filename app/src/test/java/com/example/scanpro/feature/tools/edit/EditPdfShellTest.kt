@@ -117,6 +117,10 @@ class EditPdfShellTest {
     @Test fun sessionAndSnapshotsSurviveEncodingExactly() {
         val text = TextSnapshot(listOf(added("Paid", 1), added("in full", 2)), listOf(emptyList(), listOf(added("Paid", 1))))
         assertEquals(text, TextSnapshot.decode(text.encode()))
+        // A paragraph edited as one block keeps its other lines; a snapshot saved before that field existed still reads.
+        val block = TextSnapshot(listOf(added("Para", 3).copy(index = 4, joined = listOf(5, 7))), emptyList())
+        assertEquals(block, TextSnapshot.decode(block.encode()))
+        assertEquals(text, TextSnapshot.decode(text.encode().replace(Regex(",\"\"\\]"), "]")))
         val marks = MarkUpSnapshot(listOf(box, note), listOf(emptyList(), listOf(box)))
         assertEquals(marks, MarkUpSnapshot.decode(marks.encode()))
         val state = EditSessionState("content://x/y.pdf", EditMode.IMAGE)

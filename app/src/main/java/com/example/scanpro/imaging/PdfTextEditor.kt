@@ -160,7 +160,13 @@ internal object PdfTextEditor {
         val spaceBefore: Float = 0f,
         val spaceAfter: Float = 0f,
         /** Tells pieces of added text on one page apart; 0 for a changed line. */
-        val id: Int = 0
+        val id: Int = 0,
+        /**
+         * The other lines of a paragraph this edit replaces as one block (span indices on [page], see [paragraphOf]):
+         * their words are cut out too, [text] is laid out again at the paragraph's width from [index]'s place, and
+         * the lines below the paragraph move down when it now takes more room (never up). Empty for one line.
+         */
+        val joined: List<Int> = emptyList()
     ) {
         val isNew: Boolean get() = index == NEW
     }
@@ -242,7 +248,9 @@ internal object PdfTextEditor {
             val needsCover = HashSet<Edit>()
             val chosen = ArrayList<Planned>()
             val additions = pageEdits.filter { it.isNew && it.text.isNotBlank() }
-            for (edit in pageEdits.filterNot { it.isNew }.distinctBy { it.index }) {
+            // A line that is part of a paragraph edited as one block belongs to that edit, not to one of its own.
+            val inBlocks = pageEdits.filterNot { it.isNew }.flatMap { it.joined }.toSet()
+            for (edit in pageEdits.filterNot { it.isNew || (it.joined.isEmpty() && it.index in inBlocks) }.distinctBy { it.index }) {
                 val data = analysis.spans.getOrNull(edit.index)
                 // The font is chosen before anything is cut: a line whose new text no font can draw is left as it was,
                 // rather than cut out and not written back.
@@ -250,9 +258,11 @@ internal object PdfTextEditor {
                 // Hidden OCR text: cutting it would change nothing seen, and drawing new words would put them over the
                 // photo of the old ones. Left as it was.
                 if (data == null || data.span.invisible || (edit.text.isNotEmpty() && choice == null)) { skipped++; continue }
-                chosen += Planned(edit, data, choice, analysis)
+                val joined = edit.joined.filter { it != edit.index }.mapNotNull { analysis.spans.getOrNull(it) }.filterNot { it.span.invisible }
+                val plan = Planned(edit, data, choice, analysis, joined)
+                chosen += plan
                 val ops = opsOfEdit.getOrPut(edit) { HashSet() }
-                for (glyph in glyphsOf(analysis, data)) {
+                for (glyph in plan.lines.flatMap { glyphsOf(analysis, it) }) {
                     val ref = glyph.ref
                     if (ref == null) { needsCover += edit; continue }
                     removal.getOrPut(ref.op) { HashSet() } += ref.glyph
@@ -264,13 +274,16 @@ internal object PdfTextEditor {
             val push = HashMap<Int, Float>()
             for (plan in chosen.sortedBy { it.data.span.top }) {
                 val block = plan.block ?: continue
-                val extra = block.advance - plan.edit.size.coerceIn(1f, 400f) * plan.edit.lineSpacing
+                // A paragraph already took the room down to its last line: only what reaches past that pushes.
+                val extra = block.advance - plan.edit.size.coerceIn(1f, 400f) * plan.edit.lineSpacing - plan.height
                 if (!plan.edit.pushBelow || extra < 0.5f || !plan.across) continue
-                for (below in linesBelow(analysis, plan.data, maxOf(plan.box, plan.data.span.right - plan.data.span.left), extra)) {
+                val bottom = plan.lines.last()
+                for (below in linesBelow(analysis, bottom, maxOf(plan.box, plan.data.span.right - plan.data.span.left) + plan.data.span.left - bottom.span.left, extra)) {
+                    if (below in plan.lines) continue
                     push[below.span.index] = (push[below.span.index] ?: 0f) + extra
                 }
             }
-            val edited = chosen.map { it.data.span.index }.toSet()
+            val edited = chosen.flatMap { plan -> plan.lines.map { it.span.index } }.toSet()
             val rises = HashMap<Int, MutableMap<Int, Float>>()
             val opsOfPushed = HashMap<Int, MutableSet<Int>>()
             for ((index, amount) in push) {
@@ -294,7 +307,7 @@ internal object PdfTextEditor {
             PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
                 for (plan in chosen) {
                     val (edit, data, choice) = plan
-                    if (edit in needsCover) { cover(stream, data); covered++ }
+                    if (edit in needsCover) { plan.lines.forEach { cover(stream, it) }; covered++ }
                     val block = plan.block
                     if (choice == null || block == null) { applied++; continue }
                     draw(stream, plan, block, push[data.span.index] ?: 0f)?.let { placed += placedOf(edit, it, analysis.shape) }
@@ -324,7 +337,7 @@ internal object PdfTextEditor {
     }
 
     /** One edit of a line already on the page, with its font and the lines its new words make. */
-    private class Planned(val edit: Edit, val data: SpanData, val choice: FontChoice?, analysis: PageAnalysis) {
+    private class Planned(val edit: Edit, val data: SpanData, val choice: FontChoice?, analysis: PageAnalysis, joined: List<SpanData> = emptyList()) {
         operator fun component1() = edit
         operator fun component2() = data
         operator fun component3() = choice
@@ -344,7 +357,15 @@ internal object PdfTextEditor {
             bx - ax > 0.99f && abs(by - ay) < 0.1f
         } ?: false
         // Wrapping goes up to the right edge of the page's text; a line at an angle keeps to the length it had.
-        val wrapWidth: Float? = if (!edit.wrap) null
+        /** The lines the edit replaces, top first: its own and, for a paragraph, the rest of it. */
+        val lines: List<SpanData> = (listOf(data) + joined).distinct().sortedBy { it.span.top }
+        /** How far the paragraph's last line sits below its first, in display points (0 for one line). */
+        val height: Float = if (across) (lines.last().span.top - data.span.top).coerceAtLeast(0f) else 0f
+        // Wrapping goes up to the right edge of the page's text; a line at an angle keeps to the length it had. A
+        // paragraph wraps at its own width, so it stays in its column.
+        val wrapWidth: Float? = if (joined.isNotEmpty()) {
+            if (across) maxOf(lines.maxOf { it.span.right } - data.span.left, MIN_WRAP_WIDTH) else maxOf(old, MIN_WRAP_WIDTH)
+        } else if (!edit.wrap) null
         else if (across) maxOf(old, rightEdge(analysis) - data.span.left, MIN_WRAP_WIDTH) else maxOf(old, MIN_WRAP_WIDTH)
         val box: Float = wrapWidth ?: old
         val shape = analysis.shape
@@ -926,6 +947,46 @@ internal object PdfTextEditor {
 
     /** A line of the PDF as an edit that changes nothing: what an editor's controls start from. */
     fun unchanged(span: Span): Edit = Edit(span.page, span.index, span.text, bold = span.bold, italic = span.italic, size = span.fontSize)
+
+    /**
+     * The lines of the paragraph [index] is in, top first (span indices of [spans], one page's): the lines above and
+     * below it in one column that share its font, size, weight and slant, start at the same left edge and follow one
+     * another 1 to 1.6 font sizes apart. So two columns never join (their left edges differ), nor does a heading with
+     * the text under it (another size or weight). Just [index] when it stands alone; empty when there is no such line.
+     * One style for the whole paragraph: a word in bold inside it is a line of its own font and ends the paragraph.
+     */
+    fun paragraphOf(spans: List<Span>, index: Int): List<Int> {
+        val start = spans.firstOrNull { it.index == index } ?: return emptyList()
+        if (start.invisible) return listOf(index)
+        fun alike(a: Span, b: Span) = !b.invisible && a.page == b.page && a.fontName == b.fontName && abs(a.fontSize - b.fontSize) < 0.1f &&
+            a.bold == b.bold && a.italic == b.italic && abs(a.left - b.left) <= maxOf(1.5f, a.fontSize * 0.15f)
+        // The next line of the paragraph down (step 1) or up (-1) from [line], or null where it ends.
+        fun next(line: Span, step: Int): Span? = spans.filter { other ->
+            val gap = (other.top - line.top) * step
+            other !== line && alike(line, other) && gap >= line.fontSize * 0.95f && gap <= line.fontSize * 1.65f
+        }.minByOrNull { abs(it.top - line.top) }
+        val out = ArrayList<Span>()
+        out += start
+        var line: Span? = next(start, -1)
+        while (line != null && line !in out) { out.add(0, line); line = next(line, -1) }
+        line = next(start, 1)
+        while (line != null && line !in out) { out += line; line = next(line, 1) }
+        return out.map { it.index }
+    }
+
+    /**
+     * The paragraph [index] is in ([paragraphOf]) as one edit that changes nothing yet: its lines' words joined by
+     * spaces, wrapping at the paragraph's width, with the paragraph's own line spacing. Its [Edit.text] can then be
+     * changed as a whole (empty removes the paragraph; a typed line break starts a new one below it).
+     */
+    fun paragraph(spans: List<Span>, index: Int): Edit? {
+        val lines = paragraphOf(spans, index).mapNotNull { i -> spans.firstOrNull { it.index == i } }
+        val first = lines.firstOrNull() ?: return null
+        val spacing = if (lines.size < 2) LINE_SPACING else ((lines.last().top - first.top) / (lines.size - 1) / first.fontSize.coerceAtLeast(1f))
+        return unchanged(first).copy(
+            text = lines.joinToString(" ") { it.text.trim() }, wrap = true, lineSpacing = spacing, joined = lines.drop(1).map { it.index }
+        )
+    }
 
     /**
      * [edits] with [next] standing for its line or its piece of added text, in the place the earlier change to it had
