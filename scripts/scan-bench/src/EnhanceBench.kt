@@ -1070,3 +1070,33 @@ private fun stage2Timing(truth: PageTruth, glare: Mat, ghost: Mat, runs: Int, on
     }
     inputs[1].second.release()
 }
+
+
+/**
+ * F530: Whiteboard auto-detect on the real document photos, cut out along their labelled corners. None of them is a
+ * whiteboard, so every "yes" is a false alarm; dev and owner's photos were used to set the limits, test is held out.
+ */
+fun whiteboardFires() {
+    val manifest = DatasetManifest.check(DatasetManifest.defaultFile().readText())
+    fun run(label: String, pick: (ManifestRow) -> Boolean) {
+        val rows = manifest.rows.filter(pick).filter { java.io.File("datasets", it.file).isFile && it.polygon != null }
+        val yes = ArrayList<String>(); val near = ArrayList<String>()
+        rows.forEach { row ->
+            val f = java.io.File("datasets", row.file)
+            require(DatasetManifest.sha256(f) == row.sha256) { "${row.id}: file differs from the manifest" }
+            val bgr = RealBench.loadUpright(f)
+            val page = RealBench.cutOut(bgr, requireNotNull(row.polygon).map { P(it.x, it.y) })
+            bgr.release()
+            val m = com.example.scanpro.imaging.WhiteboardLook.measure(page)
+            page.release()
+            if (m == null) return@forEach
+            if (m.isWhiteboard) yes += "${row.id} $m"
+            else if (m.aspect >= com.example.scanpro.imaging.WhiteboardLook.MIN_ASPECT) near += "${row.id} $m"
+        }
+        println("whiteboard on $label: ${yes.size}/${rows.size} called whiteboard (all false alarms); wide pages not called: ${near.size}")
+        yes.forEach { println("  YES $it") }
+        if (System.getenv("WB_VERBOSE") != null) near.forEach { println("  near $it") }
+    }
+    run("DocScanner dev + owner's own") { (it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == "val") || it.source.startsWith("owner's own") }
+    run("DocScanner test (held out)") { it.source.startsWith("huggingface:Prj2-DocScanner/DocScanner") && it.split == "test" }
+}

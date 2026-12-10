@@ -177,6 +177,8 @@
     </plurals>
     <string name="msg_tools_convert_images_failed">ಚಿತ್ರಗಳನ್ನು ಪರಿವರ್ತಿಸಲು ಆಗಲಿಲ್ಲ</string>
     <string name="msg_ocr_model_downloading">%1$s ಪಠ್ಯ ಮಾಡೆಲ್ ಇನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ.</string>
+    <string name="msg_ocr_needs_play_services">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಗೆ Google Play ಸೇವೆಗಳು ಬೇಕು, ಅವು ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಲ್ಲ. ಸ್ಕ್ಯಾನ್, ಫಿಲ್ಟರ್ ಮತ್ತು PDF ಉಪಕರಣಗಳು ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.</string>
+    <string name="msg_ocr_timed_out">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಗೆ ತುಂಬಾ ಸಮಯ ಹಿಡಿಯಿತು, ಆದ್ದರಿಂದ ನಿಲ್ಲಿಸಲಾಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_ocr_model_downloading_retry">%1$s ಪಠ್ಯ ಮಾಡೆಲ್ ಇನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ. ಇಂಟರ್ನೆಟ್‌ಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ OCR ಮಾಡಿ.</string>
     <plurals name="msg_ocr_partial">
         <item quantity="one">%2$d ರಲ್ಲಿ %1$d ಪುಟದ ಪಠ್ಯ ಓದಲಾಗಿದೆ; ಉಳಿದವುಗಳಲ್ಲಿ ಹಳೆಯ ಪಠ್ಯವೇ ಇದೆ</item>

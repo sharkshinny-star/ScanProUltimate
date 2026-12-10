@@ -177,6 +177,8 @@
     </plurals>
     <string name="msg_tools_convert_images_failed">படங்களை மாற்ற முடியவில்லை</string>
     <string name="msg_ocr_model_downloading">%1$s உரை மாடல் இன்னும் டவுன்லோடு ஆகிறது.</string>
+    <string name="msg_ocr_needs_play_services">உரை அறிதலுக்கு Google Play சேவைகள் தேவை, அவை இந்த ஃபோனில் இல்லை. ஸ்கேன், ஃபில்டர்கள் மற்றும் PDF கருவிகள் தொடர்ந்து வேலை செய்யும்.</string>
+    <string name="msg_ocr_timed_out">உரை அறிதல் அதிக நேரம் எடுத்ததால் நிறுத்தப்பட்டது. மீண்டும் முயலவும்.</string>
     <string name="msg_ocr_model_downloading_retry">%1$s உரை மாடல் இன்னும் டவுன்லோடு ஆகிறது. இணையத்துடன் இணைத்து, மீண்டும் OCR இயக்குங்கள்.</string>
     <plurals name="msg_ocr_partial">
         <item quantity="one">%2$d-இல் %1$d பக்கத்தில் உரை படிக்கப்பட்டது; மற்றவை பழைய உரையை வைத்துள்ளன</item>

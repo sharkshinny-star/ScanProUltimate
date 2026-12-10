@@ -177,6 +177,8 @@
     </plurals>
     <string name="msg_tools_convert_images_failed">చిత్రాలను మార్చలేకపోయాం</string>
     <string name="msg_ocr_model_downloading">%1$s టెక్స్ట్ మోడల్ ఇంకా డౌన్‌లోడ్ అవుతోంది.</string>
+    <string name="msg_ocr_needs_play_services">టెక్స్ట్ గుర్తింపుకు Google Play సేవలు అవసరం, అవి ఈ ఫోన్‌లో లేవు. స్కాన్, ఫిల్టర్‌లు, PDF టూల్స్ ఇంకా పని చేస్తాయి.</string>
+    <string name="msg_ocr_timed_out">టెక్స్ట్ గుర్తింపుకు చాలా సమయం పట్టింది, కాబట్టి ఆపివేయబడింది. మళ్లీ ప్రయత్నించండి.</string>
     <string name="msg_ocr_model_downloading_retry">%1$s టెక్స్ట్ మోడల్ ఇంకా డౌన్‌లోడ్ అవుతోంది. ఇంటర్నెట్‌కి కనెక్ట్ చేసి, మళ్లీ OCR చేయండి.</string>
     <plurals name="msg_ocr_partial">
         <item quantity="one">%2$d పేజీలో %1$dలో టెక్స్ట్ చదివాం; మిగిలినవాటిలో పాత టెక్స్ట్ అలాగే ఉంది</item>

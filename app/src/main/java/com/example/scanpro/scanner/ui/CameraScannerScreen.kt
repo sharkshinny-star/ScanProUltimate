@@ -285,6 +285,9 @@ fun CameraScannerScreen(
     // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
     // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
     val showCompatScanner = remember(context, compatScannerAvailable) { compatScannerAvailable ?: playServicesReady(context) }
+    // The Play build reads QR codes through Play services: without them (Huawei, many China-market phones) the reader
+    // never starts, and "still downloading" would wait forever. Say so instead (OEM row 1).
+    val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
@@ -544,6 +547,22 @@ fun CameraScannerScreen(
     }
     // Starts from the mode's usual look; the last filter picked becomes the default for the rest of the session.
     var sessionFilter by rememberSaveable { mutableStateOf<PageFilter?>(null) }
+    // F530: Whiteboard is no longer a camera mode (F513), so a Document page that looks like a whiteboard starts on the
+    // Whiteboard look. Only when nothing was chosen: no look picked for the page or the session, no default in Settings.
+    // Checked once per page; a "no" or an unreadable photo leaves the usual look.
+    val whiteboardChecked = remember { HashSet<String>() }
+    LaunchedEffect(pages.toList()) {
+        if (scanMode != ScanMode.DOCUMENT) return@LaunchedEffect
+        for (page in pages.toList()) {
+            val key = page.toString()
+            if (!whiteboardChecked.add(key)) continue
+            if (filters[key] != null || sessionFilter != null || defaultFilter != null) continue
+            val file = File(page.path.orEmpty())
+            val quad = quads[key] ?: inspector.of(file)?.first ?: continue
+            val board = withContext(Dispatchers.Default) { ImageProcessor.looksLikeWhiteboard(file, quad) }
+            if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) filters[key] = PageFilter.WHITEBOARD
+        }
+    }
     // Bumped when the user asks to retry camera opening after an error.
     var retryTrigger by remember { mutableIntStateOf(0) }
     // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
@@ -1856,6 +1875,7 @@ fun CameraScannerScreen(
                 QrViewfinder(
                     hint = stringResource(
                         when {
+                            qrNeedsPlayServices -> R.string.scan_qr_needs_play_services
                             barcodeUnavailable -> R.string.scan_qr_downloading
                             qrBatch -> R.string.qrscan_batch_on
                             outlinedFrame != null -> R.string.qr_pick_one_hint

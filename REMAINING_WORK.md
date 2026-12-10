@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-128 open items: 1 P0, 23 P1, 59 P2, 45 P3.
+129 open items: 1 P0, 23 P1, 60 P2, 45 P3.
 
 ### P0
 
@@ -106,6 +106,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the phone (release build, 360 dp, 2x font, one Indic locale): (1) Tools > Images > Enhance photo: each look (Original, Auto Clean, Magic Colour, B&W), Remove shadows, Rotate and Mirror change the preview; the preview stays inside its box; Save writes a new picture in the source's format and the original is kept; a PNG with transparency comes out on white. (2) Image to text: Read text on a photo of a printed page gives a .txt result; a picture with no words shows the message, not an empty file; a Hindi or Tamil page with that script chosen. (3) The result card of a text result shows its first lines in a bounded box and Copy text copies the whole text (paste it elsewhere). (4) Delete pages tile: opens Organise with every page ticked; unticking pages and saving removes only those, the source PDF is kept. (5) Tool page titles match their tile names (Organise PDF, Compress PDF, Page numbers) and the chip reads Organise. Record the outcome here.
 - **R234** (Device check (F482); photos from other apps). Robolectric only. On a phone: share 1 and then 5 photos from Google Photos or the gallery to ScanPro, and "Open with" one from the file manager: the review opens on page 1 with outlines found, filters and order work, Save creates one document.
   - Next: Record results here.
+- **R252** (Device check (F530: whiteboard auto-detect); `imaging/WhiteboardLook.kt`, `scanner/ui/CameraScannerScreen.kt`). No real whiteboard photo was ever tested (none in DocScanner or the owner's set).
+  - Next: On a phone in Document mode: shoot 3 whiteboards (black, coloured markers; whole and part of the board) and 3 pages (printed, handwritten, a wide printed sheet): the boards open on Whiteboard in review, the pages on the usual look; picking a look first, or a default in Settings, is never overridden.
 - **R250** (Device check (F510–F515: camera and review); `scanner/*`, `imaging/MatFilters.kt`). Unit tests only, no phone.
   - Next: On the phone: (a) point the camera at a room, a bed, a dark table: no blue outline; at a page: the outline appears within about a third of a second and auto-capture still fires; (b) ID card and Book: the 1x pill sits bottom-centre, clear of the guides; (c) first ID card, Passport and Book use: the explainer shows once; (d) mode strip: Document, ID card, Book, Extract text; (e) a dim photo of a patterned cloth, Auto Clean, Enhance on vs off: no harsh grain or colour; (f) a blurred, dark page: one sentence in the notice; (g) Tools › Crop PDF › Manual: pick A4, then Landscape, drag each corner and side: the frame keeps its shape and stays on the page.
 - **R229** (Device check (F471-F479: open-items run and UI/UX and tools run); see F471-F479). Robolectric and unit tests only; nothing seen on a phone. Machine-drafted hi, kn, ml, ta, te for the new strings.
@@ -212,8 +214,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
 - **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
   - Next: Do each with a test that drives the real code.
-- **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
-  - Next: Do each with a test that drives the real code.
+- **R251** (Device check (F523): phone without Google Play services; OCR, QR). Not run on such a phone.
+  - Next: On a Huawei (or a phone with Play services disabled: Settings, Apps, Google Play services, Disable), Play build: scan a page, run OCR on it: the message says Play services are missing, within a second, no crash; Make searchable on a PDF finishes with that message; QR mode shows the Play-services hint; scanning, filters, export and PDF tools work. Then the sideload build (`-Pscanpro.bundledMl=true`): OCR and QR work. Re-enable Play services afterwards.
 - **R238** (Device check (F492): OEM smoke test on Samsung and Xiaomi; `scripts/oem-smoke.sh`). Not run on a phone.
   - Next: On the Mac, per phone: `bash scripts/oem-smoke.sh --serial <s> --install`, look at the C and D screenshots (viewer alone; scan review), then do the manual steps listed in `result.md` from `docs/PHONE_SMOKE_TEST.md`; fill the Samsung and Xiaomi rows of the matrix in `docs/OEM_COMPATIBILITY.md`. A FAIL becomes its own R row. Also the first real run of the script: if a step reports NOT RUN (the phone did not index the test files), note the Android version.
 - **R232** (Device check (F480, F481); external PDFs). Robolectric only. On a phone: (a) from Files by Google (or the maker's file manager) open a 50+ MB PDF with ScanPro: page 1 should show in about a second, not after a copy; Back returns to the file manager.

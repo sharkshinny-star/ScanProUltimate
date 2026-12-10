@@ -404,6 +404,22 @@ object ImageProcessor {
         return bitmap.then { cropPage(it, quad) }
     }
 
+    /**
+     * F530: whether the page cut from [source] along [quad] looks like a whiteboard ([WhiteboardLook]). False when the
+     * photo can't be read: a page left on its usual look is the safe answer.
+     */
+    fun looksLikeWhiteboard(source: File, quad: CropQuad): Boolean = runCatching {
+        val page = cropSourceToBitmap(source, quad, WHITEBOARD_SAMPLE)
+        try {
+            val rgb = page.toRgb()
+            try { WhiteboardLook.isWhiteboard(rgb) } finally { rgb.release() }
+        } finally {
+            if (!page.isRecycled) page.recycle()
+        }
+    }.getOrDefault(false)
+
+    private const val WHITEBOARD_SAMPLE = 1600
+
 
     /** Width divided by height of the photo as shown (after its EXIF rotation), read without decoding pixels. */
     fun orientedAspect(path: String): Float? {
