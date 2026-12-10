@@ -1720,7 +1720,8 @@ fun CameraScannerScreen(
                 val idMode = scanMode == ScanMode.ID_CARD
                 val idRatio = idKind.heightRatio
                 DocumentBoundaryOverlay(
-                    detection = detection,
+                    // Lambdas read while drawing: a new detection redraws the overlay, not the whole screen (PLAN-perf-2).
+                    detection = { detection },
                     quad = {
                         val outline = shownQuad
                         val frame = detection
@@ -1739,7 +1740,7 @@ fun CameraScannerScreen(
             if (scanMode == ScanMode.BOOK && bookLayout != 0 && !barcodeMode && !reviewing) {
                 val tracking = detectMode != DetectMode.NO_DETECT
                 BookSplitGuide(
-                    detection = if (tracking) detection else null,
+                    detection = { if (tracking) detection else null },
                     quad = { if (tracking) shownQuad else null },
                     accent = scanLine,
                     leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout),

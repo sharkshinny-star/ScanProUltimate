@@ -864,16 +864,17 @@ internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, onStar
  * The page outline over the preview: a faint fill, an edge line and bracket corners. White while the page
  * is being tracked; mint, thicker and filled a touch more once it is steady. [quad] is the smoothed outline, read
  * while drawing so a new one each camera frame redraws only this outline;
- * [detection] supplies the frame size the outline is expressed in.
+ * [detection] supplies the frame size the outline is expressed in; it is a lambda read while drawing too, so a new
+ * detection result redraws this overlay without recomposing the camera screen that holds it (PLAN-perf-2).
  */
 @Composable
-internal fun DocumentBoundaryOverlay(detection: DocumentDetection?, quad: () -> CropQuad?, stable: Boolean, mirrored: Boolean = false) {
+internal fun DocumentBoundaryOverlay(detection: () -> DocumentDetection?, quad: () -> CropQuad?, stable: Boolean, mirrored: Boolean = false) {
     val lineColor by androidx.compose.animation.animateColorAsState(if (stable) PageOutlineBlue else PageOutlineBlueSoft, tween(220), label = "outline")
     val fillAlpha by androidx.compose.animation.core.animateFloatAsState(if (stable) 0.16f else 0.07f, tween(220), label = "fill")
     // Stroke widths in dp (2026-11-18): they were raw pixels, under 1dp on a 3x phone, beside 4-5dp QR and ID marks.
     val weight by androidx.compose.animation.core.animateFloatAsState(if (stable) 3f else 2f, tween(220), label = "weight")
     Canvas(Modifier.fillMaxSize()) {
-        val result = detection ?: return@Canvas
+        val result = detection() ?: return@Canvas
         val outline = quad() ?: return@Canvas
         // Fitted and centred like the preview, and mirrored with it on a front camera (R176).
         val fit = OverlayMapping.fit(size.width, size.height, result.frameWidth.toFloat(), result.frameHeight.toFloat())

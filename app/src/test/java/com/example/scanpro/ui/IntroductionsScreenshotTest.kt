@@ -162,7 +162,7 @@ class IntroductionsScreenshotTest {
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.DARK) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF3B3F45))) {
-                    BookSplitGuide(detection = null, quad = { null }, accent = Color(0xFF3DDC97), leftFirst = leftFirst)
+                    BookSplitGuide(detection = { null }, quad = { null }, accent = Color(0xFF3DDC97), leftFirst = leftFirst)
                 }
             }
         }

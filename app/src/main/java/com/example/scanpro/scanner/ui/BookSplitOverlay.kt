@@ -29,13 +29,15 @@ import com.example.scanpro.model.NormalizedPoint
  * ([bookHalfLetters]), so swapping the order visibly swaps the letters.
  */
 @Composable
-internal fun BookSplitGuide(detection: DocumentDetection?, quad: () -> CropQuad?, accent: Color, leftFirst: Boolean, mirrored: Boolean = false) {
+internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> CropQuad?, accent: Color, leftFirst: Boolean, mirrored: Boolean = false) {
     val measurer = rememberTextMeasurer()
     val letterStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 120.sp, lineHeight = 120.sp, fontWeight = FontWeight.Black, color = Color.White.copy(alpha = 0.5f))
     val (leftLetter, rightLetter) = bookHalfLetters(leftFirst)
     Canvas(Modifier.fillMaxSize()) {
         val dash = PathEffect.dashPathEffect(floatArrayOf(18f, 12f))
         val outline = quad()
+        // Read while drawing, like the outline, so a new detection result does not recompose the camera screen.
+        val detection = detection()
         val leftCentre: Offset
         val rightCentre: Offset
         if (detection != null && outline != null) {
