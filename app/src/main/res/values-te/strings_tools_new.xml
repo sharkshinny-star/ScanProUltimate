@@ -177,6 +177,7 @@
     <string name="tools_redact_box_apply">%1$d ప్రాంతాలను దాచండి</string>
     <string name="tools_redact_box_err_preview">ఈ పేజీలను చూపించలేం. PDFకి పాస్‌వర్డ్ అవసరమైతే ముందుగా అన్‌లాక్ చేయండి.</string>
     <string name="tools_redact_box_err_none">ఈ PDF పేజీలలో బాక్సులేవీ గీయలేదు.</string>
+    <string name="tools_redact_box_err_missing_pages">కొన్ని బాక్సులు ఈ PDFలో లేని పేజీలపై ఉన్నాయి (పేజీ %1$s; ఇందులో %2$d పేజీలు ఉన్నాయి). ఏ భాగమూ కప్పకుండా మిగలకుండా ఉండేందుకు ఏదీ సేవ్ చేయలేదు.</string>
     <string name="tools_redact_box_done">%2$d పేజీలలో %1$d ప్రాంతాలు నల్లగా చేయబడ్డాయి</string>
     <string name="tools_progress_removing_watermark">వాటర్‌మార్క్ తీసివేస్తోంది…</string>
     <string name="tools_watermark_none_found">ఈ PDFలో వాటర్‌మార్క్ ఏదీ కనబడలేదు.</string>

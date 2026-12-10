@@ -966,19 +966,29 @@ object PdfRedactTools {
     internal const val MIN_BOX_SHARE = 0.005f
 
     /**
-     * The drawn boxes as page matches in display points. Boxes on pages that do not exist, and boxes too small to
-     * mean anything, are dropped; edges are clamped to the page and put in order, so an upward drag still works.
+     * The drawn boxes as page matches in display points. Boxes too small to mean anything (slips of the finger, which
+     * the editor never keeps) are dropped; edges are clamped to the page and put in order, so an upward drag still
+     * works. Fails closed (TOOLS-E2E-1): a real box on a page the PDF does not have stops the whole redaction with an
+     * error naming those pages, rather than writing a copy with that area left uncovered.
      */
-    internal fun boxesToMatches(boxes: List<DrawnBox>, pageCount: Int, pageSize: (Int) -> Pair<Float, Float>): List<Match> =
-        boxes.filter { it.page in 0 until pageCount }.mapNotNull { box ->
+    internal fun boxesToMatches(boxes: List<DrawnBox>, pageCount: Int, pageSize: (Int) -> Pair<Float, Float>): List<Match> {
+        val missing = sortedSetOf<Int>()
+        val matches = boxes.mapNotNull { box ->
             val left = minOf(box.left, box.right).coerceIn(0f, 1f)
             val right = maxOf(box.left, box.right).coerceIn(0f, 1f)
             val top = minOf(box.top, box.bottom).coerceIn(0f, 1f)
             val bottom = maxOf(box.top, box.bottom).coerceIn(0f, 1f)
             if (right - left < MIN_BOX_SHARE || bottom - top < MIN_BOX_SHARE) return@mapNotNull null
+            if (box.page !in 0 until pageCount) {
+                missing += box.page + 1
+                return@mapNotNull null
+            }
             val (width, height) = pageSize(box.page)
             Match(box.page, RectF(left * width, top * height, right * width, bottom * height))
         }
+        if (missing.isNotEmpty()) userError(R.string.tools_redact_box_err_missing_pages, missing.joinToString(", "), pageCount)
+        return matches
+    }
 
     /** Redact by drawn boxes (F174): the same black-out-and-rasterise as [redact], with hand-drawn areas. */
     suspend fun redactBoxes(
@@ -998,7 +1008,7 @@ object PdfRedactTools {
                         var open: PdfRenderer.Page? = null
                         fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                         try {
-                            val matches = boxesToMatches(boxes, min(total, renderer.pageCount)) { i ->
+                            val matches = boxesToMatches(boxes, total) { i ->
                                 page(i).let { it.width.toFloat() to it.height.toFloat() }
                             }
                             userRequire(matches.isNotEmpty(), R.string.tools_redact_box_err_none)

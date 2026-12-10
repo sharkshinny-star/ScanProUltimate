@@ -177,6 +177,7 @@
     <string name="tools_redact_box_apply">%1$d ഭാഗങ്ങൾ മറയ്ക്കുക</string>
     <string name="tools_redact_box_err_preview">ഈ പേജുകൾ കാണിക്കാനാവില്ല. PDF-ന് പാസ്‌വേഡ് വേണമെങ്കിൽ ആദ്യം അൺലോക്ക് ചെയ്യുക.</string>
     <string name="tools_redact_box_err_none">ഈ PDF-ന്റെ പേജുകളിൽ ബോക്സുകളൊന്നും വരച്ചിട്ടില്ല.</string>
+    <string name="tools_redact_box_err_missing_pages">ചില ബോക്സുകൾ ഈ PDF-ൽ ഇല്ലാത്ത പേജുകളിലാണ് (പേജ് %1$s; ഇതിൽ %2$d പേജുകളുണ്ട്). ഒരു ഭാഗവും മറയ്ക്കാതെ ശേഷിക്കാതിരിക്കാൻ ഒന്നും സേവ് ചെയ്തിട്ടില്ല.</string>
     <string name="tools_redact_box_done">%2$d പേജുകളിൽ %1$d ഭാഗങ്ങൾ കറുപ്പിച്ചു</string>
     <string name="tools_progress_removing_watermark">വാട്ടർമാർക്ക് നീക്കുന്നു…</string>
     <string name="tools_watermark_none_found">ഈ PDF-ൽ വാട്ടർമാർക്ക് ഒന്നും കണ്ടെത്തിയില്ല.</string>

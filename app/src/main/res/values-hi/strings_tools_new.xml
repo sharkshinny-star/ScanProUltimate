@@ -177,6 +177,7 @@
     <string name="tools_redact_box_apply">%1$d क्षेत्र रिडैक्ट करें</string>
     <string name="tools_redact_box_err_preview">ये पेज दिखाए नहीं जा सकते। अगर PDF को पासवर्ड चाहिए, पहले उसे अनलॉक करें।</string>
     <string name="tools_redact_box_err_none">इस PDF के पेजों पर कोई बॉक्स नहीं बनाया गया।</string>
+    <string name="tools_redact_box_err_missing_pages">कुछ बॉक्स ऐसे पेजों पर हैं जो इस PDF में नहीं हैं (पेज %1$s; इसमें %2$d पेज हैं)। कुछ भी सेव नहीं किया गया, ताकि कोई हिस्सा बिना ढके न रहे।</string>
     <string name="tools_redact_box_done">%2$d पेजों पर %1$d क्षेत्र काले किए</string>
     <string name="tools_progress_removing_watermark">वॉटरमार्क हटाया जा रहा है…</string>
     <string name="tools_watermark_none_found">इस PDF में कोई वॉटरमार्क नहीं मिला।</string>

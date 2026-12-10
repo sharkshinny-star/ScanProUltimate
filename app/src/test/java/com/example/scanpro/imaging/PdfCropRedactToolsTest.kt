@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.text.UserFacingException
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -19,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -204,9 +207,9 @@ class PdfCropRedactToolsTest {
         val boxes = listOf(
             // Drawn upwards and leftwards: still a box. Page 1 is 400 x 300 points.
             PdfRedactTools.DrawnBox(1, 0.8f, 0.9f, 0.2f, 0.1f),
-            // Too thin to mean anything, and a page that does not exist: both dropped.
+            // Too thin to mean anything (a slip, even on a page that does not exist): dropped.
             PdfRedactTools.DrawnBox(0, 0.5f, 0.1f, 0.502f, 0.9f),
-            PdfRedactTools.DrawnBox(7, 0.1f, 0.1f, 0.9f, 0.9f),
+            PdfRedactTools.DrawnBox(7, 0.5f, 0.1f, 0.502f, 0.9f),
             // Hanging over the edge: clamped.
             PdfRedactTools.DrawnBox(0, -0.2f, 0.25f, 0.5f, 0.75f)
         )
@@ -220,6 +223,22 @@ class PdfCropRedactToolsTest {
         val clamped = matches.first { it.page == 0 }
         assertEquals(0f, clamped.rect.left, 0.01f)
         assertEquals(0.5f * 200f, clamped.rect.right, 0.01f)
+    }
+
+    @Test
+    fun aRealBoxOnAMissingPageFailsInsteadOfBeingDropped() {
+        // TOOLS-E2E-1: the box on page 8 of a 2-page PDF used to vanish and the copy was saved with that area open.
+        val boxes = listOf(
+            PdfRedactTools.DrawnBox(0, 0.1f, 0.1f, 0.9f, 0.9f),
+            PdfRedactTools.DrawnBox(7, 0.1f, 0.1f, 0.9f, 0.9f),
+            PdfRedactTools.DrawnBox(2, 0.1f, 0.1f, 0.9f, 0.9f),
+            PdfRedactTools.DrawnBox(7, 0.2f, 0.2f, 0.8f, 0.8f)
+        )
+        val error = assertThrows(UserFacingException::class.java) {
+            PdfRedactTools.boxesToMatches(boxes, pageCount = 2) { 200f to 100f }
+        }
+        assertEquals(R.string.tools_redact_box_err_missing_pages, error.messageRes)
+        assertEquals(listOf<Any>("3, 8", 2), error.args.toList())
     }
 
     @Test

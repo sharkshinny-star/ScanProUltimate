@@ -177,6 +177,7 @@
     <string name="tools_redact_box_apply">%1$d ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡಿ</string>
     <string name="tools_redact_box_err_preview">ಈ ಪುಟಗಳನ್ನು ತೋರಿಸಲಾಗದು. PDF ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಬೇಕಿದ್ದರೆ ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಿ.</string>
     <string name="tools_redact_box_err_none">ಈ PDF ಪುಟಗಳಲ್ಲಿ ಯಾವುದೇ ಬಾಕ್ಸ್ ಎಳೆದಿಲ್ಲ.</string>
+    <string name="tools_redact_box_err_missing_pages">ಕೆಲವು ಬಾಕ್ಸ್‌ಗಳು ಈ PDF ನಲ್ಲಿ ಇಲ್ಲದ ಪುಟಗಳಲ್ಲಿವೆ (ಪುಟ %1$s; ಇದರಲ್ಲಿ %2$d ಪುಟಗಳಿವೆ). ಯಾವುದೇ ಭಾಗ ಮುಚ್ಚದೆ ಉಳಿಯದಂತೆ ಏನನ್ನೂ ಉಳಿಸಲಾಗಿಲ್ಲ.</string>
     <string name="tools_redact_box_done">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ಪ್ರದೇಶಗಳನ್ನು ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
     <string name="tools_progress_removing_watermark">ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_watermark_none_found">ಈ PDF ನಲ್ಲಿ ಯಾವುದೇ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿಲ್ಲ.</string>

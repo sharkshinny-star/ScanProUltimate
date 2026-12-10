@@ -177,6 +177,7 @@
     <string name="tools_redact_box_apply">%1$d பகுதிகளை மறை</string>
     <string name="tools_redact_box_err_preview">இந்தப் பக்கங்களைக் காட்ட முடியவில்லை. PDF-க்கு கடவுச்சொல் தேவையெனில் முதலில் திறக்கவும்.</string>
     <string name="tools_redact_box_err_none">இந்த PDF-இன் பக்கங்களில் பெட்டிகள் வரையப்படவில்லை.</string>
+    <string name="tools_redact_box_err_missing_pages">சில பெட்டிகள் இந்த PDF-இல் இல்லாத பக்கங்களில் உள்ளன (பக்கம் %1$s; இதில் %2$d பக்கங்கள் உள்ளன). எந்தப் பகுதியும் மறைக்கப்படாமல் போகாதபடி எதுவும் சேமிக்கப்படவில்லை.</string>
     <string name="tools_redact_box_done">%2$d பக்கங்களில் %1$d பகுதிகள் கறுப்பாக்கப்பட்டன</string>
     <string name="tools_progress_removing_watermark">வாட்டர்மார்க் நீக்கப்படுகிறது…</string>
     <string name="tools_watermark_none_found">இந்த PDF-இல் வாட்டர்மார்க் எதுவும் இல்லை.</string>

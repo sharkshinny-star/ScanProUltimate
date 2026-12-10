@@ -187,6 +187,7 @@
     <string name="tools_redact_box_apply" tools:ignore="PluralsCandidate">Redact %1$d areas</string>
     <string name="tools_redact_box_err_preview">These pages can\'t be shown. If the PDF needs a password, unlock it first.</string>
     <string name="tools_redact_box_err_none">No boxes were drawn on this PDF\'s pages.</string>
+    <string name="tools_redact_box_err_missing_pages">Some boxes are on pages this PDF doesn\'t have (page %1$s; it has %2$d pages). Nothing was saved, so no area is left uncovered.</string>
     <string name="tools_redact_box_done" tools:ignore="PluralsCandidate">Blacked out %1$d areas on %2$d pages</string>
     <string name="tools_progress_removing_watermark">Removing the watermark…</string>
     <string name="tools_watermark_none_found">No watermark was found in this PDF.</string>
