@@ -309,7 +309,7 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
-                    items(CROP_RATIOS.indices.toList()) { index ->
+                    items(CROP_RATIOS.indices.toList(), key = { it }) { index ->
                         FilterChip(
                             selected = ratioIndex == index,
                             onClick = { ratioIndex = index; resetFrame() },

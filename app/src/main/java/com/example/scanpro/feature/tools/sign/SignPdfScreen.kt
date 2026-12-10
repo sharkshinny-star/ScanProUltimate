@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import android.graphics.Typeface
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -471,7 +472,8 @@ private fun SignTextDialog(onDismiss: () -> Unit, onConfirm: (String, Color, Typ
                     onSelect = { color = it }
                 )
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(fonts) { (name, tf) ->
+                    // Stable keys by position: translated font names could coincide.
+                    itemsIndexed(fonts, key = { index, _ -> index }) { _, (name, tf) ->
                         androidx.compose.material3.FilterChip(
                             selected = typeface == tf,
                             onClick = { typeface = tf },
