@@ -479,26 +479,43 @@ internal fun ScanDocument.hidesContent(): Boolean = pages.any { page ->
 
 /** A signature waiting to be placed: freshly drawn (and maybe to be kept), or one of the saved ones. */
 internal sealed interface PendingSignature {
-    class Drawn(val bitmap: Bitmap, val keep: Boolean) : PendingSignature
+    /**
+     * A drawn signature. [file] is the scratch PNG that keeps it across turning the phone; it is written off the main
+     * thread ([writePendingSignature]) when the signature is drawn. After a restore [bitmap] is null until [load] reads
+     * the file again, which the placement dialog does on the IO dispatcher (PLAN-perf-3).
+     */
+    class Drawn(bitmap: Bitmap?, val keep: Boolean, val file: java.io.File) : PendingSignature {
+        @Volatile var bitmap: Bitmap? = bitmap
+            private set
+
+        /** The signature, read from [file] if it is not in memory. Call it off the main thread. */
+        fun load(): Bitmap? = bitmap ?: android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+            ?.let { it.copy(Bitmap.Config.ARGB_8888, false) }
+            ?.also { bitmap = it }
+    }
     class Saved(val file: java.io.File) : PendingSignature
 }
 
+/** Writes a freshly drawn signature to the scratch file the saver restores it from, off the main thread. */
+internal suspend fun writePendingSignature(bitmap: Bitmap, scratch: java.io.File) =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching { scratch.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }.isSuccess
+    }
+
+/** Keeps only a path or a flag: no PNG is compressed or decoded here, as save and restore run on the main thread. */
 internal fun pendingSignatureSaver(scratch: java.io.File) = androidx.compose.runtime.saveable.Saver<PendingSignature?, String>(
     save = { pending ->
         when (pending) {
             null -> ""
             is PendingSignature.Saved -> "S|" + pending.file.absolutePath
-            is PendingSignature.Drawn -> runCatching {
-                scratch.outputStream().use { pending.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                "D|" + pending.keep
-            }.getOrDefault("")
+            is PendingSignature.Drawn -> "D|" + pending.keep
         }
     },
     restore = { saved ->
         when {
             saved.startsWith("S|") -> java.io.File(saved.removePrefix("S|")).takeIf { it.isFile }?.let { PendingSignature.Saved(it) }
-            saved.startsWith("D|") -> android.graphics.BitmapFactory.decodeFile(scratch.absolutePath)
-                ?.let { PendingSignature.Drawn(it.copy(Bitmap.Config.ARGB_8888, false), saved.removePrefix("D|").toBoolean()) }
+            saved.startsWith("D|") -> scratch.takeIf { it.isFile }
+                ?.let { PendingSignature.Drawn(null, saved.removePrefix("D|").toBoolean(), it) }
             else -> null
         }
     }

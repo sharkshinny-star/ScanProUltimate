@@ -534,7 +534,8 @@ internal fun DocumentDetailScreen(
     var folderOpen by rememberSaveable { mutableStateOf(false) }
     var signatureOpen by rememberSaveable { mutableStateOf(false) }
     // Saved (a drawn one through a small file in the cache): turning the phone during placement lost it (F293).
-    val signatureSaver = remember(context) { pendingSignatureSaver(java.io.File(context.cacheDir, "pending_signature.png")) }
+    val signatureScratch = remember(context) { java.io.File(context.cacheDir, "pending_signature.png") }
+    val signatureSaver = remember(signatureScratch) { pendingSignatureSaver(signatureScratch) }
     var pendingSignature by rememberSaveable(stateSaver = signatureSaver) { mutableStateOf<PendingSignature?>(null) }
     var watermarkOpen by rememberSaveable { mutableStateOf(false) }
     var annotationTextOpen by rememberSaveable { mutableStateOf(false) }
@@ -1460,7 +1461,8 @@ internal fun DocumentDetailScreen(
             onDismiss = { signatureOpen = false }
         ) { bitmap, keep ->
             signatureOpen = false
-            pendingSignature = PendingSignature.Drawn(bitmap, keep)
+            pendingSignature = PendingSignature.Drawn(bitmap, keep, signatureScratch)
+            scope.launch { writePendingSignature(bitmap, signatureScratch) }
         }
     }
     // Second step: put the signature where it belongs on the page, then Save.
@@ -1471,7 +1473,7 @@ internal fun DocumentDetailScreen(
             loadPage = { onLoadMarkupBase(pageId) },
             loadSignature = {
                 when (pending) {
-                    is PendingSignature.Drawn -> pending.bitmap
+                    is PendingSignature.Drawn -> pending.load()
                     is PendingSignature.Saved -> ImageProcessor.decodeScaled(pending.file.absolutePath, 1600)
                 }
             },
@@ -1479,7 +1481,8 @@ internal fun DocumentDetailScreen(
             onSave = { placement ->
                 pendingSignature = null
                 when (pending) {
-                    is PendingSignature.Drawn -> onSign(pageId, pending.bitmap, pending.keep, placement)
+                    // Save is enabled only once the signature has loaded, so the bitmap is in memory here.
+                    is PendingSignature.Drawn -> pending.bitmap?.let { onSign(pageId, it, pending.keep, placement) }
                     is PendingSignature.Saved -> onSignSaved(pageId, pending.file, placement)
                 }
             }
