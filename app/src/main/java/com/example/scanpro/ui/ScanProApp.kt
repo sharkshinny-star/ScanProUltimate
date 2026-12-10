@@ -371,20 +371,37 @@ fun ScanProApp(
                         )
                     }
                     // Only on a main tab: after "Scan your first page" the camera opens first and is not interrupted.
-                    val filesAskShowing = filesAskDue && welcomeSeen == true && !feedbackOpen && launchSettled &&
-                        currentRoute in ScanProDestinations.topLevel
-                    LaunchedEffect(filesAskShowing) { if (filesAskShowing) askedThisSession = true }
+                    // Part of the one-ask-per-session budget: if the notifications ask already came, it waits for a later
+                    // session. Once open, it stays until answered (its own effect below sets the budget).
+                    var filesAskOpen by rememberSaveable { mutableStateOf(false) }
+                    val filesAskShowing = FilesAccessPrompts.startAskAllowed(
+                        due = filesAskDue,
+                        welcomeSeen = welcomeSeen == true,
+                        feedbackOpen = feedbackOpen,
+                        launchSettled = launchSettled,
+                        onMainTab = currentRoute in ScanProDestinations.topLevel,
+                        askedThisSession = askedThisSession,
+                        alreadyOpen = filesAskOpen
+                    )
+                    LaunchedEffect(filesAskShowing) {
+                        if (filesAskShowing) {
+                            askedThisSession = true
+                            filesAskOpen = true
+                        }
+                    }
                     if (filesAskShowing) {
                         val requestFilesAccess = com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest()
                         FilesAccessStartDialog(
                             onAllow = {
                                 FilesAccessPrompts.markStartFilesAsked(context)
                                 filesAskDue = false
+                                filesAskOpen = false
                                 requestFilesAccess()
                             },
                             onNotNow = {
                                 FilesAccessPrompts.markStartFilesAsked(context)
                                 filesAskDue = false
+                                filesAskOpen = false
                             }
                         )
                     }
@@ -407,7 +424,7 @@ fun ScanProApp(
                     var tourDue by remember(welcomeSeen, currentRoute) {
                         mutableStateOf(welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
                     }
-                    val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled && !filesAskDue &&
+                    val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled && !filesAskShowing &&
                         currentRoute == ScanProDestinations.HOME
                     // A beat after the welcome has faded away, so the two never overlap.
                     var tourReady by remember { mutableStateOf(false) }

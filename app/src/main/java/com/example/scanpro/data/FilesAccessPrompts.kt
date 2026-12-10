@@ -43,6 +43,21 @@ object FilesAccessPrompts {
     fun startFilesAsked(context: Context) = prefs(context).getBoolean(KEY_START_FILES_ASKED, false)
     fun markStartFilesAsked(context: Context) = prefs(context).edit { putBoolean(KEY_START_FILES_ASKED, true) }
 
+    /**
+     * Whether the one-time "All files access" dialog shows now: on a main tab after the welcome, never over the rating
+     * card or the launch animation, and within the one-ask-per-session budget (U3, F391). Once open it stays until
+     * answered, even though showing it has spent the budget.
+     */
+    fun startAskAllowed(
+        due: Boolean,
+        welcomeSeen: Boolean,
+        feedbackOpen: Boolean,
+        launchSettled: Boolean,
+        onMainTab: Boolean,
+        askedThisSession: Boolean,
+        alreadyOpen: Boolean
+    ): Boolean = due && welcomeSeen && !feedbackOpen && launchSettled && onMainTab && (alreadyOpen || !askedThisSession)
+
     /** A PDF has been opened in ScanPro's viewer at least once: one of the moments the default-viewer sheet may follow. */
     fun pdfOpened(context: Context) = prefs(context).getBoolean(KEY_PDF_OPENED, false)
     fun markPdfOpened(context: Context) {
