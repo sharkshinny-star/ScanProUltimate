@@ -9,6 +9,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onFirst
 import androidx.test.core.app.ApplicationProvider
@@ -53,11 +58,12 @@ class ScanSavedSheetTest {
     private var addedPages = 0
     private var scannedAnother = 0
     private var dismissed = 0
+    private val renamed = mutableListOf<String>()
 
     private fun show(document: ScanDocument, highlight: ScanHighlight?) = compose.setContent {
         ScanProTheme(themeMode = ThemeMode.LIGHT) {
             ScanSavedSheet(
-                document = document, busy = false, onRename = {},
+                document = document, busy = false, onRename = { renamed += it },
                 onSharePdf = {}, onShareJpg = {}, onSaveToDevice = {}, onSaveToDrive = {}, onPrint = {},
                 onDismiss = { dismissed++ },
                 highlight = highlight,
@@ -127,6 +133,29 @@ class ScanSavedSheetTest {
         compose.onNodeWithText(app.getString(R.string.common_done)).assertExists()
         compose.onNodeWithText(app.getString(R.string.scan_code_scan_another)).performClick()
         assertEquals(1, scannedAnother)
+        assertEquals(1, dismissed)
+    }
+
+    private val openThumbnail = SemanticsMatcher("thumbnail opens the document") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == app.getString(R.string.msg_open)
+    }
+
+    @Test
+    fun tappingTheThumbnailKeepsATypedName() {
+        show(document("").copy(title = "Scan 1"), null)
+        compose.onNode(hasSetTextAction()).performTextReplacement("Bill")
+        compose.onNode(openThumbnail).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Bill"), renamed)
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun tappingTheThumbnailWithTheNameUnchangedDoesNotRename() {
+        show(document("").copy(title = "Scan 1"), null)
+        compose.onNode(openThumbnail).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), renamed)
         assertEquals(1, dismissed)
     }
 

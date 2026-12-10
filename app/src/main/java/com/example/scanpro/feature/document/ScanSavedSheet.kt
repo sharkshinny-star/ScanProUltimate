@@ -176,7 +176,10 @@ fun ScanSavedSheet(
                     // Tap to see the pages (the document is open under this sheet): its filters and Enhance are there.
                     modifier = Modifier
                         .size(width = 60.dp, height = 78.dp)
-                        .clickable(onClickLabel = stringResource(R.string.msg_open), onClick = onDismiss),
+                        .clickable(onClickLabel = stringResource(R.string.msg_open)) {
+                            // Keep a name the user has just typed: rename before leaving, as Done and swipe-away do.
+                            focus.clearFocus(); commitName(); onDismiss()
+                        },
                     maxDimension = THUMBNAIL_SMALL,
                     shape = RoundedCornerShape(8.dp)
                 )
