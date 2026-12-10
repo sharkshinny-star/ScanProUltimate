@@ -176,10 +176,7 @@ class EditPdfShellTest {
         assertTrue(text.edits.isEmpty())
 
         // Undo in Image or stamp (nothing of its own): back into the text editor, the last text change undone.
-        val textSegment = session.stepBack()!!
-        assertEquals(EditorKind.TEXT, textSegment.kind)
-        text.restore(textSegment.base, TextSnapshot.decode(textSegment.snapshot)!!)
-        assertTrue(text.undo())
+        stepBackIntoEditor(session, text, annotate)
         assertEquals(listOf(added("Paid", 1)), text.edits)
         assertEquals(EditMode.EDIT_TEXT, session.state.value!!.mode)
         // A new change clears Redo.
@@ -189,12 +186,10 @@ class EditPdfShellTest {
         assertTrue(text.undo())
         assertTrue(text.undo())
         assertFalse(text.undo())
+        assertEquals(EditMode.EDIT_TEXT, session.state.value!!.mode)
 
         // Nothing left in the text editor: Undo steps back into Mark up, the newest annotation undone.
-        val markSegment = session.stepBack()!!
-        assertEquals(EditorKind.MARK_UP, markSegment.kind)
-        annotate.openWith(Uri.parse(markSegment.base), MarkUpSnapshot.decode(markSegment.snapshot)!!)
-        annotate.undo()
+        stepBackIntoEditor(session, text, annotate)
         assertEquals(listOf(box), annotate.state.value.annotations)
         assertEquals(firstBase, session.state.value!!.base)
         assertNull(session.stepBack())
@@ -322,6 +317,18 @@ class EditPdfShellTest {
         annotate.openWith(Uri.parse(session.state.value!!.base), MarkUpSnapshot(emptyList(), emptyList()))
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Undo").assertIsEnabled()
+    }
+
+    /** R224: many quick changes leave the newest state in session.json, not one that finished later. */
+    @Test fun theSessionFileEndsAsTheLastChangeLeftIt() {
+        val handle = SavedStateHandle()
+        val session = session(handle)
+        session.start(Uri.fromFile(pdf()), EditMode.MARK_UP)
+        val modes = listOf(EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP)
+        modes.forEach { session.switchMode(it, null) }
+        val file = File(File(handle.get<String>("pdfedit_session_dir")!!), "session.json")
+        val last = session.state.value!!
+        waitFor("the file to hold the last state") { file.exists() && runCatching { EditSessionState.decode(file.readText()) == last }.getOrDefault(false) }
     }
 
     private fun showShell(session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel, closed: () -> Unit = {}) {

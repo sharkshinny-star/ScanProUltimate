@@ -20,6 +20,9 @@ for so in "$WORK"/lib/*/*.so; do
   if [ -z "$min" ] || [ "$min" -lt 16384 ]; then echo "NOT 16 KB aligned: ${so#"$WORK"/} (LOAD align $min)"; bad=$((bad + 1)); fi
 done
 echo "64-bit libraries checked: $n, misaligned: $bad"
+# No 64-bit library found is a failure, not a pass: a wrong path or an APK without native code was not checked at all.
+# An APK that really has none can say so with ALLOW_NO_NATIVE=1.
+if [ "$n" -eq 0 ] && [ "${ALLOW_NO_NATIVE:-0}" != 1 ]; then echo "No 64-bit libraries found in the APK: nothing was checked (ALLOW_NO_NATIVE=1 if that is expected)"; bad=$((bad + 1)); fi
 if [ -n "$ZIPALIGN" ]; then
   if "$ZIPALIGN" -c -P 16 4 "$APK" >/dev/null; then echo "zipalign -P 16: OK"; else echo "zipalign -P 16: FAILED"; bad=$((bad + 1)); fi
 else

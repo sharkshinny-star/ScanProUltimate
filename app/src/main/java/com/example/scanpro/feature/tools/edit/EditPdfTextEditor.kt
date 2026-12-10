@@ -298,8 +298,11 @@ internal fun EditPdfTextEditor(
         if (addTextRequest != addRequestsSeen) { addRequestsSeen = addTextRequest; adding = true; selected = null }
     }
     LaunchedEffect(adding) { host?.onAdding(adding) }
+    // The mode bar went from Add text to Edit text (or back): the tap that places text is no longer (or now is) awaited.
+    LaunchedEffect(startAdding) { if (adding != startAdding) { adding = startAdding; selected = null } }
     var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
     var searching by remember { mutableStateOf(false) }
+    LaunchedEffect(searching) { host?.onBusy(searching) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back and the close button ask first when there are changes that would be lost.
     val close: () -> Unit = { if (host != null) host.onClose() else if (edits.isEmpty()) onDismiss() else confirmDiscard = true }

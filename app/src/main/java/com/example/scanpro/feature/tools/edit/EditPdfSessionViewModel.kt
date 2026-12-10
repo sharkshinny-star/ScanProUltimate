@@ -214,11 +214,16 @@ class EditPdfSessionViewModel @Inject constructor(
         }
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val stateWriter = Dispatchers.IO.limitedParallelism(1)
+
     private fun update(next: EditSessionState) {
         _state.value = next
         val folder = dir ?: return
         val json = next.encode()
-        viewModelScope.launch(Dispatchers.IO) {
+        // One writer at a time, in the order of the changes: two writers on the default pool could finish out of order and
+        // leave an older state in session.json.
+        viewModelScope.launch(stateWriter) {
             runCatching {
                 folder.mkdirs()
                 val temp = File(folder, "$STATE_FILE.tmp")
