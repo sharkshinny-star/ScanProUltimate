@@ -59,7 +59,6 @@
         <item quantity="one">కనీసం %1$d అక్షరం ఉన్న పాస్‌వర్డ్ వాడండి</item>
         <item quantity="other">కనీసం %1$d అక్షరాలు ఉన్న పాస్‌వర్డ్ వాడండి</item>
     </plurals>
-    <string name="err_could_not_protect_pdf">ఈ PDFని రక్షించలేకపోయాం: %1$s</string>
     <string name="err_could_not_protect_pdf_unsupported">ఈ PDFని రక్షించలేకపోయాం: ఈ ఫైల్‌కి సపోర్ట్ లేదు</string>
     <string name="err_translation_could_not_start">అనువాదం ఇన్‌స్టాల్ అయింది కానీ మొదలవలేదు. దయచేసి యాప్‌ను రీస్టార్ట్ చేయండి.</string>
     <string name="err_translation_download_cancelled">అనువాదం డౌన్‌లోడ్ రద్దు చేయబడింది</string>

@@ -59,7 +59,6 @@
         <item quantity="one">കുറഞ്ഞത് %1$d അക്ഷരമുള്ള പാസ്‌വേഡ് ഉപയോഗിക്കുക</item>
         <item quantity="other">കുറഞ്ഞത് %1$d അക്ഷരങ്ങളുള്ള പാസ്‌വേഡ് ഉപയോഗിക്കുക</item>
     </plurals>
-    <string name="err_could_not_protect_pdf">ഈ PDF സംരക്ഷിക്കാനായില്ല: %1$s</string>
     <string name="err_could_not_protect_pdf_unsupported">ഈ PDF സംരക്ഷിക്കാനായില്ല: ഈ ഫയൽ പിന്തുണയ്ക്കുന്നില്ല</string>
     <string name="err_translation_could_not_start">വിവർത്തനം ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ട്, പക്ഷേ തുടങ്ങാനായില്ല. ആപ്പ് റീസ്റ്റാർട്ട് ചെയ്യുക.</string>
     <string name="err_translation_download_cancelled">വിവർത്തനം ഡൗൺലോഡ് റദ്ദാക്കി</string>

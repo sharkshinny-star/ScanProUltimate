@@ -42,7 +42,8 @@ object PdfSecurity {
                 destination.delete()
             }
         }
-        failure?.localizedMessage?.let { userError(R.string.err_could_not_protect_pdf, it, cause = failure) }
+        // The library's own message is English parser text, so the user gets the plain translated reason and the
+        // detail stays in the cause.
         userError(R.string.err_could_not_protect_pdf_unsupported, cause = failure)
     }
 

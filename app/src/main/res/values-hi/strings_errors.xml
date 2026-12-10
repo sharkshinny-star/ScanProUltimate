@@ -59,7 +59,6 @@
         <item quantity="one">कम से कम %1$d अक्षर का पासवर्ड रखें</item>
         <item quantity="other">कम से कम %1$d अक्षरों का पासवर्ड रखें</item>
     </plurals>
-    <string name="err_could_not_protect_pdf">यह PDF सुरक्षित नहीं हो सकी: %1$s</string>
     <string name="err_could_not_protect_pdf_unsupported">यह PDF सुरक्षित नहीं हो सकी: यह फ़ाइल सपोर्टेड नहीं है</string>
     <string name="err_translation_could_not_start">अनुवाद इंस्टॉल है, पर शुरू नहीं हो सका। कृपया ऐप रीस्टार्ट करें।</string>
     <string name="err_translation_download_cancelled">अनुवाद का डाउनलोड रद्द किया गया</string>

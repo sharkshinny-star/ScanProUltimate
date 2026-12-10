@@ -59,7 +59,6 @@
         <item quantity="one">ಕನಿಷ್ಠ %1$d ಅಕ್ಷರದ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ</item>
         <item quantity="other">ಕನಿಷ್ಠ %1$d ಅಕ್ಷರಗಳ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ</item>
     </plurals>
-    <string name="err_could_not_protect_pdf">ಈ PDF ರಕ್ಷಿಸಲು ಆಗಲಿಲ್ಲ: %1$s</string>
     <string name="err_could_not_protect_pdf_unsupported">ಈ PDF ರಕ್ಷಿಸಲು ಆಗಲಿಲ್ಲ: ಈ ಫೈಲ್‌ಗೆ ಬೆಂಬಲವಿಲ್ಲ</string>
     <string name="err_translation_could_not_start">ಅನುವಾದ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿದೆ ಆದರೆ ಆರಂಭವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಆ್ಯಪ್ ಮರುಪ್ರಾರಂಭಿಸಿ.</string>
     <string name="err_translation_download_cancelled">ಅನುವಾದ ಡೌನ್‌ಲೋಡ್ ರದ್ದಾಗಿದೆ</string>

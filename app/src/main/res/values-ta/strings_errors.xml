@@ -59,7 +59,6 @@
         <item quantity="one">குறைந்தது %1$d எழுத்து கொண்ட பாஸ்வேர்டைப் பயன்படுத்துங்கள்</item>
         <item quantity="other">குறைந்தது %1$d எழுத்துகள் கொண்ட பாஸ்வேர்டைப் பயன்படுத்துங்கள்</item>
     </plurals>
-    <string name="err_could_not_protect_pdf">இந்த PDF-ஐப் பாதுகாக்க முடியவில்லை: %1$s</string>
     <string name="err_could_not_protect_pdf_unsupported">இந்த PDF-ஐப் பாதுகாக்க முடியவில்லை: ஃபைல் ஆதரிக்கப்படவில்லை</string>
     <string name="err_translation_could_not_start">மொழிபெயர்ப்பு நிறுவப்பட்டது, ஆனால் தொடங்க முடியவில்லை. ஆப்பை மீண்டும் தொடங்குங்கள்.</string>
     <string name="err_translation_download_cancelled">மொழிபெயர்ப்பு டவுன்லோடு ரத்துசெய்யப்பட்டது</string>
