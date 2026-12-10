@@ -89,7 +89,8 @@ class ToolCatalogueTest {
         assertEquals(ConvertToPdfRoute.OFFICE, convertToPdfRoute(listOf("text/csv")))
         assertEquals(ConvertToPdfRoute.OFFICE, convertToPdfRoute(listOf(null)))
         assertEquals(ConvertToPdfRoute.MIXED, convertToPdfRoute(listOf("image/jpeg", "application/msword")))
-        assertEquals(ConvertToPdfRoute.MIXED, convertToPdfRoute(listOf("application/msword", "application/vnd.ms-excel")))
+        assertEquals(ConvertToPdfRoute.MANY_OFFICE, convertToPdfRoute(listOf("application/msword", "application/vnd.ms-excel")))
+        assertEquals(ConvertToPdfRoute.MANY_OFFICE, convertToPdfRoute(listOf("text/csv", null)))
         assertEquals(ConvertToPdfRoute.MIXED, convertToPdfRoute(listOf("image/jpeg", null)))
         assertEquals(null, convertToPdfRoute(emptyList()))
     }

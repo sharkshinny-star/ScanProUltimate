@@ -452,6 +452,7 @@
     <string name="tools_card_convert_pdf">PDF ஆக மாற்று</string>
     <string name="tools_desc_convert_pdf">புகைப்படங்கள், அல்லது Word, Excel, PowerPoint இலிருந்து PDF</string>
     <string name="tools_convert_pdf_mixed">படங்களை அல்லது ஒரு Office கோப்பைத் தேர்ந்தெடுக்கவும், இரண்டையும் அல்ல</string>
+    <string name="tools_convert_pdf_one_office">ஒரு நேரத்தில் ஒரு Office கோப்பைத் தேர்ந்தெடுக்கவும்</string>
     <string name="tools_desc_ocr">ஸ்கேன் உரையைத் தேடக்கூடியதாக்கவும்</string>
     <string name="tools_desc_fill">PDF படிவங்களை நிரப்பவும்</string>
     <string name="tools_desc_pdf2img">பக்கங்களைப் படங்களாகச் சேமிக்கவும்</string>

@@ -452,6 +452,7 @@
     <string name="tools_card_convert_pdf">PDF ಗೆ ಪರಿವರ್ತಿಸಿ</string>
     <string name="tools_desc_convert_pdf">ಫೋಟೋಗಳು, ಅಥವಾ Word, Excel, PowerPoint ನಿಂದ PDF</string>
     <string name="tools_convert_pdf_mixed">ಚಿತ್ರಗಳನ್ನು ಅಥವಾ ಒಂದು Office ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ, ಎರಡನ್ನೂ ಅಲ್ಲ</string>
+    <string name="tools_convert_pdf_one_office">ಒಮ್ಮೆಗೆ ಒಂದು Office ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="tools_desc_ocr">ಸ್ಕ್ಯಾನ್ ಪಠ್ಯವನ್ನು ಹುಡುಕುವಂತೆ ಮಾಡಿ</string>
     <string name="tools_desc_fill">PDF ಫಾರ್ಮ್‌ಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ</string>
     <string name="tools_desc_pdf2img">ಪುಟಗಳನ್ನು ಚಿತ್ರಗಳಾಗಿ ಉಳಿಸಿ</string>

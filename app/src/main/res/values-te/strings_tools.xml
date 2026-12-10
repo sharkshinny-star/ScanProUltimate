@@ -452,6 +452,7 @@
     <string name="tools_card_convert_pdf">PDFగా మార్చు</string>
     <string name="tools_desc_convert_pdf">ఫోటోలు, లేదా Word, Excel, PowerPoint నుండి PDF</string>
     <string name="tools_convert_pdf_mixed">చిత్రాలను లేదా ఒక Office ఫైల్‌ను ఎంచుకోండి, రెండూ కాదు</string>
+    <string name="tools_convert_pdf_one_office">ఒకసారి ఒక Office ఫైల్‌ను ఎంచుకోండి</string>
     <string name="tools_desc_ocr">స్కాన్ టెక్స్ట్‌ను శోధించదగినదిగా చేయండి</string>
     <string name="tools_desc_fill">PDF ఫారమ్‌లను నింపండి</string>
     <string name="tools_desc_pdf2img">పేజీలను చిత్రాలుగా సేవ్ చేయండి</string>

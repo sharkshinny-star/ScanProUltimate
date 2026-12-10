@@ -1008,7 +1008,8 @@ object PdfRedactTools {
                         var open: PdfRenderer.Page? = null
                         fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                         try {
-                            val matches = boxesToMatches(boxes, total) { i ->
+                            // R230 (a): a page PDFBox counts but the renderer lacks is reported as missing, not left to throw in openPage.
+                            val matches = boxesToMatches(boxes, min(total, renderer.pageCount)) { i ->
                                 page(i).let { it.width.toFloat() to it.height.toFloat() }
                             }
                             userRequire(matches.isNotEmpty(), R.string.tools_redact_box_err_none)

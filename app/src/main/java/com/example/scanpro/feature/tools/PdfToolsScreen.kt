@@ -602,6 +602,7 @@ fun PdfToolsScreen(
             ConvertToPdfRoute.IMAGES -> { selectedTool = "img2pdf"; imagesToOrder = uris }
             ConvertToPdfRoute.OFFICE -> { selectedTool = "office"; officeUri = uris.first() }
             ConvertToPdfRoute.MIXED -> recentScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.tools_convert_pdf_mixed)) }
+            ConvertToPdfRoute.MANY_OFFICE -> recentScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.tools_convert_pdf_one_office)) }
             null -> Unit
         }
     }

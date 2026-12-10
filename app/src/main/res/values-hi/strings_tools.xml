@@ -452,6 +452,7 @@
     <string name="tools_card_convert_pdf">PDF में बदलें</string>
     <string name="tools_desc_convert_pdf">फ़ोटो, या Word, Excel, PowerPoint से PDF</string>
     <string name="tools_convert_pdf_mixed">तस्वीरें या एक Office फ़ाइल चुनें, दोनों नहीं</string>
+    <string name="tools_convert_pdf_one_office">एक बार में एक Office फ़ाइल चुनें</string>
     <string name="tools_desc_ocr">स्कैन किया टेक्स्ट खोजने योग्य बनाएँ</string>
     <string name="tools_desc_fill">PDF फ़ॉर्म भरें</string>
     <string name="tools_desc_pdf2img">पेज इमेज के रूप में सहेजें</string>
