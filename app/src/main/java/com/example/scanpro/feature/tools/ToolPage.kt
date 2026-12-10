@@ -126,7 +126,7 @@ internal fun ToolPage(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
                             if (!actionSupport.isNullOrBlank()) {
                                 Text(
                                     actionSupport,
@@ -159,7 +159,6 @@ internal fun ToolPage(
                     Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .imePadding()
                         .verticalScroll(scrollState ?: rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
