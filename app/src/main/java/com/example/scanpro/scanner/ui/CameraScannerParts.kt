@@ -96,6 +96,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.indication
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.GridOff
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -1049,4 +1054,88 @@ internal fun cameraErrorText(@androidx.annotation.StringRes withScanner: Int, sc
     withScanner == R.string.scan_error_camera_stopped -> R.string.scan_error_camera_stopped_no_play
     withScanner == R.string.scan_error_detector_unavailable -> R.string.scan_error_detector_unavailable_no_play
     else -> withScanner
+}
+
+/**
+ * A small glass control (book order pill, grid toggle) whose whole 48 dp area takes the tap (camera-scan-1).
+ * The visible shape keeps its own size; the clickable node and its semantics sit on the 48 dp box around it,
+ * so a tap just beside the shape is not lost to the preview and TalkBack reads one node.
+ */
+@Composable
+private fun CameraGlassTarget(
+    onClick: () -> Unit,
+    description: String,
+    shape: androidx.compose.ui.graphics.Shape,
+    color: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    state: String? = null,
+    content: @Composable () -> Unit,
+) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = description
+                if (state != null) stateDescription = state
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = shape,
+            color = color,
+            contentColor = contentColor,
+            modifier = Modifier.clip(shape).indication(interaction, androidx.compose.material3.ripple()),
+            content = content,
+        )
+    }
+}
+
+/** Book mode A | B or B | A pill: which half is saved first. */
+@Composable
+internal fun BookOrderSwapButton(
+    letters: String,
+    orderText: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CameraGlassTarget(
+        onClick = onClick, description = orderText, shape = RoundedCornerShape(50),
+        color = CameraGlass, contentColor = Color.White, modifier = modifier, enabled = enabled,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(letters, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(18.dp))
+        }
+    }
+}
+
+/** Grid overlay on/off toggle; TalkBack reads the label and the on/off state. */
+@Composable
+internal fun CameraGridToggle(
+    showGrid: Boolean,
+    gridLabel: String,
+    onLabel: String,
+    offLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CameraGlassTarget(
+        onClick = onClick, description = gridLabel, shape = CircleShape,
+        color = if (showGrid) Color.White else CameraGlass,
+        contentColor = if (showGrid) Color(0xFF222222) else Color.White,
+        modifier = modifier, state = if (showGrid) onLabel else offLabel,
+    ) {
+        Icon(if (showGrid) Icons.Default.GridOn else Icons.Default.GridOff, contentDescription = null, modifier = Modifier.padding(6.dp).size(20.dp))
+    }
 }

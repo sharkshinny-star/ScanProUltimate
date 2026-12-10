@@ -2221,7 +2221,10 @@ fun CameraScannerScreen(
                         val leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout)
                         val orderText = stringResource(if (leftFirst) R.string.intro_book_order_left_first else R.string.intro_book_order_right_first)
                         val (a, b) = com.example.scanpro.core.designsystem.bookHalfLetters(leftFirst)
-                        Surface(
+                        BookOrderSwapButton(
+                            letters = "$a | $b",
+                            orderText = orderText,
+                            enabled = retakeOfPage == null,
                             onClick = {
                                 bookLayout = com.example.scanpro.imaging.BookSpread.swapped(bookLayout)
                                 status = resources.getString(
@@ -2229,30 +2232,12 @@ fun CameraScannerScreen(
                                     else R.string.intro_book_order_right_first
                                 )
                             },
-                            enabled = retakeOfPage == null,
-                            shape = RoundedCornerShape(50),
-                            color = CameraGlass,
-                            contentColor = Color.White,
-                            modifier = Modifier.semantics { contentDescription = orderText }
-                        ) {
-                            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("$a | $b", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(18.dp))
-                            }
-                        }
+                        )
                     }
-                    Surface(
+                    CameraGridToggle(
+                        showGrid = showGrid, gridLabel = gridLabel, onLabel = onLabel, offLabel = offLabel,
                         onClick = { showGrid = !showGrid; prefs.edit { putBoolean("grid", showGrid) } },
-                        shape = CircleShape,
-                        color = if (showGrid) Color.White else CameraGlass,
-                        contentColor = if (showGrid) Color(0xFF222222) else Color.White,
-                        modifier = Modifier.semantics {
-                            contentDescription = gridLabel
-                            stateDescription = if (showGrid) onLabel else offLabel
-                        }
-                    ) {
-                        Icon(if (showGrid) Icons.Default.GridOn else Icons.Default.GridOff, contentDescription = null, modifier = Modifier.padding(6.dp).size(20.dp))
-                    }
+                    )
                 }
             }
             // ID cards add a Front only / Both sides / Passport row; the mode tabs stay, so a wrong tap is undone with another tap.
