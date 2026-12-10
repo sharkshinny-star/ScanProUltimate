@@ -32,6 +32,8 @@ iLovePDF and Google PDF Scanner.
 | Books (two-page spread) | partly | found and split line within 1 % |
 | Time per live frame | classical, a few ms | model at most 15 ms on a mid-range phone, 8 fps or better |
 | App size | n/a | model under 3 MB (int8) |
+| Pages cut by the frame edge | no label support yet | labelled and scored (how they are labelled is decided in R97) |
+| int8 export corner drift against float | 0.57 % on the CPU check model | re-measured on the trained model, within the 0.5 % set under Export |
 
 Classical detector on the 300-scene synthetic test set (`generate.py --seed 99`, F307, scored by `score.py`): found
 78 % of documents (88 % of those covering at least 12 % of the frame, the app's own minimum), false outlines on 44 % of
