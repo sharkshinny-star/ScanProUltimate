@@ -209,4 +209,5 @@
         <item quantity="one">முடிந்தது · %1$d தேர்ந்தெடுக்கப்பட்டது</item>
         <item quantity="other">முடிந்தது · %1$d தேர்ந்தெடுக்கப்பட்டன</item>
     </plurals>
+    <string name="tools_pdf2excel_one_sheet">எல்லாப் பக்கங்களும் ஒரே ஷீட்டில்</string>
 </resources>

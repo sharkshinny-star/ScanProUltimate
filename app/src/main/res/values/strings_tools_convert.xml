@@ -230,4 +230,5 @@
         <item quantity="one">Filled %1$d field and flattened the form</item>
         <item quantity="other">Filled %1$d fields and flattened the form</item>
     </plurals>
+    <string name="tools_pdf2excel_one_sheet">All pages on one sheet</string>
 </resources>

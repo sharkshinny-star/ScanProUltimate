@@ -209,4 +209,5 @@
         <item quantity="one">ಮುಗಿಯಿತು · %1$d ಆಯ್ಕೆಯಾಗಿದೆ</item>
         <item quantity="other">ಮುಗಿಯಿತು · %1$d ಆಯ್ಕೆಯಾಗಿವೆ</item>
     </plurals>
+    <string name="tools_pdf2excel_one_sheet">ಎಲ್ಲಾ ಪುಟಗಳು ಒಂದೇ ಶೀಟ್‌ನಲ್ಲಿ</string>
 </resources>

@@ -134,14 +134,19 @@ object PdfToTextEngine {
     internal fun plainText(pages: List<PdfTextPage>): String =
         pages.mapIndexed { index, page -> pageBlock(index + 1, page) }.joinToString("\n\n") + "\n"
 
-    internal fun write(title: String, pages: List<PdfTextPage>, format: TextExportFormat, outputFile: File) {
+    /**
+     * Writes [pages] as [format]. For Excel, [oneSheet] puts every page on a single sheet named after [title], each
+     * page's rows under a "Page n" row, so a statement that runs over many pages is one table to filter and sum.
+     */
+    internal fun write(title: String, pages: List<PdfTextPage>, format: TextExportFormat, outputFile: File, oneSheet: Boolean = false) {
         outputFile.parentFile?.mkdirs()
         when (format) {
             TextExportFormat.TEXT -> outputFile.writeText(plainText(pages), Charsets.UTF_8)
             // The Word writer puts one paragraph per line and a page break between pages.
             TextExportFormat.WORD -> DocxExporter.export(title, pages.mapIndexed { index, page -> pageBlock(index + 1, page) }, outputFile)
             TextExportFormat.EXCEL -> XlsxExporter.export(
-                pages.mapIndexed { index, page -> XlsxExporter.Sheet(AppStrings.get(R.string.tools_text_page_heading, index + 1), sheetRows(page)) },
+                if (oneSheet) listOf(XlsxExporter.Sheet(title, oneSheetRows(pages)))
+                else pages.mapIndexed { index, page -> XlsxExporter.Sheet(AppStrings.get(R.string.tools_text_page_heading, index + 1), sheetRows(page)) },
                 outputFile
             )
         }
@@ -152,6 +157,11 @@ object PdfToTextEngine {
         page.source == PageTextSource.NONE -> listOf(listOf(AppStrings.get(R.string.tools_text_page_empty)))
         page.words.isNotEmpty() -> OcrLayout.table(page.words).ifEmpty { textRows(page.text) }
         else -> textRows(page.text)
+    }
+
+    /** Every page's rows in turn, each under a "Page n" row (an empty page keeps its one note row). */
+    internal fun oneSheetRows(pages: List<PdfTextPage>): List<List<String>> = pages.flatMapIndexed { index, page ->
+        listOf(listOf(AppStrings.get(R.string.tools_text_page_heading, index + 1))) + sheetRows(page)
     }
 
     private fun textRows(text: String): List<List<String>> = text.lines().filter { it.isNotBlank() }.map { listOf(it.trim()) }
@@ -173,7 +183,8 @@ object PdfToTextEngine {
         title: String,
         outputFile: File,
         password: String? = null,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        oneSheet: Boolean = false
     ): PdfTextOutcome = withContext(BackgroundWork.tools) {
         val input = PdfToolsEngine.copyUriToTemp(context, inputUri, "pdftext_in_${UUID.randomUUID()}.pdf")
         // PdfRenderer cannot draw a protected file, so pages that need reading are drawn from an unprotected copy.
@@ -207,7 +218,7 @@ object PdfToTextEngine {
                 userRequire(pages.any { it.source != PageTextSource.NONE }, R.string.tools_err_pdf_text_none)
                 onProgress(total, total, AppStrings.get(R.string.tools_progress_saving_text))
                 try {
-                    write(title, pages, format, outputFile)
+                    write(title, pages, format, outputFile, oneSheet)
                 } catch (error: Throwable) {
                     outputFile.delete()
                     throw error

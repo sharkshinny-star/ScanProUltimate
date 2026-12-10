@@ -824,13 +824,13 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null) {
-        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed, Repeat("pdf2text") { pdfToText(it, format, script) }) {
+    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null, oneSheet: Boolean = false) {
+        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed, Repeat("pdf2text") { pdfToText(it, format, script, oneSheet = oneSheet) }) {
             try {
                 val base = PdfToolsEngine.sourceBaseName(context, uri)
                 val outcome = PdfToTextEngine.convert(
                     context, uri, format, script, ocr, base,
-                    PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), password, ::report
+                    PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), password, ::report, oneSheet
                 )
                 val parts = listOfNotNull(
                     context.getString(R.string.msg_pdf_text_done, outcome.pageCount - outcome.emptyPages.size, outcome.pageCount),
@@ -850,7 +850,7 @@ class PdfToolsViewModel @Inject constructor(
                     message = parts.joinToString(" ")
                 )
             } catch (locked: PdfPasswordNeededException) {
-                askSourcePassword(locked, PasswordPurpose.TEXT) { typed -> pdfToText(uri, format, script, typed) }
+                askSourcePassword(locked, PasswordPurpose.TEXT) { typed -> pdfToText(uri, format, script, typed, oneSheet) }
                 null
             }
         }

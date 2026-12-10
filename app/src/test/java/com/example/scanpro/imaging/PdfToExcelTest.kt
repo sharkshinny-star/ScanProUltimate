@@ -2,6 +2,8 @@ package com.example.scanpro.imaging
 
 import android.app.Application
 import android.content.Context
+import com.example.scanpro.R
+import com.example.scanpro.core.text.AppStrings
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -77,6 +79,37 @@ class PdfToExcelTest {
 
         assertEquals(1, rows.size)
         assertTrue(rows[0][0].isNotBlank())
+    }
+
+    /** tools-convert-security-4: "All pages on one sheet" gives one sheet with a "Page n" row before each page. */
+    @Test
+    fun oneSheetPutsEveryPageOnASingleSheetUnderPageRows() {
+        val pages = listOf(
+            PdfTextPage("Opening balance\nRent", PageTextSource.TEXT_LAYER),
+            PdfTextPage("", PageTextSource.NONE),
+            PdfTextPage("Closing balance", PageTextSource.OCR)
+        )
+        val single = File(dir, "one.xlsx")
+        PdfToTextEngine.write("Statement", pages, TextExportFormat.EXCEL, single, oneSheet = true)
+
+        ZipFile(single).use { zip ->
+            assertTrue(zip.getEntry("xl/worksheets/sheet1.xml") != null)
+            assertTrue("only one sheet", zip.getEntry("xl/worksheets/sheet2.xml") == null)
+        }
+        val rows = sheetRows(single, 1).map { it.first() }
+        fun heading(n: Int) = AppStrings.get(R.string.tools_text_page_heading, n)
+        assertEquals(
+            listOf(heading(1), "Opening balance", "Rent", heading(2), AppStrings.get(R.string.tools_text_page_empty).trim(), heading(3), "Closing balance"),
+            rows
+        )
+
+        val split = File(dir, "split.xlsx")
+        PdfToTextEngine.write("Statement", pages, TextExportFormat.EXCEL, split)
+        ZipFile(split).use { zip ->
+            assertTrue(zip.getEntry("xl/worksheets/sheet3.xml") != null)
+            assertTrue(zip.getEntry("xl/worksheets/sheet4.xml") == null)
+        }
+        assertEquals(listOf(listOf("Rent")), sheetRows(split, 1).drop(1))
     }
 
     /** One page with [table] drawn row by row, each column at a fixed x, so the columns are clearly apart. */

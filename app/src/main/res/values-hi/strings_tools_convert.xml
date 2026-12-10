@@ -209,4 +209,5 @@
         <item quantity="one">हो गया · %1$d चुनी गई</item>
         <item quantity="other">हो गया · %1$d चुनी गईं</item>
     </plurals>
+    <string name="tools_pdf2excel_one_sheet">सभी पेज एक शीट पर</string>
 </resources>

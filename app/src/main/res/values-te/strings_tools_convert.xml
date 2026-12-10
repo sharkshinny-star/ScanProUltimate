@@ -209,4 +209,5 @@
         <item quantity="one">పూర్తయింది · %1$d ఎంచుకున్నారు</item>
         <item quantity="other">పూర్తయింది · %1$d ఎంచుకున్నారు</item>
     </plurals>
+    <string name="tools_pdf2excel_one_sheet">అన్ని పేజీలు ఒకే షీట్‌లో</string>
 </resources>

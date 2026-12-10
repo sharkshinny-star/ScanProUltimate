@@ -34,6 +34,16 @@ internal fun rememberOcrScriptChoice(context: Context, script: OcrScript) {
     context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putString(LAST_OCR_SCRIPT, script.name).apply()
 }
 
+private const val PDF_TO_EXCEL_ONE_SHEET = "pdf_to_excel_one_sheet"
+
+/** Whether PDF to Excel last put every page on one sheet; off until the user turns it on. */
+internal fun initialExcelOneSheet(context: Context): Boolean =
+    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getBoolean(PDF_TO_EXCEL_ONE_SHEET, false)
+
+internal fun rememberExcelOneSheet(context: Context, oneSheet: Boolean) {
+    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putBoolean(PDF_TO_EXCEL_ONE_SHEET, oneSheet).apply()
+}
+
 /** A saved enum choice for [key], or [default] when nothing is saved or the saved name is no longer an entry. */
 internal inline fun <reified E : Enum<E>> readToolChoice(context: Context, key: String, default: E): E {
     val saved = context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getString(key, null)

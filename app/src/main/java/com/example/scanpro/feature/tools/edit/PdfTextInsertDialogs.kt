@@ -13,11 +13,21 @@ import com.example.scanpro.feature.tools.convert.FactRow
 import com.example.scanpro.feature.tools.convert.FactsCard
 import com.example.scanpro.feature.tools.convert.Survey
 import com.example.scanpro.feature.tools.convert.rememberPdfSurvey
+import com.example.scanpro.feature.tools.initialExcelOneSheet
 import com.example.scanpro.feature.tools.initialOcrScript
+import com.example.scanpro.feature.tools.rememberExcelOneSheet
 import com.example.scanpro.feature.tools.rememberOcrScriptChoice
 import com.example.scanpro.feature.tools.rememberPdfFacts
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -80,17 +90,21 @@ enum class PasswordPurpose(@androidx.annotation.StringRes val prompt: Int, @andr
 internal fun PdfToTextDialog(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (TextExportFormat, OcrScript) -> Unit,
+    onConfirm: (TextExportFormat, OcrScript, oneSheet: Boolean) -> Unit,
     initialFormat: TextExportFormat = TextExportFormat.WORD
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var format by rememberSaveable { mutableStateOf(initialFormat) }
     var script by rememberSaveable { mutableStateOf(initialOcrScript(context)) }
+    var oneSheet by rememberSaveable { mutableStateOf(initialExcelOneSheet(context)) }
     // Before running (F211): which pages are copied and which are read with OCR, by the engine's own rule.
     val facts by rememberPdfFacts(uri)
     val surveyed by rememberPdfSurvey(uri) { com.example.scanpro.imaging.PdfTextSurvey.of(it) }
     val result = surveyed
     val survey = (result as? Survey.Ready<com.example.scanpro.imaging.PdfTextSurvey>)?.value
+    val pageCount = facts?.pageCount ?: survey?.pageCount
+    // The one-sheet choice only means something for Excel and a PDF of more than one page.
+    val offerOneSheet = format == TextExportFormat.EXCEL && (pageCount ?: 0) > 1
     ToolPage(
         // One tool for Word, Excel and plain text (the PDF to Excel tile was merged into it).
         title = stringResource(R.string.tools_card_pdf2text),
@@ -105,7 +119,8 @@ internal fun PdfToTextDialog(
         ),
         onAction = {
             rememberOcrScriptChoice(context, script)
-            onConfirm(format, script)
+            if (offerOneSheet) rememberExcelOneSheet(context, oneSheet)
+            onConfirm(format, script, offerOneSheet && oneSheet)
         },
         actionEnabled = result != Survey.Failed,
         actionSupport = when {
@@ -120,7 +135,8 @@ internal fun PdfToTextDialog(
             val pages = before.pageCount ?: survey?.pageCount
             val label = when (format) {
                 TextExportFormat.WORD -> stringResource(R.string.cvt_text_after_word)
-                TextExportFormat.EXCEL -> pages?.let { pluralStringResource(R.plurals.cvt_text_after_sheets, it, it) }
+                TextExportFormat.EXCEL -> if (offerOneSheet && oneSheet) pluralStringResource(R.plurals.cvt_text_after_sheets, 1, 1)
+                    else pages?.let { pluralStringResource(R.plurals.cvt_text_after_sheets, it, it) }
                 TextExportFormat.TEXT -> stringResource(R.string.cvt_text_after_text)
             }
             PdfOutcomeRow(before, if (result == null) null else PdfOutcome(pages = pages, bytes = null, pagesLabel = label))
@@ -142,6 +158,16 @@ internal fun PdfToTextDialog(
                     subtitle = stringResource(R.string.tools_pdf2text_excel_note)
                 )
                 ChoiceCard(format == TextExportFormat.TEXT, stringResource(R.string.tools_pdf2text_plain), { format = TextExportFormat.TEXT })
+            }
+            if (offerOneSheet) {
+                Row(
+                    Modifier.fillMaxWidth().wrapContentHeight().heightIn(min = 48.dp).testTag("pdf2excel_one_sheet")
+                        .toggleable(value = oneSheet, role = Role.Switch, onValueChange = { oneSheet = it }),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.tools_pdf2excel_one_sheet), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = oneSheet, onCheckedChange = null)
+                }
             }
         }
         ToolSection(stringResource(R.string.tools_ocr_language)) {

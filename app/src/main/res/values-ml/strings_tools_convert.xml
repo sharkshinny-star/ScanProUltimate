@@ -209,4 +209,5 @@
         <item quantity="one">പൂർത്തിയായി · %1$d തിരഞ്ഞെടുത്തു</item>
         <item quantity="other">പൂർത്തിയായി · %1$d തിരഞ്ഞെടുത്തു</item>
     </plurals>
+    <string name="tools_pdf2excel_one_sheet">എല്ലാ പേജുകളും ഒരു ഷീറ്റിൽ</string>
 </resources>
