@@ -6,8 +6,8 @@
 # they passed on the Mac only because that code was uncommitted there, and the pushed branch did not compile. So this
 # script refuses to run while app code, tests or build files have uncommitted or untracked changes: commit first
 # (locally), then run it, then push. --allow-dirty runs anyway and says the result does not cover the push.
-# --bench also runs the scan-bench floors for the page filters (scripts/scan-bench/check-floors.sh, about 2 minutes): use it
-# whenever imaging code changed. The page-finder (scanner) bench is not covered: it takes far longer.
+# --bench also runs the scan-bench floors (scripts/scan-bench/check-floors.sh, about 2 minutes): the page filters and the
+# page finder (synthetic scenes, plus the DocScanner val split when it is downloaded). Use it whenever imaging code changed.
 # Output is kept short: Gradle runs quietly into a log, and only its last lines are shown when a step fails.
 
 set -euo pipefail
@@ -81,7 +81,7 @@ EOF
 step "Lint (:app:lintDebug)" "${GRADLE[@]}" :app:lintDebug
 
 if [ "$BENCH" = 1 ]; then
-    step "Scan-bench floors (filters)" bash scripts/scan-bench/check-floors.sh
+    step "Scan-bench floors (filters, page finder)" bash scripts/scan-bench/check-floors.sh
 fi
 
 if [ "$RELEASE" = 1 ]; then
