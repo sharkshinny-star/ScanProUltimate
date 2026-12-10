@@ -608,6 +608,8 @@
     <string name="fill_scan_none_found">ఈ పేజీలో గీతలు లేదా పెట్టెలు కనబడలేదు. టెక్స్ట్ జోడించడానికి ఎక్కడైనా నొక్కండి.</string>
     <string name="fill_scan_sign_hint">సంతకం చేయడానికి, సేవ్ చేసి, ఆపై “ఈ ఫైల్‌తో కొనసాగించండి”లో PDFపై సంతకం ఎంచుకోండి.</string>
     <string name="fill_scan_text_placeholder">ఇక్కడ టైప్ చేయండి</string>
+    <string name="fill_scan_mode_text">టెక్స్ట్</string>
+    <string name="fill_scan_mode_tick">టిక్</string>
     <string name="fill_scan_delete">తొలగించు</string>
     <string name="fill_scan_discard_title">టైప్ చేసినది విస్మరించాలా?</string>
     <string name="fill_scan_discard_body">మీరు జోడించిన టెక్స్ట్, టిక్‌లు ఇంకా సేవ్ కాలేదు.</string>

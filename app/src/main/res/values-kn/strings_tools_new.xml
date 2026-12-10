@@ -608,6 +608,8 @@
     <string name="fill_scan_none_found">ಈ ಪುಟದಲ್ಲಿ ಗೆರೆ ಅಥವಾ ಪೆಟ್ಟಿಗೆ ಸಿಗಲಿಲ್ಲ. ಪಠ್ಯ ಸೇರಿಸಲು ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="fill_scan_sign_hint">ಸಹಿ ಮಾಡಲು, ಉಳಿಸಿ, ನಂತರ “ಈ ಫೈಲ್‌ನೊಂದಿಗೆ ಮುಂದುವರಿಸಿ” ಯಲ್ಲಿ PDF ಗೆ ಸಹಿ ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="fill_scan_text_placeholder">ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ</string>
+    <string name="fill_scan_mode_text">ಪಠ್ಯ</string>
+    <string name="fill_scan_mode_tick">ಟಿಕ್</string>
     <string name="fill_scan_delete">ಅಳಿಸಿ</string>
     <string name="fill_scan_discard_title">ಟೈಪ್ ಮಾಡಿದ್ದನ್ನು ತ್ಯಜಿಸಬೇಕೆ?</string>
     <string name="fill_scan_discard_body">ನೀವು ಸೇರಿಸಿದ ಪಠ್ಯ ಮತ್ತು ಟಿಕ್‌ಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>

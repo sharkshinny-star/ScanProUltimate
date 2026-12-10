@@ -608,6 +608,8 @@
     <string name="fill_scan_none_found">இந்தப் பக்கத்தில் கோடுகளோ பெட்டிகளோ இல்லை. உரையைச் சேர்க்க எங்கு வேண்டுமானாலும் தட்டவும்.</string>
     <string name="fill_scan_sign_hint">கையொப்பமிட, சேமித்து, பின் “இந்தக் கோப்புடன் தொடர்” என்பதில் PDF கையொப்பம் என்பதைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="fill_scan_text_placeholder">இங்கே தட்டச்சு செய்யவும்</string>
+    <string name="fill_scan_mode_text">உரை</string>
+    <string name="fill_scan_mode_tick">டிக்</string>
     <string name="fill_scan_delete">நீக்கு</string>
     <string name="fill_scan_discard_title">தட்டச்சு செய்ததை நிராகரிக்கவா?</string>
     <string name="fill_scan_discard_body">நீங்கள் சேர்த்த உரையும் டிக்குகளும் இன்னும் சேமிக்கப்படவில்லை.</string>

@@ -608,6 +608,8 @@
     <string name="fill_scan_none_found">ഈ പേജിൽ വരകളോ ബോക്സുകളോ കണ്ടെത്തിയില്ല. ടെക്സ്റ്റ് ചേർക്കാൻ എവിടെയും ടാപ്പ് ചെയ്യുക.</string>
     <string name="fill_scan_sign_hint">ഒപ്പിടാൻ, സേവ് ചെയ്യുക, തുടർന്ന് “ഈ ഫയലുമായി തുടരുക” എന്നതിൽ PDF ഒപ്പിടുക തിരഞ്ഞെടുക്കുക.</string>
     <string name="fill_scan_text_placeholder">ഇവിടെ ടൈപ്പ് ചെയ്യുക</string>
+    <string name="fill_scan_mode_text">ടെക്സ്റ്റ്</string>
+    <string name="fill_scan_mode_tick">ടിക്ക്</string>
     <string name="fill_scan_delete">ഇല്ലാതാക്കുക</string>
     <string name="fill_scan_discard_title">ടൈപ്പ് ചെയ്തത് ഉപേക്ഷിക്കണോ?</string>
     <string name="fill_scan_discard_body">നിങ്ങൾ ചേർത്ത ടെക്സ്റ്റും ടിക്കുകളും ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>

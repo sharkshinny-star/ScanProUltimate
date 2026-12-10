@@ -620,6 +620,8 @@
     <string name="fill_scan_none_found">No lines or boxes found on this page. Tap anywhere to add text.</string>
     <string name="fill_scan_sign_hint">To sign, save, then choose Sign PDF under “Continue with this file”.</string>
     <string name="fill_scan_text_placeholder">Type here</string>
+    <string name="fill_scan_mode_text">Text</string>
+    <string name="fill_scan_mode_tick">Tick</string>
     <string name="fill_scan_delete">Delete</string>
     <string name="fill_scan_discard_title">Discard what you typed?</string>
     <string name="fill_scan_discard_body">The text and ticks you added have not been saved yet.</string>

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,8 +103,22 @@ private val FILL_INK = Color.Black
 private const val FILL_MAX_ZOOM = 4f
 
 /**
+ * The area of a tick placed by hand at ([x], [y]) (normalised to the page): a square of 1.2 times the free-text size in
+ * points on a page of [pageWidthPt] by [pageHeightPt], centred on the tap and kept on the page, as left, top, right, bottom.
+ */
+internal fun tickAt(x: Float, y: Float, pageWidthPt: Float, pageHeightPt: Float): List<Float> {
+    val side = PdfFillScanTools.FREE_TEXT_PT * 1.2f
+    val hw = (side / 2f / pageWidthPt).coerceAtMost(0.5f)
+    val hh = (side / 2f / pageHeightPt).coerceAtMost(0.5f)
+    // Moved, not cut, at an edge, so the tick keeps its square shape.
+    val cx = x.coerceIn(hw, 1f - hw)
+    val cy = y.coerceIn(hh, 1f - hh)
+    return listOf(cx - hw, cy - hh, cx + hw, cy + hh)
+}
+
+/**
  * Fill scanned forms (N8): the page with the places to write found on it outlined. Tap a line or a box to type there
- * (the text is sized to fit it), tap a tick box to tick or untick it, or tap anywhere else to add text there. Pinch to
+ * (the text is sized to fit it), tap a tick box to tick or untick it, or tap anywhere else to add text there (or, in Tick mode, a tick). Pinch to
  * zoom in on small boxes. Text is typed in a bar under the page. Everything lives in [viewModel]; Save hands the entries back. Signing is left to Sign PDF,
  * which the result offers next. Page pictures come from [images] (tests) or the PDF renderer.
  */
@@ -135,6 +153,8 @@ internal fun FillScanEditor(
     var draftArea by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var editing by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
+    // Tick mode: a tap where no place was found puts a tick there (a faint or hand-drawn box the detector missed).
+    var tickMode by rememberSaveable { mutableStateOf(false) }
     val close: () -> Unit = { if (state.entries.isNotEmpty()) askDiscard = true else onDismiss() }
     val fields = state.fields[page]
     val pageSize = state.pageSizes.getOrNull(page)
@@ -156,6 +176,11 @@ internal fun FillScanEditor(
         when {
             f?.kind == FieldKind.CHECKBOX -> viewModel.add(FillEntry(shown, f.left, f.top, f.right, f.bottom, tick = true))
             f != null -> { draftArea = listOf(f.left, f.top, f.right, f.bottom); text = "" }
+            tickMode -> {
+                val a = tickAt(x, y, size.first, size.second)
+                draftArea = null
+                viewModel.add(FillEntry(shown, a[0], a[1], a[2], a[3], tick = true))
+            }
             else -> {
                 val h = PdfFillScanTools.FREE_TEXT_PT * 1.5f / size.second
                 draftArea = listOf(x, (y - h * 0.7f).coerceAtLeast(0f), (x + 0.5f).coerceAtMost(0.98f).coerceAtLeast(x + 0.05f), (y + h * 0.3f).coerceAtMost(1f))
@@ -235,14 +260,30 @@ internal fun FillScanEditor(
                                         Icon(Icons.Default.Check, contentDescription = stringResource(R.string.common_done))
                                     }
                                 }
-                            } else Text(
-                                stringResource(R.string.fill_scan_sign_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
-                            )
+                            } else {
+                                // What a tap on an empty spot adds: text, or a tick for a box that was not found.
+                                Box(Modifier.fillMaxWidth().requiredHeight(48.dp), contentAlignment = Alignment.Center) {
+                                    SingleChoiceSegmentedButtonRow(Modifier.wrapContentWidth().requiredHeight(48.dp).testTag("fill_scan_mode")) {
+                                        listOf(R.string.fill_scan_mode_text, R.string.fill_scan_mode_tick).forEachIndexed { index, label ->
+                                            SegmentedButton(
+                                                selected = tickMode == (index == 1),
+                                                onClick = { tickMode = index == 1 },
+                                                shape = SegmentedButtonDefaults.itemShape(index, 2),
+                                                modifier = Modifier.requiredHeight(48.dp).testTag(if (index == 1) "fill_scan_mode_tick" else "fill_scan_mode_text"),
+                                                label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    stringResource(R.string.fill_scan_sign_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                                )
+                            }
                             Button(
                                 onClick = { onConfirm(uri, state.entries) },
                                 enabled = state.entries.isNotEmpty() && draftArea == null && editing < 0,
