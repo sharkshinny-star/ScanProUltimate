@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-132 open items: 1 P0, 24 P1, 60 P2, 47 P3.
+128 open items: 1 P0, 23 P1, 59 P2, 45 P3.
 
 ### P0
 
@@ -95,8 +95,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Device pass; Compose UI tests in CI on an emulator; golden comparison for the screenshots.
 - **R44** (Testing / Release; QR scanner (`scanner/ScannedCode.kt`, `scanner/ui/QrOverlay.kt`, `feature/qr/*`, `data/ScanHistorySt, …). F134 to F136 compiled and passed their unit tests and lint in CI run 120 (`35bbe79`), but nothing has been tried on a device, and the new screens have no UI test.
   - Next: Try on a phone: several codes in one frame, history, generator round trip with another scanner, signing a rotated PDF, text and OCR conversion of a scanned PDF, insert pages with a protected second PDF. **2026-12-10:** Robolectric UI tests now render Sign PDF (`0dd2858`, `pageImage` seam; wait for the merged stamp node in `866937d`) and the QR generator (`345cb20`). The device checks stay open.
-- **R44** (Testing / Release; QR scanner (`scanner/ScannedCode.kt`, `QrOverlay.kt`, `feature/qr/*`, `data/ScanHistoryStore.kt`), …). F134 to F136 compiled and passed their unit tests and lint in CI run 120 (`35bbe79`), but nothing has been tried on a device, and the new screens have no UI test.
-  - Next: Try on a phone: several codes in one frame, history, generator round trip with another scanner, signing a rotated PDF, text and OCR conversion of a scanned PDF, insert pages with a protected second PDF.
 - **R231** (Owner report 2026-12-10: pages look much better with Google's ML Kit scanner than with our scanner; `scanner/ui/CameraScannerScreen.kt`, `imaging/AutoEnhance.kt`, `imaging/MatFilters.kt`). Capture is already high: HD on by default, quality mode, JPEG 97 to 98, PDF export 3400 px at JPEG quality 92. So the gap is in the processing, and no pair of the same page (ours and Google's) exists to measure it.
   - Next: Needs from the owner: 3 or 4 pages photographed with our camera and, for the same pages, Google's output (screenshots are enough). Then measure per page: noise, sharpness, paper whiteness, colour, and change the Auto look where we are behind.
 
@@ -212,8 +210,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Re-run CI; try "Recover missing documents" on a device after moving a database aside.
 - **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ui/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
-- **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
-  - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
 - **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
   - Next: Do each with a test that drives the real code.
 - **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
@@ -314,10 +310,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R189** (Shutter taps that add no page (Mac terminal agent, phone pass on `eb12f1e0`, 2026-12-05; reported there as local "R185"); `scanner/ui/CameraScannerScreen.kt`). Seen with `adb input tap` on the OnePlus CPH2569; not confirmed with a finger.
   - Next: Device check with a real finger; if real, trace the shutter debounce.
 - **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/ui/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
-  - Next: Code fixed (F422): the hint text wraps within a bounded pill; device check: rotate the camera to landscape with the long hints ("Hold steady · the image is blurry", "Move closer…") and confirm the text is whole.
-- **R189** (Shutter taps that add no page (Mac terminal agent, phone pass on `eb12f1e0`, 2026-12-05; reported there as local "R185"); `scanner/CameraScannerScreen.kt`). Seen with `adb input tap` on the OnePlus CPH2569; not confirmed with a finger.
-  - Next: Device check with a real finger; if real, trace the shutter debounce.
-- **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
   - Next: Code fixed (F422): the hint text wraps within a bounded pill; device check: rotate the camera to landscape with the long hints ("Hold steady · the image is blurry", "Move closer…") and confirm the text is whole.
 
 <!-- END open-items -->
