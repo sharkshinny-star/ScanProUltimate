@@ -63,13 +63,19 @@ object XlsxExporter {
         return out.toString()
     }
 
-    /** "1,234.50" → "1234.50"; text that isn't a plain number (or has a leading zero like a code) → null. */
+    /**
+     * "1,234.50" → "1234.50", Indian grouping "1,23,456.78" → "123456.78", accounting negative "(1,234.00)" → "-1234.00";
+     * text that isn't a plain number (or has a leading zero like a code) → null.
+     */
     internal fun numberOrNull(text: String): String? {
-        if (!NUMBER.matches(text)) return null
-        val digits = text.replace(",", "")
+        val bracketed = text.length > 2 && text.startsWith("(") && text.endsWith(")")
+        val body = if (bracketed) text.substring(1, text.length - 1) else text
+        if (bracketed && body.startsWith("-")) return null
+        if (!NUMBER.matches(body)) return null
+        val digits = body.replace(",", "")
         if (digits.trimStart('-').let { it.length > 1 && it.startsWith("0") && !it.startsWith("0.") }) return null
         if (digits.count { it.isDigit() } > 15) return null
-        return digits
+        return if (bracketed) "-$digits" else digits
     }
 
     /** Excel sheet names: at most 31 characters, none of []:*?/\ and no two the same. */
@@ -122,7 +128,7 @@ object XlsxExporter {
         closeEntry()
     }
 
-    private val NUMBER = Regex("^-?(\\d{1,3}(,\\d{3})+|\\d+)(\\.\\d+)?$")
+    private val NUMBER = Regex("^-?(\\d{1,3}(,\\d{3})+|\\d{1,2}(,\\d{2})+,\\d{3}|\\d+)(\\.\\d+)?$")
 
     private const val XML_PROLOG = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>"""
 
