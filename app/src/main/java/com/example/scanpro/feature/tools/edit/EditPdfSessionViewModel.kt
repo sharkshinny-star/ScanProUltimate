@@ -58,18 +58,28 @@ class EditPdfSessionViewModel @Inject constructor(
     /** The message of a change that could not be applied (its changes stay in the editor), or 0. */
     val failure: StateFlow<Int> = _failure.asStateFlow()
 
+    private val _notice = MutableStateFlow(0)
+    /** A message about a session that could not be brought back after the system ended the app (R222), or 0. */
+    val notice: StateFlow<Int> = _notice.asStateFlow()
+
     private var dir: File? = saved.get<String>(KEY_DIR)?.let(::File)
 
     init {
         val folder = dir
         if (folder != null) {
             val restored = runCatching { File(folder, STATE_FILE).readText() }.getOrNull()?.let(EditSessionState::decode)
-            // A working copy the cache sweep took away cannot be edited on: start again rather than show a broken file.
-            if (restored != null && restored.segments.all { fileOf(it.result)?.exists() == true }) {
+            // The password of a protected PDF is only ever kept in memory, so after the app was ended it is gone and a
+            // copy saved from the unlocked working copy would be open: the session is not continued (R222).
+            val locked = saved.get<Boolean>(KEY_LOCKED) == true
+            // A working copy the cache sweep took away cannot be edited on: start again rather than show a broken file,
+            // and say so, since the earlier modes' work is gone.
+            if (!locked && restored != null && restored.segments.all { fileOf(it.result)?.exists() == true }) {
                 _state.value = restored
             } else {
+                _notice.value = if (locked) R.string.edit_session_lost_locked else R.string.edit_session_lost_swept
                 dir = null
                 saved.remove<String>(KEY_DIR)
+                saved.remove<Boolean>(KEY_LOCKED)
                 viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
             }
         }
@@ -86,13 +96,14 @@ class EditPdfSessionViewModel @Inject constructor(
     }
 
     /** Opens the screen on [source] in [mode]; the same PDF again ("Try again" after a save) keeps the work done. */
-    internal fun start(source: Uri, mode: EditMode) {
+    internal fun start(source: Uri, mode: EditMode, fromProtected: Boolean = false) {
         val current = _state.value
         if (current != null && current.source == source.toString()) return
         val folder = File(context.cacheDir, "pdfedit_session_${UUID.randomUUID()}")
         dropFolder()
         dir = folder
         saved[KEY_DIR] = folder.path
+        saved[KEY_LOCKED] = fromProtected
         _failure.value = 0
         update(EditSessionState(source.toString(), mode))
     }
@@ -106,6 +117,14 @@ class EditPdfSessionViewModel @Inject constructor(
     }
 
     fun clearFailure() { _failure.value = 0 }
+
+    fun clearNotice() { _notice.value = 0 }
+
+    /** Leaving by any path (not only [close]) removes the folder, which can hold an unlocked copy. */
+    override fun onCleared() {
+        dir?.let { folder -> Thread { folder.deleteRecursively() }.start() }
+        super.onCleared()
+    }
 
     /**
      * Moves to [next]. When the open editor has [pending] changes they are first written into a new working copy, and
@@ -202,6 +221,7 @@ class EditPdfSessionViewModel @Inject constructor(
         val folder = dir ?: return
         dir = null
         saved.remove<String>(KEY_DIR)
+        saved.remove<Boolean>(KEY_LOCKED)
         viewModelScope.launch(Dispatchers.IO) { folder.deleteRecursively() }
     }
 
@@ -218,6 +238,8 @@ class EditPdfSessionViewModel @Inject constructor(
         /** How often a live session's folder is marked as used; well inside the sweep's hour. */
         const val KEEP_FRESH_MS = 10 * 60 * 1000L
         const val KEY_DIR = "pdfedit_session_dir"
+        /** Set when the session started from an unlocked copy of a protected PDF. */
+        const val KEY_LOCKED = "pdfedit_session_locked"
         const val STATE_FILE = "session.json"
     }
 }

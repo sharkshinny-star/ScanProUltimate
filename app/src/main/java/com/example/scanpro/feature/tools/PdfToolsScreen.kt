@@ -375,6 +375,10 @@ fun PdfToolsScreen(
     var insertBase by rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val sourcePassword by viewModel.sourcePassword.collectAsStateWithLifecycle()
 
+    val editNotice by editSession.notice.collectAsStateWithLifecycle()
+    LaunchedEffect(editNotice) {
+        if (editNotice != 0) { snackbarHostState.showSnackbar(context.getString(editNotice)); editSession.clearNotice() }
+    }
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(text)
@@ -476,12 +480,12 @@ fun PdfToolsScreen(
             "blank_pages" -> viewModel.findBlankPages(uri)
             "greyscale" -> showGreyscaleDialog = true
             "invert_pdf" -> showInvertDialog = true
-            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT)
+            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT, viewModel.hasUnlockedSource)
             "flatten" -> showFlattenDialog = true
             "crop_pdf" -> showCropPdfDialog = true
             "redact" -> showRedactDialog = true
             "redact_box" -> showRedactBoxesEditor = true
-            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP)
+            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP, viewModel.hasUnlockedSource)
             "fill_scan" -> fillScanViewModel.open(uri)
             "straighten" -> straightenUri = uri
             "nup" -> showNupDialog = true
@@ -492,7 +496,7 @@ fun PdfToolsScreen(
             // One PDF sent here from a recent file or a result: a batch of one.
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
-            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE)
+            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE, viewModel.hasUnlockedSource)
             "sanitise" -> showSanitisePage = true
             "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -873,7 +877,7 @@ fun PdfToolsScreen(
                     } else null,
                     onDismiss = {
                         viewModel.clearFailure()
-                        if (formSession == null && !signOpen) viewModel.forgetUnlockedSource()
+                        if (formSession == null && !signOpen && editSessionState == null) viewModel.forgetUnlockedSource()
                     }
                 )
             }

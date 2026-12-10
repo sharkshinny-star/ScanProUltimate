@@ -12,4 +12,6 @@
     <string name="edit_session_save_copy">कॉपी सेव करें</string>
     <string name="edit_session_save_copy_note">एक नई PDF आपके परिणाम में सेव होती है। मूल फ़ाइल नहीं बदलती।</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_lost_swept">ऐप बंद होने पर आपका PDF संपादन सत्र समाप्त हो गया और पिछले बदलाव खो गए। फिर से शुरू करने के लिए PDF दोबारा खोलें।</string>
+    <string name="edit_session_lost_locked">ऐप के दोबारा शुरू होने पर पासवर्ड वाली यह PDF बंद कर दी गई, ताकि बिना पासवर्ड की कोई प्रति न रहे। जारी रखने के लिए इसे दोबारा खोलें और पासवर्ड डालें।</string>
 </resources>

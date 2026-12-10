@@ -13,4 +13,6 @@
     <string name="edit_session_save_copy">Save a copy</string>
     <string name="edit_session_save_copy_note">A new PDF is saved in Your results. The original is not changed.</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_lost_swept">Your Edit PDF session was ended when the app closed, and the earlier changes were lost. Open the PDF again to start over.</string>
+    <string name="edit_session_lost_locked">This password-protected PDF was closed when the app restarted, so that no unprotected copy is kept. Open it again and enter the password to continue.</string>
 </resources>

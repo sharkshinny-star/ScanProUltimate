@@ -950,7 +950,7 @@ private fun lookWith(input: Mat, filter: PageFilter, steps: Boolean): Mat =
 
 private fun probeOf(input: Mat): com.example.scanpro.imaging.AutoEnhance.Probe {
     val p = com.example.scanpro.imaging.AutoEnhance.Probe()
-    com.example.scanpro.imaging.AutoEnhance.apply(input.clone(), probe = p).release()
+    com.example.scanpro.imaging.AutoEnhance.apply(input.clone(), glare = true, showThrough = true, probe = p).release()
     return p
 }
 

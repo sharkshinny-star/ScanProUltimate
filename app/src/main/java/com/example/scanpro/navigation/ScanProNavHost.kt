@@ -136,9 +136,13 @@ fun ScanProNavHost(
                     ?.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG)
                 // Narrowed with a document open (split-screen, a tablet turned upright): it carries on full screen.
                 LaunchedEffect(twoPane) {
-                    if (!twoPane && paneDocument != null) navController.navigate(ScanProDestinations.document(paneDocument))
+                    if (!twoPane && paneDocument != null) {
+                        navController.navigate(ScanProDestinations.document(paneDocument))
+                        // The document now lives on the main stack; leaving it here would bring it back after Back (R222).
+                        paneNav?.popBackStack(PANE_EMPTY, inclusive = false)
+                    }
                 }
-                val library = @Composable {
+                val libraryContent = @Composable {
                 LibraryRoute(
                     mode = route,
                     snackbarHostState = snackbarHostState,
@@ -170,6 +174,10 @@ fun ScanProNavHost(
                     onTab = onTab
                 )
                 }
+                // One instance moved between the single-pane and two-pane trees, so crossing 840 dp keeps the lists'
+                // selection, scroll and open dialogs instead of building them again (R222).
+                val latestLibrary by androidx.compose.runtime.rememberUpdatedState(libraryContent)
+                val library = androidx.compose.runtime.remember { androidx.compose.runtime.movableContentOf { latestLibrary() } }
                 if (twoPane && paneNav != null) {
                     ListDetailLayout(
                         list = library,

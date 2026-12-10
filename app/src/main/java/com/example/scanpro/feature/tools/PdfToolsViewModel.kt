@@ -665,6 +665,9 @@ class PdfToolsViewModel @Inject constructor(
     /** Forgets the unlocked copy when a tool that does not use it starts, so its password is never applied to other files. */
     fun forgetUnlockedSource() = releaseWorkingCopy()
 
+    /** Whether the open file is an unlocked copy of a protected PDF (its password is held for re-protecting). */
+    val hasUnlockedSource: Boolean get() = reprotectPassword != null
+
     /**
      * A PDF made from an unlocked working copy is locked again with the password the user typed, so a protected file does
      * not quietly turn into an open one. If that fails the result is discarded rather than saved without protection.
