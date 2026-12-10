@@ -95,7 +95,6 @@ enum class HeaderScene {
     Dabbawala,
     CamelCaravan,
     Postman,
-    TigerProwl,
     Kambala,
     BullockCart,
     IndianBus,
@@ -212,12 +211,6 @@ fun DrawScope.sceneTravelX(p: Float, scene: HeaderScene): Float {
             val pedalP = t + sin(t * 15f * TAU * 2f) * 0.0035f
             (-extent + (w + 2f * extent) * pedalP) * s
         }
-        HeaderScene.TigerProwl -> {
-            // High-speed savannah predatory chase: deer leaping ahead, tiger in full rotary gallop
-            val extent = 280f
-            val chaseP = t + sin(t * 18f * TAU) * 0.0032f
-            (-extent + (w + 2f * extent) * chaseP) * s
-        }
         HeaderScene.Kambala -> {
             // High-octane water-buffalo sprint across muddy paddy track with water spray
             val extent = 260f
@@ -244,45 +237,6 @@ fun DrawScope.sceneTravelX(p: Float, scene: HeaderScene): Float {
     }
 }
 
-fun DrawScope.drawSnakeBoatRace(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.SnakeBoatRace, SceneScratch())
-
-fun DrawScope.drawRoyalProcession(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.RoyalProcession, SceneScratch())
-
-fun DrawScope.drawArmyMarch(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.ArmyMarch, SceneScratch())
-
-fun DrawScope.drawKathakali(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.Kathakali, SceneScratch())
-
-fun DrawScope.drawKiteDuel(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.KiteDuel, SceneScratch())
-
-fun DrawScope.drawDabbawala(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.Dabbawala, SceneScratch())
-
-fun DrawScope.drawCamelCaravan(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.CamelCaravan, SceneScratch())
-
-fun DrawScope.drawPostman(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.Postman, SceneScratch())
-
-fun DrawScope.drawTigerProwl(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.TigerProwl, SceneScratch())
-
-fun DrawScope.drawKambala(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.Kambala, SceneScratch())
-
-fun DrawScope.drawBullockCart(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.BullockCart, SceneScratch())
-
-fun DrawScope.drawIndianBus(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.IndianBus, SceneScratch())
-
-fun DrawScope.drawTractorTrolley(x: Float, p: Float, palette: ScenePalette) =
-    renderScene(x, p, palette, HeaderScene.TractorTrolley, SceneScratch())
-
 private const val TAU = 6.283185307f
 private const val RAD_TO_DEG = 57.2957795f
 private fun cleanProgress(p: Float) = if (p.isFinite()) p.coerceIn(0f, 1f) else 0f
@@ -297,7 +251,15 @@ private fun o(x: Float, y: Float) = Offset(x, y)
 private fun path(block: Path.() -> Unit) = Path().apply(block)
 private fun Path.q(cx: Float, cy: Float, x: Float, y: Float) = quadraticBezierTo(cx, cy, x, y)
 private fun Path.c(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) = cubicTo(a,b,c,d,e,f)
-private class SceneScratch { val path = Path() }
+/** One reusable path per strip, so a frame allocates no new path (the Home strip keeps one with `remember`). */
+internal class SceneScratch { val path = Path() }
+
+/**
+ * One frame of [scene] at [p] for Home's header strip, which draws its own sky (sun or moon for the time of day)
+ * behind it, so the scene's own sun and cloud are left out.
+ */
+internal fun DrawScope.drawHeaderArt(scene: HeaderScene, p: Float, palette: ScenePalette, scratch: SceneScratch) =
+    renderScene(sceneTravelX(p, scene), p, palette, scene, scratch, sky = false)
 
 private object Art {
     val ink = Color(0xFF263443)
@@ -356,9 +318,6 @@ private object Art {
     val kathakaliGreen = Color(0xFF1B8A44)
     val pacchaLight = Color(0xFF2ECC71)
     val pacchaDark = Color(0xFF0E5A27)
-    val tigerOrange = Color(0xFFE67E22)
-    val tigerLight = Color(0xFFF39C12)
-    val tigerDark = Color(0xFFBA4A00)
     val sandGold = Color(0xFFE5C158)
     val desertDune = Color(0xFFD4A348)
     val streetlampGlow = Color(0xFFFFE082)
@@ -450,7 +409,7 @@ private inline fun DrawScope.curve(
 }
 
 private fun DrawScope.renderScene(
-    x: Float, p: Float, palette: ScenePalette, scene: HeaderScene, scratch: SceneScratch,
+    x: Float, p: Float, palette: ScenePalette, scene: HeaderScene, scratch: SceneScratch, sky: Boolean = true,
 ) {
     if (size.height <= 0f || size.width <= 0f || !x.isFinite()) return
     val s = size.height/156f
@@ -460,7 +419,7 @@ private fun DrawScope.renderScene(
     val dark = palette.ink.luminance() > 0.5f
     clipRect {
         withTransform({ scale(s,s,Offset.Zero) }) {
-            environment(width,base,t,palette,dark,scene,scratch)
+            environment(width,base,t,palette,dark,scene,scratch,sky)
             placed(x/s,base) {
                 when(scene) {
                     HeaderScene.SnakeBoatRace -> regatta(t,palette,dark,scratch)
@@ -471,7 +430,6 @@ private fun DrawScope.renderScene(
                     HeaderScene.Dabbawala -> dabbawalaRide(t,palette,dark,scratch)
                     HeaderScene.CamelCaravan -> camelCaravanWalk(x/s,t,palette,dark,scratch)
                     HeaderScene.Postman -> villagePostmanRide(t,palette,dark,scratch)
-                    HeaderScene.TigerProwl -> tigerProwlWalk(t,palette,dark,scratch)
                     HeaderScene.Kambala -> kambalaMudRace(t,palette,dark,scratch)
                     HeaderScene.BullockCart -> bullockCartWalk(t,palette,dark,scratch)
                     HeaderScene.IndianBus -> indianBusRide(t,palette,dark,scratch)
@@ -484,11 +442,11 @@ private fun DrawScope.renderScene(
 
 private fun DrawScope.environment(
     w: Float, base: Float, p: Float, palette: ScenePalette, dark: Boolean,
-    scene: HeaderScene, s: SceneScratch,
+    scene: HeaderScene, s: SceneScratch, sky: Boolean = true,
 ) {
     val haze = if(dark) 0.16f else 0.13f
-    // Warm sun or moon with concentric atmospheric halo
-    placed(w*0.89f,26f) {
+    // Warm sun or moon with concentric atmospheric halo (left out on Home, whose strip draws the sky itself)
+    if (sky) placed(w*0.89f,26f) {
         drawCircle(rgba(if(dark) palette.soft else Art.sun, 0.06f), 24f, Offset.Zero)
         drawCircle(rgba(if(dark) palette.soft else Art.sun, 0.12f), 18f, Offset.Zero)
         drawCircle(if(dark) palette.paper else Art.sun, 10.7f, Offset.Zero)
@@ -500,10 +458,12 @@ private fun DrawScope.environment(
         }
     }
     // Drifting ambient cloud
-    val cloudOffset = (p * 15f) % w
-    placed(((w*0.14f + cloudOffset) % w), 34f, 0.82f) {
-        ellipse(rgba(palette.soft,0.06f), 0f, 4f, 34f, 5.5f)
-        drawPath(Shapes.cloud, rgba(palette.soft, 0.10f))
+    if (sky) {
+        val cloudOffset = (p * 15f) % w
+        placed(((w*0.14f + cloudOffset) % w), 34f, 0.82f) {
+            ellipse(rgba(palette.soft,0.06f), 0f, 4f, 34f, 5.5f)
+            drawPath(Shapes.cloud, rgba(palette.soft, 0.10f))
+        }
     }
     if(scene == HeaderScene.SnakeBoatRace) {
         // Distant Kerala backwater shoreline with gentle undulations
@@ -719,47 +679,6 @@ private fun DrawScope.environment(
                 moveTo(gx, base); q(gx - 2f, base - 6f, gx - 4f, base - 9f)
                 moveTo(gx, base); q(gx + 2f, base - 6f, gx + 4f, base - 9f)
             }
-        }
-    } else if(scene == HeaderScene.TigerProwl) {
-        // High-speed golden Indian Savannah / Ranthambore Grassland
-        // 1. Warm sunbaked horizon & rolling savanna ridges
-        curve(s, rgba(Art.strawDark, if(dark) 0.18f else 0.28f)) {
-            moveTo(0f, base - 14f)
-            q(w * 0.25f, base - 28f, w * 0.55f, base - 16f)
-            q(w * 0.80f, base - 32f, w, base - 18f)
-            lineTo(w, base + 8f); lineTo(0f, base + 8f); close()
-        }
-        // 2. Distant flat-topped umbrella Acacia thorn trees (silhouettes in parallax)
-        repeat(2) { treeIdx ->
-            val treeX = (w * (treeIdx * 0.52f + 0.18f)) % w
-            placed(treeX, base - 14f) {
-                // Slender angled acacia trunk and branch arms
-                curve(s, rgba(Art.oliveDark, if(dark) 0.40f else 0.50f), Pens.small) {
-                    moveTo(0f, 0f); q(2f, -12f, -3f, -24f)
-                    moveTo(-3f, -24f); q(-8f, -30f, -16f, -34f)
-                    moveTo(-3f, -24f); q(4f, -29f, 14f, -33f)
-                }
-                // Wide flat-topped umbrella foliage canopy
-                drawOval(rgba(Art.oliveDark, if(dark) 0.35f else 0.45f), o(-24f, -39f), Size(48f, 9f))
-                drawOval(rgba(Art.oliveDark, if(dark) 0.30f else 0.40f), o(-18f, -43f), Size(36f, 7f))
-            }
-        }
-        // 3. Savannah ground baseline with sunbaked earth
-        line(rgba(Art.sandGold, if(dark) 0.70f else 0.85f), 0f, base, w, base, 2.4f)
-        line(rgba(Art.strawDark, if(dark) 0.50f else 0.65f), 0f, base + 2.5f, w, base + 2.5f, 1.4f)
-        // 4. High-velocity wind streaks & dust haze slicing horizontally across the plains
-        repeat(10) { i ->
-            val sx = ((i * 32f - p * 220f) % (w + 40f) + (w + 40f)) % (w + 40f) - 20f
-            val sy = base - 6f - (i % 5) * 8f
-            val slen = 18f + (i % 3) * 12f
-            line(rgba(Art.sandGold, if(dark) 0.25f else 0.35f), sx, sy, sx + slen, sy, 1.0f)
-        }
-        // 5. Billows of dust kicked up along the ground by racing hooves and paws
-        repeat(8) { i ->
-            val dx = ((i * 42f - p * 160f) % (w + 50f) + (w + 50f)) % (w + 50f) - 25f
-            val dy = base - 2f - (i % 3) * 3f
-            val dr = 3.5f + (i % 3) * 2f
-            drawCircle(rgba(Art.strawGold, if(dark) 0.20f else 0.30f), dr, o(dx, dy))
         }
     } else if(scene == HeaderScene.Kambala) {
         // Coastal Karnataka flooded muddy paddy track (Kare) & coconut palms
@@ -4003,452 +3922,6 @@ private fun DrawScope.villageDog(p: Float, s: SceneScratch) {
             }
             // Happy pink tongue lolling out in the breeze!
             drawOval(Art.crimsonLight, o(5.0f, 1.5f), Size(4.0f, 2.4f))
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// ROYAL BENGAL TIGER CHASE (SAVANNAH PURSUIT)
-// High-stakes predatory chase: three nimble spotted deer (Chital) in desperate
-// flight, pursued by a Royal Bengal Tiger in full predatory rotary gallop.
-// Dynamic breathing distance: the tiger surges forward with claw-extended lunges,
-// narrowing the gap, while the panicked trailing fawn bounds ahead and glances back!
-// ---------------------------------------------------------------------------
-
-private fun DrawScope.tigerProwlWalk(
-    p: Float, palette: ScenePalette, dark: Boolean, s: SceneScratch,
-) {
-    val cadence = p * 18f  // Fast hunting sprint cadence
-
-    // Dynamic pursuit surge mechanics:
-    // Across the chase, the gap dynamically contracts and expands:
-    // Tiger winds up and lunges forward, shrinking the distance to striking range!
-    // The trailing deer panics, kicking into high gear and leaping frantically ahead, widening the gap!
-    val chaseWave = sin(TAU * p * 3.5f) // 3.5 dramatic attack-surge cycles across screen
-    val tigerSurge = chaseWave * 20f + sin(TAU * p * 7f) * 6f // -26f to +26f lunging oscillation
-    val tigerLungeActive = tigerSurge > 0f
-
-    // Dust storm kicked up by tiger's sprinting hind paws
-    val tigerX = -50f + tigerSurge
-    savannahDustStorm(cadence, p, tigerX, s)
-
-    // Background savannah reeds whipping violently in the slipstream
-    savannahGrass(p, s, front = false)
-
-    // Three fleeing Indian spotted deer (Chital) in desperate flight:
-    // Stag (Lead buck out front): soaring over the grass with massive clearing leaps
-    val stagX = 94f + sin(TAU * p * 3.5f + 1.2f) * 8f
-    placed(stagX, 0f) {
-        chitalDeer(cadence * 1.05f + 0.5f, p, s, isStag = true, lookBack = false, panic = false)
-    }
-
-    // Doe (Agile middle deer): bounding gracefully, staying ahead of danger
-    val doeX = 52f + sin(TAU * p * 3.5f + 0.6f) * 10f
-    placed(doeX, 0f) {
-        chitalDeer(cadence * 1.05f + 0.25f, p, s, isStag = false, isFawn = false, lookBack = false, panic = false)
-    }
-
-    // Trailing Fawn/Doe (Closest to the tiger's jaws!):
-    // Panics when tiger lunges close: scrambles forward, leaps frantically, and looks back over shoulder in terror!
-    val fawnPanicForward = if (tigerLungeActive) tigerSurge * 0.55f else 0f
-    val fawnX = 14f + fawnPanicForward
-    placed(fawnX, 0f) {
-        chitalDeer(
-            cadence * 1.05f, p, s,
-            isStag = false,
-            isFawn = true,
-            lookBack = tigerLungeActive,
-            panic = tigerLungeActive,
-        )
-    }
-
-    // Royal Bengal Tiger in ferocious rotary gallop pursuit!
-    // Surges forward to -24f at apex of lunge, front paw swiping within inches of the fawn!
-    placed(tigerX, 0f) {
-        bengalTiger(cadence, p, palette, dark, s, lunging = tigerLungeActive)
-    }
-
-    // Foreground savannah grass whipping in the foreground
-    savannahGrass(p, s, front = true)
-}
-
-private fun DrawScope.savannahDustStorm(cadence: Float, p: Float, tigerX: Float, s: SceneScratch) {
-    // Explosive dust clouds flung backward from tiger's digging claws
-    repeat(6) { i ->
-        val dustAge = fract(cadence * 0.45f + i * 0.166f)
-        val dx = tigerX - 22f - dustAge * 45f - i * 4f
-        val dy = -dustAge * 14f - (i % 3) * 2f
-        val dr = 2.0f + dustAge * 7f
-        val dAlpha = (1f - dustAge) * 0.45f
-        drawCircle(rgba(Art.sandGold, dAlpha), dr, o(dx, dy))
-        drawCircle(rgba(Art.strawDark, dAlpha * 0.7f), dr * 0.7f, o(dx + 2f, dy + 1f))
-    }
-    // High-speed flying clods of dry earth
-    repeat(4) { i ->
-        val clodAge = fract(cadence * 0.8f + i * 0.25f)
-        val cx = tigerX - 18f - clodAge * 38f
-        val cy = -clodAge * 18f + (clodAge * clodAge) * 16f - 3f
-        if (cy <= 0f) {
-            drawCircle(Art.teakDark, 1.2f, o(cx, cy))
-        }
-    }
-}
-
-private fun DrawScope.savannahGrass(p: Float, s: SceneScratch, front: Boolean) {
-    val count = if(front) 12 else 9
-    repeat(count) { i ->
-        val rx = -70f + i * 16f
-        // Intense wind whip from the galloping animals
-        val whip = sin(TAU * p * 3.5f + i * 0.7f) * 8f - 5f // strong backward bend!
-        val grassH = 26f + (i % 4) * 8f
-        val col = if(front) {
-            if(i % 3 == 0) Art.sandGold else if(i % 3 == 1) Art.strawGold else Art.strawDark
-        } else {
-            rgba(Art.oliveDark, 0.45f)
-        }
-        val pen = if(front) Pens.small else Pens.fine
-        curve(s, col, pen) {
-            moveTo(rx, 0f)
-            q(rx - 4f, -grassH * 0.5f, rx + whip, -grassH)
-        }
-    }
-}
-
-private fun DrawScope.deerLeg(
-    rootX: Float, rootY: Float, cycle: Float, s: SceneScratch, front: Boolean, far: Boolean,
-) {
-    val q = fract(cycle)
-    val support = 0.45f
-    val inAir = q > support
-    val t = if (inAir) (q - support) / (1f - support) else q / support
-
-    // Front legs reach far forward on strike and tuck back in air
-    // Hind legs drive far back on push-off and tuck under in air
-    val footX = if (front) {
-        rootX + if (inAir) mix(-10f, 16f, ease(t)) else mix(16f, -10f, t)
-    } else {
-        rootX + if (inAir) mix(12f, -18f, ease(t)) else mix(-18f, 12f, t)
-    }
-    val footY = if (inAir) -10f * sin(PI.toFloat() * t) else 0f
-
-    val root = o(rootX, rootY)
-    val foot = o(footX, footY)
-    val dX = foot.x - root.x; val dY = foot.y - root.y
-    val raw = sqrt(dX * dX + dY * dY).coerceAtLeast(0.001f)
-    val d = min(raw, 24f)
-    val l1 = 12f; val l2 = 12.5f
-    val along = (l1 * l1 - l2 * l2 + d * d) / (2f * d)
-    val rise = sqrt(max(0f, l1 * l1 - along * along))
-    val bend = if (front) -1f else 1f
-    val knee = o(root.x + dX / raw * along - dY / raw * rise * bend, root.y + dY / raw * along + dX / raw * rise * bend)
-
-    val coatCol = if (far) Art.deerDark else Art.deerTan
-    taperedBone(root, knee, if (front) 2.6f else 3.4f, 1.8f, coatCol, s)
-    taperedBone(knee, foot, 1.8f, 1.2f, coatCol, s)
-
-    // Cloven black hoof
-    placed(foot.x, foot.y) {
-        drawOval(Art.charcoal, o(-1.8f, -1.2f), Size(3.6f, 2.2f))
-    }
-}
-
-private fun DrawScope.chitalDeer(
-    cadence: Float, p: Float, s: SceneScratch,
-    isStag: Boolean = false, isFawn: Boolean = false,
-    lookBack: Boolean = false, panic: Boolean = false,
-) {
-    val cycle = fract(cadence)
-    // High-flying bounding leaps with suspension:
-    val leapH = if (panic) 20f else if (isFawn) 16f else 18f
-    val leap = -abs(sin(TAU * cycle)) * leapH
-    val scale = if (isFawn) 0.68f else if (isStag) 1.04f else 0.88f
-
-    placed(0f, leap, scale) {
-        // Dynamic ground shadow that shrinks and diffuses when airborne
-        val shadowAlpha = mix(0.24f, 0.08f, abs(leap) / 20f)
-        val shadowW = mix(24f, 14f, abs(leap) / 20f)
-        ellipse(rgba(Art.ink, shadowAlpha), 0f, -leap * 0.85f + 1.0f, shadowW, 2.4f)
-
-        val coat = Art.deerTan
-        val white = Color.White
-        val hindPhase = fract(cycle)
-        val frontPhase = fract(cycle + 0.35f)
-
-        // Far legs (rendered behind body in darker shade)
-        deerLeg(-14f, -16f, hindPhase, s, front = false, far = true)
-        deerLeg(12f, -16f, frontPhase, s, front = true, far = true)
-
-        // Torso & body
-        curve(s, coat) {
-            moveTo(-16f, -22f)
-            q(-2f, -26f, 14f, -20f)
-            lineTo(13f, -13f)
-            lineTo(-13f, -13f)
-            close()
-        }
-        // White belly and throat flank
-        curve(s, white) {
-            moveTo(-12f, -13f)
-            lineTo(12f, -13f)
-            lineTo(10f, -10f)
-            lineTo(-10f, -10f)
-            close()
-        }
-        // Rosette spots along the flank
-        repeat(5) { i ->
-            val spotX = -8f + i * 4.2f
-            drawCircle(white, 0.9f, o(spotX, -18f))
-            drawCircle(white, 0.8f, o(spotX + 1.8f, -15.5f))
-        }
-
-        // Flashing alarm tail: held upright or flared in panic
-        val tailAngle = if (panic) -65f else -30f
-        placed(-15f, -21f, 1f, tailAngle) {
-            curve(s, coat) {
-                moveTo(0f, 0f); q(-6f, -3f, -8f, -7f); lineTo(-5f, -8f); close()
-            }
-            curve(s, white) {
-                moveTo(-1f, 0f); q(-6f, -3f, -7f, -7f); lineTo(-3f, -7f); close()
-            }
-        }
-
-        // Head and neck:
-        if (lookBack) {
-            // Panicked backward look over the shoulder at the snarling tiger!
-            curve(s, coat) {
-                moveTo(8f, -20f); lineTo(-4f, -32f); lineTo(0f, -34f); lineTo(12f, -19f); close()
-            }
-            placed(-3f, -35f) {
-                drawCircle(coat, 3.8f, Offset.Zero)
-                drawOval(white, o(-1f, 0.5f), Size(3.8f, 2.6f))
-                // Wide fearful black eye looking back at tiger (leftwards)
-                drawCircle(Art.charcoal, 1.4f, o(-1.8f, -0.8f))
-                drawCircle(white, 0.5f, o(-2.2f, -1.1f))
-                // Black nose pad pointing down/left
-                drawCircle(Art.charcoal, 1.0f, o(-3.6f, 1.2f))
-                // Ears pinned flat back in terror
-                curve(s, coat) {
-                    moveTo(1f, -3f); lineTo(8f, -8f); lineTo(3f, -2f); close()
-                }
-                drawCircle(Art.charcoal, 0.8f, o(8f, -8f))
-            }
-        } else {
-            // Forward stretched aerodynamic neck and head
-            curve(s, coat) {
-                moveTo(10f, -20f); lineTo(22f, -34f); lineTo(17f, -35f); lineTo(6f, -19f); close()
-            }
-            // Throat white blaze
-            curve(s, white) {
-                moveTo(11f, -19f); lineTo(20f, -31f); lineTo(18f, -32f); lineTo(9f, -19f); close()
-            }
-            placed(21f, -36f) {
-                drawCircle(coat, 4.2f, Offset.Zero)
-                drawOval(white, o(-1f, 1f), Size(4.2f, 3f))
-                drawCircle(Art.charcoal, 1.2f, o(3.4f, 1.5f)) // nose
-                drawCircle(Art.charcoal, 1.3f, o(0.5f, -1.2f)) // eye
-                drawCircle(white, 0.5f, o(0.2f, -1.5f))
-                // Ears pinned back in the wind
-                curve(s, coat) {
-                    moveTo(-2f, -3f); lineTo(-9f, -11f); lineTo(-4f, -2f); close()
-                }
-                drawCircle(Art.charcoal, 0.9f, o(-9f, -11f))
-
-                // Majestic branching antlers for the lead stag
-                if (isStag) {
-                    curve(s, Art.teakDark, Pens.small) {
-                        moveTo(0f, -3f); q(5f, -18f, -3f, -28f)
-                        moveTo(1f, -10f); lineTo(7f, -15f)
-                        moveTo(2f, -18f); lineTo(9f, -23f)
-                        moveTo(-1f, -24f); lineTo(-7f, -27f)
-                    }
-                }
-            }
-        }
-
-        // Near legs (rendered in front of body)
-        deerLeg(-11f, -16f, hindPhase + 0.5f, s, front = false, far = false)
-        deerLeg(15f, -16f, frontPhase + 0.5f, s, front = true, far = false)
-    }
-}
-
-private fun DrawScope.bengalTiger(
-    cadence: Float, p: Float, palette: ScenePalette, dark: Boolean, s: SceneScratch,
-    lunging: Boolean,
-) {
-    val cycle = fract(cadence)
-    val gallopBob = -abs(sin(TAU * cycle)) * (if (lunging) 9.5f else 7.5f)
-    val spineFlex = sin(TAU * cycle) * (if (lunging) 6.0f else 4.0f)
-    val stretch = if (lunging) 1.10f else 1.0f
-
-    // Shadow
-    ellipse(rgba(Art.ink, 0.24f), 0f, -gallopBob * 0.8f + 1.0f, 58f * stretch, 3.2f)
-
-    val hindPhase = fract(cycle)
-    val frontPhase = fract(cycle + 0.45f)
-
-    // Far legs
-    tigerLeg(-22f * stretch, -20f, hindPhase, s, front = false, far = true, lunging = lunging)
-    tigerLeg(20f * stretch, -22f, frontPhase, s, front = true, far = true, lunging = lunging)
-
-    placed(0f, gallopBob + spineFlex) {
-        // Dynamic whipping counterbalance tail
-        val tailWhip = sin(TAU * p * 6.5f) * 11f
-        placed(-27f * stretch, -29f) {
-            curve(s, Art.tigerOrange, Pens.bold) {
-                moveTo(0f, 0f); q(-16f, -3f + tailWhip, -28f, -15f + tailWhip * 1.6f)
-            }
-            // Striped tail bands
-            repeat(6) { i ->
-                val tr = i * 0.16f
-                drawCircle(Art.charcoal, 1.7f, o(-3f - tr * 20f, -1f - tr * 11f + tailWhip * tr))
-            }
-            // Distinct black tail tip
-            drawCircle(Art.charcoal, 2.8f, o(-28f, -15f + tailWhip * 1.6f))
-        }
-
-        // Muscular predator spine and ribcage
-        curve(s, Art.tigerOrange) {
-            moveTo(-27f * stretch, -27f)
-            q(-4f, -34f + spineFlex, 16f * stretch, -29f)
-            lineTo(26f * stretch, -25f)
-            lineTo(22f * stretch, -13f)
-            lineTo(-22f * stretch, -15f)
-            close()
-        }
-        // White underbelly and throat
-        curve(s, Art.ivory) {
-            moveTo(-19f * stretch, -15f)
-            lineTo(20f * stretch, -13f)
-            lineTo(22f * stretch, -9f)
-            lineTo(-17f * stretch, -9f)
-            close()
-        }
-
-        // Vertical tiger stripes across the ribcage and flanks
-        repeat(7) { i ->
-            val sx = (-20f + i * 6.5f) * stretch
-            curve(s, Art.charcoal, Pens.small) {
-                moveTo(sx, -32f)
-                q(sx + 2.5f, -24f, sx - 1.5f, -14f)
-            }
-        }
-
-        // Prominent muscular shoulder hump (scapula) pumping
-        val scapulaY = -31f - spineFlex * 0.6f
-        drawOval(Art.tigerOrange, o(14f * stretch, scapulaY), Size(14f, 10f))
-        curve(s, Art.tigerDark, Pens.fine) {
-            moveTo(16f * stretch, scapulaY + 1f); q(22f * stretch, scapulaY + 4f, 18f * stretch, scapulaY + 9f)
-        }
-
-        // Snarling tiger head with predatory intensity
-        val headX = (28f + (if (lunging) 5f else 0f)) * stretch
-        placed(headX, -27f) {
-            // Main skull and muscular jowls
-            drawCircle(Art.tigerOrange, 9.6f, Offset.Zero)
-
-            // Gaping snarling jaws:
-            curve(s, Art.charcoal) {
-                moveTo(3f, -1f); lineTo(12f, 0f); lineTo(6f, 8f); lineTo(0f, 4f); close()
-            }
-            // Pink mouth cavity and tongue
-            drawOval(Art.crimsonLight, o(3.2f, 1.8f), Size(5.5f, 3.2f))
-            // Menacing upper and lower white fangs (canines)
-            line(Art.ivory, 9.5f, 0.2f, 9.5f, 6.2f, 1.8f) // upper right canine
-            line(Art.ivory, 6.0f, 7.2f, 6.0f, 2.5f, 1.6f) // lower right canine
-            // Sharp incisors
-            line(Color.White, 7.8f, 0.8f, 7.8f, 3.2f, 1.1f)
-
-            // White muzzle and whisker pads
-            drawOval(Art.ivory, o(3f, -2.5f), Size(8.5f, 5.5f))
-            drawCircle(Art.charcoal, 1.5f, o(9.5f, -2.0f)) // black nose pad
-
-            // Long whiskers trailing back in the wind
-            line(Color.White, 7.5f, -1.0f, 16.5f, -3.5f, 0.8f)
-            line(Color.White, 7.5f, 0.2f, 17.0f, 1.2f, 0.8f)
-            line(Color.White, 7.5f, 1.5f, 15.5f, 5.5f, 0.8f)
-
-            // Burning amber eye with sharp slit pupil locked forward on prey
-            drawOval(Art.sun, o(2.0f, -5.5f), Size(4.0f, 2.8f))
-            line(Art.charcoal, 4.0f, -6.5f, 4.0f, -4.2f, 1.5f) // slit pupil
-            drawCircle(Color.White, 0.7f, o(3.3f, -5.8f))       // eye glint
-            // Fierce furrowed brow stripe
-            line(Art.charcoal, 1.2f, -7.5f, 5.5f, -6.2f, 1.8f)
-
-            // Cheek stripes and facial markings
-            curve(s, Art.charcoal, Pens.fine) {
-                moveTo(-1f, -8f); lineTo(3f, -7f)
-                moveTo(-4f, -4f); lineTo(-1f, -4f)
-                moveTo(-3f, 2f); lineTo(0f, 1f)
-            }
-
-            // Pinned rounded ear (aggressive attack posture)
-            placed(-2f, -10f) {
-                // Jet black ear back
-                drawCircle(Art.charcoal, 3.8f, Offset.Zero)
-                // Distinctive pure white "ocelli" false eye-spot in center
-                drawCircle(Color.White, 1.9f, Offset.Zero)
-            }
-        }
-    }
-
-    // Near legs
-    tigerLeg(-18f * stretch, -20f, hindPhase + 0.5f, s, front = false, far = false, lunging = lunging)
-    tigerLeg(22f * stretch, -22f, frontPhase + 0.5f, s, front = true, far = false, lunging = lunging)
-}
-
-private fun DrawScope.tigerLeg(
-    rootX: Float, rootY: Float, cycle: Float, s: SceneScratch,
-    front: Boolean, far: Boolean, lunging: Boolean,
-) {
-    val q = fract(cycle)
-    val support = 0.52f
-    val inAir = q > support
-    val t = if(inAir) (q - support) / (1f - support) else q / support
-
-    // In a predatory rotary gallop, front paw reaches far out in front to hook prey,
-    // hind paw thrusts far backward into the earth
-    val frontReach = if (lunging) 24f else 18f
-    val hindDrive = if (lunging) -20f else -16f
-
-    val footX = if (front) {
-        rootX + if (inAir) mix(-12f, frontReach, ease(t)) else mix(frontReach, -12f, t)
-    } else {
-        rootX + if (inAir) mix(14f, hindDrive, ease(t)) else mix(hindDrive, 14f, t)
-    }
-    val footY = if(inAir) -9.0f * sin(PI.toFloat() * t) else 0f
-
-    val root = o(rootX, rootY)
-    val foot = o(footX, footY)
-    val dX = foot.x - root.x; val dY = foot.y - root.y
-    val raw = sqrt(dX * dX + dY * dY).coerceAtLeast(0.001f)
-    val d = min(raw, 28f)
-    val l1 = 14.5f; val l2 = 14.5f
-    val along = (l1 * l1 - l2 * l2 + d * d) / (2f * d)
-    val rise = sqrt(max(0f, l1 * l1 - along * along))
-    val bend = if(front) -1f else 1f
-    val knee = o(root.x + dX / raw * along - dY / raw * rise * bend, root.y + dY / raw * along + dX / raw * rise * bend)
-
-    val coatCol = if(far) Art.tigerDark else Art.tigerOrange
-    taperedBone(root, knee, 4.2f, 3.2f, coatCol, s)
-    taperedBone(knee, foot, 3.2f, 2.4f, coatCol, s)
-
-    // Muscle stripes on the limb
-    line(Art.charcoal, root.x - 1f, root.y + 4f, root.x + 2f, root.y + 4f, 1.4f)
-    line(Art.charcoal, knee.x - 1f, knee.y, knee.x + 2f, knee.y, 1.4f)
-
-    // Broad paw pad with unsheathed razor claws
-    placed(foot.x, foot.y) {
-        drawOval(coatCol, o(-3.5f, -2.5f), Size(8.5f, 3.8f))
-        repeat(3) { i -> drawCircle(Art.charcoal, 0.8f, o(-2f + i * 2f, 0f)) }
-
-        // Sharp curved ivory claws extending forward on front paws!
-        if (front) {
-            repeat(3) { c ->
-                val cx = 2.2f + c * 1.5f
-                curve(s, Art.ivory, Pens.fine) {
-                    moveTo(cx, 0f); q(cx + 2.0f, 0.4f, cx + 2.8f, 2.0f)
-                }
-            }
         }
     }
 }

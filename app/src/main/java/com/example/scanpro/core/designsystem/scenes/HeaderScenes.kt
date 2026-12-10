@@ -17,6 +17,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -45,20 +53,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import android.content.Context
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.scenes.header.drawSnakeBoatRace
-import com.example.scanpro.core.designsystem.scenes.header.drawRoyalProcession
-import com.example.scanpro.core.designsystem.scenes.header.drawArmyMarch
-import com.example.scanpro.core.designsystem.scenes.header.drawKathakali
-import com.example.scanpro.core.designsystem.scenes.header.drawKiteDuel
-import com.example.scanpro.core.designsystem.scenes.header.drawDabbawala
-import com.example.scanpro.core.designsystem.scenes.header.drawCamelCaravan
-import com.example.scanpro.core.designsystem.scenes.header.drawPostman
-import com.example.scanpro.core.designsystem.scenes.header.drawTigerProwl
-import com.example.scanpro.core.designsystem.scenes.header.drawKambala
-import com.example.scanpro.core.designsystem.scenes.header.drawBullockCart
-import com.example.scanpro.core.designsystem.scenes.header.drawIndianBus
-import com.example.scanpro.core.designsystem.scenes.header.drawTractorTrolley
-import com.example.scanpro.core.designsystem.scenes.header.sceneTravelX
+import com.example.scanpro.core.designsystem.scenes.header.SceneScratch
+import com.example.scanpro.core.designsystem.scenes.header.drawHeaderArt
 import com.example.scanpro.core.designsystem.scenes.header.HeaderScene as BoatChariotHeaderScene
 import com.example.scanpro.core.designsystem.scenes.header.ScenePalette as BoatChariotScenePalette
 import kotlinx.coroutines.Dispatchers
@@ -122,8 +118,6 @@ enum class HeaderScene(val millis: Int) {
     CAMEL_CARAVAN(8600),
     /** Village postman (Dakia) in khaki with bulging leather mail satchel and cheerful indie dog trotting beside. */
     POSTMAN(4800),
-    /** Royal Bengal Tiger prowling through tall golden jungle grass with undulating shoulder blades and striped tail. */
-    TIGER_PROWL(7200),
     /** Coastal Karnataka Kambala water-buffalo sprint through flooded mud track with rooster-tail spray plumes and jockey. */
     KAMBALA(6000),
     /** Indian bullock cart (Bail Gadi) with white humped zebu pair, wooden spoke wheels, hay bales, and farmer. */
@@ -168,11 +162,14 @@ internal object HeaderSceneBag {
 
 /**
  * A small decoration for Home's top bar (owner's request, 2026-11-19): one scene at random, a pause, then another, a
- * different one each time and a different first one each time the app is opened ([HeaderSceneBag]); a tap moves on to
- * the next. Behind them a little sky for the time of day ([hour], 0 to 23):
- * a sun and clouds, or a moon and stars. Drawn with shapes only, nothing downloaded. Time is read in the draw phase, so
- * a frame only redraws this canvas. It is not read out. With animations turned off in the phone's settings only the
- * still sky is drawn.
+ * different one each time and a different first one each time the app is opened ([HeaderSceneBag]); a tap sends the
+ * scene off quickly (a short fade, a light tick) and moves on to the next. Behind them a little sky for the time of day
+ * ([hour], 0 to 23): a sun and clouds, or a moon and stars, drawn behind every scene. Drawn with shapes only, nothing
+ * downloaded. Time is read in the draw phase, so a frame only redraws this canvas. It is not read out.
+ *
+ * Each scene fades in and out at the ends of its pass, so nothing pops into view beside the name. After
+ * [MAX_SCENES_PER_VISIT] scenes only the still sky stays (no more frames) until a tap. With animations turned off in
+ * the phone's settings, or with Battery Saver on, only the still sky is drawn.
  *
  * [still] draws one scene at a fixed point of its pass (0 to 1), for screenshots.
  */
@@ -183,17 +180,24 @@ fun HeaderSceneStrip(
     hour: Int = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
 ) {
     val motion = rememberMotionEnabled()
+    val powerSave = rememberPowerSaveMode()
     val inspection = LocalInspectionMode.current
-    val animated = still == null && motion && !inspection
+    val animated = still == null && motion && !powerSave && !inspection
     val scene = remember { mutableStateOf(still?.first ?: HeaderScene.entries.random()) }
     // Below zero: resting, only the sky is drawn.
     val progress = remember { mutableFloatStateOf(still?.second ?: -1f) }
+    // 0 to 1 while a tapped scene hurries off; it fades out as it goes.
+    val exit = remember { mutableFloatStateOf(0f) }
     val mirrored = remember { mutableStateOf(still == null && Random.nextBoolean()) }
     // Milliseconds since the strip appeared, for the sky, which never rests.
     val clock = remember { mutableLongStateOf(0L) }
     val skip = remember { mutableStateOf(false) }
     // A new number each pass, so a scene varies a little each time it comes round (how many birds, their heights).
     val seed = remember { mutableIntStateOf(Random.nextInt()) }
+    if (still == null) {
+        // Battery Saver turned on mid-scene: the scene goes and the still sky stays.
+        LaunchedEffect(animated) { if (!animated) { progress.floatValue = -1f; exit.floatValue = 0f } }
+    }
     if (animated) {
         val context = LocalContext.current.applicationContext
         LaunchedEffect(Unit) {
@@ -212,23 +216,61 @@ fun HeaderSceneStrip(
             }
             scene.value = next()
             var first = -1L
+            var lastFrame = -1L
             var start = -1L
+            var exitFrom = -1L
+            var exitStartP = 0f
+            var shown = 1
+            var parked = false
+            var resumed = false
+            fun begin(now: Long) {
+                skip.value = false
+                exitFrom = -1L
+                exit.floatValue = 0f
+                scene.value = next()
+                mirrored.value = Random.nextBoolean()
+                seed.intValue = Random.nextInt()
+                start = now
+                progress.floatValue = 0f
+                shown++
+            }
             while (true) {
+                if (parked) {
+                    // Enough scenes for this visit (R89): no frames at all until a tap asks for another.
+                    snapshotFlow { skip.value }.first { it }
+                    parked = false
+                    resumed = true
+                }
                 withInfiniteAnimationFrameMillis { now ->
                     if (first < 0) first = now
+                    // The sky carries on from where it stopped instead of jumping ahead by the time it stood still.
+                    if (resumed) first += now - lastFrame
+                    lastFrame = now
                     if (start < 0) start = now
                     clock.longValue = now - first
                     val elapsed = now - start
                     val length = scene.value.millis
                     when {
-                        skip.value || elapsed > length + REST_MILLIS -> {
-                            skip.value = false
-                            scene.value = next()
-                            mirrored.value = Random.nextBoolean()
-                            seed.intValue = Random.nextInt()
-                            start = now
-                            progress.floatValue = 0f
+                        resumed -> {
+                            resumed = false
+                            shown = 0
+                            begin(now)
                         }
+                        // A tapped scene hurries to the end of its pass while fading out, then the next one starts.
+                        exitFrom >= 0 -> {
+                            val k = ((now - exitFrom) / EXIT_MILLIS.toFloat()).coerceAtMost(1f)
+                            if (k >= 1f) begin(now) else {
+                                exit.floatValue = k
+                                progress.floatValue = exitStartP + (1f - exitStartP) * k * k
+                            }
+                        }
+                        skip.value && progress.floatValue >= 0f -> {
+                            skip.value = false
+                            exitFrom = now
+                            exitStartP = progress.floatValue
+                        }
+                        skip.value -> begin(now)
+                        elapsed > length + REST_MILLIS -> if (shown >= MAX_SCENES_PER_VISIT) parked = true else begin(now)
                         elapsed <= length -> progress.floatValue = elapsed / length.toFloat()
                         else -> progress.floatValue = -1f
                     }
@@ -236,7 +278,7 @@ fun HeaderSceneStrip(
                 // Between scenes only the sky moves, a few pixels a second, so about 30 frames a second are plenty for it
                 // (F308): the screen is no longer redrawn 90 or 120 times a second while Home just sits there. Positions
                 // come from the frame time, so the sky moves at the same speed whatever the frame rate.
-                if (progress.floatValue < 0f && !skip.value) delay(SKY_REST_FRAME_GAP_MILLIS)
+                if (progress.floatValue < 0f && !skip.value && !parked) delay(SKY_REST_FRAME_GAP_MILLIS)
             }
         }
     }
@@ -247,6 +289,14 @@ fun HeaderSceneStrip(
         paper = MaterialTheme.colorScheme.surfaceContainerLowest,
         night = hour !in 6..17
     )
+    // Made once, not each frame (the larger scenes used to build a new palette and path 60 to 120 times a second).
+    val artPalette = remember(palette) {
+        BoatChariotScenePalette(ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper)
+    }
+    val artScratch = remember { SceneScratch() }
+    val layerPaint = remember { Paint() }
+    // The scene file's own colours are daylight colours: after dark they are dimmed towards the night sky.
+    val nightTint = remember { ColorFilter.tint(Color(0x47101C38), BlendMode.SrcAtop) }
     // The banner the plane tows carries the app's name.
     val measurer = rememberTextMeasurer()
     val name = stringResource(R.string.core_recommend_app_subject)
@@ -254,6 +304,7 @@ fun HeaderSceneStrip(
         measurer.measure(name, TextStyle(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
     val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     val skyCache = remember { SkyCache() }
     Canvas(
         modifier
@@ -262,31 +313,36 @@ fun HeaderSceneStrip(
             // announced as an unnamed control (R132).
             .clearAndSetSemantics { }
             // A tap moves on to another scene. No ripple and nothing announced: it is a toy, not a control.
-            .clickable(interactionSource = interaction, indication = null, enabled = animated) { skip.value = true }
+            .clickable(interactionSource = interaction, indication = null, enabled = animated) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                skip.value = true
+            }
             // Drawn into a layer of its own, so the edges can be faded out below.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     ) {
         if (size.width < size.height) return@Canvas
-        val customScenes = setOf(
-            HeaderScene.SNAKE_BOAT,
-            HeaderScene.ROYAL_PROCESSION,
-            HeaderScene.ARMY_MARCH,
-            HeaderScene.KATHAKALI,
-            HeaderScene.KITE_DUEL,
-            HeaderScene.DABBAWALA,
-            HeaderScene.CAMEL_CARAVAN,
-            HeaderScene.POSTMAN,
-            HeaderScene.TIGER_PROWL,
-            HeaderScene.KAMBALA,
-            HeaderScene.BULLOCK_CART,
-            HeaderScene.INDIAN_BUS,
-            HeaderScene.TRACTOR_TROLLEY,
-        )
-        if (scene.value !in customScenes) {
-            sky(hour, clock.longValue, palette, skyCache)
-        }
+        // The sky is behind every scene: the larger scenes used to bring their own sun, so the sky blinked out and back.
+        sky(hour, clock.longValue, palette, skyCache)
         val p = progress.floatValue
-        if (p >= 0f) scene(scene.value, p, mirrored.value, seed.intValue, palette, banner)
+        if (p >= 0f) {
+            val current = scene.value
+            val art = current.art
+            val alpha = sceneAlpha(p, exit.floatValue)
+            val tint = art != null && palette.night
+            val layered = alpha < 1f || tint
+            if (layered) {
+                layerPaint.alpha = alpha
+                layerPaint.colorFilter = if (tint) nightTint else null
+                drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), layerPaint) }
+            }
+            if (art != null) {
+                // Drawn facing right; half the time from the other side, like the other scenes.
+                scale(scaleX = if (mirrored.value) -1f else 1f, scaleY = 1f) { drawHeaderArt(art, p, artPalette, artScratch) }
+            } else {
+                scene(current, p, mirrored.value, seed.intValue, palette, banner)
+            }
+            if (layered) drawIntoCanvas { it.restore() }
+        }
         // Soft left and right edges: things slide in and out of view instead of being cut off beside the name.
         drawRect(
             Brush.horizontalGradient(0f to Color.Transparent, 0.07f to Color.Black, 0.93f to Color.Black, 1f to Color.Transparent),
@@ -295,7 +351,65 @@ fun HeaderSceneStrip(
     }
 }
 
-/** One frame of [current], [p] of the way through its pass. */
+/** How long a tapped scene takes to hurry off before the next one starts. */
+private const val EXIT_MILLIS = 300
+/** Scenes per visit to Home before only the still sky stays (R89: less distraction, fewer frames). A tap plays more. */
+internal const val MAX_SCENES_PER_VISIT = 5
+/** The part of a pass, at each end, over which a scene fades in or out. */
+private const val SCENE_FADE = 0.06f
+
+/** A scene's opacity [p] of the way through its pass, fading at both ends, and out while it hurries off ([exit]). */
+internal fun sceneAlpha(p: Float, exit: Float = 0f): Float {
+    val edge = (minOf(p, 1f - p) / SCENE_FADE).coerceIn(0f, 1f)
+    return edge * edge * (3f - 2f * edge) * (1f - exit.coerceIn(0f, 1f))
+}
+
+/** The larger scenes drawn by the scene file in `header/`; null for the scenes drawn here. */
+internal val HeaderScene.art: BoatChariotHeaderScene?
+    get() = when (this) {
+        HeaderScene.SNAKE_BOAT -> BoatChariotHeaderScene.SnakeBoatRace
+        HeaderScene.ROYAL_PROCESSION -> BoatChariotHeaderScene.RoyalProcession
+        HeaderScene.ARMY_MARCH -> BoatChariotHeaderScene.ArmyMarch
+        HeaderScene.KATHAKALI -> BoatChariotHeaderScene.Kathakali
+        HeaderScene.KITE_DUEL -> BoatChariotHeaderScene.KiteDuel
+        HeaderScene.DABBAWALA -> BoatChariotHeaderScene.Dabbawala
+        HeaderScene.CAMEL_CARAVAN -> BoatChariotHeaderScene.CamelCaravan
+        HeaderScene.POSTMAN -> BoatChariotHeaderScene.Postman
+        HeaderScene.KAMBALA -> BoatChariotHeaderScene.Kambala
+        HeaderScene.BULLOCK_CART -> BoatChariotHeaderScene.BullockCart
+        HeaderScene.INDIAN_BUS -> BoatChariotHeaderScene.IndianBus
+        HeaderScene.TRACTOR_TROLLEY -> BoatChariotHeaderScene.TractorTrolley
+        else -> null
+    }
+
+/** Whether Battery Saver is on, kept up to date while the caller is shown. */
+@Composable
+private fun rememberPowerSaveMode(): Boolean {
+    val context = LocalContext.current.applicationContext
+    val power = remember(context) { context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager }
+    val on = remember { mutableStateOf(power?.isPowerSaveMode == true) }
+    DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: android.content.Intent?) {
+                on.value = power?.isPowerSaveMode == true
+            }
+        }
+        // A system broadcast only the system can send, so no permission is needed (AndroidX's helper asks for one on
+        // Android 12 and older, which this app does not declare).
+        val filter = android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            context.registerReceiver(receiver, filter)
+        }
+        on.value = power?.isPowerSaveMode == true
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return on.value
+}
+
+/** One frame of [current], [p] of the way through its pass. Not for the [HeaderScene.art] scenes, drawn above. */
 private fun DrawScope.scene(current: HeaderScene, p: Float, mirrored: Boolean, seed: Int, palette: ScenePalette, banner: TextLayoutResult) {
         val u = size.height
         when (current) {
@@ -305,97 +419,6 @@ private fun DrawScope.scene(current: HeaderScene, p: Float, mirrored: Boolean, s
             HeaderScene.PLANE -> plane(p, palette, banner)
             HeaderScene.ROCKET -> rocket(p, palette, left = mirrored)
             HeaderScene.PAPER_PLANE -> scale(scaleX = if (mirrored) -1f else 1f, scaleY = 1f) { paperPlane(p, palette) }
-            HeaderScene.SNAKE_BOAT -> {
-                val boatPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val boatX = sceneTravelX(p, BoatChariotHeaderScene.SnakeBoatRace)
-                drawSnakeBoatRace(boatX, p, boatPalette)
-            }
-            HeaderScene.ROYAL_PROCESSION -> {
-                val procPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val procX = sceneTravelX(p, BoatChariotHeaderScene.RoyalProcession)
-                drawRoyalProcession(procX, p, procPalette)
-            }
-            HeaderScene.ARMY_MARCH -> {
-                val marchPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val marchX = sceneTravelX(p, BoatChariotHeaderScene.ArmyMarch)
-                drawArmyMarch(marchX, p, marchPalette)
-            }
-            HeaderScene.KATHAKALI -> {
-                val kPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val kX = sceneTravelX(p, BoatChariotHeaderScene.Kathakali)
-                drawKathakali(kX, p, kPalette)
-            }
-            HeaderScene.KITE_DUEL -> {
-                val kdPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val kdX = sceneTravelX(p, BoatChariotHeaderScene.KiteDuel)
-                drawKiteDuel(kdX, p, kdPalette)
-            }
-            HeaderScene.DABBAWALA -> {
-                val dPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val dX = sceneTravelX(p, BoatChariotHeaderScene.Dabbawala)
-                drawDabbawala(dX, p, dPalette)
-            }
-            HeaderScene.CAMEL_CARAVAN -> {
-                val cPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val cX = sceneTravelX(p, BoatChariotHeaderScene.CamelCaravan)
-                drawCamelCaravan(cX, p, cPalette)
-            }
-            HeaderScene.POSTMAN -> {
-                val postPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val postX = sceneTravelX(p, BoatChariotHeaderScene.Postman)
-                drawPostman(postX, p, postPalette)
-            }
-            HeaderScene.TIGER_PROWL -> {
-                val tigerPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val tigerX = sceneTravelX(p, BoatChariotHeaderScene.TigerProwl)
-                drawTigerProwl(tigerX, p, tigerPalette)
-            }
-            HeaderScene.KAMBALA -> {
-                val kPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val kX = sceneTravelX(p, BoatChariotHeaderScene.Kambala)
-                drawKambala(kX, p, kPalette)
-            }
-            HeaderScene.BULLOCK_CART -> {
-                val bcPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val bcX = sceneTravelX(p, BoatChariotHeaderScene.BullockCart)
-                drawBullockCart(bcX, p, bcPalette)
-            }
-            HeaderScene.INDIAN_BUS -> {
-                val busPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val busX = sceneTravelX(p, BoatChariotHeaderScene.IndianBus)
-                drawIndianBus(busX, p, busPalette)
-            }
-            HeaderScene.TRACTOR_TROLLEY -> {
-                val ttPalette = BoatChariotScenePalette(
-                    ink = palette.ink, soft = palette.soft, brand = palette.brand, paper = palette.paper
-                )
-                val ttX = sceneTravelX(p, BoatChariotHeaderScene.TractorTrolley)
-                drawTractorTrolley(ttX, p, ttPalette)
-            }
             else -> {
                 // A faint road (or rail), so the wheels have something to run on.
                 drawLine(palette.soft.copy(alpha = 0.18f), Offset(0f, GROUND * u), Offset(size.width, GROUND * u), strokeWidth = 0.015f * u)

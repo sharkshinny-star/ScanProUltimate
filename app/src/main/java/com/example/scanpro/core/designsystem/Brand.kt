@@ -3,6 +3,11 @@ package com.example.scanpro.core.designsystem
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import com.example.scanpro.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalInspectionMode
+import kotlin.math.PI
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -73,10 +78,24 @@ fun BrandMark(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     /** Draw the mark on a transparent background (for use on the gradient itself). */
-    bare: Boolean = false
+    bare: Boolean = false,
+    /** Home's mark: the scan line sweeps the page once per launch, and again when [documentCount] goes up. */
+    sweep: Boolean = false,
+    /** Documents in the library, or null while not known yet. A rise means a scan (or import) was just saved. */
+    documentCount: Int? = null
 ) {
     val brand = ScanProTheme.colors
     val name = stringResource(R.string.brand_wordmark)
+    // 1 is at rest; 0 to 1 is one sweep. Read in the draw phase, so a sweep only redraws this canvas.
+    val sweepProgress = remember { Animatable(1f) }
+    if (sweep && rememberMotionEnabled() && !LocalInspectionMode.current) {
+        LaunchedEffect(documentCount) {
+            if (BrandSweep.shouldPlay(documentCount)) {
+                sweepProgress.snapTo(0f)
+                sweepProgress.animateTo(1f, tween(SWEEP_MILLIS, easing = LinearEasing))
+            }
+        }
+    }
     Canvas(
         modifier
             .size(size)
@@ -93,12 +112,61 @@ fun BrandMark(
                 cornerRadius = CornerRadius(s * 0.26f)
             )
         }
-        drawScanGlyph(s, paper = Color.White, ink = brand.gradientStart.copy(alpha = 0.55f), line = brand.scanLine, bracket = Color.White.copy(alpha = 0.9f))
+        drawScanGlyph(
+            s, paper = Color.White, ink = brand.gradientStart.copy(alpha = 0.55f), line = brand.scanLine,
+            bracket = Color.White.copy(alpha = 0.9f), sweep = sweepProgress.value
+        )
     }
 }
 
+private const val SWEEP_MILLIS = 1100
+
+/**
+ * When Home's mark sweeps: the first time it is shown after the app starts, then each time the library's document
+ * count goes up (kept for the whole process, so coming back to Home from the camera still sees the rise).
+ */
+internal object BrandSweep {
+    private var launched = false
+    private var lastCount = -1
+
+    fun shouldPlay(count: Int?): Boolean {
+        val rose = count != null && lastCount >= 0 && count > lastCount
+        if (count != null) lastCount = count
+        if (!launched) {
+            launched = true
+            return true
+        }
+        return rose
+    }
+
+    /** For tests. */
+    internal fun reset() {
+        launched = false
+        lastCount = -1
+    }
+}
+
+/**
+ * Where the scan line is (in the glyph's 108-unit square) [t] of the way through a sweep: down the page from the top
+ * to the bottom, then back up to rest in the middle. 1 and above is at rest.
+ */
+internal fun scanLineY(t: Float): Float {
+    if (t >= 1f) return SCAN_REST_Y
+    fun ease(x: Float) = x * x * (3f - 2f * x)
+    return if (t < SWEEP_DOWN) {
+        SCAN_TOP_Y + (SCAN_BOTTOM_Y - SCAN_TOP_Y) * ease((t / SWEEP_DOWN).coerceIn(0f, 1f))
+    } else {
+        SCAN_BOTTOM_Y + (SCAN_REST_Y - SCAN_BOTTOM_Y) * ease(((t - SWEEP_DOWN) / (1f - SWEEP_DOWN)).coerceIn(0f, 1f))
+    }
+}
+
+private const val SCAN_REST_Y = 55.5f
+private const val SCAN_TOP_Y = 28f
+private const val SCAN_BOTTOM_Y = 80f
+private const val SWEEP_DOWN = 0.65f
+
 /** The paper-and-brackets glyph on its own, sized to a square of [s] px. Shared by the mark and illustrations. */
-internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: Color, bracket: Color) {
+internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: Color, bracket: Color, sweep: Float = 1f) {
     val u = s / 108f
     // Sheet with a folded corner.
     val sheet = Path().apply {
@@ -125,8 +193,23 @@ internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: C
     val lineStroke = Stroke(width = 4f * u, cap = StrokeCap.Round)
     drawLine(ink, Offset(43f * u, 46f * u), Offset(58f * u, 46f * u), lineStroke.width, StrokeCap.Round)
     drawLine(ink, Offset(43f * u, 65f * u), Offset(63f * u, 65f * u), lineStroke.width, StrokeCap.Round)
-    // Scan line, running past the sheet on both sides.
-    drawLine(line, Offset(24f * u, 55.5f * u), Offset(84f * u, 55.5f * u), 5f * u, StrokeCap.Round)
+    // Scan line, running past the sheet on both sides; during a sweep it moves, with a soft glow on the part just read.
+    val y = scanLineY(sweep)
+    if (sweep < 1f) {
+        val glow = kotlin.math.sin(sweep * PI.toFloat()) * 0.45f
+        val down = sweep < SWEEP_DOWN
+        val from = if (down) y - 14f else y
+        val to = if (down) y else y + 14f
+        drawRect(
+            Brush.verticalGradient(
+                if (down) listOf(Color.Transparent, line.copy(alpha = glow)) else listOf(line.copy(alpha = glow), Color.Transparent),
+                startY = from * u, endY = to * u
+            ),
+            topLeft = Offset(30f * u, from * u),
+            size = androidx.compose.ui.geometry.Size(48f * u, (to - from) * u)
+        )
+    }
+    drawLine(line, Offset(24f * u, y * u), Offset(84f * u, y * u), 5f * u, StrokeCap.Round)
     // Brackets.
     val bw = 4.5f * u
     fun bracket(x: Float, y: Float, dx: Float, dy: Float) {
@@ -179,12 +262,15 @@ fun BrandLockup(
     modifier: Modifier = Modifier,
     markSize: Dp = 28.dp,
     color: Color = MaterialTheme.colorScheme.onSurface,
-    subtitle: String? = null
+    subtitle: String? = null,
+    /** Home: the mark's scan line sweeps (see [BrandMark]). */
+    sweep: Boolean = false,
+    documentCount: Int? = null
 ) {
     Column(modifier = modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
         // The app's name is the heading of Home (R132): with no recent documents there is no other one.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
-            BrandMark(size = markSize)
+            BrandMark(size = markSize, sweep = sweep, documentCount = documentCount)
             Spacer(Modifier.width(10.dp))
             BrandWordmark(color = color)
         }
