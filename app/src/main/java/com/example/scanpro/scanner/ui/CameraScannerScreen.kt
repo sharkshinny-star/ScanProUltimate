@@ -547,6 +547,22 @@ fun CameraScannerScreen(
     }
     // Starts from the mode's usual look; the last filter picked becomes the default for the rest of the session.
     var sessionFilter by rememberSaveable { mutableStateOf<PageFilter?>(null) }
+    // F530: Whiteboard is no longer a camera mode (F513), so a Document page that looks like a whiteboard starts on the
+    // Whiteboard look. Only when nothing was chosen: no look picked for the page or the session, no default in Settings.
+    // Checked once per page; a "no" or an unreadable photo leaves the usual look.
+    val whiteboardChecked = remember { HashSet<String>() }
+    LaunchedEffect(pages.toList()) {
+        if (scanMode != ScanMode.DOCUMENT) return@LaunchedEffect
+        for (page in pages.toList()) {
+            val key = page.toString()
+            if (!whiteboardChecked.add(key)) continue
+            if (filters[key] != null || sessionFilter != null || defaultFilter != null) continue
+            val file = File(page.path.orEmpty())
+            val quad = quads[key] ?: inspector.of(file)?.first ?: continue
+            val board = withContext(Dispatchers.Default) { ImageProcessor.looksLikeWhiteboard(file, quad) }
+            if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) filters[key] = PageFilter.WHITEBOARD
+        }
+    }
     // Bumped when the user asks to retry camera opening after an error.
     var retryTrigger by remember { mutableIntStateOf(0) }
     // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
