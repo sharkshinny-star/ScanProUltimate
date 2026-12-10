@@ -77,6 +77,13 @@ Only the manifest is committed; images live in ignored folders under `datasets/`
   CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission. **Bench only:** never
   commit the images, never put them in the APK, never train on them (every row is `training_allowed=no`).
   `python3 -I fetch-docscanner.py` downloads the pinned revision into `datasets/docscanner/` and checks each SHA-256.
+  SmartDoc 2015 Challenge 1 (F549; ICDAR 2015, CC BY 4.0, Zenodo 1230218; credit Burie et al., ICDAR 2015 SmartDoc): hand-held
+  video of 30 printed A4 sheets on 5 desks, 4 labelled corners per frame. `python3 -I fetch-smartdoc.py [stride=25]` downloads it
+  (about 1.5 GB, MD5 checked), needs ffmpeg, and writes frames and `truth.csv` into `datasets/smartdoc2015/` (git-ignored; bench
+  only, never committed). `gradle -q run --args="smartdoc split=dev"` (documents 001 to 003: develop and tune here) and
+  `smartdoc split=test heldout` (documents 004 and 005: run once per release, never tune on it). Prints the same table as
+  `docscanner`, plus per type and background, and what became of each frame (no outline; refused though right; refused and
+  wrong; usable but wrong; right). `dump=<dir>` and `only=` are for dev only.
   `gradle -q run --args="docscanner split=val"` scores the classical detector on the dataset's dev split (develop and
   tune here); `docscanner split=test heldout` is the held-out score: run it once per detector release and never tune on it.
   Diagnosis (T97): `dump=<dir>` writes each photo with the true outline (green) and the found one (red; orange when the

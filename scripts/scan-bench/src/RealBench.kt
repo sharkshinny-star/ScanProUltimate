@@ -28,7 +28,7 @@ import kotlin.math.min
 class RealLabel(val file: String, val scene: String, val corners: List<P>?)
 
 /** The detector's answer for one photo in one mode, in pixels of the analysed (scaled) photo. */
-class RealDetection(val usable: Boolean, val corners: List<P>?, val confidence: Float, val ms: Double, val mlPage: Float)
+class RealDetection(val usable: Boolean, val corners: List<P>?, val confidence: Float, val ms: Double, val mlPage: Float, val detection: DocumentDetection? = null)
 
 /** Filter measures taken without ground truth, on the page cut out with the labelled corners. */
 class BlindScores(val paperSigmaL: Double, val contrast: Double, val clip: Double, val cast: Double, val noise: Double, val sharp: Double)
@@ -223,7 +223,7 @@ object RealBench {
             // The app's own post-capture gate: cards are exempt from the area floor, pages are not.
             val usable = q != null && det.isUsableOutline(if (mode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA)
             val corners = q?.let { listOf(it.topLeft, it.topRight, it.bottomRight, it.bottomLeft).map { p -> P(p.x * analysed.cols().toDouble(), p.y * analysed.rows().toDouble()) } }
-            return RealDetection(usable, corners, det.confidence, ms, det.mlPageScore)
+            return RealDetection(usable, corners, det.confidence, ms, det.mlPageScore, det)
         } finally {
             listOf(gray, rgba, chroma, planes).forEach { it.release() }
             small?.release()

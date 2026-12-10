@@ -237,14 +237,25 @@ object DocumentEdgeDetector {
     private const val NEAR_GATE_MIN_SCORE = 0.30f
     private const val STACK_INNER_MAX_AREA = 0.85
     private const val STACK_INNER_MIN_SIDE = 0.55
-    /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
-    private val FAR_PAGE_ASPECT = 1.25..1.48
+    /**
+     * T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]).
+     * F549: the band starts at 1.1 (was 1.25). A tilted A4 sheet looks 1.0 to 1.24 as often as 1.41 (SmartDoc 2015, CC BY 4.0,
+     * bench only): square notes and cards at 1.0 to 1.09 are still out, and the no-page small-object scenes stay uncropped.
+     */
+    private val FAR_PAGE_ASPECT = 1.1..1.48
     private const val FAR_PAGE_INK_SPREAD = 0.75
     /** F414: the least mean side support of an outline found inside a frame-clipped winner, and the least share of a block's score an enclosing page needs. */
     private const val CLIPPED_INNER_MIN_SUPPORT = 0.6
     private const val BLOCK_ENCLOSING_MIN_SCORE = 0.5f
-    /** T97: the least support of every side for [DocumentDetection.clearPageOutline] (no side may lie along the frame border). */
-    private const val CLEAR_SIDE_SUPPORT = 0.85
+    /** T97: the least support of every side for [DocumentDetection.clearPageOutline] (no side may lie along the frame border). F549: 0.75 (was 0.85; motion-blurred frames of a clear page sit at 0.75 to 0.85). */
+    private const val CLEAR_SIDE_SUPPORT = 0.75
+    /**
+     * F549: the fallback searches (adaptive-threshold sources, straight-edge line finder) also run when no outline whose sides
+     * average at least [FALLBACK_MIN_SUPPORT] edge support scores [SUPPORTED_SEARCH_BELOW]: a desk closed by the frame can
+     * score 0.8 on area and shape with no edge under it, and used to switch them off, so a faint white page was never looked for.
+     */
+    private const val FALLBACK_MIN_SUPPORT = 0.4
+    private const val SUPPORTED_SEARCH_BELOW = 0.45f
     private const val SURROUND_OFFSET = 4.0
     /**
      * F175, colour source: the least gap between the mean colour strengths of the two sides of the Otsu split
@@ -560,11 +571,14 @@ object DocumentEdgeDetector {
             // T97: the best plain score so far, which decides (as before) whether the fallback and straight-edge searches run;
             // the winner itself is chosen by rank (score times side support in document mode).
             var topScore = 0f
+            // F549: the best score among outlines whose sides really follow edges (see [SUPPORTED_SEARCH_BELOW]).
+            var topSupportedScore = 0f
             val ranksBySupport = mode != com.example.scanpro.model.ScanMode.ID_CARD
             fun consider(points: Array<Point>, weight: Double, precise: Boolean, snapRange: Int = SNAP_RANGE) {
                 val spec = scoreOf(points, weight) ?: return
                 val rank = if (ranksBySupport) (spec.score * (SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * sideSupports(spec.ordered).average())).toFloat() else spec.score
                 if (spec.score > topScore) topScore = spec.score
+                if (ranksBySupport && spec.score > topSupportedScore && sideSupports(spec.ordered).average() >= FALLBACK_MIN_SUPPORT) topSupportedScore = spec.score
                 val found = Candidate(
                     points = spec.ordered,
                     score = spec.score,
@@ -613,7 +627,7 @@ object DocumentEdgeDetector {
             // pays for them (F170; on the benchmark no scene's winner comes from them at a score under the gate).
             // Method 2: adaptive threshold for low-contrast edges on light or dark backgrounds, merged with the
             // Canny map; and the dark counterpart of the Otsu mask.
-            if (topScore < LINE_SEARCH_BELOW) {
+            if (topScore < LINE_SEARCH_BELOW || (ranksBySupport && topSupportedScore < SUPPORTED_SEARCH_BELOW)) {
                 Imgproc.adaptiveThreshold(
                     processed,
                     edgesAdaptive,
@@ -669,7 +683,7 @@ object DocumentEdgeDetector {
             // outline is then only the lit part of the page, or nothing. Rebuild the page from its straight sides,
             // weighted by how much of the perimeter really has an edge. Only when no confident outline closed: a
             // clean page keeps exactly the result, and the time, it had before.
-            if (topScore < LINE_SEARCH_BELOW) {
+            if (topScore < LINE_SEARCH_BELOW || (ranksBySupport && topSupportedScore < SUPPORTED_SEARCH_BELOW)) {
                 LineQuadFinder.find(edgesCanny, faintEdges, frameArea * MIN_DOCUMENT_AREA_RATIO).forEach { line ->
                     // Both line passes end with corners from full-resolution line fits, but a pass2 line can sit on
                     // the blurred map's thick edge, so its corners get the same snap as the coarse sources.

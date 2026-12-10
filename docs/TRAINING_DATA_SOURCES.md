@@ -73,3 +73,12 @@ sets (these label text, not page corners).
    - **Karya** (`givework@karya.in`): price of a commercial licence; photos would still need corner labels.
 4. Before any download: re-read the licence on the source page, save a copy with the date, and record the URL and
    licence per set as `t106-backgrounds.txt` does for backgrounds.
+
+## Update 2026-12-10 (F549): SmartDoc 2015 used as a bench set
+
+SmartDoc 2015 Challenge 1 (CC BY 4.0, rechecked on the Zenodo API) is now a **bench** set in `scripts/scan-bench` (`smartdoc`
+mode, `fetch-smartdoc.py`), not a training set. A learned finder trained on SmartDoc and CORD (T121) scored 81/112 on DocScanner
+dev against 97/112 for the classical detector, would add model size, and SmartDoc's 24,000 frames are near-duplicates of 30
+sheets on 5 desks, so it was used to find where the classical detector fails (far, tilted and blurred pages; a desk outline
+that hid a faint white page). Measured effect: `AUDIT_FINDINGS.md` F549. Credit if ever shipped or published: Burie et al.,
+"ICDAR 2015 Competition on Smartphone Document Capture and OCR (SmartDoc)".

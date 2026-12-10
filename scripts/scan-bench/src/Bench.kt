@@ -420,6 +420,7 @@ fun main(args: Array<String>) {
     if ("real" in args) { RealBench.run(args); return }
     if ("dataset" in args) { DatasetManifest.run(args); return }
     if ("docscanner" in args) { DocScannerBench.run(args); return }
+    if ("smartdoc" in args) { SmartDocBench.run(args); return }
     if ("timing" in args) { TimingBench.run(args); return }
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }

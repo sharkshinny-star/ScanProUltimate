@@ -47,7 +47,15 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, F548 page outline ranking fixes (R206), Linux cloud container)
+## Latest results (2026-12-10, F549 page-finder fixes and the SmartDoc bench, Linux cloud container)
+
+- Scan-bench, SmartDoc 2015 (new, `smartdoc split=dev`, 639 frames): within 2 % error 310 -> 422, found 396 -> 497, IoU 0.501 -> 0.671. Held-out (`smartdoc split=test heldout`, 430 frames): 209 -> 291, found 263 -> 333, IoU 0.500 -> 0.682.
+- DocScanner: dev 97 -> 97/112 within 2 % (found 110 -> 109, IoU 0.923 -> 0.925); held-out 32 -> 37/48 (found 44 -> 47, IoU 0.824 -> 0.901). Synthetic (`extra noml smallobj`): identical; no-page scenes cropped 0/12, small light objects 0/7. Detect median 22 to 30 ms on the desktop JVM, not a device claim.
+- `check-floors.sh`: page-finder floors kept (DocScanner found 109 and within 2 % 97; SmartDoc found 497 and within 2 % 422; floors 109/97 and 495/420). The `enhance` and `stage2` filter floors still differ from their baselines by tiny amounts (drift from other work, also on the unchanged detector); not updated here.
+- Full suite (`:app:testDebugUnitTest`): 2,418 tests, 0 failed, 165 skipped. Lint: 0 errors, 118 warnings. `assembleRelease` passed (unsigned APK 61.3 MB); 16 KB check: 16 libraries, 0 misaligned, zipalign OK.
+- Not run: anything on a phone (R268), the Play bundle.
+
+## Earlier results (2026-12-10, F548 page outline ranking fixes (R206), Linux cloud container)
 
 - Scan-bench DocScanner dev (`docscanner split=val diag`): 94 -> 97/112 under 2 % error, found 108 -> 110/112, IoU 0.905 -> 0.923; result `scripts/scan-bench/results/f548-docscanner-val.txt`.
 - Synthetic (`extra noml smallobj`): identical to before apart from timing (no-page and small-object scenes: none cropped).

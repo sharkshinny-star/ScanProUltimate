@@ -37,7 +37,7 @@ FINDER_FLOORS=(
   "hard cases (T72):|under 2% err: 12/12"
   "extra:|under 2% err: 21/21"
 )
-DOCSCANNER_FOUND_MIN=110      # of 112 val photos with an outline
+DOCSCANNER_FOUND_MIN=109      # of 112 val photos with an outline (F549: 110 -> 109, D14-S4: a tighter correct outline of 10.6% of the frame is refused by the 12% area gate)
 DOCSCANNER_UNDER2_MIN=97      # of 112 with under 2% corner error
 gradle -q run --args="extra noml hard" >"$RAW" 2>&1 || { echo "FAILED: the page-finder bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
 fbad=0
@@ -57,5 +57,18 @@ if [ -n "$(ls -A datasets/docscanner/dev 2>/dev/null)" ]; then
   else echo "Page-finder floors, DocScanner val: kept (found $found/112, under 2% err $under2/112)."; fi
 else
   echo "Page-finder floors, DocScanner val: skipped (dataset not downloaded; python3 -I fetch-docscanner.py fetches it)."
+fi
+# F549: SmartDoc 2015 dev split (639 frames, CC BY 4.0, bench only; python3 -I fetch-smartdoc.py). Floors are the 2026-12-10 result.
+SMARTDOC_FOUND_MIN=495
+SMARTDOC_UNDER2_MIN=420
+if [ -f datasets/smartdoc2015/truth.csv ]; then
+  gradle -q run --args="smartdoc split=dev" >"$RAW" 2>&1 || { echo "FAILED: the SmartDoc dev bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
+  read -r found under2 < <(awk -F'|' '$1 ~ /^all +$/ {split($3,a,"/"); split($6,b,"/"); gsub(/ /,"",a[1]); gsub(/ /,"",b[1]); print a[1], b[1]; exit}' "$RAW") || true
+  if [ -z "${found:-}" ]; then echo "Page-finder floor broken: no \"all\" row in the SmartDoc dev output." >&2; bad=1
+  elif [ "$found" -lt "$SMARTDOC_FOUND_MIN" ] || [ "$under2" -lt "$SMARTDOC_UNDER2_MIN" ]; then
+    echo "Page-finder floor broken: SmartDoc dev found $found (floor $SMARTDOC_FOUND_MIN), under 2% err $under2 (floor $SMARTDOC_UNDER2_MIN)." >&2; bad=1
+  else echo "Page-finder floors, SmartDoc dev: kept (found $found/639, under 2% err $under2/639)."; fi
+else
+  echo "Page-finder floors, SmartDoc dev: skipped (dataset not downloaded; python3 -I fetch-smartdoc.py fetches it)."
 fi
 exit $bad
