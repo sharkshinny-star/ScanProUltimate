@@ -51,9 +51,11 @@ object ImageProcessor {
      * used to be of the whole photo the page was cut from). A standard photo keeps 3400 (2200 for black and white, which
      * is already crisp at that size); an HD photo keeps more, so the extra detail the sensor captured is not thrown away
      * on the way to the saved page. Taken from the photo itself, so HD photos imported from the gallery benefit too.
+     * On a low-memory phone ([DeviceMemory.isLow], OEM row 8) an HD photo keeps the standard size: a 4600 px page is
+     * about 16 MP, 64 MB for each working copy, enough to get the app killed on a 2 or 3 GB phone.
      */
     internal fun renderLimit(sourceLongSide: Int, filter: PageFilter): Int {
-        val hd = sourceLongSide > HD_SOURCE_LONG_SIDE
+        val hd = sourceLongSide > HD_SOURCE_LONG_SIDE && !com.example.scanpro.core.util.DeviceMemory.isLow
         return if (filter == PageFilter.BW) (if (hd) 3200 else 2200) else (if (hd) 4600 else 3400)
     }
 

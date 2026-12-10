@@ -45,6 +45,8 @@ class ScanProApplication : Application(), Configuration.Provider {
         com.example.scanpro.core.text.AppLocale.warmUp(this)
         // Before anything can throw a user-facing error: engines without a Context read their messages through it.
         AppStrings.init(this)
+        // Before any image work: decides the smaller limits for phones with little memory (OEM row 8).
+        com.example.scanpro.core.util.DeviceMemory.init(this)
         if (BuildConfig.DEBUG) enableStrictMode()
         PDFBoxResourceLoader.init(this)
         // PDFBox's standard fonts (PdfStandardFonts): the first time Watermark, Header and footer or Add image measured

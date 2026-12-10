@@ -24,10 +24,16 @@ object BackgroundWork {
     /** Page and file thumbnails: two threads. A queued request whose screen has gone is dropped before it starts. */
     val thumbnails: CoroutineDispatcher by lazy { pool("scanpro-thumbs", threads = 2) }
 
-    /** PDF and image tool jobs: all but one core (two to four threads), so one tool never takes every core. */
-    val tools: CoroutineDispatcher by lazy {
-        pool("scanpro-tools", threads = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 4))
-    }
+    /**
+     * PDF and image tool jobs: all but one core (two to four threads), so one tool never takes every core. Two on a
+     * low-memory phone (OEM row 8), where four full-page images held at once could get the app killed.
+     */
+    val tools: CoroutineDispatcher by lazy { pool("scanpro-tools", threads = toolThreads()) }
+
+    internal fun toolThreads(
+        cores: Int = Runtime.getRuntime().availableProcessors(),
+        lowMemory: Boolean = com.example.scanpro.core.util.DeviceMemory.isLow
+    ): Int = if (lowMemory) 2 else (cores - 1).coerceIn(2, 4)
 
     /**
      * Live edit previews (adjustment sliders, filter strips): one thread, so a slow slider drag queues its renders

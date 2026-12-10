@@ -30,4 +30,15 @@ class RenderLimitTest {
         assertEquals(3200, ImageProcessor.renderLimit(8000, PageFilter.BW))
         assertTrue(ImageProcessor.renderLimit(4501, PageFilter.COLOR) > ImageProcessor.renderLimit(4500, PageFilter.COLOR))
     }
+
+    @Test
+    fun anHdPhotoKeepsTheStandardSizeOnALowMemoryPhone() {
+        com.example.scanpro.core.util.DeviceMemory.withLowMemoryForTest(true) {
+            assertEquals(3400, ImageProcessor.renderLimit(8000, PageFilter.ORIGINAL))
+            assertEquals(2200, ImageProcessor.renderLimit(8000, PageFilter.BW))
+            // Standard photos are unchanged.
+            assertEquals(3400, ImageProcessor.renderLimit(4000, PageFilter.COLOR))
+        }
+        assertEquals(4600, ImageProcessor.renderLimit(8000, PageFilter.ORIGINAL))
+    }
 }
