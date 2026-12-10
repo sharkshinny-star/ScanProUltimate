@@ -91,6 +91,27 @@ class PageToolsAuditFixesTest {
         }
     }
 
+    @Test
+    fun rotateRefusesNothingTurnedAndAnglesOffAQuarterTurn() = runBlocking {
+        val src = File(dir, "rotate.pdf").also { f -> PDDocument().use { doc -> repeat(2) { doc.addPage(PDPage(PDRectangle.A4)) }; doc.save(f) } }
+        fun refused(rotations: Map<Int, Int>, expected: Int) {
+            val out = File(dir, "rotated.pdf").apply { delete() }
+            try {
+                runBlocking { PdfToolsEngine.rotatePages(context, Uri.fromFile(src), rotations, out) }
+                org.junit.Assert.fail("Rotate saved a copy for $rotations")
+            } catch (e: com.example.scanpro.core.text.UserFacingException) {
+                assertEquals(expected, e.messageRes)
+            }
+            org.junit.Assert.assertFalse(out.exists())
+        }
+        refused(emptyMap(), com.example.scanpro.R.string.pages_org_turn_one)
+        refused(mapOf(0 to 0, 1 to 360), com.example.scanpro.R.string.pages_org_turn_one)
+        refused(mapOf(0 to 45), com.example.scanpro.R.string.tools_err_rotate_quarter_turns)
+        val out = File(dir, "rotated.pdf")
+        PdfToolsEngine.rotatePages(context, Uri.fromFile(src), mapOf(0 to 0, 1 to -90), out)
+        PDDocument.load(out).use { doc -> assertEquals(listOf(0, 270), doc.pages.map { it.rotation }) }
+    }
+
     /** Two pages; a Helvetica text field on page 1 holding [value], drawn by the viewer (no appearance stream). */
     private fun formHolding(value: String): File = File(dir, "form_${value.hashCode()}.pdf").also { f ->
         PDDocument().use { doc ->

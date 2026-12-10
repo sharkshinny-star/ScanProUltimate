@@ -36,6 +36,7 @@
     <string name="tools_err_file_unreadable">ஃபைல் %1$d-ஐ PDF ஆகப் படிக்க முடியவில்லை (சேதமடைந்திருக்கலாம் அல்லது பாஸ்வேர்டால் பாதுகாக்கப்பட்டிருக்கலாம்)</string>
     <string name="tools_err_merge_no_pages">தேர்ந்தெடுத்த PDF-களில் பக்கங்கள் இல்லை</string>
     <string name="tools_err_no_pages">PDF-இல் பக்கங்கள் இல்லை</string>
+    <string name="tools_err_rotate_quarter_turns">பக்கங்களை 90, 180 அல்லது 270 டிகிரி மட்டுமே சுழற்ற முடியும்</string>
     <string name="tools_err_no_ranges">சரியான பக்க வரம்புகள் கொடுக்கப்படவில்லை</string>
     <string name="tools_err_extract_none">பிரித்தெடுக்கக் குறைந்தது ஒரு பக்கத்தைத் தேர்ந்தெடுங்கள்</string>
     <string name="tools_err_keep_one_page">PDF-இல் குறைந்தது ஒரு பக்கமாவது இருக்க வேண்டும்</string>

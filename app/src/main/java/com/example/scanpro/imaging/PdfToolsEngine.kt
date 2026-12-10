@@ -395,6 +395,9 @@ object PdfToolsEngine {
         outputFile: File,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ): PdfToolResult = withContext(BackgroundWork.tools) {
+        // PDF pages turn only in quarter turns; and a copy with nothing turned would be a duplicate, not a result.
+        userRequire(rotationsMap.values.all { it % 90 == 0 }, R.string.tools_err_rotate_quarter_turns)
+        userRequire(rotationsMap.values.any { Math.floorMod(it, 360) != 0 }, R.string.pages_org_turn_one)
         outputFile.parentFile?.mkdirs()
         val tempFile = copyUriToTemp(context, inputUri, "rotate_in_${UUID.randomUUID()}.pdf")
 

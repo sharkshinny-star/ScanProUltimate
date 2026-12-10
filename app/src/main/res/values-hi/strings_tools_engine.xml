@@ -36,6 +36,7 @@
     <string name="tools_err_file_unreadable">फ़ाइल %1$d को PDF के रूप में पढ़ा नहीं जा सका (यह खराब हो सकती है या पासवर्ड से सुरक्षित हो सकती है)</string>
     <string name="tools_err_merge_no_pages">चुनी गई PDF में कोई पेज नहीं है</string>
     <string name="tools_err_no_pages">PDF में कोई पेज नहीं है</string>
+    <string name="tools_err_rotate_quarter_turns">पेज केवल 90, 180 या 270 डिग्री घुमाए जा सकते हैं</string>
     <string name="tools_err_no_ranges">कोई सही पेज रेंज नहीं दी गई</string>
     <string name="tools_err_extract_none">निकालने के लिए कम से कम एक पेज चुनें</string>
     <string name="tools_err_keep_one_page">PDF में कम से कम एक पेज रहना चाहिए</string>

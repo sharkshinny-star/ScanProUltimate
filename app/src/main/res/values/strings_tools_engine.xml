@@ -41,6 +41,7 @@
     <string name="tools_err_file_unreadable" tools:ignore="PluralsCandidate">File %1$d couldn\'t be read as a PDF (it may be damaged or password protected)</string>
     <string name="tools_err_merge_no_pages">The selected PDFs contain no pages</string>
     <string name="tools_err_no_pages">The PDF contains no pages</string>
+    <string name="tools_err_rotate_quarter_turns">Pages can only be turned by 90, 180 or 270 degrees</string>
     <string name="tools_err_no_ranges">No valid page ranges given</string>
     <string name="tools_err_extract_none">Select at least one page to extract</string>
     <string name="tools_err_keep_one_page">At least one page must remain in the PDF</string>

@@ -36,6 +36,7 @@
     <string name="tools_err_file_unreadable">ഫയൽ %1$d PDF ആയി വായിക്കാനായില്ല (കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം)</string>
     <string name="tools_err_merge_no_pages">തിരഞ്ഞെടുത്ത PDF-കളിൽ പേജുകളൊന്നുമില്ല</string>
     <string name="tools_err_no_pages">PDF-ൽ പേജുകളൊന്നുമില്ല</string>
+    <string name="tools_err_rotate_quarter_turns">പേജുകൾ 90, 180 അല്ലെങ്കിൽ 270 ഡിഗ്രി മാത്രമേ തിരിക്കാൻ കഴിയൂ</string>
     <string name="tools_err_no_ranges">സാധുവായ പേജ് റേഞ്ചുകളൊന്നും നൽകിയിട്ടില്ല</string>
     <string name="tools_err_extract_none">എടുക്കാൻ കുറഞ്ഞത് ഒരു പേജ് തിരഞ്ഞെടുക്കുക</string>
     <string name="tools_err_keep_one_page">PDF-ൽ കുറഞ്ഞത് ഒരു പേജെങ്കിലും വേണം</string>
