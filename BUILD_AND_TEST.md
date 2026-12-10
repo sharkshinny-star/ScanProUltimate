@@ -47,7 +47,11 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, full suite and lint on `7e46309` (F534-F536), Linux cloud container)
+## Latest results (2026-12-10, F537-F544 camera, first-run, tools and UX run, code `bc64f1b` to `9af90c2`, Linux cloud container)
+
+Each item: `:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` clean and its targeted test classes passed (counts in F537-F544). Full `:app:testDebugUnitTest` on `9cfe7ce`: 2,121 tests, 1 failed, 7 skipped (Gradle and the XML results agree). The failure was `PdfAExportToolsTest.ownerRestrictedInputIsExportedWithoutItsRestrictions`, a class-order dependence on the process-wide AppStrings; fixed in the test only (`9af90c2`, F544) and that class rerun alone: 7 tests, 0 failed. The full suite was not rerun after the fix. The total (2,121, 7 skipped) is lower than the 2,312 (165 skipped) on `7e46309`; the cause was not looked into. `XlsxExporterTest` rerun after the review fix `9cfe7ce`: 6 tests, 0 failed. `:app:lintDebug` on `9af90c2`: exit 0, 0 errors, 118 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R258).
+
+## Earlier results (2026-12-10, full suite and lint on `7e46309` (F534-F536), Linux cloud container)
 
 `:app:testDebugUnitTest` exited 0; all 410 result files were rewritten in the run: 2,312 tests, 2,147 passed, 165 skipped, 0 failures or errors. `:app:lintDebug` exited 0: 0 errors, 114 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R256).
 
