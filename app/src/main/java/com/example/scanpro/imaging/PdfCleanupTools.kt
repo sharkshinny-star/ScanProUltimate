@@ -314,9 +314,12 @@ object PdfCleanupTools {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "grey_in_${UUID.randomUUID()}.pdf")
+        // Android's renderer draws no form values or annotations: the pages are drawn from a copy with them flattened in.
+        val flatCopy = PdfToolsEngine.renderableCopy(temp)
+        val source = flatCopy ?: temp
         try {
-            val total = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
+            val total = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfToolsEngine.openRenderer(pfd, source).use { renderer ->
                     val total = renderer.pageCount
                     userRequire(total > 0, R.string.tools_err_no_pages)
                     // The renderer opens one page at a time: the open page is drawn and closed before the next.
@@ -345,6 +348,7 @@ object PdfCleanupTools {
             )
         } finally {
             temp.delete()
+            flatCopy?.delete()
         }
     }
 
@@ -416,9 +420,12 @@ object PdfCleanupTools {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "invert_in_${UUID.randomUUID()}.pdf")
+        // Android's renderer draws no form values or annotations: the pages are drawn from a copy with them flattened in.
+        val flatCopy = PdfToolsEngine.renderableCopy(temp)
+        val source = flatCopy ?: temp
         try {
-            val total = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
+            val total = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfToolsEngine.openRenderer(pfd, source).use { renderer ->
                     val total = renderer.pageCount
                     userRequire(total > 0, R.string.tools_err_no_pages)
                     var open: PdfRenderer.Page? = null
@@ -446,6 +453,7 @@ object PdfCleanupTools {
             )
         } finally {
             temp.delete()
+            flatCopy?.delete()
         }
     }
 

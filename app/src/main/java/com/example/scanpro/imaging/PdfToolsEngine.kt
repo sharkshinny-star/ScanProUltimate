@@ -21,6 +21,8 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -569,14 +571,26 @@ object PdfToolsEngine {
         val base = sourceBaseName(context, inputUri)
         // Pages of one PDF are mostly the same size: one bitmap is drawn over again instead of a new one per page.
         var bitmap: Bitmap? = null
+        var flatCopy: File? = null
 
         try {
             // Android's own renderer goes first: it draws files PDFBox cannot parse at all (Repair's last resort depends
             // on that). PDFBox is asked only when the renderer refuses, to tell a password from a broken file; asking it
             // first meant parsing every PDF twice.
+            var pfd: ParcelFileDescriptor? = null
+            var renderer: PdfRenderer? = null
             try {
-                ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    openRenderer(pfd, tempFile).use { renderer ->
+                pfd = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                renderer = openRenderer(pfd, tempFile)
+                // Only once the renderer has accepted the file: form values and annotations, which it does not draw,
+                // are drawn into a copy, and the pictures come from that copy.
+                flatCopy = renderableCopy(tempFile)?.also { copy ->
+                    renderer?.close(); renderer = null
+                    pfd?.close(); pfd = null
+                    pfd = ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
+                    renderer = openRenderer(pfd!!, copy)
+                }
+                renderer!!.let { renderer ->
                         val totalPages = renderer.pageCount
                         val chosen = PdfToImagesMath.chosenPages(pages, totalPages)
                         userRequire(chosen.isNotEmpty(), R.string.tools_err_pages_missing)
@@ -613,10 +627,12 @@ object PdfToolsEngine {
                                 }
                             }
                         }
-                    }
                 }
             } catch (securityEx: SecurityException) {
                 userError(R.string.tools_err_password_protected, cause = securityEx)
+            } finally {
+                runCatching { renderer?.close() }
+                runCatching { pfd?.close() }
             }
             return@withContext imageFiles
         } catch (error: Throwable) {
@@ -625,6 +641,7 @@ object PdfToolsEngine {
         } finally {
             bitmap?.recycle()
             tempFile.delete()
+            flatCopy?.delete()
         }
     }
 
@@ -810,6 +827,42 @@ object PdfToolsEngine {
         openPdf(file)
     } catch (error: InvalidPasswordException) {
         throw UserFacingException(R.string.tools_err_password_protected, cause = error)
+    }
+
+    /**
+     * Whether [doc] has form fields or visible annotations that Android's renderer would leave out of a page drawn as a
+     * picture (links and popups draw nothing of their own). Unreadable structures count as nothing to draw.
+     */
+    internal fun needsFlatten(doc: PDDocument): Boolean = runCatching {
+        val form = doc.documentCatalog.acroForm
+        if (form != null && form.fieldTree.any { it.widgets.isNotEmpty() }) return@runCatching true
+        doc.pages.any { page ->
+            runCatching { page.annotations }.getOrNull().orEmpty().any {
+                it !is PDAnnotationLink && it !is PDAnnotationPopup && !it.isHidden && !it.isNoView
+            }
+        }
+    }.getOrDefault(false)
+
+    /**
+     * A copy of [source] with its form values and visible annotations drawn into the pages (the Flatten tool's own
+     * rules), for tools that turn pages into pictures with Android's renderer, which draws no annotations. Null when
+     * there is nothing to draw in or PDFBox cannot read or flatten the file: the caller then draws [source] as before.
+     * The caller deletes the copy.
+     */
+    internal fun renderableCopy(source: File): File? {
+        val out = File(source.parentFile, source.nameWithoutExtension + "_flat_${UUID.randomUUID()}.pdf")
+        return try {
+            val made = loadPdf(source).use { doc ->
+                if (!needsFlatten(doc)) return@use false
+                PdfCleanupTools.flattenDocument(doc)
+                doc.save(out)
+                true
+            }
+            if (made) out else null
+        } catch (error: Exception) {
+            out.delete()
+            null
+        }
     }
 
     /**

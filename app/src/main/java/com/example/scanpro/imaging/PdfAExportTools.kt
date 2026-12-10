@@ -146,7 +146,7 @@ object PdfAExportTools {
                         // Android's renderer draws no annotations: form values, stamps, comments and signatures on a
                         // page turned into a picture would be in neither the picture nor the file. The picture is drawn
                         // from a copy with them flattened into the pages (review of F305).
-                        val source = flattenedCopy(temp)?.also { flatCopy = it } ?: temp
+                        val source = PdfToolsEngine.renderableCopy(temp)?.also { flatCopy = it } ?: temp
                         PdfToolsEngine.openRenderer(ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).also { pfd = it }, source)
                     }.also { renderer = it }
                     userRequire(index < r.pageCount, R.string.pdfa_err_failed)
@@ -171,24 +171,6 @@ object PdfAExportTools {
             runCatching { pfd?.close() }
             temp.delete()
             flatCopy?.delete()
-        }
-    }
-
-    /**
-     * A copy of [source] with every visible annotation and form field drawn into its pages (the Flatten tool's own
-     * rules), for drawing pages as pictures; null when it cannot be made, and the original is drawn as before.
-     */
-    private fun flattenedCopy(source: File): File? {
-        val out = File(source.parentFile, source.nameWithoutExtension + "_flat.pdf")
-        return try {
-            PdfToolsEngine.loadPdf(source).use { doc ->
-                PdfCleanupTools.flattenDocument(doc)
-                doc.save(out)
-            }
-            out
-        } catch (error: Exception) {
-            out.delete()
-            null
         }
     }
 

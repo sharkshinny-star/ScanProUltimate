@@ -999,12 +999,17 @@ object PdfRedactTools {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "redactb_in_${UUID.randomUUID()}.pdf")
+        var flatCopy: File? = null
         try {
             PdfToolsEngine.loadPdf(temp).use { doc ->
                 val total = doc.numberOfPages
                 userRequire(total > 0, R.string.tools_err_no_pages)
-                val (matches, pages) = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
+                // Android's renderer draws no form values or annotations, and a redacted page keeps none of them: its
+                // picture is drawn from a copy with them flattened in.
+                flatCopy = if (PdfToolsEngine.needsFlatten(doc)) PdfToolsEngine.renderableCopy(temp) else null
+                val drawFrom = flatCopy ?: temp
+                val (matches, pages) = ParcelFileDescriptor.open(drawFrom, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfToolsEngine.openRenderer(pfd, drawFrom).use { renderer ->
                         var open: PdfRenderer.Page? = null
                         fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                         try {
@@ -1036,6 +1041,7 @@ object PdfRedactTools {
             }
         } finally {
             temp.delete()
+            flatCopy?.delete()
         }
     }
 
