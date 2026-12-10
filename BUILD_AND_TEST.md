@@ -54,6 +54,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-10, quality-plan review fixes F485 on top of `7aa2d50`, Linux cloud container)
 
 `:app:compileDebugKotlin` and `:app:compileDebugUnitTestKotlin` passed. Targeted tests: `OriginalPdfReplaceTest` 6 tests 0 failed, `PendingSignatureSaverTest` 4 tests 0 failed, `PdfTextEditorTest` 40 tests 0 failed. Not run: the full suite, lint, any release build, anything on a phone (R235). The tests run for the plan commits `427950a` to `7aa2d50` themselves were not recorded.
+## Latest results (2026-12-10, F483 release build and 16 KB check, code `cf3a380`, Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
+
+- `scripts/check-before-push.sh --release` on `cf3a380`: unit suite, lint, sideload `assembleRelease`, Play `bundleRelease` (privacy policy check waived for a test bundle), R8 keep check: all passed.
+- 16 KB: `check-16kb-alignment.sh` on the sideload APKs: universal 20, arm64-v8a 10, x86_64 10 libraries, 0 misaligned, `zipalign -P 16` OK. New `check-16kb-bundle.sh` on the Play bundle (bundletool 1.18.3): 12 64-bit split APKs (base and `translate`), 60 libraries, 0 misaligned, zipalign OK on each.
+- Not run: a 16 KB device or emulator, any phone, CI.
+
 ## Latest results (2026-12-10, F482 photo review from other apps, code `e568cc0`, Linux cloud container, SDK 37.0 installed in the session, Maven Central via Google mirror)
 
 - `scripts/check-before-push.sh` on `e568cc0`: 2,227 tests, 0 failed, 165 skipped; lint passed. Not run: release build, device checks (R234), CI.
