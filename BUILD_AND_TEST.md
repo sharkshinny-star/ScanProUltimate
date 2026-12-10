@@ -69,6 +69,12 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 
 
+## Latest results (2026-12-10, `ca703e5`: R221 and R222 fixes, Linux cloud container, SDK 37.1)
+
+- `:app:testDebugUnitTest` (full, `-Pscanpro.testHeap=2560m`): 2,107 tests, 0 failed, 165 skipped. `:app:lintDebug`: passed. `:app:assembleRelease`: passed; `check-16kb-alignment.sh` on the release APK: 16 libraries, 0 misaligned, zipalign OK.
+- Not run: `scripts/check-before-push.sh`, scan-bench after the F445 default change, anything on a phone. Note: two earlier full runs were OOM-killed by stray Gradle processes; kill them before a run.
+
+## Previous results (2026-12-09, combined tip `1f8f307`: F443 plus the P2 batch, Linux cloud container, SDK 37.1)
 
 ## Latest results (2026-12-10, release build and filter bench on `e5556cf`, Linux cloud container, SDK 37.1)
 

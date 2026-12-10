@@ -3,7 +3,7 @@
 Everything still open on `claude/awesome-clarke-ussjo3`. Section 2 is written by `scripts/remaining-work.py` from the
 "Open" table in `AUDIT_FINDINGS.md`, which holds the full problem description and evidence for each ID and is the
 source of truth. After changing that table, run `python3 -I scripts/remaining-work.py`. The other sections are written
-by hand (hand-written notes updated 2026-12-10; Section 2 below awaits re-running `python3 -I scripts/remaining-work.py` from a terminal to pull in new open item `R202` for uncommitted `P2-3` edits).
+by hand (last reviewed 2026-11-19, after F217 and F205).
 
 Nearly every item is a check on a phone: cloud sessions have no device, so recent work is verified by unit tests,
 JVM renders and the desktop scan benchmark only. Several rows say "not compiled" because their session had no Android
@@ -42,12 +42,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-116 open items: 2 P0, 24 P1, 51 P2, 39 P3.
+119 open items: 1 P0, 24 P1, 53 P2, 41 P3.
 
 ### P0
 
-- **R222** (Review of the P2 batch (2026-12-09, after push; each confirmed by a second agent); `feature/tools/edit/EditPdfSessionViewModel.kt`, `EditPdfShell.kt`, …). **Blocker (security):** an Edit PDF session on a password-protected PDF, restored after process death, saves an unprotected copy; also, dismissing a failed save's card drops the re-protection password. **Major:** Undo discards the open mode's unapplied changes when that editor has no Undo steps; a… (more in the row)
-  - Next: Fix the blocker before any release (keep the password through restore and failed saves; never write an unprotected copy of a protected PDF), then the majors, each with a test that drives the real code. Consider hiding the one-screen Edit PDF (F450) until then.
 - **R103** (Play release blockers (F322 compliance audit); `gradle.properties` (`scanpro.privacyPolicyUrl`), Play Console). (1) **Done 2026-12-04:** `https://sharkshinny-star.github.io/scanpro-privacy/` returned HTTP 404 on 2026-12-03; the owner created the public `scanpro-privacy` repository with GitHub Pages, and a cloud session fetched the live page: HTTP 200, title "ScanPro Privacy Policy", 12,254 bytes… (more in the row)
   - Next: Owner: open the policy from Settings on a phone (release build) and paste the URL into Play Console; file the FGS declaration using the draft in `PLAY_STORE_CHECKLIST.md` section 3; complete the three Play Console items.
 
@@ -55,8 +53,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R184** (Build (release); `app/proguard-rules.pro`, `play-review-ktx` 2.0.2). `:app:assembleRelease` fails in R8 at `eb12f1e0`: `Missing class com.google.android.gms.common.annotation.NoNullnessRewrite (referenced from ...ReviewManagerKtxKt$sam$...OnSuccessListener$0.onSuccess)`.
   - Next: Add that rule (or keep-rule the class) in `app/proguard-rules.pro`, then run a release build and `bundleRelease` once before the next push (T6 owns the release config). **T117 (2026-12-05):** the rule is already in `app/proguard-rules.pro:74` (commit `8e3bf04`, F413). Not verified by a build: the cloud container has no Android SDK. Close it when a Mac agent runs `:app:assembleRelease` and `:app:bundleRelease -Pscanpro.allFilesAccess=false` on the tip and both succeed; record commit and result.
-- **R221** (F445 review (2026-12-09, after push): turn the glare and show-through steps off by default; `imaging/AutoEnhance.kt` (`liftGhosts` line ~840 uses `ghosts.zone` = all clear paper; glare candida, …). Read-only review, each finding confirmed by a second agent: (1) the show-through lift reaches every neutral pixel on clear paper, so faint pencil, hairlines and faded print can be whitened (GlareShowThroughTest even asserts 10 % marks end above 240); (2) under a bright lamp the glare step can fire… (more in the row)
-  - Next: Before the next release: make both steps off by default (or revert `16f9ba9`'s wiring), then fix: limit the lift to a dilated `ghost` mask, require neutral lifted marks and a local light peak for glare, and add byte-identical tests for faint pencil and a clipped lamp ramp.
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
@@ -100,6 +96,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R7** (Testing; whole app). Nothing verified on a device. `ScreenScreenshotTest` (Robolectric, opt-in) renders 12 screens in light and dark for review but asserts nothing; camera, PDF viewer and PDF tools are not rendered.
   - Next: Device pass; Compose UI tests in CI on an emulator; golden comparison for the screenshots.
 - **R44** (Testing / Release; QR scanner (`scanner/ScannedCode.kt`, `scanner/ui/QrOverlay.kt`, `feature/qr/*`, `data/ScanHistorySt, …). F134 to F136 compiled and passed their unit tests and lint in CI run 120 (`35bbe79`), but nothing has been tried on a device, and the new screens have no UI test.
+  - Next: Try on a phone: several codes in one frame, history, generator round trip with another scanner, signing a rotated PDF, text and OCR conversion of a scanned PDF, insert pages with a protected second PDF.
+- **R44** (Testing / Release; QR scanner (`scanner/ScannedCode.kt`, `QrOverlay.kt`, `feature/qr/*`, `data/ScanHistoryStore.kt`), …). F134 to F136 compiled and passed their unit tests and lint in CI run 120 (`35bbe79`), but nothing has been tried on a device, and the new screens have no UI test.
   - Next: Try on a phone: several codes in one frame, history, generator round trip with another scanner, signing a rotated PDF, text and OCR conversion of a scanned PDF, insert pages with a protected second PDF.
 
 ### P2
@@ -206,6 +204,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Re-run CI; try "Recover missing documents" on a device after moving a database aside.
 - **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ui/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
   - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
+- **R192** (Device check of F420: on the phone, shoot a page on a busy desk or a dim receipt (finder unsure) and confirm the "Check the page edges" notice, Adjust crop, handles and loupe; then a batch of 3 with one unsure page (no interruption, badge on that page only) and a clean page (crops as before); `scanner/ScanReviewScreen.kt`, `scanner/CropConfidence.kt`). F420 is JVM-tested only
+  - Next: Run on the OnePlus (PHONE_PASS) and record result and screenshot here
+- **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`, `scripts/ci/check-16kb-alignment.sh`, tests). Narrow the F445 steps and turn them on again with tests for faint pencil and a lamp ramp (R221). Minor R222 items: Add text to Edit text leaves placement pending; Replace all is wiped on a mode switch; Edit text's panel Save drops the typed name; `session.json` is read on the main thread by… (more in the row)
+  - Next: Do each with a test that drives the real code.
 
 ### P3
 
@@ -286,6 +288,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 - **R189** (Shutter taps that add no page (Mac terminal agent, phone pass on `eb12f1e0`, 2026-12-05; reported there as local "R185"); `scanner/ui/CameraScannerScreen.kt`). Seen with `adb input tap` on the OnePlus CPH2569; not confirmed with a finger.
   - Next: Device check with a real finger; if real, trace the shutter debounce.
 - **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/ui/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
+  - Next: Code fixed (F422): the hint text wraps within a bounded pill; device check: rotate the camera to landscape with the long hints ("Hold steady · the image is blurry", "Move closer…") and confirm the text is whole.
+- **R189** (Shutter taps that add no page (Mac terminal agent, phone pass on `eb12f1e0`, 2026-12-05; reported there as local "R185"); `scanner/CameraScannerScreen.kt`). Seen with `adb input tap` on the OnePlus CPH2569; not confirmed with a finger.
+  - Next: Device check with a real finger; if real, trace the shutter debounce.
+- **R190** (Camera hint pill clipped in landscape (same phone pass; local "R186"); `scanner/CameraScannerScreen.kt`). The hint text is cut off when the phone is rotated on the camera screen.
   - Next: Code fixed (F422): the hint text wraps within a bounded pill; device check: rotate the camera to landscape with the long hints ("Hold steady · the image is blurry", "Move closer…") and confirm the text is whole.
 
 <!-- END open-items -->
