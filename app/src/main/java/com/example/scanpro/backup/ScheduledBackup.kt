@@ -61,7 +61,7 @@ class KeystoreSecretBox(private val alias: String = "scanpro_scheduled_backup") 
     private companion object { const val TRANSFORM = "AES/GCM/NoPadding" }
 }
 
-enum class ScheduledBackupStatus { NEVER, OK, FOLDER_LOST, PASSWORD_LOST, FAILED }
+enum class ScheduledBackupStatus { NEVER, OK, FOLDER_LOST, PASSWORD_LOST, FAILED, PARTIAL }
 
 data class ScheduledBackupState(
     val enabled: Boolean = false,
@@ -123,6 +123,13 @@ object ScheduledBackupFolders {
         "ScanPro backup " + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(now))
 
     /** Names to delete so only the newest [keep] of this app's own backup folders remain; the user's other folders are untouched. */
+    /**
+     * BUG-data-1: older folders are removed only after a complete run. If a document was skipped (unreadable pages) or nothing
+     * was written, the older folders may hold the last good copy of it, so they are kept. PARTIAL is not stored as a last
+     * successful time (KEY_LAST_AT stays OK-only on purpose).
+     */
+    fun shouldPrune(outcome: com.example.scanpro.data.BackupOutcome): Boolean = outcome.skipped == 0 && outcome.written > 0
+
     fun toPrune(names: List<String>, keep: Int = KEEP): List<String> =
         names.filter(pattern::matches).sortedDescending().drop(keep)
 }

@@ -13,6 +13,7 @@
     <string name="settings_backup_auto_status_folder">ഫോൾഡർ ഇനി ലഭ്യമല്ല. ഓട്ടോമാറ്റിക് ബാക്കപ്പ് ഓഫാക്കി വീണ്ടും സജ്ജമാക്കുക.</string>
     <string name="settings_backup_auto_status_password">സേവ് ചെയ്ത പാസ്‌വേഡ് ഇനി വായിക്കാനാവില്ല. ഓട്ടോമാറ്റിക് ബാക്കപ്പ് ഓഫാക്കി വീണ്ടും സജ്ജമാക്കുക.</string>
     <string name="settings_backup_auto_status_failed">അവസാന ഓട്ടോമാറ്റിക് ബാക്കപ്പ് പൂർത്തിയായില്ല. അടുത്ത തവണ വീണ്ടും ശ്രമിക്കും.</string>
+    <string name="settings_backup_auto_status_partial">അവസാന ബാക്കപ്പിൽ വായിക്കാൻ കഴിയാത്ത ചില രേഖകൾ ഒഴിവായി. പഴയ ബാക്കപ്പുകൾ സൂക്ഷിച്ചിട്ടുണ്ട്.</string>
     <string name="settings_backup_auto_password_message">ബാക്കപ്പുകൾ തനിയെ നടക്കാൻ ScanPro ഈ പാസ്‌വേഡ് ഈ ഫോണിൽ സീൽ ചെയ്ത് സൂക്ഷിക്കുന്നു. ഇത് വീണ്ടും കാണിക്കാനാവില്ല, അതിനാൽ എഴുതി വയ്ക്കുക. ഏറ്റവും പുതിയ 3 ബാക്കപ്പ് ഫോൾഡറുകൾ സൂക്ഷിക്കും; ScanPro ഉണ്ടാക്കിയ പഴയവ നീക്കം ചെയ്യും.</string>
     <string name="settings_backup_auto_start">ഓണാക്കുക</string>
 </resources>

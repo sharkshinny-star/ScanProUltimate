@@ -39,10 +39,15 @@ class ScheduledBackupWorker @AssistedInject constructor(
         if (repository.activeDocumentCount() == 0) return Result.success()
         return try {
             val now = System.currentTimeMillis()
-            repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now))
-            runCatching { prune(folder) }
-            store.record(ScheduledBackupStatus.OK, now)
-            settings.recordBackup(now)
+            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now))
+            if (ScheduledBackupFolders.shouldPrune(outcome)) {
+                runCatching { prune(folder) }
+                store.record(ScheduledBackupStatus.OK, now)
+            } else {
+                // Skipped documents: keep the older folders, they may hold the only good copy (BUG-data-1).
+                store.record(ScheduledBackupStatus.PARTIAL, now)
+            }
+            if (outcome.written > 0) settings.recordBackup(now)
             Result.success()
         } catch (cancelled: CancellationException) {
             throw cancelled

@@ -109,6 +109,7 @@ internal fun ScheduledBackupGroup(
                     ScheduledBackupStatus.FOLDER_LOST -> stringResource(R.string.settings_backup_auto_status_folder)
                     ScheduledBackupStatus.PASSWORD_LOST -> stringResource(R.string.settings_backup_auto_status_password)
                     ScheduledBackupStatus.FAILED -> stringResource(R.string.settings_backup_auto_status_failed)
+                    ScheduledBackupStatus.PARTIAL -> stringResource(R.string.settings_backup_auto_status_partial)
                 },
                 summaryMaxLines = 4,
                 onClick = onTurnOff

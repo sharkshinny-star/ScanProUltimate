@@ -31,6 +31,14 @@ class ScheduledBackupTest {
         assertTrue(ScheduledBackupFolders.toPrune(names.take(2)).isEmpty())
     }
 
+    @Test fun prunesOnlyAfterACompleteRun() {
+        val o = com.example.scanpro.data.BackupOutcome(written = 3, skipped = 0)
+        assertTrue(ScheduledBackupFolders.shouldPrune(o))
+        assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 2, skipped = 1)))
+        assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 0, skipped = 2)))
+        assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 0, skipped = 0)))
+    }
+
     @Test fun folderNameIsDated() {
         assertTrue(Regex("""ScanPro backup \d{4}-\d{2}-\d{2}""").matches(ScheduledBackupFolders.nameFor(0L)))
     }

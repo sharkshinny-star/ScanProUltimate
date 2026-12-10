@@ -13,6 +13,7 @@
     <string name="settings_backup_auto_status_folder">फ़ोल्डर अब उपलब्ध नहीं है। स्वचालित बैकअप बंद करके दोबारा सेट करें।</string>
     <string name="settings_backup_auto_status_password">सहेजा गया पासवर्ड अब पढ़ा नहीं जा सकता। स्वचालित बैकअप बंद करके दोबारा सेट करें।</string>
     <string name="settings_backup_auto_status_failed">पिछला स्वचालित बैकअप पूरा नहीं हुआ। अगली बार फिर कोशिश होगी।</string>
+    <string name="settings_backup_auto_status_partial">पिछले बैकअप में कुछ दस्तावेज़ छूट गए, क्योंकि उन्हें पढ़ा नहीं जा सका। पुराने बैकअप रखे गए हैं।</string>
     <string name="settings_backup_auto_password_message">ScanPro यह पासवर्ड इस फ़ोन पर सील करके रखता है ताकि बैकअप अपने आप चल सकें। इसे दोबारा दिखाया नहीं जा सकता, इसलिए कहीं लिख लें। नवीनतम 3 बैकअप फ़ोल्डर रखे जाते हैं; ScanPro के बनाए पुराने फ़ोल्डर हटा दिए जाते हैं।</string>
     <string name="settings_backup_auto_start">चालू करें</string>
 </resources>
