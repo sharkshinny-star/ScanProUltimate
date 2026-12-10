@@ -182,7 +182,7 @@ object DocScannerBench {
         val benchMode = args.firstOrNull { it.startsWith("mode=") }?.removePrefix("mode=")?.let { ScanMode.valueOf(it) } ?: ScanMode.DOCUMENT
         if (benchMode != ScanMode.DOCUMENT) log("scan mode: $benchMode")
         class R(val row: ManifestRow, val found: Boolean, val err: Double, val iou: Double, val ms: Double,
-                val cErr: Double = Double.NaN, val cIou: Double = Double.NaN)
+                val cErr: Double = Double.NaN, val cIou: Double = Double.NaN, val cand: CandidateCheck? = null)
         val results = rows.map { row ->
             val f = File(root, row.file)
             require(f.isFile) { "${row.id}: not downloaded; run python3 -I fetch-docscanner.py" }
@@ -193,9 +193,9 @@ object DocScannerBench {
             val w = analysed.cols(); val h = analysed.rows()
             val truth = truthShares.map { P(it.x * w, it.y * h) }
             if (dumpDir != null) dumpOverlay(dumpDir, row, analysed, truth, det)
-            if (diag) diagnose(row, analysed, truth, det, log)
+            val cand = if (diag) diagnose(row, analysed, truth, det, log) else null
             bgr.release(); analysed.release()
-            if (!det.usable || det.corners == null) R(row, false, Double.NaN, 0.0, det.ms)
+            if (!det.usable || det.corners == null) R(row, false, Double.NaN, 0.0, det.ms, cand = cand)
             else {
                 val err = RealBench.cornerErrorPct(truth, det.corners, w, h)
                 val iou = RealBench.quadIou(truth, det.corners, w, h)
@@ -203,7 +203,7 @@ object DocScannerBench {
                     val outlinePx = row.outline.map { P(it.x * w, it.y * h) }
                     RealBench.curvedCornerErrorPct(truth, outlinePx, det.corners, w, h)
                 } else Double.NaN
-                R(row, true, err, iou, det.ms, cErr)
+                R(row, true, err, iou, det.ms, cErr, cand = cand)
             }
         }
         val finder = if (model == null) "no learned finder" else "learned finder ${File(benchModelPath!!).name} (experiment build)"
@@ -227,6 +227,34 @@ object DocScannerBench {
         val ms = results.map { it.ms }.sorted()
         log("\ndetect time (second call per photo, 1280 px long side): median %.1f ms, max %.1f ms; desktop JVM, not a device claim".format(ms[ms.size / 2], ms.last()))
         if (finderMs.isNotEmpty()) finderMs.sorted().let { f -> log("finder time (MlPreprocess + bench interpreter, second call per photo): median %.1f ms, p95 %.1f ms; desktop JVM, not a device claim".format(f[f.size / 2], f[(f.size * 95 / 100).coerceAtMost(f.size - 1)])) }
+        // PLAN-scan-1 (R206): was the true page among the candidates, and where did it rank? Per photo, and counted per
+        // category and level, so a missing candidate (edge maps) is told from a wrongly ranked one (scoring).
+        if (diag) {
+            fun verdict(r: R): String {
+                val c = r.cand!!
+                return when {
+                    r.found && r.err < 2.0 -> "ok"
+                    c.oracleErr.isNaN() || c.oracleErr >= 2.0 -> "missing"
+                    c.rank > 1 -> "ranked wrong"
+                    else -> "lost after ranking"
+                }
+            }
+            log("\ncandidates (2% err): missing = no candidate within 2%; ranked wrong = one within 2% but not ranked first;")
+            log("lost after ranking = the first-ranked candidate is within 2% but the final outline is not (later steps or the gate)")
+            log("%-28s | %5s | %5s | %7s | %12s | %18s".format("group", "n", "ok", "missing", "ranked wrong", "lost after ranking"))
+            fun cLine(name: String, list: List<R>) {
+                val v = list.map(::verdict)
+                log("%-28s | %5d | %5d | %7d | %12d | %18d".format(name, list.size, v.count { it == "ok" }, v.count { it == "missing" },
+                    v.count { it == "ranked wrong" }, v.count { it == "lost after ranking" }))
+            }
+            cLine("all", results)
+            results.groupBy { it.row.category }.toSortedMap().forEach { (k, v) -> cLine("category $k", v) }
+            if (!owner) results.groupBy { it.row.id.substringAfterLast('-') }.toSortedMap().forEach { (k, v) -> cLine("level $k", v) }
+            log("\nper photo: id | verdict | candidates | closest candidate err% | its rank | final err%")
+            results.forEach { r -> val c = r.cand!!
+                log("%s | %s | %d | %s | %s | %s".format(r.row.id, verdict(r), c.count, if (c.oracleErr.isNaN()) "-" else "%.2f".format(c.oracleErr),
+                    if (c.rank == 0) "-" else c.rank.toString(), if (r.found) "%.2f".format(r.err) else "-")) }
+        }
         // T120: curved-aware scores (pages with page_shape=curved in the manifest).
         val curved = results.filter { it.row.curved && !it.cErr.isNaN() }
         if (curved.isNotEmpty()) {
@@ -246,10 +274,13 @@ private fun dumpOverlay(dir: File, row: ManifestRow, analysed: org.opencv.core.M
     img.release()
 }
 
+/** `diag` result: number of candidates, the closest candidate's corner error (NaN with none) and its rank by score (0 with none). */
+private class CandidateCheck(val count: Int, val oracleErr: Double, val rank: Int)
+
 private fun oracle0(l: List<Triple<Double, Float, List<P>>>) = l.minByOrNull { it.first }
 
 /** `diag`: the winner against the closest candidate the detector produced (collectOnly path: before enclosing/snap steps). */
-private fun diagnose(row: ManifestRow, analysed: org.opencv.core.Mat, truth: List<P>, det: RealDetection, log: (String) -> Unit) {
+private fun diagnose(row: ManifestRow, analysed: org.opencv.core.Mat, truth: List<P>, det: RealDetection, log: (String) -> Unit): CandidateCheck {
     val gray = org.opencv.core.Mat(); org.opencv.imgproc.Imgproc.cvtColor(analysed, gray, org.opencv.imgproc.Imgproc.COLOR_BGR2GRAY)
     val rgba = org.opencv.core.Mat(); org.opencv.imgproc.Imgproc.cvtColor(analysed, rgba, org.opencv.imgproc.Imgproc.COLOR_BGR2RGBA)
     val small = DocumentEdgeDetector.downscaledForMaps(rgba)
@@ -305,6 +336,7 @@ private fun diagnose(row: ManifestRow, analysed: org.opencv.core.Mat, truth: Lis
     log("DIAG %s | truthArea %.2f | win conf %.3f | n %d | oracle err %s score %.3f rank %d | win err %s".format(row.id, truthArea, bestScore, scored.size,
         oracle?.let { "%.2f".format(it.first) } ?: "-", oracle?.second ?: 0f, rank,
         if (det.corners != null) "%.2f".format(RealBench.cornerErrorPct(truth, det.corners, w.toInt(), h.toInt())) else "-"))
+    return CandidateCheck(scored.size, oracle?.first ?: Double.NaN, rank)
 }
 
 /** `dataset selftest`: the guard refuses what it must and accepts a good manifest. */
