@@ -51,6 +51,12 @@ internal enum class CameraSetup {
 
         /** Camera errors a smaller setup can get past: the camera's driver refused to configure the streams. */
         fun canStepDownFrom(errorCode: Int): Boolean = errorCode == CameraState.ERROR_STREAM_CONFIG
+
+        /**
+         * Whether the HD toggle may change now (hd-oem-4). HD rebinds the camera, which closes it under a shot still in
+         * flight (an HD shot takes 1-3 s) or a burst, and that page was lost; while one runs the tap is ignored.
+         */
+        fun hdToggleAllowed(capturing: Boolean, processing: Boolean): Boolean = !capturing && !processing
     }
 }
 

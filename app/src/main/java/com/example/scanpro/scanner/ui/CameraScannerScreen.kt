@@ -2050,6 +2050,7 @@ fun CameraScannerScreen(
                     ) {
                         IconButton(
                             onClick = {
+                                if (!CameraSetup.hdToggleAllowed(capturing, processing)) return@IconButton
                                 hdCapture = !hdCapture
                                 if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
                                 prefs.edit { putBoolean("hd", hdCapture) }
@@ -2137,7 +2138,7 @@ fun CameraScannerScreen(
                             }
                         }
                         if (!barcodeMode && hdOffered) {
-                            SwitchItem(R.string.scan_hd_capture, hdCapture) { hdCapture = !hdCapture; if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", hdCapture) } }
+                            SwitchItem(R.string.scan_hd_capture, hdCapture) { if (!CameraSetup.hdToggleAllowed(capturing, processing)) return@SwitchItem; hdCapture = !hdCapture; if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", hdCapture) } }
                         }
                         if (barcodeMode) {
                             SwitchItem(R.string.qrscan_batch, qrBatch) { qrBatch = !qrBatch; outlinedFrame = null; prefs.edit { putBoolean("qr_batch", qrBatch) } }

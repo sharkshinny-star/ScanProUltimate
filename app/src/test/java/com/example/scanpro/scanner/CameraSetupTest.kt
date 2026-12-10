@@ -44,4 +44,12 @@ class CameraSetupTest {
         assertTrue(CameraSetup.canStepDownFrom(IllegalArgumentException("No supported surface combination")))
         assertFalse(CameraSetup.canStepDownFrom(IllegalStateException("Lifecycle destroyed")))
     }
+
+    @Test
+    fun `HD cannot be toggled while a shot or its processing is in flight (hd-oem-4)`() {
+        assertTrue(CameraSetup.hdToggleAllowed(capturing = false, processing = false))
+        assertFalse(CameraSetup.hdToggleAllowed(capturing = true, processing = false))
+        assertFalse(CameraSetup.hdToggleAllowed(capturing = false, processing = true))
+        assertFalse(CameraSetup.hdToggleAllowed(capturing = true, processing = true))
+    }
 }
