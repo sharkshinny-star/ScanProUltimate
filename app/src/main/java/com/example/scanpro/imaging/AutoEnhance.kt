@@ -198,6 +198,9 @@ internal object AutoEnhance {
     /**
      * Share of paper after each pixel is divided by the closed (stroke-free) brightness around it: a page partly in a
      * hand's shadow still counts as a page, which the global test of [MatFilters.paperFraction] does not allow.
+     * Dark text is not counted against the page (R226): the share is of the pixels that are not ink, so a page dense
+     * with text whose paper scores about 0.81 is still a page. Ink is only set aside up to [SHADED_INK_MAX] of the
+     * picture, so a grey photo with large dark areas is not lifted into a page this way.
      */
     internal fun shadeTolerantFraction(balanced: Mat): Double {
         val closed = Mat()
@@ -208,8 +211,24 @@ internal object AutoEnhance {
         val flat = Mat()
         Core.divide(balanced, closed, flat, 235.0)
         closed.release()
-        try { return MatFilters.paperFraction(flat) } finally { flat.release() }
+        val gray = Mat()
+        val ink = Mat()
+        try {
+            Imgproc.cvtColor(flat, gray, Imgproc.COLOR_RGB2GRAY)
+            Imgproc.threshold(gray, ink, SHADED_INK_LEVEL, 255.0, Imgproc.THRESH_BINARY_INV)
+            val inkShare = if (gray.total() == 0L) 0.0 else Core.countNonZero(ink).toDouble() / gray.total()
+            val paper = MatFilters.paperFraction(flat)
+            return if (inkShare > SHADED_INK_MAX) paper else min(1.0, paper / (1.0 - inkShare))
+        } finally {
+            flat.release()
+            gray.release()
+            ink.release()
+        }
     }
+
+    /** Normalised level below which a pixel is dark text (0.6 of the paper's 235), for [shadeTolerantFraction]. */
+    private const val SHADED_INK_LEVEL = 141.0
+    private const val SHADED_INK_MAX = 0.30
 
     /** A copy of [small] with each channel scaled so its 95th percentile is 235: the light's level and colour taken out. */
     private fun balanced(small: Mat): Mat {

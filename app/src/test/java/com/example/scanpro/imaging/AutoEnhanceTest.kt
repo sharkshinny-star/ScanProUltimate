@@ -103,6 +103,24 @@ class AutoEnhanceTest {
         out.release()
     }
 
+    /** R226: a shadow over 70% of a text-dense page left too little lit paper, so it was taken for a photo and kept. */
+    @Test
+    fun aShadowOverMostOfAPageIsStillEvenedOut() {
+        for (soft in listOf(false, true)) {
+            val shadowed = page(light = { fx ->
+                val k = if (soft) ((0.75 - fx) / 0.1).coerceIn(0.0, 1.0) else if (fx < 0.7) 1.0 else 0.0
+                val g = 1.0 - 0.55 * k
+                doubleArrayOf(g, g, g * 0.98)
+            })
+            assertTrue("taken for a page (soft=$soft)", AutoEnhance.isPage(shadowed))
+            val out = AutoEnhance.apply(shadowed)
+            val ratio = paperAt(out, 0.3) / paperAt(out, 0.9)
+            assertTrue("shadowed and lit paper match (soft=$soft, $ratio)", ratio in 0.93..1.07)
+            assertTrue("ink stays dark (${inkMean(out)})", inkMean(out) < 60)
+            out.release(); shadowed.release()
+        }
+    }
+
     /** The deep-shadow rule never takes a solid dark block on the page for shaded paper. */
     @Test
     fun aSolidDarkBlockIsNotLifted() {
