@@ -201,10 +201,13 @@ class PdfAExportToolsTest {
     /** A PDF with only print or copy restrictions opens without a password, so PDF/A exports it without them. */
     @Test
     fun ownerRestrictedInputIsExportedWithoutItsRestrictions() {
+        // AppStrings is process-wide, and another test class may already have set it up: set it here so the message
+        // holds the real text whatever order the classes run in.
+        com.example.scanpro.core.text.AppStrings.init(context)
         val out = File(folder.root, "restricted_out.pdf")
         val result = runBlocking { PdfAExportTools.export(context, Uri.fromFile(locked("")), out, "ScanPro") }
-        // AppStrings is not set up here, so the message names each string by its id.
-        assertTrue(result.message, result.message.contains("#${com.example.scanpro.R.string.pdfa_done_restrictions_removed}"))
+        val removed = context.getString(com.example.scanpro.R.string.pdfa_done_restrictions_removed)
+        assertTrue(result.message, result.message.contains(removed))
         PDDocument.load(out).use { doc ->
             assertFalse(doc.isEncrypted)
             val xmp = doc.documentCatalog.metadata.createInputStream().use { String(it.readBytes(), Charsets.UTF_8) }
