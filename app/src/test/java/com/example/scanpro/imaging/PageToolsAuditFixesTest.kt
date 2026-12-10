@@ -269,4 +269,20 @@ class PageToolsAuditFixesTest {
         assertEquals(3, calls)
         org.junit.Assert.assertFalse(out.exists())
     }
+
+    @Test fun singlePageSplitPadsToTheCountsWidth() {
+        assertEquals(3, PdfToolsEngine.pageNumberWidth(12))
+        assertEquals(3, PdfToolsEngine.pageNumberWidth(999))
+        assertEquals(4, PdfToolsEngine.pageNumberWidth(1000))
+        assertEquals(4, PdfToolsEngine.pageNumberWidth(1200))
+    }
+
+    @Test fun singlePageSplitNamesSortInPageOrder() = runBlocking {
+        val src = File(dir, "twelve.pdf")
+        PDDocument().use { doc -> repeat(12) { doc.addPage(PDPage(PDRectangle.A4)) }; doc.save(src) }
+        val out = File(dir, "split-out").apply { mkdirs() }
+        val files = PdfToolsEngine.splitPdf(context, Uri.fromFile(src), SplitMode.SINGLE_PAGES, outputDir = out)
+        assertEquals(12, files.size)
+        assertEquals(files.map { it.name }, files.map { it.name }.sorted())
+    }
 }

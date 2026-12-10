@@ -221,7 +221,7 @@ object PdfToolsEngine {
                         for (i in 0 until totalPages) {
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             onProgress(i + 1, totalPages, AppStrings.get(R.string.tools_progress_splitting_page, i + 1, totalPages))
-                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_page, base, (i + 1).toString().padStart(3, '0')) + ".pdf")
+                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_page, base, (i + 1).toString().padStart(pageNumberWidth(totalPages), '0')) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             PDDocument().use { singleDoc ->
                                 singleDoc.addImportedPage(doc.getPage(i))
@@ -1172,6 +1172,12 @@ object PdfToolsEngine {
      * never less than [MIN_SCRATCH_BYTES], so an honest file (even a small one of tightly packed scans) is never
      * refused.
      */
+    /**
+     * Digits a single-page split pads its page numbers to: at least 3, and more for a document of 1,000 pages or more,
+     * so the names sort in page order ("page 0999" before "page 1000").
+     */
+    internal fun pageNumberWidth(total: Int): Int = maxOf(3, total.toString().length)
+
     internal fun scratchLimit(fileBytes: Long): Long = maxOf(MIN_SCRATCH_BYTES, fileBytes.coerceAtLeast(0L) * 8L)
 
     internal const val MIN_SCRATCH_BYTES = 1024L * 1024L * 1024L
