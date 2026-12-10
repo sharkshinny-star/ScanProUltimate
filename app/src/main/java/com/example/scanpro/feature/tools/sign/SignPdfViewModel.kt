@@ -318,12 +318,91 @@ class SignPdfViewModel @Inject constructor(
         fitted(it.copy(widthFraction = widthFraction.coerceIn(MIN_WIDTH, MAX_WIDTH)))
     }
 
-    fun rotate(index: Int, degrees: Float) = edit(index) { it.copy(rotationDegrees = degrees) }
+    /** Turns a stamp; within a few degrees of straight or a quarter turn it snaps there, so 0 is easy to get back to. */
+    fun rotate(index: Int, degrees: Float) = edit(index) { it.copy(rotationDegrees = snapRotation(degrees)) }
 
-    fun remove(index: Int) {
+    /** A stamp taken off by [remove], kept so Undo can put it back where it was. */
+    data class RemovedStamp(val file: File?, val index: Int, val placement: SignPlacement)
+
+    /** Takes a stamp off; returns what Undo needs, or null when there was nothing to remove. The picture is kept. */
+    fun remove(index: Int): RemovedStamp? {
+        var removed: RemovedStamp? = null
         _state.update { s ->
+            removed = null
             if (index !in s.placements.indices) s
-            else s.copy(placements = s.placements.filterIndexed { i, _ -> i != index }, selected = -1)
+            else {
+                removed = RemovedStamp(s.file, index, s.placements[index])
+                s.copy(placements = s.placements.filterIndexed { i, _ -> i != index }, selected = -1)
+            }
+        }
+        return removed
+    }
+
+    /** Undo for [remove]: puts the stamp back at its place in the list, unless the session has changed since. */
+    fun restoreRemoved(removed: RemovedStamp) {
+        _state.update { s ->
+            if (!s.visible || removed.file == null || s.file != removed.file || removed.placement in s.placements) s
+            else {
+                val at = removed.index.coerceIn(0, s.placements.size)
+                s.copy(placements = s.placements.toMutableList().apply { add(at, removed.placement) }, selected = at)
+            }
+        }
+    }
+
+    /** Copies made by [copyToAllPages], kept so Undo can take them off again. */
+    data class CopiedStamps(val file: File?, val image: File, val pages: Set<Int>)
+
+    /**
+     * Puts the same signature or text as stamp [index] on every other page that does not already carry it, at the same
+     * place and size (kept whole on each page's shape). Returns the copies made; their pages are empty when every page
+     * already had it.
+     */
+    suspend fun copyToAllPages(index: Int): CopiedStamps? {
+        val start = _state.value
+        val source = start.placements.getOrNull(index) ?: return null
+        val file = start.file ?: return null
+        // Copies land on pages not shown yet, so learn every page's shape first (B09 keeps a stamp whole on its page).
+        withContext(Dispatchers.IO) { notePageAspects(file) }
+        var copied: CopiedStamps? = null
+        _state.update { s ->
+            copied = null
+            if (!s.visible || s.file != file || source !in s.placements) s
+            else {
+                val carrying = s.placements.filter { it.imageFile == source.imageFile }.map { it.pageIndex }.toSet()
+                val copies = (0 until s.pageCount).filter { it !in carrying }.map { fitted(source.copy(pageIndex = it)) }
+                copied = CopiedStamps(file, source.imageFile, copies.map { it.pageIndex }.toSet())
+                if (copies.isEmpty()) s else s.copy(placements = s.placements + copies)
+            }
+        }
+        return copied
+    }
+
+    /** Undo for [copyToAllPages]: takes the copies off again (moved ones too); the stamp copied from stays. */
+    fun undoCopy(copied: CopiedStamps) {
+        _state.update { s ->
+            if (!s.visible || copied.file == null || s.file != copied.file || copied.pages.isEmpty()) s
+            else {
+                val kept = s.placements.filterNot { it.imageFile == copied.image && it.pageIndex in copied.pages }
+                val stillSelected = s.placements.getOrNull(s.selected)?.let { kept.indexOf(it) } ?: -1
+                s.copy(placements = kept, selected = stillSelected)
+            }
+        }
+    }
+
+    /** Notes the shape of every page of [file] not drawn yet; a page that cannot be read stays unknown (centred only). */
+    private fun notePageAspects(file: File) {
+        try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    for (i in 0 until renderer.pageCount) {
+                        if (pageAspects.containsKey(i)) continue
+                        renderer.openPage(i).use { page -> if (page.width > 0) pageAspects[i] = page.height.toFloat() / page.width }
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
         }
     }
 
@@ -401,6 +480,13 @@ class SignPdfViewModel @Inject constructor(
                 centerY = p.centerY.coerceIn(halfH.coerceAtMost(0.5f), (1f - halfH).coerceAtLeast(0.5f))
             )
         }
+        /** How close (in degrees) a turn must come to straight or a quarter turn to snap to it. */
+        private const val SNAP_DEGREES = 3f
+
+        /** [degrees] snapped to -180, -90, 0, 90 or 180 when within [SNAP_DEGREES] of one, otherwise unchanged. */
+        internal fun snapRotation(degrees: Float): Float =
+            floatArrayOf(-180f, -90f, 0f, 90f, 180f).firstOrNull { kotlin.math.abs(degrees - it) <= SNAP_DEGREES } ?: degrees
+
         private const val SIGNATURE_WIDTH = 0.35f
         private const val TEXT_WIDTH = 0.3f
         private const val MAX_TEXT_LENGTH = 80

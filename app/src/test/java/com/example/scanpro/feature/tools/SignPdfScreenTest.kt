@@ -12,6 +12,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -153,6 +155,48 @@ class SignPdfScreenTest {
         rule.onNodeWithText("Discard").performClick()
         settle()
         assertTrue(closed)
+    }
+
+    /** tools-edit-image-2: on a 360 dp phone, Remove and "On every page" both fit the panel and offer Undo. */
+    @Config(qualifiers = "w360dp-h740dp-xxhdpi")
+    @Test fun removeAndEveryPageFitAtThreeSixtyDpAndOfferUndo() {
+        val work = pdf()
+        val stamp = File(context.cacheDir, "sign_stamps/stamp_layout.png").apply {
+            parentFile?.mkdirs()
+            val bitmap = Bitmap.createBitmap(200, 60, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }
+            outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val handle = SavedStateHandle(
+            mapOf(
+                "sign_file" to work.absolutePath, "sign_name" to "Contract", "sign_pages" to 3, "sign_signed" to false,
+                "sign_page" to 0, "sign_stamps" to arrayListOf(stamp.absolutePath),
+                "sign_geometry" to floatArrayOf(0f, 0.5f, 0.8f, 0.3f, 0f),
+            )
+        )
+        val vm = SignPdfViewModel(context, SignatureLibrary(context), handle)
+        show(vm)
+        rule.runOnUiThread { vm.select(0) }
+        settle()
+        val density = context.resources.displayMetrics.density
+        val rootWidth = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
+        for (label in listOf("Remove", "On every page")) {
+            val node = rule.onNodeWithText(label).fetchSemanticsNode()
+            assertTrue("$label touch height", node.touchBoundsInRoot.height / density >= 47.5f)
+            assertTrue("$label inside the panel", node.boundsInRoot.left >= 0f && node.boundsInRoot.right <= rootWidth)
+            assertTrue("$label not clipped", node.boundsInRoot.width / density >= 48f)
+        }
+        rule.onNodeWithText("On every page").performClick()
+        waitFor("copied") { vm.state.value.placements.size == 3 }
+        waitFor("copy snackbar") { rule.onAllNodesWithText("Added to 2 more pages").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Undo").performClick()
+        waitFor("copies undone") { vm.state.value.placements.size == 1 }
+        rule.runOnUiThread { vm.select(0) }
+        settle()
+        rule.onNodeWithText("Remove").performClick()
+        waitFor("removed") { vm.state.value.placements.isEmpty() }
+        waitFor("remove snackbar") { rule.onAllNodesWithText("Signature or text removed").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Undo").performClick()
+        waitFor("restored") { vm.state.value.placements.size == 1 }
     }
 
     private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.onNodeWithContentDescriptionStamp() =

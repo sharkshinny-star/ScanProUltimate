@@ -33,4 +33,11 @@
     <string name="msg_sign_failed">PDF పై సంతకం చేయలేకపోయాం</string>
     <string name="msg_sign_done" tools:ignore="PluralsCandidate">సంతకం చేసిన కాపీ సేవ్ అయింది. జోడించినవి: %1$d</string>
     <string name="sign_existing_digital_signature">ఈ PDFలో ఇప్పటికే డిజిటల్ సంతకం ఉంది. ఇక్కడ సేవ్ చేసే కాపీ ఆ సంతకం తనిఖీలో ఇక చెల్లదు. అసలు ఫైల్ మారదు.</string>
+    <string name="sign_every_page">ప్రతి పేజీలో</string>
+    <string name="sign_removed">సంతకం లేదా టెక్స్ట్ తీసివేయబడింది</string>
+    <string name="sign_already_every_page">ఇప్పటికే ప్రతి పేజీలో ఉంది</string>
+    <plurals name="sign_copied_pages">
+        <item quantity="one">మరో %1$d పేజీకి జోడించబడింది</item>
+        <item quantity="other">మరో %1$d పేజీలకు జోడించబడింది</item>
+    </plurals>
 </resources>

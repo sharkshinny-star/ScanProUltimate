@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +35,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -72,6 +79,7 @@ import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Pages are drawn at this width in pixels: sharp on a phone, light on memory (one page at a time). */
@@ -110,6 +118,19 @@ fun SignPdfScreen(
     BackHandler(enabled = !busy) { requestClose() }
 
     val file = state.file
+    // Undo for Remove and for "On every page", said in a snackbar like the rest of the app (R200/F433).
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    val undoLabel = stringResource(R.string.common_undo)
+    fun offerUndo(message: String, undo: (() -> Unit)?) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message, actionLabel = undo?.let { undoLabel }, duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -220,7 +241,30 @@ fun SignPdfScreen(
                                     modifier = Modifier.weight(1f).semantics { contentDescription = rotateName }
                                 )
                             }
-                            TextButton(onClick = { viewModel.remove(selected) }) { Text(stringResource(R.string.sign_remove)) }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        val removed = viewModel.remove(selected)
+                                        if (removed != null) {
+                                            offerUndo(res.getString(R.string.sign_removed)) { viewModel.restoreRemoved(removed) }
+                                        }
+                                    },
+                                    modifier = Modifier.wrapContentWidth().heightIn(min = 48.dp)
+                                ) { Text(stringResource(R.string.sign_remove)) }
+                                if (state.pageCount > 1) {
+                                    TextButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val copied = viewModel.copyToAllPages(selected) ?: return@launch
+                                                val count = copied.pages.size
+                                                if (count == 0) offerUndo(res.getString(R.string.sign_already_every_page), null)
+                                                else offerUndo(res.getQuantityString(R.plurals.sign_copied_pages, count, count)) { viewModel.undoCopy(copied) }
+                                            }
+                                        },
+                                        modifier = Modifier.wrapContentWidth().heightIn(min = 48.dp)
+                                    ) { Text(stringResource(R.string.sign_every_page)) }
+                                }
+                            }
                         }
                     }
                     Row(
@@ -237,6 +281,8 @@ fun SignPdfScreen(
                 }
             }
         }
+    }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
 
     val passwordUri = state.passwordFor

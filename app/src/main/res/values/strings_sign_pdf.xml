@@ -33,4 +33,11 @@
     <string name="msg_sign_failed">Could not sign the PDF</string>
     <string name="msg_sign_done" tools:ignore="PluralsCandidate">Signed copy saved. Items added: %1$d</string>
     <string name="sign_existing_digital_signature">This PDF already has a digital signature. The copy you save here will no longer pass that signature\'s check. The original file is not changed.</string>
+    <string name="sign_every_page">On every page</string>
+    <string name="sign_removed">Signature or text removed</string>
+    <string name="sign_already_every_page">Already on every page</string>
+    <plurals name="sign_copied_pages">
+        <item quantity="one">Added to %1$d more page</item>
+        <item quantity="other">Added to %1$d more pages</item>
+    </plurals>
 </resources>

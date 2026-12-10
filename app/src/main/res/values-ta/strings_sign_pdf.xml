@@ -33,4 +33,11 @@
     <string name="msg_sign_failed">PDF இல் கையொப்பமிட முடியவில்லை</string>
     <string name="msg_sign_done" tools:ignore="PluralsCandidate">கையொப்பமிட்ட நகல் சேமிக்கப்பட்டது. சேர்க்கப்பட்டவை: %1$d</string>
     <string name="sign_existing_digital_signature">இந்த PDF-இல் ஏற்கனவே டிஜிட்டல் கையொப்பம் உள்ளது. இங்கே சேமிக்கும் நகல் அந்தக் கையொப்பத்தின் சரிபார்ப்பில் இனி செல்லாது. அசல் கோப்பு மாறாது.</string>
+    <string name="sign_every_page">ஒவ்வொரு பக்கத்திலும்</string>
+    <string name="sign_removed">கையொப்பம் அல்லது உரை நீக்கப்பட்டது</string>
+    <string name="sign_already_every_page">ஏற்கனவே ஒவ்வொரு பக்கத்திலும் உள்ளது</string>
+    <plurals name="sign_copied_pages">
+        <item quantity="one">மேலும் %1$d பக்கத்தில் சேர்க்கப்பட்டது</item>
+        <item quantity="other">மேலும் %1$d பக்கங்களில் சேர்க்கப்பட்டது</item>
+    </plurals>
 </resources>

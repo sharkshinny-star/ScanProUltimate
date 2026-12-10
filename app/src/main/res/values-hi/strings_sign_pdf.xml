@@ -33,4 +33,11 @@
     <string name="msg_sign_failed">PDF पर हस्ताक्षर नहीं हो सके</string>
     <string name="msg_sign_done" tools:ignore="PluralsCandidate">हस्ताक्षर की गई प्रति सहेजी गई। जोड़े गए आइटम: %1$d</string>
     <string name="sign_existing_digital_signature">इस PDF में पहले से डिजिटल हस्ताक्षर है। यहाँ सहेजी गई कॉपी उस हस्ताक्षर की जाँच में अब मान्य नहीं रहेगी। मूल फ़ाइल नहीं बदलती।</string>
+    <string name="sign_every_page">हर पेज पर</string>
+    <string name="sign_removed">हस्ताक्षर या टेक्स्ट हटाया गया</string>
+    <string name="sign_already_every_page">पहले से हर पेज पर है</string>
+    <plurals name="sign_copied_pages">
+        <item quantity="one">%1$d और पेज पर जोड़ा गया</item>
+        <item quantity="other">%1$d और पेजों पर जोड़ा गया</item>
+    </plurals>
 </resources>
