@@ -158,6 +158,7 @@ object DocumentEdgeDetector {
     // cards (9/9 against 6/9) but cost the sharp-band shadow scene (corner error 2.40 % against 0.09 %); see AUDIT_FINDINGS R112.
     private const val PART_TOLERANCE = 0.025
     private const val PART_MIN_GROWTH = 1.08
+    private const val PART_MAX_SUPPORT_DROP = 0.4
     private const val PART_MIN_SCORE = 0.85f
 
     /** The finder's mode-dependent knobs (T70, R112): document mode is the long-tested set, ID-card mode its own. */
@@ -232,6 +233,8 @@ object DocumentEdgeDetector {
     /** F531: a side with less edge support than this follows nothing. */
     private const val WHOLE_FRAME_NO_EDGE = 0.1
     private const val WHOLE_FRAME_RESCUE_SCORE = 0.40f
+    private const val REFUSED_WHOLE_MIN_SUPPORT = 0.8
+    private const val NEAR_GATE_MIN_SCORE = 0.30f
     private const val STACK_INNER_MAX_AREA = 0.85
     private const val STACK_INNER_MIN_SIDE = 0.55
     /** T97 review: the far-page shape band and the least text spread of a far page of another shape (see [farPageLike]). */
@@ -823,12 +826,26 @@ object DocumentEdgeDetector {
                     if (inner != null) best = inner.copy(score = max(inner.score, WHOLE_FRAME_RESCUE_SCORE))
                 }
             }
+            // R206: the same in another form. A weak sliver of the page (a lit strip, a fold) wins narrowly and is then refused at
+            // the gate, while the whole page round it, edged on every side and with text on it, scored lower (DocScanner dev
+            // D14-S1). The page that encloses the refused winner is taken instead, lifted just above the gate as above.
+            if (ranksBySupport && mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
+                if (chosen.score < DocumentDetection.MIN_OUTLINE_CONFIDENCE) {
+                    val whole = candidates.filter { c ->
+                        c !== chosen && quadArea(c.points) > quadArea(chosen.points) && encloses(c.points, chosen.points) &&
+                            sideSupports(c.points).let { sup -> sup.none { it == BORDER_SIDE_SUPPORT } && sup.average() >= REFUSED_WHOLE_MIN_SUPPORT } &&
+                            runCatching { PageLikeness.measure(c.points.toList(), working)?.texty == true }.getOrDefault(false)
+                    }.maxByOrNull { it.rank }
+                    if (whole != null) best = whole.copy(score = max(whole.score, WHOLE_FRAME_RESCUE_SCORE))
+                }
+            }
 
             // 2026-11-19: the whole before its part. A card's face below its coloured header band, the lit part of a
             // shadowed page or one page of an open book is a clean rectangle that can outscore the whole object by a
             // few hundredths, and which of the two won changed from frame to frame (the outline jumped). When another
             // outline encloses the winner, shares three of its sides and scores nearly as well, it is the object.
-            best = preferEnclosing(best, candidates, tuning.partTolerance * max(frameWidth, frameHeight), tuning.partMinScore)
+            best = preferEnclosing(best, candidates, tuning.partTolerance * max(frameWidth, frameHeight), tuning.partMinScore,
+                support = if (mode == com.example.scanpro.model.ScanMode.DOCUMENT) { p -> sideSupports(p).average() } else null)
 
             // T72: a finger (or another object) over one corner, reaching the frame edge, pulls that corner of the outline out
             // to the frame border. The page's other three corners and its visible edges are still right, so the hidden corner
@@ -867,6 +884,17 @@ object DocumentEdgeDetector {
                 GutterFinder.find(chosen.points, cannyBytes, edgesCanny.cols(), edgesCanny.rows(), grayBytes)?.let { cut ->
                     best = chosen.copy(points = cut.points)
                 }
+            }
+
+            // R206: the winner is the page itself and only its score is a little short of the gate (a dim page, DocScanner dev
+            // D11-S4 at 0.339). Judged on the final, snapped outline: edged on most sides, none on the border, lighter than what
+            // is round it and with text on it, it is lifted just above the gate like the rescues above (saved crop only).
+            if (ranksBySupport && mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
+                if (chosen.score >= NEAR_GATE_MIN_SCORE && chosen.score < DocumentDetection.MIN_OUTLINE_CONFIDENCE &&
+                    sideSupports(chosen.points).let { sup -> sup.none { it == BORDER_SIDE_SUPPORT } && sup.average() >= REFUSED_WHOLE_MIN_SUPPORT } &&
+                    lighterThanSurround(chosen.points) &&
+                    runCatching { PageLikeness.measure(chosen.points.toList(), working)?.texty == true }.getOrDefault(false)
+                ) best = chosen.copy(score = WHOLE_FRAME_RESCUE_SCORE)
             }
 
             val candidate = best
@@ -1486,8 +1514,17 @@ object DocumentEdgeDetector {
      * (both ends within [tolerance] px of the same side's line) and no corner of the winner more than [tolerance]
      * outside it. Three shared sides is what a part has and a page lying on a larger object (a desk mat, a folder)
      * does not. Corners are in the same order (top left first) in every candidate.
+     * R206: with [support] (Document mode), a whole whose sides follow real edges much less than the part's do (by more than
+     * [PART_MAX_SUPPORT_DROP] on average) is not taken: an outline that closes along nothing round a well-edged page
+     * (DocScanner dev D26-S3); the whole of a shadowed page keeps enough of its edges to pass (synthetic x_shadow_corner_wedge).
      */
-    private fun preferEnclosing(winner: Candidate?, candidates: List<Candidate>, tolerance: Double, minScore: Float = PART_MIN_SCORE): Candidate? {
+    private fun preferEnclosing(
+        winner: Candidate?,
+        candidates: List<Candidate>,
+        tolerance: Double,
+        minScore: Float = PART_MIN_SCORE,
+        support: ((List<Point>) -> Double)? = null
+    ): Candidate? {
         var chosen = winner ?: return null
         var area = quadArea(chosen.points)
         // An enclosing outline can itself be a part (the card's face, then the card): climb until nothing encloses.
@@ -1496,6 +1533,7 @@ object DocumentEdgeDetector {
             val whole = candidates.filter { other ->
                 if (other === part || other.score < part.score * minScore) return@filter false
                 if (quadArea(other.points) < area * PART_MIN_GROWTH) return@filter false
+                if (support != null && support(other.points) < support(part.points) - PART_MAX_SUPPORT_DROP) return@filter false
                 var shared = 0
                 for (pSide in 0 until 4) {
                     val p0 = part.points[pSide]

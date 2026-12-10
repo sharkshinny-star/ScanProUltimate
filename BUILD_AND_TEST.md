@@ -47,7 +47,15 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-10, F538-F544 and F547 camera, first-run, tools and UX run, code `bc64f1b` to `9af90c2`, Linux cloud container)
+## Latest results (2026-12-10, F548 page outline ranking fixes (R206), Linux cloud container)
+
+- Scan-bench DocScanner dev (`docscanner split=val diag`): 94 -> 97/112 under 2 % error, found 108 -> 110/112, IoU 0.905 -> 0.923; result `scripts/scan-bench/results/f548-docscanner-val.txt`.
+- Synthetic (`extra noml smallobj`): identical to before apart from timing (no-page and small-object scenes: none cropped).
+- Held-out test (`docscanner split=test heldout`, once, reporting only): 32/48, unchanged.
+- `check-floors.sh`: page-finder floors kept (DocScanner floors raised to found 110, under 2 % 97). The `enhance` and `stage2` floors differ from their baselines by tiny amounts (GRAY 9.51 -> 9.50, a probe's paper 0.92 -> 0.98) **with or without F548** (checked by running them on the unchanged detector): drift already on the branch from other work; baselines not updated here.
+- Unit tests `*scanner*` and `*DocumentEdgeDetector*`: 379 run, 0 failed. `assembleRelease` passed; 16 KB check: 16 libraries, 0 misaligned, zipalign OK. Full suite and lint not run for this change. No phone.
+
+## Earlier results (2026-12-10, F538-F544 and F547 camera, first-run, tools and UX run, code `bc64f1b` to `9af90c2`, Linux cloud container)
 
 - Full `:app:testDebugUnitTest` + `:app:lintDebug` on the merged tip `9f9833f`: 2,418 tests, 0 failed, 165 skipped; lint passed. Nothing run on a phone (R266); no release build.
 Each item: `:app:compileDebugKotlin :app:compileDebugUnitTestKotlin` clean and its targeted test classes passed (counts in F538-F544 and F547). Full `:app:testDebugUnitTest` on `9cfe7ce`: 2,121 tests, 1 failed, 7 skipped (Gradle and the XML results agree). The failure was `PdfAExportToolsTest.ownerRestrictedInputIsExportedWithoutItsRestrictions`, a class-order dependence on the process-wide AppStrings; fixed in the test only (`9af90c2`, F544) and that class rerun alone: 7 tests, 0 failed. The full suite was not rerun after the fix. The total (2,121, 7 skipped) is lower than the 2,312 (165 skipped) on `7e46309`; the cause was not looked into. `XlsxExporterTest` rerun after the review fix `9cfe7ce`: 6 tests, 0 failed. `:app:lintDebug` on `9af90c2`: exit 0, 0 errors, 118 warnings (not gone through one by one). Not run: release build (`assembleRelease`/`bundleRelease`) and anything on a phone (R266).

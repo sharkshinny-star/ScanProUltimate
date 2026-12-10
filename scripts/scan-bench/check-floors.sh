@@ -37,8 +37,8 @@ FINDER_FLOORS=(
   "hard cases (T72):|under 2% err: 12/12"
   "extra:|under 2% err: 21/21"
 )
-DOCSCANNER_FOUND_MIN=107      # of 112 val photos with an outline
-DOCSCANNER_UNDER2_MIN=93      # of 112 with under 2% corner error
+DOCSCANNER_FOUND_MIN=110      # of 112 val photos with an outline
+DOCSCANNER_UNDER2_MIN=97      # of 112 with under 2% corner error
 gradle -q run --args="extra noml hard" >"$RAW" 2>&1 || { echo "FAILED: the page-finder bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
 fbad=0
 for entry in "${FINDER_FLOORS[@]}"; do
