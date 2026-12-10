@@ -145,6 +145,8 @@ fun PdfToolsScreen(
     viewModel: PdfToolsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
 ) {
     val context = LocalContext.current
+    // Snackbar text read from a launcher callback: LocalResources follows configuration changes (lint LocalContextGetResourceValueCall).
+    val resources = androidx.compose.ui.platform.LocalResources.current
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             // Only leftovers from earlier sessions: a recent folder may belong to an editor that survived a screen turn
@@ -599,7 +601,7 @@ fun PdfToolsScreen(
         when (convertToPdfRoute(uris.map { context.contentResolver.getType(it) })) {
             ConvertToPdfRoute.IMAGES -> { selectedTool = "img2pdf"; imagesToOrder = uris }
             ConvertToPdfRoute.OFFICE -> { selectedTool = "office"; officeUri = uris.first() }
-            ConvertToPdfRoute.MIXED -> recentScope.launch { snackbarHostState.showSnackbar(context.getString(R.string.tools_convert_pdf_mixed)) }
+            ConvertToPdfRoute.MIXED -> recentScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.tools_convert_pdf_mixed)) }
             null -> Unit
         }
     }
