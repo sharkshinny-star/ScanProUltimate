@@ -247,7 +247,7 @@ internal fun RedactBoxesEditor(
                                 Spacer(Modifier.padding(horizontal = 4.dp))
                                 Text(
                                     if (boxes.isEmpty()) stringResource(R.string.tools_redact_box_apply_empty)
-                                    else stringResource(R.string.tools_redact_box_apply, boxes.size),
+                                    else pluralStringResource(R.plurals.tools_redact_box_apply, boxes.size, boxes.size),
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }

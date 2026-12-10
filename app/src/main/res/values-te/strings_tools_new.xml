@@ -125,7 +125,15 @@
     <string name="tools_redact_progress_searching">పదాలు శోధించబడుతున్నాయి…</string>
     <string name="tools_redact_err_failed">ఈ PDFని దాచలేకపోయాం.</string>
     <string name="tools_redact_err_no_matches">ఈ పదాలలో ఏదీ ఈ PDF టెక్స్ట్‌లో కనబడలేదు. స్కాన్ చేసిన పేజీకి ముందుగా “శోధించదగినదిగా చేయండి” అవసరం.</string>
-    <string name="tools_redact_done">%2$d పేజీలలో %1$d సరిపోలికలు నల్లగా చేయబడ్డాయి</string>
+    <string name="tools_redact_done">%2$s %1$s నల్లగా చేయబడ్డాయి</string>
+    <plurals name="tools_redact_matches">
+        <item quantity="one">%d సరిపోలిక</item>
+        <item quantity="other">%d సరిపోలికలు</item>
+    </plurals>
+    <plurals name="tools_redact_pages">
+        <item quantity="one">%d పేజీలో</item>
+        <item quantity="other">%d పేజీలలో</item>
+    </plurals>
 
     <!-- N-up and Header and footer (F173): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_nup">ఒక షీట్‌లో అనేక పేజీలు (N-up)</string>
@@ -137,7 +145,15 @@
     <string name="tools_nup_progress">షీట్లు అమర్చబడుతున్నాయి…</string>
     <string name="tools_nup_err_failed">ఈ PDFని అమర్చలేకపోయాం.</string>
     <string name="tools_nup_err_one_page">ఈ PDFలో ఒకే పేజీ ఉంది, పక్కపక్కన పెట్టడానికి ఏమీ లేదు.</string>
-    <string name="tools_nup_done">%2$d షీట్లలో %1$d పేజీలు పెట్టబడ్డాయి</string>
+    <string name="tools_nup_done">%2$s %1$s పెట్టబడ్డాయి</string>
+    <plurals name="tools_nup_pages">
+        <item quantity="one">%d పేజీ</item>
+        <item quantity="other">%d పేజీలు</item>
+    </plurals>
+    <plurals name="tools_nup_sheets">
+        <item quantity="one">%d షీట్‌లో</item>
+        <item quantity="other">%d షీట్లలో</item>
+    </plurals>
     <string name="tools_card_header_footer">హెడర్ మరియు ఫుటర్</string>
     <string name="tools_tile_header_footer">హెడర్/ఫుటర్</string>
     <string name="tools_desc_header_footer">పైన లేదా కింద టెక్స్ట్</string>
@@ -175,11 +191,18 @@
     <string name="tools_redact_box_previous">మునుపటి పేజీ</string>
     <string name="tools_redact_box_next">తదుపరి పేజీ</string>
     <string name="tools_redact_box_apply_empty">ముందుగా ఒక బాక్స్ గీయండి</string>
-    <string name="tools_redact_box_apply">%1$d ప్రాంతాలను దాచండి</string>
+    <plurals name="tools_redact_box_apply">
+        <item quantity="one">%d ప్రాంతాన్ని దాచండి</item>
+        <item quantity="other">%d ప్రాంతాలను దాచండి</item>
+    </plurals>
     <string name="tools_redact_box_err_preview">ఈ పేజీలను చూపించలేం. PDFకి పాస్‌వర్డ్ అవసరమైతే ముందుగా అన్‌లాక్ చేయండి.</string>
     <string name="tools_redact_box_err_none">ఈ PDF పేజీలలో బాక్సులేవీ గీయలేదు.</string>
     <string name="tools_redact_box_err_missing_pages">కొన్ని బాక్సులు ఈ PDFలో లేని పేజీలపై ఉన్నాయి (పేజీ %1$s; ఇందులో %2$d పేజీలు ఉన్నాయి). ఏ భాగమూ కప్పకుండా మిగలకుండా ఉండేందుకు ఏదీ సేవ్ చేయలేదు.</string>
-    <string name="tools_redact_box_done">%2$d పేజీలలో %1$d ప్రాంతాలు నల్లగా చేయబడ్డాయి</string>
+    <string name="tools_redact_box_done">%2$s %1$s నల్లగా చేయబడ్డాయి</string>
+    <plurals name="tools_redact_areas">
+        <item quantity="one">%d ప్రాంతం</item>
+        <item quantity="other">%d ప్రాంతాలు</item>
+    </plurals>
     <string name="tools_progress_removing_watermark">వాటర్‌మార్క్ తీసివేస్తోంది…</string>
     <string name="tools_watermark_none_found">ఈ PDFలో వాటర్‌మార్క్ ఏదీ కనబడలేదు.</string>
     <plurals name="tools_watermark_removed">

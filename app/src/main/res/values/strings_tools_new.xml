@@ -136,7 +136,17 @@
     <string name="tools_redact_progress_searching">Searching for the words…</string>
     <string name="tools_redact_err_failed">Couldn\'t redact this PDF.</string>
     <string name="tools_redact_err_no_matches">None of those words were found in this PDF\'s text. A scanned page needs Make searchable first.</string>
-    <string name="tools_redact_done" tools:ignore="PluralsCandidate">Blacked out %1$d matches on %2$d pages</string>
+    <!-- Counts are plurals so one reads "1 match on 1 page". In the Indic languages the page and sheet counts carry
+         their own postposition ("on"), so the templates there add none. -->
+    <string name="tools_redact_done">Blacked out %1$s on %2$s</string>
+    <plurals name="tools_redact_matches">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <plurals name="tools_redact_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
     <!-- N-up and Header and footer (F173). -->
     <string name="tools_card_nup">Pages per sheet (N-up)</string>
     <string name="tools_tile_nup">N-up</string>
@@ -147,7 +157,15 @@
     <string name="tools_nup_progress">Laying out the sheets…</string>
     <string name="tools_nup_err_failed">Couldn\'t lay out this PDF.</string>
     <string name="tools_nup_err_one_page">This PDF has only one page, so there is nothing to put side by side.</string>
-    <string name="tools_nup_done" tools:ignore="PluralsCandidate">Placed %1$d pages on %2$d sheets</string>
+    <string name="tools_nup_done">Placed %1$s on %2$s</string>
+    <plurals name="tools_nup_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="tools_nup_sheets">
+        <item quantity="one">%d sheet</item>
+        <item quantity="other">%d sheets</item>
+    </plurals>
 
     <string name="tools_card_header_footer">Header and footer</string>
     <string name="tools_tile_header_footer">Header/footer</string>
@@ -185,11 +203,18 @@
     <string name="tools_redact_box_previous">Previous page</string>
     <string name="tools_redact_box_next">Next page</string>
     <string name="tools_redact_box_apply_empty">Draw a box first</string>
-    <string name="tools_redact_box_apply" tools:ignore="PluralsCandidate">Redact %1$d areas</string>
+    <plurals name="tools_redact_box_apply">
+        <item quantity="one">Redact %d area</item>
+        <item quantity="other">Redact %d areas</item>
+    </plurals>
     <string name="tools_redact_box_err_preview">These pages can\'t be shown. If the PDF needs a password, unlock it first.</string>
     <string name="tools_redact_box_err_none">No boxes were drawn on this PDF\'s pages.</string>
     <string name="tools_redact_box_err_missing_pages">Some boxes are on pages this PDF doesn\'t have (page %1$s; it has %2$d pages). Nothing was saved, so no area is left uncovered.</string>
-    <string name="tools_redact_box_done" tools:ignore="PluralsCandidate">Blacked out %1$d areas on %2$d pages</string>
+    <string name="tools_redact_box_done">Blacked out %1$s on %2$s</string>
+    <plurals name="tools_redact_areas">
+        <item quantity="one">%d area</item>
+        <item quantity="other">%d areas</item>
+    </plurals>
     <string name="tools_progress_removing_watermark">Removing the watermark…</string>
     <string name="tools_watermark_none_found">No watermark was found in this PDF.</string>
     <plurals name="tools_watermark_removed">

@@ -125,7 +125,15 @@
     <string name="tools_redact_progress_searching">शब्द खोजे जा रहे हैं…</string>
     <string name="tools_redact_err_failed">यह PDF रिडैक्ट नहीं हो सकी।</string>
     <string name="tools_redact_err_no_matches">इनमें से कोई शब्द इस PDF के टेक्स्ट में नहीं मिला। स्कैन किए पेज को पहले “खोजने योग्य बनाएँ” चाहिए।</string>
-    <string name="tools_redact_done">%2$d पेजों पर %1$d मेल काले किए</string>
+    <string name="tools_redact_done">%2$s %1$s काले किए</string>
+    <plurals name="tools_redact_matches">
+        <item quantity="one">%d मेल</item>
+        <item quantity="other">%d मेल</item>
+    </plurals>
+    <plurals name="tools_redact_pages">
+        <item quantity="one">%d पेज पर</item>
+        <item quantity="other">%d पेजों पर</item>
+    </plurals>
 
     <!-- N-up and Header and footer (F173): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_nup">एक शीट पर कई पेज (N-up)</string>
@@ -137,7 +145,15 @@
     <string name="tools_nup_progress">शीट बन रही हैं…</string>
     <string name="tools_nup_err_failed">इस PDF को व्यवस्थित नहीं किया जा सका।</string>
     <string name="tools_nup_err_one_page">इस PDF में सिर्फ़ एक पेज है, बगल में रखने को कुछ नहीं।</string>
-    <string name="tools_nup_done">%2$d शीटों पर %1$d पेज रखे</string>
+    <string name="tools_nup_done">%2$s %1$s रखे</string>
+    <plurals name="tools_nup_pages">
+        <item quantity="one">%d पेज</item>
+        <item quantity="other">%d पेज</item>
+    </plurals>
+    <plurals name="tools_nup_sheets">
+        <item quantity="one">%d शीट पर</item>
+        <item quantity="other">%d शीटों पर</item>
+    </plurals>
     <string name="tools_card_header_footer">हेडर और फ़ुटर</string>
     <string name="tools_tile_header_footer">हेडर/फ़ुटर</string>
     <string name="tools_desc_header_footer">ऊपर या नीचे टेक्स्ट</string>
@@ -175,11 +191,18 @@
     <string name="tools_redact_box_previous">पिछला पेज</string>
     <string name="tools_redact_box_next">अगला पेज</string>
     <string name="tools_redact_box_apply_empty">पहले एक बॉक्स बनाएँ</string>
-    <string name="tools_redact_box_apply">%1$d क्षेत्र रिडैक्ट करें</string>
+    <plurals name="tools_redact_box_apply">
+        <item quantity="one">%d क्षेत्र रिडैक्ट करें</item>
+        <item quantity="other">%d क्षेत्र रिडैक्ट करें</item>
+    </plurals>
     <string name="tools_redact_box_err_preview">ये पेज दिखाए नहीं जा सकते। अगर PDF को पासवर्ड चाहिए, पहले उसे अनलॉक करें।</string>
     <string name="tools_redact_box_err_none">इस PDF के पेजों पर कोई बॉक्स नहीं बनाया गया।</string>
     <string name="tools_redact_box_err_missing_pages">कुछ बॉक्स ऐसे पेजों पर हैं जो इस PDF में नहीं हैं (पेज %1$s; इसमें %2$d पेज हैं)। कुछ भी सेव नहीं किया गया, ताकि कोई हिस्सा बिना ढके न रहे।</string>
-    <string name="tools_redact_box_done">%2$d पेजों पर %1$d क्षेत्र काले किए</string>
+    <string name="tools_redact_box_done">%2$s %1$s काले किए</string>
+    <plurals name="tools_redact_areas">
+        <item quantity="one">%d क्षेत्र</item>
+        <item quantity="other">%d क्षेत्र</item>
+    </plurals>
     <string name="tools_progress_removing_watermark">वॉटरमार्क हटाया जा रहा है…</string>
     <string name="tools_watermark_none_found">इस PDF में कोई वॉटरमार्क नहीं मिला।</string>
     <plurals name="tools_watermark_removed">

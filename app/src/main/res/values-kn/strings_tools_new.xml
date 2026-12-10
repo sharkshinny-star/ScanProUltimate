@@ -125,7 +125,15 @@
     <string name="tools_redact_progress_searching">ಪದಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_redact_err_failed">ಈ PDF ಅನ್ನು ಮರೆಮಾಡಲಾಗಲಿಲ್ಲ.</string>
     <string name="tools_redact_err_no_matches">ಈ ಪದಗಳಲ್ಲಿ ಯಾವುದೂ ಈ PDF ಪಠ್ಯದಲ್ಲಿ ಸಿಗಲಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಕ್ಕೆ ಮೊದಲು “ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ” ಬೇಕು.</string>
-    <string name="tools_redact_done">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ಹೊಂದಿಕೆಗಳನ್ನು ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
+    <string name="tools_redact_done">%2$s %1$s ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
+    <plurals name="tools_redact_matches">
+        <item quantity="one">%d ಹೊಂದಿಕೆಯನ್ನು</item>
+        <item quantity="other">%d ಹೊಂದಿಕೆಗಳನ್ನು</item>
+    </plurals>
+    <plurals name="tools_redact_pages">
+        <item quantity="one">%d ಪುಟದಲ್ಲಿ</item>
+        <item quantity="other">%d ಪುಟಗಳಲ್ಲಿ</item>
+    </plurals>
 
     <!-- N-up and Header and footer (F173): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_nup">ಒಂದು ಹಾಳೆಯಲ್ಲಿ ಹಲವು ಪುಟಗಳು (N-up)</string>
@@ -137,7 +145,15 @@
     <string name="tools_nup_progress">ಹಾಳೆಗಳನ್ನು ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_nup_err_failed">ಈ PDF ಅನ್ನು ಜೋಡಿಸಲಾಗಲಿಲ್ಲ.</string>
     <string name="tools_nup_err_one_page">ಈ PDF ನಲ್ಲಿ ಒಂದೇ ಪುಟವಿದೆ, ಪಕ್ಕಪಕ್ಕ ಇಡಲು ಏನೂ ಇಲ್ಲ.</string>
-    <string name="tools_nup_done">%2$d ಹಾಳೆಗಳಲ್ಲಿ %1$d ಪುಟಗಳನ್ನು ಇಡಲಾಗಿದೆ</string>
+    <string name="tools_nup_done">%2$s %1$s ಇಡಲಾಗಿದೆ</string>
+    <plurals name="tools_nup_pages">
+        <item quantity="one">%d ಪುಟವನ್ನು</item>
+        <item quantity="other">%d ಪುಟಗಳನ್ನು</item>
+    </plurals>
+    <plurals name="tools_nup_sheets">
+        <item quantity="one">%d ಹಾಳೆಯಲ್ಲಿ</item>
+        <item quantity="other">%d ಹಾಳೆಗಳಲ್ಲಿ</item>
+    </plurals>
     <string name="tools_card_header_footer">ಹೆಡರ್ ಮತ್ತು ಫೂಟರ್</string>
     <string name="tools_tile_header_footer">ಹೆಡರ್/ಫೂಟರ್</string>
     <string name="tools_desc_header_footer">ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಪಠ್ಯ</string>
@@ -175,11 +191,18 @@
     <string name="tools_redact_box_previous">ಹಿಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_next">ಮುಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_apply_empty">ಮೊದಲು ಒಂದು ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ</string>
-    <string name="tools_redact_box_apply">%1$d ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡಿ</string>
+    <plurals name="tools_redact_box_apply">
+        <item quantity="one">%d ಪ್ರದೇಶವನ್ನು ಮರೆಮಾಡಿ</item>
+        <item quantity="other">%d ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡಿ</item>
+    </plurals>
     <string name="tools_redact_box_err_preview">ಈ ಪುಟಗಳನ್ನು ತೋರಿಸಲಾಗದು. PDF ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಬೇಕಿದ್ದರೆ ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಿ.</string>
     <string name="tools_redact_box_err_none">ಈ PDF ಪುಟಗಳಲ್ಲಿ ಯಾವುದೇ ಬಾಕ್ಸ್ ಎಳೆದಿಲ್ಲ.</string>
     <string name="tools_redact_box_err_missing_pages">ಕೆಲವು ಬಾಕ್ಸ್‌ಗಳು ಈ PDF ನಲ್ಲಿ ಇಲ್ಲದ ಪುಟಗಳಲ್ಲಿವೆ (ಪುಟ %1$s; ಇದರಲ್ಲಿ %2$d ಪುಟಗಳಿವೆ). ಯಾವುದೇ ಭಾಗ ಮುಚ್ಚದೆ ಉಳಿಯದಂತೆ ಏನನ್ನೂ ಉಳಿಸಲಾಗಿಲ್ಲ.</string>
-    <string name="tools_redact_box_done">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ಪ್ರದೇಶಗಳನ್ನು ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
+    <string name="tools_redact_box_done">%2$s %1$s ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
+    <plurals name="tools_redact_areas">
+        <item quantity="one">%d ಪ್ರದೇಶವನ್ನು</item>
+        <item quantity="other">%d ಪ್ರದೇಶಗಳನ್ನು</item>
+    </plurals>
     <string name="tools_progress_removing_watermark">ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_watermark_none_found">ಈ PDF ನಲ್ಲಿ ಯಾವುದೇ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿಲ್ಲ.</string>
     <plurals name="tools_watermark_removed">

@@ -52,13 +52,13 @@ class RedactBoxesBackAndZoomTest {
         assertEquals(1, dismissed)
 
         rule.onNodeWithTag("redact_box_page").performTouchInput { swipe(Offset(width * 0.2f, height * 0.2f), Offset(width * 0.7f, height * 0.4f), 300) }
-        rule.onNodeWithText("Redact 1 areas").assertExists()
+        rule.onNodeWithText("Redact 1 area").assertExists()
 
         rule.onNodeWithContentDescription("Close").performClick()
         rule.onNodeWithText("Discard your boxes?").assertExists()
         assertEquals(1, dismissed)
         rule.onNodeWithText("Keep editing").performClick()
-        rule.onNodeWithText("Redact 1 areas").assertExists()
+        rule.onNodeWithText("Redact 1 area").assertExists()
 
         rule.onNodeWithContentDescription("Close").performClick()
         rule.onNodeWithText("Discard").performClick()

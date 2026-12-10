@@ -1036,7 +1036,11 @@ object PdfRedactTools {
                     pageCount = total,
                     originalSizeBytes = temp.length(),
                     outputSizeBytes = outputFile.length(),
-                    message = AppStrings.get(R.string.tools_redact_box_done, matches.size, pages)
+                    message = AppStrings.get(
+                        R.string.tools_redact_box_done,
+                        AppStrings.plural(R.plurals.tools_redact_areas, matches.size, matches.size),
+                        AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
+                    )
                 )
             }
         } finally {
@@ -1089,7 +1093,11 @@ object PdfRedactTools {
                     pageCount = total,
                     originalSizeBytes = temp.length(),
                     outputSizeBytes = outputFile.length(),
-                    message = AppStrings.get(R.string.tools_redact_done, found.occurrences, pages)
+                    message = AppStrings.get(
+                        R.string.tools_redact_done,
+                        AppStrings.plural(R.plurals.tools_redact_matches, found.occurrences, found.occurrences),
+                        AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
+                    )
                 )
             }
         } finally {

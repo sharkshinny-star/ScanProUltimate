@@ -125,7 +125,15 @@
     <string name="tools_redact_progress_searching">சொற்கள் தேடப்படுகின்றன…</string>
     <string name="tools_redact_err_failed">இந்த PDF-ஐ மறைக்க முடியவில்லை.</string>
     <string name="tools_redact_err_no_matches">இந்தச் சொற்கள் எதுவும் இந்த PDF-இன் உரையில் இல்லை. ஸ்கேன் செய்த பக்கத்திற்கு முதலில் “தேடக்கூடியதாக்கு” தேவை.</string>
-    <string name="tools_redact_done">%2$d பக்கங்களில் %1$d பொருத்தங்கள் கறுப்பாக்கப்பட்டன</string>
+    <string name="tools_redact_done">%2$s %1$s கறுப்பாக்கப்பட்டன</string>
+    <plurals name="tools_redact_matches">
+        <item quantity="one">%d பொருத்தம்</item>
+        <item quantity="other">%d பொருத்தங்கள்</item>
+    </plurals>
+    <plurals name="tools_redact_pages">
+        <item quantity="one">%d பக்கத்தில்</item>
+        <item quantity="other">%d பக்கங்களில்</item>
+    </plurals>
 
     <!-- N-up and Header and footer (F173): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_nup">ஒரு தாளில் பல பக்கங்கள் (N-up)</string>
@@ -137,7 +145,15 @@
     <string name="tools_nup_progress">தாள்கள் அமைக்கப்படுகின்றன…</string>
     <string name="tools_nup_err_failed">இந்த PDF-ஐ அமைக்க முடியவில்லை.</string>
     <string name="tools_nup_err_one_page">இந்த PDF-இல் ஒரே பக்கம் உள்ளது, அருகருகே வைக்க எதுவுமில்லை.</string>
-    <string name="tools_nup_done">%2$d தாள்களில் %1$d பக்கங்கள் வைக்கப்பட்டன</string>
+    <string name="tools_nup_done">%2$s %1$s வைக்கப்பட்டன</string>
+    <plurals name="tools_nup_pages">
+        <item quantity="one">%d பக்கம்</item>
+        <item quantity="other">%d பக்கங்கள்</item>
+    </plurals>
+    <plurals name="tools_nup_sheets">
+        <item quantity="one">%d தாளில்</item>
+        <item quantity="other">%d தாள்களில்</item>
+    </plurals>
     <string name="tools_card_header_footer">மேற்குறிப்பும் கீழ்க்குறிப்பும்</string>
     <string name="tools_tile_header_footer">மேல்/கீழ் குறிப்பு</string>
     <string name="tools_desc_header_footer">மேலே அல்லது கீழே உரை</string>
@@ -175,11 +191,18 @@
     <string name="tools_redact_box_previous">முந்தைய பக்கம்</string>
     <string name="tools_redact_box_next">அடுத்த பக்கம்</string>
     <string name="tools_redact_box_apply_empty">முதலில் ஒரு பெட்டி வரையுங்கள்</string>
-    <string name="tools_redact_box_apply">%1$d பகுதிகளை மறை</string>
+    <plurals name="tools_redact_box_apply">
+        <item quantity="one">%d பகுதியை மறை</item>
+        <item quantity="other">%d பகுதிகளை மறை</item>
+    </plurals>
     <string name="tools_redact_box_err_preview">இந்தப் பக்கங்களைக் காட்ட முடியவில்லை. PDF-க்கு கடவுச்சொல் தேவையெனில் முதலில் திறக்கவும்.</string>
     <string name="tools_redact_box_err_none">இந்த PDF-இன் பக்கங்களில் பெட்டிகள் வரையப்படவில்லை.</string>
     <string name="tools_redact_box_err_missing_pages">சில பெட்டிகள் இந்த PDF-இல் இல்லாத பக்கங்களில் உள்ளன (பக்கம் %1$s; இதில் %2$d பக்கங்கள் உள்ளன). எந்தப் பகுதியும் மறைக்கப்படாமல் போகாதபடி எதுவும் சேமிக்கப்படவில்லை.</string>
-    <string name="tools_redact_box_done">%2$d பக்கங்களில் %1$d பகுதிகள் கறுப்பாக்கப்பட்டன</string>
+    <string name="tools_redact_box_done">%2$s %1$s கறுப்பாக்கப்பட்டன</string>
+    <plurals name="tools_redact_areas">
+        <item quantity="one">%d பகுதி</item>
+        <item quantity="other">%d பகுதிகள்</item>
+    </plurals>
     <string name="tools_progress_removing_watermark">வாட்டர்மார்க் நீக்கப்படுகிறது…</string>
     <string name="tools_watermark_none_found">இந்த PDF-இல் வாட்டர்மார்க் எதுவும் இல்லை.</string>
     <plurals name="tools_watermark_removed">

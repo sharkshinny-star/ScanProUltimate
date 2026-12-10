@@ -125,7 +125,15 @@
     <string name="tools_redact_progress_searching">വാക്കുകൾ തിരയുന്നു…</string>
     <string name="tools_redact_err_failed">ഈ PDF മറയ്ക്കാനായില്ല.</string>
     <string name="tools_redact_err_no_matches">ഈ വാക്കുകളൊന്നും ഈ PDF-ന്റെ ടെക്സ്റ്റിൽ കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജിന് ആദ്യം “തിരയാവുന്നതാക്കുക” വേണം.</string>
-    <string name="tools_redact_done">%2$d പേജുകളിൽ %1$d പൊരുത്തങ്ങൾ കറുപ്പിച്ചു</string>
+    <string name="tools_redact_done">%2$s %1$s കറുപ്പിച്ചു</string>
+    <plurals name="tools_redact_matches">
+        <item quantity="one">%d പൊരുത്തം</item>
+        <item quantity="other">%d പൊരുത്തങ്ങൾ</item>
+    </plurals>
+    <plurals name="tools_redact_pages">
+        <item quantity="one">%d പേജിൽ</item>
+        <item quantity="other">%d പേജുകളിൽ</item>
+    </plurals>
 
     <!-- N-up and Header and footer (F173): machine-written, not reviewed by a speaker (R19). -->
     <string name="tools_card_nup">ഒരു ഷീറ്റിൽ പല പേജുകൾ (N-up)</string>
@@ -137,7 +145,15 @@
     <string name="tools_nup_progress">ഷീറ്റുകൾ ക്രമീകരിക്കുന്നു…</string>
     <string name="tools_nup_err_failed">ഈ PDF ക്രമീകരിക്കാനായില്ല.</string>
     <string name="tools_nup_err_one_page">ഈ PDF-ൽ ഒരു പേജേ ഉള്ളൂ, അടുത്തടുത്ത് വയ്ക്കാൻ ഒന്നുമില്ല.</string>
-    <string name="tools_nup_done">%2$d ഷീറ്റുകളിൽ %1$d പേജുകൾ വെച്ചു</string>
+    <string name="tools_nup_done">%2$s %1$s വെച്ചു</string>
+    <plurals name="tools_nup_pages">
+        <item quantity="one">%d പേജ്</item>
+        <item quantity="other">%d പേജുകൾ</item>
+    </plurals>
+    <plurals name="tools_nup_sheets">
+        <item quantity="one">%d ഷീറ്റിൽ</item>
+        <item quantity="other">%d ഷീറ്റുകളിൽ</item>
+    </plurals>
     <string name="tools_card_header_footer">ഹെഡറും ഫൂട്ടറും</string>
     <string name="tools_tile_header_footer">ഹെഡർ/ഫൂട്ടർ</string>
     <string name="tools_desc_header_footer">മുകളിലോ താഴെയോ ടെക്സ്റ്റ്</string>
@@ -175,11 +191,18 @@
     <string name="tools_redact_box_previous">മുമ്പത്തെ പേജ്</string>
     <string name="tools_redact_box_next">അടുത്ത പേജ്</string>
     <string name="tools_redact_box_apply_empty">ആദ്യം ഒരു ബോക്സ് വരയ്ക്കുക</string>
-    <string name="tools_redact_box_apply">%1$d ഭാഗങ്ങൾ മറയ്ക്കുക</string>
+    <plurals name="tools_redact_box_apply">
+        <item quantity="one">%d ഭാഗം മറയ്ക്കുക</item>
+        <item quantity="other">%d ഭാഗങ്ങൾ മറയ്ക്കുക</item>
+    </plurals>
     <string name="tools_redact_box_err_preview">ഈ പേജുകൾ കാണിക്കാനാവില്ല. PDF-ന് പാസ്‌വേഡ് വേണമെങ്കിൽ ആദ്യം അൺലോക്ക് ചെയ്യുക.</string>
     <string name="tools_redact_box_err_none">ഈ PDF-ന്റെ പേജുകളിൽ ബോക്സുകളൊന്നും വരച്ചിട്ടില്ല.</string>
     <string name="tools_redact_box_err_missing_pages">ചില ബോക്സുകൾ ഈ PDF-ൽ ഇല്ലാത്ത പേജുകളിലാണ് (പേജ് %1$s; ഇതിൽ %2$d പേജുകളുണ്ട്). ഒരു ഭാഗവും മറയ്ക്കാതെ ശേഷിക്കാതിരിക്കാൻ ഒന്നും സേവ് ചെയ്തിട്ടില്ല.</string>
-    <string name="tools_redact_box_done">%2$d പേജുകളിൽ %1$d ഭാഗങ്ങൾ കറുപ്പിച്ചു</string>
+    <string name="tools_redact_box_done">%2$s %1$s കറുപ്പിച്ചു</string>
+    <plurals name="tools_redact_areas">
+        <item quantity="one">%d ഭാഗം</item>
+        <item quantity="other">%d ഭാഗങ്ങൾ</item>
+    </plurals>
     <string name="tools_progress_removing_watermark">വാട്ടർമാർക്ക് നീക്കുന്നു…</string>
     <string name="tools_watermark_none_found">ഈ PDF-ൽ വാട്ടർമാർക്ക് ഒന്നും കണ്ടെത്തിയില്ല.</string>
     <plurals name="tools_watermark_removed">

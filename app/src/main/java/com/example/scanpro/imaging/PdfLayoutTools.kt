@@ -184,7 +184,11 @@ object PdfNupTools {
                     pageCount = sheets,
                     originalSizeBytes = temp.length(),
                     outputSizeBytes = outputFile.length(),
-                    message = AppStrings.get(R.string.tools_nup_done, total, sheets)
+                    message = AppStrings.get(
+                        R.string.tools_nup_done,
+                        AppStrings.plural(R.plurals.tools_nup_pages, total, total),
+                        AppStrings.plural(R.plurals.tools_nup_sheets, sheets, sheets)
+                    )
                 )
             }
         } catch (error: Throwable) {
