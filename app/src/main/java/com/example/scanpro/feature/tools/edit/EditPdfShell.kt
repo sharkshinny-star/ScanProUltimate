@@ -229,7 +229,7 @@ internal fun EditPdfShell(
     }
     if (askSave) {
         EditSaveDialog(
-            suggested = typedName.ifBlank { "$fileName edited" },
+            suggested = saveNameOffered(typedName, "$fileName edited"),
             onDismiss = { askSave = false; typedName = "" },
             onSaveCopy = { name -> askSave = false; typedName = ""; onSave(state, pending, name) }
         )
@@ -365,3 +365,6 @@ internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfT
         EditorKind.IMAGE -> Unit
     }
 }
+
+/** The name the Save dialog starts with: the one typed in the editor's own Save panel, or [suggested] when none was. */
+internal fun saveNameOffered(typed: String, suggested: String): String = typed.ifBlank { suggested }

@@ -335,14 +335,38 @@ class EditPdfShellTest {
         waitFor("the file to hold the last state") { file.exists() && runCatching { EditSessionState.decode(file.readText()) == last }.getOrDefault(false) }
     }
 
-    private fun showShell(session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel, closed: () -> Unit = {}) {
-        val textEditor = EditPdfTextViewModel(SavedStateHandle())
+
+    /** R224: going from Add text to Edit text stops waiting for the tap that places new text. */
+    @Test fun leavingAddTextForEditTextClearsThePlacementWait() {
+        val session = session()
+        session.start(Uri.fromFile(pdf()), EditMode.ADD_TEXT)
+        showShell(session, annotator(), waitForAnnotate = false)
+        val hint = context.getString(R.string.tools_edit_add_hint)
+        rule.waitUntil(60_000) { rule.onAllNodesWithText(hint).fetchSemantics().isNotEmpty() }
+        rule.onNodeWithText(context.getString(R.string.edit_session_mode_edit_text)).performClick()
+        rule.waitForIdle()
+        assertEquals(EditMode.EDIT_TEXT, session.state.value!!.mode)
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(hint).fetchSemantics().isEmpty() }
+    }
+
+    /** R224: the name typed in the editor's own Save panel is the one the Save dialog offers; blank falls back to the suggestion. */
+    @Test fun theSaveDialogOffersTheNameTypedInThePanel() {
+        assertEquals("Lease signed", saveNameOffered("Lease signed", "Letter edited"))
+        assertEquals("Letter edited", saveNameOffered("", "Letter edited"))
+        assertEquals("Letter edited", saveNameOffered("   ", "Letter edited"))
+    }
+
+    private fun showShell(
+        session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel,
+        textEditor: EditPdfTextViewModel = EditPdfTextViewModel(SavedStateHandle()), waitForAnnotate: Boolean = true,
+        closed: () -> Unit = {}
+    ) {
         rule.setContent {
             MaterialTheme {
                 EditPdfShell(session, textEditor, annotate, "Letter", onSave = { _, _, _ -> }, onClosed = closed)
             }
         }
-        rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
+        if (waitForAnnotate) rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
         rule.waitForIdle()
     }
 
