@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -74,7 +75,7 @@ fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = 480.dp).verticalScroll(rememberScrollState())
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { onChosen(selected) }, modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).height(52.dp)) {
+            Button(onClick = { onChosen(selected) }, modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.common_continue), fontWeight = FontWeight.Bold)
             }
         }

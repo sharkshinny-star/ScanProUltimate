@@ -1,0 +1,61 @@
+package com.example.scanpro.ui
+
+import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.Density
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.model.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** DOC-1: the first-run Continue button grows with the text size instead of clipping its label. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
+class LanguagePickerLayoutTest {
+    @get:Rule val compose = createComposeRule()
+    private val label get() = ApplicationProvider.getApplicationContext<Application>().getString(R.string.common_continue)
+
+    private fun render(fontScale: Float) {
+        compose.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
+                ScanProTheme(themeMode = ThemeMode.LIGHT) { LanguagePickerScreen(initial = "en", onChosen = {}) }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun heights(): Pair<Float, Float> {
+        val d = compose.density.density
+        val button = compose.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.height / d
+        val text = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height / d
+        return button to text
+    }
+
+    @Test fun continueButtonGrowsToHoldItsLabelAtDoubleTextSize() {
+        render(2f)
+        val (button, text) = heights()
+        assertTrue("button $button dp at least 52", button >= 51.5f)
+        // One label line is about 37.3 dp at double size; a clipped label is squeezed to 36 dp.
+        assertTrue("label $text dp is a whole line, not clipped", text >= 37f)
+        assertTrue("button $button dp is taller than 52", button > 52.5f)
+        assertTrue("button $button dp holds label $text dp plus 16 dp padding", button >= text + 16f - 0.5f)
+    }
+
+    @Test fun continueButtonStaysFiftyTwoDpAtNormalTextSize() {
+        render(1f)
+        assertEquals(52f, heights().first, 0.5f)
+    }
+}
