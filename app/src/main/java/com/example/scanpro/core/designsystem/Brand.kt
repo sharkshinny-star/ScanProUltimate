@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -402,7 +404,11 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
 
 private fun Color.luminanceApprox(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
-/** The primary call-to-action: full-width, on the brand gradient. */
+/**
+ * The primary call-to-action: full-width, on the brand gradient. At least 56 dp tall; a label that wraps at large text
+ * makes it taller instead of being clipped (R230). The gradient is drawn on the button itself, so it covers whatever
+ * height a caller gives it (a row of two buttons stretches both to the taller one).
+ */
 @Composable
 fun GradientButton(
     text: String,
@@ -424,27 +430,25 @@ fun GradientButton(
             disabledContainerColor = Color.Transparent,
             disabledContentColor = brand.onGradient.copy(alpha = 0.6f)
         ),
-        modifier = modifier.height(56.dp)
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(
+                Brush.horizontalGradient(
+                    if (enabled) listOf(brand.gradientStart, brand.gradientEnd)
+                    else listOf(brand.gradientStart.copy(alpha = 0.5f), brand.gradientEnd.copy(alpha = 0.5f))
+                )
+            )
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .background(
-                    Brush.horizontalGradient(
-                        if (enabled) listOf(brand.gradientStart, brand.gradientEnd)
-                        else listOf(brand.gradientStart.copy(alpha = 0.5f), brand.gradientEnd.copy(alpha = 0.5f))
-                    )
-                ),
-            contentAlignment = Alignment.Center
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
             }
+            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }
