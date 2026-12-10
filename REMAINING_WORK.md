@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-132 open items: 1 P0, 24 P1, 60 P2, 47 P3.
+133 open items: 1 P0, 24 P1, 61 P2, 47 P3.
 
 ### P0
 
@@ -218,6 +218,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Do each with a test that drives the real code.
 - **R224** (Left open from R221 and R222; `imaging/AutoEnhance.kt`, `feature/tools/edit/*`). The F445 steps stay off by default: on the 112 DocScanner dev photos (bench only) the narrowed steps changed 22 photos, 14 got a more even paper, 1 got worse (paper σL 3.26 to 3.79, D15-S4) and 1 lost 1.2 of local contrast (D22-S3); glare alone or show-through alone lowered contrast on up to 13… (more in the row)
   - Next: Do each with a test that drives the real code.
+- **R251** (Device check (F523): phone without Google Play services; OCR, QR). Not run on such a phone.
+  - Next: On a Huawei (or a phone with Play services disabled: Settings, Apps, Google Play services, Disable), Play build: scan a page, run OCR on it: the message says Play services are missing, within a second, no crash; Make searchable on a PDF finishes with that message; QR mode shows the Play-services hint; scanning, filters, export and PDF tools work. Then the sideload build (`-Pscanpro.bundledMl=true`): OCR and QR work. Re-enable Play services afterwards.
 - **R238** (Device check (F492): OEM smoke test on Samsung and Xiaomi; `scripts/oem-smoke.sh`). Not run on a phone.
   - Next: On the Mac, per phone: `bash scripts/oem-smoke.sh --serial <s> --install`, look at the C and D screenshots (viewer alone; scan review), then do the manual steps listed in `result.md` from `docs/PHONE_SMOKE_TEST.md`; fill the Samsung and Xiaomi rows of the matrix in `docs/OEM_COMPATIBILITY.md`. A FAIL becomes its own R row. Also the first real run of the script: if a step reports NOT RUN (the phone did not index the test files), note the Android version.
 - **R232** (Device check (F480, F481); external PDFs). Robolectric only. On a phone: (a) from Files by Google (or the maker's file manager) open a 50+ MB PDF with ScanPro: page 1 should show in about a second, not after a copy; Back returns to the file manager.

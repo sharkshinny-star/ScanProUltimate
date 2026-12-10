@@ -54,7 +54,7 @@ Record PASS, FAIL or NOT RUN with the build hash. A FAIL becomes an R row in `AU
 1. Upload to a Play testing track and read the pre-launch report (owner; free; covers several brands at once).
 2. Row 9: re-check 16 KB alignment on the release bundle you upload (cloud agent, small). **Done for `cf3a380` (F483): all pass.** Repeat with `scripts/ci/check-16kb-bundle.sh` whenever a native library or its version changes.
 3. Smoke test on a Samsung and a Xiaomi/Redmi phone (the two largest groups after the owner's own). **Kit ready (F492), not yet run on a phone (R238):** `bash scripts/oem-smoke.sh --serial <serial> --install` does the adb-only steps and writes `build/oem-smoke/<model>-<serial>/result.md`; then do the manual steps it lists.
-4. Row 1 on a phone without Google services, if those markets matter to the owner.
+4. Row 1 on a phone without Google services, if those markets matter to the owner. **Code side done (F523):** text recognition and QR now say Play services are missing instead of "still downloading" or waiting; device check R251 (a Huawei, or any phone with Play services disabled). Still the owner's decision: ship the bundled-models build (`-Pscanpro.bundledMl=true`) to stores those phones use.
 5. Fix what fails, one row at a time; each fix behind the standard gates.
 
 ## Rules for fixes

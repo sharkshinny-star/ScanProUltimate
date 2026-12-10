@@ -177,6 +177,8 @@
     </plurals>
     <string name="msg_tools_convert_images_failed">इमेज बदली नहीं जा सकीं</string>
     <string name="msg_ocr_model_downloading">%1$s टेक्स्ट मॉडल अभी डाउनलोड हो रहा है।</string>
+    <string name="msg_ocr_needs_play_services">टेक्स्ट पहचान के लिए Google Play सेवाएँ चाहिए, जो इस फ़ोन में नहीं हैं। स्कैन, फ़िल्टर और PDF टूल फिर भी काम करते हैं।</string>
+    <string name="msg_ocr_timed_out">टेक्स्ट पहचान में बहुत समय लगा, इसलिए उसे रोक दिया गया। फिर से कोशिश करें।</string>
     <string name="msg_ocr_model_downloading_retry">%1$s टेक्स्ट मॉडल अभी डाउनलोड हो रहा है। इंटरनेट से जुड़ें, फिर OCR दोबारा चलाएं।</string>
     <plurals name="msg_ocr_partial">
         <item quantity="one">%2$d में से %1$d पेज पर टेक्स्ट पढ़ा गया; बाकी में पुराना टेक्स्ट रखा गया</item>

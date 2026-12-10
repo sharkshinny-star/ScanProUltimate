@@ -163,6 +163,7 @@
     <string name="scan_id_side_back">Back</string>
     <string name="scan_id_fit_inside">Fit it inside the borders</string>
     <string name="scan_qr_downloading">The QR reader is still downloading. Connect to the internet, then try again.</string>
+    <string name="scan_qr_needs_play_services">Reading QR codes needs Google Play services, which this phone does not have.</string>
     <string name="scan_qr_point">Point at a QR code or barcode</string>
     <string name="scan_qr_from_image">Scan a code from a picture</string>
     <string name="scan_qr_none_in_image">No QR code or barcode found in that picture</string>

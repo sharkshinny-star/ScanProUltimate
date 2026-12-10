@@ -285,6 +285,9 @@ fun CameraScannerScreen(
     // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
     // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
     val showCompatScanner = remember(context, compatScannerAvailable) { compatScannerAvailable ?: playServicesReady(context) }
+    // The Play build reads QR codes through Play services: without them (Huawei, many China-market phones) the reader
+    // never starts, and "still downloading" would wait forever. Say so instead (OEM row 1).
+    val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
@@ -1856,6 +1859,7 @@ fun CameraScannerScreen(
                 QrViewfinder(
                     hint = stringResource(
                         when {
+                            qrNeedsPlayServices -> R.string.scan_qr_needs_play_services
                             barcodeUnavailable -> R.string.scan_qr_downloading
                             qrBatch -> R.string.qrscan_batch_on
                             outlinedFrame != null -> R.string.qr_pick_one_hint

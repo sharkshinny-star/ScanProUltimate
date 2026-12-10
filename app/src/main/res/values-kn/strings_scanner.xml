@@ -144,6 +144,7 @@
     <string name="scan_id_side_back">ಹಿಂಭಾಗ</string>
     <string name="scan_id_fit_inside">ಅಂಚುಗಳ ಒಳಗೆ ಬರುವಂತೆ ಇಡಿ</string>
     <string name="scan_qr_downloading">QR ರೀಡರ್ ಇನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ. ಇಂಟರ್ನೆಟ್‌ಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="scan_qr_needs_play_services">QR ಕೋಡ್ ಓದಲು Google Play ಸೇವೆಗಳು ಬೇಕು, ಅವು ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಲ್ಲ.</string>
     <string name="scan_qr_point">QR ಕೋಡ್ ಅಥವಾ ಬಾರ್‌ಕೋಡ್ ಕಡೆ ಹಿಡಿಯಿರಿ</string>
     <string name="scan_guidance_hold_capturing">ಹಿಡಿದಿರಿ… ತೆಗೆಯಲಾಗುತ್ತಿದೆ</string>
     <string name="scan_guidance_auto_first">ಹಿಡಿದಿರಿ: ತಾನಾಗಿ ತೆಗೆಯಲಾಗುತ್ತಿದೆ · ಯಾವಾಗ ಬೇಕಾದರೂ ಶಟರ್ ಒತ್ತಬಹುದು</string>

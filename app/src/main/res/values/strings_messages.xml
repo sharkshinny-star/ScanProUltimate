@@ -194,6 +194,8 @@
 
     <!-- OcrEngine: failure shown when a text model is not on the device yet -->
     <string name="msg_ocr_model_downloading">The %1$s text model is still downloading.</string>
+    <string name="msg_ocr_needs_play_services">Text recognition needs Google Play services, which this phone does not have. Scanning, filters and PDF tools still work.</string>
+    <string name="msg_ocr_timed_out">Text recognition took too long and was stopped. Try again.</string>
     <string name="msg_ocr_model_downloading_retry">The %1$s text model is still downloading. Connect to the internet, then run OCR again.</string>
     <!-- Added by the compassionate-turing merge -->
     <plurals name="msg_ocr_partial">

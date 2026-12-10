@@ -144,6 +144,7 @@
     <string name="scan_id_side_back">వెనుక వైపు</string>
     <string name="scan_id_fit_inside">బార్డర్‌ల లోపల సరిపడేలా ఉంచండి</string>
     <string name="scan_qr_downloading">QR రీడర్ ఇంకా డౌన్‌లోడ్ అవుతోంది. ఇంటర్నెట్‌కి కనెక్ట్ చేసి, మళ్లీ ప్రయత్నించండి.</string>
+    <string name="scan_qr_needs_play_services">QR కోడ్‌లను చదవడానికి Google Play సేవలు అవసరం, అవి ఈ ఫోన్‌లో లేవు.</string>
     <string name="scan_qr_point">QR కోడ్ లేదా బార్‌కోడ్ వైపు చూపండి</string>
     <string name="scan_guidance_hold_capturing">అలాగే ఉంచండి… క్యాప్చర్ చేస్తోంది</string>
     <string name="scan_guidance_auto_first">అలాగే ఉంచండి: ఆటోమేటిక్‌గా క్యాప్చర్ చేస్తోంది · ఎప్పుడైనా షట్టర్ నొక్కవచ్చు</string>
