@@ -96,4 +96,30 @@ class CompressPdfEngineTest {
         assertEquals(4, CompressPdfEngine.subsamplingFor(0.25f))
         assertEquals(8, CompressPdfEngine.subsamplingFor(0.01f))
     }
+
+    /** The page-picture rebuild keeps the source's bookmarks (titles and pages) and its title (tools-pdf-pages-2). */
+    @Test
+    fun `the page-picture rebuild keeps bookmarks and the title`() {
+        val file = File(context.cacheDir, "compress_outline_${System.nanoTime()}.pdf")
+        PDDocument().use { doc ->
+            repeat(3) { doc.addPage(PDPage(PDRectangle.A4)) }
+            PdfBookmarkTools.writeOutline(
+                doc,
+                listOf(PdfBookmarkTools.Bookmark("Chapter 1", 0), PdfBookmarkTools.Bookmark("Chapter 2", 2))
+            )
+            doc.documentInformation.title = "Owner's manual"
+            doc.documentInformation.author = "A. Writer"
+            doc.save(file)
+        }
+        PDDocument().use { rebuilt ->
+            repeat(3) { rebuilt.addPage(PDPage(PDRectangle.A4)) }
+            CompressPdfEngine.carryStructure(file, rebuilt)
+            val bookmarks = PdfBookmarkTools.read(rebuilt).bookmarks
+            assertEquals(listOf("Chapter 1", "Chapter 2"), bookmarks.map { it.title })
+            assertEquals(listOf(0, 2), bookmarks.map { it.page })
+            assertEquals("Owner's manual", rebuilt.documentInformation.title)
+            assertEquals("A. Writer", rebuilt.documentInformation.author)
+        }
+        file.delete()
+    }
 }

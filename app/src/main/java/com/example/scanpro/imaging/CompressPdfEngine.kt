@@ -355,10 +355,40 @@ object CompressPdfEngine {
                 }
                 currentCoroutineContext().ensureActive()
                 onProgress(rebuilt.numberOfPages, rebuilt.numberOfPages, context.getString(R.string.tools_compress_progress_rebuilding))
+                carryStructure(inputPdf, rebuilt)
                 rebuilt.save(outputPdf)
             }
         } finally {
             renderDir.deleteRecursively()
+        }
+    }
+
+    /**
+     * Copies the source's bookmarks and its title, author, subject and keywords into the page-picture rebuild, which
+     * otherwise dropped them: a scanned book whose chapters were bookmarked lost every bookmark after Compress.
+     * Best effort: a damaged outline or information dictionary never fails Compress. The pages keep their size, but
+     * a bookmark opens its whole page (the height it scrolled to is not carried), and one that led to a web address
+     * or another file becomes a link to a page of this one (its first child's page, or the first page).
+     */
+    internal fun carryStructure(source: File, rebuilt: PDDocument) {
+        runCatching {
+            PdfToolsEngine.openPdf(source).use { src ->
+                runCatching {
+                    val bookmarks = PdfBookmarkTools.read(src).bookmarks
+                        .map { it.copy(top = null, sourceIndex = -1) }
+                        .filter { it.page < rebuilt.numberOfPages }
+                    if (bookmarks.isNotEmpty()) PdfBookmarkTools.writeOutline(rebuilt, bookmarks)
+                }
+                runCatching {
+                    val from = src.documentInformation
+                    val to = rebuilt.documentInformation
+                    from.title?.let { to.title = it }
+                    from.author?.let { to.author = it }
+                    from.subject?.let { to.subject = it }
+                    from.keywords?.let { to.keywords = it }
+                    rebuilt.documentInformation = to
+                }
+            }
         }
     }
 
