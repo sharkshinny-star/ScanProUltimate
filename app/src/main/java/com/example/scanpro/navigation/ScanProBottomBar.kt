@@ -103,6 +103,9 @@ private var lastSettledTab: String? = null
 private val BarHeight = 68.dp
 private val ScanButtonSize = 60.dp
 
+/** R61: how far the Scan button stands above the bar. It is not part of the bar's height, so a snackbar above the bar clears it by this much. */
+val ScanButtonRaise = 14.dp
+
 /**
  * Bottom navigation shared by the top-level tabs, with the scan button raised in the middle so a new
  * scan is one tap away from every tab. The bar's colour runs under the gesture area; the items sit above
@@ -156,7 +159,7 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
             onClick = onScan,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-14).dp)
+                .offset(y = -ScanButtonRaise)
         )
     }
 }
