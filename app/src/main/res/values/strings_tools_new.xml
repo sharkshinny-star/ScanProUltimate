@@ -215,6 +215,7 @@
     <string name="wm_remove_none">No watermark found. One that is part of a scanned page\'s picture can\'t be taken out; Redact areas can cover it.</string>
     <string name="wm_remove_action">Remove watermark</string>
     <string name="wm_remove_note">Takes out watermarks added by ScanPro, Acrobat or Word, and text or pictures repeated on most pages at an angle or see-through. The rest of each page stays as it is.</string>
+    <string name="wm_replace_existing">Replace the watermark already on this PDF</string>
     <string name="pn_existing_title">This PDF already has page numbers</string>
     <plurals name="pn_existing_body">
         <item quantity="one">For example “%2$s”, on %1$d page. Choose what to do with them.</item>

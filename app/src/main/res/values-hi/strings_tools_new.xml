@@ -205,6 +205,7 @@
     <string name="wm_remove_none">कोई वॉटरमार्क नहीं मिला। स्कैन किए गए पेज की तस्वीर का हिस्सा बना वॉटरमार्क हटाया नहीं जा सकता; रिडैक्ट एरिया से उसे ढका जा सकता है।</string>
     <string name="wm_remove_action">वॉटरमार्क हटाएँ</string>
     <string name="wm_remove_note">ScanPro, Acrobat या Word से जोड़े गए वॉटरमार्क, और ज़्यादातर पेजों पर तिरछे या पारदर्शी दोहराए गए टेक्स्ट या चित्र हटाता है। हर पेज का बाकी हिस्सा जैसा है वैसा रहता है।</string>
+    <string name="wm_replace_existing">इस PDF पर पहले से लगा वॉटरमार्क बदलें</string>
     <string name="pn_existing_title">इस PDF में पहले से पेज नंबर हैं</string>
     <plurals name="pn_existing_body">
         <item quantity="one">उदाहरण “%2$s”, %1$d पेज पर। चुनें कि उनके साथ क्या करना है।</item>

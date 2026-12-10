@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -71,6 +72,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -119,11 +121,13 @@ internal fun WatermarkEditor(
 ) {
     val context = LocalContext.current
     var removing by rememberSaveable { mutableStateOf(false) }
-    // Looked for once, the first time Remove is chosen: whether there is a watermark, on how many pages, its words.
+    // Looked for once when the PDF opens: whether there is a watermark, on how many pages, its words. Remove mode shows
+    // it, and Add mode offers to replace a labelled one instead of stacking a second mark on it.
     var searched by remember(uri) { mutableStateOf(false) }
     var finding by remember(uri) { mutableStateOf<com.example.scanpro.imaging.PdfStampTools.WatermarkFinding?>(null) }
-    LaunchedEffect(uri, removing) {
-        if (removing && !searched) {
+    var replaceExisting by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(uri) {
+        if (!searched) {
             finding = runCatching { com.example.scanpro.imaging.PdfStampTools.inspectWatermark(context, uri) }.getOrNull()
             searched = true
         }
@@ -225,6 +229,26 @@ internal fun WatermarkEditor(
                                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp)
                             )
                         }
+                        val canReplace = !removing && (finding?.labelledPages ?: 0) > 0
+                        if (canReplace) {
+                            // A bounded 48 dp row in the bottom bar: the whole row toggles, the switch only shows it.
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .toggleable(value = replaceExisting, role = Role.Switch, onValueChange = { replaceExisting = it })
+                                    .padding(horizontal = 16.dp)
+                                    .testTag("wm_replace_row")
+                            ) {
+                                Text(
+                                    stringResource(R.string.wm_replace_existing),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp)
+                                )
+                                Switch(checked = replaceExisting, onCheckedChange = null)
+                            }
+                        }
                         if (removing) Button(
                             onClick = onRemove,
                             enabled = finding != null,
@@ -246,7 +270,8 @@ internal fun WatermarkEditor(
                                         angleDegrees = angle,
                                         centerX = cx,
                                         centerY = cy,
-                                        tiled = tiled
+                                        tiled = tiled,
+                                        replaceExisting = canReplace && replaceExisting
                                     )
                                 )
                             },

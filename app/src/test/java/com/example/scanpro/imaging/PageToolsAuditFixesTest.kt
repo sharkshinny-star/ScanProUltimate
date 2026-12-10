@@ -170,4 +170,50 @@ class PageToolsAuditFixesTest {
         val both = text(third)
         org.junit.Assert.assertTrue(both, both.contains("Final") && both.contains("Footer line") && both.contains("Body text"))
     }
+
+    /** tools-pdf-pages-3: running Watermark again with replace swaps the earlier mark on the chosen pages only. */
+    @Test
+    fun watermarkRunAgainReplacesItsOwnMarkOnTheChosenPages() = runBlocking {
+        val src = File(dir, "wm_body.pdf").also { f ->
+            PDDocument().use { doc ->
+                repeat(2) {
+                    val page = PDPage(PDRectangle.A4).also(doc::addPage)
+                    com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page).use { cs ->
+                        cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 700f); cs.showText("Body text"); cs.endText()
+                    }
+                }
+                doc.save(f)
+            }
+        }
+        fun pageText(file: File, page: Int) = PDDocument.load(file).use {
+            com.tom_roush.pdfbox.text.PDFTextStripper().apply { startPage = page; endPage = page }.getText(it)
+        }
+        // Level marks, so the text stripper reads each word whole.
+        fun mark(text: String, range: String = "", replace: Boolean = false) =
+            WatermarkConfig(text, angleDegrees = 0f, centerY = 0.3f, pageRange = range, replaceExisting = replace)
+        val draft = File(dir, "wm_draft.pdf")
+        PdfToolsEngine.watermarkPdf(context, Uri.fromFile(src), mark("DRAFT"), draft)
+        assertEquals(2, PDDocument.load(draft).use { PdfStampTools.scanWatermarks(it)?.labelledPages })
+
+        val replaced = File(dir, "wm_final.pdf")
+        PdfToolsEngine.watermarkPdf(context, Uri.fromFile(draft), mark("FINAL", replace = true), replaced)
+        for (p in 1..2) {
+            val t = pageText(replaced, p)
+            org.junit.Assert.assertTrue(t, t.contains("FINAL") && !t.contains("DRAFT") && t.contains("Body text"))
+        }
+
+        // A page range replaces only on those pages; the other page keeps its earlier mark.
+        val ranged = File(dir, "wm_ranged.pdf")
+        PdfToolsEngine.watermarkPdf(context, Uri.fromFile(draft), mark("FINAL", range = "2", replace = true), ranged)
+        val first = pageText(ranged, 1)
+        val second = pageText(ranged, 2)
+        org.junit.Assert.assertTrue(first, first.contains("DRAFT") && !first.contains("FINAL") && first.contains("Body text"))
+        org.junit.Assert.assertTrue(second, second.contains("FINAL") && !second.contains("DRAFT") && second.contains("Body text"))
+
+        // Without replace, both marks stay, as before.
+        val stacked = File(dir, "wm_stacked.pdf")
+        PdfToolsEngine.watermarkPdf(context, Uri.fromFile(draft), mark("FINAL"), stacked)
+        val both = pageText(stacked, 1)
+        org.junit.Assert.assertTrue(both, both.contains("FINAL") && both.contains("DRAFT"))
+    }
 }

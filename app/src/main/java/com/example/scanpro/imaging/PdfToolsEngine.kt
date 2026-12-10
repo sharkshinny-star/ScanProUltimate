@@ -919,6 +919,8 @@ object PdfToolsEngine {
 
                     if (i in targetPages) {
                         val page = doc.getPage(i)
+                        // The earlier labelled watermark on this page goes first when the user chose to replace it.
+                        if (config.replaceExisting) PdfStampTools.removeLabelledWatermarks(doc, page)
                         val rotation = page.rotation
                         // The visible box (crop box) is what the reader sees; it need not start at 0,0 on scanned PDFs.
                         val visible = page.cropBox

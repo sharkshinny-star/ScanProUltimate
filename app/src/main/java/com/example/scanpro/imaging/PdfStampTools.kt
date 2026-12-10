@@ -81,10 +81,26 @@ object PdfStampTools {
         return true
     }
 
+    /**
+     * Takes out of [page] only the watermarks labelled as such (ScanPro's own, or a labelled Acrobat or Word layer), so
+     * running Watermark again replaces its earlier mark. Unlabelled look-alikes are never touched here. Returns whether
+     * anything was taken out.
+     */
+    internal fun removeLabelledWatermarks(doc: PDDocument, page: PDPage): Boolean {
+        val analysis = runCatching { analyse(page) }.getOrNull() ?: return false
+        val drop = analysis.marked.filter { it.kind == Kind.WATERMARK }.map { it.range }
+        if (drop.isEmpty()) return false
+        rewrite(doc, page, analysis.tokens, drop)
+        return true
+    }
+
     // ------------------------------------------------------------------ what was found
 
-    /** A watermark found in a PDF: on how many pages, and its words when they can be read. */
-    data class WatermarkFinding(val pages: Int, val sample: String?)
+    /**
+     * A watermark found in a PDF: on how many pages, and its words when they can be read. [labelledPages] counts the
+     * pages whose watermark is labelled as one, which Watermark can replace.
+     */
+    data class WatermarkFinding(val pages: Int, val sample: String?, val labelledPages: Int = 0)
 
     /**
      * Page numbers found in a PDF: on how many pages, where, what they look like, and how to take them out.
@@ -191,7 +207,7 @@ object PdfStampTools {
     /** A watermark in [doc], or null. */
     fun scanWatermarks(doc: PDDocument): WatermarkFinding? {
         val plan = planWatermarks(doc)
-        return if (plan.pagesTouched == 0) null else WatermarkFinding(plan.pagesTouched, plan.sample)
+        return if (plan.pagesTouched == 0) null else WatermarkFinding(plan.pagesTouched, plan.sample, plan.labelledPages)
     }
 
     /** Takes every watermark out of [doc] (in memory) and returns on how many pages one was. */
@@ -227,7 +243,8 @@ object PdfStampTools {
         val textKeys: Set<String>,
         val imageKeys: Set<COSBase>,
         val pagesTouched: Int,
-        val sample: String?
+        val sample: String?,
+        val labelledPages: Int
     )
 
     private fun planWatermarks(doc: PDDocument): WatermarkPlan {
@@ -237,6 +254,7 @@ object PdfStampTools {
         val textLooks = HashMap<String, Boolean>()
         val imagePages = IdentityHashMap<COSBase, MutableSet<Int>>()
         val touched = HashSet<Int>()
+        var labelled = 0
         var sample: String? = null
         doc.pages.forEachIndexed { index, page ->
             if (runCatching { page.annotations }.getOrNull()?.any { it.subtype == "Watermark" } == true) touched += index
@@ -245,6 +263,7 @@ object PdfStampTools {
             val marked = analysis.marked.filter { it.kind == Kind.WATERMARK }
             if (marked.isNotEmpty()) {
                 touched += index
+                labelled++
                 if (sample == null) sample = analysis.blocks.firstOrNull { b -> marked.any { b.range.first in it.range } }?.text
             }
             analysis.blocks.filter { it.marking == null }.forEach { block ->
@@ -265,7 +284,7 @@ object PdfStampTools {
         textKeys.forEach { key -> touched += textPages.getValue(key) }
         imageKeys.forEach { key -> touched += imagePages.getValue(key) }
         if (sample == null) sample = pages.values.asSequence().flatMap { it.blocks.asSequence() }.firstOrNull { it.key in textKeys }?.text
-        return WatermarkPlan(pages, textKeys, imageKeys.toCollection(java.util.Collections.newSetFromMap(IdentityHashMap())), touched.size, sample)
+        return WatermarkPlan(pages, textKeys, imageKeys.toCollection(java.util.Collections.newSetFromMap(IdentityHashMap())), touched.size, sample, labelled)
     }
 
     // ------------------------------------------------------------------ page numbers

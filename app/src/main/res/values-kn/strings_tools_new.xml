@@ -205,6 +205,7 @@
     <string name="wm_remove_none">ಯಾವುದೇ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟದ ಚಿತ್ರದ ಭಾಗವಾಗಿರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ; ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡು ಅದನ್ನು ಮುಚ್ಚಬಹುದು.</string>
     <string name="wm_remove_action">ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಿರಿ</string>
     <string name="wm_remove_note">ScanPro, Acrobat ಅಥವಾ Word ಸೇರಿಸಿದ ವಾಟರ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು, ಮತ್ತು ಹೆಚ್ಚಿನ ಪುಟಗಳಲ್ಲಿ ಓರೆಯಾಗಿ ಅಥವಾ ಪಾರದರ್ಶಕವಾಗಿ ಪುನರಾವರ್ತಿತ ಪಠ್ಯ ಅಥವಾ ಚಿತ್ರಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ. ಪ್ರತಿ ಪುಟದ ಉಳಿದ ಭಾಗ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="wm_replace_existing">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ಅನ್ನು ಬದಲಾಯಿಸಿ</string>
     <string name="pn_existing_title">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ ಪುಟ ಸಂಖ್ಯೆಗಳಿವೆ</string>
     <plurals name="pn_existing_body">
         <item quantity="one">ಉದಾಹರಣೆಗೆ “%2$s”, %1$d ಪುಟದಲ್ಲಿ. ಅವುಗಳನ್ನು ಏನು ಮಾಡಬೇಕೆಂದು ಆರಿಸಿ.</item>

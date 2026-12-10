@@ -86,7 +86,12 @@ data class WatermarkConfig(
     val centerX: Float = 0.5f,
     val centerY: Float = 0.5f,
     /** Repeat the text across the whole page, in rows turned to [angleDegrees], instead of one stamp. */
-    val tiled: Boolean = false
+    val tiled: Boolean = false,
+    /**
+     * Take out, on the pages being marked, the watermark an earlier run labelled before drawing this one, so fixing a typo
+     * or the colour does not leave both marks overlapping. Only labelled marks go; other pages keep theirs.
+     */
+    val replaceExisting: Boolean = false
 ) {
     val effectiveAngle: Float get() = angleDegrees ?: if (isDiagonal) 45f else 0f
 }

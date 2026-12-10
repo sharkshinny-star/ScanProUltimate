@@ -205,6 +205,7 @@
     <string name="wm_remove_none">వాటర్‌మార్క్ ఏదీ కనబడలేదు. స్కాన్ చేసిన పేజీ చిత్రంలో భాగమైన వాటర్‌మార్క్‌ను తీసివేయలేము; ప్రాంతాలను దాచు దాన్ని కప్పగలదు.</string>
     <string name="wm_remove_action">వాటర్‌మార్క్ తీసివేయి</string>
     <string name="wm_remove_note">ScanPro, Acrobat లేదా Word జోడించిన వాటర్‌మార్క్‌లను, మరియు చాలా పేజీలలో వాలుగా లేదా పారదర్శకంగా పునరావృతమయ్యే వచనం లేదా చిత్రాలను తీసివేస్తుంది. ప్రతి పేజీలో మిగతా భాగం అలాగే ఉంటుంది.</string>
+    <string name="wm_replace_existing">ఈ PDF లో ఇప్పటికే ఉన్న వాటర్‌మార్క్‌ను మార్చండి</string>
     <string name="pn_existing_title">ఈ PDFలో ఇప్పటికే పేజీ సంఖ్యలు ఉన్నాయి</string>
     <plurals name="pn_existing_body">
         <item quantity="one">ఉదాహరణకు “%2$s”, %1$d పేజీలో. వాటిని ఏమి చేయాలో ఎంచుకోండి.</item>

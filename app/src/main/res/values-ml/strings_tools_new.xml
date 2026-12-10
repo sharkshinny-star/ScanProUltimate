@@ -205,6 +205,7 @@
     <string name="wm_remove_none">വാട്ടർമാർക്ക് കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജിന്റെ ചിത്രത്തിന്റെ ഭാഗമായ വാട്ടർമാർക്ക് നീക്കാനാവില്ല; ഭാഗങ്ങൾ മറയ്ക്കുക ഉപയോഗിച്ച് അത് മൂടാം.</string>
     <string name="wm_remove_action">വാട്ടർമാർക്ക് നീക്കുക</string>
     <string name="wm_remove_note">ScanPro, Acrobat അല്ലെങ്കിൽ Word ചേർത്ത വാട്ടർമാർക്കുകളും, മിക്ക പേജുകളിലും ചരിഞ്ഞോ സുതാര്യമായോ ആവർത്തിക്കുന്ന ടെക്സ്റ്റും ചിത്രങ്ങളും നീക്കുന്നു. ഓരോ പേജിന്റെയും ബാക്കി ഭാഗം അതുപോലെ നിലനിൽക്കും.</string>
+    <string name="wm_replace_existing">ഈ PDF-ൽ ഇതിനകം ഉള്ള വാട്ടർമാർക്ക് മാറ്റുക</string>
     <string name="pn_existing_title">ഈ PDF-ൽ ഇതിനകം പേജ് നമ്പറുകളുണ്ട്</string>
     <plurals name="pn_existing_body">
         <item quantity="one">ഉദാഹരണം “%2$s”, %1$d പേജിൽ. അവ എന്തു ചെയ്യണമെന്ന് തിരഞ്ഞെടുക്കുക.</item>
