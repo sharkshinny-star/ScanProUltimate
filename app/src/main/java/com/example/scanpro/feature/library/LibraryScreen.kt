@@ -80,6 +80,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -106,6 +107,9 @@ import com.example.scanpro.data.LibrarySort
 import com.example.scanpro.navigation.ScanProBottomBar
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.core.designsystem.cappedFontScale
+
+/** Test tag of the page loader shown while the Files and Home list waits for its first page. */
+internal const val LIBRARY_FIRST_LOAD_TAG = "library_first_load"
 
 @Composable
 fun LibraryRoute(
@@ -825,8 +829,15 @@ internal fun LibraryScreen(
                     val list = items
                     val loading = list == null || list.loadState.refresh is LoadState.Loading
                     when {
-                        // First page on its way: nothing to say yet, and no "empty" message that would flash.
-                        list == null || (list.itemCount == 0 && loading) -> Box(Modifier.fillMaxSize())
+                        // First page on its way: no "empty" message that would flash, and the page loader after
+                        // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
+                        list == null || (list.itemCount == 0 && loading) -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            com.example.scanpro.core.designsystem.scenes.ScanProLoading(
+                                loading = true,
+                                kind = com.example.scanpro.core.designsystem.scenes.LoadingKind.Page,
+                                modifier = Modifier.testTag(LIBRARY_FIRST_LOAD_TAG)
+                            )
+                        }
                         list.itemCount == 0 -> EmptyLibrary(
                             query = query,
                             favoritesOnly = favoritesOnly,
