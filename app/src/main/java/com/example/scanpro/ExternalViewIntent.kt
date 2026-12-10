@@ -4,7 +4,7 @@ import android.net.Uri
 import com.example.scanpro.core.util.MimeTypes
 
 /**
- * Acts on an `Intent.ACTION_VIEW` from another app (R95 (1)): a PDF is opened in the viewer without being copied into
+ * Acts on one file from another app, by `Intent.ACTION_VIEW` ("Open with", R95 (1)) or a single-file `ACTION_SEND`: a PDF is opened in the viewer without being copied into
  * the library (the viewer offers "Add to library"), an image is imported as before. Anything [isAllowed] refuses
  * (`file://` URIs, ScanPro's own providers) is ignored, so another app cannot point ScanPro at its private files.
  */

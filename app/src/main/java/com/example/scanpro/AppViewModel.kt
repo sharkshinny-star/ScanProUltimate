@@ -207,12 +207,12 @@ class AppViewModel @Inject constructor(
     fun requestOpenDocument(id: String) = operations.requestOpenDocument(id)
 
     /** An external PDF (ACTION_VIEW) to show in the viewer: its address and display name, if the sender gave one. */
-    data class ExternalPdfViewRequest(val uri: Uri, val title: String)
+    data class ExternalPdfViewRequest(val uri: Uri, val title: String, val closeAppOnBack: Boolean = false)
     private val _externalPdfViewRequest = MutableStateFlow<ExternalPdfViewRequest?>(null)
     val externalPdfViewRequest: StateFlow<ExternalPdfViewRequest?> = _externalPdfViewRequest.asStateFlow()
 
     /** Opens a PDF from another app in the viewer, without copying it into the library. */
-    fun requestExternalPdfView(uri: Uri) {
+    fun requestExternalPdfView(uri: Uri, closeAppOnBack: Boolean = false) {
         viewModelScope.launch {
             // The sender's display name is read off the main thread: a provider can be slow.
             val name = withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -223,7 +223,7 @@ class AppViewModel @Inject constructor(
                 }.getOrNull()
             }
             // An empty title lets the viewer use its own default.
-            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, name.orEmpty())
+            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, name.orEmpty(), closeAppOnBack)
         }
     }
     fun clearExternalPdfViewRequest() { _externalPdfViewRequest.value = null }
@@ -234,9 +234,9 @@ class AppViewModel @Inject constructor(
      */
     @Volatile var pendingExternalPdfView: Uri? = null
         private set
-    fun queueExternalPdfView(uri: Uri) {
+    fun queueExternalPdfView(uri: Uri, closeAppOnBack: Boolean = false) {
         pendingExternalPdfView = uri
-        submitExternalImport { pendingExternalPdfView = null; requestExternalPdfView(uri) }
+        submitExternalImport { pendingExternalPdfView = null; requestExternalPdfView(uri, closeAppOnBack) }
     }
 
     /** Runs an import that came from another app now, or after unlock if the library is locked. */

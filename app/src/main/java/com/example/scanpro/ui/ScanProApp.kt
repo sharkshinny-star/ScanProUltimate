@@ -200,7 +200,7 @@ fun ScanProApp(
                 LaunchedEffect(externalPdfViewRequest) {
                     val request = externalPdfViewRequest ?: return@LaunchedEffect
                     // Not launchSingleTop: it would reuse an open viewer with its old page, zoom and search.
-                    navController.navigate(ScanProDestinations.pdfViewer(request.uri, request.title, external = true))
+                    navController.navigate(ScanProDestinations.pdfViewer(request.uri, request.title, external = true, closeApp = request.closeAppOnBack))
                     viewModel.clearExternalPdfViewRequest()
                 }
 

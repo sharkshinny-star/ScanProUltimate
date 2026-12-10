@@ -262,8 +262,8 @@ fun PdfViewerScreen(
     val viewerClosed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     var unlocking by remember { mutableStateOf(false) }
 
-    suspend fun openRenderer(file: File) {
-        val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    /** Shows the PDF read through [descriptor]; [file] is the local copy it came from, null when read in place. */
+    suspend fun openRendererFrom(descriptor: ParcelFileDescriptor, file: File?) {
         try {
             val renderer = PdfRenderer(descriptor)
             // Nothing to show: say so as a failed load rather than leave a blank screen.
@@ -293,6 +293,22 @@ fun PdfViewerScreen(
         } catch (error: Throwable) {
             runCatching { descriptor.close() }
             throw error
+        }
+    }
+
+    suspend fun openRenderer(file: File): Unit = openRendererFrom(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY), file)
+
+    /** Opens [uri] without copying it; false (with nothing left open) when that is not possible. */
+    suspend fun openInPlace(uri: Uri): Boolean {
+        val descriptor = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return false
+        return try {
+            openRendererFrom(descriptor, null)
+            true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (notInPlace: Exception) {
+            // openRenderer closed the descriptor; the caller copies the file and tries again (and asks for a password).
+            false
         }
     }
 
@@ -330,6 +346,10 @@ fun PdfViewerScreen(
 
                 isImageMode = false
                 val local = pdfUri.path?.let { File(it) }?.takeIf { pdfUri.scheme == "file" && it.exists() }
+                // Another app's PDF (a file manager, a download, an attachment) is read in place when its provider allows
+                // it, as other PDF viewers do: copying the whole file first kept a large PDF on a spinner for seconds.
+                // A provider that streams through a pipe, or a protected file, falls back to the copy below.
+                if (local == null && pdfUri.scheme == "content" && openInPlace(pdfUri)) return@launch
                 val file = local ?: File(context.cacheDir, "view_temp_${System.currentTimeMillis()}.pdf").also { temp ->
                     tempFiles += temp
                     context.contentResolver.openInputStream(pdfUri)?.use { input ->
@@ -629,7 +649,26 @@ fun PdfViewerScreen(
                                     text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
                                     // The file on screen: a picked (content://) PDF has no path of its own, and a
                                     // protected one is shown from its unlocked copy. Before it is open, share instead.
-                                    onClick = { showMenu = false; openedFile?.let { printPdfFile(context, it, title) } ?: onShare() },
+                                    onClick = {
+                                        showMenu = false
+                                        val shown = openedFile
+                                        if (shown != null) printPdfFile(context, shown, title)
+                                        else if (pdfRenderer == null) onShare()
+                                        else scope.launch {
+                                            // Read in place: printing needs a file, so it is copied only now, when asked for.
+                                            val copy = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
+                                                        tempFiles += temp
+                                                        context.contentResolver.openInputStream(pdfUri)!!.use { input ->
+                                                            FileOutputStream(temp).buffered(64 * 1024).use { input.copyTo(it, 64 * 1024) }
+                                                        }
+                                                    }
+                                                }.getOrNull()
+                                            }
+                                            if (copy != null) printPdfFile(context, copy, title) else onShare()
+                                        }
+                                    },
                                     leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) }
                                 )
                             }
