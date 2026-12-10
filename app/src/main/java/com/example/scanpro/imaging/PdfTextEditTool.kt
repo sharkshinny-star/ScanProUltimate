@@ -32,7 +32,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
     private var closed = false
 
     /**
-     * Held while a preview is made. Each one reads the whole file again and draws a large bitmap, and blocking PDF work
+     * Held while a preview is made. Each one applies the edits to a copy of its page and draws a large bitmap, and blocking PDF work
      * cannot be cancelled once started: without this, quick edits (the Move arrows) left many of them running at once.
      * A caller waiting here can still be cancelled, so only the newest request goes on to run.
      */
@@ -64,20 +64,11 @@ internal class PdfTextEditSession private constructor(private val source: File, 
         val preview = File(context.cacheDir, "pdfedit_preview_${UUID.randomUUID()}.pdf")
         return try {
             var outcome: PdfTextEditor.Outcome? = null
-            // Only this page is copied into a new PDF (a fresh read of the file, so the session's copy is never
-            // changed): a preview costs one page however long the PDF is.
-            PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly()).use { copy ->
-                PDDocument().use { single ->
-                    val original = copy.getPage(page)
-                    val imported = single.importPage(original)
-                    // Inherited from the page tree in the source; the imported page has to carry them itself.
-                    imported.resources = original.resources
-                    imported.mediaBox = original.mediaBox
-                    imported.cropBox = original.cropBox
-                    imported.rotation = original.rotation
-                    outcome = PdfTextEditor.apply(single, mine.map { it.copy(page = 0) }, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
-                    single.save(preview)
-                }
+            // A fresh one-page document for each preview, so the session's copy is never changed and a preview
+            // costs one page however long the PDF is. The page itself is cut out of the file once (see [pageCopy]).
+            PDDocument.load(pageCopy(page)).use { single ->
+                outcome = PdfTextEditor.apply(single, mine.map { it.copy(page = 0) }, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
+                single.save(preview)
             }
             renderPage(preview, 0, width)?.let { (bitmap, size) ->
                 PagePreview(
@@ -93,10 +84,45 @@ internal class PdfTextEditSession private constructor(private val source: File, 
         }
     }
 
+    /** How many times a preview has read the whole source file; for tests (PLAN-perf-1). */
+    @Volatile
+    internal var sourceLoads = 0
+        private set
+
+    /** Unedited one-page copies of recently previewed pages, newest last; a few, as each can hold a page's photos. */
+    private val pageCopies = object : LinkedHashMap<Int, ByteArray>(4, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?) = size > MAX_PAGE_COPIES
+    }
+
+    /**
+     * Page [page] alone as a saved PDF. Made from a fresh read of the file the first time the page is previewed, then
+     * kept: before, every preview (one each 150 ms of typing) read the whole source PDF again (PLAN-perf-1). The
+     * source never changes while the session is open, so a kept copy never goes stale.
+     */
+    internal fun pageCopy(page: Int): ByteArray {
+        synchronized(pageCopies) { pageCopies[page] }?.let { return it }
+        sourceLoads++
+        val bytes = PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly()).use { copy ->
+            PDDocument().use { single ->
+                val original = copy.getPage(page)
+                val imported = single.importPage(original)
+                // Inherited from the page tree in the source; the imported page has to carry them itself.
+                imported.resources = original.resources
+                imported.mediaBox = original.mediaBox
+                imported.cropBox = original.cropBox
+                imported.rotation = original.rotation
+                java.io.ByteArrayOutputStream().also { single.save(it) }.toByteArray()
+            }
+        }
+        synchronized(pageCopies) { pageCopies[page] = bytes }
+        return bytes
+    }
+
     @Synchronized
     override fun close() {
         if (closed) return
         closed = true
+        synchronized(pageCopies) { pageCopies.clear() }
         runCatching { document.close() }
         source.delete()
     }
@@ -128,6 +154,9 @@ internal class PdfTextEditSession private constructor(private val source: File, 
         }.getOrNull()
     }
 }
+
+/** How many one-page copies an Edit PDF session keeps for its previews. */
+private const val MAX_PAGE_COPIES = 3
 
 /** The most pixels a page preview may have (about 40 MB as a picture), and its longest side. */
 private const val MAX_PREVIEW_PIXELS = 10_000_000.0
