@@ -423,6 +423,8 @@ internal fun ResultDialog(
                             )
                         }
                     }
+                    // Resolved in composition so it follows configuration changes (lint LocalContextGetResourceValueCall).
+                    val tooLongToCopy = stringResource(R.string.core_text_too_long_to_copy)
                     TextButton(
                         onClick = {
                             scope.launch {
@@ -433,7 +435,7 @@ internal fun ResultDialog(
                                 withContext(Dispatchers.Main) {
                                     if (all != null) copyText(context, all.trimEnd())
                                     else android.widget.Toast.makeText(
-                                        context, context.getString(R.string.core_text_too_long_to_copy), android.widget.Toast.LENGTH_LONG
+                                        context, tooLongToCopy, android.widget.Toast.LENGTH_LONG
                                     ).show()
                                 }
                             }
