@@ -152,6 +152,11 @@
     <string name="tools_card_split">Split PDF</string>
     <string name="tools_card_organize">Organise PDF</string>
     <string name="tools_card_delete_pages">Delete pages</string>
+    <string name="tools_delete_pages_hint">Tap each page you want to delete. Tap it again to keep it.</string>
+    <plurals name="tools_delete_pages_action">
+        <item quantity="one">Delete %1$d page</item>
+        <item quantity="other">Delete %1$d pages</item>
+    </plurals>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">Rotate</string>
     <string name="tools_tile_extract">Extract Pages</string>

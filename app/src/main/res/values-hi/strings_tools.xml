@@ -121,6 +121,11 @@
     <string name="tools_card_split">PDF बांटें</string>
     <string name="tools_card_organize">PDF व्यवस्थित करें</string>
     <string name="tools_card_delete_pages">पेज हटाएँ</string>
+    <string name="tools_delete_pages_hint">हटाने के लिए हर पेज पर टैप करें। रखने के लिए फिर से टैप करें।</string>
+    <plurals name="tools_delete_pages_action">
+        <item quantity="one">%1$d पेज हटाएँ</item>
+        <item quantity="other">%1$d पेज हटाएँ</item>
+    </plurals>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">घुमाएं</string>
     <string name="tools_tile_extract">पेज निकालें</string>

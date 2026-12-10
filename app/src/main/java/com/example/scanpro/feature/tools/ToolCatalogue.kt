@@ -107,16 +107,17 @@ internal const val IMAGE_SECTION_ID = "image"
  */
 internal val SEARCH_ONLY_TOOL_IDS = setOf("rotate", "extract", "pdf2excel", "img2pdf", "office")
 
-/** The tile that opens Organise to remove pages (P3-1): Organise deletes a page when it is unticked. */
+/** The tile that opens the page organiser in its Delete pages mode (P3-1): tapping a page marks it to be deleted. */
 internal const val DELETE_PAGES_ID = "delete_pages"
 
 /**
  * Which mode of the page organiser [tool] opens, or null for a tool that is not a page organiser. Rotate and Extract
- * are its own modes; Delete pages opens Organise, where every page starts ticked and unticking one removes it.
+ * are its own modes; Delete pages opens its own "delete" mode, titled Delete pages, where every page starts kept and
+ * tapping one marks it to be deleted.
  */
 internal fun organiserModeFor(tool: String): String? = when (tool) {
     "organize", "extract", "rotate" -> tool
-    DELETE_PAGES_ID -> "organize"
+    DELETE_PAGES_ID -> "delete"
     else -> null
 }
 

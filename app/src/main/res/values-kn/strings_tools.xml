@@ -121,6 +121,11 @@
     <string name="tools_card_split">PDF ವಿಭಜಿಸಿ</string>
     <string name="tools_card_organize">PDF ಜೋಡಿಸಿ</string>
     <string name="tools_card_delete_pages">ಪುಟಗಳನ್ನು ಅಳಿಸಿ</string>
+    <string name="tools_delete_pages_hint">ಅಳಿಸಬೇಕಾದ ಪ್ರತಿ ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಉಳಿಸಿಕೊಳ್ಳಲು ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <plurals name="tools_delete_pages_action">
+        <item quantity="one">%1$d ಪುಟ ಅಳಿಸಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಅಳಿಸಿ</item>
+    </plurals>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">ತಿರುಗಿಸಿ</string>
     <string name="tools_tile_extract">ಪುಟಗಳನ್ನು ತೆಗೆಯಿರಿ</string>

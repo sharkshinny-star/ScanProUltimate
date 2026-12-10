@@ -136,7 +136,7 @@ internal fun PdfPageOrganizerSheet(
     onOpenTool: ((tool: String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    // Extract starts with nothing chosen; Organise starts with every page kept (untick to delete one).
+    // Extract starts with nothing chosen; Organise and Delete pages start with every page kept (tap one to delete it).
     val defaultSelected = mode != "extract"
     // Page order, rotations and selections survive rotation and window changes; thumbnails are re-rendered on demand.
     val pages = rememberSaveable(
@@ -209,6 +209,7 @@ internal fun PdfPageOrganizerSheet(
     val unchanged = when (mode) {
         "organize" -> pages.withIndex().all { (i, p) -> p.index == i && p.selected && p.rotation % 360 == 0 }
         "rotate" -> pages.none { it.rotation % 360 != 0 }
+        "delete" -> pages.all { it.selected }
         else -> false
     }
     var previewPage by remember { mutableStateOf<ThumbnailPageModel?>(null) }
@@ -216,9 +217,9 @@ internal fun PdfPageOrganizerSheet(
     // Extracting every page gives back the same document, so that is not offered: select fewer.
     val extractsEverything = mode == "extract" && pages.isNotEmpty() && keptCount == pages.size
 
-    if (mode == "organize" || mode == "extract") {
+    if (mode == "organize" || mode == "extract" || mode == "delete") {
         if (isLoading) {
-            val titleRes = if (mode == "extract") R.string.tools_organizer_extract_title else R.string.tools_card_organize
+            val titleRes = if (mode == "extract") R.string.tools_organizer_extract_title else organizerTitleRes(mode)
             AlertDialog(
                 onDismissRequest = onClose,
                 title = { Text(stringResource(titleRes)) },
@@ -354,14 +355,7 @@ internal fun PdfPageOrganizerSheet(
         topBar = {
             var organizerMenu by remember { mutableStateOf(false) }
             OrganizerTopBar(
-                title = stringResource(
-                    when (mode) {
-                        // The bar is narrow: a short title here, and "Select pages to extract" in the line under it.
-                        "extract" -> R.string.tools_organizer_extract_short_title
-                        "rotate" -> R.string.tools_organizer_rotate_title
-                        else -> R.string.tools_card_organize
-                    }
-                ),
+                title = stringResource(organizerTitleRes(mode)),
                 onClose = requestClose,
                 canUndo = undoStack.isNotEmpty(),
                 onUndo = ::undo,
@@ -369,12 +363,15 @@ internal fun PdfPageOrganizerSheet(
                 menuOpen = organizerMenu,
                 onMenuOpenChange = { organizerMenu = it },
                 menu = {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tools_organizer_rotate_all)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null) },
-                        onClick = { organizerMenu = false; change { pages.indices.forEach { i -> pages[i] = pages[i].copy(rotation = (pages[i].rotation + 90) % 360) } } }
-                    )
-                    if (mode != "rotate") {
+                    // Delete pages only removes pages: no turning, and no "untick all", which would delete every page.
+                    if (mode != "delete") {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tools_organizer_rotate_all)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null) },
+                            onClick = { organizerMenu = false; change { pages.indices.forEach { i -> pages[i] = pages[i].copy(rotation = (pages[i].rotation + 90) % 360) } } }
+                        )
+                    }
+                    if (mode != "rotate" && mode != "delete") {
                         DropdownMenuItem(
                             text = { Text(stringResource(if (pages.all { it.selected }) R.string.tools_organizer_untick_all else R.string.tools_organizer_tick_all)) },
                             onClick = { organizerMenu = false; val all = pages.all { it.selected }; change { pages.indices.forEach { i -> pages[i] = pages[i].copy(selected = !all) } } }
@@ -409,12 +406,13 @@ internal fun PdfPageOrganizerSheet(
                 saveLabel = when (mode) {
                     "extract" -> stringResource(R.string.tools_organizer_extract_count, keptCount)
                     "organize" -> stringResource(R.string.tools_organizer_save_count, keptCount)
+                    "delete" -> (pages.size - keptCount).let { androidx.compose.ui.res.pluralStringResource(R.plurals.tools_delete_pages_action, it, it) }
                     else -> stringResource(R.string.tools_organizer_save_pdf)
                 },
                 // Nothing to extract or keep would only end in an error message.
                 saveEnabled = !isLoading && pages.isNotEmpty() && (mode == "rotate" || keptCount > 0) && !extractsEverything && !unchanged,
                 onSave = {
-                    // Organise drops the pages that were unticked; Rotate keeps every page.
+                    // Organise and Delete pages drop the pages marked removed; Rotate keeps every page.
                     val specs = pages.filter { mode == "rotate" || it.selected }.map { PageSpec(it.index, it.rotation) }
                     val extracted = pages.filter { it.selected }.map { it.index }
                     val rotations = pages.associate { it.index to it.rotation }
@@ -433,7 +431,8 @@ internal fun PdfPageOrganizerSheet(
                 loadError != null -> Text(loadError!!, modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 isLoading -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
                 else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
-                    if (onModeChange != null) {
+                    // Delete pages is a tool of its own: no switch to Arrange, Rotate or Extract.
+                    if (onModeChange != null && mode != "delete") {
                         SegmentedChoice(
                             options = listOf(
                                 "organize" to stringResource(R.string.tools_mode_arrange),
@@ -453,6 +452,7 @@ internal fun PdfPageOrganizerSheet(
                         extractsEverything -> OrganizerBanner(stringResource(R.string.tools_extract_all_selected), warning = true)
                         mode == "organize" -> ReorderHintBanner(stringResource(R.string.tools_organizer_drag_hint), com.example.scanpro.core.designsystem.DragHintLayout.Grid)
                         mode == "extract" -> OrganizerBanner(stringResource(R.string.tools_organizer_extract_title), warning = false)
+                        mode == "delete" -> OrganizerBanner(stringResource(R.string.tools_delete_pages_hint), warning = false)
                     }
                     OrganizerOutcome(
                         mode = mode,
@@ -463,7 +463,8 @@ internal fun PdfPageOrganizerSheet(
                         reason = when {
                             pages.isEmpty() -> null
                             mode != "rotate" && keptCount == 0 -> stringResource(if (mode == "extract") R.string.pages_org_pick_pages else R.string.tools_err_keep_one_page)
-                            unchanged -> stringResource(if (mode == "rotate") R.string.pages_org_turn_one else R.string.pages_org_nothing_changed)
+                            // Delete pages says how in the line above, so nothing marked yet is not shown as an error.
+                            unchanged && mode != "delete" -> stringResource(if (mode == "rotate") R.string.pages_org_turn_one else R.string.pages_org_nothing_changed)
                             else -> null
                         }
                     )
@@ -607,7 +608,7 @@ internal fun OrganizerPageCard(
     onMore: () -> Unit
 ) {
     val extract = mode == "extract"
-    val removed = mode == "organize" && !item.selected
+    val removed = (mode == "organize" || mode == "delete") && !item.selected
     val chosen = extract && item.selected
     val pageName = stringResource(R.string.tools_page_number, position)
     val removedLabel = stringResource(R.string.tools_page_removed_label)
@@ -708,6 +709,15 @@ internal fun OrganizerPageCard(
             }
         }
     }
+}
+
+/** The organiser's title in [mode]: each tool opens under its tile's name (Delete pages, not Organise). */
+internal fun organizerTitleRes(mode: String): Int = when (mode) {
+    // The bar is narrow: a short title here, and "Select pages to extract" in the line under it.
+    "extract" -> R.string.tools_organizer_extract_short_title
+    "rotate" -> R.string.tools_organizer_rotate_title
+    "delete" -> R.string.tools_card_delete_pages
+    else -> R.string.tools_card_organize
 }
 
 /** Page tools that work on the whole PDF, offered from the organiser's menu: tool id to its name. */

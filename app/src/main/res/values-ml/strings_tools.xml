@@ -121,6 +121,11 @@
     <string name="tools_card_split">PDF വിഭജിക്കുക</string>
     <string name="tools_card_organize">PDF ക്രമീകരിക്കുക</string>
     <string name="tools_card_delete_pages">പേജുകൾ ഇല്ലാതാക്കുക</string>
+    <string name="tools_delete_pages_hint">ഇല്ലാതാക്കേണ്ട ഓരോ പേജിലും ടാപ്പ് ചെയ്യുക. നിലനിർത്താൻ വീണ്ടും ടാപ്പ് ചെയ്യുക.</string>
+    <plurals name="tools_delete_pages_action">
+        <item quantity="one">%1$d പേജ് ഇല്ലാതാക്കുക</item>
+        <item quantity="other">%1$d പേജുകൾ ഇല്ലാതാക്കുക</item>
+    </plurals>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">തിരിക്കുക</string>
     <string name="tools_tile_extract">പേജുകൾ എടുക്കുക</string>

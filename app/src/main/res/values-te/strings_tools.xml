@@ -121,6 +121,11 @@
     <string name="tools_card_split">PDF విభజించండి</string>
     <string name="tools_card_organize">PDF క్రమపరచండి</string>
     <string name="tools_card_delete_pages">పేజీలను తొలగించండి</string>
+    <string name="tools_delete_pages_hint">తొలగించాల్సిన ప్రతి పేజీని నొక్కండి. ఉంచుకోవడానికి మళ్లీ నొక్కండి.</string>
+    <plurals name="tools_delete_pages_action">
+        <item quantity="one">%1$d పేజీని తొలగించండి</item>
+        <item quantity="other">%1$d పేజీలను తొలగించండి</item>
+    </plurals>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">తిప్పండి</string>
     <string name="tools_tile_extract">పేజీలు తీయండి</string>

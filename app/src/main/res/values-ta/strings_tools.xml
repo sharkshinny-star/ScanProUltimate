@@ -121,6 +121,11 @@
     <string name="tools_card_split">PDF பிரி</string>
     <string name="tools_card_organize">PDF ஒழுங்குபடுத்து</string>
     <string name="tools_card_delete_pages">பக்கங்களை நீக்கு</string>
+    <string name="tools_delete_pages_hint">நீக்க வேண்டிய ஒவ்வொரு பக்கத்தையும் தட்டுங்கள். வைத்திருக்க மீண்டும் தட்டுங்கள்.</string>
+    <plurals name="tools_delete_pages_action">
+        <item quantity="one">%1$d பக்கத்தை நீக்கு</item>
+        <item quantity="other">%1$d பக்கங்களை நீக்கு</item>
+    </plurals>
     <!-- Search-only tools (no tile): Rotate and Extract open Organise in that mode; PDF to Excel is a format of PDF to Word, Excel or text. -->
     <string name="tools_tile_rotate">சுழற்று</string>
     <string name="tools_tile_extract">பக்கங்களைப் பிரித்தெடு</string>
