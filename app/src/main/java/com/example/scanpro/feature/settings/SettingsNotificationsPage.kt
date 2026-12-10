@@ -17,13 +17,18 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.ActivityCompat
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.notifications.HydrationSchedule
+import com.example.scanpro.core.util.findActivity
 import java.util.Calendar
 
 /** The Notifications page's state and actions, gathered so the screen's signature stays readable. */
@@ -53,8 +58,16 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
     }
     // Asked once after the welcome on first launch (StartupPermissions); if refused there, asked again here when
     // the user turns a notice on, without automatically opening Android System Settings.
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    // Only a tap on the "Notifications are off" row, refused with no dialog left to show (a permanent refusal),
+    // goes on to System Settings: otherwise that row, which says "Tap to allow them", would do nothing.
+    var fromRow by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         state.onPermissionResult()
+        val activity = context.findActivity()
+        val rationale = Build.VERSION.SDK_INT < 33 || activity == null ||
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+        if (notificationsAfterRefusal(granted, rationale, fromRow)) openSystemSettings()
+        fromRow = false
     }
     val requestRuntimePermission: () -> Unit = {
         if (Build.VERSION.SDK_INT >= 33) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -63,7 +76,10 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
     // never automatically launching Android Settings.
     fun enabling(change: (Boolean) -> Unit): (Boolean) -> Unit = { on ->
         change(on)
-        if (on && !state.canPost) requestRuntimePermission()
+        if (on && !state.canPost) {
+            fromRow = false
+            requestRuntimePermission()
+        }
     }
     if (!state.canPost) {
         // On its own card above the switches: tapping asks for permission on Android 13+, or opens System Settings on older versions.
@@ -74,8 +90,10 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
                 tone = TileTone.Rose,
                 summary = stringResource(R.string.settings_notifications_off_body),
                 onClick = {
-                    if (Build.VERSION.SDK_INT >= 33) requestRuntimePermission()
-                    else openSystemSettings()
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        fromRow = true
+                        requestRuntimePermission()
+                    } else openSystemSettings()
                 }
             )
         }
@@ -130,6 +148,14 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
         }
     }
 }
+
+/**
+ * Whether the notification permission answer should go on to Android System Settings: only after a tap on the
+ * "Notifications are off" row ([fromRow]) that was refused with no rationale, which is how Android reports a
+ * permanent refusal that showed no dialog. A switch never opens System Settings by itself.
+ */
+internal fun notificationsAfterRefusal(granted: Boolean, rationale: Boolean, fromRow: Boolean): Boolean =
+    fromRow && !granted && !rationale
 
 // Whole hours only: a reminder is a nudge, not an alarm, and WorkManager may run it a few minutes late anyway.
 private val FIRST_REMINDER_HOURS = (5..12).toList()
