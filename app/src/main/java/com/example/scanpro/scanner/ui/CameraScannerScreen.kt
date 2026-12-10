@@ -92,6 +92,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -1621,9 +1623,7 @@ fun CameraScannerScreen(
 
     // Photos from another app being copied in: a plain progress screen, not the camera or its permission panel.
     if (importingIncoming) {
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.CircularProgressIndicator(color = Color.White)
-        }
+        IncomingImportProgress()
         return
     }
 
@@ -2566,5 +2566,25 @@ fun CameraScannerScreen(
                     .border(3.dp, Color.White)
             )
         }
+    }
+}
+
+/**
+ * Photos shared from another app being copied in: the shared loading state with a label on black, so the first
+ * screen after sharing says what is happening instead of showing a bare spinner (e2e-ux-4).
+ */
+@Composable
+internal fun IncomingImportProgress() {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
+        contentAlignment = Alignment.Center
+    ) {
+        com.example.scanpro.core.designsystem.scenes.ScanProLoading(
+            loading = true,
+            kind = com.example.scanpro.core.designsystem.scenes.LoadingKind.Task,
+            modifier = Modifier.testTag("incoming_import_loading"),
+            label = stringResource(R.string.scan_importing_photos),
+            onDark = true
+        )
     }
 }

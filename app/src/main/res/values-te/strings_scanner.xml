@@ -151,6 +151,7 @@
     <string name="scan_guidance_hold_capturing">అలాగే ఉంచండి… క్యాప్చర్ చేస్తోంది</string>
     <string name="scan_guidance_auto_first">అలాగే ఉంచండి: ఆటోమేటిక్‌గా క్యాప్చర్ చేస్తోంది · ఎప్పుడైనా షట్టర్ నొక్కవచ్చు</string>
     <string name="scan_quit_title">స్కానింగ్ ఆపేయాలా?</string>
+    <string name="scan_importing_photos">ఫోటోలు కాపీ అవుతున్నాయి…</string>
     <string name="scan_quit_body">ఇప్పుడు ఆపేస్తే, మీరు తీసిన ఫోటోలు తీసేయబడతాయి.</string>
     <string name="scan_quit_discard">తీసేయండి</string>
     <string name="scan_detection_mode">ఆటో క్యాప్చర్</string>

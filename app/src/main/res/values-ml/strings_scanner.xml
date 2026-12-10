@@ -151,6 +151,7 @@
     <string name="scan_guidance_hold_capturing">അനങ്ങരുത്… എടുക്കുന്നു</string>
     <string name="scan_guidance_auto_first">അനങ്ങരുത്: സ്വയം എടുക്കുന്നു · എപ്പോൾ വേണമെങ്കിലും ഷട്ടർ അമർത്താം</string>
     <string name="scan_quit_title">സ്കാനിംഗ് നിർത്തണോ?</string>
+    <string name="scan_importing_photos">ഫോട്ടോകൾ പകർത്തുന്നു…</string>
     <string name="scan_quit_body">ഇപ്പോൾ നിർത്തിയാൽ, എടുത്ത ഫോട്ടോകൾ ഉപേക്ഷിക്കും.</string>
     <string name="scan_quit_discard">ഉപേക്ഷിക്കുക</string>
     <string name="scan_detection_mode">ഓട്ടോ ക്യാപ്ചർ</string>
