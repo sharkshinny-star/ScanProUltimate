@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.core.launchPreferenceWrite
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
@@ -170,7 +171,7 @@ internal fun EnhanceNewPagesRow(store: SettingsStore? = null) {
         icon = Icons.Rounded.WbSunny,
         summary = stringResource(R.string.settings_enhance_body),
         checked = enhance,
-        onCheckedChange = { on -> scope.launch { settings.setEnhanceNewPages(on) } }
+        onCheckedChange = { on -> scope.launchPreferenceWrite { settings.setEnhanceNewPages(on) } }
     )
 }
 

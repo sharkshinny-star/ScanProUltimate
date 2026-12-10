@@ -1,5 +1,6 @@
 package com.example.scanpro
 
+import com.example.scanpro.core.launchPreferenceWrite
 import com.example.scanpro.model.defaultFilter
 import android.content.Context
 import android.net.Uri
@@ -123,7 +124,7 @@ class AppViewModel @Inject constructor(
         welcome && seen < WHATS_NEW_VERSION
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    fun markWhatsNewSeen() { viewModelScope.launch { settings.setWhatsNewSeen(WHATS_NEW_VERSION) } }
+    fun markWhatsNewSeen() { viewModelScope.launchPreferenceWrite { settings.setWhatsNewSeen(WHATS_NEW_VERSION) } }
 
     // Lives in the ViewModel so rotating the screen doesn't lock the app again.
     private val _sessionUnlocked = MutableStateFlow(false)
@@ -160,7 +161,7 @@ class AppViewModel @Inject constructor(
         )
     }
 
-    fun setAppLock(value: Boolean) { viewModelScope.launch { settings.setAppLock(value) } }
+    fun setAppLock(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAppLock(value) } }
 
     init {
         viewModelScope.launch {

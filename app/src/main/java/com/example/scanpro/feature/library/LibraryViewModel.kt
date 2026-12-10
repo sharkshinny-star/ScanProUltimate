@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.launchPreferenceWrite
 import androidx.paging.filter
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -117,7 +118,7 @@ class LibraryViewModel @Inject constructor(
 
     /** A display preference write; a failed write (storage full) keeps the old value instead of closing the app. */
     private fun savePreference(write: suspend () -> Unit) {
-        viewModelScope.launch { try { write() } catch (failed: java.io.IOException) { android.util.Log.w("ScanPro", "Preference not saved", failed) } }
+        viewModelScope.launchPreferenceWrite(write)
     }
     fun setFolder(value: String) { savedState[KEY_FOLDER] = value }
     fun setFavoritesOnly(value: Boolean) { savedState[KEY_FAVORITES] = value }

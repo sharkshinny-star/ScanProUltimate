@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.qr
 
+import com.example.scanpro.core.launchPreferenceWrite
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -54,7 +55,7 @@ class QrHistoryViewModel @Inject constructor(
     val saveHistory: StateFlow<Boolean> = settings.scanHistoryEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setSaveHistory(value: Boolean) {
-        viewModelScope.launch { settings.setScanHistoryEnabled(value) }
+        viewModelScope.launchPreferenceWrite { settings.setScanHistoryEnabled(value) }
     }
 
     fun setFavourite(raw: String, favourite: Boolean) = store.setFavourite(raw, favourite)
