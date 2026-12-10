@@ -64,6 +64,11 @@ Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `Tool
 - On `4620206` (F517/F518): crop tests (`*Crop*`, incl. `CropShapeTest`) 53 tests, 0 failed; `lintDebug` passed. Full suite NOT re-run after F517/F518.
 - `:app:assembleRelease` on `4620206`: passed (first try died with a daemon OOM; re-run alone with `-Xmx4g`). 16 KB check on the fresh `app-release-unsigned.apk` (61.1 MB): 16 64-bit libraries, 0 misaligned, `zipalign -P 16` OK.
 - NOT RUN: Play bundle, `check-before-push.sh`, anything on a phone (R250).
+## Latest results (2026-12-10, F493 phones without Play services, code `20c398a`, Linux cloud container, SDK 37.1)
+
+- `scripts/check-before-push.sh` on `20c398a`: 2,269 tests, 0 failed, 165 skipped; lint passed. New `OcrWithoutPlayServicesTest` (2).
+- Not run: release build on this commit (last on `cf3a380`, F483), anything on a phone without Google services (R239).
+
 ## Latest results (2026-12-10, F490 and F491 on `f62bcc0`, Linux cloud container)
 
 `bash scripts/check-before-push.sh`: SUCCESS, `:app:testDebugUnitTest` 2,261 run, 0 failed, 165 skipped; lint passed. Scan bench enhance, t50, t74, marks identical to F465. Not run: release build, phone.
