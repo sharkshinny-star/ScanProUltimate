@@ -47,6 +47,10 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-10, full suite and lint after the new tools run, `d886d26` and `0804b60` (F495), Linux cloud container)
+
+`:app:testDebugUnitTest` at the default 4g test heap: the test JVM was OOM-killed (exit 137, memory-cgroup kill in dmesg) with no failures so far (2,078 tests, 7 skipped). Re-run with `-Pscanpro.testHeap=2g` on `d886d26`: exit 0, 2,277 tests, 0 failures or errors, 165 skipped (mostly screenshot classes, off by default), 401 result files. `:app:lintDebug`: 1 error (`LocalContextGetResourceValueCall`, `ToolResultDialog.kt:436`, from `191fbc4`), fixed in `0804b60`; lint then exit 0, 0 errors, 114 warnings. `ResultCopyTextTest` 2/2 after the fix. Not run: the full suite after `0804b60` (one-line change), any release build, anything on a phone (R237).
+
 ## Latest results (2026-12-10, new tools run `b78f7b5` to `c4c80bb` (F490-F494), Linux cloud container)
 
 Targeted tests re-run on `c4c80bb` while recording: `ToolPageNamesTest` 4, `ToolCatalogueTest` 11, `ToolEnginesEndToEndTest` 6, `ImageEnhanceEngineTest` 5, `EnhanceImagePageLayoutTest` 1, `ImageToTextEngineTest` 2, `ImageToTextPageLayoutTest` 1, `ResultCopyTextTest` 2, `NextToolsTest` 4, `ToolsLandingLayoutTest` 9, `PdfToolsFeaturesTest` 18: 63 tests, 0 failed. `check-floors.sh` on `191fbc4`: page-finder floors kept (DocScanner val 107/112 found, 93/112 under 2 %); filter floors reported CHANGED (drift older than F494, not explained; `scripts/scan-bench/results/floors-finder-2026-12-10.txt`). Not run: the full suite, lint, any release build, anything on a phone (R237).

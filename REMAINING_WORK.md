@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-127 open items: 1 P0, 24 P1, 57 P2, 45 P3.
+128 open items: 1 P0, 24 P1, 57 P2, 46 P3.
 
 ### P0
 
@@ -221,6 +221,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R236** (Left open from the quality-plan run review; `feature/tools/PdfToolsViewModel.kt`, `imaging/PdfTextEditor.kt`, `res/values*/strings_tools.xml`, …). Review nits not fixed in F485: (a) Cancel during Save to the original can report the job as cancelled after the original was already overwritten (blocking copies in `withContext(IO)`; the result note is dropped); (b) Replace all counts a match in a joined line of a paragraph block twice and leaves… (more in the row)
   - Next: Make the overwrite step non-cancellable or report it after cancel; skip joined lines in `replaceAll`; reword the hint; then move callers to `ScanProLoading`.
+- **R238** (Left open from the new tools run review (F490-F495) and its skipped items; `imaging/ImageToolsEngine.kt` (`imageToText`), `scripts/scan-bench/check-floors.sh`, …). Review nits: (1) Image to text counts words by splitting on spaces, so Chinese or Japanese text reports a few "words" for hundreds of characters; (2) `check-floors.sh` DocScanner check only tests that `found` is set: an empty `under2` makes `-lt` error out and the floor passes as "kept"; (3) the… (more in the row)
+  - Next: (1) count characters, or say "lines", for CJK scripts; (2) fail when `found` or `under2` is empty or not a number; (3) a delete mode in `PageOrganizer` with its own title and an "untick pages to remove" hint, plus a Robolectric layout test; (4) label the preview (`img_tool_result`). Duplicates: check which paths exist, merge each pair into one row, rerun `python3 -I scripts/remaining-work.py` and `--check`. Add scan to PDF (P3-1) was skipped: design notes in `docs/PENDING_ACTIONS.md` section 2.
 - **R233** (Device check (F465: grey photos on a page); `imaging/AutoEnhance.kt`). Desktop bench and unit tests only. On the 3 DocScanner photos with coloured areas the approximate colour error moved both ways (median up, worst case down).
   - Next: On the phone, Auto on: a page with a black-and-white photo or a grey chart keeps the photo's tones (not washed out); a page with a colour photo keeps its colours; plain text pages look as before.
 - **R230** (Left open from the UI/UX and tools run review; `imaging/PdfCropRedactTools.kt`, `feature/tools/ToolCatalogue.kt`, …). Review nits not fixed: (a) a redact box on a page PDFBox counts but `PdfRenderer` lacks throws in `openPage` and shows the generic failure, not `tools_redact_box_err_missing_pages`; (b) two or more Office files in Convert to PDF get "Pick pictures, or one Office file, not both"; (c)… (more in the row)
