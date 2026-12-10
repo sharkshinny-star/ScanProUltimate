@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -70,6 +71,8 @@ private enum class Brush(val labelRes: Int, val size: Float) {
  * Eraser: brush over stains, pen marks or handwriting, and on Apply they are filled in from the paper around
  * them. Strokes are kept as fractions of the page, so they land in the same place on the full-size page.
  */
+internal const val ERASER_TOOLS_TAG = "eraser_tools"
+
 @Composable
 fun EraserDialog(
     imagePath: String,
@@ -165,7 +168,13 @@ fun EraserDialog(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // A FlowRow: the label plus three chips is wider than a 360 dp phone at large text; it wraps instead of cutting (R147).
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth().testTag(ERASER_TOOLS_TAG),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(stringResource(R.string.doc_brush), style = MaterialTheme.typography.labelLarge)
                     Brush.entries.forEach { option ->
                         FilterChip(selected = brush == option, onClick = { brush = option }, label = { Text(stringResource(option.labelRes)) }, colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
