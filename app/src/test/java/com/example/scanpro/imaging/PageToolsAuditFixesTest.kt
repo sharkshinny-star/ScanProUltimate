@@ -15,6 +15,7 @@ import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDoc
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -215,5 +216,57 @@ class PageToolsAuditFixesTest {
         PdfToolsEngine.watermarkPdf(context, Uri.fromFile(draft), mark("FINAL"), stacked)
         val both = pageText(stacked, 1)
         org.junit.Assert.assertTrue(both, both.contains("FINAL") && both.contains("DRAFT"))
+    }
+
+    /** A [pages]-page PDF with ScanPro's own labelled watermark on every page. */
+    private fun watermarked(pages: Int): File {
+        val src = File(dir, "wm_long_src.pdf").also { f ->
+            PDDocument().use { doc ->
+                repeat(pages) {
+                    val page = PDPage(PDRectangle.A4).also(doc::addPage)
+                    com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page).use { cs ->
+                        cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 700f); cs.showText("Body text"); cs.endText()
+                    }
+                }
+                doc.save(f)
+            }
+        }
+        val out = File(dir, "wm_long.pdf")
+        runBlocking { PdfToolsEngine.watermarkPdf(context, Uri.fromFile(src), WatermarkConfig("DRAFT"), out) }
+        return out
+    }
+
+    /** tools-pdf-pages-4: Remove watermark reports each page it reads, in order, instead of only 1 of 2 and 2 of 2. */
+    @Test
+    fun removeWatermarkReportsEveryPageInOrder() = runBlocking {
+        val src = watermarked(12)
+        val steps = ArrayList<Pair<Int, Int>>()
+        val out = File(dir, "wm_long_clean.pdf")
+        PdfStampTools.removeWatermarkFile(context, Uri.fromFile(src), out, onProgress = { current, total, _ -> steps += current to total })
+        assertEquals((1..12).map { it to 12 }, steps)
+        org.junit.Assert.assertTrue(out.exists())
+    }
+
+    /** tools-pdf-pages-4: Cancel stops Remove watermark between pages and leaves no output file. */
+    @Test
+    fun removeWatermarkStopsWhenCancelledMidScan() = runBlocking {
+        val src = watermarked(12)
+        val out = File(dir, "wm_long_cancelled.pdf")
+        var calls = 0
+        var thrown: Throwable? = null
+        lateinit var job: kotlinx.coroutines.Job
+        job = launch(kotlinx.coroutines.Dispatchers.Default) {
+            try {
+                PdfStampTools.removeWatermarkFile(context, Uri.fromFile(src), out, onProgress = { _, _, _ ->
+                    if (++calls == 3) job.cancel()
+                })
+            } catch (t: Throwable) {
+                thrown = t
+            }
+        }
+        job.join()
+        org.junit.Assert.assertTrue("ended with $thrown", thrown is kotlinx.coroutines.CancellationException || thrown is InterruptedException)
+        assertEquals(3, calls)
+        org.junit.Assert.assertFalse(out.exists())
     }
 }

@@ -26,6 +26,7 @@ import java.util.UUID
 import kotlin.math.abs
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -150,10 +151,10 @@ object PdfStampTools {
         try {
             val originalSize = temp.length()
             val (total, changed) = PdfToolsEngine.openPdf(temp, password).use { doc ->
-                onProgress(1, 2, AppStrings.get(R.string.tools_progress_removing_watermark))
-                val changed = removeWatermarks(doc)
+                val label = AppStrings.get(R.string.tools_progress_removing_watermark)
+                // One step per page read, so a long PDF shows it moving and Cancel stops it between pages.
+                val changed = removeWatermarks(doc) { page, pages -> onProgress(page, pages, label) }
                 userRequire(changed > 0, R.string.tools_watermark_none_found)
-                onProgress(2, 2, AppStrings.get(R.string.tools_progress_removing_watermark))
                 outputFile.deleteIfFails { doc.save(outputFile) }
                 doc.numberOfPages to changed
             }
@@ -182,11 +183,12 @@ object PdfStampTools {
         try {
             val originalSize = temp.length()
             val (total, changed) = PdfToolsEngine.openPdf(temp, password).use { doc ->
-                onProgress(1, 2, AppStrings.get(R.string.tools_progress_page_numbers))
-                val finding = scanPageNumbers(doc)
+                val label = AppStrings.get(R.string.tools_progress_page_numbers)
+                val job = coroutineContext
+                // One step per page read, so a long PDF shows it moving and Cancel stops it between pages.
+                val finding = scanPageNumbers(doc, onPage = { page, pages -> onProgress(page, pages, label) }, isActive = { job.isActive })
                 userRequire(finding != null, R.string.tools_page_numbers_none_found)
                 val changed = removePageNumbers(doc, finding!!)
-                onProgress(2, 2, AppStrings.get(R.string.tools_progress_page_numbers))
                 outputFile.deleteIfFails { doc.save(outputFile) }
                 doc.numberOfPages to changed
             }
@@ -211,8 +213,9 @@ object PdfStampTools {
     }
 
     /** Takes every watermark out of [doc] (in memory) and returns on how many pages one was. */
-    suspend fun removeWatermarks(doc: PDDocument): Int {
-        val plan = planWatermarks(doc)
+    suspend fun removeWatermarks(doc: PDDocument, onPage: (page: Int, pages: Int) -> Unit = { _, _ -> }): Int {
+        val job = currentCoroutineContext()
+        val plan = planWatermarks(doc, onPage) { job.isActive }
         var changed = 0
         doc.pages.forEachIndexed { index, page ->
             currentCoroutineContext().ensureActive()
@@ -247,7 +250,12 @@ object PdfStampTools {
         val labelledPages: Int
     )
 
-    private fun planWatermarks(doc: PDDocument): WatermarkPlan {
+    /** Reports [onPage] after each page read; stops with an InterruptedException once [isActive] turns false. */
+    private fun planWatermarks(
+        doc: PDDocument,
+        onPage: (page: Int, pages: Int) -> Unit = { _, _ -> },
+        isActive: () -> Boolean = { true }
+    ): WatermarkPlan {
         val total = doc.numberOfPages
         val pages = HashMap<Int, PageTokens>()
         val textPages = HashMap<String, MutableSet<Int>>()
@@ -257,6 +265,8 @@ object PdfStampTools {
         var labelled = 0
         var sample: String? = null
         doc.pages.forEachIndexed { index, page ->
+            if (!isActive()) throw InterruptedException("Watermark scan cancelled")
+            onPage(index + 1, total)
             if (runCatching { page.annotations }.getOrNull()?.any { it.subtype == "Watermark" } == true) touched += index
             val analysis = runCatching { analyse(page) }.getOrNull() ?: return@forEachIndexed
             pages[index] = analysis
@@ -296,15 +306,23 @@ object PdfStampTools {
         Regex("""^[-–—]\s*(\d{1,4})\s*[-–—]$""") to PageNumberFormat.DASH,
     )
 
-    /** Page numbers in [doc], or null. */
-    internal fun scanPageNumbers(doc: PDDocument): PageNumberFinding? {
+    /** Page numbers in [doc], or null. Reports [onPage] after each page read; stops with an InterruptedException once [isActive] turns false. */
+    internal fun scanPageNumbers(
+        doc: PDDocument,
+        onPage: (page: Int, pages: Int) -> Unit = { _, _ -> },
+        isActive: () -> Boolean = { true }
+    ): PageNumberFinding? {
         val total = doc.numberOfPages
         if (total < 1) return null
         // ScanPro's own (and other apps' labelled ones): exact.
-        val taggedPages = (0 until total).filter { i ->
-            runCatching { analyse(doc.getPage(i)).marked.any { it.kind == Kind.PAGE_NUMBER } }.getOrDefault(false)
+        val taggedPages = ArrayList<Int>()
+        val read = ArrayList<Reading>()
+        for (i in 0 until total) {
+            if (!isActive()) throw InterruptedException("Page number scan cancelled")
+            onPage(i + 1, total)
+            if (runCatching { analyse(doc.getPage(i)).marked.any { it.kind == Kind.PAGE_NUMBER } }.getOrDefault(false)) taggedPages += i
+            readNumbersOn(doc, i, read)
         }
-        val read = readNumbers(doc)
         if (taggedPages.isNotEmpty()) {
             val best = read.bestGroup()
             return PageNumberFinding(
@@ -403,32 +421,35 @@ object PdfStampTools {
 
     private fun readNumbers(doc: PDDocument): List<Reading> {
         val out = ArrayList<Reading>()
-        for (i in 0 until doc.numberOfPages) {
-            val page = doc.getPage(i)
-            val (seenW, seenH) = WatermarkGeometry.seenSize(page.cropBox.width, page.cropBox.height, page.rotation)
-            if (seenW <= 0f || seenH <= 0f) continue
-            val spans = runCatching { PdfTextEditor.spans(doc, i) }.getOrDefault(emptyList())
-            for (span in spans) {
-                val top = span.bottom < seenH * EDGE_BAND
-                val bottom = span.top > seenH * (1f - EDGE_BAND)
-                if (!top && !bottom) continue
-                val text = span.text.trim()
-                val whole = NUMBER_PATTERNS.firstNotNullOfOrNull { (pattern, format) ->
-                    pattern.matchEntire(text)?.let { m -> m.groupValues[1].toIntOrNull()?.let { Triple(it, format, "") } }
-                }
-                // E2: Roman numerals on their own ("iv", "Page xii"), and a page number inside a longer footer
-                // ("Confidential – Page 3 of 12"), where only the number is taken out and the rest stays.
-                val (number, format, remainder) = whole ?: romanNumber(text) ?: numberInLine(text) ?: continue
-                val centre = (span.left + span.right) / 2f / seenW
-                val column = when {
-                    centre < 0.36f -> 0
-                    centre > 0.64f -> 2
-                    else -> 1
-                }
-                out += Reading(i, span, number, format, top, column, remainder)
-            }
-        }
+        for (i in 0 until doc.numberOfPages) readNumbersOn(doc, i, out)
         return out
+    }
+
+    /** Adds the page numbers read on page [i] (0-based) to [out]. */
+    private fun readNumbersOn(doc: PDDocument, i: Int, out: MutableList<Reading>) {
+        val page = doc.getPage(i)
+        val (seenW, seenH) = WatermarkGeometry.seenSize(page.cropBox.width, page.cropBox.height, page.rotation)
+        if (seenW <= 0f || seenH <= 0f) return
+        val spans = runCatching { PdfTextEditor.spans(doc, i) }.getOrDefault(emptyList())
+        for (span in spans) {
+            val top = span.bottom < seenH * EDGE_BAND
+            val bottom = span.top > seenH * (1f - EDGE_BAND)
+            if (!top && !bottom) continue
+            val text = span.text.trim()
+            val whole = NUMBER_PATTERNS.firstNotNullOfOrNull { (pattern, format) ->
+                pattern.matchEntire(text)?.let { m -> m.groupValues[1].toIntOrNull()?.let { Triple(it, format, "") } }
+            }
+            // E2: Roman numerals on their own ("iv", "Page xii"), and a page number inside a longer footer
+            // ("Confidential – Page 3 of 12"), where only the number is taken out and the rest stays.
+            val (number, format, remainder) = whole ?: romanNumber(text) ?: numberInLine(text) ?: continue
+            val centre = (span.left + span.right) / 2f / seenW
+            val column = when {
+                centre < 0.36f -> 0
+                centre > 0.64f -> 2
+                else -> 1
+            }
+            out += Reading(i, span, number, format, top, column, remainder)
+        }
     }
 
     private val ROMAN_LINE = Regex("""^(?:page\s+)?([ivxlcdm]{1,8})$""", RegexOption.IGNORE_CASE)
