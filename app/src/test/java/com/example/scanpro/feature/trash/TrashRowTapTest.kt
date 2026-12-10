@@ -109,4 +109,17 @@ class TrashRowTapTest {
         rule.waitForIdle()
         rule.onNodeWithText("This document will be deleted for good. This can't be undone.").assertIsDisplayed()
     }
+
+    /** R230: the Empty bin dialog says how many documents will be deleted. */
+    @Test fun emptyBinDialogSaysHowManyDocumentsGo() {
+        render()
+        // The top bar's button is the highest of the "More actions" buttons (the others are on the rows).
+        val buttons = rule.onAllNodesWithContentDescription("More actions")
+        val top = buttons.fetchSemanticsNodes().withIndex().minBy { it.value.boundsInRoot.top }.index
+        buttons[top].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Empty bin").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("2 documents in the recycle bin will be deleted for good. This can't be undone.").assertIsDisplayed()
+    }
 }
