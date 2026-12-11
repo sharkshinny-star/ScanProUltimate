@@ -22,6 +22,11 @@
         <item quantity="one">Extracted %1$d page</item>
         <item quantity="other">Extracted %1$d pages</item>
     </plurals>
+    <string name="msg_document_gone">That document is no longer in your library.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">%1$d chosen page was not in this file and was skipped.</item>
+        <item quantity="other">%1$d chosen pages were not in this file and were skipped.</item>
+    </plurals>
     <string name="tools_result_rotated">Pages rotated</string>
     <plurals name="tools_result_organized">
         <item quantity="one">Reordered and saved %1$d page</item>

@@ -19,6 +19,11 @@
         <item quantity="one">%1$d പേജ് എടുത്തു</item>
         <item quantity="other">%1$d പേജുകൾ എടുത്തു</item>
     </plurals>
+    <string name="msg_document_gone">ആ രേഖ ഇപ്പോൾ നിങ്ങളുടെ ലൈബ്രറിയിൽ ഇല്ല.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">തിരഞ്ഞെടുത്ത %1$d പേജ് ഈ ഫയലിൽ ഇല്ലായിരുന്നു, ഒഴിവാക്കി.</item>
+        <item quantity="other">തിരഞ്ഞെടുത്ത %1$d പേജുകൾ ഈ ഫയലിൽ ഇല്ലായിരുന്നു, ഒഴിവാക്കി.</item>
+    </plurals>
     <string name="tools_result_rotated">പേജുകൾ തിരിച്ചു</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d പേജ് ക്രമം മാറ്റി സേവ് ചെയ്തു</item>

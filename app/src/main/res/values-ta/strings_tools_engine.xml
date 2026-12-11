@@ -19,6 +19,11 @@
         <item quantity="one">%1$d பக்கம் பிரித்தெடுக்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்கள் பிரித்தெடுக்கப்பட்டன</item>
     </plurals>
+    <string name="msg_document_gone">அந்த ஆவணம் இப்போது உங்கள் நூலகத்தில் இல்லை.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">தேர்ந்தெடுத்த %1$d பக்கம் இந்தக் கோப்பில் இல்லை, தவிர்க்கப்பட்டது.</item>
+        <item quantity="other">தேர்ந்தெடுத்த %1$d பக்கங்கள் இந்தக் கோப்பில் இல்லை, தவிர்க்கப்பட்டன.</item>
+    </plurals>
     <string name="tools_result_rotated">பக்கங்கள் சுழற்றப்பட்டன</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d பக்கம் மறுவரிசைப்படுத்திச் சேமிக்கப்பட்டது</item>

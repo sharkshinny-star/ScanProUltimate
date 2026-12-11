@@ -19,6 +19,11 @@
         <item quantity="one">%1$d పేజీ తీశాం</item>
         <item quantity="other">%1$d పేజీలు తీశాం</item>
     </plurals>
+    <string name="msg_document_gone">ఆ పత్రం ఇప్పుడు మీ లైబ్రరీలో లేదు.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">ఎంచుకున్న %1$d పేజీ ఈ ఫైల్‌లో లేదు, దాటవేయబడింది.</item>
+        <item quantity="other">ఎంచుకున్న %1$d పేజీలు ఈ ఫైల్‌లో లేవు, దాటవేయబడ్డాయి.</item>
+    </plurals>
     <string name="tools_result_rotated">పేజీలు తిప్పబడ్డాయి</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d పేజీని క్రమం మార్చి సేవ్ చేశాం</item>

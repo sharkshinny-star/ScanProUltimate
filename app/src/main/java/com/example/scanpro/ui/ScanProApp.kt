@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import kotlinx.coroutines.delay
 import com.example.scanpro.core.ui.launchOrExplain
 import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.Crossfade
@@ -39,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.scanpro.OPEN_REQUEST_GRACE_MS
+import com.example.scanpro.OpenRequestAction
+import com.example.scanpro.openRequestAction
 import com.example.scanpro.AppViewModel
 import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.R
@@ -210,11 +214,25 @@ fun ScanProApp(
 
                 // A finished camera scan opens its new document once the library has picked it up. This sits
                 // below the lock gate: navigating before the NavHost has set its graph would crash.
+                val documentGoneText = androidx.compose.ui.res.stringResource(R.string.msg_document_gone)
                 LaunchedEffect(openDocumentRequest, libraryRevision) {
                     val id = openDocumentRequest ?: return@LaunchedEffect
-                    if (viewModel.documentExists(id)) {
-                        navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
-                        viewModel.clearOpenDocumentRequest()
+                    var action = openRequestAction(viewModel.documentExists(id), 0)
+                    if (action == OpenRequestAction.WAIT) {
+                        // The library may still be catching up; a deleted document never turns up (G3).
+                        delay(OPEN_REQUEST_GRACE_MS)
+                        action = openRequestAction(viewModel.documentExists(id), OPEN_REQUEST_GRACE_MS)
+                    }
+                    when (action) {
+                        OpenRequestAction.OPEN -> {
+                            navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
+                            viewModel.clearOpenDocumentRequest()
+                        }
+                        OpenRequestAction.GIVE_UP -> {
+                            viewModel.clearOpenDocumentRequest()
+                            viewModel.showMessage(documentGoneText)
+                        }
+                        OpenRequestAction.WAIT -> Unit
                     }
                 }
 

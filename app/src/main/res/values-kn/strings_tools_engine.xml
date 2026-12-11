@@ -19,6 +19,11 @@
         <item quantity="one">%1$d ಪುಟ ತೆಗೆಯಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ</item>
     </plurals>
+    <string name="msg_document_gone">ಆ ದಾಖಲೆ ಈಗ ನಿಮ್ಮ ಲೈಬ್ರರಿಯಲ್ಲಿ ಇಲ್ಲ.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">ಆಯ್ಕೆ ಮಾಡಿದ %1$d ಪುಟ ಈ ಫೈಲ್‌ನಲ್ಲಿ ಇರಲಿಲ್ಲ, ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.</item>
+        <item quantity="other">ಆಯ್ಕೆ ಮಾಡಿದ %1$d ಪುಟಗಳು ಈ ಫೈಲ್‌ನಲ್ಲಿ ಇರಲಿಲ್ಲ, ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.</item>
+    </plurals>
     <string name="tools_result_rotated">ಪುಟಗಳನ್ನು ತಿರುಗಿಸಲಾಗಿದೆ</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d ಪುಟದ ಕ್ರಮ ಬದಲಿಸಿ ಉಳಿಸಲಾಗಿದೆ</item>

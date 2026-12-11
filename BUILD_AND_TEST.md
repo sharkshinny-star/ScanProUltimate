@@ -1,6 +1,6 @@
 # Build and test
 
-Last updated: 2026-12-11 (after F588: full suite 2,530 tests, 165 skipped, 0 failures; `:app:lintDebug` 0 errors; F589 added two Organise tests, targeted class passed. NOT run: a phone, TalkBack, a fresh signed release build). Earlier entries below.
+Last updated: 2026-12-11 (after F590: full suite 2,535 tests, 165 skipped, 0 failures; `:app:lintDebug` 0 errors. The first full run had one failure in `ImageToTextPageLayoutTest`, which passed alone and in the re-run. NOT run: a phone, TalkBack, a fresh signed release build). Earlier entries below.
 had ever been built).
 
 ## Toolchain

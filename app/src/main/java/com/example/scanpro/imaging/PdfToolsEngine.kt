@@ -342,6 +342,10 @@ object PdfToolsEngine {
         }
     }
 
+    /** G1: chosen pages that are not in the file are skipped; the result says how many. */
+    private fun skippedNote(skipped: Int): String =
+        if (skipped > 0) " " + AppStrings.plural(R.plurals.tools_result_pages_skipped, skipped, skipped) else ""
+
     suspend fun extractPages(
         context: Context,
         inputUri: Uri,
@@ -383,7 +387,7 @@ object PdfToolsEngine {
                 pageCount = added,
                 originalSizeBytes = originalSize,
                 outputSizeBytes = outputFile.length(),
-                message = AppStrings.plural(R.plurals.tools_result_extracted, added, added)
+                message = AppStrings.plural(R.plurals.tools_result_extracted, added, added) + skippedNote(selectedPageIndices.size - added)
             )
         } finally {
             tempFile.delete()
@@ -470,7 +474,7 @@ object PdfToolsEngine {
                 pageCount = added,
                 originalSizeBytes = originalSize,
                 outputSizeBytes = outputFile.length(),
-                message = AppStrings.plural(R.plurals.tools_result_organized, added, added)
+                message = AppStrings.plural(R.plurals.tools_result_organized, added, added) + skippedNote(pageSpecs.size - added)
             )
         } finally {
             tempFile.delete()

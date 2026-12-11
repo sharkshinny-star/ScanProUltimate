@@ -58,6 +58,20 @@ class ToolEnginesEndToEndTest {
     }
 
     @Test
+    fun extractAndOrganiseSayWhenChosenPagesWereSkipped() = runBlocking<Unit> {
+        // G1: pages that are not in the file were skipped without a word; the result now says so.
+        com.example.scanpro.core.text.AppStrings.init(context)
+        val source = pdf("three.pdf", listOf(100f, 200f, 300f))
+        val extracted = PdfToolsEngine.extractPages(context, source, listOf(0, 9, 12), File(dir, "ex.pdf"))
+        assertEquals(1, extracted.pageCount)
+        org.junit.Assert.assertTrue(extracted.message, extracted.message.contains("2 chosen pages were not in this file"))
+        val organised = PdfToolsEngine.organizePages(context, source, listOf(PageSpec(1), PageSpec(8)), File(dir, "org.pdf"))
+        org.junit.Assert.assertTrue(organised.message, organised.message.contains("1 chosen page was not in this file"))
+        val clean = PdfToolsEngine.extractPages(context, source, listOf(0, 1), File(dir, "ok.pdf"))
+        org.junit.Assert.assertFalse(clean.message, clean.message.contains("not in this file"))
+    }
+
+    @Test
     fun organiseWithNoPagesKeptMakesNoEmptyPdf() = runBlocking<Unit> {
         // Audit test gap: deleting every page must be refused, never written as an empty PDF.
         val source = pdf("two.pdf", listOf(100f, 200f))

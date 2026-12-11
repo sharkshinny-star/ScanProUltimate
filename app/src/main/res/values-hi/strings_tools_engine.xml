@@ -19,6 +19,11 @@
         <item quantity="one">%1$d पेज निकाला गया</item>
         <item quantity="other">%1$d पेज निकाले गए</item>
     </plurals>
+    <string name="msg_document_gone">वह दस्तावेज़ अब आपकी लाइब्रेरी में नहीं है।</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">चुना गया %1$d पेज इस फ़ाइल में नहीं था और छोड़ दिया गया।</item>
+        <item quantity="other">चुने गए %1$d पेज इस फ़ाइल में नहीं थे और छोड़ दिए गए।</item>
+    </plurals>
     <string name="tools_result_rotated">पेज घुमा दिए गए</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d पेज का क्रम बदलकर सेव किया गया</item>
