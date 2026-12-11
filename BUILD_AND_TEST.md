@@ -47,6 +47,14 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, dark-object experiment, no code change)
+
+- Scan-bench (desktop JVM): dark-object replacement on SmartDoc dev, within 2 %: 555 to 555 (see R206); reverted, no held-out run. Code is as in F591. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-11, learned-finder run on SmartDoc dev)
+
+- Scan-bench (desktop JVM): `smartdoc split=dev ml` with `scanpro_doc_seg_v2.tflite`: 541 within 2 % against 555 without (see R206). v1 model: 539 (background 05 5/72, background 04 86/109); held-out not run. Bench-only `ml` switch added; detector unchanged. App unit tests, lint, release build and phone not run.
+
 ## Latest results (2026-12-11, shadow-cue probe, no code change)
 
 - Scan-bench (desktop JVM): a bench-only grey-profile probe on three SmartDoc background 05 dev frames found no shadow or step at the truth sides (see R206); nothing built or measured on a split. Code is as in F591. App unit tests, lint, release build and phone not run.

@@ -42,12 +42,13 @@ object SmartDocBench {
         require(rows.isNotEmpty()) { "no frames in split $split" }
         val log: (String) -> Unit = { println(it) }
         class R(val row: Row, val found: Boolean, val err: Double, val iou: Double, val ms: Double, val rawErr: Double = Double.NaN, val conf: Float = 0f, val area: Double = Double.NaN, val d: DocumentDetection? = null)
+        val mlModel = if ("ml" in args) loadBenchTflite(false) else null
         val results = rows.map { row ->
             val bgr = RealBench.loadUpright(File(root, "frames/${row.file}"))
             require(!bgr.empty()) { "${row.file}: cannot read" }
             val fullW = bgr.cols().toDouble(); val fullH = bgr.rows().toDouble()
             val analysed = RealBench.scaledForAnalysis(bgr)
-            val det = RealBench.detect(analysed, ScanMode.DOCUMENT, null, null)
+            val det = RealBench.detect(analysed, ScanMode.DOCUMENT, mlModel, null)
             val w = analysed.cols(); val h = analysed.rows()
             val truth = imageOrder(row.truth.map { P(it.x / fullW * w, it.y / fullH * h) })
             if (dumpDir != null) {
