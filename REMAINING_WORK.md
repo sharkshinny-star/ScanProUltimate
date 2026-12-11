@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-143 open items: 1 P0, 23 P1, 69 P2, 50 P3.
+144 open items: 1 P0, 23 P1, 69 P2, 51 P3.
 
 ### P0
 
@@ -249,6 +249,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the phone, Auto on: a page with a black-and-white photo or a grey chart keeps the photo's tones (not washed out); a page with a colour photo keeps its colours; plain text pages look as before.
 - **R259** (Left open from the F538-F544 and F547 review and the run's side findings; `feature/settings/SettingsNotificationsPage.kt`, `scanner/ui/CameraScannerScreen.kt`, …). (1) Notifications row: a second deliberate "Don't allow" in a dialog that was shown also gives rationale false, so the app jumps to System Settings right after the refusal.
   - Next: (1) Compare the rationale before and after the request, or time it, before redirecting. (3) Check annotations with a light pass or skip PDFBox for PDFs with no `/Annots` or AcroForm. (5) Measure and move them to `CameraGlassTarget`. (6) Owner decides. (7) Native read.
+- **R272** (Device check (F560: capture pipeline audit, ideas not applied); `scanner/ui/CameraScannerScreen.kt` (`bindCamera`, tap focus), `scanner/CaptureAssist.kt`). Not run on a phone, unmeasured.
+  - Next: Ideas that need a device to judge: AE lock after the pre-shutter focus on a bright page (blown highlights vs. extra latency); `setCaptureMode` stays MAXIMIZE_QUALITY (documented trade-off, shutter lag); half-pixel corner convention of the perspective warp (about 0.5 px, below visible). Compare on a release build before changing any.
 - **R270** (Device check (F555: Convert image batch and Compress bitmap reuse); `imaging/ImageToolsEngine.kt`, `imaging/CompressPdfEngine.kt`). Unit tests cover only the sweep and the file-name change; the two speed and memory changes are unmeasured. Not measured: peak memory and time of Compress on a 100-page scan, disk used while converting 30 large photos.
   - Next: On a release build compress a 100-page scanned PDF (page-picture mode) and watch for stutter or memory growth against the previous build; convert 30 large photos and check the free storage does not drop by the size of all inputs while it runs.
 - **R257** (Left open from the F534-F536 review, and two skipped NEXT2 items; `feature/tools/pages/PageOrganizer.kt`, `translate/`, `scanner/IdCardComposer.kt`). (1) In Delete pages mode a page card uses `clickable(role = Role.Button)`, not `toggleable(role = Role.Checkbox)` as Extract mode does, so TalkBack says "Page 3, button" with no checked state (state only in the description, "Removed").
