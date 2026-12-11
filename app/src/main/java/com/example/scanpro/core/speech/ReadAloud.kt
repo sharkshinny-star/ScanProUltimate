@@ -110,6 +110,10 @@ class ReadAloudController(context: Context, private val onState: (ReadAloudState
                 engine.voices?.firstOrNull { it.locale == engine.voice?.locale && !it.isNetworkConnectionRequired && !it.features.contains("notInstalled") }
                     ?.let { engine.voice = it }
             }
+            // Privacy: never hand the text to a voice that needs the network (it would leave the device).
+            if (!isOfflineVoice(runCatching { engine.voice?.isNetworkConnectionRequired }.getOrNull())) {
+                onState(ReadAloudState.UNAVAILABLE); shutdown(); return@TextToSpeech
+            }
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) = onState(ReadAloudState.SPEAKING)
                 override fun onDone(utteranceId: String?) { if (--remaining <= 0) { onState(ReadAloudState.IDLE); shutdown() } }
@@ -131,3 +135,6 @@ class ReadAloudController(context: Context, private val onState: (ReadAloudState
         tts = null
     }
 }
+
+/** True when the chosen voice may speak: it is known to work offline (unknown counts as offline, as before). */
+internal fun isOfflineVoice(networkRequired: Boolean?): Boolean = networkRequired != true

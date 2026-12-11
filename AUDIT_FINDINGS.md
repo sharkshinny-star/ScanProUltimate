@@ -391,3 +391,5 @@ Last updated: 2026-12-10: R257 opened (F545-F536 review nit: Delete pages TalkBa
 ## Verified sound and Deliberately not changed
 
 Both sections were moved unchanged to `docs/archive/audit-findings-fixed-to-F339.md` on 2026-12-04 (T85). They hold the checks that found nothing to fix and the owner's decisions R20, R21 and R22 (encryption at rest, crash-report file names) and the other declined items.
+
+- **F563 (read-aloud stays on the device):** `ReadAloud` now reports unavailable when the chosen voice needs the network (`isOfflineVoice`), so no text leaves the phone. `OfflineVoiceTest` (3) passes; not checked on a phone with a network-only voice (extends R274).

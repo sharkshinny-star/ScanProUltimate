@@ -124,3 +124,5 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 1. Commit code and its tests together, then run `bash scripts/check-before-push.sh` before every push with code (it refuses uncommitted code).
 2. Complete remaining P1 phone checks (P1-3, P1-4) on the physical device.
 3. Prepare release build for Play Console upload (P0-1, P0-2).
+
+- F563: read-aloud refuses network voices (privacy). Tests: OfflineVoiceTest 3/3. Next: merge stack-scene helper, then full suite, lint, release build.
