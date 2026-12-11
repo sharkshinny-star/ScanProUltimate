@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.data.copyStreamCapped
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -343,7 +344,7 @@ fun PdfViewerScreen(
                     } else {
                         val copy = File(context.cacheDir, "view_${java.util.UUID.randomUUID()}.img")
                         try {
-                            context.contentResolver.openInputStream(pdfUri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
+                            copyStreamCapped(context.contentResolver.openInputStream(pdfUri), copy)
                             ImageProcessor.decodeOrientedScaled(copy.absolutePath, 2400)
                         } finally {
                             copy.delete()
@@ -364,9 +365,7 @@ fun PdfViewerScreen(
                 if (local == null && pdfUri.scheme == "content" && openInPlace(pdfUri)) return@launch
                 val file = local ?: File(context.cacheDir, "view_temp_${System.currentTimeMillis()}.pdf").also { temp ->
                     tempFiles += temp
-                    context.contentResolver.openInputStream(pdfUri)?.use { input ->
-                        FileOutputStream(temp).buffered(64 * 1024).use { output -> input.copyTo(output, 64 * 1024) }
-                    } ?: throw IllegalStateException(resources.getString(R.string.viewer_could_not_open_file))
+                    copyStreamCapped(context.contentResolver.openInputStream(pdfUri), temp)
                 }
                 try {
                     openRenderer(file)
@@ -447,9 +446,7 @@ fun PdfViewerScreen(
                     val stream = openedFile ?: if (pdfUri.scheme == "file" && pdfUri.path != null) {
                         File(pdfUri.path.orEmpty())
                     } else {
-                        context.contentResolver.openInputStream(pdfUri)?.use { input ->
-                            FileOutputStream(tempPdf).buffered(64 * 1024).use { output -> input.copyTo(output, 64 * 1024) }
-                        }
+                        copyStreamCapped(context.contentResolver.openInputStream(pdfUri), tempPdf)
                         tempPdf
                     }
                     if (!stream.exists()) emptyList()
@@ -677,9 +674,7 @@ fun PdfViewerScreen(
                                                     runCatching {
                                                         File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
                                                             tempFiles += temp
-                                                            context.contentResolver.openInputStream(pdfUri)!!.use { input ->
-                                                                FileOutputStream(temp).buffered(64 * 1024).use { input.copyTo(it, 64 * 1024) }
-                                                            }
+                                                            copyStreamCapped(context.contentResolver.openInputStream(pdfUri), temp)
                                                         }
                                                     }.getOrNull()
                                                 }

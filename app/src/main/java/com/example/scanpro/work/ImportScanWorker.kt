@@ -64,6 +64,17 @@ class ImportScanWorker @AssistedInject constructor(
         // One entry per photo; an empty entry means the review sliders were left alone for that page.
         val adjustments: List<PageAdjustments?> = inputData.getNullableStringArray(KEY_ADJUSTMENTS)
             ?.map { raw -> raw?.takeIf { it.isNotBlank() }?.let(JsonCodec::decodeAdjustments) }.orEmpty()
+        // The scan was already saved and the process ended before the clean-up: finish that instead of importing again.
+        val sessionDirs = uris.asSequence()
+            .filter { it.scheme == "file" }
+            .mapNotNull { uri -> uri.path?.let { File(it).parentFile } }
+            .filter { it.parentFile?.name == SESSION_ROOT }
+            .distinct()
+            .toList()
+        if (sessionDirs.any { ImportDoneMarker.read(it) != null }) {
+            sessionDirs.forEach { it.deleteRecursively() }
+            return Result.success()
+        }
         // Photos the scanner already discarded (for instance after a long time in the background) can't be imported.
         if (uris.any { it.scheme == "file" && !File(it.path.orEmpty()).isFile }) {
             operations.showMessage(applicationContext.getString(R.string.msg_scan_photos_unavailable))
@@ -111,15 +122,11 @@ class ImportScanWorker @AssistedInject constructor(
             return Result.success()
         }
 
+        sessionDirs.forEach { ImportDoneMarker.write(it, document.id) }
         // The document now holds its own copies; drop the scanner session's temporary captures at once. Done after the
         // notification, clipboard and messages, a failure or the process ending there left the saved scan also under
         // Unsaved scans (or ran the import again), so it could be saved twice (F293).
-        uris.asSequence()
-            .filter { it.scheme == "file" }
-            .mapNotNull { uri -> uri.path?.let { File(it).parentFile } }
-            .filter { it.parentFile?.name == SESSION_ROOT }
-            .distinct()
-            .forEach { it.deleteRecursively() }
+        sessionDirs.forEach { it.deleteRecursively() }
         com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(applicationContext)
         // Text scans copy their text instead; every other scan offers share/save straight away.
         if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id)

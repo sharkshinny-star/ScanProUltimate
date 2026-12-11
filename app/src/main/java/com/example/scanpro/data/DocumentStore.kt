@@ -459,24 +459,7 @@ internal class DocumentStore(
     }
 
     private fun copyUriBytes(source: Uri, destination: File) {
-        context.contentResolver.openInputStream(source).use { input ->
-            if (input == null) userError(R.string.err_could_not_open_selected_file)
-            destination.outputStream().use { output ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var total = 0L
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    if (total > MAX_IMPORT_BYTES) {
-                        output.close()
-                        destination.delete()
-                        userError(R.string.err_file_too_large_to_import, (MAX_IMPORT_BYTES / (1024 * 1024)).toInt())
-                    }
-                    output.write(buffer, 0, read)
-                }
-            }
-        }
+        copyStreamCapped(context.contentResolver.openInputStream(source), destination, MAX_IMPORT_BYTES)
     }
 
 }
