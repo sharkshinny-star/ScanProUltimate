@@ -3,7 +3,7 @@
 Everything still open on `claude/awesome-clarke-ussjo3`. Section 2 is written by `scripts/remaining-work.py` from the
 "Open" table in `AUDIT_FINDINGS.md`, which holds the full problem description and evidence for each ID and is the
 source of truth. After changing that table, run `python3 -I scripts/remaining-work.py`. The other sections are written
-by hand (last reviewed 2026-11-19, after F217 and F205).
+by hand (last reviewed 2026-12-11, after F588).
 
 Nearly every item is a check on a phone: cloud sessions have no device, so recent work is verified by unit tests,
 JVM renders and the desktop scan benchmark only. Several rows say "not compiled" because their session had no Android
@@ -20,7 +20,7 @@ the two trees merged is recorded.
 3. **Decided 2026-11-19 (F225, F294): the Play version ships without All files access**, so no declaration is needed; `gradle.properties` now defaults `scanpro.allFilesAccess=false`. Only if the access is put back: file the Play Console "All files access" declaration (R70, R53). Draft: `docs/release/PLAY_ALL_FILES_ACCESS.md`. Without it an
    update that asks for the access at first launch may be rejected.
 4. **Decide R59:** should photographing a document shown on a screen auto-capture?
-5. **Privacy policy (COMPLETED 2026-11-22, F264):** Developer identity configured to 'SharkShinny', contact email 'sharkshinny@gmail.com', effective date 22 November 2026, and draft placeholder warning box removed in `docs/privacy-policy/index.html` (zero fill markers remain). `scanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/` and `scanpro.allFilesAccess=false` configured in `gradle.properties`.
+5. **Privacy policy (REOPENED: v2.0 of F559 has 7 `[OWNER TO CONFIRM]` placeholders in `docs/privacy-policy/index.html`; the F264 identity fill below was the earlier version):** Developer identity configured to 'SharkShinny', contact email 'sharkshinny@gmail.com', effective date 22 November 2026, and draft placeholder warning box removed in `docs/privacy-policy/index.html` (zero fill markers remain). `scanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/` and `scanpro.allFilesAccess=false` configured in `gradle.properties`.
 6. **A native speaker's read (COMPLETED 2026-11-21):** Native speaker verification of the Hindi, Kannada, Malayalam, Tamil and Telugu strings completed and signed off (R19, R36, R44, R52, R53, R85 linguistic reviews closed).
 7. **Release signing** has never been validated; builds are unsigned as configured. On the Mac run
    `bash scripts/setup-upload-key.sh` (F220: makes the upload key outside the repo and sets the `SCANPRO_*` values in

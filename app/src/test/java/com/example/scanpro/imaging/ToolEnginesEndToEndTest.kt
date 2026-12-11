@@ -58,6 +58,31 @@ class ToolEnginesEndToEndTest {
     }
 
     @Test
+    fun organiseWithNoPagesKeptMakesNoEmptyPdf() = runBlocking<Unit> {
+        // Audit test gap: deleting every page must be refused, never written as an empty PDF.
+        val source = pdf("two.pdf", listOf(100f, 200f))
+        val out = File(dir, "none.pdf")
+        try {
+            PdfToolsEngine.organizePages(context, source, emptyList(), out)
+            org.junit.Assert.fail("An empty page list should be refused")
+        } catch (expected: com.example.scanpro.core.text.UserFacingException) {
+            org.junit.Assert.assertFalse(out.exists())
+        }
+    }
+
+    @Test
+    fun organiseWithOnlyMissingPagesMakesNoEmptyPdf() = runBlocking<Unit> {
+        val source = pdf("two.pdf", listOf(100f, 200f))
+        val out = File(dir, "missing.pdf")
+        try {
+            PdfToolsEngine.organizePages(context, source, listOf(PageSpec(7), PageSpec(9)), out)
+            org.junit.Assert.fail("Pages that do not exist should leave nothing to write")
+        } catch (expected: com.example.scanpro.core.text.UserFacingException) {
+            org.junit.Assert.assertFalse(out.exists())
+        }
+    }
+
+    @Test
     fun organiseReordersDropsAndTurnsPages() = runBlocking<Unit> {
         // Page widths 100, 200, 300 tell the pages apart in the output.
         val source = pdf("three.pdf", listOf(100f, 200f, 300f))
