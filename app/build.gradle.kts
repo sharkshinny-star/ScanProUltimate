@@ -327,7 +327,7 @@ tasks.matching { it.name == "bundleRelease" }.configureEach {
     val allowMissing = providers.gradleProperty("scanpro.allowMissingPolicy").map { it == "true" }.orElse(false)
     // All files access (F225): the owner decided on 2026-11-19 that the Play version ships without
     // MANAGE_EXTERNAL_STORAGE, so a bundle meant for upload must say which it is. "false" is the Play build; "true" is
-    // only for after Google has approved the All files access declaration (PLAY_ALL_FILES_ACCESS.md).
+    // only for after Google has approved the All files access declaration (docs/release/PLAY_ALL_FILES_ACCESS.md).
     val allFilesAccess = providers.gradleProperty("scanpro.allFilesAccess").orElse("")
     val bundleFile = layout.buildDirectory.file("outputs/bundle/release/app-release.aab")
     doFirst {

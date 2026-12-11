@@ -77,7 +77,7 @@ permission, so this declaration is not filed.** If the Console asks for it, the 
 kept only in case the access is put back later.
 
 Source: [Use of All files access](https://support.google.com/googleplay/android-developer/answer/10467955). Based on the root
-`PLAY_ALL_FILES_ACCESS.md`, corrected for two stale lines there (PS-12). **OWNER** decides whether to file this or to
+`docs/release/PLAY_ALL_FILES_ACCESS.md`, corrected for two stale lines there (PS-12). **OWNER** decides whether to file this or to
 upload the build without the permission ([Permissions §3](PLAYSTORE_PERMISSIONS_AUDIT.md)).
 
 - **Permitted use:** Document management apps.

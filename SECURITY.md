@@ -1,7 +1,7 @@
 # Security
 
 Last updated: 2026-12-06, by the coordinator session. This is the short security summary and the rules for anyone
-changing the code. The full analysis is `THREAT_MODEL.md`; Play-specific audits are in `docs/playstore-release/`
+changing the code. The full analysis is `docs/security/THREAT_MODEL.md`; Play-specific audits are in `docs/playstore-release/`
 (`PLAYSTORE_SECURITY_REPORT.md`, `PLAYSTORE_PRIVACY_AUDIT.md`, `PLAYSTORE_PERMISSIONS_AUDIT.md`). If this file and
 those disagree, they win; then correct this file.
 
@@ -26,7 +26,7 @@ Users' scans, the text recognised in them, PDF passwords they type, and their ba
 | Crash reports | Local, redacted, sent only if the user chooses to share them (R22). |
 | Third-party code | Listed in `THIRD_PARTY_NOTICES.md` and the in-app licences screen. No analytics, ads or tracking libraries. |
 
-Accepted risks for 1.0 are listed with reasons in `THREAT_MODEL.md` section 3. Do not "fix" one silently: changing it
+Accepted risks for 1.0 are listed with reasons in `docs/security/THREAT_MODEL.md` section 3. Do not "fix" one silently: changing it
 is a security-sensitive change (see below).
 
 ## Rules for anyone changing the code (people and AI agents)
@@ -38,7 +38,7 @@ is a security-sensitive change (see below).
 3. **Never log or store** passwords, document text, file contents, or full file paths of user documents.
 4. **Secrets never enter the repository or the chat:** signing keys, keystores, `local.properties`, the local Gradle
    mirror script, API tokens.
-5. **Security-sensitive changes are documented before they are made** (in `AUDIT_FINDINGS.md` and `THREAT_MODEL.md`):
+5. **Security-sensitive changes are documented before they are made** (in `AUDIT_FINDINGS.md` and `docs/security/THREAT_MODEL.md`):
    anything touching redaction, PDF passwords, app lock, locked folders, backup and restore, the file provider,
    exported activities or intent handling, and the manifest.
 6. **Never weaken to make a test pass:** no disabling of lock checks, certificate or cleartext rules, or R8 rules.
@@ -46,7 +46,7 @@ is a security-sensitive change (see below).
    added to the notices. Downloads from the internet are untrusted: never run their scripts unread.
 8. **Files from outside the app** (imported PDFs, images, backups) are untrusted input: errors become messages, never
    crashes; no path from inside an archive is trusted (zip-slip); size limits apply.
-9. **Before each release** run the checklist in `THREAT_MODEL.md` section 4.
+9. **Before each release** run the checklist in `docs/security/THREAT_MODEL.md` section 4.
 10. **Signature checks never over-claim** (P3-4, F537). The PDF signature check says a signature is intact only when
     the signed bytes verify against the signature and cover the whole file; anything else is "changed after signing",
     "broken" or "not supported". It never says a signer is trusted or not revoked: certificate trust (UIDAI, India's
@@ -61,6 +61,6 @@ the queue.
 
 ## Owed before production
 
-- Phone checks of the lock, redaction and backup paths (rows in `AUDIT_FINDINGS.md`; AS-9 in `ANDROID_STUDIO_TASKS.md`).
+- Phone checks of the lock, redaction and backup paths (rows in `AUDIT_FINDINGS.md`; AS-9 in `docs/agents/ANDROID_STUDIO_TASKS.md`).
 - The repository made private.
-- The final privacy policy published at a public address (only `PRIVACY_POLICY_TEMPLATE.md` exists today).
+- The final privacy policy published at a public address (only `docs/release/PRIVACY_POLICY_TEMPLATE.md` exists today).

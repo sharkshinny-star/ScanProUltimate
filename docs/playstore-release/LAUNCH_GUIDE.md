@@ -128,7 +128,7 @@ clock starts only when the twelfth tester has opted in, so start as soon as the 
 6. After 14 days: Dashboard > Apply for production, and answer Google's questions about the test (who tested, what
    they reported, what was changed). Keep the testers' reports for this.
 
-Phones to cover (`RELEASE_PLAN.md` phase 3): Samsung A-series, Xiaomi/Redmi/POCO, Realme/OPPO, Vivo, Motorola, Pixel,
+Phones to cover (`docs/release/RELEASE_PLAN.md` phase 3): Samsung A-series, Xiaomi/Redmi/POCO, Realme/OPPO, Vivo, Motorola, Pixel,
 one phone with 3–4 GB of RAM, one on Android 10 or 11, one on Android 16 or later, one tablet or foldable.
 
 Message for testers (fill in the link):
@@ -396,7 +396,7 @@ Not verified:
 
 What the Play version does differently: on Android 11 and newer it has no "Files on this phone" list, so people open
 files through the normal picker. Android 10 and older keep the list. The declaration draft is kept in
-`PLAY_ALL_FILES_ACCESS.md` in case you want the feature back in a later update.
+`docs/release/PLAY_ALL_FILES_ACCESS.md` in case you want the feature back in a later update.
 
 Can wait until after launch:
 

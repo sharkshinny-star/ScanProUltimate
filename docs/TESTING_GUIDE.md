@@ -10,4 +10,4 @@ Short reference for verifying ScanPro changes safely (`BUILD_AND_TEST.md` holds 
   2. `./gradlew -Xmx3g --no-build-cache --max-workers=2 :app:lintDebug`
 - **Page finder or filters:** also run `scripts/scan-bench` gates (`DocScanner val >= 93/112`, `hard 12/12`, `no-page 0/12`, `EnhanceBench` 0 regressions).
 - **Build config, R8, or reflection:** run `./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false` and `python3 -I scripts/ci/r8-keep-check.py`.
-- **Phone install (local Mac only):** use `bash scripts/phone-release.sh --serial <serial>` in the background (never `:app:installRelease`, never wipe app data). Record checks honestly in `AUDIT_FINDINGS.md` and `ANDROID_STUDIO_TASKS.md`.
+- **Phone install (local Mac only):** use `bash scripts/phone-release.sh --serial <serial>` in the background (never `:app:installRelease`, never wipe app data). Record checks honestly in `AUDIT_FINDINGS.md` and `docs/agents/ANDROID_STUDIO_TASKS.md`.

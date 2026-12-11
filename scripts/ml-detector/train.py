@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train the page detector (ML_DETECTION_PLAN.md, Phase 1). Runs on a GPU (Colab); works on a CPU for a smoke test.
+"""Train the page detector (docs/ml/ML_DETECTION_PLAN.md, Phase 1). Runs on a GPU (Colab); works on a CPU for a smoke test.
 
     python3 train.py --data data/synth data/real_train --val data/real_val --epochs 40 --out runs/v1
     python3 train.py --data data/synth --epochs 1 --steps 5 --batch 8 --no-pretrained --out /tmp/smoke   # smoke test

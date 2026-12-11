@@ -1,6 +1,6 @@
 # Index of project documents
 
-Last updated: 2026-12-06, by the coordinator session. One line per file: what it is for and whether it is **current**
+Last updated: 2026-12-11 (root documents moved into `docs/<topic>/`; the folders are `agents`, `design`, `ml`, `ocr`, `planning`, `release`, `releases`, `reviews`, `security`, `testing`). One line per file: what it is for and whether it is **current**
 (keep up to date, safe to follow) or **history** (kept for the record; do not treat as instructions). "Last touched"
 is from `git log` on 2026-12-06. When you add, retire or rename a document, change this file in the same commit.
 
@@ -46,34 +46,34 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | File | What it is for |
 |---|---|
 | `SECURITY.md` | Short security summary and rules for changing code |
-| `THREAT_MODEL.md` | Full threat model, accepted risks, per-release checklist |
-| `PRIVACY_POLICY_TEMPLATE.md` | Template only. The published policy is `docs/privacy-policy/index.html`, live at `https://sharkshinny-star.github.io/scanpro-privacy/` since 2026-12-04 (`AUDIT_FINDINGS.md` R103) |
+| `docs/security/THREAT_MODEL.md` | Full threat model, accepted risks, per-release checklist |
+| `docs/release/PRIVACY_POLICY_TEMPLATE.md` | Template only. The published policy is `docs/privacy-policy/index.html`, live at `https://sharkshinny-star.github.io/scanpro-privacy/` since 2026-12-04 (`AUDIT_FINDINGS.md` R103) |
 
 ## Phone testing (current)
 
 | File | What it is for |
 |---|---|
-| `GEMINI_TASKS.md` | Brief and paste-in prompt for the phone agent |
-| `ANDROID_STUDIO_TASKS.md` | Phone tasks AS-1 to AS-9 with steps and results |
+| `docs/agents/GEMINI_TASKS.md` | Brief and paste-in prompt for the phone agent |
+| `docs/agents/ANDROID_STUDIO_TASKS.md` | Phone tasks AS-1 to AS-9 with steps and results |
 | `docs/PHONE_SMOKE_TEST.md` | 10-minute check after every batch |
 | `PHONE_PASS.md` | The full ordered phone pass |
-| `SMOOTHNESS_CHECK.md` | How to measure smoothness on a device |
-| `REAL_PHOTO_SET.md` | The real-photo test set and how to add to it |
-| `TRANSLATION_REVIEW.md` | Review of translated UI text |
+| `docs/testing/SMOOTHNESS_CHECK.md` | How to measure smoothness on a device |
+| `docs/testing/REAL_PHOTO_SET.md` | The real-photo test set and how to add to it |
+| `docs/reviews/TRANSLATION_REVIEW.md` | Review of translated UI text |
 
 ## Release and after launch (current)
 
 | File | What it is for |
 |---|---|
-| `PLAY_STORE_CHECKLIST.md` | Overarching Play Console & product QA checklist |
+| `docs/release/PLAY_STORE_CHECKLIST.md` | Overarching Play Console & product QA checklist |
 | `docs/playstore-release/` | Gate-by-gate release tracker (`PLAYSTORE_RELEASE_CHECKLIST.md`, Gates A–O), runbook, declarations, listing drafts, audits |
-| `CLOSED_TEST_PLAN.md` | Plan for the closed test |
+| `docs/release/CLOSED_TEST_PLAN.md` | Plan for the closed test |
 | `docs/KNOWN_ISSUES.md` | What testers should expect in the first build |
 | `docs/SUPPORT_FAQ.md` | Draft answers to user questions |
 | `docs/ROLLBACK_PLAN.md` | What to do if a release goes wrong |
 | `docs/AFTER_LAUNCH_CHECKLIST.md` | Jobs once the app is live (for example All files access) |
-| `PLAY_ALL_FILES_ACCESS.md` | The All files access question for Play (after launch) |
-| `CHANGELOG_4.2.0.md` | Change log for 4.2.0 (last touched 2026-10-30; **out of date for work since then**) |
+| `docs/release/PLAY_ALL_FILES_ACCESS.md` | The All files access question for Play (after launch) |
+| `docs/releases/CHANGELOG_4.2.0.md` | Change log for 4.2.0 (last touched 2026-10-30; **out of date for work since then**) |
 
 ## Plans and roadmaps (current)
 
@@ -93,7 +93,7 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `docs/UI_UX_TOOLS_AUDIT_2026-12-06.md` | UI and UX audit, 24 rows, and their status |
 | `docs/MAKEACOPY_REUSE_GUIDE.md` | Which MakeACopy parts may be reused and how (parked until after 1.0) |
 | `docs/OCR_MODEL_MANIFEST.md` | Text-recognition models planned for 2.0: sizes, licences, hashes |
-| `PENDING_TASKS.md` | Pointer file to pending work |
+| `docs/planning/PENDING_TASKS.md` | Pointer file to pending work |
 
 ## Measurements and audits (current as dated)
 
@@ -104,22 +104,25 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `docs/REGRESSION_AUDIT_2026-12-05.md` | What worked before and still works |
 | `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md` | Code layout audit behind the T117 tidy-up |
 | `docs/P2_TRIAGE_2026-12-05.md`, `docs/P3_TRIAGE_2026-12-05.md` | Triage of P2 and P3 items |
-| `FEATURE_MATRIX.md` | Feature list and status |
+| `docs/planning/FEATURE_MATRIX.md` | Feature list and status |
 
 ## History (do not follow as instructions)
 
 | File | What it was |
 |---|---|
-| `ROADMAP.md`, `NUMBER_ONE_PLAN.md`, `RELEASE_PLAN.md`, `UX_PLAN.md`, `docs/archive/TOOLS_IMPROVEMENTS.md` | Earlier plans, replaced by `docs/MASTER_ROADMAP.md` and `docs/ROADMAP_2_0.md` |
+| `docs/planning/ROADMAP.md`, `docs/planning/NUMBER_ONE_PLAN.md`, `docs/release/RELEASE_PLAN.md`, `docs/planning/UX_PLAN.md`, `docs/archive/TOOLS_IMPROVEMENTS.md` | Earlier plans, replaced by `docs/MASTER_ROADMAP.md` and `docs/ROADMAP_2_0.md` |
 | `docs/archive/COORDINATOR_HANDOFF.md` | Earlier coordinator's handover (2026-12-04) |
-| `docs/archive/FULL_AUDIT_REPORT.md`, `REVIEW_REPORT.md`, `docs/archive/UX_REVIEW.md` | Earlier audits; findings live in `AUDIT_FINDINGS.md` |
-| `docs/archive/SCAN_BENCHMARK_AND_ROADMAP.md`, `SCAN_QUALITY_TEST_PLAN.md`, `docs/SCANNER_QUALITY_UPGRADE.md` | Earlier scan-quality plans |
-| `ML_DETECTION_PLAN.md`, `ML_PENDING.md` | Earlier plans for the learned page finder; see `docs/TECH_UPGRADE_PLAN.md` |
-| `OCR_INDIC_FEASIBILITY.md`, `docs/archive/RESEARCH_NOTES.md` | Research notes |
+| `docs/archive/FULL_AUDIT_REPORT.md`, `docs/reviews/REVIEW_REPORT.md`, `docs/archive/UX_REVIEW.md` | Earlier audits; findings live in `AUDIT_FINDINGS.md` |
+| `docs/archive/SCAN_BENCHMARK_AND_ROADMAP.md`, `docs/testing/SCAN_QUALITY_TEST_PLAN.md`, `docs/SCANNER_QUALITY_UPGRADE.md` | Earlier scan-quality plans |
+| `docs/ml/ML_DETECTION_PLAN.md`, `docs/ml/ML_PENDING.md` | Earlier plans for the learned page finder; see `docs/TECH_UPGRADE_PLAN.md` |
+| `docs/ocr/OCR_INDIC_FEASIBILITY.md`, `docs/archive/RESEARCH_NOTES.md` | Research notes |
 | `docs/archive/PHONE_CHECKLIST.md`, `docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md` | Earlier phone checklists, replaced by `PHONE_PASS.md` and AS tasks |
-| `UNDO_PERSISTENCE_DESIGN.md` | Design note for undo (useful background for the approved undo work) |
+| `docs/design/UNDO_PERSISTENCE_DESIGN.md` | Design note for undo (useful background for the approved undo work) |
 | `docs/archive/BUILD_STATUS.md`, `docs/archive/SOURCE_MAP.md` | Old status and source map (2026-10-31); `docs/archive/SOURCE_MAP.md` predates the T117 package moves |
 | `docs/archive/CHANGELOG_4.0.1.md` | Old change log |
+| `docs/archive/VALIDATION_REPORT.txt` | Old validation report (moved from the repository root 2026-12-11) |
+| `docs/design/scanpro-mockup.html` | Early UI mockup (moved from the repository root 2026-12-11) |
+| `store/scanpro-store-icon.png` | Store icon source image (moved from the repository root 2026-12-11; see `store/LISTING_KIT.md`) |
 | `docs/MASTER_TASK_MAKEACOPY.md`, `docs/MAKEACOPY_INTEGRATION_REPORT.md`, `docs/SCANPRO_2_0_PLAN.md` | The MakeACopy brief and report (parked); earlier 2.0 plan |
 | `docs/archive/`, `docs/external/`, `audit/` | Archived boards and handoffs, the history files moved out of the root on 2026-12-06, material from other agents, old sweeps |
 

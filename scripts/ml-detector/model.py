@@ -1,4 +1,4 @@
-"""Page detector network (ML_DETECTION_PLAN.md, Phase 1).
+"""Page detector network (docs/ml/ML_DETECTION_PLAN.md, Phase 1).
 
 Input: one RGB frame letterboxed to INPUT x INPUT (aspect kept, padded at the right/bottom with 0), values 0..255.
 Outputs (at stride 4, a GRID x GRID map):

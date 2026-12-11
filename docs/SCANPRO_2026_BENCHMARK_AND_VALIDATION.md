@@ -13,7 +13,7 @@ Date: 12 November 2026. **Evidence levels matter:** the public source and produc
 > OpenCV 4.9 and the app's 4.14 build; timing rows do.
 >
 > The brief's own text is not in the repository. The metric list was taken from R166-R171 (owner brief §10, §12, §13,
-> §16-§20) and the targets in `NUMBER_ONE_PLAN.md`; the coordinator should add any brief metric that is missing.
+> §16-§20) and the targets in `docs/planning/NUMBER_ONE_PLAN.md`; the coordinator should add any brief metric that is missing.
 >
 > Status: **VERIFIED** = measured by the stated procedure on the stated device (a desktop row is never a phone claim);
 > **IMPLEMENTED — UNVERIFIED** = the code or harness exists but the metric was not measured where it counts;
@@ -33,7 +33,7 @@ Date: 12 November 2026. **Evidence levels matter:** the public source and produc
 | — by category (dev) | as above | handwritten 25/28 found, 11/28 under 2%, IoU 0.588 · printed A4 28/28, 22/28, 0.901 · receipts 26/28, 15/28, 0.617 · textbook pages 28/28, 13/28, 0.806 | same | desktop JVM | 28 each | same run | VERIFIED |
 | — by level (dev) | as above | S1 near 28/28 found, 21/28 under 2%, IoU 0.882 · S2 tilt 28/28, 14/28, 0.780 · S3 far 24/28, 11/28, 0.558 · S4 poor light/clutter 27/28, 15/28, 0.692 | same | desktop JVM | 28 each | same run | VERIFIED |
 | **Real photos, DocScanner `test` split (held out, run once)** | as above | found 45/48; under 2% err 22/48 (46%); median err 2.08%; mean IoU 0.692; S3 far 9/12 found, 2/12 under 2% | — (never re-run for tuning) | desktop JVM | 48 photos, 12 sheets | `scan-bench docscanner split=test heldout` → `results/t94-docscanner-test-heldout.txt` | VERIFIED (held-out; fails the target) |
-| Real photos, owner's set (`REAL_PHOTO_SET.md`) | as above | — | — | — | 0 | `scan-bench real photos=…` | BLOCKED (owner's photos not taken) |
+| Real photos, owner's set (`docs/testing/REAL_PHOTO_SET.md`) | as above | — | — | — | 0 | `scan-bench real photos=…` | BLOCKED (owner's photos not taken) |
 | Page detection on the phone (live camera) | — | — | — | — | 0 | PHONE_PASS | BLOCKED (phone) |
 | Filter colour fidelity (CIE76 ΔE of colour patches) | under 6 for the colour filters (Auto, Colour) | synthetic mean (worst of 10 scenes): Auto 23.3 (34.8), Colour 22.6 (29.2), Whiteboard 36.7; DocScanner dev approx. median Auto 25.0, Colour 23.5 | synthetic: Auto 3.6 (4.6), Colour 3.6 (4.6), Whiteboard 31.8 (strengthens marker colours by design; Grey and B&W drop colour by design); DocScanner dev approx. median Auto 14.5, Colour 11.4 (no ground truth; 3 photos with colour) | desktop JVM | 10 synthetic scenes × 5 patches; 112 dev photos | `scan-bench enhance` → `results/t98-enhance-before.txt`, `t98-enhance-after.txt` (T98, F412) | VERIFIED (synthetic; real-photo ΔE approximate) |
 | Filter text contrast vs the page as photographed | no filter lowers it | lower: synthetic 0/10 every filter; DocScanner dev 0/112 except Whiteboard 1/112 (−6.5 L*); local contrast median Auto 69.1, Colour 60.5, Grey 63.2, B&W 95.7, Whiteboard 63.7 | lower: 0/10 and 0/112 for every filter (worst Whiteboard −0.4 L*, inside the 0.5 tolerance); median Auto 68.5, Colour 60.0, Grey 62.6, B&W 95.6, Whiteboard 70.5 | desktop JVM | 10 synthetic scenes; 112 dev photos | same run | VERIFIED (desktop; not OCR) |
@@ -234,7 +234,7 @@ CER and WER by Levenshtein after NFC, whitespace collapse, Malayalam chillu mapp
 points (stricter than T81's grapheme figures); no WER and no whitespace for Chinese and Japanese. Reading order: share of
 consecutive lines found in increasing order. Latency: `prepare` (model check or download), `cold` (first recognition on
 a new recogniser in a running process; not a process cold start) and `warm` p50/p95 over all pages, debug build.
-Photographed pages: none yet; the owner's photo set (`REAL_PHOTO_SET.md`) will be added as a second fixture set.
+Photographed pages: none yet; the owner's photo set (`docs/testing/REAL_PHOTO_SET.md`) will be added as a second fixture set.
 
 **Tiers** (`ocr/OcrLanguageTier.kt`, `OcrTierRules`). The OCR language picker in Settings › Scanning shows a tier after a
 language only once that language is listed in `OcrLanguageTiers.measured`, which stays empty until this table has a

@@ -28,7 +28,7 @@ If a number here disagrees with `AUDIT_FINDINGS.md`, `BUILD_AND_TEST.md` or `git
 |---|---|
 | Rules for every agent | `AGENTS.md`, `CLAUDE.md` |
 | Which document is current and which is history | `DOCS_INDEX.md` |
-| Security rules | `SECURITY.md`, `THREAT_MODEL.md` |
+| Security rules | `SECURITY.md`, `docs/security/THREAT_MODEL.md` |
 | Current state, next steps | `AGENT_HANDOFF.md` (top section) |
 | Every bug, fix and open item, with stable IDs (F = fixed, R = open, V = verified) | `AUDIT_FINDINGS.md` |
 | Open items as a list | `REMAINING_WORK.md` (generated: `python3 -I scripts/remaining-work.py`) |
@@ -36,13 +36,13 @@ If a number here disagrees with `AUDIT_FINDINGS.md`, `BUILD_AND_TEST.md` or `git
 | Build and test commands, latest results | `BUILD_AND_TEST.md` |
 | Packages and design decisions | `ARCHITECTURE.md`, `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md` |
 | Who is doing what today | `AGENT_COORDINATION.md` |
-| Phone tasks | `ANDROID_STUDIO_TASKS.md`, `GEMINI_TASKS.md`, `PHONE_PASS.md` |
+| Phone tasks | `docs/agents/ANDROID_STUDIO_TASKS.md`, `docs/agents/GEMINI_TASKS.md`, `PHONE_PASS.md` |
 | Roadmap | `docs/MASTER_ROADMAP.md`, `docs/ROADMAP_2_0.md` |
 | Hard-bug method | `AGENT_DEBUGGING_LESSONS.md` |
 | After-launch jobs | `docs/AFTER_LAUNCH_CHECKLIST.md` |
 | Data and model licences | `docs/TRAINING_DATA_SOURCES.md`, `docs/UPSTREAM_PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` |
 
-Many older root files (`ROADMAP.md`, `NUMBER_ONE_PLAN.md`, `UX_PLAN.md`, `PENDING_TASKS.md` and similar) are history.
+Many older root files (`docs/planning/ROADMAP.md`, `docs/planning/NUMBER_ONE_PLAN.md`, `docs/planning/UX_PLAN.md`, `docs/planning/PENDING_TASKS.md` and similar) are history.
 Do not treat them as current instructions.
 
 ## 3. Rules that must never be broken
@@ -96,7 +96,7 @@ Run these yourself; print totals and failures only.
 | `scanner/DocumentSegmenter` (LiteRT) | CPU only, `IS_TRAINED=false`: the AI page finder is off in 1.0. `litert-gpu` was removed on purpose (R8 and size). Do not switch it on or re-add GPU without measured phone numbers and the owner's agreement. | R106; R8 rule `-dontwarn` for NoNullnessRewrite must stay. |
 | `imaging/AutoEnhance.kt`, `MatFilters`, filters | Photos get flattened as if they were pages; colour error rises; text gets thinner. | `AutoEnhanceTest`, filter tests, EnhanceBench in scan-bench (0 photos worse than original). |
 | `imaging/PdfExporter.kt`, `InvisiblePdfTextLayer.kt`, `PdfTextGeometry.kt` | Searchable PDFs lose their text layer or put it in the wrong place; export of large documents runs out of memory. | PDF text tests (F418). Release every `Mat`/bitmap you create. |
-| PDF tools (merge, split, redact, protect, compress, Bates, compare, annotate) | Redaction that only hides text instead of removing it is a security bug. Password handling must never log the password. | Tool tests; `THREAT_MODEL.md`. |
+| PDF tools (merge, split, redact, protect, compress, Bates, compare, annotate) | Redaction that only hides text instead of removing it is a security bug. Password handling must never log the password. | Tool tests; `docs/security/THREAT_MODEL.md`. |
 | `data/` (Room, schema 6), `backup/` | Lost or duplicated documents; backups that will not restore. | Migration tests; backup fixtures test (F421). |
 | `data/FirstRunHints.kt`, `ui/HomeTour.kt`, `ui/ScanProApp.kt` | Tour shows to existing users after an update, overlaps the welcome sheet, or loops into the camera. | `FirstRunHintsTest`, `HomeTourLayoutTest`. |
 | Compose screens, top bars, slots | A child with `fillMaxSize()` in a bar stretches over the whole screen (happened: F294). | Bounded sizes plus a Robolectric layout test rendering the real screen (pattern: `FilesTopBarLayoutTest`). |
@@ -130,7 +130,7 @@ Phone numbers (old build, OnePlus CPH2569, Android 15): cold start 626 ms median
 1.42%, 0 crashes. **Not measured on the current build.** Text-recognition accuracy (R168) and full speed numbers
 (R167) are built as tests but not yet run on a phone.
 
-Not verified on any phone: about 22 P1 checks (list: AS-9 in `ANDROID_STUDIO_TASKS.md`), plus R193 to R198, R200,
+Not verified on any phone: about 22 P1 checks (list: AS-9 in `docs/agents/ANDROID_STUDIO_TASKS.md`), plus R193 to R198, R200,
 R203 and R204.
 
 ## 7. What changed recently (2026-12-04 to 2026-12-06)
@@ -176,7 +176,7 @@ PDF-to-PowerPoint export classes, Jaudiotagger.
 
 - **Owner:** Play Console forms (R103, the only P0), screenshots, signing, upload; make the repository private; 30 to
   40 more own photos; CodeAnt dashboard settings (R93).
-- **Needs a phone:** AS-1 to AS-9, R193 to R196 (`GEMINI_TASKS.md` has the order), then R197, R198, R200, R203 and
+- **Needs a phone:** AS-1 to AS-9, R193 to R196 (`docs/agents/GEMINI_TASKS.md` has the order), then R197, R198, R200, R203 and
   R204 (each row says what to try).
 - **Code, after launch:** page finder to 90% (stacks, curved pages, small objects), glare and show-through, true
   50 MP, capture guidance, offline OCR upgrade, OCR review screen, Office export (`docs/ROADMAP_2_0.md`).

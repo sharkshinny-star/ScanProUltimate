@@ -24,7 +24,7 @@ not a developer: report in plain British English, briefly. Never claim something
 **Priority meanings:** P0 blocks release. P1 must be done before the app goes to production. P2 should be done in the
 next build or two. P3 is worthwhile but can wait.
 
-**Who:** *Owner* = only the owner can. *Phone* = agent on the Mac with the phone (see `GEMINI_TASKS.md`).
+**Who:** *Owner* = only the owner can. *Phone* = agent on the Mac with the phone (see `docs/agents/GEMINI_TASKS.md`).
 *Cloud* = any coding agent. Model sizes: light (docs), mid (app code, reviews), top (hard design, security).
 
 ## P0: blocks the release
@@ -32,19 +32,19 @@ next build or two. P3 is worthwhile but can wait.
 | ID | Action | Who | Context | How | Done when |
 |---|---|---|---|---|---|
 | P0-1 | Play Console forms and upload (R103) | Owner | The app cannot be published until Play's declarations are filled in and a signed build is uploaded | Follow `docs/playstore-release/PLAYSTORE_RELEASE_RUNBOOK.md` and `PLAYSTORE_MANUAL_ACTIONS.md`. Build: `git checkout c8b595e6`, then `./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false`; sign with `scripts/setup-upload-key.sh`. Drafts for the listing and declarations are in the same folder. | The build is on a Play testing track |
-| P0-2 | **Live** since 2026-12-04 at `https://sharkshinny-star.github.io/scanpro-privacy/` (`docs/privacy-policy/index.html`; checked 2026-12-10, HTTP 200). 2026-12-10: wording changed in this repo so Google's scanner is described as a choice, not only a fallback (P2-4); the owner copies the file to the `scanpro-privacy` repository to publish it. Final privacy policy at a public web address | Owner + cloud (light) | Play requires it; only `PRIVACY_POLICY_TEMPLATE.md` exists. The app has internet permission only so Google's on-device libraries can download their parts; say that, not "no internet" (`SECURITY.md`). | Owner gives: name to publish under, contact email, where to host (a free GitHub Pages or Google Sites page is enough). Agent fills the template; owner publishes it and pastes the address into Play Console. | The address opens in a browser and is entered in Play Console |
+| P0-2 | **Live** since 2026-12-04 at `https://sharkshinny-star.github.io/scanpro-privacy/` (`docs/privacy-policy/index.html`; checked 2026-12-10, HTTP 200). 2026-12-10: wording changed in this repo so Google's scanner is described as a choice, not only a fallback (P2-4); the owner copies the file to the `scanpro-privacy` repository to publish it. Final privacy policy at a public web address | Owner + cloud (light) | Play requires it; only `docs/release/PRIVACY_POLICY_TEMPLATE.md` exists. The app has internet permission only so Google's on-device libraries can download their parts; say that, not "no internet" (`SECURITY.md`). | Owner gives: name to publish under, contact email, where to host (a free GitHub Pages or Google Sites page is enough). Agent fills the template; owner publishes it and pastes the address into Play Console. | The address opens in a browser and is entered in Play Console |
 
 ## P1: before production
 
 | ID | Action | Who | Context | How | Done when |
 |---|---|---|---|---|---|
 | P1-1 | **Done** 2026-12-09 (R210–R216). Earlier note: F441 set it back to open because the 2026-12-06 "done" had no evidence. Independent review of the code pushed on 2026-12-06 | Cloud (mid) | Today's changes were tested by their authors but not reviewed by a second agent: F423 (stack rule), F425 (shadow removal), F426 (Home tour), F427, F429, F430 (Tools page), F431, F433 (undo) | `git log --oneline c8b595e6..HEAD -- app scripts` to list the commits. Read each diff for: behaviour changed beyond the F row's description, data or security touched, missing tests, a feature removed. Change no code; write findings as R rows. | Done: findings R210 (summary) to R216 in `AUDIT_FINDINGS.md`. F425–F427 were reviewed from the current code because they sit inside the root import commit `391c4be`. Findings fixed in F443 (`f7ff3e2`); phone check R220. |
-| P1-2 | Phone smoke test of the branch tip | Phone | Nothing since `c8b595e6` has run on a device | `docs/PHONE_SMOKE_TEST.md` (14 steps, 10 minutes) on the release build installed with `scripts/phone-release.sh` | PARTLY DONE (2026-12-06, build a17b6ccb, OnePlus CPH2569): Steps 1-4 PASS, 14 PASS (0 crashes); Steps 5-13 NOT RUN (phone disconnected from ADB USB mid-session). Recorded in `ANDROID_STUDIO_TASKS.md`. |
+| P1-2 | Phone smoke test of the branch tip | Phone | Nothing since `c8b595e6` has run on a device | `docs/PHONE_SMOKE_TEST.md` (14 steps, 10 minutes) on the release build installed with `scripts/phone-release.sh` | PARTLY DONE (2026-12-06, build a17b6ccb, OnePlus CPH2569): Steps 1-4 PASS, 14 PASS (0 crashes); Steps 5-13 NOT RUN (phone disconnected from ADB USB mid-session). Recorded in `docs/agents/ANDROID_STUDIO_TASKS.md`. |
 | P1-3 | Phone checks of today's work: R193 to R198, R200 | Phone | Each row in `AUDIT_FINDINGS.md` says exactly what to try: Home tour, password boxes, shadow removal, slider names, Tools page, search keys, undo | Do each row's steps on the release build; write the result into the row | Each row has a dated PASS or FAIL |
-| P1-4 | The 22 P1 phone checks (AS-9) and AS-1 to AS-8 | Phone | Features that pass unit tests but were never tried on a device; speed and text-recognition measurements | `ANDROID_STUDIO_TASKS.md`, tasks in order; order of work in `GEMINI_TASKS.md` | Each task has a status and per-step results; failures are listed as new problems for the coordinator to number |
+| P1-4 | The 22 P1 phone checks (AS-9) and AS-1 to AS-8 | Phone | Features that pass unit tests but were never tried on a device; speed and text-recognition measurements | `docs/agents/ANDROID_STUDIO_TASKS.md`, tasks in order; order of work in `docs/agents/GEMINI_TASKS.md` | Each task has a status and per-step results; failures are listed as new problems for the coordinator to number |
 | P1-5 | Choose the next build commit | Coordinator or cloud (mid) | After P1-1 to P1-3 pass, the owner needs one commit to build for the next upload | Confirm the full suite and lint on the tip; `bundleRelease` once plus the R8 keep check (`BUILD_AND_TEST.md`); measure the Play download size per phone type if bundletool is available; write the change log since 2026-10-30 | Commit hash, test totals, size and change log are in `BUILD_AND_TEST.md` and told to the owner |
 | P1-6 | **Dropped by the owner (2026-12-10):** no CodeAnt bot is wanted and the owner decides alone when the repository becomes private. Nothing for any agent to do; do not raise it again. | Owner | - | - | - |
-| P1-7 | **Done** (2026-12-10, F454, `804e6989`, on the branch): the useful Mac changes were kept, the clashing IDs renumbered. The Mac agent's two unpushed commits | Phone | Its first phone pass results sit only on the Mac and use clashing R numbers | Renumber as `ANDROID_STUDIO_TASKS.md` says, `git pull --rebase`, push | The results are on the branch |
+| P1-7 | **Done** (2026-12-10, F454, `804e6989`, on the branch): the useful Mac changes were kept, the clashing IDs renumbered. The Mac agent's two unpushed commits | Phone | Its first phone pass results sit only on the Mac and use clashing R numbers | Renumber as `docs/agents/ANDROID_STUDIO_TASKS.md` says, `git pull --rebase`, push | The results are on the branch |
 
 ## P2: next build or two
 
@@ -71,8 +71,8 @@ next build or two. P3 is worthwhile but can wait.
 | P3-3 | Page detection to 90% with a ready-made model | Cloud (mid to measure, top to integrate) | Only if P2-5 shows a large gap. Training our own failed four times for lack of licensed real photos. | `docs/TECH_UPGRADE_PLAN.md`, Upgrade 1, Stage A then B | Stage A table recorded; a model ships only if it meets every acceptance line |
 | P3-4 | Verify PDF digital signature (Aadhaar and other signed PDFs) | Cloud (mid, top review) | A feature for the Indian market; no new library needed | Section 3 below | As section 3 says; `SECURITY.md` updated first |
 | P3-5 | True 50 MP capture; offline text recognition; PDF engine review | Cloud + phone | After-launch upgrades | `docs/TECH_UPGRADE_PLAN.md`, Upgrades 2 to 4 | Each upgrade's acceptance list |
-| P3-6 | Small documents: glossary, one-page status, owner's decision log, a testing guide; fix 21 old broken references; settle the two Play checklists | Cloud (light) | Make the records easier and cheaper to read. Keep each file under one screen; do not merge documents. | `DOCS_INDEX.md`, "Still missing" | DONE (2026-12-08): Added `docs/GLOSSARY.md`, `docs/PROJECT_STATUS.md`, `docs/OWNER_DECISIONS.md`, `docs/TESTING_GUIDE.md`; settled `PLAY_STORE_CHECKLIST.md` vs `PLAYSTORE_RELEASE_CHECKLIST.md`; fixed stale doc/path refs in active docs; updated `DOCS_INDEX.md`. |
-| P3-7 | More of the owner's own photos (30 to 40) | Owner | Real photos are what page detection lacks most | Add to `scripts/scan-bench/datasets/owner/` as `REAL_PHOTO_SET.md` says; no private documents | Photos and their manifest are committed |
+| P3-6 | Small documents: glossary, one-page status, owner's decision log, a testing guide; fix 21 old broken references; settle the two Play checklists | Cloud (light) | Make the records easier and cheaper to read. Keep each file under one screen; do not merge documents. | `DOCS_INDEX.md`, "Still missing" | DONE (2026-12-08): Added `docs/GLOSSARY.md`, `docs/PROJECT_STATUS.md`, `docs/OWNER_DECISIONS.md`, `docs/TESTING_GUIDE.md`; settled `docs/release/PLAY_STORE_CHECKLIST.md` vs `PLAYSTORE_RELEASE_CHECKLIST.md`; fixed stale doc/path refs in active docs; updated `DOCS_INDEX.md`. |
+| P3-7 | More of the owner's own photos (30 to 40) | Owner | Real photos are what page detection lacks most | Add to `scripts/scan-bench/datasets/owner/` as `docs/testing/REAL_PHOTO_SET.md` says; no private documents | Photos and their manifest are committed |
 | P3-8 | App size | Cloud (mid) | Play download was about 17 MB on an older build; not re-measured | Measure in P1-5 first. If needed: compress pictures, leave LiteRT out until the AI finder is switched on | Size recorded per phone type |
 
 ## Which model for which action (Gemini, or any other family)
@@ -110,7 +110,7 @@ commit, git pull --rebase, push, and tell me the result in a few lines.
 | 4 | P1-4: the older phone checks (AS-1 to AS-9) | Flash | thinking off |
 | 5 | P2-5 and the comparison in P2-6 | Flash | thinking off |
 
-For phone actions the agent must run on the owner's Mac with the phone connected (`GEMINI_TASKS.md`). It observes and
+For phone actions the agent must run on the owner's Mac with the phone connected (`docs/agents/GEMINI_TASKS.md`). It observes and
 records; it does not change app code. For P1-1 it reads diffs and writes findings; it changes no code either.
 
 ## Suggested order
@@ -172,7 +172,7 @@ What is missing or weak (this is the work):
 | P5 | A new stamp or image is placed by presets, not by dragging; no alignment guides | Not built |
 | P6 | Pictures already inside the PDF cannot be moved, resized or deleted | Engine cannot do it: **leave out**, do not show a dead button |
 | P7 | Large files: one page is drawn at a time, preview capped at 10 megapixels; never measured on a phone | Unmeasured |
-| P8 | Known limit: in some PDFs (letters inside nested drawings) old words are covered by a white box, not removed. The editor already tells the user | Engine limit (S6 in `THREAT_MODEL.md`): **the message must stay visible** |
+| P8 | Known limit: in some PDFs (letters inside nested drawings) old words are covered by a white box, not removed. The editor already tells the user | Engine limit (S6 in `docs/security/THREAT_MODEL.md`): **the message must stay visible** |
 
 ### The changes, in three steps (each step is its own push)
 
@@ -300,7 +300,7 @@ menus), so nothing is built twice.
 - Must say it is not affiliated with UIDAI or any government; no official logos. Never store or log the Aadhaar
   number or the password. **No real Aadhaar file in the repository or in tests**: tests use sample PDFs signed with a
   test key.
-- A wrong "valid" is a security bug: top-model review required. Update `SECURITY.md` and `THREAT_MODEL.md` first.
+- A wrong "valid" is a security bug: top-model review required. Update `SECURITY.md` and `docs/security/THREAT_MODEL.md` first.
 
 ## T128 hand-over (2026-12-06)
 

@@ -7,7 +7,7 @@ This file is how the **cloud coordinator** (Claude, which has no phone) and the 
 - Both push to git. The coordinator reads the answers at its next check-in, then adds follow-up tasks here.
 
 **Owner: to start, tell the Android Studio agent:**
-> Read `ANDROID_STUDIO_TASKS.md` in the ScanPro project and follow it. Do every open task, then push.
+> Read `docs/agents/ANDROID_STUDIO_TASKS.md` in the ScanPro project and follow it. Do every open task, then push.
 
 ---
 

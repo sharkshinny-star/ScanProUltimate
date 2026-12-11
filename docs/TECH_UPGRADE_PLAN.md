@@ -225,7 +225,7 @@ example a different edge map, line grouping or scoring), and try each as a new *
 |---|---|
 | Licence checks, benchmark runs, wiring behind existing interfaces | Sonnet session |
 | Page-finder integration, camera path, final review of each upgrade | Fable or Opus session |
-| Every "phone check" step | Gemini or Claude Code on the Mac (`GEMINI_TASKS.md`) |
+| Every "phone check" step | Gemini or Claude Code on the Mac (`docs/agents/GEMINI_TASKS.md`) |
 | New dependency, model shipped, engine made default | Owner says yes first |
 
 ## Done means

@@ -10,7 +10,7 @@ what happened, and report failures. You do not design features or change app cod
 ## Read first (short)
 
 1. `AGENTS.md` and `CLAUDE.md`: project rules. They apply to you.
-2. `ANDROID_STUDIO_TASKS.md`: "Standing rules", "Before any task: clean working tree", then the open tasks.
+2. `docs/agents/ANDROID_STUDIO_TASKS.md`: "Standing rules", "Before any task: clean working tree", then the open tasks.
 3. `AGENT_HANDOFF.md`: current state (first section only).
 
 ## Rules (the ones that matter most)
@@ -39,7 +39,7 @@ Mac, `git pull --rebase` will refuse or clash with it. Save it as a patch for co
 reset or apply anything.
 
 1. `git status --short`. If nothing under `app/` is listed, write "Task 0: nothing unpushed" in the Log of
-   `ANDROID_STUDIO_TASKS.md` and go to task 1.
+   `docs/agents/ANDROID_STUDIO_TASKS.md` and go to task 1.
 2. Otherwise, before pulling, make the patch (source files only, never build files or keys), then put the changes aside:
    `git add -A -- ':(glob)app/src/**/*.kt' ':(glob)app/src/**/*.xml' && git diff --cached > /tmp/gemini-unpushed.patch && git reset -q`
    then `git stash push -u -m "Gemini unpushed work 2026-12-07"` (a local copy; never drop it).
@@ -57,7 +57,7 @@ reset or apply anything.
 | 2 | Home tour and first run (R193) | `AUDIT_FINDINGS.md` row R193 | phone, cleared debug app only |
 | 3 | UI fixes: password boxes, Go to page, folder box, delete buttons (R194); slider names read by TalkBack (R196; the tooltips were withdrawn, F428) | rows R194, R196 | phone |
 | 4 | Shadow removal in Auto and Colour filters (R195) | row R195 | phone, a sheet of paper |
-| 5 | AS-9: the 22 P1 device checks | `ANDROID_STUDIO_TASKS.md`, AS-9 | phone |
+| 5 | AS-9: the 22 P1 device checks | `docs/agents/ANDROID_STUDIO_TASKS.md`, AS-9 | phone |
 | 6 | AS-1 step 3 and AS-2 (what is still open) | same file | phone |
 | 7 | AS-5 full phone pass | `PHONE_PASS.md` | phone |
 | 8 | AS-3, AS-4, AS-6 | same file | phone plus the owner (paper, a book, other scanner apps) |
@@ -72,20 +72,20 @@ checks on iLovePDF, the same on ScanPro, results written into that file. Observe
 
 ## How to record results
 
-- In `ANDROID_STUDIO_TASKS.md`: under the task, set its status and add one line per step: `PASS`, `FAIL` or `NOT RUN`,
+- In `docs/agents/ANDROID_STUDIO_TASKS.md`: under the task, set its status and add one line per step: `PASS`, `FAIL` or `NOT RUN`,
   with the build commit (short hash), the phone model and Android version.
 - In `AUDIT_FINDINGS.md`: for each R row checked, add the result to the row (date, commit, PASS or FAIL and what was
   seen). Do not move rows or renumber them. If you find a new problem, do not invent an R number: describe it under
-  "Log" in `ANDROID_STUDIO_TASKS.md` and the coordinator will number it.
+  "Log" in `docs/agents/ANDROID_STUDIO_TASKS.md` and the coordinator will number it.
 - Commit the docs (`[skip ci]`), `git pull --rebase`, push.
 
 ## Prompt to paste into Gemini
 
 ```
 You are working on the ScanPro Android project on this Mac with a phone connected over adb.
-Read GEMINI_TASKS.md in the project root and follow it exactly: read the files it lists, obey its rules,
+Read docs/agents/GEMINI_TASKS.md in the project root and follow it exactly: read the files it lists, obey its rules,
 then do its tasks in order starting from task 0. Run shell and Gradle commands in the background and wait
-for them. Do not change app code. After each task, record the results as GEMINI_TASKS.md describes,
+for them. Do not change app code. After each task, record the results as docs/agents/GEMINI_TASKS.md describes,
 commit, pull with rebase and push. Stop and tell me if a build fails, if adb shows no phone, or if a task
 needs me to hold the phone or paper. At the end give me a short table: task, PASS/FAIL/NOT RUN, notes.
 ```

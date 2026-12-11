@@ -1,6 +1,6 @@
 # Closed test plan (draft; the owner runs it)
 
-Source: `NUMBER_ONE_PLAN.md` section 11, step 3. Nothing here is uploaded or sent; the owner picks the testers and
+Source: `docs/planning/NUMBER_ONE_PLAN.md` section 11, step 3. Nothing here is uploaded or sent; the owner picks the testers and
 opens the track.
 
 ## Play's rule
@@ -48,7 +48,7 @@ normally for 14 days.
 > I may be quoted without my name: yes / no
 
 ## Tester photos for the real set (optional, with written consent)
-The 60 tester photos in the exit test grow the real photo set (`REAL_PHOTO_SET.md`). Rules:
+The 60 tester photos in the exit test grow the real photo set (`docs/testing/REAL_PHOTO_SET.md`). Rules:
 - Only if the tester says yes in writing (an email reply is enough) to: which photos, that the photos are used only to
   tune ScanPro's page detection and filters, that they may be deleted on request, and that no name is kept.
 - Photos must be of pages the tester owns, with no personal data visible (no ID numbers, faces, addresses, bank details).

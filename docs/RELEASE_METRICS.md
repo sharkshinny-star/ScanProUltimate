@@ -1,7 +1,7 @@
 # Release metrics (R139)
 
 One row per build that goes to testers or to Play, filled at Gate 2. Sources: corner error, IoU and shutter to saved from the
-real-photo set (`SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build; peak PSS and battery
+real-photo set (`docs/testing/SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build; peak PSS and battery
 from the S62/S63 device checks; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. A cell says
 "not measured" until someone measured it; never copy a number from another build or estimate one.
 

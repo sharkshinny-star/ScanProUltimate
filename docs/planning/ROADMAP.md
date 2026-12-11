@@ -29,16 +29,16 @@ The owner's goal is not a launch date: it is **the best scanning and PDF app on 
 ### End goal (owner, 2026-12-04)
 **The number 1 scanner on Google Play, with every benchmark met.** "Every benchmark" means all three of these:
 1. every pillar target in the table above is met and recorded with evidence;
-2. every row of the competitive benchmark in `FEATURE_MATRIX.md` reads **lead** or **equal** against Adobe Scan, Genius Scan, vFlat, CamScanner and Google's scanner;
+2. every row of the competitive benchmark in `docs/planning/FEATURE_MATRIX.md` reads **lead** or **equal** against Adobe Scan, Genius Scan, vFlat, CamScanner and Google's scanner;
 3. the RELEASE_PLAN "Definition of ready" holds for each release.
 The coordinator reports progress against all three after each round.
 
 ### The plan of action
-`NUMBER_ONE_PLAN.md` (independent Fable review, 2026-12-04, adopted by the coordinator) is the working plan: three phases (prove it, lead on quality, stay ahead), 13 areas each with value, size, dependency and target, and the first 10 tasks.
+`docs/planning/NUMBER_ONE_PLAN.md` (independent Fable review, 2026-12-04, adopted by the coordinator) is the working plan: three phases (prove it, lead on quality, stay ahead), 13 areas each with value, size, dependency and target, and the first 10 tasks.
 
 ### How work is chosen
 1. **Real-data first:** the owner's real-photo set (T75) and the bench (T76) decide detection and quality work; synthetic scenes only guard against regressions.
-2. **Benchmark against the leaders:** `FEATURE_MATRIX.md` is refreshed against Adobe Scan, Microsoft Lens, Genius Scan, vFlat, CamScanner and Google's scanner (T80). Every gap becomes an R row with a size and a value.
+2. **Benchmark against the leaders:** `docs/planning/FEATURE_MATRIX.md` is refreshed against Adobe Scan, Microsoft Lens, Genius Scan, vFlat, CamScanner and Google's scanner (T80). Every gap becomes an R row with a size and a value.
 3. **Highest value per risk:** each round takes the biggest measured gap, ships it behind the gates in RELEASE_PLAN, and is checked on a phone.
 
 ## 1. Where the app stands (honest baseline)
@@ -95,7 +95,7 @@ The gap to "world's best" is **reliability and proof**, then **scan quality**, t
 ### 2.5 Release discipline
 - [ ] Tracks: internal → closed beta (12 testers minimum for 14 days, aim for about 20; owner decision 2026-12-04) → staged 10% → 50% → 100%; halt on vitals regression.
 - [ ] Semantic versions, changelog per release, signed only by CI with keys outside the repo.
-- [ ] Release checklist (`PLAY_STORE_CHECKLIST.md`) gated on: green CI, device pass, translations reviewed.
+- [ ] Release checklist (`docs/release/PLAY_STORE_CHECKLIST.md`) gated on: green CI, device pass, translations reviewed.
 
 ### 2.6 Security and privacy
 - [ ] Threat model kept in the repo; security review of every change touching files, intents, crypto or lock.
@@ -138,7 +138,7 @@ Priority: **P1** = needed to be best-in-class, **P2** = strong differentiator, *
 ### 4.1 Scanning and image quality
 | # | Enhancement | Priority | Notes |
 |---|---|---|---|
-| S1 | Trained on-device page/book/card detector | P1 | `ML_DETECTION_PLAN.md`; needs owner photos and a GPU; measured on the real-photo set |
+| S1 | Trained on-device page/book/card detector | P1 | `docs/ml/ML_DETECTION_PLAN.md`; needs owner photos and a GPU; measured on the real-photo set |
 | S2 | Curved page and book flattening that follows text lines | P1 | current curve uses the outline; add text-line dewarping |
 | S3 | Finger and thumb removal on book scans | P2 | inpaint skin-coloured regions at the page edges |
 | S4 | Shadow and glare removal, multi-frame for glossy pages | P1 | take 2–3 frames, merge the glare-free parts |

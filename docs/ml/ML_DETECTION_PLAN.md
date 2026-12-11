@@ -54,7 +54,7 @@ Without real photos any number is a guess.
 1. **Collect** 1,500 to 3,000 photos with the owner's own phone(s): pages, books open flat and curved, receipts, ID cards,
    whiteboards, on 10 or more desks and floors, light and dark paper, shadows, a hand holding the page, and **negatives**
    (desk, laptop, keyboard, phone, mug, notebook cover, empty table). Include mid-range and low-end phones and a front
-   window light at night. Offline-first rule: photos are never uploaded by the app and never committed to the repository. Training on Colab (the owner's choice, section 4 item 2) copies them to the owner's own Google Drive (`MyDrive/scanpro-ml/`, see `ML_PENDING.md`); nothing goes to any other service.
+   window light at night. Offline-first rule: photos are never uploaded by the app and never committed to the repository. Training on Colab (the owner's choice, section 4 item 2) copies them to the owner's own Google Drive (`MyDrive/scanpro-ml/`, see `docs/ml/ML_PENDING.md`); nothing goes to any other service.
 2. **Label**: four corners per page, a page/book/ID/none class, and the book's split line. Use an offline tool
    (CVAT or Label Studio, run locally). About 3 minutes a photo with corner snapping; budget two or three people-days.
 3. **Public data** to add volume (check each licence before use): SmartDoc and MIDV-500/2019 (cards and pages in video),

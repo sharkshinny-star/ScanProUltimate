@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-06, by the coordinator session. Status: **plan; nothing here is built or measured yet** unless
 it says "today". Cloud agents cannot see frames: every item below is proven only by numbers from a phone
-(`SMOOTHNESS_CHECK.md` has the measuring method). Never tell the owner a stutter is fixed without those numbers.
+(`docs/testing/SMOOTHNESS_CHECK.md` has the measuring method). Never tell the owner a stutter is fixed without those numbers.
 
 ## What "smooth" means in numbers
 

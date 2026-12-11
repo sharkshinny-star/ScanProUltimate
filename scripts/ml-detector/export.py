@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export a trained detector to TensorFlow Lite for the app (ML_DETECTION_PLAN.md, Phase 1 "Export").
+"""Export a trained detector to TensorFlow Lite for the app (docs/ml/ML_DETECTION_PLAN.md, Phase 1 "Export").
 
     python3 export.py --model runs/v1/best.keras --calib data/synth --out runs/v1
 

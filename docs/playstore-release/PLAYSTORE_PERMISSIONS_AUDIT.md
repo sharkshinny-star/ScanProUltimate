@@ -67,7 +67,7 @@ the feature must be "prominently documented and promoted in the app's descriptio
 ### Option A: keep the permission and declare it
 
 1. Fill the Permissions Declaration Form as **Document management** (draft: [Declarations §6](PLAYSTORE_DECLARATIONS.md),
-   built from the root `PLAY_ALL_FILES_ACCESS.md`, whose two stale lines must be corrected first: PS-12).
+   built from the root `docs/release/PLAY_ALL_FILES_ACCESS.md`, whose two stale lines must be corrected first: PS-12).
 2. Record the demo video on a release build.
 3. Keep the "Files on your phone" paragraph in the full description ([Store listing](PLAYSTORE_STORE_LISTING.md)).
 4. Consider asking in context only (Files tab) rather than at start; that is what Play prefers. The owner chose "at start"

@@ -35,7 +35,7 @@ Metrics per app (everything else is a dash):
 
 ## Kit
 
-`scripts/competitor-bench/compare.py` (Pillow, numpy; poppler optional). `python3 -I scripts/competitor-bench/compare.py selftest` checks it on synthetic inputs. `score --root <folder>` prints the table and the summary; the folder layout is in the script's docstring. Exports, photos and results stay outside git (`~/ScanProCompetitors`). Owner steps are in `ANDROID_STUDIO_TASKS.md` AS-6.
+`scripts/competitor-bench/compare.py` (Pillow, numpy; poppler optional). `python3 -I scripts/competitor-bench/compare.py selftest` checks it on synthetic inputs. `score --root <folder>` prints the table and the summary; the folder layout is in the script's docstring. Exports, photos and results stay outside git (`~/ScanProCompetitors`). Owner steps are in `docs/agents/ANDROID_STUDIO_TASKS.md` AS-6.
 
 ## Results table (measured on the phone)
 

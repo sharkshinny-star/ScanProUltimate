@@ -1,7 +1,7 @@
 # Feature matrix
 
 Two parts: the **competitive benchmark** (dated 2026-12-04, T80) and, below it, ScanPro's own **implementation list**
-(last revised 2026-11-18). Owner's north star: the best scanner on Google Play (`ROADMAP.md` section 0).
+(last revised 2026-11-18). Owner's north star: the best scanner on Google Play (`docs/planning/ROADMAP.md` section 0).
 
 ## Competitive benchmark, 2026-12-04
 

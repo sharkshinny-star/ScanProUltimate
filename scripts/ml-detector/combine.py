@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prototype of the Phase 2 rule (ML_DETECTION_PLAN.md): the model decides whether a document is in view and roughly
+"""Prototype of the Phase 2 rule (docs/ml/ML_DETECTION_PLAN.md): the model decides whether a document is in view and roughly
 where; when the classical detector's outline agrees with it, the classical (sharper) corners are used.
 
     python3 combine.py --model pred_int8.jsonl --classical classical.jsonl --out combined.jsonl

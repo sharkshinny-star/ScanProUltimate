@@ -13,13 +13,13 @@ How to collect and label photos: see `scripts/ml-detector/README.md` and the hea
 4. Bring back `page_detector_int8.tflite`, `page_detector.json` and the score table.
 
 ## Next agent session
-- (Done 2026-12-05, T117: the `ML_DETECTION_PLAN.md` wording on Colab and Drive.)
+- (Done 2026-12-05, T117: the `docs/ml/ML_DETECTION_PLAN.md` wording on Colab and Drive.)
 - (Done 2026-12-05, T117, see `AUDIT_FINDINGS.md` R141.) The code review of the kit was redone and its confirmed
   findings fixed, except one: `train_seg.py finetune` takes its validation samples from augmented copies of the
   training photos, so the best-checkpoint choice is leaky (still open in R141).
 - (Done 2026-12-05, T117.) `import_labelstudio.py`: add `--draw` preview pictures of the labels; make `--split` keep shots taken within a
   minute of each other in the same part (read EXIF capture time with Pillow during import); URL-decode file names.
-- (Done 2026-12-05, T117, same item as the first line.) `ML_DETECTION_PLAN.md` now says that with Colab the photos
+- (Done 2026-12-05, T117, same item as the first line.) `docs/ml/ML_DETECTION_PLAN.md` now says that with Colab the photos
   are copied to the owner's own Google Drive.
 - Known gaps: no label for pages cut by the frame edge; int8 corner drift median 0.57 % of the side on the CPU check
   model (fp16 scored the same; re-check on the trained model).

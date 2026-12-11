@@ -1,6 +1,6 @@
 # Release plan: from broken branch to Play launch
 
-Coordinator's plan, 2026-12-03. `PENDING_TASKS.md` lists the work items; this file sets the **order, who does each
+Coordinator's plan, 2026-12-03. `docs/planning/PENDING_TASKS.md` lists the work items; this file sets the **order, who does each
 step, and the gate that must pass before the next phase starts**. No phase starts until the gate before it passes.
 
 No plan guarantees "no bugs". This one turns "we hope" into measured gates: 0 crashes and 0 ANRs in every pass,
@@ -42,9 +42,9 @@ Record the build's numbers in `docs/RELEASE_METRICS.md` (R139); phone-only cells
 
 Use a **release** build: a debug build of a Compose app is several times slower and would give false stutter.
 
-1. `PENDING_TASKS.md` section 2, items 1–7, in order. Run logcat throughout. Any crash, ANR or stuck spinner is a
+1. `docs/planning/PENDING_TASKS.md` section 2, items 1–7, in order. Run logcat throughout. Any crash, ANR or stuck spinner is a
    P0 for a cloud agent, reported with the tool name, the screen and the logcat lines.
-2. **Scanning quality on real photos (R81, R56, R25, R64; guide: `REAL_PHOTO_SET.md`):** photograph a fixed set of about 40 pages and keep it as
+2. **Scanning quality on real photos (R81, R56, R25, R64; guide: `docs/testing/REAL_PHOTO_SET.md`):** photograph a fixed set of about 40 pages and keep it as
    the test set: A4 letter, receipt, book spread, ID card, glossy magazine, whiteboard, handwritten note, dark room,
    hard shadow, page on a white table, page on a patterned table. For each one, record whether edges were found
    without touching them, whether the crop was right, which filter looked best, and the blur, glare and darkness

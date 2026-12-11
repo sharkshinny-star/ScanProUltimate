@@ -58,7 +58,7 @@ folder's; A* and S* refer to the platform and security audits of 2026-11-18 summ
 - Verification: gate code read (`app/build.gradle.kts`, `tasks.matching { it.name == "bundleRelease" }`). The gate itself has not run in CI yet (pending). Policy: FAIL.
 
 **PS-02 All files access asked at start, declaration not filed (A7).**
-- Files: `app/src/main/AndroidManifest.xml` (`MANAGE_EXTERNAL_STORAGE`), `ui/WelcomeScreen.kt:128`, `ui/ScanProApp.kt:293`, `ui/FilesAccessStartDialog.kt`, `PLAY_ALL_FILES_ACCESS.md`.
+- Files: `app/src/main/AndroidManifest.xml` (`MANAGE_EXTERNAL_STORAGE`), `ui/WelcomeScreen.kt:128`, `ui/ScanProApp.kt:293`, `ui/FilesAccessStartDialog.kt`, `docs/release/PLAY_ALL_FILES_ACCESS.md`.
 - Evidence: owner approved the permission (2026-11-16) and chose to ask at start (F196, `143bedb`, 2026-11-18). Use is read-only listing of documents in shared storage.
 - Impact: Google lists "document management" as a permitted use but its text says "locate, access, and edit", and invalid uses include "file selection activity". Rejection blocks the whole release, not just the feature.
 - Fix: either file the declaration (draft in [Declarations §6](PLAYSTORE_DECLARATIONS.md)) and describe the feature in the listing, or upload the `-Pscanpro.allFilesAccess=false` build (`123b048`). That build removes the permission (`app/src/noAllFilesAccess/AndroidManifest.xml`, `tools:node="remove"`) and hides the welcome item and the start prompt (`BuildConfig.ALL_FILES_ACCESS`), **but the Files tab and Home "Files on this phone" access cards (`feature/phonepdfs/PhonePdfsScreen.kt:215, 900`) are not gated** (that code belongs to another session): they would still offer "Allow access" and open a settings page for a permission the app no longer declares. See PS-11.
@@ -90,7 +90,7 @@ content rating, target audience, ads, app access, trader status. Drafts: [Declar
 (and the translations). ML Kit sends diagnostics to Google ([ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
 Fix: "Your documents never leave your phone" (owner wording) in six languages. Not done. Verification: FAIL.
 
-**PS-08 Support contact mismatch (A10).** The policy and `PLAY_ALL_FILES_ACCESS.md` use `support@scanpro.app`;
+**PS-08 Support contact mismatch (A10).** The policy and `docs/release/PLAY_ALL_FILES_ACCESS.md` use `support@scanpro.app`;
 `core/ui/Support.kt:23` `SupportLinks.EMAIL` is a different, personal address. The Play listing contact, the policy and the
 app must agree. Owner decision. FAIL.
 
@@ -106,7 +106,7 @@ zip-check AAB-derived APKs (needs bundletool).
 `BuildConfig.ALL_FILES_ACCESS`. Fix (for the session that owns `feature/phonepdfs`): when the flag is false, replace the
 cards with "Add a folder" (SAF tree) or hide "Files on this phone". FAIL until done, if that build is used.
 
-**PS-12 Root `PLAY_ALL_FILES_ACCESS.md` has two stale lines.** "Nothing is uploaded: the app has no network code,
+**PS-12 Root `docs/release/PLAY_ALL_FILES_ACCESS.md` has two stale lines.** "Nothing is uploaded: the app has no network code,
 analytics or accounts" (ML Kit sends diagnostics) and "If it is refused, options (not done)" (the switch exists since
 `123b048`). Correct before pasting into the Console. FAIL (outside this folder; not edited here).
 

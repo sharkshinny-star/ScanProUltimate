@@ -5,7 +5,7 @@ Binding product and architecture decisions already settled by the owner. Do not 
 | Date | Decision | Reference |
 |---|---|---|
 | 2026-11-11 | **Offline-first & no telemetry:** zero accounts, analytics, ads, or uploads; `INTERNET` only for ML Kit on-device downloads. | `SECURITY.md`, `PROJECT_CONTEXT_FOR_AGENTS.md` §3 |
-| 2026-11-19 | **No `MANAGE_EXTERNAL_STORAGE` in 1.0:** Play bundle ships with `scanpro.allFilesAccess=false`; revisit after launch. | `PLAY_ALL_FILES_ACCESS.md`, `F225` |
+| 2026-11-19 | **No `MANAGE_EXTERNAL_STORAGE` in 1.0:** Play bundle ships with `scanpro.allFilesAccess=false`; revisit after launch. | `docs/release/PLAY_ALL_FILES_ACCESS.md`, `F225` |
 | 2026-12-05 | **Permanent Play app ID:** `com.scanpro.android` (namespace stays `com.example.scanpro`). | `F424`, `PROJECT_CONTEXT_FOR_AGENTS.md` §1 |
 | 2026-12-05 | **Drop 40 MB sideload budget; LiteRT CPU only:** `litert-gpu` stays removed; learned page finder stays off (`IS_TRAINED = false`) until proven on real photos. | `F413`, `R106` |
 | 2026-12-05 | **External PDF open behaviour:** `ACTION_VIEW` opens `PdfViewerScreen` with an explicit "Add to library" action rather than auto-importing. | `R95 (1)`, `F434` |

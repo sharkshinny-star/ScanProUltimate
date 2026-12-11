@@ -20,7 +20,7 @@ Paths are under `app/src/main/java/com/example/scanpro/` unless they start with 
 | | S4 tests could not catch leaks | P1 | `EditToolsTest` (12) reads every object back; pending CI |
 | | S7 unredacted inputs left in cache after a kill | P2 | Fixed (`9a3efe5`) |
 | | S8 inherited resources lost on kept pages | P2 | Fixed in code; test `aPageWithInheritedResourcesKeepsItsFontWhenCopied` pending CI |
-| Document editor redaction | S5 originals kept inside the app and moved by device transfer | P2 | Accepted for 1.0 (by design; disclosed in the backups text; `THREAT_MODEL.md` section 3), T60 2026-12-04 |
+| Document editor redaction | S5 originals kept inside the app and moved by device transfer | P2 | Accepted for 1.0 (by design; disclosed in the backups text; `docs/security/THREAT_MODEL.md` section 3), T60 2026-12-04 |
 | Edit PDF text | S6 text in form XObjects covered with a white box; `/ActualText` | P2 | Accepted and disclosed: the result says "the old words are still in the file underneath" (`tools_edit_covered`, `PdfTextEditTool.kt`), T60 2026-12-04 |
 | Sign PDF | S9 visual stamp only; breaks an existing digital signature silently | P2 | Open; wording is accurate ("Add your signature", no "digital/legal" claims) |
 | Protect / Unlock | S10 silent AES-128 fallback; owner password = user password | P2 | Accepted (T60): AES-256 verified (`AuditCFixesTest.protectUsesAes256`, V5/R6); the fallback only runs if the provider rejects 256-bit keys; same password is the owner password by decision |

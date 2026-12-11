@@ -1,4 +1,4 @@
-# Page detector training kit (ML_DETECTION_PLAN.md, phases 0 and 1)
+# Page detector training kit (docs/ml/ML_DETECTION_PLAN.md, phases 0 and 1)
 
 Tools to build ScanPro's own small document detector: is a page, book or ID card in view, where are its corners, and
 where is a book's middle fold. Training needs a GPU (Google Colab, owner's decision 2026-12-02); everything else runs

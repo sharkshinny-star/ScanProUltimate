@@ -21,7 +21,7 @@ Roughly in order. Some Console forms (Data safety, content rating, target audien
    contact address for the policy, the listing and `core/ui/Support.kt` `SupportLinks.EMAIL` (PS-08). Host it at a public
    HTTPS URL that is not a PDF (for example GitHub Pages; the repository is public). Put the URL in Play Console.
 5. **Decided 2026-11-19 (F225): dropped for Play**, the second choice below; the cards are gated and the listing and policy are changed. Was: **Decide All files access** ([Permissions §3](PLAYSTORE_PERMISSIONS_AUDIT.md)):
-   - keep it: correct the two stale lines in `PLAY_ALL_FILES_ACCESS.md` (PS-12), file the declaration
+   - keep it: correct the two stale lines in `docs/release/PLAY_ALL_FILES_ACCESS.md` (PS-12), file the declaration
      ([Declarations §6](PLAYSTORE_DECLARATIONS.md)), record the video; or
    - drop it for Play: build with `-Pscanpro.allFilesAccess=false`, have the Files access cards gated first (PS-11),
      remove the listing paragraph and the policy sentences on All files access.

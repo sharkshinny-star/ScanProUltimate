@@ -1,6 +1,6 @@
 # Offline OCR for Kannada, Malayalam, Tamil and Telugu: feasibility study (T81, F378)
 
-**Question (ROADMAP.md §0, owner's north star):** ML Kit Text Recognition has no Kannada, Malayalam, Tamil or Telugu. Can ScanPro read
+**Question (docs/planning/ROADMAP.md §0, owner's north star):** ML Kit Text Recognition has no Kannada, Malayalam, Tamil or Telugu. Can ScanPro read
 those scripts offline with Tesseract and the official `tessdata_fast` models, at what size, speed and accuracy, and how would it ship?
 
 **Answer in one paragraph:** yes, with caveats. On generated A4 pages Tesseract 5.3.4 with the fast models reads clean and phone-quality

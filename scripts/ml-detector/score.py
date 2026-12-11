@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score predictions against hand-marked (or generated) labels with the targets of ML_DETECTION_PLAN.md section 2.
+"""Score predictions against hand-marked (or generated) labels with the targets of docs/ml/ML_DETECTION_PLAN.md section 2.
 
     python3 score.py --labels data/real_test/labels.jsonl --pred preds.jsonl [--pred2 classical.jsonl]
 

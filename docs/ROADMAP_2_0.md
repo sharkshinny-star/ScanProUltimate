@@ -47,7 +47,7 @@ on 2026-12-05 and P0 1, P1 22, P2 43, P3 31 (97 open items) on 2026-12-06; recou
 
 **Models:** Haiku = docs and row bookkeeping; Sonnet = normal code with a test; Opus = detector, OCR engine, curved
 pages, anything judged on photos or licences. **Who** is "Cloud" (no phone), "Mac" (agent with the OnePlus, see
-`ANDROID_STUDIO_TASKS.md`), or "Owner".
+`docs/agents/ANDROID_STUDIO_TASKS.md`), or "Owner".
 
 **Scorecard** = `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md`, section "Scorecard (R166, live)". Only measured values go
 in; a desktop number is never a phone claim; unmeasured cells stay "—". Bench = `scripts/scan-bench` (results in
@@ -154,11 +154,11 @@ scorecard updated with measured numbers only.
 
 ## What still needs planning (open design questions)
 
-1. **Learned page finder data plan.** `ML_PENDING.md` lists the owner's job: about 2,000 scenes on two phones (pages 700,
+1. **Learned page finder data plan.** `docs/ml/ML_PENDING.md` lists the owner's job: about 2,000 scenes on two phones (pages 700,
    receipts 150, open books 300, cards 200, no document 450), labelled in Label Studio, then `train_colab.ipynb`. Results so far:
    T95 (`t95-summary.txt`, DocScanner folds), T103 (`t103-summary.txt`: UVDoc fine-tune, owner-test <2% 5 to 9, but val 93 to 85 and a no-page crop; do not ship; DTD licence flag),
    T106 (`t106-summary.txt`: licence-clean, hybrid val 97/112, owner-test 5/14). Open: how many photos make the hybrid beat classical on
-   owner-test; how to treat Colab (photos go to the owner's own Drive; `ML_DETECTION_PLAN.md` wording needs correcting, R141);
+   owner-test; how to treat Colab (photos go to the owner's own Drive; `docs/ml/ML_DETECTION_PLAN.md` wording needs correcting, R141);
    the screen/object guard; phone latency; written DocScanner permission.
 2. **True 50 MP capture via Camera2.** On the OnePlus CPH2569 the camera lists max 4096x3072 in the normal size map; 50 MP lives in the
    maximum-resolution map, which CameraX cannot bind (F419 note on R191). Questions: Camera2 interop or a second capture path; memory
@@ -169,5 +169,5 @@ scorecard updated with measured numbers only.
    sideload APK has no Play, so packs there are bundled or absent; must meet "explicit, checksum-verified, no user data". Owner call; check Play docs first.
 5. **Curved-page automation.** Manual Coons-patch geometry exists in `CurvedPage.kt`; automatic needs text-line or boundary estimation, a score, and real photos (R148, R172).
 6. **Competitor benchmark.** Protocol and kit done (`docs/COMPETITOR_BENCHMARK.md`); owner and phone needed (AS-6). Open: which documents, who prints them.
-7. **CI re-enable (R145).** Owner reads the failed-run banner (billing, Actions disabled, or action not allowed). Until then `RELEASE_PLAN.md` clean-room check.
+7. **CI re-enable (R145).** Owner reads the failed-run banner (billing, Actions disabled, or action not allowed). Until then `docs/release/RELEASE_PLAN.md` clean-room check.
 8. **Device matrix (R131).** Which phones (Android 12 to 16, 4 to 6 GB, minSdk 24, a Xiaomi-family phone, Android 17); Firebase Test Lab or the Play pre-launch report as an option. Owner decides.

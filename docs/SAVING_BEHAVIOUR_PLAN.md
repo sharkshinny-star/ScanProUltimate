@@ -9,7 +9,7 @@ where "today" says so. Read `AGENT_PRIORITY_RULES.md` and `PROJECT_CONTEXT_FOR_A
 2. **Follow iLovePDF's model:** show all the phone's PDFs, write tool results straight to a phone folder, show them
    in the app as a list of those files.
 3. **"All files access" comes later, not in 1.0,** because Google reviews that permission and may delay or refuse the
-   release. Do it after launch as written in `PLAY_ALL_FILES_ACCESS.md` and `docs/AFTER_LAUNCH_CHECKLIST.md`.
+   release. Do it after launch as written in `docs/release/PLAY_ALL_FILES_ACCESS.md` and `docs/AFTER_LAUNCH_CHECKLIST.md`.
    The Play build stays `-Pscanpro.allFilesAccess=false` until the owner says otherwise.
 4. No cloud. Offline stays.
 
@@ -93,7 +93,7 @@ Not done yet.
 1. 1.0 is live on Play without the permission.
 2. Owner confirms: go ahead with the Play declaration for All files access.
 3. The iLovePDF comparison above is done, recorded, and the Target table corrected to match what was found.
-4. Check `PLAY_ALL_FILES_ACCESS.md` is still current against Play policy at that time.
+4. Check `docs/release/PLAY_ALL_FILES_ACCESS.md` is still current against Play policy at that time.
 
 Estimate: about one day on a mid model, plus phone checks on at least two phone brands. Touches the Tools screens,
 so not while another task is editing them.

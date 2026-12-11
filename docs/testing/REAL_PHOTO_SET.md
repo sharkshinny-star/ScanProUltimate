@@ -2,7 +2,7 @@
 
 One page for the owner and the Mac agent. The goal is about 40 real pages, photographed the way a person really
 scans, so the cloud agents can tune the page finder and the filters on real photos instead of generated scenes
-(R81, R56, R25, R84, R59; `PHONE_PASS.md` S20; `RELEASE_PLAN.md` phase 2 item 2).
+(R81, R56, R25, R84, R59; `PHONE_PASS.md` S20; `docs/release/RELEASE_PLAN.md` phase 2 item 2).
 
 ## 1. What to photograph (41 set-ups)
 

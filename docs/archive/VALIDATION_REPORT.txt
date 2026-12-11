@@ -20,4 +20,4 @@ NOT RUN - device performance, OCR accuracy, accessibility, thermal/battery bench
 
 Reason: Android SDK, Android Studio, Gradle distribution, emulator, and physical camera hardware are not installed in this container.
 
-See BUILD_STATUS.md and SCAN_QUALITY_TEST_PLAN.md before release.
+See BUILD_STATUS.md and docs/testing/SCAN_QUALITY_TEST_PLAN.md before release.

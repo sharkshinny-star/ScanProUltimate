@@ -58,7 +58,7 @@ adb shell dumpsys gfxinfo com.scanpro.android | grep -E "Total frames|Janky fram
 adb shell dumpsys meminfo com.scanpro.android | grep -i -E "TOTAL PSS|^ *TOTAL"
 ```
 
-(`reset` before the scenario, the second command right after it.) `SMOOTHNESS_CHECK.md` has the same measuring method and a
+(`reset` before the scenario, the second command right after it.) `docs/testing/SMOOTHNESS_CHECK.md` has the same measuring method and a
 scenario table; its "under 16.6 ms is smooth" remark is the 60 Hz rule of thumb, the limits above are the ones that decide.
 
 ## 2. Setup (release build, logcat, cold start)
@@ -85,7 +85,7 @@ checked-in profile; the pass still continues.
 **S02. Build and install the release build.** Release builds need the upload key from `bash scripts/setup-upload-key.sh`
 (owner, once; it sets `SCANPRO_*` in `~/.gradle/gradle.properties`). Without it the APK is unsigned and Android refuses it:
 then sign the universal APK with a throw-away key (`apksigner sign --ks <throw-away keystore> <apk>`, key kept outside the
-repo), exactly as `SMOOTHNESS_CHECK.md` says. **Shortcut for every agent: `bash scripts/phone-release.sh --serial <serial>`**
+repo), exactly as `docs/testing/SMOOTHNESS_CHECK.md` says. **Shortcut for every agent: `bash scripts/phone-release.sh --serial <serial>`**
 builds the sideload release, signs it (upload key if configured, otherwise the one shared QA key in `~/ScanProQA`, so
 later installs update in place), installs with `-r`, launches once, checks for a crash, and stops with exit 3 on a key
 mismatch (stop rule 7). `:app:installRelease` does not exist without the upload key (Gradle reports `Ambiguous task name`).
@@ -189,7 +189,7 @@ hour labels follow the 12/24-hour setting. Closes: R90 (the Play Console health 
 
 **S20. Real-photo scan set (about 40 pages).** Letter, receipt, book spread, ID card, glossy page, whiteboard, handwriting,
 dark room, hard shadow across a page, white page on a white table, patterned table. For each page record: outline found
-untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown. Photos stay on the Mac outside the repo. What to photograph, how, naming and the commands: `REAL_PHOTO_SET.md`.
+untouched (yes/no), crop correct (yes/no), best filter, quality warnings shown. Photos stay on the Mac outside the repo. What to photograph, how, naming and the commands: `docs/testing/REAL_PHOTO_SET.md`.
 Run `$D bench` before any detector change (S92). Closes: R81, R56, R25, R84 (record the card-in-guide-on-wood case), R59
 (record what happens with a screen showing a document; the owner decides).
 
@@ -460,7 +460,7 @@ Otherwise record `not reproducible`. Closes: R109 (part), R98 (CameraSetup).
 **S62. Frames on Home, Files, Organise.** For each of Home, Files and Organise (a 100+ page PDF): fling-scroll for 10 s with
 `gfxinfo` reset before and read after (as in S24). Pass (section 1a): janky under **5 %**, p99 under **32 ms**, no frozen frame (over 700 ms). Also scroll the
 PDF viewer on a 100-page PDF (fling, then pinch zoom) and the Crop editor (drag a corner and an edge), and Files with 500+
-files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`SMOOTHNESS_CHECK.md` scenarios 1–13).
+files. Closes: R55 (F166), R88, R89; fills the SMOOTHNESS_CHECK table (`docs/testing/SMOOTHNESS_CHECK.md` scenarios 1–13).
 
 **S63. A 50-page document.** Capture or merge 50 pages: scroll, export a PDF, Merge it with another. Peak memory:
 `adb shell dumpsys meminfo com.scanpro.android | grep -E "TOTAL|Java Heap|Native Heap"` during the export; also capture 10 photos

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic training scenes for the page detector (ML_DETECTION_PLAN.md, Phase 0 step 4).
+"""Synthetic training scenes for the page detector (docs/ml/ML_DETECTION_PLAN.md, Phase 0 step 4).
 
 Pages, receipts, ID cards and open books are drawn flat, warped onto a desk with a known homography and then degraded
 (shadows, uneven light, colour cast, glare, blur, noise, JPEG), so every image comes with exact corners. About a fifth

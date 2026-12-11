@@ -477,7 +477,7 @@ Steps 1 to 11 of `docs/CODE_STRUCTURE_AUDIT_2026-12-05.md` (step 12 not started;
 
 - `-Pscanpro.sideload=true -Pscanpro.allFilesAccess=false :app:assembleRelease` **FAILED in R8 on the plain commit**: missing class `com.google.android.gms.common.annotation.NoNullnessRewrite` (R184). With AGP's generated `-dontwarn` rule added locally (not committed) it **succeeded** (EXIT 0; about 12 minutes on a Mac that was also running another session's Gradle; the first two attempts were killed when IDE shell calls timed out, so use a fully detached process).
 - APK sizes (unsigned): universal 119.7 MB, arm64-v8a 49.6 MB, armeabi-v7a 38.1 MB, x86_64 58.6 MB (T84 had arm64-v8a 47.2 MB). `zipalign -c -P 16 4` accepted the universal APK. Signed with a throw-away key kept outside the repo (`apksigner verify` OK), installed on the OnePlus CPH2569 with `adb install` (Success).
-- On the phone: `AS-1` to `AS-5` results are in `ANDROID_STUDIO_TASKS.md`; 0 crashes and 0 ANRs for `com.scanpro.android` over the session.
+- On the phone: `AS-1` to `AS-5` results are in `docs/agents/ANDROID_STUDIO_TASKS.md`; 0 crashes and 0 ANRs for `com.scanpro.android` over the session.
 - **Not run:** unit tests, lint, `bundleRelease`, the macrobenchmark module, any run on a second phone, the baseline-profile task.
 
 ## Latest results (2026-12-05, branch tip `a6ffecb` (includes F410, F411 rounds 1-4, F413), run by T96, Linux cloud container, SDK 37 installed in the session, local Maven mirror)
@@ -722,7 +722,7 @@ build; ML Kit inference is native, so the effect should be small, but say so wit
 
 ## Latest results (2026-12-04, T81 / F378 Indic OCR feasibility, Linux cloud container)
 
-- `python3 scripts/ocr-indic-bench/bench.py --out ...`: 153 pages, Tesseract 5.3.4; results in `scripts/ocr-indic-bench/results/ocr-indic-2026-12-04.txt` (summary in `OCR_INDIC_FEASIBILITY.md`). Docs and bench only: the app's tests, lint and builds were not run; nothing on a phone.
+- `python3 scripts/ocr-indic-bench/bench.py --out ...`: 153 pages, Tesseract 5.3.4; results in `scripts/ocr-indic-bench/results/ocr-indic-2026-12-04.txt` (summary in `docs/ocr/OCR_INDIC_FEASIBILITY.md`). Docs and bench only: the app's tests, lint and builds were not run; nothing on a phone.
 
 ### Previous results (2026-12-04, T71b / F377, Linux cloud container)
 
@@ -763,7 +763,7 @@ build; ML Kit inference is native, so the effect should be small, but say so wit
 
 Full record, latest desktop numbers and the template: `docs/RELEASE_METRICS.md`.
 
-Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
+Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `docs/testing/SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
 
 | Build (version, commit) | Date | Corner error (px, median) | IoU (median) | Page found untouched | Shutter to saved (s) | OCR error (CER, printed) | Cold start (s) | Peak PSS 10-page scan (MB) | Battery and heat, 50 pages | AAB size (MB) |
 |---|---|---|---|---|---|---|---|---|---|---|

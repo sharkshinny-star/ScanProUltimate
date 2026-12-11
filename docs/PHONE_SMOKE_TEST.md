@@ -32,7 +32,7 @@ adb-only checks (cold start, Open with, Share, rotation, dark theme, largest fon
 
 ## Record the result
 
-Add one block to the "Log" section of `ANDROID_STUDIO_TASKS.md`:
+Add one block to the "Log" section of `docs/agents/ANDROID_STUDIO_TASKS.md`:
 
 ```
 Smoke test <date> · build <hash> · <phone model>, Android <version>

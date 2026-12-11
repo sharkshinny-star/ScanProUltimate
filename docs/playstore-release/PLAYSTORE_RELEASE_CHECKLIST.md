@@ -1,11 +1,11 @@
 # ScanPro: Play release checklist (Gates A–O)
 
 Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only)
-Scope: **Release-gate tracker (Gates A–O)** with commit-level evidence. For the overarching Play Console & product QA checklist, see [`../../PLAY_STORE_CHECKLIST.md`](../../PLAY_STORE_CHECKLIST.md).
+Scope: **Release-gate tracker (Gates A–O)** with commit-level evidence. For the overarching Play Console & product QA checklist, see [`docs/release/PLAY_STORE_CHECKLIST.md`](../release/PLAY_STORE_CHECKLIST.md).
 Evidence: source review, CI results and official Google documentation, not devices. **PASS** means shown by code, CI or a
 document cited here; nothing is marked PASS because it is expected to work. Gates A–O are defined in this file.
 
-Related: [Product checklist](../../PLAY_STORE_CHECKLIST.md) · [Compliance audit](PLAYSTORE_COMPLIANCE_AUDIT.md) · [Manual actions](PLAYSTORE_MANUAL_ACTIONS.md) ·
+Related: [Product checklist](../release/PLAY_STORE_CHECKLIST.md) · [Compliance audit](PLAYSTORE_COMPLIANCE_AUDIT.md) · [Manual actions](PLAYSTORE_MANUAL_ACTIONS.md) ·
 [Runbook](PLAYSTORE_RELEASE_RUNBOOK.md) · [Final readiness](PLAYSTORE_FINAL_READINESS.md)
 
 ## Gate A: build and CI

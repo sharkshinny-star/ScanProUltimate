@@ -5,7 +5,7 @@ This file is loaded automatically by Gemini tools. Keep it short.
 1. Read `AGENT_PRIORITY_RULES.md` now and follow it, above all its section **"Do not guess"**.
 2. Then `AGENTS.md` (project rules, phone install, pushing).
 3. Your tasks: `docs/PENDING_ACTIONS.md` (one action at a time; its "Start here with Gemini" section has the order,
-   the model to use and the prompt). Phone work: `GEMINI_TASKS.md`.
+   the model to use and the prompt). Phone work: `docs/agents/GEMINI_TASKS.md`.
 4. Changing code in one feature: `docs/FEATURE_MAP.md` tells you the few files to open. Read nothing else.
 5. Which document is current: `DOCS_INDEX.md`.
 

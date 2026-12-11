@@ -1,8 +1,8 @@
 # Number one plan
 
 Written 2026-12-04 by the T55 review session at the owner's request, as a one-off brainstorm. It is advice to the
-coordinator and the owner, not a record of work done. It builds on `ROADMAP.md` §0 (pillars and targets),
-`FEATURE_MATRIX.md` (gaps R147 to R156), `RELEASE_PLAN.md` (Definition of ready) and `UX_PLAN.md`; where it gives a
+coordinator and the owner, not a record of work done. It builds on `docs/planning/ROADMAP.md` §0 (pillars and targets),
+`docs/planning/FEATURE_MATRIX.md` (gaps R147 to R156), `docs/release/RELEASE_PLAN.md` (Definition of ready) and `docs/planning/UX_PLAN.md`; where it gives a
 different order from those files, the reason is stated. Nothing here was measured: every target is something to
 measure, and no item counts as done on a cloud agent's word.
 
@@ -32,7 +32,7 @@ Phases used below:
 - **Phase 3, "stay ahead":** growth, more languages, the long tail.
 
 Value H/M/L is the effect on ratings and retention; size S/M/L is cloud work plus its phone check, as in
-`FEATURE_MATRIX.md`.
+`docs/planning/FEATURE_MATRIX.md`.
 
 ## 1. Capture and detection
 
@@ -90,7 +90,7 @@ alignment and R8 checks as the rest, and say in the privacy policy exactly what 
 
 | Item | Value | Size | Depends on | Target | Phase |
 |---|---|---|---|---|---|
-| Three taps from launch to a saved PDF (`UX_PLAN.md`) | H | M | T83 | Counted on a phone: 3 or fewer | 1 |
+| Three taps from launch to a saved PDF (`docs/planning/UX_PLAN.md`) | H | M | T83 | Counted on a phone: 3 or fewer | 1 |
 | First-run that asks for nothing until it is needed (camera at the first scan, notifications at the first long job) | H | S | T83 | No permission dialog before the first screen is usable | 1 |
 | Five first-time users finish scan, edit, share without help | H | S | 5 people, a phone, a stopwatch | 5 of 5, median under 60 s | 1 (closed test) |
 | One visual system: spacing, type, motion and haptics from one set of tokens | M | M | T83 | No screen with its own spacing or colours (checked by the layout tests) | 2 |
@@ -188,7 +188,7 @@ source of other phones, other hands, native readers and real photos, and its 14 
 | Download size | `bundletool get-size` per ABI | same |
 | Crash, ANR, start-up, rating, uninstalls | Play Console vitals and statistics (Google's own figures; no SDK added) | weekly note in `AGENT_HANDOFF.md` |
 | Task success | 5 first-time users, stopwatch, no help | `PHONE_PASS.md` |
-| "As good as Google and Adobe" | The same real set and the same A/B sheet run through their apps by hand: found or not, corners by eye against the label, preference blind. ScanPro must be equal or better on each scene type before the claim is made anywhere | `FEATURE_MATRIX.md` |
+| "As good as Google and Adobe" | The same real set and the same A/B sheet run through their apps by hand: found or not, corners by eye against the label, preference blind. ScanPro must be equal or better on each scene type before the claim is made anywhere | `docs/planning/FEATURE_MATRIX.md` |
 
 A rule for all of them: a number is quoted only with its build hash, device and date, and a cloud session never
 reports a frame, a start-up time or a look as measured.
@@ -226,7 +226,7 @@ and `AGENT_HANDOFF.md` first.
 1. **CI back on (owner, 10 minutes, then a cloud session).** Resolve R145 in GitHub settings; the session pushes one
    code commit, confirms a run starts and passes, and records the run id. Done when the release commit has a green run.
 2. **Real-photo set (owner and Mac agent, T75).** 40 non-private photos with ScanPro on the OnePlus, covering the
-   scene list in `REAL_PHOTO_SET.md`; label with `scripts/scan-bench/labeller.html`; run the bench and record the
+   scene list in `docs/testing/REAL_PHOTO_SET.md`; label with `scripts/scan-bench/labeller.html`; run the bench and record the
    four detection figures. Photos are never committed.
 3. **Phone pass on the release build (Mac agent).** Install the signed or debug-signed release build of the current
    green commit; run `PHONE_PASS.md` and `docs/archive/PHONE_CHECKLIST.md`, including the open device checks from F361 to F375,

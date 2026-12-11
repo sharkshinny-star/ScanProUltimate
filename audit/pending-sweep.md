@@ -8,9 +8,9 @@ Checked read-only by three helper passes (grep and file reads; nothing built or 
 
 | Part | Files | done | tracked | owner | after launch | phone | NEW rows |
 |---|---|---|---|---|---|---|---|
-| A | `PLAY_STORE_CHECKLIST.md`, `LAUNCH_GUIDE.md`, `PLAYSTORE_*.md` | 16 | 17 | 20 | 2 | 27 | 12 |
-| B | `ROADMAP.md`, `PENDING_TASKS.md`, `ML_PENDING.md`, `docs/archive/TOOLS_IMPROVEMENTS.md`, `docs/archive/UX_REVIEW.md`, `SMOOTHNESS_CHECK.md`, `SCAN_QUALITY_TEST_PLAN.md`, `docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md` | 9 | 13 | 15 | 19 | 51 | 18 |
-| C | `TRANSLATION_REVIEW.md`, `docs/archive/FULL_AUDIT_REPORT.md`, `REVIEW_REPORT.md`, `docs/SCANNER_QUALITY_UPGRADE.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` | 7 | 12 | 3 | 6 | 5 | 8 (+3 stale) |
+| A | `docs/release/PLAY_STORE_CHECKLIST.md`, `LAUNCH_GUIDE.md`, `PLAYSTORE_*.md` | 16 | 17 | 20 | 2 | 27 | 12 |
+| B | `docs/planning/ROADMAP.md`, `docs/planning/PENDING_TASKS.md`, `docs/ml/ML_PENDING.md`, `docs/archive/TOOLS_IMPROVEMENTS.md`, `docs/archive/UX_REVIEW.md`, `docs/testing/SMOOTHNESS_CHECK.md`, `docs/testing/SCAN_QUALITY_TEST_PLAN.md`, `docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md` | 9 | 13 | 15 | 19 | 51 | 18 |
+| C | `docs/reviews/TRANSLATION_REVIEW.md`, `docs/archive/FULL_AUDIT_REPORT.md`, `docs/reviews/REVIEW_REPORT.md`, `docs/SCANNER_QUALITY_UPGRADE.md`, `docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md` | 7 | 12 | 3 | 6 | 5 | 8 (+3 stale) |
 
 Many NEW rows are the same gap seen in several files, so they collapse into 12 R rows.
 
@@ -28,15 +28,15 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | R138 | atomic-write and journal audit; staging sweep; backup format doc |
 | R139 | release metrics table |
 | R140 | Images to PDF single pick (REVIEW_REPORT "R43") |
-| R141 | ML kit leftovers (`ML_PENDING.md`) |
+| R141 | ML kit leftovers (`docs/ml/ML_PENDING.md`) |
 | R142 | after-launch ideas missing from the Parked list; closed-test 12 or 20 |
 
 ## Notes for the owner
 
-- Owner confirmed 2026-12-04: the native-speaker read is done (`PENDING_TASKS.md` and `ROADMAP.md` updated) and the closed test uses 12 testers (`ROADMAP.md:64` updated).
+- Owner confirmed 2026-12-04: the native-speaker read is done (`docs/planning/PENDING_TASKS.md` and `docs/planning/ROADMAP.md` updated) and the closed test uses 12 testers (`docs/planning/ROADMAP.md:64` updated).
 - UX_REVIEW R12–R17 are in the Fixed section of `AUDIT_FINDINGS.md`. "Delete-page undo" (`docs/archive/UX_REVIEW.md:14`) could not be confirmed in code and is under `phone`.
 - REVIEW_REPORT's finding IDs R43–R46 are not the current R43–R46 rows.
-- "Done" for build, test and lint (`PLAY_STORE_CHECKLIST.md:152-154`) comes from `BUILD_AND_TEST.md` dated 2026-11-27, not re-run.
+- "Done" for build, test and lint (`docs/release/PLAY_STORE_CHECKLIST.md:152-154`) comes from `BUILD_AND_TEST.md` dated 2026-11-27, not re-run.
 
 ## Part A: Play Store checklist, launch guide, PLAYSTORE_* reports
 
@@ -117,10 +117,10 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | PS COMPLIANCE:79 (PS-05) | No device test of a release build | phone | PHONE_PASS (whole); R7, R2, R44, R55, R60, R64, R69, R70, R71. |
 | PS COMPLIANCE:83 (PS-06) | Play Console declarations not filed | tracked R103 | Owner. |
 | PS COMPLIANCE:88 (PS-07) | "Nothing uploaded" strings vs ML Kit diagnostics | NEW | Partly changed: `strings_library.xml:53,234,247`, `strings_scanner.xml:19` now say "documents stay on your phone". Other strings still claim "Nothing leaves your phone": NEW-6. |
-| PS COMPLIANCE:93 (PS-08) | Support contact mismatch | done | Policy contact is `sharkshinny@gmail.com` (`index.html:37`); no `support@scanpro.app` in `PLAY_ALL_FILES_ACCESS.md`, `app/src/main/java`, `app/build.gradle.kts` or `gradle.properties` (grep). |
+| PS COMPLIANCE:93 (PS-08) | Support contact mismatch | done | Policy contact is `sharkshinny@gmail.com` (`index.html:37`); no `support@scanpro.app` in `docs/release/PLAY_ALL_FILES_ACCESS.md`, `app/src/main/java`, `app/build.gradle.kts` or `gradle.properties` (grep). |
 | PS COMPLIANCE:97 (PS-09) | 16 KB packaging / libc++ choice unverified | NEW | See NEW-8. |
 | PS COMPLIANCE:103 (PS-10) | versionCode 7 must exceed uploads | owner | LG:29. |
-| PS COMPLIANCE:109 (PS-12) | `PLAY_ALL_FILES_ACCESS.md` stale lines | done | Neither stale phrase is in the file (grep "no network code" / "nothing is uploaded" returned nothing). |
+| PS COMPLIANCE:109 (PS-12) | `docs/release/PLAY_ALL_FILES_ACCESS.md` stale lines | done | Neither stale phrase is in the file (grep "no network code" / "nothing is uploaded" returned nothing). |
 | PS COMPLIANCE:113 (PS-13) | Redaction fix not yet run (S1-S4) | phone | Code is F212. Tests: BUILD_AND_TEST 2026-11-27. PHONE_PASS S41; R99, R104, R113. Residual: the read-back check matches only ASCII terms of 3+ characters (l.115). |
 | PS COMPLIANCE:118 (PS-14) | Translations unreviewed | tracked R95 | R53: native review done 2026-11-21. New strings are still machine-written (R95 item 6, R19). |
 | PS FINAL_READINESS:9-10, 27, 43-46 | Readiness verdict: policy, All files, upload key, CI B4, "done but unproven" | tracked R103 | Stale narrative (dated 2026-11). Open parts are R103, R95 (7: CI off), PC:9 and the phone pass. |
@@ -141,87 +141,87 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 
 | ID | Severity | Area | Files | Problem | Recommendation |
 |---|---|---|---|---|---|
-| NEW-1 | P2 | Test coverage | `PHONE_PASS.md` (S67, S68), `PLAY_STORE_CHECKLIST.md:18-20,155` | Android 12-16 and minSdk 24 devices, a 4-6 GB phone, and an emulator `connectedAndroidTest` run have no owner or step; PHONE_PASS rule 4 bans the latter on the phone. | Owner to pick a matrix (Play pre-launch report, a few emulators, borrowed phones); add the steps to PHONE_PASS section 3. Alternatively accept the risk and tick the lines. |
-| NEW-2 | P3 | Docs / permissions | `PLAY_STORE_CHECKLIST.md:27`, `LAUNCH_GUIDE.md:122` | PC:27 says the camera permission is only requested when entering the scanner; the welcome permission page asks for camera and notifications (LG:122, R70). | Reword PC:27 to match the intended behaviour, or move the camera request. Owner decision. Check in S10. |
+| NEW-1 | P2 | Test coverage | `PHONE_PASS.md` (S67, S68), `docs/release/PLAY_STORE_CHECKLIST.md:18-20,155` | Android 12-16 and minSdk 24 devices, a 4-6 GB phone, and an emulator `connectedAndroidTest` run have no owner or step; PHONE_PASS rule 4 bans the latter on the phone. | Owner to pick a matrix (Play pre-launch report, a few emulators, borrowed phones); add the steps to PHONE_PASS section 3. Alternatively accept the risk and tick the lines. |
+| NEW-2 | P3 | Docs / permissions | `docs/release/PLAY_STORE_CHECKLIST.md:27`, `LAUNCH_GUIDE.md:122` | PC:27 says the camera permission is only requested when entering the scanner; the welcome permission page asks for camera and notifications (LG:122, R70). | Reword PC:27 to match the intended behaviour, or move the camera request. Owner decision. Check in S10. |
 | NEW-3 | P2 | Security | `PLAYSTORE_SECURITY_REPORT.md:23-38`, `res/xml/file_paths.xml`, `AndroidManifest.xml:37-44`, `crash reporting` code | No Open R row covers S5, S6, S10, S14, S17, S21, S22 (and the table is stale: S9, S18 and S20 were fixed in F215). | Reconcile the report with F215; create R rows for the genuinely open S-items or record "accepted for 1.0". Owner sign-off on the backup threat model (PC:135) and the `documents/` FileProvider root (PC:134). |
 | NEW-4 | P3 | Performance | `PHONE_PASS.md` S63 | Thermals and battery drain over a 50+ page session are not measured by any step (memory only). | Add a battery and temperature reading (`dumpsys battery`, `thermalservice`) to S63. |
-| NEW-5 | P2 | Accessibility | `PHONE_PASS.md` (l.317), `PLAY_STORE_CHECKLIST.md:146,148` | No TalkBack pass of the core flows, no contrast or touch-target check and no dynamic-colour check; only the colour grid is covered. | Add an accessibility step (TalkBack through scan, save, merge; Accessibility Scanner; Material You wallpaper on Android 12+). |
+| NEW-5 | P2 | Accessibility | `PHONE_PASS.md` (l.317), `docs/release/PLAY_STORE_CHECKLIST.md:146,148` | No TalkBack pass of the core flows, no contrast or touch-target check and no dynamic-colour check; only the colour grid is covered. | Add an accessibility step (TalkBack through scan, save, merge; Accessibility Scanner; Material You wallpaper on Android 12+). |
 | NEW-6 | P2 | Privacy copy | `res/values/strings_files_access.xml:6,12`, `strings_intros_new.xml:12` (plus translations) | These still say "Nothing leaves your phone", while ML Kit sends diagnostics to Google (audit PS-07/S23). The four strings fixed in PS-07 now say "documents stay on your phone". | Change them to "Your documents stay on your phone" in all languages, or confirm ML Kit diagnostics are off and note it in the policy. |
 | NEW-7 | P2 | Phone pass | `PHONE_PASS.md`, `LAUNCH_GUIDE.md:25` | LG:25 asks for an "R94 LiteRT GPU/CPU scanner check", but R94 is not in the Open table and no PHONE_PASS step covers it. | Add a step (scan with LiteRT on GPU and with the CPU fallback) and a tracking R row, or remove the item from LG:25. |
 | NEW-8 | P2 | Build / Play | `app/build.gradle.kts` (`pickFirsts`), `.github/workflows/release-check.yml`, `docs/playstore-release/PLAYSTORE_COMPATIBILITY_REPORT.md:54` | Play blocks updates without 16 KB support from 1 Feb 2027. V3 says arm64/x86_64 `.so` are aligned, but the packaged-bundle check (`release-check.yml`) never ran and the `libc++_shared.so` choice is unverified. CI is switched off. | Run the release-check steps locally on the signed AAB before the first upload and record the result in `BUILD_AND_TEST.md`. |
 
 ## Part B: roadmap and planning files
 
-## 1. ROADMAP.md (23 unchecked)
+## 1. docs/planning/ROADMAP.md (23 unchecked)
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| ROADMAP.md:29 | CI back on: build, tests, lint, Room schema check, bundleRelease, size report | done (no F row; code) | `.github/workflows/android.yml:61-80` has the schema check, `testDebugUnitTest lintDebug` (l.66), `bundleRelease` (l.69) and `size-report.sh` (l.80). Triggers: push to main and the working branch, PR to main, manual. Not run in this sweep; tick can be set. |
-| ROADMAP.md:30-31 | Emulator UI tests (Compose test + Espresso) for golden paths | tracked R7 | R7 recommendation names "Compose UI tests in CI on an emulator". `app/src/androidTest/` holds only AppSmokeTest, LaunchDeviceTest, LanguageChangeDeviceTest, LeakDumpReaderTest; none of the golden paths; CI does not run connected tests. |
-| ROADMAP.md:32-33 | Screenshot regression against approved images | tracked R7 | R7: "golden comparison for the screenshots". Goldens exist only for imaging filters (`app/src/test/resources/golden`, `MatFiltersGoldenTest`), not screens. No Roborazzi or Paparazzi in the build files. |
-| ROADMAP.md:34 | Database migration test for every schema version | NEW | P2 / testing / `data/DocumentDatabase.kt:297,313,440` (MIGRATION_3_4, MIGRATION_4_5, AutoMigration 1-2, 2-3), `app/src/test/.../data/PageFtsMigrationTest.kt`, `TitleSortMigrationTest.kt` / schemas 1 to 5 exist but only the two newest hops have named tests; 1→2 and 2→3 auto-migrations and a chained 1→5 upgrade are untested (data loss risk on old installs) / add a `MigrationTestHelper` test walking every `app/schemas` version to the current one with sample rows. |
-| ROADMAP.md:35-36 | Fuzz and corpus tests (hostile files through every importer and tool) | NEW | P2 / testing + robustness / `app/src/test/.../backup/ChunkedAeadFuzzTest.kt` is the only fuzz test / no hostile-file corpus (0-byte, damaged, encrypted, 1,000-page, zip bomb, malformed DOCX/XLSX/PPTX) run through importers and tools; Office to PDF and Repair/Compare take untrusted input / add a small generated corpus test (JVM, generated in code so no binaries are committed) asserting no crash or hang and a bounded time. |
-| ROADMAP.md:39-40 | Real-photo benchmark set, 100+ owner photos, labelled corners in `scripts/scan-bench` | owner | Only the owner can photograph and label. Same data feeds R97 (2,000 scenes) and PHONE_PASS S20 (40 pages); R81 and R56 wait on it. `scripts/scan-bench/src` has only generated-scene code. |
-| ROADMAP.md:41-42 | Metrics tracked per release (corner error, IoU, time, OCR CER, size, shutter to saved) | NEW | P3 / release process / `RELEASE_PLAN.md`, `BUILD_AND_TEST.md` / no per-release metrics record exists; SCAN_QUALITY_TEST_PLAN "Regression record" describes it but nothing owns it / add a one-table "Release metrics" section to BUILD_AND_TEST.md and name it a Gate 2 deliverable (docs only). |
-| ROADMAP.md:43 | On-device benchmark `ScanDetectionBenchmarkTest` on a low-end and a high-end phone each release | phone | PHONE_PASS S92 (detector benchmark, debug build); tracked R56 and R81. Only one phone is owned (RELEASE_PLAN Phase 3), so a low-end run depends on testers. |
-| ROADMAP.md:55 | Macrobenchmark + baseline profile refreshed each release; Perfetto traces for camera open and Merge | phone | `baselineprofile/` module exists (`BaselineProfileGenerator.kt`, `StartupBenchmark.kt`); refresh needs a device. Perfetto commands are in SMOOTHNESS_CHECK.md; PHONE_PASS S62. Tracked R55. |
-| ROADMAP.md:56 | StrictMode in debug builds, fails CI tests | NEW | P3 / testing / `ScanProApplication.kt:49,92` (`enableStrictMode()`, "Nothing is thrown, so a violation never stops a debug session") / StrictMode only logs; the roadmap wants violations to fail CI tests, which nothing does / add a Robolectric test that installs the penalty-death policy around the main launch paths, or reword the item to "logged". |
-| ROADMAP.md:59 | Crash-free sessions >= 99.8%, ANR < 0.2% (Play vitals) | after launch | Needs live Play vitals. RELEASE_PLAN Gate 3 uses Play's own limits (1.09% crash, 0.47% ANR), so ROADMAP's stricter goal is a target, not a gate. |
-| ROADMAP.md:60 | Every file write atomic, every long job cancellable and resumable, every import journaled | NEW | P2 / reliability / `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, `data/LibraryRecovery.kt` / pieces exist (`renameTo` used in many files, F328 foreground stop, F323/R104 fixes, Batch cancel in T42b) but there is no audit that lists every writer and no R row; "resumable" and "journaled" are not met by design / run a one-off audit of all `FileOutputStream`/`writeBytes` sites for temp+rename and record gaps as R rows. |
-| ROADMAP.md:61 | Process-death testing on every screen with user input | phone | PHONE_PASS S65 ("Don't keep activities", force-stop mid-export); tracked R55, R88, R107. Rotation state loss was fixed in F38 and R38. |
-| ROADMAP.md:64 | Tracks: internal, closed beta (20+), staged 10/50/100% | owner | RELEASE_PLAN Phases 3 and 4 (Play Console). Note: ROADMAP says 20+ testers, RELEASE_PLAN says Play's 12 testers for 14 days; pick one. |
-| ROADMAP.md:65 | Semantic versions, changelog per release, signed only by CI | owner | `app/build.gradle.kts:35-36` versionName 4.2.0, `docs/archive/CHANGELOG_4.0.1.md`, `CHANGELOG_4.2.0.md` exist. Signing is by the owner's local upload key (`scripts/setup-upload-key.sh`, PENDING_TASKS section 1), not CI; CI signing would put the key in GitHub secrets, an owner decision. Never validated (REMAINING_WORK 1.7). |
-| ROADMAP.md:66 | Release checklist gated on green CI, device pass, translations reviewed | owner | `PLAY_STORE_CHECKLIST.md` exists; gating is a release decision (RELEASE_PLAN Gates 0 to 3). |
-| ROADMAP.md:69 | Threat model kept in the repo; security review of every sensitive change | NEW | P2 / security docs / repo root, `PLAY_STORE_CHECKLIST.md:135` / no threat model file exists (grep finds the word only in the Play checklist and ROADMAP); R20, R21, R22 decisions live in AUDIT_FINDINGS "Deliberately not changed" / write `THREAT_MODEL.md` (assets, entry points: exported activity, FileProvider, backups, share intents; decisions R20-R22) and link it from ARCHITECTURE.md. |
-| ROADMAP.md:70 | Data safety form from the code's real behaviour; no network permission in the manifest | NEW | P3 / policy docs / `app/src/main/AndroidManifest.xml:12` declares `INTERNET` (ML Kit Translate model download); `PLAY_STORE_CHECKLIST.md:35,68`, F88 (Data Safety submitted 2026-11-08) / the roadmap wording is false for the shipped manifest and conflicts with the offline-first rule unless read as "only for translation packs" / reword the item to "INTERNET only for translation model download, stated in the policy and form" or decide to drop it; R103 does not cover this. |
-| ROADMAP.md:71-72 | Penetration checklist each release (exported components, intents, FileProvider paths, backups, lock bypasses) | NEW | P3 / security process / none / no checklist file; the PHONE_PASS lock steps (S66) cover only part / add a short checklist section to the threat model (above) and run it at Gate 2. |
-| ROADMAP.md:73 | Encrypted backup format versioned and documented; restore tested against older formats | NEW | P3 / backup docs / `backup/EncryptedDocumentPackage.kt:138-151,215`, `app/src/test/.../backup/EncryptedDocumentPackageTest.kt` / versioned (v1 single stream, v2 chunked) and tests mention legacy packages, but the format is documented nowhere (no hit in ARCHITECTURE.md) and no fixture from a released 4.x build is kept / document the format in ARCHITECTURE.md and commit one v1 and one v2 sample backup as test fixtures. |
-| ROADMAP.md:76 | TalkBack pass on every screen; 200% font; contrast AA; 48 dp targets; no colour-only information | NEW | P2 / accessibility / PHONE_PASS.md, docs/archive/UX_REVIEW.md D7 / code work was done (F40 touch targets, F72 contrast) but no PHONE_PASS step is a screen-by-screen TalkBack and 200% font pass (only S49 colour grid and S33 large font mentions); ARTEMIS prompt 16 is unrun / add a PHONE_PASS step (TalkBack on Home, camera, review, Files, Tools, Settings; font and display size at maximum) and an R row for the result. |
-| ROADMAP.md:77 | Native-speaker review for hi, kn, ml, ta, te | owner | R52 and R53 and REMAINING_WORK 1.6 say the review was completed 2026-11-21; PENDING_TASKS section 3 and ROADMAP still list it open. Cannot be verified from code; owner to confirm so the three docs agree (`TRANSLATION_REVIEW.md`). |
-| ROADMAP.md:78 | Right-to-left layout check before adding Arabic or Hebrew | after launch | "More languages" is in the Parked list (AGENT_COORDINATION.md:116) and RELEASE_PLAN "After launch". `supportsRtl="true"` is set (AndroidManifest.xml:48). |
+| docs/planning/ROADMAP.md:29 | CI back on: build, tests, lint, Room schema check, bundleRelease, size report | done (no F row; code) | `.github/workflows/android.yml:61-80` has the schema check, `testDebugUnitTest lintDebug` (l.66), `bundleRelease` (l.69) and `size-report.sh` (l.80). Triggers: push to main and the working branch, PR to main, manual. Not run in this sweep; tick can be set. |
+| docs/planning/ROADMAP.md:30-31 | Emulator UI tests (Compose test + Espresso) for golden paths | tracked R7 | R7 recommendation names "Compose UI tests in CI on an emulator". `app/src/androidTest/` holds only AppSmokeTest, LaunchDeviceTest, LanguageChangeDeviceTest, LeakDumpReaderTest; none of the golden paths; CI does not run connected tests. |
+| docs/planning/ROADMAP.md:32-33 | Screenshot regression against approved images | tracked R7 | R7: "golden comparison for the screenshots". Goldens exist only for imaging filters (`app/src/test/resources/golden`, `MatFiltersGoldenTest`), not screens. No Roborazzi or Paparazzi in the build files. |
+| docs/planning/ROADMAP.md:34 | Database migration test for every schema version | NEW | P2 / testing / `data/DocumentDatabase.kt:297,313,440` (MIGRATION_3_4, MIGRATION_4_5, AutoMigration 1-2, 2-3), `app/src/test/.../data/PageFtsMigrationTest.kt`, `TitleSortMigrationTest.kt` / schemas 1 to 5 exist but only the two newest hops have named tests; 1→2 and 2→3 auto-migrations and a chained 1→5 upgrade are untested (data loss risk on old installs) / add a `MigrationTestHelper` test walking every `app/schemas` version to the current one with sample rows. |
+| docs/planning/ROADMAP.md:35-36 | Fuzz and corpus tests (hostile files through every importer and tool) | NEW | P2 / testing + robustness / `app/src/test/.../backup/ChunkedAeadFuzzTest.kt` is the only fuzz test / no hostile-file corpus (0-byte, damaged, encrypted, 1,000-page, zip bomb, malformed DOCX/XLSX/PPTX) run through importers and tools; Office to PDF and Repair/Compare take untrusted input / add a small generated corpus test (JVM, generated in code so no binaries are committed) asserting no crash or hang and a bounded time. |
+| docs/planning/ROADMAP.md:39-40 | Real-photo benchmark set, 100+ owner photos, labelled corners in `scripts/scan-bench` | owner | Only the owner can photograph and label. Same data feeds R97 (2,000 scenes) and PHONE_PASS S20 (40 pages); R81 and R56 wait on it. `scripts/scan-bench/src` has only generated-scene code. |
+| docs/planning/ROADMAP.md:41-42 | Metrics tracked per release (corner error, IoU, time, OCR CER, size, shutter to saved) | NEW | P3 / release process / `docs/release/RELEASE_PLAN.md`, `BUILD_AND_TEST.md` / no per-release metrics record exists; SCAN_QUALITY_TEST_PLAN "Regression record" describes it but nothing owns it / add a one-table "Release metrics" section to BUILD_AND_TEST.md and name it a Gate 2 deliverable (docs only). |
+| docs/planning/ROADMAP.md:43 | On-device benchmark `ScanDetectionBenchmarkTest` on a low-end and a high-end phone each release | phone | PHONE_PASS S92 (detector benchmark, debug build); tracked R56 and R81. Only one phone is owned (RELEASE_PLAN Phase 3), so a low-end run depends on testers. |
+| docs/planning/ROADMAP.md:55 | Macrobenchmark + baseline profile refreshed each release; Perfetto traces for camera open and Merge | phone | `baselineprofile/` module exists (`BaselineProfileGenerator.kt`, `StartupBenchmark.kt`); refresh needs a device. Perfetto commands are in docs/testing/SMOOTHNESS_CHECK.md; PHONE_PASS S62. Tracked R55. |
+| docs/planning/ROADMAP.md:56 | StrictMode in debug builds, fails CI tests | NEW | P3 / testing / `ScanProApplication.kt:49,92` (`enableStrictMode()`, "Nothing is thrown, so a violation never stops a debug session") / StrictMode only logs; the roadmap wants violations to fail CI tests, which nothing does / add a Robolectric test that installs the penalty-death policy around the main launch paths, or reword the item to "logged". |
+| docs/planning/ROADMAP.md:59 | Crash-free sessions >= 99.8%, ANR < 0.2% (Play vitals) | after launch | Needs live Play vitals. RELEASE_PLAN Gate 3 uses Play's own limits (1.09% crash, 0.47% ANR), so ROADMAP's stricter goal is a target, not a gate. |
+| docs/planning/ROADMAP.md:60 | Every file write atomic, every long job cancellable and resumable, every import journaled | NEW | P2 / reliability / `data/DocumentRepository.kt`, `imaging/PdfExporter.kt`, `backup/*`, `work/ImportScanWorker.kt`, `data/LibraryRecovery.kt` / pieces exist (`renameTo` used in many files, F328 foreground stop, F323/R104 fixes, Batch cancel in T42b) but there is no audit that lists every writer and no R row; "resumable" and "journaled" are not met by design / run a one-off audit of all `FileOutputStream`/`writeBytes` sites for temp+rename and record gaps as R rows. |
+| docs/planning/ROADMAP.md:61 | Process-death testing on every screen with user input | phone | PHONE_PASS S65 ("Don't keep activities", force-stop mid-export); tracked R55, R88, R107. Rotation state loss was fixed in F38 and R38. |
+| docs/planning/ROADMAP.md:64 | Tracks: internal, closed beta (20+), staged 10/50/100% | owner | RELEASE_PLAN Phases 3 and 4 (Play Console). Note: ROADMAP says 20+ testers, RELEASE_PLAN says Play's 12 testers for 14 days; pick one. |
+| docs/planning/ROADMAP.md:65 | Semantic versions, changelog per release, signed only by CI | owner | `app/build.gradle.kts:35-36` versionName 4.2.0, `docs/archive/CHANGELOG_4.0.1.md`, `docs/releases/CHANGELOG_4.2.0.md` exist. Signing is by the owner's local upload key (`scripts/setup-upload-key.sh`, PENDING_TASKS section 1), not CI; CI signing would put the key in GitHub secrets, an owner decision. Never validated (REMAINING_WORK 1.7). |
+| docs/planning/ROADMAP.md:66 | Release checklist gated on green CI, device pass, translations reviewed | owner | `docs/release/PLAY_STORE_CHECKLIST.md` exists; gating is a release decision (RELEASE_PLAN Gates 0 to 3). |
+| docs/planning/ROADMAP.md:69 | Threat model kept in the repo; security review of every sensitive change | NEW | P2 / security docs / repo root, `docs/release/PLAY_STORE_CHECKLIST.md:135` / no threat model file exists (grep finds the word only in the Play checklist and ROADMAP); R20, R21, R22 decisions live in AUDIT_FINDINGS "Deliberately not changed" / write `docs/security/THREAT_MODEL.md` (assets, entry points: exported activity, FileProvider, backups, share intents; decisions R20-R22) and link it from ARCHITECTURE.md. |
+| docs/planning/ROADMAP.md:70 | Data safety form from the code's real behaviour; no network permission in the manifest | NEW | P3 / policy docs / `app/src/main/AndroidManifest.xml:12` declares `INTERNET` (ML Kit Translate model download); `docs/release/PLAY_STORE_CHECKLIST.md:35,68`, F88 (Data Safety submitted 2026-11-08) / the roadmap wording is false for the shipped manifest and conflicts with the offline-first rule unless read as "only for translation packs" / reword the item to "INTERNET only for translation model download, stated in the policy and form" or decide to drop it; R103 does not cover this. |
+| docs/planning/ROADMAP.md:71-72 | Penetration checklist each release (exported components, intents, FileProvider paths, backups, lock bypasses) | NEW | P3 / security process / none / no checklist file; the PHONE_PASS lock steps (S66) cover only part / add a short checklist section to the threat model (above) and run it at Gate 2. |
+| docs/planning/ROADMAP.md:73 | Encrypted backup format versioned and documented; restore tested against older formats | NEW | P3 / backup docs / `backup/EncryptedDocumentPackage.kt:138-151,215`, `app/src/test/.../backup/EncryptedDocumentPackageTest.kt` / versioned (v1 single stream, v2 chunked) and tests mention legacy packages, but the format is documented nowhere (no hit in ARCHITECTURE.md) and no fixture from a released 4.x build is kept / document the format in ARCHITECTURE.md and commit one v1 and one v2 sample backup as test fixtures. |
+| docs/planning/ROADMAP.md:76 | TalkBack pass on every screen; 200% font; contrast AA; 48 dp targets; no colour-only information | NEW | P2 / accessibility / PHONE_PASS.md, docs/archive/UX_REVIEW.md D7 / code work was done (F40 touch targets, F72 contrast) but no PHONE_PASS step is a screen-by-screen TalkBack and 200% font pass (only S49 colour grid and S33 large font mentions); ARTEMIS prompt 16 is unrun / add a PHONE_PASS step (TalkBack on Home, camera, review, Files, Tools, Settings; font and display size at maximum) and an R row for the result. |
+| docs/planning/ROADMAP.md:77 | Native-speaker review for hi, kn, ml, ta, te | owner | R52 and R53 and REMAINING_WORK 1.6 say the review was completed 2026-11-21; PENDING_TASKS section 3 and ROADMAP still list it open. Cannot be verified from code; owner to confirm so the three docs agree (`docs/reviews/TRANSLATION_REVIEW.md`). |
+| docs/planning/ROADMAP.md:78 | Right-to-left layout check before adding Arabic or Hebrew | after launch | "More languages" is in the Parked list (AGENT_COORDINATION.md:116) and RELEASE_PLAN "After launch". `supportsRtl="true"` is set (AndroidManifest.xml:48). |
 
-## 2. PENDING_TASKS.md
-
-| Source file:line | Item | Status | Evidence / notes |
-|---|---|---|---|
-| PENDING_TASKS.md:8-9, 11-13 | "The branch does not compile (R105)"; section 0 "make the branch compile" | done | R105 is in the Fixed section (AUDIT_FINDINGS.md:100); coordinator accepted T0 (compile 0 errors, AGENT_COORDINATION.md:218). The file is stale; its header and section 0 should say the build is repaired (R106 and F341 onward changed the tip since). |
-| PENDING_TASKS.md:17-19 | 1.1 Upload key and signing | owner | REMAINING_WORK 1.7; `scripts/setup-upload-key.sh`. |
-| PENDING_TASKS.md:20-22 | 1.2 Privacy policy link | tracked R103 | R103 (P0): the page returned 404; owner hosts it. |
-| PENDING_TASKS.md:23-29 | 1.3 Build the bundle that is uploaded | owner | Depends on 1.1 and 1.2; R103. Also in Gate 0/RELEASE_PLAN. |
-| PENDING_TASKS.md:30-31 | 1.4 Release-build pass on a phone | phone | PHONE_PASS S01-S92 as a whole; R7. |
-| PENDING_TASKS.md:32-33 | 1.5 Play Console: listing, Data safety, content rating, screenshots | owner | `PLAY_STORE_CHECKLIST.md`, `docs/playstore-release/`; R103, R90 (Health declaration). |
-| PENDING_TASKS.md:42 | 2.1 Scan, crop, filter, save, export, share | phone | S20-S28; R60, R64, R81, R88. |
-| PENDING_TASKS.md:43 | 2.2 One tool per group | phone | S40-S42; R80, R82, R86. |
-| PENDING_TASKS.md:44 | 2.3 Edit PDF text | phone | S43; R71, R73. |
-| PENDING_TASKS.md:45 | 2.4 Nine newest tools and render tools | phone | S45-S46; R96, R104. |
-| PENDING_TASKS.md:46 | 2.5 Files search pill, image tools | phone | S32, S44; R91, R69. |
-| PENDING_TASKS.md:47 | 2.6 Android 17 device and tablet or foldable | phone | S67; R2. |
-| PENDING_TASKS.md:48 | 2.7 QR, backup and restore, app lock | phone | S25, S66; R44, R7. |
-| PENDING_TASKS.md:54 | 3. R92 LGPL audio tag library | tracked R92 | Owner decision. |
-| PENDING_TASKS.md:55 | 3. R95 Open with ScanPro | tracked R95 | Owner decision (R95 (1)). |
-| PENDING_TASKS.md:56 | 3. R59 auto-capture of a screen | tracked R59 | Owner decision; PHONE_PASS S20 records it. |
-| PENDING_TASKS.md:57 | 3. R50 held-back permissions stash | tracked R50 | Owner, on the Mac. |
-| PENDING_TASKS.md:58 | 3. R93 CodeAnt bot | tracked R93 | Owner. (File says 893 open; R93 row says 893 open of 931 raised; fine.) |
-| PENDING_TASKS.md:59 | 3. Native-speaker read of hi, kn, ml, ta, te | owner | R19 and R52/R53 say completed 2026-11-21; this line is stale or the completion is unconfirmed; owner to say which. |
-| PENDING_TASKS.md:63-64 | 4. `docs/wip-patches/` (E1, E4, E8): three untested patches | after launch | Parked list (AGENT_COORDINATION.md:116-117) names `docs/wip-patches/` (E1, E4, E8). Not an R row; see TOOLS_IMPROVEMENTS E1, E4, E8 below. |
-| PENDING_TASKS.md:65 | 4. `docs/archive/TOOLS_IMPROVEMENTS.md` N10-N13 and E1-E11 | after launch | Parked list. Stale: N10 done (F310), N11 partly done (F310), E9 done (F310), E11 partly (F312), N4-N9 built (F301-F306). |
-| PENDING_TASKS.md:66 | 4. Undo history across sessions | after launch | Parked; `UNDO_PERSISTENCE_DESIGN.md`; REMAINING_WORK 1.8. |
-| PENDING_TASKS.md:67 | 4. More languages (Marathi, Gujarati, Bengali, Punjabi) | after launch | Parked; REMAINING_WORK:219 "deliberately not added". |
-| PENDING_TASKS.md:68 | 4. Compose UI tests on an emulator in CI; golden comparison for screenshots (R7) | tracked R7 | Same as ROADMAP:30-33. |
-
-## 3. ML_PENDING.md
+## 2. docs/planning/PENDING_TASKS.md
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| ML_PENDING.md:7-8 | Owner 1: photograph about 2,000 scenes on two phones | owner | R97 (recommendation: 1,500 to 3,000 scenes, at least two phones). Parked after launch; the 450 "no document" photos match R97's "empty desks". |
-| ML_PENDING.md:9 | Owner 2: label in Label Studio, run `import_labelstudio.py` | owner | R97. |
-| ML_PENDING.md:10 | Owner 3: copy to Drive, run `train_colab.ipynb` on a T4 | owner | R97 ("run `train_colab.ipynb`"). |
-| ML_PENDING.md:11 | Owner 4: bring back `page_detector_int8.tflite`, `page_detector.json`, score table | owner | R97 ("share the score table"). |
-| ML_PENDING.md:14-15 | Re-run the review of `scripts/ml-detector/` (workflow `review-ml-detector-kit` stopped unfinished) and fix confirmed findings | NEW | P3 / ML kit / `scripts/ml-detector/` / an unfinished review means unknown defects in the training kit; no R row; parked / add to R97 or a new R row as an after-launch item. |
-| ML_PENDING.md:16-18 | `import_labelstudio.py`: `--draw` previews, `--split` by EXIF time, URL-decode file names | NEW | P3 / ML kit / `scripts/ml-detector/import_labelstudio.py` / not in any R row; `--split` leaking near-identical shots across train/val/test would inflate scores / track under R97. |
-| ML_PENDING.md:19-20 | Correct `ML_DETECTION_PLAN.md` ("photos never leave the owner's computer" vs Colab to the owner's Drive) | NEW | P3 / privacy wording / `ML_DETECTION_PLAN.md` / a privacy statement that is wrong for the planned workflow; docs-only fix, could be done now / reword (British English) to say photos go to the owner's own Google Drive for training. |
-| ML_PENDING.md:21-22 | Known gaps: no label for pages cut by the frame edge; int8 corner drift 0.57% | NEW | P3 / ML kit / `scripts/ml-detector/` / not in any R row; relevant to R97 acceptance / add both to R97's acceptance list (re-measure int8 on the trained model). |
-| ML_PENDING.md:23-24 | Phase 2: LiteRT dependency and `NeuralPageFinder` behind a setting, measure on two phones | tracked R97 | R97 recommendation ends with exactly this; R106 holds the launch decision (`IS_TRAINED = false`); parked after launch. |
+| docs/planning/PENDING_TASKS.md:8-9, 11-13 | "The branch does not compile (R105)"; section 0 "make the branch compile" | done | R105 is in the Fixed section (AUDIT_FINDINGS.md:100); coordinator accepted T0 (compile 0 errors, AGENT_COORDINATION.md:218). The file is stale; its header and section 0 should say the build is repaired (R106 and F341 onward changed the tip since). |
+| docs/planning/PENDING_TASKS.md:17-19 | 1.1 Upload key and signing | owner | REMAINING_WORK 1.7; `scripts/setup-upload-key.sh`. |
+| docs/planning/PENDING_TASKS.md:20-22 | 1.2 Privacy policy link | tracked R103 | R103 (P0): the page returned 404; owner hosts it. |
+| docs/planning/PENDING_TASKS.md:23-29 | 1.3 Build the bundle that is uploaded | owner | Depends on 1.1 and 1.2; R103. Also in Gate 0/RELEASE_PLAN. |
+| docs/planning/PENDING_TASKS.md:30-31 | 1.4 Release-build pass on a phone | phone | PHONE_PASS S01-S92 as a whole; R7. |
+| docs/planning/PENDING_TASKS.md:32-33 | 1.5 Play Console: listing, Data safety, content rating, screenshots | owner | `docs/release/PLAY_STORE_CHECKLIST.md`, `docs/playstore-release/`; R103, R90 (Health declaration). |
+| docs/planning/PENDING_TASKS.md:42 | 2.1 Scan, crop, filter, save, export, share | phone | S20-S28; R60, R64, R81, R88. |
+| docs/planning/PENDING_TASKS.md:43 | 2.2 One tool per group | phone | S40-S42; R80, R82, R86. |
+| docs/planning/PENDING_TASKS.md:44 | 2.3 Edit PDF text | phone | S43; R71, R73. |
+| docs/planning/PENDING_TASKS.md:45 | 2.4 Nine newest tools and render tools | phone | S45-S46; R96, R104. |
+| docs/planning/PENDING_TASKS.md:46 | 2.5 Files search pill, image tools | phone | S32, S44; R91, R69. |
+| docs/planning/PENDING_TASKS.md:47 | 2.6 Android 17 device and tablet or foldable | phone | S67; R2. |
+| docs/planning/PENDING_TASKS.md:48 | 2.7 QR, backup and restore, app lock | phone | S25, S66; R44, R7. |
+| docs/planning/PENDING_TASKS.md:54 | 3. R92 LGPL audio tag library | tracked R92 | Owner decision. |
+| docs/planning/PENDING_TASKS.md:55 | 3. R95 Open with ScanPro | tracked R95 | Owner decision (R95 (1)). |
+| docs/planning/PENDING_TASKS.md:56 | 3. R59 auto-capture of a screen | tracked R59 | Owner decision; PHONE_PASS S20 records it. |
+| docs/planning/PENDING_TASKS.md:57 | 3. R50 held-back permissions stash | tracked R50 | Owner, on the Mac. |
+| docs/planning/PENDING_TASKS.md:58 | 3. R93 CodeAnt bot | tracked R93 | Owner. (File says 893 open; R93 row says 893 open of 931 raised; fine.) |
+| docs/planning/PENDING_TASKS.md:59 | 3. Native-speaker read of hi, kn, ml, ta, te | owner | R19 and R52/R53 say completed 2026-11-21; this line is stale or the completion is unconfirmed; owner to say which. |
+| docs/planning/PENDING_TASKS.md:63-64 | 4. `docs/wip-patches/` (E1, E4, E8): three untested patches | after launch | Parked list (AGENT_COORDINATION.md:116-117) names `docs/wip-patches/` (E1, E4, E8). Not an R row; see TOOLS_IMPROVEMENTS E1, E4, E8 below. |
+| docs/planning/PENDING_TASKS.md:65 | 4. `docs/archive/TOOLS_IMPROVEMENTS.md` N10-N13 and E1-E11 | after launch | Parked list. Stale: N10 done (F310), N11 partly done (F310), E9 done (F310), E11 partly (F312), N4-N9 built (F301-F306). |
+| docs/planning/PENDING_TASKS.md:66 | 4. Undo history across sessions | after launch | Parked; `docs/design/UNDO_PERSISTENCE_DESIGN.md`; REMAINING_WORK 1.8. |
+| docs/planning/PENDING_TASKS.md:67 | 4. More languages (Marathi, Gujarati, Bengali, Punjabi) | after launch | Parked; REMAINING_WORK:219 "deliberately not added". |
+| docs/planning/PENDING_TASKS.md:68 | 4. Compose UI tests on an emulator in CI; golden comparison for screenshots (R7) | tracked R7 | Same as ROADMAP:30-33. |
+
+## 3. docs/ml/ML_PENDING.md
+
+| Source file:line | Item | Status | Evidence / notes |
+|---|---|---|---|
+| docs/ml/ML_PENDING.md:7-8 | Owner 1: photograph about 2,000 scenes on two phones | owner | R97 (recommendation: 1,500 to 3,000 scenes, at least two phones). Parked after launch; the 450 "no document" photos match R97's "empty desks". |
+| docs/ml/ML_PENDING.md:9 | Owner 2: label in Label Studio, run `import_labelstudio.py` | owner | R97. |
+| docs/ml/ML_PENDING.md:10 | Owner 3: copy to Drive, run `train_colab.ipynb` on a T4 | owner | R97 ("run `train_colab.ipynb`"). |
+| docs/ml/ML_PENDING.md:11 | Owner 4: bring back `page_detector_int8.tflite`, `page_detector.json`, score table | owner | R97 ("share the score table"). |
+| docs/ml/ML_PENDING.md:14-15 | Re-run the review of `scripts/ml-detector/` (workflow `review-ml-detector-kit` stopped unfinished) and fix confirmed findings | NEW | P3 / ML kit / `scripts/ml-detector/` / an unfinished review means unknown defects in the training kit; no R row; parked / add to R97 or a new R row as an after-launch item. |
+| docs/ml/ML_PENDING.md:16-18 | `import_labelstudio.py`: `--draw` previews, `--split` by EXIF time, URL-decode file names | NEW | P3 / ML kit / `scripts/ml-detector/import_labelstudio.py` / not in any R row; `--split` leaking near-identical shots across train/val/test would inflate scores / track under R97. |
+| docs/ml/ML_PENDING.md:19-20 | Correct `docs/ml/ML_DETECTION_PLAN.md` ("photos never leave the owner's computer" vs Colab to the owner's Drive) | NEW | P3 / privacy wording / `docs/ml/ML_DETECTION_PLAN.md` / a privacy statement that is wrong for the planned workflow; docs-only fix, could be done now / reword (British English) to say photos go to the owner's own Google Drive for training. |
+| docs/ml/ML_PENDING.md:21-22 | Known gaps: no label for pages cut by the frame edge; int8 corner drift 0.57% | NEW | P3 / ML kit / `scripts/ml-detector/` / not in any R row; relevant to R97 acceptance / add both to R97's acceptance list (re-measure int8 on the trained model). |
+| docs/ml/ML_PENDING.md:23-24 | Phase 2: LiteRT dependency and `NeuralPageFinder` behind a setting, measure on two phones | tracked R97 | R97 recommendation ends with exactly this; R106 holds the launch decision (`IS_TRAINED = false`); parked after launch. |
 
 ## 4. docs/archive/TOOLS_IMPROVEMENTS.md (N and E items, open checks)
 
@@ -265,33 +265,33 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | docs/archive/UX_REVIEW.md:106 | D6: Hindi, Tamil, Telugu fallback titles and file sizes | phone | S33 (language) and S10; R19, R52. |
 | docs/archive/UX_REVIEW.md:107 | D7: TalkBack and 200% font on dialogs | NEW | Same gap as ROADMAP:76 (one NEW item, see summary). |
 
-## 6. SMOOTHNESS_CHECK.md
+## 6. docs/testing/SMOOTHNESS_CHECK.md
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| SMOOTHNESS_CHECK.md:3-4 | Whole check "not done"; F165 and F166 unverified | tracked R55 | R55 (F165, F166, SMOOTHNESS_CHECK.md); PHONE_PASS S62 fills this table. |
-| SMOOTHNESS_CHECK.md:41-43 | Scenarios 1-4: camera open and close five times each | phone | PHONE_PASS S21 (camera open/close), R55, R60. |
-| SMOOTHNESS_CHECK.md:44 | Scenario 5: hint pill flicker | phone | S24; R61 (F331 added a 300 ms release; device check owed), R64. |
-| SMOOTHNESS_CHECK.md:45-46 | Scenarios 6-7: Merge and Compress progress dialogs | phone | S42 (progress card, cancel); R86, R87, R66. |
-| SMOOTHNESS_CHECK.md:47-48 | Scenarios 8-9: Organise 100+ pages, preview open and close | phone | S62; R55 (F166). |
-| SMOOTHNESS_CHECK.md:49-50 | Scenarios 10-11: Files 100+ docs; On this phone 500+ files | phone | S62, S32; R55, R67. |
-| SMOOTHNESS_CHECK.md:51 | Scenario 12: PDF viewer, 100 pages | phone | S62. |
-| SMOOTHNESS_CHECK.md:52 | Scenario 13: Crop editor drag | phone | S62. |
+| docs/testing/SMOOTHNESS_CHECK.md:3-4 | Whole check "not done"; F165 and F166 unverified | tracked R55 | R55 (F165, F166, docs/testing/SMOOTHNESS_CHECK.md); PHONE_PASS S62 fills this table. |
+| docs/testing/SMOOTHNESS_CHECK.md:41-43 | Scenarios 1-4: camera open and close five times each | phone | PHONE_PASS S21 (camera open/close), R55, R60. |
+| docs/testing/SMOOTHNESS_CHECK.md:44 | Scenario 5: hint pill flicker | phone | S24; R61 (F331 added a 300 ms release; device check owed), R64. |
+| docs/testing/SMOOTHNESS_CHECK.md:45-46 | Scenarios 6-7: Merge and Compress progress dialogs | phone | S42 (progress card, cancel); R86, R87, R66. |
+| docs/testing/SMOOTHNESS_CHECK.md:47-48 | Scenarios 8-9: Organise 100+ pages, preview open and close | phone | S62; R55 (F166). |
+| docs/testing/SMOOTHNESS_CHECK.md:49-50 | Scenarios 10-11: Files 100+ docs; On this phone 500+ files | phone | S62, S32; R55, R67. |
+| docs/testing/SMOOTHNESS_CHECK.md:51 | Scenario 12: PDF viewer, 100 pages | phone | S62. |
+| docs/testing/SMOOTHNESS_CHECK.md:52 | Scenario 13: Crop editor drag | phone | S62. |
 
-## 7. SCAN_QUALITY_TEST_PLAN.md (gates, none ticked; "do not mark passed until measured")
+## 7. docs/testing/SCAN_QUALITY_TEST_PLAN.md (gates, none ticked; "do not mark passed until measured")
 
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| SCAN_QUALITY_TEST_PLAN.md:5-17 | Device matrix (low/mid, mainstream, flagship, tablet) | owner | One phone owned; other makers via Play pre-launch report and closed test (RELEASE_PLAN Phase 3); R98, R2. |
-| SCAN_QUALITY_TEST_PLAN.md:19-36 | Private corpus of 100+ captures across 13 kinds | owner | Same as ROADMAP:39-40; R81, R97; PHONE_PASS S20 (40 pages). |
-| SCAN_QUALITY_TEST_PLAN.md:38-55 | Edge detection metrics and targets (>= 95% detection, median corner error <= 1.5%, < 2% false auto-captures) | phone | S20, S22, S92; R81, R56, R106. Needs the labelled corpus above. |
-| SCAN_QUALITY_TEST_PLAN.md:57-66 | Auto-capture behaviour, 20 attempts per device | phone | S24, S25; R81, R60. |
-| SCAN_QUALITY_TEST_PLAN.md:68-80 | Final image quality across seven filters | phone | S28; R64. |
-| SCAN_QUALITY_TEST_PLAN.md:82-96 | OCR accuracy: CER or WER by script, rotate/crop re-recognition, searchable copy | phone | S28 (OCR on printed and handwritten page); no R row measures WER; folded into the NEW "release metrics" row (ROADMAP:41-42). |
-| SCAN_QUALITY_TEST_PLAN.md:98-111 | Performance gates (preview <= 1.5 s, p95 <= 100 ms, crop <= 1.5 s, OCR <= 2.5 s, export <= 10 s, no ANR in a 100-page stress) | phone | S05, S21, S24, S62-S64 use the coordinator's thresholds (PHONE_PASS section 1a); R110, R101, R55. |
-| SCAN_QUALITY_TEST_PLAN.md:113-130 | Memory and stability run (100 pages, filters, OCR all, export, background, rotate) | phone | S63, S64, S65; R110, R101. |
-| SCAN_QUALITY_TEST_PLAN.md:132-139 | Accessibility and editor precision (handles at large font, loupe, TalkBack, contrast, 200% font) | NEW | Same gap as ROADMAP:76 (no PHONE_PASS step). |
-| SCAN_QUALITY_TEST_PLAN.md:141-153 | Regression record kept per release | NEW | Same as ROADMAP:41-42. |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:5-17 | Device matrix (low/mid, mainstream, flagship, tablet) | owner | One phone owned; other makers via Play pre-launch report and closed test (RELEASE_PLAN Phase 3); R98, R2. |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:19-36 | Private corpus of 100+ captures across 13 kinds | owner | Same as ROADMAP:39-40; R81, R97; PHONE_PASS S20 (40 pages). |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:38-55 | Edge detection metrics and targets (>= 95% detection, median corner error <= 1.5%, < 2% false auto-captures) | phone | S20, S22, S92; R81, R56, R106. Needs the labelled corpus above. |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:57-66 | Auto-capture behaviour, 20 attempts per device | phone | S24, S25; R81, R60. |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:68-80 | Final image quality across seven filters | phone | S28; R64. |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:82-96 | OCR accuracy: CER or WER by script, rotate/crop re-recognition, searchable copy | phone | S28 (OCR on printed and handwritten page); no R row measures WER; folded into the NEW "release metrics" row (ROADMAP:41-42). |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:98-111 | Performance gates (preview <= 1.5 s, p95 <= 100 ms, crop <= 1.5 s, OCR <= 2.5 s, export <= 10 s, no ANR in a 100-page stress) | phone | S05, S21, S24, S62-S64 use the coordinator's thresholds (PHONE_PASS section 1a); R110, R101, R55. |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:113-130 | Memory and stability run (100 pages, filters, OCR all, export, background, rotate) | phone | S63, S64, S65; R110, R101. |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:132-139 | Accessibility and editor precision (handles at large font, loupe, TalkBack, contrast, 200% font) | NEW | Same gap as ROADMAP:76 (no PHONE_PASS step). |
+| docs/testing/SCAN_QUALITY_TEST_PLAN.md:141-153 | Regression record kept per release | NEW | Same as ROADMAP:41-42. |
 
 ## 8. docs/archive/ARTEMIS_SCREEN_TEST_PLAN.md (nothing run; closes R7, R19, R24, R25, R36)
 
@@ -338,43 +338,43 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 | ML Owner 1 to 4 | R97 | yes |
 | ML next session: kit review | none | NOT COVERED |
 | ML next session: `--draw`, `--split` by EXIF, URL-decode | none | NOT COVERED |
-| ML next session: fix `ML_DETECTION_PLAN.md` privacy wording | none | NOT COVERED |
+| ML next session: fix `docs/ml/ML_DETECTION_PLAN.md` privacy wording | none | NOT COVERED |
 | ML known gaps (edge-cut pages, int8 drift) | none | NOT COVERED |
 | ML Phase 2 (LiteRT, NeuralPageFinder) | R97, R106 | yes |
 
 ## Part C: older reports
 | Source file:line | Item | Status | Evidence / notes |
 |---|---|---|---|
-| TRANSLATION_REVIEW.md:26-40 | Native speaker to decide tone/idiom: greetings (ml, kn), exposure (ta), widget_import wording, What's new literal copy, Hindi "kripaya", string length | tracked R19 | R19 says strings_themes_tips.xml was reviewed 2026-11-21; machine-written F310-F312 strings (strings_tools_advanced.xml) and T-series new strings still await a native read. The older tone points are not named in R19 but fall under the same native-speaker review; no R row lists them individually |
-| TRANSLATION_REVIEW.md:41 | Length: `settings_review_mode_subtitle`, `doc_share_pdf_will_shrink`, `scan_quality_blurry` may wrap to 3 lines at 360 dp, large font | phone | PHONE_PASS.md has large-font passes; REVIEW_REPORT F89 shows 2.0 font scale on device for Settings (RAN-PASS) |
-| TRANSLATION_REVIEW.md:42 | Document tab labels truncating in Hindi, Tamil, Telugu (R41 leftover) | done F89 (Tamil) / phone (hi, te) | REVIEW_REPORT.md F89: Tamil tabs fit on device with `FitText`. Hindi and Telugu not stated as device-checked; covered by the phone pass |
-| TRANSLATION_REVIEW.md:44-48 | "How to run the next pass" for strings added later | tracked R19 | Process note; the unreviewed later strings are R19 |
+| docs/reviews/TRANSLATION_REVIEW.md:26-40 | Native speaker to decide tone/idiom: greetings (ml, kn), exposure (ta), widget_import wording, What's new literal copy, Hindi "kripaya", string length | tracked R19 | R19 says strings_themes_tips.xml was reviewed 2026-11-21; machine-written F310-F312 strings (strings_tools_advanced.xml) and T-series new strings still await a native read. The older tone points are not named in R19 but fall under the same native-speaker review; no R row lists them individually |
+| docs/reviews/TRANSLATION_REVIEW.md:41 | Length: `settings_review_mode_subtitle`, `doc_share_pdf_will_shrink`, `scan_quality_blurry` may wrap to 3 lines at 360 dp, large font | phone | PHONE_PASS.md has large-font passes; REVIEW_REPORT F89 shows 2.0 font scale on device for Settings (RAN-PASS) |
+| docs/reviews/TRANSLATION_REVIEW.md:42 | Document tab labels truncating in Hindi, Tamil, Telugu (R41 leftover) | done F89 (Tamil) / phone (hi, te) | docs/reviews/REVIEW_REPORT.md F89: Tamil tabs fit on device with `FitText`. Hindi and Telugu not stated as device-checked; covered by the phone pass |
+| docs/reviews/TRANSLATION_REVIEW.md:44-48 | "How to run the next pass" for strings added later | tracked R19 | Process note; the unreviewed later strings are R19 |
 | docs/archive/FULL_AUDIT_REPORT.md:109-110 (sec 4.2) | Play Console foreground-service declaration (`dataSync`) with demo video | tracked R103 | R103 (2): no record the FOREGROUND_SERVICE_DATA_SYNC declaration was filed. Owner action |
-| docs/archive/FULL_AUDIT_REPORT.md (sec 4.3, 6.2) | Data Safety form: disclose ML Kit diagnostics per PLAY_STORE_CHECKLIST.md | owner | Play Console task; R103 item (3) covers account/store items; RELEASE_PLAN.md lists Play Console as Owner |
-| docs/archive/FULL_AUDIT_REPORT.md (sec 6.3) | Release signing keystore via -Pscanpro.keystore | owner | RELEASE_PLAN.md: Owner owns signing key |
+| docs/archive/FULL_AUDIT_REPORT.md (sec 4.3, 6.2) | Data Safety form: disclose ML Kit diagnostics per docs/release/PLAY_STORE_CHECKLIST.md | owner | Play Console task; R103 item (3) covers account/store items; docs/release/RELEASE_PLAN.md lists Play Console as Owner |
+| docs/archive/FULL_AUDIT_REPORT.md (sec 6.3) | Release signing keystore via -Pscanpro.keystore | owner | docs/release/RELEASE_PLAN.md: Owner owns signing key |
 | docs/archive/FULL_AUDIT_REPORT.md (sec 6.4) | Physical device passes: Android 17, tablet rotation, hardware camera | phone | PHONE_PASS.md S67 (Android 17 and a tablet, closes R2); R7 covers "nothing verified on a device" |
 | docs/archive/FULL_AUDIT_REPORT.md:1-12 | Verdict "Production Ready", 444 tests | n/a (stale) | Superseded: current gate 1,622 tests; R103 is a P0 Play blocker. Not an open item but the verdict is out of date |
-| REVIEW_REPORT.md:1.3 | Physical tablet NOT-RUN | phone | PHONE_PASS.md S67 |
-| REVIEW_REPORT.md:1.3 | Android 17 emulator NOT-RUN | phone | PHONE_PASS.md S67; R2 |
-| REVIEW_REPORT.md:1.3 | Book double-page auto-split only PARTIAL | phone | R7/R64 device checks; no separate row. Curved-book de-warping is not implemented (see benchmark rows) |
-| REVIEW_REPORT.md:60 (finding R43, P2) | Images to PDF: single PhotoPicker URI may not open the order dialog | NEW | P3 | Images to PDF | `feature/tools/PdfToolsScreen.kt`, `ImagesToPdfEditor.kt` | Report's cause (GetMultipleContents with a single pick) not re-verified; F90 changed the dialog but not the picker. Recommend a Robolectric or phone check that one picked photo opens the editor. Note the report's "R43" is not the current R43 (data recovery) |
-| REVIEW_REPORT.md:61 (finding R44, P3) | Settings storage card shows 43 MB for 2 PDFs because of staging cache | NEW | P3 | Settings / storage | `PdfToolsViewModel.kt` ~894 (cleanup), `ImagesToPdfEditor.kt:158` | The Images to PDF staging dirs (`img2pdf_order_*`) are now deleted in a `finally` (done), but the storage card still has not been checked for cache bloat from abandoned dialogs. Recommend a stale-staging sweep at start-up (24 h) and a phone check of the card. Old R44 id differs from current R44 (QR/Sign) |
-| REVIEW_REPORT.md:62 (finding R45) | Tip card "Next tip" touches right edge at font 1.3, 360 dp | done F93 | F93: `HomeTips.kt` Row replaced by `FlowRow`. Not device-rechecked (phone pass) |
-| REVIEW_REPORT.md:63 (finding R46, P2) | Disabled Move earlier/later on 1-page doc gives no explanation to screen readers | NEW | P3 | Accessibility | `feature/document/DocumentScreen.kt` (`MoveButton` ~l.1782) | F94 raised the target to 48 dp, but the button is still plain `enabled = false` with no state description. Recommend `stateDescription` ("only one page") or hide the buttons when pages <= 1 |
-| REVIEW_REPORT.md:5 row 1 | Auto-capture countdown / haptic ring | NEW | P3 | Scan flow | `scanner/CameraScannerScreen.kt` | Auto-capture exists (~l.560); no stability ring or shutter haptic found (haptics only in bottom bar, library, review). Feature suggestion; recommend after launch |
-| REVIEW_REPORT.md:5 row 2 | Drag-to-reorder in Images to PDF | done | `ImagesToPdfEditor.kt:518` uses `ReorderablePageGrid` (`PageGrid.kt`, long-press drag) |
-| REVIEW_REPORT.md:5 row 3 | Full-screen zoomable page lightbox | done | `feature/document/PagePreviewDialog.kt` uses `detectTransformGestures` |
-| REVIEW_REPORT.md:5 row 4 | Home quick filter chips (Favourites, types) | done (partly) | `LibraryScreen.kt`: `favoritesOnly` filter and tag `FilterChip`s exist; "PDFs / ID cards / Receipts" type chips not found. Treat as done enough; remainder is a feature idea, after launch |
-| REVIEW_REPORT.md:5 row 5 / top-10 #2 | Cache eviction worker / prune staging | NEW | P3 | Storage | `PdfToolsViewModel.kt`, `ImagesToPdfEditor.kt:158` | Deleted on finish/cancel, but a killed process leaves `img2pdf_order_*`. See finding R44 row; one recommendation |
-| REVIEW_REPORT.md:5 row 6 / top-10 #4 | Level bubble in camera | done | `CameraScannerScreen.kt` ~l.1275: accelerometer level bubble (`showLevel`) |
-| REVIEW_REPORT.md:5 row 7 | Remember last export format | after launch | No code found (no preference); feature idea, not a defect. Not in the Parked list by name |
-| REVIEW_REPORT.md:5 row 8 / top-10 #8 | Configurable app-lock timeout | after launch | Fixed `LOCK_TIMEOUT_MS = 30_000L` in `MainActivity.kt:611`; no setting. Feature idea; not in the Parked list by name |
-| REVIEW_REPORT.md:6 #1 | Verify PhotoPicker persistence (R43) | NEW | see finding R43 row | |
-| REVIEW_REPORT.md:6 #3 | Accessible explanation for disabled Move/Split on single page | NEW | see finding R46 row | |
-| REVIEW_REPORT.md:6 #5 | Haptic and audio feedback toggle for shutter and edge lock | after launch | No shutter haptic in `scanner/`; feature idea |
-| REVIEW_REPORT.md:6 #6, #7 | Favourites chip; page lightbox | done | See rows above |
-| REVIEW_REPORT.md:6 #9 | ML Kit translate model download shows MB progress and notification | NEW | P3 | Translate | `feature/document/DocumentScreen.kt` ~l.527 | Not verified in code (only a boolean `translating` seen). Recommend checking whether the first-time model download shows progress and works offline-first; policy-wise it is a network download, so also record it in the privacy note |
-| REVIEW_REPORT.md:6 #10 | Roborazzi/Paparazzi landscape screenshot tests in CI | after launch | Not in `build.gradle.kts`/catalog. Robolectric layout tests exist instead (CLAUDE.md pattern); R7 asks for goldens |
+| docs/reviews/REVIEW_REPORT.md:1.3 | Physical tablet NOT-RUN | phone | PHONE_PASS.md S67 |
+| docs/reviews/REVIEW_REPORT.md:1.3 | Android 17 emulator NOT-RUN | phone | PHONE_PASS.md S67; R2 |
+| docs/reviews/REVIEW_REPORT.md:1.3 | Book double-page auto-split only PARTIAL | phone | R7/R64 device checks; no separate row. Curved-book de-warping is not implemented (see benchmark rows) |
+| docs/reviews/REVIEW_REPORT.md:60 (finding R43, P2) | Images to PDF: single PhotoPicker URI may not open the order dialog | NEW | P3 | Images to PDF | `feature/tools/PdfToolsScreen.kt`, `ImagesToPdfEditor.kt` | Report's cause (GetMultipleContents with a single pick) not re-verified; F90 changed the dialog but not the picker. Recommend a Robolectric or phone check that one picked photo opens the editor. Note the report's "R43" is not the current R43 (data recovery) |
+| docs/reviews/REVIEW_REPORT.md:61 (finding R44, P3) | Settings storage card shows 43 MB for 2 PDFs because of staging cache | NEW | P3 | Settings / storage | `PdfToolsViewModel.kt` ~894 (cleanup), `ImagesToPdfEditor.kt:158` | The Images to PDF staging dirs (`img2pdf_order_*`) are now deleted in a `finally` (done), but the storage card still has not been checked for cache bloat from abandoned dialogs. Recommend a stale-staging sweep at start-up (24 h) and a phone check of the card. Old R44 id differs from current R44 (QR/Sign) |
+| docs/reviews/REVIEW_REPORT.md:62 (finding R45) | Tip card "Next tip" touches right edge at font 1.3, 360 dp | done F93 | F93: `HomeTips.kt` Row replaced by `FlowRow`. Not device-rechecked (phone pass) |
+| docs/reviews/REVIEW_REPORT.md:63 (finding R46, P2) | Disabled Move earlier/later on 1-page doc gives no explanation to screen readers | NEW | P3 | Accessibility | `feature/document/DocumentScreen.kt` (`MoveButton` ~l.1782) | F94 raised the target to 48 dp, but the button is still plain `enabled = false` with no state description. Recommend `stateDescription` ("only one page") or hide the buttons when pages <= 1 |
+| docs/reviews/REVIEW_REPORT.md:5 row 1 | Auto-capture countdown / haptic ring | NEW | P3 | Scan flow | `scanner/CameraScannerScreen.kt` | Auto-capture exists (~l.560); no stability ring or shutter haptic found (haptics only in bottom bar, library, review). Feature suggestion; recommend after launch |
+| docs/reviews/REVIEW_REPORT.md:5 row 2 | Drag-to-reorder in Images to PDF | done | `ImagesToPdfEditor.kt:518` uses `ReorderablePageGrid` (`PageGrid.kt`, long-press drag) |
+| docs/reviews/REVIEW_REPORT.md:5 row 3 | Full-screen zoomable page lightbox | done | `feature/document/PagePreviewDialog.kt` uses `detectTransformGestures` |
+| docs/reviews/REVIEW_REPORT.md:5 row 4 | Home quick filter chips (Favourites, types) | done (partly) | `LibraryScreen.kt`: `favoritesOnly` filter and tag `FilterChip`s exist; "PDFs / ID cards / Receipts" type chips not found. Treat as done enough; remainder is a feature idea, after launch |
+| docs/reviews/REVIEW_REPORT.md:5 row 5 / top-10 #2 | Cache eviction worker / prune staging | NEW | P3 | Storage | `PdfToolsViewModel.kt`, `ImagesToPdfEditor.kt:158` | Deleted on finish/cancel, but a killed process leaves `img2pdf_order_*`. See finding R44 row; one recommendation |
+| docs/reviews/REVIEW_REPORT.md:5 row 6 / top-10 #4 | Level bubble in camera | done | `CameraScannerScreen.kt` ~l.1275: accelerometer level bubble (`showLevel`) |
+| docs/reviews/REVIEW_REPORT.md:5 row 7 | Remember last export format | after launch | No code found (no preference); feature idea, not a defect. Not in the Parked list by name |
+| docs/reviews/REVIEW_REPORT.md:5 row 8 / top-10 #8 | Configurable app-lock timeout | after launch | Fixed `LOCK_TIMEOUT_MS = 30_000L` in `MainActivity.kt:611`; no setting. Feature idea; not in the Parked list by name |
+| docs/reviews/REVIEW_REPORT.md:6 #1 | Verify PhotoPicker persistence (R43) | NEW | see finding R43 row | |
+| docs/reviews/REVIEW_REPORT.md:6 #3 | Accessible explanation for disabled Move/Split on single page | NEW | see finding R46 row | |
+| docs/reviews/REVIEW_REPORT.md:6 #5 | Haptic and audio feedback toggle for shutter and edge lock | after launch | No shutter haptic in `scanner/`; feature idea |
+| docs/reviews/REVIEW_REPORT.md:6 #6, #7 | Favourites chip; page lightbox | done | See rows above |
+| docs/reviews/REVIEW_REPORT.md:6 #9 | ML Kit translate model download shows MB progress and notification | NEW | P3 | Translate | `feature/document/DocumentScreen.kt` ~l.527 | Not verified in code (only a boolean `translating` seen). Recommend checking whether the first-time model download shows progress and works offline-first; policy-wise it is a network download, so also record it in the privacy note |
+| docs/reviews/REVIEW_REPORT.md:6 #10 | Roborazzi/Paparazzi landscape screenshot tests in CI | after launch | Not in `build.gradle.kts`/catalog. Robolectric layout tests exist instead (CLAUDE.md pattern); R7 asks for goldens |
 | docs/SCANNER_QUALITY_UPGRADE.md:19-25 | Real-hardware checklist (indicators, glare on desk, blur at zoom levels, auto-capture at an angle, rotation/EXIF, portrait/landscape/200% font/TalkBack, no accelerometer) | tracked R25 | R25 (limits unverified on real photos) plus R7/R64. Phone pass S21/S27 cover camera |
 | docs/SCANNER_QUALITY_UPGRADE.md:6 | "Run testDebugUnitTest and compileDebugKotlin; ideally camera instrumentation and real-photo golden fixtures" | tracked R7, R25 | Unit tests run in the final gate (1,622 pass); instrumentation and fixtures not done |
 | docs/SCANNER_QUALITY_UPGRADE.md:26 | Tune thresholds with labelled images across phones before claiming accuracy | tracked R25 | R25 gives the exact procedure |
@@ -392,8 +392,8 @@ Many NEW rows are the same gap seen in several files, so they collapse into 12 R
 
 ## Per-report historical verdict
 
-- TRANSLATION_REVIEW.md: all items done or tracked (R19, phone pass). Safe to mark historical.
+- docs/reviews/TRANSLATION_REVIEW.md: all items done or tracked (R19, phone pass). Safe to mark historical.
 - docs/archive/FULL_AUDIT_REPORT.md: all items tracked (R103, R7, S67) or owner actions; its "Production Ready" verdict is stale. Safe to mark historical, with a note that R103 supersedes it.
-- REVIEW_REPORT.md: NOT yet fully covered. Items still needing a row: finding R43 (single PhotoPicker), R44 (cache bloat), R46 (disabled move buttons, screen readers), translate model download progress. Several improvement ideas are feature backlog (after launch). Mark historical only after those NEW rows are added, or after the owner accepts them as dropped. Note its IDs R43-R46 collide with the current AUDIT_FINDINGS.md R43-R46.
+- docs/reviews/REVIEW_REPORT.md: NOT yet fully covered. Items still needing a row: finding R43 (single PhotoPicker), R44 (cache bloat), R46 (disabled move buttons, screen readers), translate model download progress. Several improvement ideas are feature backlog (after launch). Mark historical only after those NEW rows are added, or after the owner accepts them as dropped. Note its IDs R43-R46 collide with the current AUDIT_FINDINGS.md R43-R46.
 - docs/SCANNER_QUALITY_UPGRADE.md: all items tracked (R25, R7, R64). Safe to mark historical.
 - docs/SCANPRO_2026_BENCHMARK_AND_VALIDATION.md: all items tracked (R25, R7, R19, R44, R97) or owner/after launch, but dewarping and OCR word boxes are untracked ideas; add them to the Parked list, then mark historical.

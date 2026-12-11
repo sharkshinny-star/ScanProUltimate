@@ -15,7 +15,7 @@ Two kinds of reference are checked:
   2. File references to documents: a token ending in .md or .txt (for example `docs/agents/AGENT_COORDINATION.md`, or a
      bare `AUDIT_FINDINGS.md`) must resolve relative to the file's own folder or to the repository root. Tokens that contain
      wildcards, placeholders (<, >, {, $, *), a URL, or an absolute path are skipped. A .txt name is checked only if a tracked file has that name
-     (other .txt names are generated outputs). Sources under results/ are data and skipped. Kotlin sources are not scanned.
+     (other .txt names are generated outputs). Sources under results/ are data and skipped (so are this script and its baseline). Kotlin sources are not scanned.
 Exit 0 = no new problems, 1 = problems, 2 = usage error.
 """
 import os, re, subprocess, sys
@@ -23,7 +23,9 @@ import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCE_EXT = (".md", ".txt", ".sh", ".py", ".kts", ".yml", ".yaml", ".toml")
 LINK = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+LINK_TEXT = re.compile(r"\[[^\]\n]*\](\()")
 REF = re.compile(r"(?<![\w./@-])((?:[\w.-]+/)*[\w.-]+\.(?:md|txt))(?![\w/-])")
+SELF = {"scripts/ci/check-doc-links.py", "scripts/ci/doc-links-baseline.txt"}
 SKIP_CHARS = set("<>{}$*|\\")
 
 
@@ -64,7 +66,7 @@ def main(argv):
     names = {os.path.basename(p) for p in paths}
     problems = set()
     for p in paths:
-        if not p.endswith(SOURCE_EXT) or (not archive and p.startswith("docs/archive/")) or p.startswith(".agents/") or "/results/" in p:
+        if not p.endswith(SOURCE_EXT) or (not archive and p.startswith("docs/archive/")) or p.startswith(".agents/") or p in SELF or "/results/" in p:
             continue
         try:
             text = open(os.path.join(ROOT, p), encoding="utf-8", errors="replace").read()
@@ -78,7 +80,8 @@ def main(argv):
                     continue
                 if not exists(p, t, files, dirs):
                     problems.add(f"{p} -> {t}")
-        for m in REF.finditer(text):
+        scan = LINK_TEXT.sub(r"\1", text) if is_md else text  # link text is a label, not a reference
+        for m in REF.finditer(scan):
             t = m.group(1)
             if SKIP_CHARS & set(t) or t.startswith("/") or "://" in t or t.endswith((".d.md", ".d.txt")):
                 continue

@@ -41,7 +41,7 @@ Report: files changed, shared files touched, Ran: / Not run: / Unsure:
 ## 4. Phone work (agent on the Mac, phone connected)
 
 ```
-Read GEMINI.md and GEMINI_TASKS.md. Then do <action P1-2 / the smoke test in docs/PHONE_SMOKE_TEST.md>.
+Read GEMINI.md and docs/agents/GEMINI_TASKS.md. Then do <action P1-2 / the smoke test in docs/PHONE_SMOKE_TEST.md>.
 Release build only, installed with scripts/phone-release.sh run in the background. Observe and record; do not change
 app code. Record PASS, FAIL or NOT RUN for every step with the build hash, phone model and Android version.
 Stop and tell me if a build fails, adb shows no phone, or a step needs my hands.

@@ -1,6 +1,6 @@
 # ScanPro Ultimate — Google Play Submission Checklist
 
-This is the top-level **Play Console submission & product checklist** (identity, privacy, declarations, functional QA, store listing). For the gated release-readiness tracker (Gates A–O and per-commit audit evidence), see [`docs/playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md`](docs/playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md).
+This is the top-level **Play Console submission & product checklist** (identity, privacy, declarations, functional QA, store listing). For the gated release-readiness tracker (Gates A–O and per-commit audit evidence), see [`docs/playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md`](../playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md).
 
 Complete both against Play Console and a real signed release build before publishing.
 
@@ -66,7 +66,7 @@ source and destination languages. Play treats an SDK's collection as the app's.
 
 Decide before submitting: (1) whether to tick "shared" as well as "collected", since Play's sharing rules treat a transfer
 to an SDK provider as sharing unless the provider acts as your service provider; Google's own Play guidance for its SDKs
-is the reference. (2) Add the same list to the privacy policy (`PRIVACY_POLICY_TEMPLATE.md` already has the ML Kit
+is the reference. (2) Add the same list to the privacy policy (`docs/release/PRIVACY_POLICY_TEMPLATE.md` already has the ML Kit
 paragraph; keep the two consistent). (3) The `INTERNET` permission exists so Google's components can download ML Kit models, the document-scanner component and
 translation language packs, for ML Kit's diagnostics, and for Google Play's in-app rating card and translation-module
 delivery (not translation alone); say so if the form asks.
@@ -102,7 +102,7 @@ that answer: it would make the feature a hydration tracker, which Google's Nutri
 - [ ] Manual crop remains usable when automatic edge confidence is weak.
 - [ ] Auto-capture does not repeatedly fire while the page is moving.
 
-See `SCAN_QUALITY_TEST_PLAN.md` for measurable acceptance criteria.
+See `docs/testing/SCAN_QUALITY_TEST_PLAN.md` for measurable acceptance criteria.
 
 ## 5. OCR, search, and intelligence
 

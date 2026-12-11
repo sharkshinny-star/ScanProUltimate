@@ -1,6 +1,6 @@
 # Play submission recheck — 5 December 2026
 
-Status: source-level review only. Not an approved Play Console declaration. Git checkout, Gradle resolution, release packaging and on-device verification were unavailable. Merge these findings into the existing PLAY_STORE_CHECKLIST.md and PLAYSTORE_DECLARATIONS.md after claiming the task on the coordination board. Do not replace newer entries wholesale.
+Status: source-level review only. Not an approved Play Console declaration. Git checkout, Gradle resolution, release packaging and on-device verification were unavailable. Merge these findings into the existing docs/release/PLAY_STORE_CHECKLIST.md and PLAYSTORE_DECLARATIONS.md after claiming the task on the coordination board. Do not replace newer entries wholesale.
 
 ## Data safety and privacy
 

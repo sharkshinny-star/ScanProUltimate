@@ -9,6 +9,6 @@ This file used to hold a stale task list. It is replaced by four self-contained 
 
 5. `docs/IMAGE_QUALITY_NEXT.md`: image-quality work (T123): rules, setup, measured state, dropped ideas, next steps with acceptance tests. Start here for "improve scan quality".
 
-Source of truth for open rows: `AUDIT_FINDINGS.md` ("Open"); by priority: `REMAINING_WORK.md`; phone checklists: `ANDROID_STUDIO_TASKS.md`.
+Source of truth for open rows: `AUDIT_FINDINGS.md` ("Open"); by priority: `REMAINING_WORK.md`; phone checklists: `docs/agents/ANDROID_STUDIO_TASKS.md`.
 
 6. `docs/PENDING_ACTIONS.md`: planned or started work that is not done (Edit PDF editor in detail, remaining UI rows, new tools, signature check), with what to do and how.

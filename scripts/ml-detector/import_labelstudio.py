@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn a Label Studio JSON export of real photos into labels.jsonl (ML_DETECTION_PLAN.md, Phase 0 step 2).
+"""Turn a Label Studio JSON export of real photos into labels.jsonl (docs/ml/ML_DETECTION_PLAN.md, Phase 0 step 2).
 
 Label Studio runs on your own computer (``pip install label-studio && label-studio``); nothing leaves it. Use this
 labelling setup (Settings > Labeling Interface > Code):

@@ -1,6 +1,6 @@
 # ScanPro master roadmap (CTO, 2026-12-05)
 
-The single plan for the owner's "Global #1" brief. Open items live in `AUDIT_FINDINGS.md` and are listed in `REMAINING_WORK.md`; daily coordination happens in `AGENT_COORDINATION.md`. `NUMBER_ONE_PLAN.md` and `ROADMAP.md` are background; where they differ, this file wins.
+The single plan for the owner's "Global #1" brief. Open items live in `AUDIT_FINDINGS.md` and are listed in `REMAINING_WORK.md`; daily coordination happens in `AGENT_COORDINATION.md`. `docs/planning/NUMBER_ONE_PLAN.md` and `docs/planning/ROADMAP.md` are background; where they differ, this file wins.
 
 Statuses (from the brief): NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED, VERIFIED, BLOCKED, DEFERRED.
 
@@ -76,7 +76,7 @@ Each item needs a measured accuracy before it ships. Deferred until scan quality
 
 ## What only the owner can unblock
 
-1. About 40 real photos (`REAL_PHOTO_SET.md`): this unblocks the learned page finder and calibrated thresholds.
+1. About 40 real photos (`docs/testing/REAL_PHOTO_SET.md`): this unblocks the learned page finder and calibrated thresholds.
 2. One hour with the phone and the Mac agent: this unblocks every phone metric and the device checks.
 3. The R161 app-size choice.
 4. The author's written permission for DocScanner training.
@@ -135,6 +135,6 @@ Order: 1a (running), AS-1/AS-2/F410 phone runs (owner), 1d, 1b, 3, 4, 2 fixes, 5
 
 **T103 result (2026-12-05):** UVDoc-trained finder: owner-test 9/14 (classical 5), DocScanner val 85/112 (classical 93); either one right on 101/112 (90%), so the gated hybrid (item 1a) is the route. Not shipped: UVDoc photos use DTD backgrounds (research-use terms). Next for 1a: retrain on licence-clean data only (synthetic with CC0 backgrounds + the owner's photos), then the gated hybrid tuned on val. T103 archived.
 
-**Owner decision (2026-12-05):** All files access stays off for 1.0 (`-Pscanpro.allFilesAccess=false`); enable it in the first update after launch with the Play declaration and video (`PLAY_ALL_FILES_ACCESS.md`), and switch it off again if Google rejects it.
+**Owner decision (2026-12-05):** All files access stays off for 1.0 (`-Pscanpro.allFilesAccess=false`); enable it in the first update after launch with the Play declaration and video (`docs/release/PLAY_ALL_FILES_ACCESS.md`), and switch it off again if Google rejects it.
 
 **GPU for the learned finder (owner, 2026-12-05):** restore `litert-gpu` only when the finder ships and a phone measurement shows CPU inference is too slow for the live frame budget (p95 over about 30 ms); keep the CPU fallback and a crash guard, and measure both on the phone before enabling it by default.
