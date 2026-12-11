@@ -47,6 +47,10 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, confidence gate 0.28 experiment, no code change)
+
+- Scan-bench (desktop JVM): gate 0.28 gave the same as 0.26: SmartDoc dev found 591, within 2 % 555; held-out 385 / 363 (0.30: 384 / 362); DocScanner unchanged; no-page cropped 0/12; reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
+
 ## Latest results (2026-12-11, confidence gate 0.26 experiment, no code change)
 
 - Scan-bench (desktop JVM): gate 0.26 against 0.30: SmartDoc dev found 591 (590), within 2 % 555 (555); held-out 385 / 363 (384 / 362); DocScanner unchanged; no-page scenes passing on confidence alone 11/12 (7/12); reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
