@@ -149,6 +149,11 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** False until the first-run welcome has been shown and closed. */
     val welcomeSeen: Flow<Boolean> = preferences.map { it[keyWelcomeSeen] ?: false }
 
+    /** The intro pages were walked through again (a phone that had already seen the welcome): end with it once more. */
+    suspend fun setWelcomeUnseen() {
+        context.scanProSettings.edit { it[keyWelcomeSeen] = false }
+    }
+
     suspend fun setWelcomeSeen() {
         context.scanProSettings.edit { it[keyWelcomeSeen] = true }
     }

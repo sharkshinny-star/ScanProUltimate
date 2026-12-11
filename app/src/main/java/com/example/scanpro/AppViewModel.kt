@@ -103,6 +103,11 @@ class AppViewModel @Inject constructor(
      * Closing the welcome also counts as having seen the current "What's new": it covers the same ground. It also arms
      * the first-time introductions (F146), before the welcome is marked seen, so the Home tour finds them armed.
      */
+    /** Called when the intro pages are shown: the flow always ends with the "Scan your first page" welcome. */
+    fun replayWelcome() {
+        viewModelScope.launch { settings.setWelcomeUnseen() }
+    }
+
     fun markWelcomeSeen() {
         com.example.scanpro.data.FirstRunHints.arm(context)
         viewModelScope.launch {

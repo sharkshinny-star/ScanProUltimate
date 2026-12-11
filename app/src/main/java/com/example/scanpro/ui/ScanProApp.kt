@@ -175,7 +175,7 @@ fun ScanProApp(
             label = "languagePickerCrossfade"
         ) { step ->
             if (step == 0) {
-                IntroPagerScreen(onDone = { introStep = 1 })
+                IntroPagerScreen(onDone = { viewModel.replayWelcome(); introStep = 1 })
             } else if (step == 2) {
                 PermissionsIntroScreen(onDone = { introStep = 3 })
             } else if (step == 1) {
