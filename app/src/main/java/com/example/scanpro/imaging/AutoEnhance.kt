@@ -128,9 +128,9 @@ internal object AutoEnhance {
 
     /**
      * Enhances [rgb] and returns the result; see the class note for ownership. [glare] and [showThrough] switch the
-     * stage 2c steps (off by default since R221: the show-through lift could whiten faint pencil, print and hairlines and the glare step could fire on grey content; the bench and tests switch them on), [probe] records what they found.
+     * stage 2c steps (glare is off by default since R221: it could fire on grey content; show-through is on by default again after F461's narrowing and the bench check recorded with this change; the bench and tests switch either), [probe] records what they found.
      */
-    fun apply(rgb: Mat, glare: Boolean = false, showThrough: Boolean = false, probe: Probe? = null): Mat {
+    fun apply(rgb: Mat, glare: Boolean = false, showThrough: Boolean = SHOW_THROUGH_DEFAULT, probe: Probe? = null): Mat {
         if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return rgb
         val small = downscaled(rgb)
         val balanced = balanced(small)
@@ -735,6 +735,9 @@ internal object AutoEnhance {
      */
     private const val GHOST_QUANTILE = 0.8
     private const val GHOST_MAX_DEPTH = 0.12
+    /** P2-8 stage 2c: the show-through lift is on by default (bench: 0 of 112 DocScanner photos lose local contrast, 6 gain). The glare step stays off: it has not been shown safe on real photos. */
+    const val SHOW_THROUGH_DEFAULT = true
+
     private const val GHOST_MIN_DEPTH = 0.065
     /** The front's print (the darkest [GHOST_PRINT_QUANTILE] of the page) is at least [GHOST_PRINT_MIN] deep and [GHOST_PRINT_RATIO] times the marks. */
     private const val GHOST_PRINT_QUANTILE = 0.01
