@@ -266,6 +266,11 @@ object DocumentEdgeDetector {
     private const val CHROMA_MIN_GAP = 24.0
     private const val CHROMA_MIN_SHARE = 0.08
     private const val CHROMA_WEIGHT = 0.96
+    /** Tint source (a page and its desk of one brightness and colour strength but another hue): gap, weight, blur and trigger. */
+    private const val TINT_MIN_GAP = 6.0
+    private const val TINT_WEIGHT = 0.96
+    private const val TINT_BLUR = 9.0
+    private const val TINT_SEARCH_BELOW = 0.56f
     internal const val CHROMA_SCALE = 600.0
     internal const val CHROMA_DARK_SUM = 90.0
 
@@ -670,6 +675,36 @@ object DocumentEdgeDetector {
                             Source(chromaHigh, CHROMA_WEIGHT, Imgproc.RETR_EXTERNAL, precise = false)
                         ))
                     }
+                }
+            }
+
+            // Tint source: a white page on a pale desk of the same brightness and colour strength but another hue (a cool
+            // page on a warm desk) has no brightness or chroma-magnitude edge, yet differs along the blue-yellow or
+            // red-green axis. Each colour-difference plane is split at its own Otsu level; only a clear, big split counts.
+            if (planes != null && (topScore < TINT_SEARCH_BELOW || (ranksBySupport && topSupportedScore < SUPPORTED_SEARCH_BELOW))) {
+                val resizedPlanes = Mat(); val tintPlanes = ArrayList<Mat>()
+                try {
+                    Imgproc.resize(planes, resizedPlanes, working.size(), 0.0, 0.0, Imgproc.INTER_AREA)
+                    Core.split(resizedPlanes, tintPlanes)
+                    for (plane in tintPlanes) {
+                        Imgproc.GaussianBlur(plane, chromaWork, Size(TINT_BLUR, TINT_BLUR), 0.0)
+                        Imgproc.threshold(chromaWork, chromaHigh, 0.0, 255.0, Imgproc.THRESH_BINARY + Imgproc.THRESH_OTSU)
+                        Core.bitwise_not(chromaHigh, chromaLow)
+                        val share = Core.countNonZero(chromaHigh) / frameArea
+                        if (share !in CHROMA_MIN_SHARE..(1.0 - CHROMA_MIN_SHARE)) continue
+                        val gap = Core.mean(chromaWork, chromaHigh).`val`[0] - Core.mean(chromaWork, chromaLow).`val`[0]
+                        if (gap < TINT_MIN_GAP) continue
+                        for (mask in listOf(chromaHigh, chromaLow)) {
+                            Imgproc.morphologyEx(mask, mask, Imgproc.MORPH_OPEN, kernel)
+                            Imgproc.morphologyEx(mask, mask, Imgproc.MORPH_CLOSE, kernel)
+                        }
+                        searchSources(listOf(
+                            Source(chromaLow, TINT_WEIGHT, Imgproc.RETR_EXTERNAL, precise = false),
+                            Source(chromaHigh, TINT_WEIGHT, Imgproc.RETR_EXTERNAL, precise = false)
+                        ))
+                    }
+                } finally {
+                    resizedPlanes.release(); tintPlanes.forEach(Mat::release)
                 }
             }
 
