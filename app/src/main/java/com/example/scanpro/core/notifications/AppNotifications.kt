@@ -80,8 +80,7 @@ class AppNotifications @Inject constructor(
             channel = CHANNEL_REMINDERS,
             title = context.getString(R.string.notify_trash_title),
             detail = context.resources.getQuantityString(R.plurals.notify_trash_body, count, count),
-            tap = openAppIntent(MainActivity.ACTION_OPEN_TRASH),
-            neutralWhenLocked = false
+            tap = openAppIntent(MainActivity.ACTION_OPEN_TRASH)
         )
     }
 
@@ -212,8 +211,7 @@ class AppNotifications @Inject constructor(
         if (!canPost()) return
         ensureChannels()
         // With app lock on, the notice itself must not say what the library holds or what was done to it.
-        val appLocked = neutralWhenLocked && settings.appLock.first()
-        val body = if (appLocked) context.getString(R.string.notify_open_to_see) else detail
+        val body = noticeBody(detail, context.getString(R.string.notify_open_to_see), neutralWhenLocked, settings.appLock.first())
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(context.getString(R.string.app_name))
@@ -296,3 +294,7 @@ class AppNotifications @Inject constructor(
 
 /** Last check before a finished/failed notice is posted: one for a task is stale once the app is visible again. */
 internal fun mayPostTaskNotice(onlyWhileHidden: Boolean, appVisible: Boolean): Boolean = !(onlyWhileHidden && appVisible)
+
+/** With app lock on, a notice that says what the library holds (a count of deleted documents, a name) shows [neutral] instead (G5). */
+internal fun noticeBody(detail: String?, neutral: String, neutralWhenLocked: Boolean, appLockOn: Boolean): String? =
+    if (neutralWhenLocked && appLockOn) neutral else detail

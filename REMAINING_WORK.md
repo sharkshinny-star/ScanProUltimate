@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-147 open items: 1 P0, 23 P1, 71 P2, 52 P3.
+148 open items: 1 P0, 23 P1, 71 P2, 53 P3.
 
 ### P0
 
@@ -245,6 +245,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R294** (Device check (F591); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
+  - Next: With app lock on: (a) leave the app for 20 s, return for 2 s, leave for 20 s, return: the lock screen shows (it used to stay open); (b) a short trip (photo picker, share sheet) still does not relock; (c) the Recycle-bin expiry notice reads "Open to see" instead of a count.
 - **R236** (Left open from the quality-plan run review; `feature/tools/PdfToolsViewModel.kt`, `imaging/PdfTextEditor.kt`, `res/values*/strings_tools.xml`, …). Review nits not fixed in F485: (a) Cancel during Save to the original can report the job as cancelled after the original was already overwritten (blocking copies in `withContext(IO)`; the result note is dropped); (b) Replace all counts a match in a joined line of a paragraph block twice and leaves… (more in the row)
   - Next: Make the overwrite step non-cancellable or report it after cancel; skip joined lines in `replaceAll`; reword the hint; then move callers to `ScanProLoading`.
 - **R240** (Left open from the new tools run review (F494, F495, F519-F522) and its skipped items; `imaging/ImageToolsEngine.kt` (`imageToText`), `scripts/scan-bench/check-floors.sh`, …). Review nits: (1) ~~Image to text word count on CJK~~ fixed by F556; (2) `check-floors.sh` DocScanner check only tests that `found` is set: an empty `under2` makes `-lt` error out and the floor passes as "kept"; (3) ~~the Delete pages tile opens a sheet titled "Organise PDF" with the drag-to-reorder… (more in the row)

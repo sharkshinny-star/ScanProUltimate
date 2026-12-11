@@ -134,7 +134,7 @@ class AppViewModel @Inject constructor(
     // Lives in the ViewModel so rotating the screen doesn't lock the app again.
     private val _sessionUnlocked = MutableStateFlow(false)
     val sessionUnlocked: StateFlow<Boolean> = _sessionUnlocked.asStateFlow()
-    private var stoppedAt = 0L
+    private val relockClock = RelockClock()
 
     // Imports that arrive from other apps while the library is locked wait here until it is unlocked.
     private val pendingExternalImports = mutableListOf<() -> Unit>()
@@ -177,13 +177,13 @@ class AppViewModel @Inject constructor(
 
     private fun isLibraryOpen() = appLockEnabled.value == false || _sessionUnlocked.value
 
-    fun markUnlocked() { _sessionUnlocked.value = true }
+    fun markUnlocked() { _sessionUnlocked.value = true; relockClock.unlocked() }
 
-    fun onAppStopped(nowMs: Long) { stoppedAt = nowMs }
+    fun onAppStopped(nowMs: Long) = relockClock.stopped(nowMs)
 
     /** Re-locks after a real absence, but not for quick trips to the photo picker, camera or share sheet. */
     fun onAppStarted(nowMs: Long, timeoutMs: Long) {
-        if (stoppedAt != 0L && nowMs - stoppedAt > timeoutMs) {
+        if (relockClock.started(nowMs, timeoutMs)) {
             _sessionUnlocked.value = false
             folderLock.relockAll()
         }
