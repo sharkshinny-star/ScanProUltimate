@@ -1,0 +1,20 @@
+package com.example.scanpro.scanner.ui
+
+import androidx.lifecycle.Lifecycle
+
+/**
+ * Whether the camera screen's session folder (the pages shot so far) is deleted when the screen leaves composition.
+ * Audit A1: the screen also leaves composition when it is only covered (the app lock replacing the whole app after 30 s
+ * in the background, a notification or widget destination on top), and its saved page list then pointed at deleted
+ * files. Now the files go only when the user chose to leave ([discardRequested]) or its navigation entry is destroyed;
+ * anything else is left for the one-day sweep of abandoned sessions ([CacheCleaner]).
+ */
+internal fun shouldDeleteCaptureSession(
+    completed: Boolean,
+    changingConfigurations: Boolean,
+    discardRequested: Boolean,
+    state: Lifecycle.State
+): Boolean = !completed && !changingConfigurations && (discardRequested || state == Lifecycle.State.DESTROYED)
+
+/** Audit A2: opening the review unbinds the camera, which fails a shot that is still being taken and loses that page. */
+internal fun canOpenReview(capturing: Boolean): Boolean = !capturing

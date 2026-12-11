@@ -588,7 +588,10 @@ fun CameraScannerScreen(
     val retaking = retakeIndex in pages.indices
     // Leaving: the detector stops at once, so its OpenCV work does not compete with the slide-out animation (the preview
     // keeps showing until the screen is gone; the camera itself is released when the screen leaves the composition).
+    // Set when the user chooses to leave (Back, then Discard): only then are the session's files deleted (audit A1).
+    val discardRequested = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val closeScreen = {
+        discardRequested.set(true)
         overflowOpen = false
         (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
         onClose()
@@ -1541,7 +1544,9 @@ fun CameraScannerScreen(
             // with the same saved pages, so keep the files then.
             val changingConfigurations = (context as? android.app.Activity)?.isChangingConfigurations == true
             // Up to a hundred large JPEGs: not on the main thread during the exit animation.
-            if (!completed && !changingConfigurations) Thread { sessionDir.deleteRecursively() }.start()
+            if (shouldDeleteCaptureSession(completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
+                Thread { sessionDir.deleteRecursively() }.start()
+            }
             analyzer.close()
         }
     }
@@ -2193,8 +2198,11 @@ fun CameraScannerScreen(
                     sessionFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
                     cache = stripThumbnails,
                     onOpen = { index ->
-                        reviewIndex = index
-                        reviewing = true
+                        // Not while a shot is in flight: the review unbinds the camera and that page would be lost (audit A2).
+                        if (canOpenReview(capturing)) {
+                            reviewIndex = index
+                            reviewing = true
+                        }
                     },
                     onDelete = { index ->
                         val uri = pages.getOrNull(index) ?: return@CapturedStrip
@@ -2248,8 +2256,11 @@ fun CameraScannerScreen(
                     sessionFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
                     cache = stripThumbnails,
                     onOpen = { index ->
-                        reviewIndex = index
-                        reviewing = true
+                        // Not while a shot is in flight: the review unbinds the camera and that page would be lost (audit A2).
+                        if (canOpenReview(capturing)) {
+                            reviewIndex = index
+                            reviewing = true
+                        }
                     },
                     onDelete = { index ->
                         val uri = pages.getOrNull(index) ?: return@CapturedStrip

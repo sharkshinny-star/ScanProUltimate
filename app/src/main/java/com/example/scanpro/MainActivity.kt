@@ -753,6 +753,8 @@ internal fun resolveExternalMimeType(
         else -> rawIntent
     }
     if (preferred == MimeTypes.PDF || preferred.startsWith(MimeTypes.IMAGE_PREFIX)) return preferred
+    // An odd provider type ("application/x-pdf", "application/download") must not hide a PDF or image intent type (audit B1).
+    if (rawIntent == MimeTypes.PDF || rawIntent.startsWith(MimeTypes.IMAGE_PREFIX)) return rawIntent
     val looksLikePdf = uriString != null &&
         uriString.substringBefore('?').substringBefore('#').endsWith(".pdf", ignoreCase = true)
     return if (looksLikePdf && (preferred.isEmpty() || preferred == "*/*" || preferred == "application/octet-stream")) {

@@ -128,4 +128,16 @@ class CacheCleanerTest {
         assertFalse(oldShared.exists())
         assertTrue(freshShared.exists())
     }
+
+    @Test
+    fun `unlocked working copies of protected PDFs go after an hour (audit E3)`() {
+        // tool_input holds decrypted copies; after a crash they must not wait for the Tools screen to be opened.
+        val cache = temp.newFolder("cache")
+        val files = temp.newFolder("files")
+        val stale = File(cache, "tool_input").apply { mkdirs(); File(this, "unlocked.pdf").writeText("x"); setLastModified(now - 3 * 60 * 60 * 1000) }
+        val fresh = File(cache, "tool_input_fresh").apply { mkdirs(); setLastModified(now - 60 * 1000) }
+        CacheCleaner.purgeFolders(cache, files, now)
+        assertFalse(stale.exists())
+        assertTrue(fresh.exists())
+    }
 }

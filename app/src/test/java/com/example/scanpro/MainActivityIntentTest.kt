@@ -85,4 +85,32 @@ class MainActivityIntentTest {
             )
         )
     }
+
+    @Test
+    fun `an odd provider type for a PDF does not override the intent's PDF type`() {
+        // Audit B1: application/x-pdf (and friends) from a provider, no .pdf in the name, was dropped silently.
+        listOf("application/x-pdf", "application/download", "application/unknown", "binary/octet-stream").forEach { odd ->
+            assertEquals(
+                odd,
+                MimeTypes.PDF,
+                resolveExternalMimeType(intentType = MimeTypes.PDF, providerType = odd, uriString = "content://mail/attachment/123")
+            )
+        }
+    }
+
+    @Test
+    fun `an odd provider type for a picture does not override the intent's image type`() {
+        assertEquals(
+            "image/png",
+            resolveExternalMimeType(intentType = "image/png", providerType = "application/download", uriString = "content://mail/attachment/9")
+        )
+    }
+
+    @Test
+    fun `a specific provider type still wins over a wildcard intent type`() {
+        assertEquals(
+            MimeTypes.PDF,
+            resolveExternalMimeType(intentType = "*/*", providerType = MimeTypes.PDF, uriString = "content://docs/1")
+        )
+    }
 }
