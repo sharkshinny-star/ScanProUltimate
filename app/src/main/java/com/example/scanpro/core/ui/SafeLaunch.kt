@@ -28,6 +28,8 @@ fun <I> ActivityResultLauncher<I>.launchOrExplain(context: Context, input: I): B
  */
 fun sharedStream(intent: Intent): Uri? =
     runCatching { IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) }.getOrNull()
+        // Some senders put the file only in ClipData (audit F1).
+        ?: runCatching { intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri }.getOrNull()
 
 /** The files shared with ScanPro by `ACTION_SEND_MULTIPLE`; empty when the extras cannot be read (see [sharedStream]). */
 fun sharedStreams(intent: Intent): List<Uri> =

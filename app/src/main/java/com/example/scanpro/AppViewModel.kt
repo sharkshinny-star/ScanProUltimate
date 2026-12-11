@@ -213,14 +213,14 @@ class AppViewModel @Inject constructor(
 
     /** An external PDF (ACTION_VIEW) to show in the viewer: its address and display name, if the sender gave one. */
     data class ExternalPdfViewRequest(val uri: Uri, val title: String)
-    private val _externalPdfViewRequest = MutableStateFlow<ExternalPdfViewRequest?>(null)
-    val externalPdfViewRequest: StateFlow<ExternalPdfViewRequest?> = _externalPdfViewRequest.asStateFlow()
+    private val externalPdfViewQueue = IncomingQueue<ExternalPdfViewRequest>()
+    val externalPdfViewRequest: StateFlow<ExternalPdfViewRequest?> = externalPdfViewQueue.flow
 
     /** Opens a PDF from another app in the viewer, without copying it into the library. */
     fun requestExternalPdfView(uri: Uri) {
         viewModelScope.launch {
             // An empty title lets the viewer use its own default.
-            _externalPdfViewRequest.value = ExternalPdfViewRequest(uri, displayName(uri).orEmpty())
+            externalPdfViewQueue.add(ExternalPdfViewRequest(uri, displayName(uri).orEmpty()))
         }
     }
 
@@ -258,7 +258,8 @@ class AppViewModel @Inject constructor(
         }
         // The viewer-only screen gives way: the newest thing the person sent is what they want to see.
         if (_standalonePdf.value != null) leaveStandalonePdf()
-        _photosToReview.value = uris
+        // Photos that arrived before the review took the earlier batch are joined to it, not dropped (audit R287).
+        _photosToReview.value = mergePhotoBatches(_photosToReview.value?.map { it.toString() }, uris.map { it.toString() }).map { Uri.parse(it) }
     }
 
     /** Hands the photos to the camera's review once; later calls get nothing. */
@@ -269,7 +270,7 @@ class AppViewModel @Inject constructor(
         _standalonePdf.value = null
         pendingExternalPdfView = null
     }
-    fun clearExternalPdfViewRequest() { _externalPdfViewRequest.value = null }
+    fun clearExternalPdfViewRequest() { externalPdfViewQueue.pop() }
 
     /**
      * An external PDF waiting for the library to be unlocked. MainActivity saves it with its state, so it still opens

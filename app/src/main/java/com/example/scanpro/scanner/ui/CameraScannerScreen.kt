@@ -753,6 +753,9 @@ fun CameraScannerScreen(
     // Taking a page by hand while the tips show means they have done their job.
 
     var foundCode by remember { mutableStateOf<ScannedCode?>(null) }
+    // The code last closed and when, so one still in view does not re-open at once (audit F3).
+    var lastClosedRaw by remember { mutableStateOf<String?>(null) }
+    var lastClosedAt by remember { mutableStateOf(0L) }
     // Frames with two or more codes show a tappable outline over each instead of opening one at random.
     var outlinedFrame by remember { mutableStateOf<FrameCodes?>(null) }
     // Several codes found in a picture from the gallery: the person picks one from a list.
@@ -788,6 +791,9 @@ fun CameraScannerScreen(
                 } else if (frame.codes.size >= 2 || outlinedFrame != null) {
                     // Keep looking: the outlines follow the codes until one is tapped.
                     outlinedFrame = frame
+                    false
+                } else if (shouldIgnoreRepeatedCode(frame.codes.first().code.raw, lastClosedRaw, lastClosedAt, android.os.SystemClock.elapsedRealtime())) {
+                    // The code just closed is still in view: not again for a moment (audit F3).
                     false
                 } else {
                     // A single code opens straight away, as it always has; returning true pauses the reader meanwhile.
@@ -1947,6 +1953,8 @@ fun CameraScannerScreen(
 
         foundCode?.let { code ->
             val scanAgain = {
+                lastClosedRaw = code.raw
+                lastClosedAt = android.os.SystemClock.elapsedRealtime()
                 foundCode = null
                 outlinedFrame = null
                 barcodeAnalyzer.resume()

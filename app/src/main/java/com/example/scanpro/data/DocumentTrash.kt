@@ -40,12 +40,15 @@ internal class DocumentTrash(private val store: DocumentStore) {
     }
 
     suspend fun deleteForever(id: String) = withContext(Dispatchers.IO) {
-        val doc = db.loadDocument(id) ?: return@withContext
-        deleteDocumentFilesAndRecord(doc)
+        // Under the same lock as restore, so the two cannot cross (audit E4).
+        synchronized(trashLock) {
+            val doc = db.loadDocument(id) ?: return@withContext
+            deleteDocumentFilesAndRecord(doc)
+        }
     }
 
     suspend fun emptyTrash() = withContext(Dispatchers.IO) {
-        db.loadTrash().forEach { deleteDocumentFilesAndRecord(it) }
+        synchronized(trashLock) { db.loadTrash().forEach { deleteDocumentFilesAndRecord(it) } }
     }
 
     /** Deletes recycle-bin documents older than the user's retention setting. */

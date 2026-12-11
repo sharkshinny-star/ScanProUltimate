@@ -436,9 +436,11 @@ internal class DocumentStore(
     internal fun requireDocument(id: String) = db.loadDocument(id) ?: userError(R.string.err_document_not_found)
 
     internal fun deleteDocumentFilesAndRecord(doc: ScanDocument) {
+        // The record goes first: a kill in between leaves unreachable files (the recovery tool can find them), not a
+        // record whose pages are gone, which opens broken (audit E1).
+        db.deleteDocument(doc.id)
         File(doc.pdfPath).parentFile?.deleteRecursively()
         doc.pages.forEach { ThumbnailStore.forget(context, it.imagePath) }
-        db.deleteDocument(doc.id)
     }
 
     /** Copies an imported file into app storage, refusing anything over [MAX_IMPORT_BYTES] so a huge share can't fill the device. */
