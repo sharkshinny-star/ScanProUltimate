@@ -128,3 +128,5 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 - F563: read-aloud refuses network voices (privacy). Tests: OfflineVoiceTest 3/3. Next: merge stack-scene helper, then full suite, lint, release build.
 
 - F564 merged: far square-page gate (SmartDoc dev 486, held-out 325). Next: full suite, lint, release build.
+
+- End-to-end check done at F569: suite 2,468 (1 unexplained Compose-idle stall in FilesTopBarLayoutTest, passes alone), lint 0 errors, release builds and is 16 KB aligned. Merged helpers: F564, F566 (pptx), F567, F568. Open: R155 (needs owner's yes for an OCR engine), P2-1 step 2, owner items, phone checks (R250-R275).

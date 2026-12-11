@@ -47,6 +47,14 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, end-to-end check after F569, Linux cloud container)
+
+- Full `:app:testDebugUnitTest` at F569: 2,468 tests, 165 skipped, 1 failure: `FilesTopBarLayoutTest.onThisPhoneKeepsTheSearchInsideTheTopBar` ("Compose did not get idle in 60 seconds", 662 s). Re-run alone it passes in 4 s (2/2); not reproduced, so treated as a stalled run, not a layout regression, but unexplained. An earlier full run (F562-era) failed 2 `LaunchSmokeTest` tests, fixed in F565 (74/74).
+- `:app:lintDebug`: first run 6 `MissingTranslation` errors (fixed in F569), then 0 errors. A first lint and release attempt died with the Gradle daemon gone (about 11 GB of leftover helper daemons on a 15 GB container); stopping the daemons fixed it.
+- `:app:assembleRelease` (unsigned, -Xmx4g): succeeds, APK about 61 MB; `scripts/ci/check-16kb-alignment.sh`: 16 64-bit libraries, 0 misaligned, `zipalign -P 16` OK.
+- Scan-bench (desktop JVM): `check-floors.sh` kept at SmartDoc dev found 547 / within 2% 497, DocScanner val 111 / 100; held-out SmartDoc 361 found / 338 within 2%, DocScanner test 46 found / 37 within 2%.
+- NOT run: anything on a phone; signed release; PptxExporter output in PowerPoint/Slides/LibreOffice.
+
 ## Latest results (2026-12-11, F561, Linux cloud container)
 
 Ran `:app:testDebugUnitTest` for `EraseMarksTest` (3), `MarksOnThePageTest` (4), `EraserDialogLayoutTest` (2): 9 passed, 0 failed. Not run: full suite, lint, scan-bench, release build, a phone.
