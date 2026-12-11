@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -91,9 +92,9 @@ fun PermissionsIntroScreen(onDone: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(20.dp))
-                PermissionRow(Icons.Rounded.PhotoCamera, MaterialTheme.colorScheme.primary, R.string.ui_permission_camera_title, R.string.ui_permission_camera_body)
+                PermissionRow(0, Icons.Rounded.PhotoCamera, MaterialTheme.colorScheme.primary, R.string.ui_permission_camera_title, R.string.ui_permission_camera_body)
                 Spacer(Modifier.height(12.dp))
-                PermissionRow(Icons.Rounded.Notifications, Color(0xFFE08A1E), R.string.ui_permission_notifications_title, R.string.ui_permission_notifications_body)
+                PermissionRow(1, Icons.Rounded.Notifications, Color(0xFFE08A1E), R.string.ui_permission_notifications_title, R.string.ui_permission_notifications_body)
                 Spacer(Modifier.height(12.dp))
             }
             Column(
@@ -114,8 +115,20 @@ fun PermissionsIntroScreen(onDone: () -> Unit) {
 }
 
 @Composable
-private fun PermissionRow(icon: ImageVector, tint: Color, title: Int, body: Int) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+private fun PermissionRow(index: Int, icon: ImageVector, tint: Color, title: Int, body: Int) {
+    // The rows glide up and fade in one after the other (still when animations are off).
+    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+    val shown = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (motion) {
+            kotlinx.coroutines.delay(180L + index * 120L)
+            shown.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 220f))
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = shown.value.coerceIn(0f, 1f); translationY = (1f - shown.value) * 28.dp.toPx() }
+    ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
