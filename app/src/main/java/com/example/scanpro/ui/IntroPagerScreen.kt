@@ -1,0 +1,139 @@
+package com.example.scanpro.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.FilesIntroArt
+import com.example.scanpro.core.designsystem.PrivateToolsIntroArt
+import com.example.scanpro.core.designsystem.ScanIntroArt
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
+
+/**
+ * The first screens a new user sees, before the language picker (owner's request 2026-12-11, bringing back the three
+ * pages of the original first run with new pictures): Scan, Files and PDF tools. "Skip" or the last page's "Get
+ * started" call [onDone]; nothing is asked for here.
+ */
+@Composable
+fun IntroPagerScreen(onDone: () -> Unit) {
+    val background = MaterialTheme.colorScheme.background
+    val dark = background.luminance() < 0.5f
+    val pager = rememberPagerState { 3 }
+    val scope = rememberCoroutineScope()
+    val last = pager.currentPage == 2
+    BoxWithConstraints(Modifier.fillMaxSize().background(background).pointerInput(Unit) { detectTapGestures { } }) {
+        val artHeight = maxHeight * (if (maxHeight < 620.dp) 0.36f else 0.46f)
+        Column(Modifier.fillMaxSize()) {
+            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
+                // The picture slides a little slower than the text: a light parallax.
+                val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().requiredHeight(artHeight).graphicsLayer { alpha = 1f - offset * 0.6f; translationX = -offset * 40f }) {
+                        when (page) {
+                            0 -> ScanIntroArt(dark = dark)
+                            1 -> FilesIntroArt(dark = dark)
+                            else -> PrivateToolsIntroArt(dark = dark)
+                        }
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(Color.Transparent, background))))
+                    }
+                    val (title, bodyId, keyword) = when (page) {
+                        0 -> Triple(R.string.intro_welcome_scan_title, R.string.intro_welcome_scan_body, R.string.intro_welcome_scan_keyword)
+                        1 -> Triple(R.string.intro_welcome_files_title, R.string.intro_welcome_files_body, R.string.intro_welcome_files_keyword)
+                        else -> Triple(R.string.intro_welcome_tools_title, R.string.intro_welcome_tools_body, R.string.intro_welcome_tools_keyword)
+                    }
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).graphicsLayer { alpha = 1f - offset }) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                        Spacer(Modifier.height(12.dp))
+                        val key = stringResource(keyword)
+                        val body = stringResource(bodyId, key)
+                        val onSurface = MaterialTheme.colorScheme.onSurface
+                        Text(
+                            buildAnnotatedString {
+                                append(body)
+                                val at = body.indexOf(key)
+                                if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, color = onSurface), at, at + key.length)
+                            },
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 28.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(3) { i ->
+                        val selected = pager.currentPage == i
+                        val w = animateDpAsState(if (selected) 28.dp else 10.dp, label = "dotWidth").value
+                        val colour = animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "dotColour").value
+                        Box(Modifier.width(w).height(10.dp).clip(CircleShape).background(colour))
+                    }
+                }
+                Button(
+                    onClick = { if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.heightIn(min = 52.dp)
+                ) {
+                    Text(stringResource(if (last) R.string.ui_welcome_get_started else R.string.hint_next), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                }
+            }
+        }
+        if (!last) {
+            TextButton(onClick = onDone, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 12.dp, top = 4.dp).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.hint_skip), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}

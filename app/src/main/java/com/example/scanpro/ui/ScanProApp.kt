@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -166,18 +167,23 @@ fun ScanProApp(
         // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
         // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
         // up (a "Scan" shortcut or notification opened before a language was chosen crashed the app).
-        var languageChosen by rememberSaveable { mutableStateOf(!com.example.scanpro.core.text.AppLocale.needsPicker(context)) }
+        // First-run steps (2026-12-11): 0 intro pages, 1 language, 2 "Allow access", 3 the app (whose own welcome follows).
+        var introStep by rememberSaveable { mutableIntStateOf(if (com.example.scanpro.core.text.AppLocale.needsPicker(context)) 0 else 3) }
         Crossfade(
-            targetState = languageChosen,
+            targetState = introStep,
             animationSpec = tween(durationMillis = 260),
             label = "languagePickerCrossfade"
-        ) { chosen ->
-            if (!chosen) {
+        ) { step ->
+            if (step == 0) {
+                IntroPagerScreen(onDone = { introStep = 1 })
+            } else if (step == 2) {
+                PermissionsIntroScreen(onDone = { introStep = 3 })
+            } else if (step == 1) {
                 LanguagePickerScreen(
                     initial = com.example.scanpro.core.text.AppLocale.current(context)
                         ?: com.example.scanpro.core.text.AppLocale.suggested()
                 ) { tag ->
-                    languageChosen = true
+                    introStep = 2
                     context.findActivity()?.let { com.example.scanpro.core.text.AppLocale.apply(it, tag) }
                 }
             } else {

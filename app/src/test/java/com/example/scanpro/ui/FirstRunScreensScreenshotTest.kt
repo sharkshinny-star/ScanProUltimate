@@ -3,7 +3,9 @@ package com.example.scanpro.ui
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -88,6 +90,44 @@ class FirstRunScreensScreenshotTest {
         save("2-welcome-${if (dark) "dark" else "light"}", dialog = false)
     }
 
+    private fun pager(dark: Boolean) {
+        var done = 0
+        compose.setContent {
+            ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { IntroPagerScreen(onDone = { done++ }) }
+        }
+        val suffix = if (dark) "dark" else "light"
+        compose.onNodeWithText(text(R.string.intro_welcome_scan_title)).assertExists()
+        compose.onNodeWithText(text(R.string.hint_skip)).assertHeightIsAtLeast(48.dp)
+        save("0a-intro-scan-$suffix", dialog = false)
+        compose.onNodeWithText(text(R.string.hint_next)).assertHeightIsAtLeast(48.dp).performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText(text(R.string.intro_welcome_files_title)).assertExists()
+        save("0b-intro-files-$suffix", dialog = false)
+        compose.onNodeWithText(text(R.string.hint_next)).performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText(text(R.string.intro_welcome_tools_title)).assertExists()
+        compose.onNodeWithText(text(R.string.hint_skip)).assertDoesNotExist()
+        save("0c-intro-tools-$suffix", dialog = false)
+        compose.onNodeWithText(text(R.string.ui_welcome_get_started)).performClick()
+        assertEquals(1, done)
+    }
+
+    private fun permissions(dark: Boolean) {
+        var done = 0
+        compose.setContent {
+            ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { PermissionsIntroScreen(onDone = { done++ }) }
+        }
+        compose.onNodeWithText(text(R.string.ui_permission_camera_title)).assertExists()
+        compose.onNodeWithText(text(R.string.ui_permissions_allow)).assertHeightIsAtLeast(48.dp)
+        save("1b-permissions-${if (dark) "dark" else "light"}", dialog = false)
+        compose.onNodeWithText(text(R.string.ui_permissions_not_now)).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(1, done)
+    }
+
+    @Test fun introPagerLight() = pager(dark = false)
+    @Test fun introPagerDark() = pager(dark = true)
+    @Test fun permissionsLight() = permissions(dark = false)
+    @Test fun permissionsDark() = permissions(dark = true)
     @Test fun languagePickerLight() = picker(dark = false)
     @Test fun languagePickerDark() = picker(dark = true)
     @Test fun welcomeLight() = welcome(dark = false)

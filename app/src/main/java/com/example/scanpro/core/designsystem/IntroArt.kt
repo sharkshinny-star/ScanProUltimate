@@ -52,15 +52,15 @@ import kotlin.math.min
 private val WoodLight = Color(0xFFA9774F)
 private val WoodDark = Color(0xFF6E4429)
 private val WoodGrain = Color(0xFF4E2D18)
-private val Paper = Color(0xFFFCFCF9)
-private val PaperEdge = Color(0xFFE3E1DA)
+internal val Paper = Color(0xFFFCFCF9)
+internal val PaperEdge = Color(0xFFE3E1DA)
 // In a dark theme the sheet lying on the desk is dimmed, so a bright white page does not glare on a dark screen.
 private val PaperDim = Color(0xFFD3D6DD)
 private val PaperEdgeDim = Color(0xFFB4B8C1)
-private val Ink = Color(0xFF262A33)
-private val InkSoft = Color(0xFF8E94A0)
-private val InkFaint = Color(0xFFC9CDD4)
-private val ScanBlue = Color(0xFF2F7BFF)
+internal val Ink = Color(0xFF262A33)
+internal val InkSoft = Color(0xFF8E94A0)
+internal val InkFaint = Color(0xFFC9CDD4)
+internal val ScanBlue = Color(0xFF2F7BFF)
 private val IdGreen = Color(0xFF1D8A57)
 private val Skin = Color(0xFFE9B892)
 private val SkinShade = Color(0xFFC68B66)
@@ -69,7 +69,7 @@ private val SkinShade = Color(0xFFC68B66)
 fun bookHalfLetters(leftFirst: Boolean): Pair<String, String> = if (leftFirst) "A" to "B" else "B" to "A"
 
 @Composable
-private fun loop(label: String, millis: Int = 2_400): () -> Float {
+internal fun loop(label: String, millis: Int = 2_400): () -> Float {
     // With animations off (Settings > Accessibility) no endless transition runs at all, so the screen can go idle.
     if (!rememberMotionEnabled()) return { 0.55f }
     val transition = rememberInfiniteTransition(label = label)
@@ -284,7 +284,7 @@ private fun DrawScope.drawDesk(dark: Boolean = false) {
 }
 
 /** A soft, slightly offset shadow under a sheet or card. */
-private fun DrawScope.drawPaperShadow(rect: Rect, spread: Float, alpha: Float = 0.07f) {
+internal fun DrawScope.drawPaperShadow(rect: Rect, spread: Float, alpha: Float = 0.07f) {
     for (i in 1..4) {
         val g = spread * i / 2f
         drawRoundRect(
@@ -297,7 +297,7 @@ private fun DrawScope.drawPaperShadow(rect: Rect, spread: Float, alpha: Float = 
 }
 
 /** A bill or letter: logo and title, address block, a table of items with amounts and a highlighted total. */
-private fun DrawScope.drawBill(rect: Rect, paper: Color = Paper, edge: Color = PaperEdge) {
+internal fun DrawScope.drawBill(rect: Rect, paper: Color = Paper, edge: Color = PaperEdge) {
     drawRect(paper, rect.topLeft, rect.size)
     drawRect(edge, rect.topLeft, rect.size, style = Stroke(rect.width * 0.004f))
     val w = rect.width
@@ -342,7 +342,7 @@ private fun DrawScope.drawBill(rect: Rect, paper: Color = Paper, edge: Color = P
 }
 
 /** A modern phone, front on, with [screen] drawn inside its display. */
-private fun DrawScope.drawPhone(rect: Rect, screen: DrawScope.(Rect) -> Unit) {
+internal fun DrawScope.drawPhone(rect: Rect, screen: DrawScope.(Rect) -> Unit) {
     val corner = rect.width * 0.14f
     drawPaperShadow(rect, rect.width * 0.05f)
     drawRoundRect(Color(0xFF0E1014), rect.topLeft, rect.size, CornerRadius(corner))
@@ -358,7 +358,7 @@ private fun DrawScope.drawPhone(rect: Rect, screen: DrawScope.(Rect) -> Unit) {
 }
 
 /** The blue scan line at [position] (0 top, 1 bottom) of [rect], with a glow trailing above it. */
-private fun DrawScope.drawScanBeam(rect: Rect, position: Float, glow: Float = 1f) {
+internal fun DrawScope.drawScanBeam(rect: Rect, position: Float, glow: Float = 1f) {
     val y = rect.top + rect.height * (0.04f + 0.92f * position)
     val wake = rect.height * 0.14f
     val wakeTop = maxOf(rect.top, y - wake)
@@ -371,7 +371,7 @@ private fun DrawScope.drawScanBeam(rect: Rect, position: Float, glow: Float = 1f
     drawLine(ScanBlue, Offset(rect.left - over, y), Offset(rect.right + over, y), rect.width * 0.012f, StrokeCap.Round)
 }
 
-private fun DrawScope.drawBrackets(rect: Rect, arm: Float, stroke: Float, colour: Color) {
+internal fun DrawScope.drawBrackets(rect: Rect, arm: Float, stroke: Float, colour: Color) {
     fun corner(x: Float, y: Float, dx: Float, dy: Float) {
         drawLine(colour, Offset(x, y), Offset(x + dx * arm, y), stroke, StrokeCap.Round)
         drawLine(colour, Offset(x, y), Offset(x, y + dy * arm), stroke, StrokeCap.Round)
