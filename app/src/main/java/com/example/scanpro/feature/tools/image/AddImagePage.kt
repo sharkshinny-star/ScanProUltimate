@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -294,11 +295,12 @@ internal fun AddImagePageContent(
                         val label = stringResource(name)
                         Box(
                             Modifier
-                                .requiredSize(40.dp)
+                                .requiredSize(48.dp)
+                                .selectable(selected = chosen, role = Role.RadioButton) { colour = argb }
+                                .padding(4.dp)
                                 .clip(CircleShape)
                                 .background(Color(argb))
                                 .border(if (chosen) 3.dp else 1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                .clickable(role = Role.RadioButton, onClickLabel = label) { colour = argb }
                                 .semantics { contentDescription = label },
                             contentAlignment = Alignment.Center
                         ) {

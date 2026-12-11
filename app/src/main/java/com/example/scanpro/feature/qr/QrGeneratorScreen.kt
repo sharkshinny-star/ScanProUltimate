@@ -88,6 +88,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -611,12 +612,14 @@ private fun StyleSection(
     onCorrection: (QrCorrection) -> Unit,
     onSize: (Int) -> Unit
 ) {
+    val expandedState = stringResource(if (open) R.string.tool_demo_shown else R.string.tool_demo_hidden)
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Column {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .toggleable(value = open, role = Role.Button, onValueChange = onOpenChange)
+                    .semantics { stateDescription = expandedState }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

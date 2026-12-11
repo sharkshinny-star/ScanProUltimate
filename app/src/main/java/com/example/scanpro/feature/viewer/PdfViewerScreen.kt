@@ -989,8 +989,8 @@ private fun PageThumbStrip(
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
                         )
-                        .clickable(onClickLabel = label) { onJump(index) }
-                        .semantics { contentDescription = label; if (selected) this.selected = true },
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { onJump(index) }
+                        .semantics { contentDescription = label; this.selected = selected },
                     contentAlignment = Alignment.Center
                 ) {
                     thumb?.let {

@@ -379,7 +379,7 @@ private fun StepRow(
 
 @Composable
 private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.requiredSize(40.dp)) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.requiredSize(48.dp)) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
     }
 }

@@ -449,7 +449,7 @@ private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
 
 /** Colour swatches, then pen widths (or, with an annotation selected, Delete and Edit note). One fixed-height row. */
 @Composable
-private fun OptionsRow(
+internal fun OptionsRow(
     state: AnnotateUiState,
     onColour: (Int) -> Unit,
     onWidth: (Float) -> Unit,
@@ -467,7 +467,7 @@ private fun OptionsRow(
             val label = stringResource(COLOUR_LABELS[i])
             Box(
                 Modifier
-                    .requiredSize(36.dp)
+                    .requiredSize(48.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.RadioButton) { onColour(colour) }
                     .semantics { selected = colour == shownColour; contentDescription = label },
@@ -484,11 +484,11 @@ private fun OptionsRow(
         }
         Spacer(Modifier.width(6.dp))
         if (chosen != null) {
-            IconButton(onClick = onDelete, modifier = Modifier.requiredSize(44.dp)) {
+            IconButton(onClick = onDelete, modifier = Modifier.requiredSize(48.dp)) {
                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete))
             }
             if (chosen.kind == Kind.NOTE) {
-                IconButton(onClick = onEditNote, modifier = Modifier.requiredSize(44.dp)) {
+                IconButton(onClick = onEditNote, modifier = Modifier.requiredSize(48.dp)) {
                     Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.annotate_note_edit))
                 }
             }
@@ -498,7 +498,7 @@ private fun OptionsRow(
                 val on = abs(state.width - w) < 0.01f
                 Box(
                     Modifier
-                        .requiredSize(40.dp)
+                        .requiredSize(48.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                         .clickable(role = Role.RadioButton) { onWidth(w) }

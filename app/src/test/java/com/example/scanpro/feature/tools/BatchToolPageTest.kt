@@ -88,7 +88,7 @@ class BatchToolPageTest {
         // Each row stays one compact line with fixed-size buttons.
         repeat(3) { i -> assertTrue("row $i is ${heightDp(TAG_STEP_ROW, i)}dp", heightDp(TAG_STEP_ROW, i) in 56f..90f) }
         val remove = rule.onAllNodesWithContentDescription("Remove step")[0].fetchSemanticsNode().boundsInRoot
-        assertEquals(40f, remove.width / rule.density.density, 0.5f)
+        assertEquals(48f, remove.width / rule.density.density, 0.5f)
         rule.onAllNodesWithContentDescription("Move up")[0].assertIsNotEnabled()
         rule.onAllNodesWithContentDescription("Move down")[0].assertIsEnabled()
 

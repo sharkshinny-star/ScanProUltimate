@@ -166,6 +166,7 @@ internal fun DocumentListCard(
             .background(container)
             .border(1.5.dp, border, shape)
             .combinedClickable(
+                role = androidx.compose.ui.semantics.Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
                 onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
@@ -309,6 +310,7 @@ internal fun DocumentGridCard(
             .combinedClickable(
                 interactionSource = interaction,
                 indication = androidx.compose.material3.ripple(),
+                role = androidx.compose.ui.semantics.Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
                 onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
