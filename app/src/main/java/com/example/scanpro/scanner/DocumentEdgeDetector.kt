@@ -249,6 +249,8 @@ object DocumentEdgeDetector {
     private val FAR_PAGE_ASPECT = 1.1..1.48
     private const val FAR_PAGE_INK_SPREAD = 0.75
     private const val FAR_SQUARE_INK_SPREAD = 0.3
+    private const val KEYSTONE_MIN_SUPPORT = 0.95
+    private const val KEYSTONE_MIN_RATIO = 1.15
     /** F414: the least mean side support of an outline found inside a frame-clipped winner, and the least share of a block's score an enclosing page needs. */
     private const val CLIPPED_INNER_MIN_SUPPORT = 0.6
     private const val BLOCK_ENCLOSING_MIN_SCORE = 0.5f
@@ -997,7 +999,7 @@ object DocumentEdgeDetector {
             val clearPage = candidate != null && mode != com.example.scanpro.model.ScanMode.ID_CARD && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
                 sideSupports(candidate.points).all { it >= CLEAR_SIDE_SUPPORT } && lighterThanSurround(candidate.points) &&
-                farPageLike(candidate.points, working) &&
+                farPageLike(candidate.points, working, sideSupports(candidate.points)) &&
                 // T96 review of F414: the general object check is Document-only, so the far-page gate carries its own in every
                 // mode it runs in (a laptop, a tablet or a cover is never a far page).
                 !looksLikeObject && runCatching { !PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
@@ -1539,15 +1541,24 @@ object DocumentEdgeDetector {
      * handwriting there too faint to count as text) or text over most of it ([PageLikeness.Measure.texty] with ink in at
      * least [FAR_PAGE_INK_SPREAD] of its cells: the far receipts 0.83 to 0.88, a business card's few lines 0.63).
      */
-    private fun farPageLike(points: List<Point>, gray: Mat): Boolean {
+    private fun farPageLike(points: List<Point>, gray: Mat, supports: DoubleArray): Boolean {
         val across = hypot(points[1].x - points[0].x, points[1].y - points[0].y) + hypot(points[2].x - points[3].x, points[2].y - points[3].y)
         val down = hypot(points[3].x - points[0].x, points[3].y - points[0].y) + hypot(points[2].x - points[1].x, points[2].y - points[1].y)
         if (min(across, down) <= 0.0) return false
         if (max(across, down) / min(across, down) in FAR_PAGE_ASPECT) return true
+        // F565: a page seen under strong tilt looks square (or very long) but its outline is a trapezoid, and a clean edge runs along every side.
+        if (max(across, down) / min(across, down) < FAR_PAGE_ASPECT.start && supports.all { it >= KEYSTONE_MIN_SUPPORT } && perspectiveRatio(points) >= KEYSTONE_MIN_RATIO) return true
         val m = PageLikeness.measure(points, gray) ?: return false
         // A tilted page can look square (1.0 to 1.1), a square note or card has few lines: text over a third of it is a page.
         val minSpread = if (max(across, down) / min(across, down) < FAR_PAGE_ASPECT.start) FAR_SQUARE_INK_SPREAD else FAR_PAGE_INK_SPREAD
         return m.texty && m.inkSpread >= minSpread
+    }
+
+    /** The larger ratio of opposite side lengths: 1.0 for a rectangle seen square on, more for a page seen under perspective. */
+    private fun perspectiveRatio(p: List<Point>): Double {
+        val top = hypot(p[1].x - p[0].x, p[1].y - p[0].y); val bottom = hypot(p[2].x - p[3].x, p[2].y - p[3].y)
+        val left = hypot(p[3].x - p[0].x, p[3].y - p[0].y); val right = hypot(p[2].x - p[1].x, p[2].y - p[1].y)
+        return maxOf(max(top, bottom) / min(top, bottom).coerceAtLeast(1e-6), max(left, right) / min(left, right).coerceAtLeast(1e-6))
     }
 
     /** T97: every corner of [inner] inside the convex quadrilateral [outer] (or within 2 px of it). */
