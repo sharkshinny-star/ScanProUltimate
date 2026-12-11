@@ -729,3 +729,31 @@ internal fun nextReviewAdjustments(
     val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers).copy(enhance = enhance)
     return next.takeIf { it != newPage }
 }
+
+/**
+ * R153: a non-blocking notice that this page looks like an earlier page of the scan. Keep dismisses it; Remove hands over
+ * to the caller, which asks before deleting. Sized by its text (at most 420 dp wide); a polite live region.
+ */
+@Composable
+internal fun DuplicatePageNotice(page: Int, earlier: Int, onKeep: () -> Unit, onRemove: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = 4.dp,
+        modifier = modifier.widthIn(max = 420.dp).semantics { liveRegion = LiveRegionMode.Polite }
+    ) {
+        Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Warning, contentDescription = null, tint = QualityAmber, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(R.string.scan_duplicate_notice, page, earlier),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp)
+            )
+            val link = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
+            TextButton(onClick = onKeep, colors = link) { Text(stringResource(R.string.scan_duplicate_keep)) }
+            if (onRemove != null) TextButton(onClick = onRemove, colors = link) { Text(stringResource(R.string.scan_duplicate_remove)) }
+        }
+    }
+}

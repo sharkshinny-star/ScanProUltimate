@@ -1,5 +1,8 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.scanner.PageFingerprintCache
+import com.example.scanpro.imaging.PageFingerprint
+import androidx.compose.runtime.mutableStateListOf
 import com.example.scanpro.scanner.PageIssue
 import com.example.scanpro.scanner.reviewSliders
 import com.example.scanpro.scanner.rotateQuad
@@ -257,6 +260,17 @@ fun ScanReviewScreen(
         value = null
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(uri.path.orEmpty(), 1800) }
     }
+
+    // R153: pages are fingerprinted in the background (each once, see PageFingerprintCache); a page that looks like an earlier one gets
+    // a notice with Keep and Remove. Keep is remembered for the screen's life; Remove asks first (the delete dialog).
+    val fingerprintCache = remember { PageFingerprintCache() }
+    val keptDuplicates = remember { mutableStateListOf<String>() }
+    val pageKeys = pages.toList()
+    val duplicateOf by produceState<Map<String, Uri>>(emptyMap(), pageKeys, rotationTick) {
+        val prints = fingerprintCache.fingerprints(pageKeys)
+        value = buildMap { pageKeys.indices.forEach { i -> PageFingerprint.earlierMatch(prints, i)?.let { put(pageKeys[i].toString(), pageKeys[it]) } } }
+    }
+    val duplicateEarlier = duplicateOf[key]?.takeIf { key !in keptDuplicates }
 
     val pageFilter = filters[key] ?: defaultFilter
     val pageAdjustments = adjustments[key] ?: newPageAdjustments
@@ -583,6 +597,19 @@ fun ScanReviewScreen(
                 issues = issues.ifEmpty { lastIssues },
                 onRetake = onRetake?.takeIf { !blocked },
                 onAdjustCrop = { panel = PANEL_CROP }.takeIf { !blocked && panel != PANEL_CROP },
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
+        val earlierNumber = duplicateEarlier?.let { pages.indexOf(it) + 1 } ?: 0
+        androidx.compose.animation.AnimatedVisibility(
+            visible = earlierNumber > 0 && bitmap != null,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
+            DuplicatePageNotice(
+                page = current + 1,
+                earlier = earlierNumber,
+                onKeep = { keptDuplicates += key },
+                onRemove = { confirmDelete = true }.takeIf { !blocked },
                 modifier = Modifier.padding(bottom = 6.dp)
             )
         }
