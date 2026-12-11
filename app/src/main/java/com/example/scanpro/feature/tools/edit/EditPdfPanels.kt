@@ -1068,6 +1068,7 @@ private fun HexField(colour: Int, onColour: (Int) -> Unit) {
                 if (text.length == 6) onColour(text.toInt(16))
             },
             singleLine = true,
+            label = { Text(stringResource(R.string.doc_colour_hex)) },
             prefix = { Text("#") },
             modifier = Modifier.weight(1f)
         )
