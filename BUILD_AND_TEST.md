@@ -57,6 +57,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - `:app:testDebugUnitTest --tests *ShutterSteadyWaitTest`: 7 tests, 0 failed (also compiled `CameraScannerScreen.kt`). Not run: full suite, lint, release build, any phone or emulator check (R271).
 
+## Latest results (2026-12-11, F558 stack and clutter rescue, desktop bench)
+
+- SmartDoc dev 477/639 within 2 % (was 467), found 527, IoU 0.761, background 05 8/72 (was 0); held-out 321/430 (was 315); DocScanner dev 100/112 and held-out 37/48 within 2 % unchanged (held-out found 47 to 46); synthetic unchanged. Floors in `check-floors.sh` raised to 525/475 (SmartDoc found/within 2 %).
+
 ## Latest results (2026-12-11, F552 tint source for pale-on-pale pages, desktop bench)
 ## Latest results (2026-12-11, F556 review leftovers: `CountTextUnitsTest` 4, `CameraPermissionResultTest` 1, `ImageToTextPageLayoutTest` 1, `RenderableCopyTest` 6, all passed; no full suite, lint, release build or phone). Earlier: (F552 tint source for pale-on-pale pages, desktop bench)
 
