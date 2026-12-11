@@ -47,6 +47,10 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, confidence gate 0.33, dev only, no code change)
+
+- Scan-bench (desktop JVM): gate 0.33 identical to 0.34 on SmartDoc dev (587 found / 555 within 2 %), the synthetic scenes (no-page 0/12, small objects 0/7, extra 21/21) and DocScanner dev (111 / 101); reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
+
 ## Latest results (2026-12-11, F599 reverted: gate back to 0.34)
 
 - Scan-bench (desktop JVM, dev only, after the revert): SmartDoc dev 587 found / 555 within 2 %; `extra noml smallobj` no-page cropped 0/12, small light objects 0/7, extra 21/21; DocScanner val 111 / 101. Identical to F591. Held-out not run again (the gate runs below already used it to choose a value; their held-out numbers are contaminated). Not run: `:app` unit tests (Android plugin unavailable offline), lint, release build, phone.
