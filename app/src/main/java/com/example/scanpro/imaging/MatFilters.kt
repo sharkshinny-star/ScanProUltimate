@@ -681,6 +681,38 @@ internal object MatFilters {
     }
 
     /**
+     * R147 "Erase marks": [out] is the RGB [image] with the pixels under [mask] (8-bit, 255 = mark) filled in. On a
+     * paper-like page (the ring just outside the mask is mostly bright) the fill is [paperFill], which keeps paper flat;
+     * on a photo or a dark or busy surround it is TELEA inpainting of [radius] px, which follows structure.
+     * Returns true when the paper fill was used.
+     */
+    internal fun fillMarks(image: Mat, mask: Mat, radius: Double, out: Mat): Boolean {
+        val ring = Mat(); val grown = Mat(); val gray = Mat(); val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(25.0, 25.0))
+        try {
+            Imgproc.dilate(mask, grown, kernel)
+            Core.subtract(grown, mask, ring)
+            Imgproc.cvtColor(image, gray, Imgproc.COLOR_RGB2GRAY)
+            val values = ArrayList<Int>()
+            val bytes = ByteArray(gray.total().toInt()); gray.get(0, 0, bytes)
+            val ringBytes = ByteArray(bytes.size); ring.get(0, 0, ringBytes)
+            for (i in bytes.indices) if (ringBytes[i].toInt() != 0) values += bytes[i].toInt() and 0xFF
+            if (values.size >= 16) {
+                values.sort()
+                val bright = values[(values.size * 0.9).toInt().coerceAtMost(values.size - 1)]
+                val paperShare = values.count { it >= 0.85 * bright }.toDouble() / values.size
+                if (bright > 110 && paperShare >= 0.6) {
+                    paperFill(image, mask, out)
+                    return true
+                }
+            }
+            org.opencv.photo.Photo.inpaint(image, mask, out, radius, org.opencv.photo.Photo.INPAINT_TELEA)
+            return false
+        } finally {
+            listOf(ring, grown, gray, kernel).forEach(Mat::release)
+        }
+    }
+
+    /**
      * [out] is [image] with the pixels under [mask] replaced by the paper around them (T74b): a normalised blur of the
      * bright, unmasked pixels (strokes and the mask itself weigh nothing), wide where the hole is deep. Inpainting
      * (TELEA) smeared the edge of a large hole, a finger 100 px across, into grey streaks; text under the mask is lost

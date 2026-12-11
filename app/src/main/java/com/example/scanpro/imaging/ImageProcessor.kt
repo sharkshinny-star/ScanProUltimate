@@ -1184,7 +1184,8 @@ object ImageProcessor {
             Imgproc.cvtColor(rgba, rgb, Imgproc.COLOR_RGBA2RGB)
             maskFor(mask, scale, android.graphics.PointF(left.toFloat(), top.toFloat()))
             val radius = max(3.0, min(area.width(), area.height()) * scale / 4.0)
-            org.opencv.photo.Photo.inpaint(rgb, mask, filled, radius, org.opencv.photo.Photo.INPAINT_TELEA)
+            // R147: flat paper is refilled with paper (no TELEA smear on a big blotch); photos keep inpainting.
+            MatFilters.fillMarks(rgb, mask, radius, filled)
             Imgproc.cvtColor(filled, filledRgba, Imgproc.COLOR_RGB2RGBA)
             patch = createBitmap(sw, sh).also { Utils.matToBitmap(filledRgba, it) }
             patchFull = if (scale < 1f) patch.scale(roiW, roiH) else patch

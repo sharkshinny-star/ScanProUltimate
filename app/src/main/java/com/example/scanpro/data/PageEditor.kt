@@ -260,25 +260,7 @@ internal class PageEditor(private val store: DocumentStore) {
         }
     }
 
-    private fun eraser(strokes: List<List<NormalizedPoint>>, brushSize: Float): PageAnnotation? {
-        val points = strokes.flatten()
-        if (points.isEmpty()) return null
-        val brush = brushSize.coerceIn(0.005f, 0.2f)
-        val left = (points.minOf { it.x } - brush).coerceIn(0f, 1f)
-        val top = (points.minOf { it.y } - brush).coerceIn(0f, 1f)
-        val width = ((points.maxOf { it.x } + brush).coerceIn(0f, 1f) - left).coerceAtLeast(0.001f)
-        val height = ((points.maxOf { it.y } + brush).coerceIn(0f, 1f) - top).coerceAtLeast(0.001f)
-        return PageAnnotation(
-            type = AnnotationType.ERASE,
-            x = left,
-            y = top,
-            width = width,
-            height = height,
-            // Stored relative to the box, so moving or resizing it in the markup editor carries the strokes.
-            strokes = strokes.map { stroke -> stroke.map { NormalizedPoint((it.x - left) / width, (it.y - top) / height).clamped() } },
-            brushSize = brush
-        )
-    }
+    private fun eraser(strokes: List<List<NormalizedPoint>>, brushSize: Float): PageAnnotation? = eraserAnnotation(strokes, brushSize)
 
     /** Stamps [signature] on the page, fitted into [placement] (fractions of the page) or, without one, the lower right. */
     suspend fun stampSignature(documentId: String, pageId: String, signature: Bitmap, placement: com.example.scanpro.model.SignaturePlacement? = null) =
@@ -506,4 +488,25 @@ internal fun correctedWords(oldText: String, oldWords: List<OcrWord>, corrected:
     val after = corrected.trim().split(split).filter { it.isNotEmpty() }
     if (before.size != oldWords.size || after.size != oldWords.size) return emptyList()
     return oldWords.mapIndexed { i, word -> word.copy(text = after[i]) }
+}
+
+/** R147: the eraser annotation for [strokes] (fractions of the page); the brush is clamped to 0.5 % to 20 % of the width. */
+internal fun eraserAnnotation(strokes: List<List<NormalizedPoint>>, brushSize: Float): PageAnnotation? {
+    val points = strokes.flatten()
+    if (points.isEmpty()) return null
+    val brush = brushSize.coerceIn(0.005f, 0.2f)
+    val left = (points.minOf { it.x } - brush).coerceIn(0f, 1f)
+    val top = (points.minOf { it.y } - brush).coerceIn(0f, 1f)
+    val width = ((points.maxOf { it.x } + brush).coerceIn(0f, 1f) - left).coerceAtLeast(0.001f)
+    val height = ((points.maxOf { it.y } + brush).coerceIn(0f, 1f) - top).coerceAtLeast(0.001f)
+    return PageAnnotation(
+        type = AnnotationType.ERASE,
+        x = left,
+        y = top,
+        width = width,
+        height = height,
+        // Stored relative to the box, so moving or resizing it in the markup editor carries the strokes.
+        strokes = strokes.map { stroke -> stroke.map { NormalizedPoint((it.x - left) / width, (it.y - top) / height).clamped() } },
+        brushSize = brush
+    )
 }
