@@ -248,6 +248,7 @@ object DocumentEdgeDetector {
      */
     private val FAR_PAGE_ASPECT = 1.1..1.48
     private const val FAR_PAGE_INK_SPREAD = 0.75
+    private const val FAR_SQUARE_INK_SPREAD = 0.3
     /** F414: the least mean side support of an outline found inside a frame-clipped winner, and the least share of a block's score an enclosing page needs. */
     private const val CLIPPED_INNER_MIN_SUPPORT = 0.6
     private const val BLOCK_ENCLOSING_MIN_SCORE = 0.5f
@@ -1544,7 +1545,9 @@ object DocumentEdgeDetector {
         if (min(across, down) <= 0.0) return false
         if (max(across, down) / min(across, down) in FAR_PAGE_ASPECT) return true
         val m = PageLikeness.measure(points, gray) ?: return false
-        return m.texty && m.inkSpread >= FAR_PAGE_INK_SPREAD
+        // A tilted page can look square (1.0 to 1.1), a square note or card has few lines: text over a third of it is a page.
+        val minSpread = if (max(across, down) / min(across, down) < FAR_PAGE_ASPECT.start) FAR_SQUARE_INK_SPREAD else FAR_PAGE_INK_SPREAD
+        return m.texty && m.inkSpread >= minSpread
     }
 
     /** T97: every corner of [inner] inside the convex quadrilateral [outer] (or within 2 px of it). */
