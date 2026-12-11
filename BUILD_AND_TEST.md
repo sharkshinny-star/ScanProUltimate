@@ -49,7 +49,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 ## Latest results (2026-12-11, learned-finder run on SmartDoc dev)
 
-- Scan-bench (desktop JVM): `smartdoc split=dev ml` with `scanpro_doc_seg_v2.tflite`: 541 within 2 % against 555 without (see R206). v1 model and held-out not run. Bench-only `ml` switch added; detector unchanged. App unit tests, lint, release build and phone not run.
+- Scan-bench (desktop JVM): `smartdoc split=dev ml` with `scanpro_doc_seg_v2.tflite`: 541 within 2 % against 555 without (see R206). v1 model: 539 (background 05 5/72, background 04 86/109); held-out not run. Bench-only `ml` switch added; detector unchanged. App unit tests, lint, release build and phone not run.
 
 ## Latest results (2026-12-11, shadow-cue probe, no code change)
 
