@@ -147,6 +147,21 @@ class RealPhotoRankingTest {
         } finally { dark.release(); bordered.release() }
     }
 
+    @Test
+    fun aPageOnADeskWhoseOnlyRealEdgeIsTheFarEdgeIsNotTheWholeDesk() {
+        // F573 (SmartDoc background 04): a light desk filling the frame, with a darker floor strip beyond its far edge: the desk is
+        // edged on one side only (the rest is the frame border), the page on it is written on and edged on all four.
+        val m = Mat(1200, 900, CvType.CV_8UC1, Scalar(196.0))
+        Imgproc.rectangle(m, Point(0.0, 0.0), Point(899.0, 90.0), Scalar(95.0), -1)
+        val sheet = listOf(Point(300.0, 420.0), Point(600.0, 440.0), Point(590.0, 800.0), Point(290.0, 785.0))
+        val poly = MatOfPoint(*sheet.toTypedArray()); Imgproc.fillConvexPoly(m, poly, Scalar(236.0)); poly.release()
+        lines(m, 330, 470, 570, 760)
+        try {
+            val det = DocumentEdgeDetector.detect(m, mode = ScanMode.DOCUMENT)
+            assertTrue("not the whole desk (area ${det.areaRatio})", det.quad == null || det.areaRatio < 0.5f)
+        } finally { m.release() }
+    }
+
     private fun detection(area: Float, clear: Boolean): DocumentDetection {
         val s = kotlin.math.sqrt(area)
         val quad = CropQuad(NormalizedPoint(0.1f, 0.1f), NormalizedPoint(0.1f + s, 0.1f), NormalizedPoint(0.1f + s, 0.1f + s), NormalizedPoint(0.1f, 0.1f + s))

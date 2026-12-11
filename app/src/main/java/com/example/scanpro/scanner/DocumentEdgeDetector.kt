@@ -255,6 +255,13 @@ object DocumentEdgeDetector {
     private const val TALL_PAGE_MIN_SUPPORT = 0.8
     private const val TALL_PAGE_MIN_RATIO = 1.2
     private const val ONE_WEAK_OTHERS_SUPPORT = 0.94
+    private const val WEAK_SIDE_OTHERS_SUPPORT = 0.84
+    private const val WEAK_SIDE_MIN_SUPPORT = 0.3
+    private const val ALL_SIDES_LIGHTER_MIN = 4.0
+    private const val ONE_EDGE_WHOLE_MIN_AREA = 0.6
+    private const val ONE_EDGE_REAL_SUPPORT = 0.5
+    private const val SIDE_LIGHTER_MIN = 15.0
+    private const val PAIR_LIGHTER_MIN = 30.0
     /** F414: the least mean side support of an outline found inside a frame-clipped winner, and the least share of a block's score an enclosing page needs. */
     private const val CLIPPED_INNER_MIN_SUPPORT = 0.6
     private const val BLOCK_ENCLOSING_MIN_SCORE = 0.5f
@@ -521,6 +528,40 @@ object DocumentEdgeDetector {
                 val (inside, outside) = surroundMeans(ordered)
                 return inside - outside >= max(LIGHTER_MIN, LIGHTER_SHARE * outside)
             }
+
+            /** Mean brightness just inside minus just outside the first side (q[0] to q[1]) of [q], over [SUPPORT_SAMPLES] samples. */
+            fun sideDiff(q: List<Point>): Double {
+                val bytes = processedBytes; val cols = processed.cols(); val rows = processed.rows()
+                val cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4; val cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4
+                val a = q[0]; val b = q[1]; val len = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(1e-6)
+                var nx = -(b.y - a.y) / len; var ny = (b.x - a.x) / len
+                if ((cx - a.x) * nx + (cy - a.y) * ny < 0) { nx = -nx; ny = -ny }
+                var d = 0.0; var n = 0
+                for (k in 0 until SUPPORT_SAMPLES) {
+                    val t = 0.1 + 0.8 * k / (SUPPORT_SAMPLES - 1); val x = a.x + (b.x - a.x) * t; val y = a.y + (b.y - a.y) * t
+                    val ix = (x + nx * SURROUND_OFFSET).toInt(); val iy = (y + ny * SURROUND_OFFSET).toInt(); val ox = (x - nx * SURROUND_OFFSET).toInt(); val oy = (y - ny * SURROUND_OFFSET).toInt()
+                    if (ix !in 0 until cols || iy !in 0 until rows || ox !in 0 until cols || oy !in 0 until rows) continue
+                    d += (bytes[iy * cols + ix].toInt() and 0xFF) - (bytes[oy * cols + ox].toInt() and 0xFF); n++
+                }
+                return if (n == 0) 0.0 else d / n
+            }
+            /**
+             * F573: a far page whose average is not lighter than its surround because one pair of sides lies against a dark photo or
+             * rim (a magazine cover, a dark desk edge) while the others are clearly lighter: three sides lighter by [SIDE_LIGHTER_MIN],
+             * or both sides of one opposite pair lighter by [PAIR_LIGHTER_MIN].
+             */
+            fun strongSidesLighter(ordered: List<Point>): Boolean {
+                val d = (0 until 4).map { i -> sideDiff(listOf(ordered[i], ordered[(i + 1) % 4], ordered[(i + 2) % 4], ordered[(i + 3) % 4])) }
+                return d.all { it >= ALL_SIDES_LIGHTER_MIN } || d.count { it >= SIDE_LIGHTER_MIN } >= 3 || (d[0] >= PAIR_LIGHTER_MIN && d[2] >= PAIR_LIGHTER_MIN) || (d[1] >= PAIR_LIGHTER_MIN && d[3] >= PAIR_LIGHTER_MIN)
+            }
+
+            /**
+             * F573: an outline that covers most of the frame but has a real edge on only one side (the rest lie on the frame border or
+             * along nothing) is a desk or floor, not a page (SmartDoc background 04: the table's far edge). It qualifies for the
+             * inner-page rescue above.
+             */
+            fun oneEdgeWholeFrame(ordered: List<Point>, frameArea: Double): Boolean =
+                quadArea(ordered) >= ONE_EDGE_WHOLE_MIN_AREA * frameArea && sideSupports(ordered).count { it >= ONE_EDGE_REAL_SUPPORT } <= 1
 
             /** Darker than the surround by more than [LIGHTER_MIN] levels (an object on the page's desk, not paper). */
             fun darkerThanSurround(ordered: List<Point>): Boolean {
@@ -884,7 +925,7 @@ object DocumentEdgeDetector {
                 // edges are faint, as on a page lying on a stack on a cluttered desk (SmartDoc background 05).
                 val darkObject = surroundMeans(chosen.points).let { (inside, outside) -> inside < DARK_OBJECT_SHARE * outside } &&
                     !runCatching { PageLikeness.measure(chosen.points.toList(), working)?.texty == true }.getOrDefault(false)
-                if (darkObject || sideSupports(chosen.points).all { it == BORDER_SIDE_SUPPORT || it < WHOLE_FRAME_NO_EDGE }) {
+                if (darkObject || sideSupports(chosen.points).all { it == BORDER_SIDE_SUPPORT || it < WHOLE_FRAME_NO_EDGE } || oneEdgeWholeFrame(chosen.points, frameWidth.toDouble() * frameHeight)) {
                     val frameArea = frameWidth.toDouble() * frameHeight
                     val inner = candidates.filter { c ->
                         c !== chosen && quadArea(c.points) >= frameArea * WHOLE_FRAME_INNER_MIN_AREA &&
@@ -1002,7 +1043,7 @@ object DocumentEdgeDetector {
             // Only below the usual area floor, where it is used: a larger outline never pays for it.
             val clearPage = candidate != null && mode != com.example.scanpro.model.ScanMode.ID_CARD && framed == 0 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
-                clearSupports(sideSupports(candidate.points)) && lighterThanSurround(candidate.points) &&
+                clearSupports(sideSupports(candidate.points)) && (lighterThanSurround(candidate.points) || strongSidesLighter(candidate.points)) &&
                 farPageLike(candidate.points, working, sideSupports(candidate.points)) &&
                 // T96 review of F414: the general object check is Document-only, so the far-page gate carries its own in every
                 // mode it runs in (a laptop, a tablet or a cover is never a far page).
@@ -1565,7 +1606,8 @@ object DocumentEdgeDetector {
     /** F569: every side on an edge, or one side weak (blurred or low contrast) while the other three are clean ([ONE_WEAK_OTHERS_SUPPORT]). */
     private fun clearSupports(s: DoubleArray): Boolean {
         if (s.all { it >= CLEAR_SIDE_SUPPORT }) return true
-        return s.sorted()[1] >= ONE_WEAK_OTHERS_SUPPORT
+        val v = s.sorted()
+        return v[1] >= ONE_WEAK_OTHERS_SUPPORT || (v[1] >= WEAK_SIDE_OTHERS_SUPPORT && v[0] >= WEAK_SIDE_MIN_SUPPORT)
     }
 
     private fun perspectiveRatio(p: List<Point>): Double {
