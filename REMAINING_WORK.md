@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-153 open items: 1 P0, 23 P1, 76 P2, 53 P3.
+154 open items: 1 P0, 23 P1, 77 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R300** (Device check (F598 contrast fix and scan review save area); `feature/library/LibraryScreenParts.kt`, `scanner/ui/ScanReviewScreen.kt`). Unit test (ratios computed from the theme colours) and Robolectric render only; nothing seen on a phone.
+  - Next: On the phone, all five colour themes light and dark: (a) Home ID card/Book/QR pills now dark-tinted, white text easy to read in sunlight; (b) scan review: name, folder, Retake/Delete/Rotate and Save on one tinted panel at the bottom, edit controls above it; at 200 % font and in landscape Save stays on screen.
 - **R299** (Device check (F597 Home polish); `feature/library/LibraryScreenParts.kt`). Robolectric render and tests only; nothing seen on a phone.
   - Next: On the phone, light and dark, normal and 150 % text: the scan card shows "Every detail. Perfectly captured." again; the unsaved-scan notice is a one-line red pill that opens the kept scans, and TalkBack reads its title and "The photos are kept. Tap to try again."; Import photos / Import PDF / PDF tools tiles are smaller but labels are not cut; Recent sits higher.
 - **R298** (Device check (F596 UI pass items 1 to 5); `feature/library/LibraryScreenParts.kt`, `feature/tools/RecentFilesStrip.kt`, …). Robolectric renders and layout tests only; nothing seen on a phone.

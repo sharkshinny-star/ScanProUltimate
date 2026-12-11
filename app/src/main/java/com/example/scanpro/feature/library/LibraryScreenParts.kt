@@ -548,6 +548,9 @@ private fun PrivacyLine(modifier: Modifier = Modifier) {
 }
 
 
+/** How dark the scan-mode pills on the light hero card are, so their white text passes WCAG AA ([ContrastTest]). */
+internal const val HERO_PILL_SCRIM_ALPHA = 0.14f
+
 /** The hero: primary entry point on the home screen, on the brand gradient with the mark as a motif. */
 @Composable
 private fun ScanHeroCard(
@@ -756,8 +759,9 @@ private fun ScanHeroCard(
                             .clip(CircleShape)
                             .background(
                                 if (isDark) MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-                                // Firmer than the first 0.18 so the pills read as buttons on the gradient (UI pass 2026-12-11).
-                                else Color.White.copy(alpha = if (enabled) 0.26f else 0.08f)
+                                // A dark tint, not a white one (contrast check 2026-12-11): white text on a white-frosted pill
+                                // was 3.1 to 4.0:1 in the light themes; on this tint it is at least 6:1 (WCAG AA is 4.5:1).
+                                else Color.Black.copy(alpha = if (enabled) HERO_PILL_SCRIM_ALPHA else 0.06f)
                             )
                             .border(
                                 1.dp,

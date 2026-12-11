@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
@@ -1163,24 +1164,44 @@ fun ScanReviewScreen(
                             rotateButton()
                         }
                     }
-                    nameRow()
-                    saveButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp))
+                    SaveArea {
+                        nameRow()
+                        saveButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp))
+                    }
                 }
             }
         } else {
             stage(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
             lowerControls()
-            nameRow()
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                retakeButton()
-                deleteButton()
-                rotateButton()
-                saveButton(Modifier.weight(1f))
+            SaveArea {
+                nameRow()
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    retakeButton()
+                    deleteButton()
+                    rotateButton()
+                    saveButton(Modifier.weight(1f))
+                }
             }
         }
+    }
+}
+
+/**
+ * The save area at the foot of the review (UI standards pass 2026-12-11): name, folder, the page buttons and Save on
+ * their own tinted panel, so the screen reads as two steps, edit the page above and save below, instead of one stack
+ * of rows. Layout only; nothing in it changed place or behaviour.
+ */
+@Composable
+private fun SaveArea(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("review_save_area")
+    ) {
+        Column(Modifier.fillMaxWidth().padding(top = 6.dp), content = content)
     }
 }

@@ -115,6 +115,26 @@ class ScanReviewTouchTargetLayoutTest {
         assertSaveOnScreen()
     }
 
+    // UI standards pass 2026-12-11: the screen reads as edit above, save below. Name, Folder and Save sit inside the
+    // tinted save area, which starts below the tool tabs and ends on screen.
+    @Test
+    fun saveAreaHoldsNameFolderAndSaveBelowTheTools() {
+        show()
+        val area = compose.onNode(androidx.compose.ui.test.hasTestTag("review_save_area")).getUnclippedBoundsInRoot()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val tabs = button(app.getString(R.string.doc_filters)).getUnclippedBoundsInRoot()
+        assertTrue("save area $area must start below the tabs $tabs", area.top >= tabs.bottom)
+        assertTrue("save area $area must end on screen $root", area.bottom <= root.bottom)
+        listOf(
+            app.getString(R.string.scan_review_name_label),
+            app.getString(R.string.scan_review_folder_label),
+            app.getString(R.string.scan_review_save_all, 2)
+        ).forEach { label ->
+            val b = button(label).getUnclippedBoundsInRoot()
+            assertTrue("$label $b outside the save area $area", b.top >= area.top && b.bottom <= area.bottom)
+        }
+    }
+
     // review-after-scan-2: turning Curve on keeps the label as the plain string (no appended check mark for TalkBack to
     // read) and reports the state through stateDescription.
     @Test

@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-11 (F598: WCAG contrast test for all themes, Home pills fixed to 6:1, scan review save area, device check R300)
 Last updated: 2026-12-11 (F597: Home polish, headline back, unsaved-scan notice as a one-line pill, smaller quick-action tiles, device check R299)
 Last updated: 2026-12-11 (F596: UI pass items 1 to 5 (Home scan card and Recent cards, Files grid names, Tools Most used six, Split/Merge icons), device check R298)
 Last updated: 2026-12-11 (F595: document card selection motion re-applied from `b2a3eadc` with the grid-card scale fixed, device check R297; F594 pushed, suite 2,560 tests, 0 failures)
