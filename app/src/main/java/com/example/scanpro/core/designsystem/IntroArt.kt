@@ -54,6 +54,9 @@ private val WoodDark = Color(0xFF6E4429)
 private val WoodGrain = Color(0xFF4E2D18)
 private val Paper = Color(0xFFFCFCF9)
 private val PaperEdge = Color(0xFFE3E1DA)
+// In a dark theme the sheet lying on the desk is dimmed, so a bright white page does not glare on a dark screen.
+private val PaperDim = Color(0xFFD3D6DD)
+private val PaperEdgeDim = Color(0xFFB4B8C1)
 private val Ink = Color(0xFF262A33)
 private val InkSoft = Color(0xFF8E94A0)
 private val InkFaint = Color(0xFFC9CDD4)
@@ -87,15 +90,18 @@ private fun loop(label: String, millis: Int = 2_400): () -> Float {
 
 /** Welcome page 1: a phone held over a bill on a desk, the bill on its screen with blue brackets and a scan line. */
 @Composable
-fun PhoneScanArt(modifier: Modifier = Modifier) {
+fun PhoneScanArt(modifier: Modifier = Modifier, dark: Boolean = false) {
     val beamLoop = loop("phoneScan")
     Canvas(modifier.fillMaxSize()) {
         val beam = beamLoop()
-        drawDesk()
+        drawDesk(dark)
         // The real bill on the desk, larger than the phone and partly under it.
         val billW = min(size.width * 0.62f, size.height * 0.62f)
         val bill = Rect(Offset(maxOf(size.width * 0.5f - billW * 0.95f, size.width * 0.06f), size.height * 0.2f), Size(billW, billW * 1.3f))
-        rotate(-8f, bill.center) { drawPaperShadow(bill, billW * 0.03f); drawBill(bill) }
+        rotate(-8f, bill.center) {
+            drawPaperShadow(bill, billW * 0.03f, if (dark) 0.22f else 0.07f)
+            if (dark) drawBill(bill, PaperDim, PaperEdgeDim) else drawBill(bill)
+        }
         // The phone.
         val phoneH = size.height * 0.84f
         val phoneW = phoneH * 0.5f
@@ -104,7 +110,7 @@ fun PhoneScanArt(modifier: Modifier = Modifier) {
             drawRect(Color(0xFF3A3F47), screen.topLeft, screen.size)
             val page = Rect(Offset(screen.left + screen.width * 0.1f, screen.top + screen.height * 0.14f), Size(screen.width * 0.8f, screen.width * 0.8f * 1.3f))
             drawBill(page)
-            drawScanBeam(page, beam)
+            drawScanBeam(page, beam, if (dark) 1.6f else 1f)
             drawBrackets(page.inflate(screen.width * 0.04f), screen.width * 0.12f, screen.width * 0.025f, ScanBlue)
             // Shutter.
             val shutter = Offset(screen.center.x, screen.bottom - screen.width * 0.16f)
@@ -278,11 +284,11 @@ private fun DrawScope.drawDesk(dark: Boolean = false) {
 }
 
 /** A soft, slightly offset shadow under a sheet or card. */
-private fun DrawScope.drawPaperShadow(rect: Rect, spread: Float) {
+private fun DrawScope.drawPaperShadow(rect: Rect, spread: Float, alpha: Float = 0.07f) {
     for (i in 1..4) {
         val g = spread * i / 2f
         drawRoundRect(
-            Color.Black.copy(alpha = 0.07f),
+            Color.Black.copy(alpha = alpha),
             Offset(rect.left - g * 0.5f, rect.top + spread * 0.8f - g * 0.3f),
             Size(rect.width + g, rect.height + g),
             CornerRadius(g + spread * 0.3f)
@@ -291,9 +297,9 @@ private fun DrawScope.drawPaperShadow(rect: Rect, spread: Float) {
 }
 
 /** A bill or letter: logo and title, address block, a table of items with amounts and a highlighted total. */
-private fun DrawScope.drawBill(rect: Rect) {
-    drawRect(Paper, rect.topLeft, rect.size)
-    drawRect(PaperEdge, rect.topLeft, rect.size, style = Stroke(rect.width * 0.004f))
+private fun DrawScope.drawBill(rect: Rect, paper: Color = Paper, edge: Color = PaperEdge) {
+    drawRect(paper, rect.topLeft, rect.size)
+    drawRect(edge, rect.topLeft, rect.size, style = Stroke(rect.width * 0.004f))
     val w = rect.width
     val pad = w * 0.09f
     val line = w * 0.028f
@@ -352,16 +358,16 @@ private fun DrawScope.drawPhone(rect: Rect, screen: DrawScope.(Rect) -> Unit) {
 }
 
 /** The blue scan line at [position] (0 top, 1 bottom) of [rect], with a glow trailing above it. */
-private fun DrawScope.drawScanBeam(rect: Rect, position: Float) {
+private fun DrawScope.drawScanBeam(rect: Rect, position: Float, glow: Float = 1f) {
     val y = rect.top + rect.height * (0.04f + 0.92f * position)
     val wake = rect.height * 0.14f
     val wakeTop = maxOf(rect.top, y - wake)
     drawRect(
-        Brush.verticalGradient(listOf(Color.Transparent, ScanBlue.copy(alpha = 0.3f)), startY = y - wake, endY = y),
+        Brush.verticalGradient(listOf(Color.Transparent, ScanBlue.copy(alpha = (0.3f * glow).coerceAtMost(0.6f))), startY = y - wake, endY = y),
         Offset(rect.left, wakeTop), Size(rect.width, y - wakeTop)
     )
     val over = rect.width * 0.04f
-    drawLine(ScanBlue.copy(alpha = 0.35f), Offset(rect.left - over, y), Offset(rect.right + over, y), rect.width * 0.03f, StrokeCap.Round)
+    drawLine(ScanBlue.copy(alpha = (0.35f * glow).coerceAtMost(0.7f)), Offset(rect.left - over, y), Offset(rect.right + over, y), rect.width * 0.03f, StrokeCap.Round)
     drawLine(ScanBlue, Offset(rect.left - over, y), Offset(rect.right + over, y), rect.width * 0.012f, StrokeCap.Round)
 }
 

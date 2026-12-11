@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -73,7 +74,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onScanFirst: () -> Unit = onGetStart
         val artHeight = maxHeight * (if (maxHeight < 620.dp) 0.38f else 0.5f)
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(artHeight)) {
-                PhoneScanArt(Modifier.fillMaxSize())
+                PhoneScanArt(Modifier.fillMaxSize(), dark = background.luminance() < 0.5f)
                 // The picture fades into the page below it.
                 Box(
                     Modifier

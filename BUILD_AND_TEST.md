@@ -47,6 +47,14 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, final end-to-end check after F580, Linux cloud container)
+
+- Full `:app:testDebugUnitTest`: 2,494 tests, 165 skipped, 0 failures.
+- `:app:lintDebug`: 0 errors.
+- `:app:assembleRelease` (unsigned): fresh APK about 61 MB; `scripts/ci/check-16kb-alignment.sh`: 16 64-bit libraries, 0 misaligned, `zipalign -P 16` OK. (A first attempt died with the Gradle daemon after the test suite left about 10 GB in use; run alone after `./gradlew --stop` it succeeds.)
+- Scan-bench (desktop JVM): SmartDoc dev 572 found / 540 within 2%, held-out 370 / 350; DocScanner val 111 / 101, test 46 / 37; `extra noml hard` 6 gates kept. `floors-enhance.txt` and `floors-stage2.txt` still differ only by rounding plus the paper-share change (owner's `--update`).
+- NOT run: anything on a phone; signed release; a `.pptx` opened in PowerPoint/Slides/LibreOffice; TalkBack.
+
 ## Latest results (2026-12-11, final end-to-end check after F573, Linux cloud container)
 
 - Full `:app:testDebugUnitTest`: 2,478 tests, 165 skipped, 0 failures (the earlier `FilesTopBarLayoutTest` Compose-idle stall did not recur).
