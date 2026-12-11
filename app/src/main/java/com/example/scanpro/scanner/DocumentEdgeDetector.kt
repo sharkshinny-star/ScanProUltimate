@@ -94,7 +94,7 @@ data class DocumentDetection(
             (if (mlPageScore >= 0f) mlPageScore >= 0.48f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
 
     fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
-        quad != null && confidence >= MIN_OUTLINE_CONFIDENCE &&
+        quad != null && confidence >= (if (clearPageOutline) MIN_CLEAR_PAGE_CONFIDENCE else MIN_OUTLINE_CONFIDENCE) &&
             areaRatio >= (if (clearPageOutline) minOf(minArea, MIN_FAR_PAGE_AREA) else minArea) && !fillsFrame &&
             (if (mlPageScore >= 0f) mlPageScore >= 0.42f && (!isFramedObject || mlPageScore >= 0.72f) else !looksLikeObject)
 
@@ -108,6 +108,8 @@ data class DocumentDetection(
          */
         const val MIN_FAR_PAGE_AREA = 0.05f
         const val MIN_OUTLINE_CONFIDENCE = 0.34f
+        /** F5xx: a far page with a clean edge on every side (see [clearPageOutline]) is usable from a slightly lower confidence. */
+        const val MIN_CLEAR_PAGE_CONFIDENCE = 0.30f
         /** F510: the live outline is drawn from the confidence at which the hint stops asking to move closer. */
         const val LIVE_OUTLINE_CONFIDENCE = 0.48f
         /** Three, not four: an object at the frame edge has a side with no surface outside it to compare. */
@@ -1041,9 +1043,13 @@ object DocumentEdgeDetector {
             // T97: a far page: every side on an edge, lighter than what is round it, no dark rim, and shaped or written like
             // a page (a sticky note, a business card or a switch plate at that size is not one; T97 review, `s_` bench scenes).
             // Only below the usual area floor, where it is used: a larger outline never pays for it.
-            val clearPage = candidate != null && mode != com.example.scanpro.model.ScanMode.ID_CARD && framed == 0 &&
+            val clearPage = candidate != null && mode != com.example.scanpro.model.ScanMode.ID_CARD && framed <= 1 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
-                clearSupports(sideSupports(candidate.points)) && (lighterThanSurround(candidate.points) || strongSidesLighter(candidate.points)) &&
+                (clearSupports(sideSupports(candidate.points)) || textRichHalfEdged(candidate.points, working, sideSupports(candidate.points), lighterThanSurround(candidate.points))) &&
+                // F5xx: one framed side (a dark rim along one edge) is allowed when the strong sides are lighter than what is round them.
+                (framed == 0 || strongSidesLighter(candidate.points)) &&
+                // F5xx: a page no lighter than its desk (white page on cream) is told from the desk by its text: ink over most of its cells.
+                (lighterThanSurround(candidate.points) || strongSidesLighter(candidate.points) || inkOverMost(candidate.points, working)) &&
                 farPageLike(candidate.points, working, sideSupports(candidate.points)) &&
                 // T96 review of F414: the general object check is Document-only, so the far-page gate carries its own in every
                 // mode it runs in (a laptop, a tablet or a cover is never a far page).
@@ -1586,6 +1592,36 @@ object DocumentEdgeDetector {
      * handwriting there too faint to count as text) or text over most of it ([PageLikeness.Measure.texty] with ink in at
      * least [FAR_PAGE_INK_SPREAD] of its cells: the far receipts 0.83 to 0.88, a business card's few lines 0.63).
      */
+    /** F5xx: text over most of the outline (a smooth desk has none). */
+    private fun inkOverMost(points: List<Point>, gray: Mat): Boolean {
+        val m = PageLikeness.measure(points, gray) ?: return false
+        return m.texty && m.inkSpread >= INK_OVER_MOST
+    }
+    private const val INK_OVER_MOST = 0.75
+
+    /**
+     * F5xx: two sides weak (a page against a pale desk, a cable or a hand over an edge) but two clean, the outline lighter than
+     * its surround and text over nearly all of it: a page, not a desk. Every side must still have some edge, or three be clean.
+     */
+    private fun textRichHalfEdged(points: List<Point>, gray: Mat, supports: DoubleArray, lighter: Boolean): Boolean {
+        val v = supports.sorted()
+        if (!lighter || aspectOf(points) > HALF_EDGED_MAX_ASPECT) return false
+        // Either every side has some edge under it, or three sides are clean and only one is lost.
+        if (!((v[0] >= HALF_EDGED_MIN_SUPPORT && v[1] >= HALF_EDGED_MIN_SUPPORT) || v[1] >= HALF_EDGED_THREE_CLEAN)) return false
+        val m = PageLikeness.measure(points, gray) ?: return false
+        return m.texty && m.inkSpread >= HALF_EDGED_INK_SPREAD
+    }
+    private const val HALF_EDGED_MIN_SUPPORT = 0.4
+    private const val HALF_EDGED_THREE_CLEAN = 0.8
+    private const val HALF_EDGED_MAX_ASPECT = 1.9
+    private const val HALF_EDGED_INK_SPREAD = 0.85
+
+    private fun aspectOf(points: List<Point>): Double {
+        val across = hypot(points[1].x - points[0].x, points[1].y - points[0].y) + hypot(points[2].x - points[3].x, points[2].y - points[3].y)
+        val down = hypot(points[3].x - points[0].x, points[3].y - points[0].y) + hypot(points[2].x - points[1].x, points[2].y - points[1].y)
+        return max(across, down) / min(across, down)
+    }
+
     private fun farPageLike(points: List<Point>, gray: Mat, supports: DoubleArray): Boolean {
         val across = hypot(points[1].x - points[0].x, points[1].y - points[0].y) + hypot(points[2].x - points[3].x, points[2].y - points[3].y)
         val down = hypot(points[3].x - points[0].x, points[3].y - points[0].y) + hypot(points[2].x - points[1].x, points[2].y - points[1].y)
