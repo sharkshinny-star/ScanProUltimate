@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-150 open items: 1 P0, 23 P1, 73 P2, 53 P3.
+151 open items: 1 P0, 23 P1, 74 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R297** (Device check (F595 and the UI commits of 2026-12-11); `feature/library/DocumentCards.kt`, `feature/scanner` QR/quality indicators, …). Unit and Robolectric tests only; nothing seen on a phone.
+  - Next: On the phone: (a) select and deselect cards in Files list and grid and in Home recents: a gentle settle-in (about 1.5 %), no layout jump, nothing when animations are off; (b) QR viewfinder sweep and brackets, live scan-quality indicators, Home quick-action tiles (press scale, ripple, 48 dp scan shortcut) and wide tool rows: smooth, readable, no dropped frames (not measured); commits `4d55e639`, `5809e4a6`, `cf299754`, `d9c0bcfd` have no device check yet.
 - **R296** (Device check (F594); `data/UndoStore.kt`, `data/EditHistory.kt`, `data/PageEditor.kt`, …). Unit and Robolectric tests only; nothing seen on a phone.
   - Next: On the phone: (a) edit a page (filter, crop, text), force-stop the app, reopen the document: Undo is enabled and brings the edit back, then Redo restores it; (b) a document with a redaction, eraser or filled text box: after a restart Undo is not offered (nothing is saved); (c) a document in a locked folder and one moved to the Recycle bin: same; (d) a 100-page scan after ten edits: opening is not slower (not measured).
 - **R295** (Device check (F592); `data/LibraryGuard.kt`, `work/CacheCleaner.kt`, `feature/tools/image/ImagesToPdfEditor.kt`). Unit and Robolectric tests only; nothing seen on a phone.

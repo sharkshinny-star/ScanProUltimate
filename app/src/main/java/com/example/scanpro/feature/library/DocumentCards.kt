@@ -13,6 +13,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -52,6 +54,7 @@ import com.example.scanpro.core.designsystem.sharedDocumentTitle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_GRID
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
@@ -134,6 +138,24 @@ private fun FavoriteBadge(modifier: Modifier = Modifier, size: Dp = 24.dp) {
     }
 }
 
+/** How far a selected card settles in (a visual scale only: the card keeps its layout size). */
+internal const val SELECTED_CARD_SCALE = 0.985f
+
+/** The scale a card aims for: settled in while selected, unchanged when selection is off or animations are turned off. */
+internal fun selectedCardScaleTarget(selected: Boolean, motionEnabled: Boolean): Float =
+    if (selected && motionEnabled) SELECTED_CARD_SCALE else 1f
+
+@Composable
+private fun selectedCardScale(selected: Boolean): Float {
+    val motionEnabled = rememberMotionEnabled()
+    val scale by animateFloatAsState(
+        targetValue = selectedCardScaleTarget(selected, motionEnabled),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f),
+        label = "documentCardScale"
+    )
+    return scale
+}
+
 @Composable
 private fun cardColors(selected: Boolean): Pair<Color, Color> {
     val container by animateColorAsState(
@@ -159,10 +181,13 @@ internal fun DocumentListCard(
 ) {
     val updatedText = rememberUpdatedText(document.updatedAt)
     val (container, border) = cardColors(selected)
+    val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
     Row(
         Modifier
             .fillMaxWidth()
+            .graphicsLayer { scaleX = cardScale; scaleY = cardScale }
+            .animateContentSize(animationSpec = spring(dampingRatio = 0.82f, stiffness = 500f))
             .clip(shape)
             .background(container)
             .border(1.5.dp, border, shape)
@@ -299,6 +324,7 @@ internal fun DocumentGridCard(
     menu: DocumentCardMenu? = null
 ) {
     val (container, border) = cardColors(selected)
+    val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
     val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
@@ -306,6 +332,8 @@ internal fun DocumentGridCard(
             .fillMaxWidth()
             // The card tilts towards the finger as it is pressed, like picking up a page (F197).
             .pressTilt(interaction)
+            // And settles in a little while selected (the first version of this declared the scale but never applied it).
+            .graphicsLayer { scaleX = cardScale; scaleY = cardScale }
             .clip(shape)
             .background(container)
             .border(1.5.dp, border, shape)
