@@ -427,6 +427,20 @@ private fun docScannerFilters() {
             results.getValue(filter) += R(row.id, c, c - base, dE, RealBench.blindScores(out, flatMasks))
             out.release()
         }
+        // BENCH_STEPS=<file>: per photo, Auto's local contrast with the stage 2c steps off / glare only / show-through only,
+        // and the glare probe (R224: which photos does glare alone make worse, and why).
+        System.getenv("BENCH_STEPS")?.let { path ->
+            if (hasInk) {
+                val pr = com.example.scanpro.imaging.AutoEnhance.Probe()
+                com.example.scanpro.imaging.AutoEnhance.apply(page.clone(), true, false, pr).release()
+                val cs = listOf(false to false, true to false, false to true).map { (g, t) ->
+                    val e = com.example.scanpro.imaging.AutoEnhance.apply(page.clone(), glare = g, showThrough = t)
+                    val o = MatFilters.applyNamedFilter(e, PageFilter.AUTO)
+                    localContrast(o, ink).also { o.release() }
+                }
+                java.io.File(path).appendText("%s,%.2f,%.2f,%.2f,%d,%.3f,%.0f\n".format(java.util.Locale.ROOT, row.id, cs[0], cs[1], cs[2], pr.glareCells, pr.glareLift, pr.usualPaper))
+            }
+        }
         listOf(page, ref, refLab, chroma, ink).forEach(Mat::release)
         masks.release()
     }
