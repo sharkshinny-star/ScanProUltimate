@@ -77,6 +77,19 @@ class CacheCleanerTest {
     }
 
     @Test
+    fun `Enhance, Image to text and Add scan copies left by a killed run are swept (F555)`() {
+        val cache = temp.newFolder("cache")
+        val leftovers = listOf("enhance_in_1.tmp", "img2text_in_2.tmp", "img2text_page_3.jpg", "add_scan_4.pdf", "add_scan_base_5.pdf")
+            .map { name -> File(cache, name).apply { writeText("x"); setLastModified(now - 2 * 60 * 60 * 1000) } }
+        val pages = File(cache, "add_scan_pages_6").apply { mkdirs(); File(this, "p.jpg").writeText("x"); setLastModified(now - 2 * 60 * 60 * 1000) }
+        val running = File(cache, "enhance_in_running.tmp").apply { writeText("x"); setLastModified(now - 5 * 60 * 1000) }
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
+        leftovers.forEach { assertFalse(it.name, it.exists()) }
+        assertFalse(pages.exists())
+        assertTrue("a run in progress keeps its file", running.exists())
+    }
+
+    @Test
     fun `extract image previews, sign stamps, and old shared zip parts are swept independently`() {
         val cache = temp.newFolder("cache")
         val oldStamps = File(cache, "sign_stamps").apply {

@@ -50,6 +50,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-11, F554 text audit, Linux cloud container)
 
 - `:app:testDebugUnitTest --tests '*ContentDescriptionLocalesTest*' --tests '*LocaleTest*'`: 5 tests, 0 failed. Full suite, lint, release build and phone not run.
+## Latest results (2026-12-11, F555 tools code-reading pass, Linux cloud container)
+
+- `./gradlew :app:testDebugUnitTest --tests '*CacheCleanerTest' --tests '*FileSafeNameTest' --tests '*CompressPdf*' --tests '*ImageToolsEngine*' --tests '*PageRanges*'` (`-Xmx2g`, test heap 2560m, 2 workers): 33 passed, 0 failed (5 classes). Not run: full suite, lint, release build, any phone or emulator.
 
 ## Latest results (2026-12-11, F552 tint source for pale-on-pale pages, desktop bench)
 

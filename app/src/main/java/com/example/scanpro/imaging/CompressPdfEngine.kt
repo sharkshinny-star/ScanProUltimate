@@ -322,6 +322,7 @@ object CompressPdfEngine {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ) {
         val renderDir = File(context.cacheDir, "raster_${UUID.randomUUID()}").apply { mkdirs() }
+        var raster: android.graphics.Bitmap? = null
         try {
             PDDocument(com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { rebuilt ->
                 ParcelFileDescriptor.open(inputPdf, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
@@ -336,14 +337,15 @@ object CompressPdfEngine {
                                 // Capped (from the F142 bug hunt): a poster-sized page would otherwise ask for a bitmap of a
                                 // gigabyte or more and fail the whole job.
                                 val scale = minOf(targetScale * 2.0f, MAX_RASTER_DIMENSION / maxOf(page.width, page.height).coerceAtLeast(1).toFloat())
-                                val bitmap = createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1))
-                                try {
-                                    bitmap.eraseColor(android.graphics.Color.WHITE)
-                                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                    ImageProcessor.saveBitmapJpeg(bitmap, pageFile, jpegQuality)
-                                } finally {
-                                    bitmap.recycle()
-                                }
+                                val w = (page.width * scale).toInt().coerceAtLeast(1)
+                                val h = (page.height * scale).toInt().coerceAtLeast(1)
+                                // Pages of one file are mostly the same size: one bitmap is drawn over again, not a new
+                                // one (tens of MB each) per page.
+                                val bitmap = raster?.takeIf { it.width == w && it.height == h }
+                                    ?: createBitmap(w, h).also { raster?.recycle(); raster = it }
+                                bitmap.eraseColor(android.graphics.Color.WHITE)
+                                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                ImageProcessor.saveBitmapJpeg(bitmap, pageFile, jpegQuality)
                                 page.width.toFloat() to page.height.toFloat()
                             }
                             val pdPage = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(widthPt, heightPt))
@@ -362,6 +364,7 @@ object CompressPdfEngine {
                 rebuilt.save(outputPdf)
             }
         } finally {
+            raster?.recycle()
             renderDir.deleteRecursively()
         }
     }

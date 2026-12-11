@@ -659,13 +659,18 @@ object ImageToolsEngine {
                     PdfToolsEngine.uniqueFile(runDir, "$base.${targetFormat.extension}")
                 }
 
-                singleOut.deleteIfFails {
-                    FileOutputStream(singleOut).buffered(COPY_BUFFER).use { out ->
-                        encodeToStream(prepared, targetFormat, quality, out)
+                try {
+                    singleOut.deleteIfFails {
+                        FileOutputStream(singleOut).buffered(COPY_BUFFER).use { out ->
+                            encodeToStream(prepared, targetFormat, quality, out)
+                        }
                     }
+                } finally {
+                    prepared.recycle() // also when the encode fails: a failed run no longer holds the page until GC
                 }
-                prepared.recycle()
                 convertedFiles.add(singleOut)
+                // Done with this copy: a batch of large photos no longer holds every input twice until the end.
+                tempFile.delete()
             }
 
             val finalOutput = if (convertedFiles.size == 1) {

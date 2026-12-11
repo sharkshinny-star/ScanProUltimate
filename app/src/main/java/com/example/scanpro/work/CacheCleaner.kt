@@ -28,7 +28,9 @@ object CacheCleaner {
         "add_image_in_", "annot_in_", "annot_read_", "annot_work_", "bm_head_", "bm_in_", "bm_read_",
         "compare_a_", "compare_b_", "compress_est_", "fillscan_in_", "fillscan_work_", "flatten_look_", "meta_",
         "num_rm_", "pdfa_in_", "redact_find_", "sanitise_in_", "sanitise_scan_", "split_bm_", "stamp_scan_",
-        "straighten_in_", "straighten_scan_", "survey_", "wm_rm_", "batch_work"
+        "straighten_in_", "straighten_scan_", "survey_", "wm_rm_", "batch_work",
+        // F555: copies a run killed mid-way left behind that no sweep matched (Enhance, Image to text, Add scan).
+        "enhance_in_", "img2text_in_", "img2text_page_", "add_scan_"
     )
     private const val SESSION_MAX_AGE_MS = 24L * 60 * 60 * 1000
     // A scan whose import never finished is kept this long, so it can still be saved from "Unsaved scans".
