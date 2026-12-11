@@ -47,6 +47,10 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, after F588)
+
+- Full `:app:testDebugUnitTest`: 2,530 tests, 165 skipped, 0 failures. `:app:lintDebug`: 0 errors. Release build and the phone were not run for this change.
+
 ## Latest results (2026-12-11, after F587)
 
 - Full `:app:testDebugUnitTest`: 2,515 tests, 165 skipped, 0 failures. Lint, release build and the phone were not run for this change.

@@ -137,3 +137,4 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 - F582 (2026-12-11): three intro pages before the language picker, redesigned Allow access screen after it; renders and layout asserts pass; R283 device check open. Branch tip after this commit.
 - F585 and F586 (2026-12-11): intro title and line entrance animation; audit fixes A1, A2, B1, E3 with tests (suite 2,506 / 0 failed); open audit items R286-R290 in AUDIT_FINDINGS.md. Device checks R283-R286 pending.
 - F587 (2026-12-11): R287, E1, E4, F1, F3 fixed with tests (suite 2,515 / 0 failed). Helpers working on E2, F2, G2, G4, H1 (merge after review). R288 left for the owner (conflicts with R138).
+- F588 (2026-12-11): helper fixes E2, F2, G2, G4, H1 reviewed and merged (suite 2,530 / 0 failed, lint 0). Left open: R288 (conflicts with R138), R289 (owner), backup worker foreground (device), phone checks R283-R292.
