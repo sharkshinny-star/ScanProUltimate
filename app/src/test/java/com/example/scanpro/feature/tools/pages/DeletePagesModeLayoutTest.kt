@@ -7,7 +7,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -97,5 +103,43 @@ class DeletePagesModeLayoutTest {
             }
         }
         rule.onNodeWithText("Removed").assertIsDisplayed()
+    }
+
+    private fun cardNode(selected: Boolean, mode: String, onClick: () -> Unit = {}): androidx.compose.ui.test.SemanticsNodeInteraction {
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.width(170.dp)) {
+                    OrganizerPageCard(
+                        item = ThumbnailPageModel(index = 2, selected = selected),
+                        position = 3, thumbnail = null, mode = mode, isDragging = false,
+                        onClick = onClick, onPreview = {}, onMore = {}
+                    )
+                }
+            }
+        }
+        return rule.onNode(SemanticsMatcher("page card") { n -> n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith("Page 3") } == true })
+    }
+
+    @Test
+    fun deletePageCardIsACheckboxCheckedWhenMarkedForDeletion() {
+        var taps = 0
+        val marked = cardNode(selected = false, mode = "delete") { taps++ }
+        marked.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+        marked.assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+        marked.performClick()
+        assertEquals(1, taps)
+    }
+
+    @Test
+    fun deletePageCardKeptPageIsNotChecked() {
+        val kept = cardNode(selected = true, mode = "delete")
+        kept.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+        kept.assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
+    }
+
+    @Test
+    fun organiseCardStaysAButton() {
+        val card = cardNode(selected = true, mode = "organize")
+        card.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
     }
 }

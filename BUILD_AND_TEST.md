@@ -61,7 +61,9 @@ Ran `:app:testDebugUnitTest` for `EraseMarksTest` (3), `MarksOnThePageTest` (4),
 
 - `:app:testDebugUnitTest --tests *ShutterSteadyWaitTest`: 7 tests, 0 failed (also compiled `CameraScannerScreen.kt`). Not run: full suite, lint, release build, any phone or emulator check (R271).
 
-## Latest results (2026-12-11, F558 stack and clutter rescue, desktop bench)
+## Latest results (2026-12-11, F562: `*DeletePagesModeLayoutTest` and `*PageOrganizer*` only, 6 tests, 0 failed; no full suite, lint, release build or phone)
+
+## Latest results, earlier on 2026-12-11 (F558 stack and clutter rescue, desktop bench)
 
 - SmartDoc dev 477/639 within 2 % (was 467), found 527, IoU 0.761, background 05 8/72 (was 0); held-out 321/430 (was 315); DocScanner dev 100/112 and held-out 37/48 within 2 % unchanged (held-out found 47 to 46); synthetic unchanged. Floors in `check-floors.sh` raised to 525/475 (SmartDoc found/within 2 %).
 
@@ -742,6 +744,8 @@ build; ML Kit inference is native, so the effect should be small, but say so wit
 *Older results (every earlier "Latest results", "Earlier results" and CI run) were moved unchanged to `docs/archive/build-results-to-2026-12-04.md` on 2026-12-04 (T85).*
 
 ## Release metrics (one row per release build; filled at Gate 2, R139)
+
+Full record, latest desktop numbers and the template: `docs/RELEASE_METRICS.md`.
 
 Record one row for every build that goes to testers or to Play. Source of each number: corner error, IoU and shutter to saved from the real-photo set (T11, `SCAN_QUALITY_TEST_PLAN.md`); cold start from `$D cold-start 5` on the release build (S62); peak PSS and battery from S63; size from `scripts/ci/size-report.sh`; OCR error from the S28 pages. Leave a cell empty when it was not measured; never copy an old number.
 

@@ -622,6 +622,9 @@ internal fun OrganizerPageCard(
             .fillMaxWidth()
             .then(
                 if (extract) Modifier.toggleable(value = item.selected, role = Role.Checkbox, onValueChange = { onClick() })
+                // Delete pages: a checkbox that is checked when the page is marked for deletion (R257), so TalkBack
+                // says "checked" or "not checked"; the touch behaviour is the same single tap.
+                else if (mode == "delete") Modifier.toggleable(value = removed, role = Role.Checkbox, onValueChange = { onClick() })
                 else Modifier.clickable(role = Role.Button, onClick = onClick)
             )
             .semantics {

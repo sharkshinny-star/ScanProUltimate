@@ -38,6 +38,8 @@ From here on there are **no new tools or features** until launch. Only fixes, an
 
 ## Phase 2: device pass on the OnePlus, release build (Mac agent)
 
+Record the build's numbers in `docs/RELEASE_METRICS.md` (R139); phone-only cells stay "not measured" until measured.
+
 Use a **release** build: a debug build of a Compose app is several times slower and would give false stutter.
 
 1. `PENDING_TASKS.md` section 2, items 1–7, in order. Run logcat throughout. Any crash, ANR or stuck spinner is a
