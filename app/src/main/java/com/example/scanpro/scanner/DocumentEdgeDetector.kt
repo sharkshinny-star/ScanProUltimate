@@ -231,7 +231,11 @@ object DocumentEdgeDetector {
     private const val WHOLE_FRAME_INNER_MIN_AREA = 0.05
     private const val WHOLE_FRAME_INNER_MIN_SUPPORT = 0.5
     /** F531: a side with less edge support than this follows nothing. */
-    private const val WHOLE_FRAME_NO_EDGE = 0.1
+    private const val WHOLE_FRAME_NO_EDGE = 0.25
+    /** The lowest mean side support of an inner outline that is not darker than its surround (a page with faint edges on a stack). */
+    private const val WHOLE_FRAME_WEAK_INNER_SUPPORT = 0.25
+    /** A chosen outline whose inside is darker than this share of its surround, with no text, is an object, not the page. */
+    private const val DARK_OBJECT_SHARE = 0.6
     private const val WHOLE_FRAME_RESCUE_SCORE = 0.40f
     private const val REFUSED_WHOLE_MIN_SUPPORT = 0.8
     private const val NEAR_GATE_MIN_SCORE = 0.30f
@@ -509,6 +513,12 @@ object DocumentEdgeDetector {
             fun lighterThanSurround(ordered: List<Point>): Boolean {
                 val (inside, outside) = surroundMeans(ordered)
                 return inside - outside >= max(LIGHTER_MIN, LIGHTER_SHARE * outside)
+            }
+
+            /** Darker than the surround by more than [LIGHTER_MIN] levels (an object on the page's desk, not paper). */
+            fun darkerThanSurround(ordered: List<Point>): Boolean {
+                val (inside, outside) = surroundMeans(ordered)
+                return outside - inside > LIGHTER_MIN
             }
 
             /**
@@ -863,11 +873,16 @@ object DocumentEdgeDetector {
             // instead: no side on the border, edges along most of its sides and text on it (a dim page need not be lighter
             // than its surround).
             if (ranksBySupport && mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
-                if (sideSupports(chosen.points).all { it == BORDER_SIDE_SUPPORT || it < WHOLE_FRAME_NO_EDGE }) {
+                // A dark, text-free object edged on all sides (a magazine cover, a mouse) wins on support when the page's own
+                // edges are faint, as on a page lying on a stack on a cluttered desk (SmartDoc background 05).
+                val darkObject = surroundMeans(chosen.points).let { (inside, outside) -> inside < DARK_OBJECT_SHARE * outside } &&
+                    !runCatching { PageLikeness.measure(chosen.points.toList(), working)?.texty == true }.getOrDefault(false)
+                if (darkObject || sideSupports(chosen.points).all { it == BORDER_SIDE_SUPPORT || it < WHOLE_FRAME_NO_EDGE }) {
                     val frameArea = frameWidth.toDouble() * frameHeight
                     val inner = candidates.filter { c ->
                         c !== chosen && quadArea(c.points) >= frameArea * WHOLE_FRAME_INNER_MIN_AREA &&
-                            sideSupports(c.points).let { sup -> sup.none { it == BORDER_SIDE_SUPPORT } && sup.average() >= WHOLE_FRAME_INNER_MIN_SUPPORT } &&
+                            sideSupports(c.points).let { sup -> sup.none { it == BORDER_SIDE_SUPPORT } &&
+                            (sup.average() >= WHOLE_FRAME_INNER_MIN_SUPPORT || (sup.average() >= WHOLE_FRAME_WEAK_INNER_SUPPORT && !darkerThanSurround(c.points))) } &&
                             runCatching { PageLikeness.measure(c.points.toList(), working)?.texty == true }.getOrDefault(false)
                     }.maxByOrNull { it.rank }
                     // Its own score is low in the dim (the reason it lost); it is lifted to just above the crop gate, still
