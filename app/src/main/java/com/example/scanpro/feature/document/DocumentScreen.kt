@@ -8,6 +8,8 @@ import com.example.scanpro.core.ui.CropEditorDialog
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.text.takeWhole
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Merge
+import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
@@ -825,12 +827,22 @@ internal fun DocumentDetailScreen(
                                 onClick = { splitAllOpen = true },
                                 enabled = !busy && document.pageCount > 1,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) { Text(stringResource(R.string.doc_split)) }
+                            ) {
+                                // An icon like the chips above (UI pass 2026-12-11, item 5), so these read as page actions.
+                                Icon(Icons.AutoMirrored.Filled.CallSplit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.doc_split))
+                            }
                             OutlinedButton(
                                 onClick = { mergeOpen = true },
                                 enabled = !busy && otherDocuments.isNotEmpty(),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) { Text(stringResource(R.string.doc_merge)) }
+                            ) {
+                                // An icon like the chips above (UI pass 2026-12-11, item 5), so these read as page actions.
+                                Icon(Icons.Default.Merge, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.doc_merge))
+                            }
                         }
                     }
                 }

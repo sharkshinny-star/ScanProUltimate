@@ -58,7 +58,7 @@ class ToolsLandingLayoutTest {
             assertTrue("tab ${tab.key} leaves the window", b.left >= 0.dp && b.right <= screen.right)
         }
         // Most used: exactly the eight, each a tile of at least 48 dp inside the window.
-        assertEquals(8, MOST_USED_TOOL_IDS.size)
+        assertEquals(6, MOST_USED_TOOL_IDS.size)
         MOST_USED_TOOL_IDS.forEach { id ->
             scrollTo("most-used-$id")
             val b = rule.onNodeWithTag("most-used-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).getUnclippedBoundsInRoot()

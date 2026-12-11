@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -348,50 +349,52 @@ internal fun DocumentGridCard(
             )
             // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
             .semantics { this.selected = selected; isTraversalGroup = true }
-            .padding(10.dp)
+            // Less at the bottom: the 48 dp row of the size and ⋮ button carries its own space (UI pass 2026-12-11).
+            .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 2.dp)
     ) {
         // The page fills most of a page-shaped panel: at 78% of a squarer one the scan itself was small (UI pass 2026-11-16).
+        // No grey panel behind it any more (UI pass 2026-12-11, item 3): a page in a frame in a card read as three boxes.
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.78f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .aspectRatio(0.78f),
             contentAlignment = Alignment.Center
         ) {
             PaperThumbnail(
                 document,
                 Modifier
-                    .fillMaxSize(0.9f)
+                    .fillMaxSize(0.96f)
                     .aspectRatio(0.72f, matchHeightConstraintsFirst = true),
                 THUMBNAIL_GRID
             )
             if (document.isFavorite && !selected) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(6.dp))
             SelectionBadge(selected, Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.Top) {
-            // Two lines: at half the screen width one line showed only ~10 characters ("Android St…", "Scan 2026-…"),
-            // so scans could not be told apart by name. Two lines are always reserved so the cards in a row line up.
+        Spacer(Modifier.height(8.dp))
+        // Two lines: at half the screen width one line showed only ~10 characters ("Android St…", "Scan 2026-…"),
+        // so scans could not be told apart by name. Two lines are always reserved so the cards in a row line up.
+        // The whole card width (UI pass 2026-12-11, item 3): the ⋮ button beside the name cut it to "Acme Supplies in…";
+        // it now sits beside the page count and size, which are short.
+        Text(
+            document.title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = com.example.scanpro.core.ui.cardTitleLines(),
+            minLines = com.example.scanpro.core.ui.cardTitleLines(),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().sharedDocumentTitle(document.id)
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(
-                document.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = com.example.scanpro.core.ui.cardTitleLines(),
-                minLines = com.example.scanpro.core.ui.cardTitleLines(),
+                stringResource(R.string.lib_card_meta_two, pagesLabel(LocalContext.current, document.pageCount), formatBytes(LocalContext.current, document.sizeBytes)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(top = 12.dp).sharedDocumentTitle(document.id)
+                modifier = Modifier.weight(1f)
             )
             // 48 dp: the smallest touch target Android recommends (it was 32 dp).
             if (menu != null) DocumentCardMenuButton(document, menu, Modifier.size(48.dp))
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            stringResource(R.string.lib_card_meta_two, pagesLabel(LocalContext.current, document.pageCount), formatBytes(LocalContext.current, document.sizeBytes)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

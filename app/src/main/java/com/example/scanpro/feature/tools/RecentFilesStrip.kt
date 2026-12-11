@@ -89,9 +89,12 @@ class HomeRecentItem(
     val thumbnail: @Composable (Modifier) -> Unit
 )
 
-/** Card size: portrait, like a page; two and a bit fit across a phone, so the row reads as one that scrolls. */
-private val RecentCardWidth = 130.dp
-internal val RecentThumbHeight = 175.dp
+/**
+ * Card size: portrait, like a page; two and a half fit across a phone, so the row reads as one that scrolls. Smaller than
+ * the first 130 x 175 dp (UI pass 2026-12-11, item 2), which put every card's name below the fold on Home.
+ */
+private val RecentCardWidth = 116.dp
+internal val RecentThumbHeight = 150.dp
 private val RecentCardShape = RoundedCornerShape(16.dp)
 private val RecentOuterShape = RoundedCornerShape(18.dp)
 

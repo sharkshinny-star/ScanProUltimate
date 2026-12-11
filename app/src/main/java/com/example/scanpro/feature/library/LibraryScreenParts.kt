@@ -665,13 +665,18 @@ private fun ScanHeroCard(
                 Eyebrow(stringResource(R.string.lib_hero_eyebrow), color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else brand.onGradientMuted)
                 Spacer(Modifier.height(2.dp))
             }
-            Text(
-                stringResource(R.string.lib_hero_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
-            )
-            Spacer(Modifier.height(8.dp))
+            // UI pass 2026-12-11 (item 1): with documents in the library the camera button in the bar below already
+            // starts a scan, so the compact card drops the two-line headline and is about 50 dp shorter, which brings
+            // the Recent cards' names above the fold. The empty library keeps the full card with its headline.
+            if (!compact) {
+                Text(
+                    stringResource(R.string.lib_hero_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             val btnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val btnPressed by btnInteraction.collectIsPressedAsState()
             val btnScale by androidx.compose.animation.core.animateFloatAsState(
@@ -750,12 +755,13 @@ private fun ScanHeroCard(
                             .clip(CircleShape)
                             .background(
                                 if (isDark) MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-                                else Color.White.copy(alpha = if (enabled) 0.18f else 0.08f)
+                                // Firmer than the first 0.18 so the pills read as buttons on the gradient (UI pass 2026-12-11).
+                                else Color.White.copy(alpha = if (enabled) 0.26f else 0.08f)
                             )
                             .border(
                                 1.dp,
                                 if (isDark) outline.copy(alpha = 0.30f)
-                                else Color.White.copy(alpha = 0.28f),
+                                else Color.White.copy(alpha = 0.50f),
                                 CircleShape
                             )
                             .clickable(enabled = enabled, role = Role.Button) { onQuickScan(mode) }

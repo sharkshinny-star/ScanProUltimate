@@ -145,7 +145,9 @@ internal fun convertToPdfRoute(mimeTypes: List<String?>): ConvertToPdfRoute? = w
 }
 
 /** "Most used" at the top of the PDF tab, in the owner's order; each tool also keeps its tile in its own group. */
-internal val MOST_USED_TOOL_IDS = listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr", "protect", "organize")
+// Six, two full rows of three on a phone (UI pass 2026-12-11, item 4): eight left an empty cell and pushed the groups
+// below off the first screen. Protect and Organise keep their tiles in their own groups.
+internal val MOST_USED_TOOL_IDS = listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr")
 
 /** The "Advanced" group at the foot of the PDF tab (folded until opened), in the owner's order. */
 internal val ADVANCED_TOOL_IDS = listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "batch")

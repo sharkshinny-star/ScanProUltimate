@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-151 open items: 1 P0, 23 P1, 74 P2, 53 P3.
+152 open items: 1 P0, 23 P1, 75 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R298** (Device check (F596 UI pass items 1 to 5); `feature/library/LibraryScreenParts.kt`, `feature/tools/RecentFilesStrip.kt`, …). Robolectric renders and layout tests only; nothing seen on a phone.
+  - Next: On the phone, light and dark, normal and 150 % text: (a) Home with documents: the scan card has no headline, Start scanning and the ID card/Book/QR pills are readable, Recent card names show above the bottom bar; empty library still shows the headline; (b) Files grid: full two-line names, size and ⋮ on one row, ⋮ still opens the menu, cards line up; (c) Tools: Most used shows six tools in two full rows, Protect and Organise still in their groups; (d) Document Pages: Split and Merge show icons and still work.
 - **R297** (Device check (F595 and the UI commits of 2026-12-11); `feature/library/DocumentCards.kt`, `feature/scanner` QR/quality indicators, …). Unit and Robolectric tests only; nothing seen on a phone.
   - Next: On the phone: (a) select and deselect cards in Files list and grid and in Home recents: a gentle settle-in (about 1.5 %), no layout jump, nothing when animations are off; (b) QR viewfinder sweep and brackets, live scan-quality indicators, Home quick-action tiles (press scale, ripple, 48 dp scan shortcut) and wide tool rows: smooth, readable, no dropped frames (not measured); commits `4d55e639`, `5809e4a6`, `cf299754`, `d9c0bcfd` have no device check yet.
 - **R296** (Device check (F594); `data/UndoStore.kt`, `data/EditHistory.kt`, `data/PageEditor.kt`, …). Unit and Robolectric tests only; nothing seen on a phone.

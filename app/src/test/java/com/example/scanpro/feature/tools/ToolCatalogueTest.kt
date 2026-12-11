@@ -30,7 +30,7 @@ class ToolCatalogueTest {
 
     @Test
     fun mostUsedIsTheOwnersEightInOrderAndEachKeepsItsGroupTile() {
-        assertEquals(listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr", "protect", "organize"), MOST_USED_TOOL_IDS)
+        assertEquals(listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr"), MOST_USED_TOOL_IDS)
         assertEquals(MOST_USED_TOOL_IDS, toolsById(MOST_USED_TOOL_IDS).map { it.id })
         MOST_USED_TOOL_IDS.forEach { assertTrue("$it should also be in its group", it in pdfTileIds) }
     }
