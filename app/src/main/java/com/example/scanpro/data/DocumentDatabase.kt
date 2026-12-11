@@ -478,6 +478,8 @@ class DocumentDatabase internal constructor(
     // Lazy: Hilt builds this singleton on the main thread, and the file checks below read from disk (about 460 ms
     // seen under StrictMode on a device). Every caller is on Dispatchers.IO, so the first use pays for it there.
     private val room by lazy {
+        // R289: a corrupt file is moved aside and the newest good copy put back, never silently deleted.
+        runCatching { LibraryGuard.prepare(context, databaseName) }
         setAsideNewerDatabase(context, databaseName, DATABASE_VERSION)
         Room.databaseBuilder(context, ScanRoomDatabase::class.java, databaseName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
@@ -498,6 +500,19 @@ class DocumentDatabase internal constructor(
             )
         }
         dao.replaceDocument(entity, pageEntities, ftsRows)
+    }
+
+    /**
+     * The message for a library that was found corrupt at start-up (R289), once, or null. Opening the database first
+     * makes sure the check has run before the answer is read.
+     */
+    fun takeRecoveryMessageRes(): Int? {
+        room
+        return when (LibraryGuard.takeNotice(appContext, databaseName)) {
+            LibraryGuard.Outcome.RESTORED_FROM_COPY -> com.example.scanpro.R.string.msg_library_restored_from_copy
+            LibraryGuard.Outcome.STARTED_EMPTY -> com.example.scanpro.R.string.msg_library_started_empty
+            LibraryGuard.Outcome.NONE -> null
+        }
     }
 
     /** Closes the database; for tests that move a library file aside. */

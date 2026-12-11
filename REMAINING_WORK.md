@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-148 open items: 1 P0, 23 P1, 71 P2, 53 P3.
+149 open items: 1 P0, 23 P1, 72 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R295** (Device check (F592); `data/LibraryGuard.kt`, `work/CacheCleaner.kt`, `feature/tools/image/ImagesToPdfEditor.kt`). Unit and Robolectric tests only; nothing seen on a phone.
+  - Next: On the phone: (a) Images to PDF: pick photos, swipe the app away, reopen after 2 h: the order screen still has its pictures; (b) use the app two days in a row, then look in `databases/scanpro-room.db-copies` (needs `adb run-as` on the debug build): up to 3 dated copies; (c) with the debug build, overwrite `databases/scanpro-room.db` with junk and open the app: a message says the library was restored or started empty, the junk file is kept as `.corrupt-<time>`. The five non-English messages are machine translations.
 - **R293** (Device check (F590); `ui/ScanProApp.kt`, `OpenRequestPolicy.kt`, `imaging/PdfToolsEngine.kt`). Unit tests only; nothing seen on a phone.
   - Next: On the phone: (a) delete a document, then tap its old reminder notification: after about 5 s the snackbar "That document is no longer in your library." shows; (b) scan in the background and tap the finished-scan notification straight away: the document still opens; (c) Extract with a stale page choice shows the "not in this file" note. The five non-English strings are machine translations and need a native speaker's read.
 - **R235** (Device check (quality-plan run `427950a` to `7aa2d50`, review fixes F485); `feature/tools/edit/*`, `feature/tools/PdfToolsScreen.kt`, `imaging/OriginalPdfReplace.kt`, …). Unit and Robolectric tests only; nothing seen on a phone.

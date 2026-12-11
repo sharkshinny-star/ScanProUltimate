@@ -1,6 +1,6 @@
 # Build and test
 
-Last updated: 2026-12-11 (after F591: full suite 2,541 tests, 165 skipped, 0 failures; `:app:lintDebug` 0 errors. NOT run: a phone, TalkBack, a fresh signed release build). Earlier entries below.
+Last updated: 2026-12-11 (after F592: full suite 2,548 tests, 165 skipped, 0 failures; `:app:lintDebug` 0 errors. One earlier full run died with a native JVM abort after 105 tests and one had 7 real migration-test failures from my first R289 check; both are explained in F592. NOT run: a phone, TalkBack, a fresh signed release build). Earlier entries below.
 had ever been built).
 
 ## Toolchain

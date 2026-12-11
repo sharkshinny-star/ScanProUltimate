@@ -24,6 +24,8 @@
         <item quantity="one">चुना गया %1$d पेज इस फ़ाइल में नहीं था और छोड़ दिया गया।</item>
         <item quantity="other">चुने गए %1$d पेज इस फ़ाइल में नहीं थे और छोड़ दिए गए।</item>
     </plurals>
+    <string name="msg_library_restored_from_copy">आपकी लाइब्रेरी फ़ाइल खराब हो गई थी। उसे हाल की स्वचालित कॉपी से बहाल किया गया; पिछले दिन के बदलाव शायद न दिखें।</string>
+    <string name="msg_library_started_empty">आपकी लाइब्रेरी फ़ाइल खराब हो गई थी और कोई कॉपी काम की नहीं मिली, इसलिए लाइब्रेरी खाली शुरू हुई। आपके दस्तावेज़ों की फ़ाइलें फ़ोन में हैं: सेटिंग्स > गायब डॉक्यूमेंट रिकवर करें।</string>
     <string name="tools_result_rotated">पेज घुमा दिए गए</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d पेज का क्रम बदलकर सेव किया गया</item>

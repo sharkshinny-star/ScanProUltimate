@@ -27,6 +27,8 @@
         <item quantity="one">%1$d chosen page was not in this file and was skipped.</item>
         <item quantity="other">%1$d chosen pages were not in this file and were skipped.</item>
     </plurals>
+    <string name="msg_library_restored_from_copy">Your library file was damaged. It was restored from a recent automatic copy; the last day of changes may be missing.</string>
+    <string name="msg_library_started_empty">Your library file was damaged and no copy was usable, so the library started empty. The files of your documents are still on this phone: open Settings and use Recover missing documents.</string>
     <string name="tools_result_rotated">Pages rotated</string>
     <plurals name="tools_result_organized">
         <item quantity="one">Reordered and saved %1$d page</item>

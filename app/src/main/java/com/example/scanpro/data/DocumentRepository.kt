@@ -149,6 +149,9 @@ class DocumentRepository @Inject constructor(
     /** Rebuilds documents whose files are on the device but whose records are gone; returns how many came back. */
     suspend fun recoverOrphanedDocuments(): Int = recovery.recoverOrphanedDocuments()
 
+    /** R289: the message for a library found corrupt at start-up, once, or null. */
+    suspend fun takeLibraryRecoveryMessageRes(): Int? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { db.takeRecoveryMessageRes() }
+
     // ---- A library an older build moved aside, readable again by this one
     @Volatile private var movedAsideDeferred = false
 

@@ -163,7 +163,11 @@ internal fun ImagesToPdfEditor(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val stagingDirPath = rememberSaveable { File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}").apply { mkdirs() }.absolutePath }
+    val stagingDirPath = rememberSaveable { File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}").apply {
+        mkdirs()
+        // R288: a killed app can restore this screen, so the cleaner keeps the pictures a day, not an hour.
+        runCatching { File(this, com.example.scanpro.work.CacheCleaner.RESTORABLE_MARKER).createNewFile() }
+    }.absolutePath }
     val stagingDir = remember(stagingDirPath) { File(stagingDirPath).apply { mkdirs() } }
 
     val order = rememberSaveable(saver = OrderedImageListSaver) { mutableStateListOf<OrderedImage>() }

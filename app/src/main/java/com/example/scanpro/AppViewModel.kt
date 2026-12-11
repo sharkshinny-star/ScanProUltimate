@@ -170,6 +170,9 @@ class AppViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            repository.takeLibraryRecoveryMessageRes()?.let { operations.showMessage(context.getString(it)) }
+        }
+        viewModelScope.launch {
             combine(appLockEnabled, _sessionUnlocked) { lock, unlocked -> lock == false || unlocked }
                 .collect { open -> if (open) flushExternalImports() }
         }

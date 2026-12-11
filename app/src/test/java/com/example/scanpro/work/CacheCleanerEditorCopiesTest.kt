@@ -50,4 +50,25 @@ class CacheCleanerEditorCopiesTest {
         assertFalse(old.exists())
         assertTrue("an order screen still open keeps its pictures", live.exists() && File(live, "1.jpg").exists())
     }
+
+    /** R288: an order screen whose app was killed keeps its pictures for a day, so it can be restored; only folders that say so. */
+    @Test
+    fun `a marked Images to PDF staging folder is kept a day, an unmarked one and an edit session are not`() {
+        val cache = temp.newFolder("cache3")
+        fun folder(name: String, age: Long, marked: Boolean) = File(cache, name).apply {
+            mkdirs(); File(this, "1.jpg").writeText("picture")
+            if (marked) File(this, CacheCleaner.RESTORABLE_MARKER).writeText("")
+            setLastModified(now - age)
+        }
+        val keptHalfDay = folder("img2pdf_order_a", 12 * hour, marked = true)
+        val oldMarked = folder("img2pdf_order_b", 30 * hour, marked = true)
+        val unmarked = folder("img2pdf_order_c", 12 * hour, marked = false)
+        // An Edit PDF session can hold an unlocked copy: a marker must never extend it past the hour.
+        val editMarked = folder("pdfedit_session_d", 12 * hour, marked = true)
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files3"), now)
+        assertTrue("marked, 12 h old: kept", keptHalfDay.exists())
+        assertFalse("marked but over a day: swept", oldMarked.exists())
+        assertFalse("unmarked leftover: swept (R138)", unmarked.exists())
+        assertFalse("an edit session is never extended", editMarked.exists())
+    }
 }

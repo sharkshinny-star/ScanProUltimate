@@ -36,6 +36,14 @@ object CacheCleaner {
     // A scan whose import never finished is kept this long, so it can still be saved from "Unsaved scans".
     private const val PENDING_SESSION_MAX_AGE_MS = KEPT_SCAN_MAX_AGE_MS
     private const val TEMP_MAX_AGE_MS = 60L * 60 * 1000
+    /**
+     * R288: the Images to PDF order screen writes this file in its staging folder, so a folder its killed process left
+     * stays a day (restorable) instead of an hour. Only that prefix honours it: an Edit PDF session folder can hold an
+     * unlocked copy of a protected PDF and stays at an hour whatever it contains.
+     */
+    const val RESTORABLE_MARKER = ".restorable"
+    private const val RESTORABLE_PREFIX = "img2pdf_order_"
+    private const val RESTORABLE_MAX_AGE_MS = 24L * 60 * 60 * 1000
     private const val EXPORT_MAX_AGE_MS = 24L * 60 * 60 * 1000
 
     fun purge(context: Context, now: Long = System.currentTimeMillis()) {
@@ -47,7 +55,9 @@ object CacheCleaner {
     internal fun purgeFolders(cache: File, files: File, now: Long) {
         cache.listFiles()?.forEach { file ->
             val isTemp = TEMP_PREFIXES.any { file.name.startsWith(it) }
-            if (isTemp && now - file.lastModified() > TEMP_MAX_AGE_MS) file.deleteRecursively()
+            val keepForRestore = file.name.startsWith(RESTORABLE_PREFIX) && File(file, RESTORABLE_MARKER).exists()
+            val maxAge = if (keepForRestore) RESTORABLE_MAX_AGE_MS else TEMP_MAX_AGE_MS
+            if (isTemp && now - file.lastModified() > maxAge) file.deleteRecursively()
         }
         // Extract images preview folders live under ximg_preview/<uuid>; expire each session independently.
         File(cache, "ximg_preview").takeIf { it.isDirectory }?.let { ximgDir ->
