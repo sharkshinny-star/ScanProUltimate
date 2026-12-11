@@ -47,6 +47,10 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, background 05 experiments, no code change)
+
+- Scan-bench (desktop JVM): two background 05 experiments run on SmartDoc dev and reverted (see R206): the rescue relaxation gave dev 555 to 558 but held-out SmartDoc 359 and DocScanner 37 unchanged; the text-extension gave dev 556. Code is as in F591. App unit tests, lint, release build and phone not run.
+
 ## Latest results (2026-12-11, after F591)
 
 - Scan-bench (desktop JVM, this container, not a phone): SmartDoc dev 587 found / 555 within 2 % (was 572 / 540); held-out 379 / 359 (was 370 / 350, run once each way); DocScanner val 111 / 101 (was 100), test 46 / 37 unchanged; `extra noml smallobj`: no-page scenes cropped 0/12, small light objects 0/7, extra 21/21, IoU 0.991. `check-floors.sh` floors raised to 587 / 555; the script itself was not run as a whole (its parts were run one by one).
