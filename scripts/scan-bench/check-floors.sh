@@ -38,7 +38,7 @@ FINDER_FLOORS=(
   "extra:|under 2% err: 21/21"
 )
 DOCSCANNER_FOUND_MIN=111      # of 112 val photos with an outline (F552: 111 with the tint source; F549: 110 -> 109, D14-S4: a tighter correct outline of 10.6% of the frame is refused by the 12% area gate)
-DOCSCANNER_UNDER2_MIN=100     # of 112 with under 2% corner error
+DOCSCANNER_UNDER2_MIN=101     # of 112 with under 2% corner error
 gradle -q run --args="extra noml hard" >"$RAW" 2>&1 || { echo "FAILED: the page-finder bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
 fbad=0
 for entry in "${FINDER_FLOORS[@]}"; do
@@ -59,8 +59,8 @@ else
   echo "Page-finder floors, DocScanner val: skipped (dataset not downloaded; python3 -I fetch-docscanner.py fetches it)."
 fi
 # F549: SmartDoc 2015 dev split (639 frames, CC BY 4.0, bench only; python3 -I fetch-smartdoc.py). Floors are the 2026-12-10 result.
-SMARTDOC_FOUND_MIN=558
-SMARTDOC_UNDER2_MIN=508
+SMARTDOC_FOUND_MIN=572
+SMARTDOC_UNDER2_MIN=540
 if [ -f datasets/smartdoc2015/truth.csv ]; then
   gradle -q run --args="smartdoc split=dev" >"$RAW" 2>&1 || { echo "FAILED: the SmartDoc dev bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
   read -r found under2 < <(awk -F'|' '$1 ~ /^all +$/ {split($3,a,"/"); split($6,b,"/"); gsub(/ /,"",a[1]); gsub(/ /,"",b[1]); print a[1], b[1]; exit}' "$RAW") || true
