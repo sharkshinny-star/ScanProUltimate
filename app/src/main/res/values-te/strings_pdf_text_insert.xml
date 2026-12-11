@@ -53,5 +53,6 @@
     </plurals>
     <string name="tools_pdf2text_action_word">Word గా మార్చండి</string>
     <string name="tools_pdf2text_action_excel">Excel గా మార్చండి</string>
+    <string name="tools_pdf2text_action_pptx">PowerPoint గా మార్చండి</string>
     <string name="tools_pdf2text_action_text">టెక్స్ట్‌గా మార్చండి</string>
 </resources>

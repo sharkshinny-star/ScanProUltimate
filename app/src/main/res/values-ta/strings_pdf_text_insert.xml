@@ -53,5 +53,6 @@
     </plurals>
     <string name="tools_pdf2text_action_word">Word ஆக மாற்று</string>
     <string name="tools_pdf2text_action_excel">Excel ஆக மாற்று</string>
+    <string name="tools_pdf2text_action_pptx">PowerPoint ஆக மாற்று</string>
     <string name="tools_pdf2text_action_text">உரையாக மாற்று</string>
 </resources>

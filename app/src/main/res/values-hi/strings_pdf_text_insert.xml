@@ -53,5 +53,6 @@
     </plurals>
     <string name="tools_pdf2text_action_word">Word में बदलें</string>
     <string name="tools_pdf2text_action_excel">Excel में बदलें</string>
+    <string name="tools_pdf2text_action_pptx">PowerPoint में बदलें</string>
     <string name="tools_pdf2text_action_text">टेक्स्ट में बदलें</string>
 </resources>

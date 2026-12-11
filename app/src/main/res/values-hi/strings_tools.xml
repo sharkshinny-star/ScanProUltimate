@@ -431,6 +431,8 @@
     </plurals>
     <string name="tools_pdf2text_excel">Excel वर्कबुक (.xlsx)</string>
     <string name="tools_pdf2text_excel_note">हर पेज के लिए एक शीट। शब्द पेज पर जहाँ हैं उसी से कॉलम बनते हैं, इसलिए तालिकाएँ सेल में आती हैं।</string>
+    <string name="tools_pdf2text_pptx">PowerPoint प्रेजेंटेशन (.pptx)</string>
+    <string name="tools_pdf2text_pptx_note">हर पेज के लिए एक स्लाइड, उसके टेक्स्ट के साथ। लंबा पेज अगली स्लाइडों पर जारी रहता है। चित्र और लेआउट नहीं रखे जाते।</string>
     <string name="tools_progress_percent">%1$d%%</string>
     <string name="tools_failure_title">यह नहीं हो सका</string>
     <string name="tools_failure_try_again">फिर से कोशिश करें</string>

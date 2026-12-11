@@ -431,6 +431,8 @@
     </plurals>
     <string name="tools_pdf2text_excel">Excel వర్క్‌బుక్ (.xlsx)</string>
     <string name="tools_pdf2text_excel_note">ప్రతి పేజీకి ఒక షీట్. పదాలు పేజీలో ఉన్న చోటు నుండి నిలువు వరుసలు నిర్మించబడతాయి, కాబట్టి పట్టికలు సెల్‌లుగా వస్తాయి.</string>
+    <string name="tools_pdf2text_pptx">PowerPoint ప్రెజెంటేషన్ (.pptx)</string>
+    <string name="tools_pdf2text_pptx_note">ప్రతి పేజీకి ఒక స్లైడ్, దాని టెక్స్ట్‌తో. పొడవైన పేజీ మరిన్ని స్లైడ్‌లలో కొనసాగుతుంది. చిత్రాలు, లేఅవుట్ ఉంచబడవు.</string>
     <string name="tools_progress_percent">%1$d%%</string>
     <string name="tools_failure_title">ఇది జరగలేదు</string>
     <string name="tools_failure_try_again">మళ్లీ ప్రయత్నించండి</string>

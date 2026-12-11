@@ -102,6 +102,7 @@
         <item quantity="other">%1$d దాచిన షీట్‌లు వదిలివేయబడ్డాయి, Excel ముద్రించేటప్పుడు వదిలినట్లే.</item>
     </plurals>
     <string name="cvt_text_after_word">Word పత్రం</string>
+    <string name="cvt_text_after_pptx">PowerPoint ప్రెజెంటేషన్</string>
     <string name="cvt_text_after_text">టెక్స్ట్ ఫైల్</string>
     <string name="cvt_text_fact_layer">టెక్స్ట్ ఉన్న పేజీలు (కాపీ అవుతాయి)</string>
     <string name="cvt_text_fact_ocr">టెక్స్ట్ గుర్తింపుతో చదివే పేజీలు</string>

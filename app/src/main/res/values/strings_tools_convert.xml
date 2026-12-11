@@ -116,6 +116,7 @@
 
     <!-- PDF to text, Word or Excel, and Make searchable -->
     <string name="cvt_text_after_word">Word document</string>
+    <string name="cvt_text_after_pptx">PowerPoint presentation</string>
     <string name="cvt_text_after_text">Text file</string>
     <string name="cvt_text_fact_layer">Pages with text (copied)</string>
     <string name="cvt_text_fact_ocr">Pages read with text recognition</string>

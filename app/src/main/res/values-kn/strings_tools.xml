@@ -431,6 +431,8 @@
     </plurals>
     <string name="tools_pdf2text_excel">Excel ವರ್ಕ್‌ಬುಕ್ (.xlsx)</string>
     <string name="tools_pdf2text_excel_note">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಒಂದು ಶೀಟ್. ಪದಗಳು ಪುಟದಲ್ಲಿರುವ ಸ್ಥಳದಿಂದ ಕಾಲಮ್‌ಗಳನ್ನು ಮರುನಿರ್ಮಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಕೋಷ್ಟಕಗಳು ಸೆಲ್‌ಗಳಾಗಿ ಬರುತ್ತವೆ.</string>
+    <string name="tools_pdf2text_pptx">PowerPoint ಪ್ರಸ್ತುತಿ (.pptx)</string>
+    <string name="tools_pdf2text_pptx_note">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಒಂದು ಸ್ಲೈಡ್, ಅದರ ಪಠ್ಯದೊಂದಿಗೆ. ಉದ್ದವಾದ ಪುಟ ಮುಂದಿನ ಸ್ಲೈಡ್‌ಗಳಲ್ಲಿ ಮುಂದುವರಿಯುತ್ತದೆ. ಚಿತ್ರಗಳು ಮತ್ತು ವಿನ್ಯಾಸ ಉಳಿಯುವುದಿಲ್ಲ.</string>
     <string name="tools_progress_percent">%1$d%%</string>
     <string name="tools_failure_title">ಇದು ಆಗಲಿಲ್ಲ</string>
     <string name="tools_failure_try_again">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>

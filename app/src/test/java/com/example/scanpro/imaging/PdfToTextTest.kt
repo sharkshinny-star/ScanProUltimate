@@ -121,6 +121,24 @@ class PdfToTextTest {
     }
 
     @Test
+    fun thePowerPointFileHoldsOneSlidePerPageAndANoteForAnEmptyPage() {
+        val pages = listOf(
+            PdfTextPage("Alpha line\nSecond line", PageTextSource.TEXT_LAYER),
+            PdfTextPage("", PageTextSource.NONE)
+        )
+        val output = File(dir, "out.pptx")
+
+        PdfToTextEngine.write("My title", pages, TextExportFormat.POWERPOINT, output)
+
+        ZipFile(output).use { zip ->
+            val first = zip.getInputStream(zip.getEntry("ppt/slides/slide1.xml")).bufferedReader().readText()
+            val second = zip.getInputStream(zip.getEntry("ppt/slides/slide2.xml")).bufferedReader().readText()
+            assertTrue(first.contains("Alpha line") && first.contains("Second line"))
+            assertTrue(second.contains(com.example.scanpro.core.text.AppStrings.get(com.example.scanpro.R.string.tools_text_page_empty)))
+        }
+    }
+
+    @Test
     fun pageListIsCutShortWhenLong() {
         assertEquals("3, 4, 9", PdfToTextEngine.pageList(listOf(3, 4, 9)))
         assertEquals("1, 2…", PdfToTextEngine.pageList(listOf(1, 2, 3), limit = 2))

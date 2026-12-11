@@ -55,5 +55,6 @@
     </plurals>
     <string name="tools_pdf2text_action_word">Convert to Word</string>
     <string name="tools_pdf2text_action_excel">Convert to Excel</string>
+    <string name="tools_pdf2text_action_pptx">Convert to PowerPoint</string>
     <string name="tools_pdf2text_action_text">Convert to text</string>
 </resources>

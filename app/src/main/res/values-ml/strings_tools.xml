@@ -431,6 +431,8 @@
     </plurals>
     <string name="tools_pdf2text_excel">Excel വർക്ക്ബുക്ക് (.xlsx)</string>
     <string name="tools_pdf2text_excel_note">ഓരോ പേജിനും ഒരു ഷീറ്റ്. വാക്കുകൾ പേജിൽ ഉള്ള സ്ഥാനത്തുനിന്ന് നിരകൾ പുനർനിർമ്മിക്കുന്നതിനാൽ പട്ടികകൾ സെല്ലുകളായി വരും.</string>
+    <string name="tools_pdf2text_pptx">PowerPoint അവതരണം (.pptx)</string>
+    <string name="tools_pdf2text_pptx_note">ഓരോ പേജിനും ഒരു സ്ലൈഡ്, അതിലെ ടെക്സ്റ്റോടെ. നീളമുള്ള പേജ് കൂടുതൽ സ്ലൈഡുകളിൽ തുടരും. ചിത്രങ്ങളും ലേഔട്ടും നിലനിർത്തില്ല.</string>
     <string name="tools_progress_percent">%1$d%%</string>
     <string name="tools_failure_title">ഇത് നടന്നില്ല</string>
     <string name="tools_failure_try_again">വീണ്ടും ശ്രമിക്കുക</string>

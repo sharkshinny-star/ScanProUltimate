@@ -115,6 +115,7 @@ internal fun PdfToTextDialog(
                 TextExportFormat.WORD -> R.string.tools_pdf2text_action_word
                 TextExportFormat.EXCEL -> R.string.tools_pdf2text_action_excel
                 TextExportFormat.TEXT -> R.string.tools_pdf2text_action_text
+                TextExportFormat.POWERPOINT -> R.string.tools_pdf2text_action_pptx
             }
         ),
         onAction = {
@@ -138,6 +139,7 @@ internal fun PdfToTextDialog(
                 TextExportFormat.EXCEL -> if (offerOneSheet && oneSheet) pluralStringResource(R.plurals.cvt_text_after_sheets, 1, 1)
                     else pages?.let { pluralStringResource(R.plurals.cvt_text_after_sheets, it, it) }
                 TextExportFormat.TEXT -> stringResource(R.string.cvt_text_after_text)
+                TextExportFormat.POWERPOINT -> stringResource(R.string.cvt_text_after_pptx)
             }
             PdfOutcomeRow(before, if (result == null) null else PdfOutcome(pages = pages, bytes = null, pagesLabel = label))
         }
@@ -156,6 +158,12 @@ internal fun PdfToTextDialog(
                     stringResource(R.string.tools_pdf2text_excel),
                     { format = TextExportFormat.EXCEL },
                     subtitle = stringResource(R.string.tools_pdf2text_excel_note)
+                )
+                ChoiceCard(
+                    format == TextExportFormat.POWERPOINT,
+                    stringResource(R.string.tools_pdf2text_pptx),
+                    { format = TextExportFormat.POWERPOINT },
+                    subtitle = stringResource(R.string.tools_pdf2text_pptx_note)
                 )
                 ChoiceCard(format == TextExportFormat.TEXT, stringResource(R.string.tools_pdf2text_plain), { format = TextExportFormat.TEXT })
             }

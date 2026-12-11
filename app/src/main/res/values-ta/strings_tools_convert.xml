@@ -102,6 +102,7 @@
         <item quantity="other">%1$d மறைக்கப்பட்ட தாள்கள் விடப்பட்டன, Excel அச்சிடும்போது விடுவது போல.</item>
     </plurals>
     <string name="cvt_text_after_word">Word ஆவணம்</string>
+    <string name="cvt_text_after_pptx">PowerPoint விளக்கக்காட்சி</string>
     <string name="cvt_text_after_text">உரைக் கோப்பு</string>
     <string name="cvt_text_fact_layer">உரை உள்ள பக்கங்கள் (நகலெடுக்கப்படும்)</string>
     <string name="cvt_text_fact_ocr">உரை அறிதலால் படிக்கப்படும் பக்கங்கள்</string>

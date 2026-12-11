@@ -102,6 +102,7 @@
         <item quantity="other">%1$d छिपी शीट छोड़ दी गई हैं, जैसे Excel छापते समय छोड़ता है।</item>
     </plurals>
     <string name="cvt_text_after_word">Word दस्तावेज़</string>
+    <string name="cvt_text_after_pptx">PowerPoint प्रेजेंटेशन</string>
     <string name="cvt_text_after_text">टेक्स्ट फ़ाइल</string>
     <string name="cvt_text_fact_layer">टेक्स्ट वाले पेज (कॉपी होंगे)</string>
     <string name="cvt_text_fact_ocr">टेक्स्ट पहचान से पढ़े जाने वाले पेज</string>

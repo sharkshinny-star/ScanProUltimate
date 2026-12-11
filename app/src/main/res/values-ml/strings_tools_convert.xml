@@ -102,6 +102,7 @@
         <item quantity="other">%1$d മറച്ച ഷീറ്റുകൾ ഒഴിവാക്കി, Excel അച്ചടിക്കുമ്പോൾ ഒഴിവാക്കുന്നതുപോലെ.</item>
     </plurals>
     <string name="cvt_text_after_word">Word ഡോക്യുമെന്റ്</string>
+    <string name="cvt_text_after_pptx">PowerPoint അവതരണം</string>
     <string name="cvt_text_after_text">ടെക്സ്റ്റ് ഫയൽ</string>
     <string name="cvt_text_fact_layer">ടെക്സ്റ്റുള്ള പേജുകൾ (പകർത്തും)</string>
     <string name="cvt_text_fact_ocr">ടെക്സ്റ്റ് തിരിച്ചറിയൽ വഴി വായിക്കുന്ന പേജുകൾ</string>

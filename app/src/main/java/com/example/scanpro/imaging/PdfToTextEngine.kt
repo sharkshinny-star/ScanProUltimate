@@ -27,7 +27,9 @@ enum class TextExportFormat(val extension: String) {
     TEXT("txt"),
     WORD("docx"),
     /** One sheet per page; tables are rebuilt from where each word sits on the page (as iLovePDF's PDF to Excel). */
-    EXCEL("xlsx")
+    EXCEL("xlsx"),
+    /** One slide per page (long pages continue on further slides); text only, as the Word output. */
+    POWERPOINT("pptx")
 }
 
 /** Where a page's text came from. */
@@ -144,6 +146,16 @@ object PdfToTextEngine {
             TextExportFormat.TEXT -> outputFile.writeText(plainText(pages), Charsets.UTF_8)
             // The Word writer puts one paragraph per line and a page break between pages.
             TextExportFormat.WORD -> DocxExporter.export(title, pages.mapIndexed { index, page -> pageBlock(index + 1, page) }, outputFile)
+            TextExportFormat.POWERPOINT -> PptxExporter.export(
+                pages.flatMapIndexed { index, page ->
+                    PptxExporter.paginate(
+                        AppStrings.get(R.string.tools_text_page_heading, index + 1),
+                        if (page.source == PageTextSource.NONE) "" else page.text,
+                        AppStrings.get(R.string.tools_text_page_empty)
+                    )
+                },
+                outputFile
+            )
             TextExportFormat.EXCEL -> XlsxExporter.export(
                 if (oneSheet) listOf(XlsxExporter.Sheet(title, oneSheetRows(pages)))
                 else pages.mapIndexed { index, page -> XlsxExporter.Sheet(AppStrings.get(R.string.tools_text_page_heading, index + 1), sheetRows(page)) },

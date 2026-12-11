@@ -102,6 +102,7 @@
         <item quantity="other">%1$d ಮರೆಮಾಡಿದ ಶೀಟ್‌ಗಳನ್ನು ಬಿಡಲಾಗಿದೆ, Excel ಮುದ್ರಿಸುವಾಗ ಬಿಡುವಂತೆ.</item>
     </plurals>
     <string name="cvt_text_after_word">Word ದಾಖಲೆ</string>
+    <string name="cvt_text_after_pptx">PowerPoint ಪ್ರಸ್ತುತಿ</string>
     <string name="cvt_text_after_text">ಪಠ್ಯ ಫೈಲ್</string>
     <string name="cvt_text_fact_layer">ಪಠ್ಯವಿರುವ ಪುಟಗಳು (ನಕಲಿಸಲಾಗುತ್ತದೆ)</string>
     <string name="cvt_text_fact_ocr">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಯಿಂದ ಓದುವ ಪುಟಗಳು</string>

@@ -113,4 +113,25 @@ class PdfToExcelOneSheetLayoutTest {
         rule.waitForIdle()
         rule.onNodeWithTag("pdf2excel_one_sheet").assertDoesNotExist()
     }
+
+    /** R156: the PowerPoint card is a bounded tap target, selecting it changes the button, and it reaches the tool. */
+    @Test fun powerPointCardIsBoundedSelectableAndPassedOn() {
+        val uri = pdf()
+        var asked: TextExportFormat? = null
+        rule.setContent {
+            MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { format, _, _ -> asked = format }, initialFormat = TextExportFormat.WORD) }
+        }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Convert to Word").fetchSemanticsNodes().isNotEmpty() }
+        val card = rule.onNodeWithText("PowerPoint presentation (.pptx)").performScrollTo()
+        val card_h = heightDp(card)
+        assertTrue("card height $card_h dp", card_h in 40f..200f)
+        card.performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("pdf2excel_one_sheet").assertDoesNotExist()
+        val button = rule.onNode(hasText("Convert to PowerPoint") and hasClickAction())
+        rule.waitUntil(15_000) { runCatching { button.assertIsEnabled() }.isSuccess }
+        assertOnScreen(button)
+        button.performClick()
+        assertEquals(TextExportFormat.POWERPOINT, asked)
+    }
 }

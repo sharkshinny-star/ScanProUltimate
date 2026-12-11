@@ -53,5 +53,6 @@
     </plurals>
     <string name="tools_pdf2text_action_word">Word ആക്കി മാറ്റുക</string>
     <string name="tools_pdf2text_action_excel">Excel ആക്കി മാറ്റുക</string>
+    <string name="tools_pdf2text_action_pptx">PowerPoint ആക്കി മാറ്റുക</string>
     <string name="tools_pdf2text_action_text">ടെക്സ്റ്റ് ആക്കി മാറ്റുക</string>
 </resources>
