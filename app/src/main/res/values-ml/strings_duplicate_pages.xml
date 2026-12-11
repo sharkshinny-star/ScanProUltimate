@@ -2,4 +2,7 @@
 <resources>
     <string name="document_duplicate_pages">പേജുകൾ %1$s ഒരുപോലെ തോന്നുന്നു. ഒന്നും നീക്കിയിട്ടില്ല; ആവർത്തനമാണെങ്കിൽ ഒന്ന് നിങ്ങൾ തന്നെ ഇല്ലാതാക്കുക.</string>
     <string name="document_duplicate_dismiss">ഒഴിവാക്കുക</string>
+    <string name="scan_duplicate_notice">പേജ് %1$d പേജ് %2$d പോലെ തന്നെ തോന്നുന്നു.</string>
+    <string name="scan_duplicate_keep">സൂക്ഷിക്കുക</string>
+    <string name="scan_duplicate_remove">നീക്കം ചെയ്യുക</string>
 </resources>

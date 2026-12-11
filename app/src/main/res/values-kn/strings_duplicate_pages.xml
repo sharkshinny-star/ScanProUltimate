@@ -2,4 +2,7 @@
 <resources>
     <string name="document_duplicate_pages">ಪುಟಗಳು %1$s ಒಂದೇ ರೀತಿ ಕಾಣುತ್ತವೆ. ಏನನ್ನೂ ತೆಗೆದಿಲ್ಲ; ಪುನರಾವರ್ತನೆ ಆಗಿದ್ದರೆ ಒಂದನ್ನು ನೀವೇ ಅಳಿಸಿ.</string>
     <string name="document_duplicate_dismiss">ತಿರಸ್ಕರಿಸಿ</string>
+    <string name="scan_duplicate_notice">ಪುಟ %1$d ಪುಟ %2$d ರಂತೆಯೇ ಕಾಣುತ್ತದೆ.</string>
+    <string name="scan_duplicate_keep">ಇರಿಸಿ</string>
+    <string name="scan_duplicate_remove">ತೆಗೆದುಹಾಕಿ</string>
 </resources>

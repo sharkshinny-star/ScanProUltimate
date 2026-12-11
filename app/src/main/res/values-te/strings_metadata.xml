@@ -107,4 +107,7 @@
     <string name="meta_sig_signer_unknown">పేరు లేని సంతకందారు</string>
     <string name="meta_sig_trust_note">ఫైల్ ఇంకా తన సంతకాలతో సరిపోలుతుందో లేదో మాత్రమే ఇది తనిఖీ చేస్తుంది. ఎవరు సంతకం చేశారో ధృవీకరించదు: సంతకందారు సర్టిఫికెట్ మరియు అది రద్దు అయిందో లేదో తనిఖీ చేయదు. ScanPro కు UIDAI లేదా ఏ ప్రభుత్వంతోనూ సంబంధం లేదు.</string>
     <string name="meta_sig_locked">ఈ PDF పాస్‌వర్డ్‌తో రక్షించబడింది, కాబట్టి దీని సంతకాలు ఇక్కడ ఇంకా తనిఖీ చేయబడవు.</string>
+    <string name="meta_sig_password_label">PDF పాస్‌వర్డ్</string>
+    <string name="meta_sig_check_action">సంతకాలను తనిఖీ చేయి</string>
+    <string name="meta_sig_wrong_password">ఆ పాస్‌వర్డ్ PDFని తెరవలేదు. మళ్లీ ప్రయత్నించండి.</string>
 </resources>

@@ -107,4 +107,7 @@
     <string name="meta_sig_signer_unknown">बिना नाम वाले हस्ताक्षरकर्ता</string>
     <string name="meta_sig_trust_note">यह केवल जाँचता है कि फ़ाइल अब भी अपने हस्ताक्षरों से मेल खाती है। हस्ताक्षर किसने किया, इसकी पुष्टि नहीं होती: हस्ताक्षरकर्ता का प्रमाणपत्र और उसका रद्द होना नहीं जाँचा जाता। ScanPro का UIDAI या किसी सरकार से कोई संबंध नहीं है।</string>
     <string name="meta_sig_locked">यह PDF पासवर्ड से सुरक्षित है, इसलिए इसके हस्ताक्षर अभी यहाँ नहीं जाँचे जाते।</string>
+    <string name="meta_sig_password_label">PDF पासवर्ड</string>
+    <string name="meta_sig_check_action">हस्ताक्षर जाँचें</string>
+    <string name="meta_sig_wrong_password">यह पासवर्ड PDF नहीं खोल सका। फिर कोशिश करें।</string>
 </resources>

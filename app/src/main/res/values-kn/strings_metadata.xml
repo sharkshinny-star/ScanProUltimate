@@ -107,4 +107,7 @@
     <string name="meta_sig_signer_unknown">ಹೆಸರಿಲ್ಲದ ಸಹಿದಾರ</string>
     <string name="meta_sig_trust_note">ಫೈಲ್ ಇನ್ನೂ ತನ್ನ ಸಹಿಗಳಿಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆಯೇ ಎಂಬುದನ್ನು ಮಾತ್ರ ಇದು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಯಾರು ಸಹಿ ಮಾಡಿದರು ಎಂಬುದನ್ನು ದೃಢೀಕರಿಸುವುದಿಲ್ಲ: ಸಹಿದಾರನ ಪ್ರಮಾಣಪತ್ರ ಮತ್ತು ಅದು ರದ್ದಾಗಿದೆಯೇ ಎಂಬುದನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ. ScanPro ಗೆ UIDAI ಅಥವಾ ಯಾವುದೇ ಸರ್ಕಾರದೊಂದಿಗೆ ಸಂಬಂಧವಿಲ್ಲ.</string>
     <string name="meta_sig_locked">ಈ PDF ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿದೆ, ಆದ್ದರಿಂದ ಇದರ ಸಹಿಗಳನ್ನು ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="meta_sig_password_label">PDF ಪಾಸ್‌ವರ್ಡ್</string>
+    <string name="meta_sig_check_action">ಸಹಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
+    <string name="meta_sig_wrong_password">ಆ ಪಾಸ್‌ವರ್ಡ್ PDF ತೆರೆಯಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
 </resources>

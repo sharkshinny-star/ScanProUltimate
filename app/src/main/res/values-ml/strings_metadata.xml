@@ -107,4 +107,7 @@
     <string name="meta_sig_signer_unknown">പേരില്ലാത്ത ഒപ്പിട്ടയാൾ</string>
     <string name="meta_sig_trust_note">ഫയൽ ഇപ്പോഴും അതിന്റെ ഒപ്പുകളുമായി പൊരുത്തപ്പെടുന്നുണ്ടോ എന്ന് മാത്രമാണ് ഇത് പരിശോധിക്കുന്നത്. ആരാണ് ഒപ്പിട്ടതെന്ന് സ്ഥിരീകരിക്കുന്നില്ല: ഒപ്പിട്ടയാളുടെ സർട്ടിഫിക്കറ്റും അത് റദ്ദാക്കിയോ എന്നതും പരിശോധിക്കുന്നില്ല. ScanPro-യ്ക്ക് UIDAI-യുമായോ ഏതെങ്കിലും സർക്കാരുമായോ ബന്ധമില്ല.</string>
     <string name="meta_sig_locked">ഈ PDF പാസ്‌വേഡ് കൊണ്ട് സംരക്ഷിച്ചിരിക്കുന്നു, അതിനാൽ ഇതിന്റെ ഒപ്പുകൾ ഇവിടെ ഇതുവരെ പരിശോധിക്കുന്നില്ല.</string>
+    <string name="meta_sig_password_label">PDF പാസ്‌വേഡ്</string>
+    <string name="meta_sig_check_action">ഒപ്പുകൾ പരിശോധിക്കുക</string>
+    <string name="meta_sig_wrong_password">ആ പാസ്‌വേഡ് PDF തുറന്നില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
 </resources>

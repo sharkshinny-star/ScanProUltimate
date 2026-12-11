@@ -2,4 +2,7 @@
 <resources>
     <string name="document_duplicate_pages">பக்கங்கள் %1$s ஒரே மாதிரி தெரிகின்றன. எதுவும் நீக்கப்படவில்லை; திரும்பவும் வந்திருந்தால் ஒன்றை நீங்களே நீக்குங்கள்.</string>
     <string name="document_duplicate_dismiss">மூடு</string>
+    <string name="scan_duplicate_notice">பக்கம் %1$d பக்கம் %2$d போலவே தெரிகிறது.</string>
+    <string name="scan_duplicate_keep">வைத்திரு</string>
+    <string name="scan_duplicate_remove">நீக்கு</string>
 </resources>

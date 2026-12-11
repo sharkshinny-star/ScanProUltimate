@@ -107,4 +107,7 @@
     <string name="meta_sig_signer_unknown">பெயரில்லாத கையொப்பமிட்டவர்</string>
     <string name="meta_sig_trust_note">கோப்பு இன்னும் அதன் கையொப்பங்களுடன் பொருந்துகிறதா என்பதை மட்டுமே இது சரிபார்க்கிறது. யார் கையொப்பமிட்டார் என்பது உறுதிப்படுத்தப்படவில்லை: கையொப்பமிட்டவரின் சான்றிதழும் அது ரத்து செய்யப்பட்டதா என்பதும் சரிபார்க்கப்படவில்லை. ScanPro-க்கு UIDAI அல்லது எந்த அரசுடனும் தொடர்பு இல்லை.</string>
     <string name="meta_sig_locked">இந்த PDF கடவுச்சொல்லால் பாதுகாக்கப்பட்டுள்ளது, எனவே அதன் கையொப்பங்கள் இங்கே இன்னும் சரிபார்க்கப்படவில்லை.</string>
+    <string name="meta_sig_password_label">PDF கடவுச்சொல்</string>
+    <string name="meta_sig_check_action">கையொப்பங்களைச் சரிபார்</string>
+    <string name="meta_sig_wrong_password">அந்தக் கடவுச்சொல் PDF-ஐத் திறக்கவில்லை. மீண்டும் முயலுங்கள்.</string>
 </resources>

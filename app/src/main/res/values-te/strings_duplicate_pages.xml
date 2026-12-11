@@ -2,4 +2,7 @@
 <resources>
     <string name="document_duplicate_pages">పేజీలు %1$s ఒకేలా కనిపిస్తున్నాయి. ఏదీ తొలగించలేదు; పునరావృతమైతే ఒకదాన్ని మీరే తొలగించండి.</string>
     <string name="document_duplicate_dismiss">మూసివేయి</string>
+    <string name="scan_duplicate_notice">పేజీ %1$d పేజీ %2$d లాగే కనిపిస్తోంది.</string>
+    <string name="scan_duplicate_keep">ఉంచు</string>
+    <string name="scan_duplicate_remove">తొలగించు</string>
 </resources>
