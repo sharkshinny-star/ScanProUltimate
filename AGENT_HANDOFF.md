@@ -130,3 +130,5 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 - F564 merged: far square-page gate (SmartDoc dev 486, held-out 325). Next: full suite, lint, release build.
 
 - End-to-end check done at F569: suite 2,468 (1 unexplained Compose-idle stall in FilesTopBarLayoutTest, passes alone), lint 0 errors, release builds and is 16 KB aligned. Merged helpers: F564, F566 (pptx), F567, F568. Open: R155 (needs owner's yes for an OCR engine), P2-1 step 2, owner items, phone checks (R250-R275).
+
+- Final end-to-end check at F573: suite 2,478 / 0 failed, lint 0 errors, release builds and is 16 KB aligned. Merged this round: F570 (tools pass), F571 (TalkBack), F572 (tall/one-weak-side detection), F573 (show-through on by default; R279 phone check). Open: R155 (owner's yes for an OCR engine), P2-1 step 2, owner items, phone checks R250-R279, desk 05 corners.
