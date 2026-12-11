@@ -1,0 +1,29 @@
+# Conservative editor settings that match the existing code. No formatter or linter reads this in the build
+# (no ktlint, detekt or spotless), and no file was reformatted when it was added. Do not add ktlint/ij_* rules here
+# without a separate, owner-approved change: they make the IDE reformat on save.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+
+[*.{kt,kts,java,xml,gradle,toml,properties,py,sh}]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+# Data, patches and generated text: leave exactly as written.
+[*.{patch,txt,csv,html,ipynb}]
+trim_trailing_whitespace = false
+insert_final_newline = unset
