@@ -112,5 +112,8 @@
     <string name="meta_sig_by_on">Signed by %1$s on %2$s</string>
     <string name="meta_sig_signer_unknown">an unnamed signer</string>
     <string name="meta_sig_trust_note">This checks only that the file still matches its signatures. Who signed it is not verified: the signer\'s certificate and whether it was revoked are not checked. ScanPro is not affiliated with UIDAI or any government.</string>
-    <string name="meta_sig_locked">This PDF is protected with a password, so its signatures are not checked here yet.</string>
+    <string name="meta_sig_locked">This PDF is protected with a password, so its signatures are not checked yet.</string>
+    <string name="meta_sig_password_label">PDF password</string>
+    <string name="meta_sig_check_action">Check signatures</string>
+    <string name="meta_sig_wrong_password">That password did not open the PDF. Try again.</string>
 </resources>

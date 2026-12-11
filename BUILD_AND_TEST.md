@@ -47,6 +47,12 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, F550 password prompt for signatures, Linux cloud container)
+
+- `./gradlew :app:testDebugUnitTest --tests '*SignatureSectionTest' --tests '*FileInfoLabelsLocaleTest'`: `SignatureSectionTest` 6 passed, `FileInfoLabelsLocaleTest` 3 passed, 0 failed.
+- Not run: the full suite, lint, a release build, a phone.
+- Also 2026-12-11: a "desk rescue" for white pages on cream desks was benched and dropped (SmartDoc dev 422 to 428, held-out 291 to 291, found 333 to 328; DocScanner and synthetic unchanged); see R206.
+
 ## Latest results (2026-12-10, F549 page-finder fixes and the SmartDoc bench, Linux cloud container)
 
 - Scan-bench, SmartDoc 2015 (new, `smartdoc split=dev`, 639 frames): within 2 % error 310 -> 422, found 396 -> 497, IoU 0.501 -> 0.671. Held-out (`smartdoc split=test heldout`, 430 frames): 209 -> 291, found 263 -> 333, IoU 0.500 -> 0.682.

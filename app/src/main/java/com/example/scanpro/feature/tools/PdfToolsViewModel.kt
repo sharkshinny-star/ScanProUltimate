@@ -1512,6 +1512,31 @@ class PdfToolsViewModel @Inject constructor(
         null
     }
 
+    /**
+     * R258: checks the signatures of the open protected PDF with the password the person typed. Like [openFileInfo] it reads a
+     * byte-for-byte copy of the file, so the check is of the file as it is; the password is used once and not kept.
+     */
+    fun checkSignaturesWithPassword(password: String) = launchTool(R.string.meta_progress_reading, R.string.meta_err_read) {
+        val session = _fileInfo.value ?: return@launchTool null
+        val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, session.uri, "signature_check.pdf") }.getOrNull()
+        try {
+            if (copy != null) {
+                val results = com.example.scanpro.imaging.PdfSignatureCheck.check(copy, password)
+                _fileInfo.value = session.copy(signatures = results, signaturesLocked = false, signaturesWrongPassword = false)
+            }
+        } catch (_: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+            _fileInfo.value = session.copy(signaturesWrongPassword = true)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _fileInfo.value = session.copy(signaturesLocked = false, signatures = null)
+        } finally {
+            copy?.delete()
+        }
+        endedWithQuestion = true
+        null
+    }
+
     /** Saves a copy of the open file with [edit] applied; the original is never changed. */
     fun saveFileInfo(session: FileInfoSession, edit: com.example.scanpro.imaging.metadata.MetadataEdit) {
         _fileInfo.value = null

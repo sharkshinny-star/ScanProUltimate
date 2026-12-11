@@ -1436,7 +1436,8 @@ fun PdfToolsScreen(
                         session = session,
                         onDismiss = viewModel::closeFileInfo,
                         onSave = { edit -> viewModel.saveFileInfo(session, edit) },
-                        onExport = { json -> viewModel.exportFileInfo(session, json) }
+                        onExport = { json -> viewModel.exportFileInfo(session, json) },
+                        onCheckSignatures = viewModel::checkSignaturesWithPassword
                     )
                 }
             }

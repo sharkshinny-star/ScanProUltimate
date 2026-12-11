@@ -63,6 +63,8 @@ data class FileInfoSession(
     val meta: com.example.scanpro.imaging.metadata.FileMetadata,
     val signatures: List<com.example.scanpro.imaging.PdfSignatureCheck.Result>? = null,
     val signaturesLocked: Boolean = false,
+    /** R258: the password just tried did not open the PDF. */
+    val signaturesWrongPassword: Boolean = false,
 )
 
 /** Where unlocked working copies of protected PDFs live while a tool uses them; swept at start-up. */

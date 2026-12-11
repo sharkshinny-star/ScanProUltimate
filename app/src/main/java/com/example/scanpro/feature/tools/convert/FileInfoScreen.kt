@@ -105,6 +105,7 @@ internal fun FileInfoScreen(
     onDismiss: () -> Unit,
     onSave: (MetadataEdit) -> Unit,
     onExport: (json: Boolean) -> Unit,
+    onCheckSignatures: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val meta = session.meta
@@ -155,7 +156,7 @@ internal fun FileInfoScreen(
             }
         }
 
-        SignatureSection(session)
+        SignatureSection(session, onCheckSignatures)
 
         OutlinedTextField(
             value = query,
@@ -344,12 +345,34 @@ private fun FieldRow(field: MetaField, pendingValue: String?, showLocks: Boolean
  * and whether the certificate was revoked are said to be not checked (`SECURITY.md` rule 10).
  */
 @Composable
-internal fun SignatureSection(session: FileInfoSession) {
+internal fun SignatureSection(session: FileInfoSession, onCheck: ((String) -> Unit)? = null) {
     val results = session.signatures
     if (!session.signaturesLocked && results.isNullOrEmpty()) return
     ToolSection(stringResource(R.string.meta_section_signatures)) {
         if (session.signaturesLocked) {
             ToolHint(stringResource(R.string.meta_sig_locked))
+            if (onCheck != null) {
+                // R258: the password is kept in memory only (plain remember, never saved with the screen's state) and cleared once sent.
+                var password by remember { mutableStateOf("") }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.meta_sig_password_label)) },
+                    singleLine = true,
+                    isError = session.signaturesWrongPassword,
+                    supportingText = if (session.signaturesWrongPassword) ({ Text(stringResource(R.string.meta_sig_wrong_password)) }) else null,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(
+                    onClick = { val typed = password; password = ""; onCheck(typed) },
+                    enabled = password.isNotEmpty()
+                ) { Text(stringResource(R.string.meta_sig_check_action)) }
+            }
             return@ToolSection
         }
         val dateFormat = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
