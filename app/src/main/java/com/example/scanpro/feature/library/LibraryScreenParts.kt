@@ -759,7 +759,7 @@ private fun ScanHeroCard(
                                 CircleShape
                             )
                             .clickable(enabled = enabled, role = Role.Button) { onQuickScan(mode) }
-                            .heightIn(min = 34.dp)
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = 12.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
                     )
@@ -777,26 +777,47 @@ private class QuickAction(val icon: ImageVector, val label: String, val tone: Ti
 private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier: Modifier = Modifier) {
     // All on screen in rows of four (eight on wide windows): a sideways-scrolling row hid shortcuts with no hint.
     val perRow = minOf(if (com.example.scanpro.navigation.isWideWindow()) 8 else 4, actions.size.coerceAtLeast(1))
+    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         actions.chunked(perRow).forEach { row ->
-            // The tiles of a row share the height of the tallest one, and each centres its icon and label. Every label
-            // used to reserve two lines, which left a one-line label (all three, in English) sitting above an empty band.
+            // The tiles of a row share the height of the tallest one. A restrained border and press spring make
+            // shortcuts read as individual actions without adding another layer of nested cards.
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { action ->
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val scale by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (enabled && pressed && motion) 0.965f else 1f,
+                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 650f),
+                        label = "quickActionScale"
+                    )
+                    val shape = RoundedCornerShape(18.dp)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
-                            .graphicsLayer { alpha = if (enabled) 1f else 0.55f }
-                            .padding(vertical = 10.dp, horizontal = 4.dp)
+                            .heightIn(min = 100.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                alpha = if (enabled) 1f else 0.55f
+                            }
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), shape)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = androidx.compose.material3.ripple(bounded = true),
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = action.onClick
+                            )
+                            .padding(vertical = 12.dp, horizontal = 6.dp)
                     ) {
-                        IconTile(action.icon, action.tone, size = 40.dp, corner = 12.dp)
-                        Spacer(Modifier.height(6.dp))
+                        IconTile(action.icon, action.tone, size = 44.dp, corner = 13.dp)
+                        Spacer(Modifier.height(7.dp))
                         Text(
                             action.label,
                             style = MaterialTheme.typography.labelMedium,

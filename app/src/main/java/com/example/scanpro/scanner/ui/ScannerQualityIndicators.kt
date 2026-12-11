@@ -2,9 +2,19 @@ package com.example.scanpro.scanner.ui
 
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.PageQuality
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.animateContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -14,9 +24,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -24,9 +36,8 @@ import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
 
 /**
- * Small, non-interactive diagnostics below the live camera hint, only once the outline is trusted to be a page. While
- * the hint still says "Move closer" or "Point at a document", three green ticks about a shape that is not a page yet
- * read as "all good" under an instruction that says otherwise.
+ * Live, compact scan-quality feedback. Indicators enter with a gentle spring and crossfade their
+ * success/warning state, so changing camera conditions feel responsive rather than abruptly flipping.
  */
 @Composable
 internal fun ScannerQualityIndicators(detection: DocumentDetection, modifier: Modifier = Modifier) {
@@ -37,10 +48,11 @@ internal fun ScannerQualityIndicators(detection: DocumentDetection, modifier: Mo
     val sharpLabel = stringResource(if (sharp) R.string.scan_check_sharp else R.string.scan_check_blur)
     val glareLabel = stringResource(if (glareFree) R.string.scan_check_clear else R.string.scan_check_glare)
     val levelLabel = stringResource(if (level) R.string.scan_check_level else R.string.scan_check_tilt)
-    // One summary for TalkBack; the live guidance above remains the only announced changing element.
     val description = stringResource(R.string.scan_check_summary, sharpLabel, glareLabel, levelLabel)
     Row(
-        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        modifier = modifier
+            .animateContentSize(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium))
+            .semantics(mergeDescendants = true) { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         QualityIndicator(sharpLabel, sharp)
@@ -51,15 +63,41 @@ internal fun ScannerQualityIndicators(detection: DocumentDetection, modifier: Mo
 
 @Composable
 private fun QualityIndicator(label: String, passed: Boolean) {
-    val tint = if (passed) Color(0xFF9BF2CE) else Color(0xFFFFCF80)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = if (passed) Icons.Default.CheckCircle else Icons.Default.Warning,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(14.dp)
-        )
+    val tint by animateColorAsState(
+        targetValue = if (passed) Color(0xFF9BF2CE) else Color(0xFFFFCF80),
+        animationSpec = androidx.compose.animation.core.tween(220),
+        label = "qualityTint"
+    )
+    Row(
+        modifier = Modifier.animateContentSize(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AnimatedContent(
+            targetState = passed,
+            transitionSpec = {
+                (fadeIn(androidx.compose.animation.core.tween(160)) +
+                    scaleIn(initialScale = 0.65f, animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium
+                    ))) togetherWith
+                    (fadeOut(androidx.compose.animation.core.tween(90)) +
+                        scaleOut(targetScale = 0.7f, animationSpec = androidx.compose.animation.core.tween(90)))
+            },
+            label = "qualityStatus"
+        ) { good ->
+            Icon(
+                imageVector = if (good) Icons.Default.CheckCircle else Icons.Default.Warning,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(14.dp)
+            )
+        }
         Spacer(Modifier.width(4.dp))
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(
+            label,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.graphicsLayer { alpha = 0.96f }
+        )
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -741,14 +742,20 @@ private fun WideToolRow(tool: PdfToolCard, pinned: Boolean, onClick: () -> Unit,
     val description = TOOL_DESCRIPTIONS[tool.id]?.let { stringResource(it) }
     val pinLabel = stringResource(if (pinned) R.string.tools_unpin_action else R.string.tools_pin_action)
     val haptic = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(24.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
+            // Match the compact tool tiles: the wide row responds to touch with the same gentle physical tilt.
+            .pressTilt(interaction)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), shape)
             .combinedClickable(
+                interactionSource = interaction,
+                indication = ripple(),
                 role = Role.Button,
                 onClickLabel = name,
                 onClick = onClick,

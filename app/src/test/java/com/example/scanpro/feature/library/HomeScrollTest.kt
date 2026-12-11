@@ -7,11 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -154,4 +156,29 @@ class HomeScrollTest {
         compose.onNodeWithText(searchHint).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.tip_next)).assertIsDisplayed()
     }
+    @Test
+    fun `home quick actions keep comfortable touch targets`() {
+        val emptyOverview = LibraryOverview(
+            recent = emptyList(),
+            documentCount = 0,
+            favoriteCount = 0,
+            folders = emptyList()
+        )
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                LibraryScreenForTest(overview = emptyOverview, showTips = false)
+            }
+        }
+
+        listOf(
+            R.string.lib_menu_import_photos,
+            R.string.lib_menu_import_pdf,
+            R.string.lib_quick_pdf_tools
+        ).forEach { label ->
+            compose.onNodeWithText(app.getString(label))
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+        }
+    }
+
 }

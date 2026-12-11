@@ -148,29 +148,58 @@ internal val PageOutlineBlueSoft = Color(0xFF82B1FF)
  */
 @Composable
 internal fun QrViewfinder(hint: String, motion: Boolean) {
-    val sweep = if (motion) {
-        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "qr")
-        // The State, read only inside the Canvas below: reading .value here recomposed the viewfinder on every frame.
-        transition.animateFloat(
-            0f, 1f,
-            androidx.compose.animation.core.infiniteRepeatable(tween(1800), androidx.compose.animation.core.RepeatMode.Reverse),
-            label = "qrSweep"
-        )
-    } else null
+    val transition = if (motion) androidx.compose.animation.core.rememberInfiniteTransition(label = "qr")
+        else null
+    // Read animation state only in the Canvas draw lambda: the camera preview stays out of per-frame recomposition.
+    val sweep = transition?.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            tween(2_100, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "qrSweep"
+    )
+    val breathe = transition?.animateFloat(
+        0.72f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            tween(1_250, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "qrBracketBreath"
+    )
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             val side = minOf(size.width * 0.68f, size.height * 0.42f)
             val left = (size.width - side) / 2f
             val top = (size.height - side) / 2f - 60.dp.toPx()
             val radius = 22.dp.toPx()
+            val frame = androidx.compose.ui.geometry.RoundRect(left, top, left + side, top + side, radius, radius)
             val outside = Path().apply {
                 fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
                 addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(left, top, left + side, top + side, radius, radius))
+                addRoundRect(frame)
             }
-            drawPath(outside, Color.Black.copy(alpha = 0.55f))
+            drawPath(outside, Color.Black.copy(alpha = 0.58f))
+
+            val phase = sweep?.value ?: 0.5f
+            val pulse = breathe?.value ?: 1f
+            // A restrained glass-like frame gives the viewfinder depth without obscuring the camera image.
+            drawRoundRect(
+                Color.White.copy(alpha = 0.035f),
+                topLeft = Offset(left, top),
+                size = androidx.compose.ui.geometry.Size(side, side),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius)
+            )
+            drawRoundRect(
+                Color.White.copy(alpha = 0.18f),
+                topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(side - 2.dp.toPx(), side - 2.dp.toPx()),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                style = Stroke(1.dp.toPx())
+            )
+
             val arm = side * 0.16f
-            val w = 5.dp.toPx()
+            val w = 4.5.dp.toPx()
             fun corner(x: Float, y: Float, dx: Float, dy: Float) {
                 val path = Path().apply {
                     moveTo(x, y + dy * arm)
@@ -178,20 +207,33 @@ internal fun QrViewfinder(hint: String, motion: Boolean) {
                     quadraticTo(x, y, x + dx * radius, y)
                     lineTo(x + dx * arm, y)
                 }
-                drawPath(path, Color.White, style = Stroke(w, cap = StrokeCap.Round))
+                // Soft outer bloom plus the crisp bracket itself.
+                drawPath(path, TorchOn.copy(alpha = 0.18f * pulse), style = Stroke(w * 3.2f, cap = StrokeCap.Round))
+                drawPath(path, Color.White.copy(alpha = 0.78f + 0.22f * pulse), style = Stroke(w, cap = StrokeCap.Round))
             }
             corner(left, top, 1f, 1f)
             corner(left + side, top, -1f, 1f)
             corner(left, top + side, 1f, -1f)
             corner(left + side, top + side, -1f, -1f)
-            val y = top + side * (0.1f + 0.8f * (sweep?.value ?: 0.5f))
+
+            val y = top + side * (0.1f + 0.8f * phase)
+            val beamStart = left + radius
+            val beamEnd = left + side - radius
+            // Wide, low-alpha halo makes the scan beam feel luminous; the narrow core stays sharp.
+            drawLine(TorchOn.copy(alpha = 0.16f), Offset(beamStart, y), Offset(beamEnd, y),
+                strokeWidth = 15.dp.toPx(), cap = StrokeCap.Round)
             drawLine(
                 androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    listOf(Color.Transparent, TorchOn, Color.Transparent),
-                    startX = left + radius, endX = left + side - radius
+                    listOf(Color.Transparent, TorchOn.copy(alpha = 0.72f), Color.White, TorchOn.copy(alpha = 0.72f), Color.Transparent),
+                    startX = beamStart, endX = beamEnd
                 ),
-                Offset(left + radius, y), Offset(left + side - radius, y), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round
+                Offset(beamStart, y), Offset(beamEnd, y),
+                strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round
             )
+            // A tiny travelling focus point anchors the sweep and makes its direction immediately readable.
+            val focusX = beamStart + (beamEnd - beamStart) * (0.18f + 0.64f * phase)
+            drawCircle(TorchOn.copy(alpha = 0.22f), radius = 8.dp.toPx(), center = Offset(focusX, y))
+            drawCircle(Color.White.copy(alpha = 0.95f), radius = 2.2.dp.toPx(), center = Offset(focusX, y))
         }
         Text(
             hint,
@@ -202,12 +244,12 @@ internal fun QrViewfinder(hint: String, motion: Boolean) {
                 .align(Alignment.Center)
                 .padding(horizontal = 32.dp)
                 .offset(y = 150.dp)
-                .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                .padding(horizontal = 14.dp, vertical = 7.dp)
+                .background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(16.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 16.dp, vertical = 9.dp)
         )
     }
 }
-
 /**
  * One small pill instead of a column of three buttons: the column sat over the middle of the page being
  * framed. It shows the current zoom and a tap moves to the next stop (1x, 2x, 5x); pinching still works.
