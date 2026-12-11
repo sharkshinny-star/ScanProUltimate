@@ -55,6 +55,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-11, F551 first-run language screen, Linux cloud container)
 
 - `./gradlew :app:testDebugUnitTest --tests '*WelcomeCameraFirstTest'`: 5 passed, 0 failed. Not run: the full suite, lint, a phone.
+## Latest results (2026-12-11, F553 duplicate-page notice `484a27eb`, Linux cloud container)
+
+- `./gradlew :app:testDebugUnitTest --tests '*PageFingerprintTest' --tests '*DuplicatePagesTest' --tests '*ScanReviewDuplicateNoticeLayoutTest' --tests '*ScanReviewTouchTargetLayoutTest' --tests '*ScannerNamesAndWordsTest'` (`-Xmx2g`, test heap 2560m, 2 workers): 5 + 4 + 4 + 7 + 2 passed, 0 failed.
+- Not run: the full suite, lint, a release build, a phone.
 
 ## Latest results (2026-12-11, F550 password prompt for signatures, Linux cloud container)
 
