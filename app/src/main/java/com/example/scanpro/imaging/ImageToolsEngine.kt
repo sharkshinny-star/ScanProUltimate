@@ -379,7 +379,7 @@ object ImageToolsEngine {
             val outputFile = PdfToolsEngine.uniqueFile(outputDir.also { it.mkdirs() }, "$base text.txt")
             outputFile.deleteIfFails { outputFile.writeText(text + "\n", Charsets.UTF_8) }
             onProgress(2, 2, AppStrings.get(R.string.tools_progress_img2text))
-            val words = text.split(Regex("\\s+")).count { it.isNotEmpty() }
+            val words = countTextUnits(text)
             PdfToolResult(
                 outputFile = outputFile,
                 pageCount = 1,
@@ -863,4 +863,27 @@ object ImageToolsEngine {
         // compress() says false when the encoder failed; the file was reported as saved with nothing in it.
         userRequire(written, R.string.err_could_not_save_image, format.name)
     }
+}
+
+/**
+ * The "words" figure for recognised text: space-separated words, plus one for every Han or kana character (written
+ * without spaces), so Chinese or Japanese text is not reported as a handful of words.
+ */
+internal fun countTextUnits(text: String): Int {
+    var count = 0
+    var inWord = false
+    var i = 0
+    while (i < text.length) {
+        val cp = text.codePointAt(i)
+        i += Character.charCount(cp)
+        val script = Character.UnicodeScript.of(cp)
+        val spaceless = script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HIRAGANA ||
+            script == Character.UnicodeScript.KATAKANA
+        when {
+            Character.isWhitespace(cp) -> inWord = false
+            spaceless -> { count++; inWord = false }
+            !inWord -> { count++; inWord = true }
+        }
+    }
+    return count
 }

@@ -862,6 +862,10 @@ object PdfToolsEngine {
         } catch (error: Exception) {
             out.delete()
             null
+        } catch (error: OutOfMemoryError) {
+            // A huge damaged file: fall back to the original, which the renderer alone handled before the flatten step.
+            out.delete()
+            null
         }
     }
 

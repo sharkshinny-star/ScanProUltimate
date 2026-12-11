@@ -353,6 +353,11 @@ internal fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick:
 /** scanner_prefs key: the camera permission was refused at least once, so a missing rationale means "don't ask again". */
 internal const val CAMERA_PERM_ASKED_KEY = "camera_perm_asked"
 
+/** Stores the outcome of the camera permission dialog: a refusal is remembered, a grant clears an old refusal. */
+internal fun recordCameraPermissionResult(prefs: android.content.SharedPreferences, granted: Boolean) {
+    prefs.edit().apply { if (granted) remove(CAMERA_PERM_ASKED_KEY) else putBoolean(CAMERA_PERM_ASKED_KEY, true) }.apply()
+}
+
 /**
  * Whether the system permission dialog can still appear: never refused before, or Android still offers a rationale
  * (refused once). Refused before with no rationale means a permanent refusal, so the panel leads to Settings.

@@ -58,6 +58,8 @@ class ImageToTextPageLayoutTest {
         }
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("img2text-preview").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("img2text-preview").assertHeightIsEqualTo(220.dp)
+        // R240 (4): the picture is labelled for screen readers like Enhance photo's.
+        rule.onNode(androidx.compose.ui.test.hasContentDescription("Result")).assertExists()
         listOf("Latin (English, Spanish, French…)", "Devanagari", "Chinese", "Japanese", "Korean").forEach { label ->
             rule.onNode(hasText(label) and hasClickAction()).performScrollTo().assertHeightIsAtLeast(48.dp)
         }

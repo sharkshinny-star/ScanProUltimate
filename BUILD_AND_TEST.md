@@ -55,6 +55,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - `./gradlew :app:testDebugUnitTest --tests '*CacheCleanerTest' --tests '*FileSafeNameTest' --tests '*CompressPdf*' --tests '*ImageToolsEngine*' --tests '*PageRanges*'` (`-Xmx2g`, test heap 2560m, 2 workers): 33 passed, 0 failed (5 classes). Not run: full suite, lint, release build, any phone or emulator.
 
 ## Latest results (2026-12-11, F552 tint source for pale-on-pale pages, desktop bench)
+## Latest results (2026-12-11, F556 review leftovers: `CountTextUnitsTest` 4, `CameraPermissionResultTest` 1, `ImageToTextPageLayoutTest` 1, `RenderableCopyTest` 6, all passed; no full suite, lint, release build or phone). Earlier: (F552 tint source for pale-on-pale pages, desktop bench)
 
 - SmartDoc dev 467/639 within 2 % (was 422), found 512, IoU 0.735; held-out 315/430 (was 291); DocScanner dev 100/112 (was 97), found 111; DocScanner held-out 37/48 unchanged; synthetic `extra noml smallobj` unchanged. Floors in `check-floors.sh` raised to 510/465 (SmartDoc) and 111/100 (DocScanner).
 - Not run: scanner unit tests under `:app`, the full suite, lint, a phone.

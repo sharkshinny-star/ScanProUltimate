@@ -79,7 +79,7 @@ internal fun ImageToTextPage(
             when {
                 image != null -> Image(
                     remember(image) { image.preview.asImageBitmap() },
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.img_tool_result),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(10.dp),
                 )

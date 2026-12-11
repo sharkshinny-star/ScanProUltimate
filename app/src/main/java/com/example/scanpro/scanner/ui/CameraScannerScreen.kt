@@ -604,10 +604,8 @@ fun CameraScannerScreen(
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionGranted = it
-        if (!it) {
-            permissionRefused = true
-            prefs.edit { putBoolean(CAMERA_PERM_ASKED_KEY, true) }
-        }
+        permissionRefused = !it
+        recordCameraPermissionResult(prefs, it)
     }
 
     /** Copies [uris] (gallery picks, or photos another app sent) into this session as pages. */
