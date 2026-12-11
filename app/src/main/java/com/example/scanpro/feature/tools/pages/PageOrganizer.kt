@@ -121,6 +121,16 @@ internal data class ThumbnailPageModel(
     val selected: Boolean = true
 )
 
+/**
+ * Removes the newest Undo step when it equals [current]: the drag that recorded it ended with the pages where they were
+ * (a long press with no move, or a page carried back). Returns whether a step was removed.
+ */
+internal fun <T> dropUnchangedUndoStep(stack: MutableList<List<T>>, current: List<T>): Boolean {
+    if (stack.lastOrNull() != current) return false
+    stack.removeAt(stack.lastIndex)
+    return true
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PdfPageOrganizerSheet(
@@ -475,7 +485,9 @@ internal fun PdfPageOrganizerSheet(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         onMove = { from, to -> pages.add(to, pages.removeAt(from)) },
                         // One undo step for the whole drag, recorded when the page is picked up.
-                        onDragStarted = { undoStack.add(pages.toList()); if (undoStack.size > 50) undoStack.removeAt(0) }
+                        onDragStarted = { undoStack.add(pages.toList()); if (undoStack.size > 50) undoStack.removeAt(0) },
+                        // A page picked up and put back where it was is no edit: no Undo step, no "discard changes?" on close.
+                        onDragFinished = { dropUnchangedUndoStep(undoStack, pages.toList()) }
                     ) { item, index, dragging ->
                         // Rendered only while the card is on screen.
                         val thumbnail by androidx.compose.runtime.produceState<Bitmap?>(initialValue = null, session, item.index) {

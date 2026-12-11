@@ -99,6 +99,16 @@ private fun openDescriptor(context: Context, source: Any): ParcelFileDescriptor?
     else -> null
 }
 
+/**
+ * Width in pixels of a first-page thumbnail [heightPx] tall: the page's own shape, but never wider than four times its
+ * height, so a banner-shaped or damaged page (width far above height, or a height of 0) cannot ask for a huge bitmap.
+ */
+internal fun firstPageThumbWidth(pageWidth: Int, pageHeight: Int, heightPx: Int): Int {
+    val height = heightPx.coerceAtLeast(1)
+    val scale = height.toFloat() / pageHeight.coerceAtLeast(1)
+    return (pageWidth * scale).toInt().coerceIn(1, height * 4)
+}
+
 /** First page of a PDF or the picture itself, [heightPx] tall. Reads disk: call off the main thread. */
 private fun loadThumb(context: Context, source: Any, extension: String, heightPx: Int): Thumb = runCatching<Thumb> {
     when (extension.lowercase()) {
@@ -107,8 +117,7 @@ private fun loadThumb(context: Context, source: Any, extension: String, heightPx
                 PdfRenderer(pfd).use { renderer ->
                     if (renderer.pageCount == 0) return@use Thumb.Symbol(Icons.Default.PictureAsPdf)
                     renderer.openPage(0).use { page ->
-                        val scale = heightPx.toFloat() / page.height
-                        val bitmap = createBitmap((page.width * scale).toInt().coerceAtLeast(1), heightPx)
+                        val bitmap = createBitmap(firstPageThumbWidth(page.width, page.height, heightPx), heightPx)
                         bitmap.eraseColor(AndroidColor.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         Thumb.Picture(bitmap)

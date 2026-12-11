@@ -98,8 +98,7 @@ private fun loadMergeInfo(context: android.content.Context, uri: Uri, name: Stri
                 PdfRenderer(pfd).use { renderer ->
                     pages = renderer.pageCount
                     if (renderer.pageCount > 0) renderer.openPage(0).use { page ->
-                        val scale = thumbHeightPx.toFloat() / page.height.coerceAtLeast(1)
-                        val bitmap = Bitmap.createBitmap((page.width * scale).toInt().coerceIn(1, thumbHeightPx * 4), thumbHeightPx, Bitmap.Config.ARGB_8888)
+                        val bitmap = Bitmap.createBitmap(com.example.scanpro.feature.tools.firstPageThumbWidth(page.width, page.height, thumbHeightPx), thumbHeightPx, Bitmap.Config.ARGB_8888)
                         bitmap.eraseColor(AndroidColor.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         thumb = bitmap

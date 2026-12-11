@@ -611,7 +611,8 @@ object PdfToolsEngine {
 
                                 val imgFile = File(outputDir, PdfToImagesMath.fileName(base, i + 1, totalPages, format.extension))
                                 imageFiles.add(imgFile) // listed before it is written, so a failed run removes it too
-                                FileOutputStream(imgFile).buffered().use { out ->
+                                // compress() answers false instead of throwing for some failures: a cut-off picture is not a result.
+                                val encoded = FileOutputStream(imgFile).buffered().use { out ->
                                     if (format == ImageExportFormat.JPEG) {
                                         canvas.compress(Bitmap.CompressFormat.JPEG, PdfToImagesMath.JPEG_QUALITY, out)
                                     } else if (format == ImageExportFormat.PNG) {
@@ -625,6 +626,7 @@ object PdfToolsEngine {
                                         }
                                     }
                                 }
+                                if (!encoded) throw java.io.IOException("Could not write page ${i + 1}")
                             }
                         }
                 }
