@@ -80,6 +80,14 @@ class SanitisePdfPageTest {
     }
 
     @Test
+    fun hintSaysInvisibleOcrTextStaysAndRedactRemovesIt() {
+        rule.setContent { MaterialTheme { SanitisePdfContent(uri, SanitiseScan.Found(findings), onDismiss = {}, onConfirm = {}) } }
+        rule.waitForIdle()
+        rule.onNodeWithText("Invisible text from text recognition", substring = true).performScrollTo().assertOnScreen()
+        rule.onNodeWithText("Use Redact", substring = true).assertExists()
+    }
+
+    @Test
     fun nothingFoundTurnsTheActionOff() {
         rule.setContent {
             MaterialTheme {

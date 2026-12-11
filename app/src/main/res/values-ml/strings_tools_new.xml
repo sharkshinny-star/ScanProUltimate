@@ -489,6 +489,7 @@
     <string name="sanitise_nothing_ticked">കണ്ടെത്തിയ ഡാറ്റയിൽ കുറഞ്ഞത് ഒരു തരം തിരഞ്ഞെടുക്കുക.</string>
     <string name="sanitise_none_found">ഒന്നും കണ്ടെത്തിയില്ല</string>
     <string name="sanitise_versions_none">ഈ ഫയലിൽ പഴയ പതിപ്പുകളൊന്നും സംരക്ഷിച്ചിട്ടില്ല.</string>
+    <string name="sanitise_ocr_text_hint">തിരയാവുന്ന സ്കാനിലെ ടെക്സ്റ്റ് തിരിച്ചറിയലിന്റെ (OCR) അദൃശ്യ ടെക്സ്റ്റ് ഇവിടെ നീക്കം ചെയ്യില്ല. അത് നീക്കാൻ റെഡാക്റ്റ് ഉപയോഗിക്കുക.</string>
     <string name="sanitise_removed_item">%1$s (%2$d)</string>
     <string name="sanitise_done">നീക്കി: %1$s.</string>
     <string name="sanitise_done_nothing">ഒന്നും നീക്കേണ്ടിയിരുന്നില്ല. PDF പുതുതായി സംരക്ഷിച്ചു.</string>

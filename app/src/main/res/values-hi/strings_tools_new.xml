@@ -489,6 +489,7 @@
     <string name="sanitise_nothing_ticked">मिले हुए डेटा में से कम से कम एक प्रकार चुनें।</string>
     <string name="sanitise_none_found">कुछ नहीं मिला</string>
     <string name="sanitise_versions_none">इस फ़ाइल में कोई पुराना संस्करण सहेजा नहीं है।</string>
+    <string name="sanitise_ocr_text_hint">खोजने योग्य स्कैन में टेक्स्ट पहचान (OCR) का अदृश्य टेक्स्ट यहाँ नहीं हटता। उसे हटाने के लिए रेडैक्ट का उपयोग करें।</string>
     <string name="sanitise_removed_item">%1$s (%2$d)</string>
     <string name="sanitise_done">हटाया गया: %1$s।</string>
     <string name="sanitise_done_nothing">कुछ हटाने की ज़रूरत नहीं थी। PDF नए सिरे से सहेजी गई।</string>

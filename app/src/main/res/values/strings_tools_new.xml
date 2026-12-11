@@ -501,6 +501,7 @@
     <string name="sanitise_nothing_ticked">Tick at least one kind of data that was found.</string>
     <string name="sanitise_none_found">None found</string>
     <string name="sanitise_versions_none">No earlier versions are saved inside this file.</string>
+    <string name="sanitise_ocr_text_hint">Invisible text from text recognition (OCR) in a searchable scan is not removed here. Use Redact to remove it.</string>
     <string name="sanitise_removed_item">%1$s (%2$d)</string>
     <string name="sanitise_done">Removed %1$s.</string>
     <string name="sanitise_done_nothing">Nothing needed removing. The PDF was saved afresh.</string>

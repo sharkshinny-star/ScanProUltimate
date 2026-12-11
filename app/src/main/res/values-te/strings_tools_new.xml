@@ -489,6 +489,7 @@
     <string name="sanitise_nothing_ticked">దొరికిన డేటాలో కనీసం ఒక రకాన్ని ఎంచుకోండి.</string>
     <string name="sanitise_none_found">ఏమీ దొరకలేదు</string>
     <string name="sanitise_versions_none">ఈ ఫైల్‌లో పాత సంస్కరణలు ఏవీ సేవ్ చేయబడలేదు.</string>
+    <string name="sanitise_ocr_text_hint">వెతకగలిగే స్కాన్‌లోని టెక్స్ట్ గుర్తింపు (OCR) అదృశ్య టెక్స్ట్ ఇక్కడ తొలగించబడదు. దాన్ని తొలగించడానికి రెడాక్ట్ ఉపయోగించండి.</string>
     <string name="sanitise_removed_item">%1$s (%2$d)</string>
     <string name="sanitise_done">తీసివేయబడింది: %1$s.</string>
     <string name="sanitise_done_nothing">ఏదీ తీసివేయాల్సిన అవసరం లేదు. PDF కొత్తగా సేవ్ చేయబడింది.</string>

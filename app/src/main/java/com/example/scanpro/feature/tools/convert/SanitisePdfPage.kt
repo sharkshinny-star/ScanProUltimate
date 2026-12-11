@@ -121,6 +121,7 @@ internal fun SanitisePdfContent(uri: Uri?, scan: SanitiseScan, onDismiss: () -> 
                         if (versions > 0) pluralStringResource(R.plurals.sanitise_versions, versions, versions)
                         else stringResource(R.string.sanitise_versions_none)
                     )
+                    ToolHint(stringResource(R.string.sanitise_ocr_text_hint))
                 }
             }
         }

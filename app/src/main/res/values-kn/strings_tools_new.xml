@@ -489,6 +489,7 @@
     <string name="sanitise_nothing_ticked">ಸಿಕ್ಕಿದ ಡೇಟಾದಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಪ್ರಕಾರ ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="sanitise_none_found">ಏನೂ ಸಿಗಲಿಲ್ಲ</string>
     <string name="sanitise_versions_none">ಈ ಫೈಲ್‌ನಲ್ಲಿ ಯಾವುದೇ ಹಳೆಯ ಆವೃತ್ತಿ ಉಳಿಸಿಲ್ಲ.</string>
+    <string name="sanitise_ocr_text_hint">ಹುಡುಕಬಹುದಾದ ಸ್ಕ್ಯಾನ್‌ನಲ್ಲಿರುವ ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಯ (OCR) ಅದೃಶ್ಯ ಪಠ್ಯ ಇಲ್ಲಿ ತೆಗೆಯುವುದಿಲ್ಲ. ಅದನ್ನು ತೆಗೆಯಲು ರೆಡ್ಯಾಕ್ಟ್ ಬಳಸಿ.</string>
     <string name="sanitise_removed_item">%1$s (%2$d)</string>
     <string name="sanitise_done">ತೆಗೆಯಲಾಗಿದೆ: %1$s.</string>
     <string name="sanitise_done_nothing">ಏನನ್ನೂ ತೆಗೆಯುವ ಅಗತ್ಯವಿರಲಿಲ್ಲ. PDF ಅನ್ನು ಹೊಸದಾಗಿ ಉಳಿಸಲಾಗಿದೆ.</string>

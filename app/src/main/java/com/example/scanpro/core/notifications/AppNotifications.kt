@@ -51,7 +51,8 @@ class AppNotifications @Inject constructor(
             channel = CHANNEL_RESULTS,
             title = context.getString(R.string.notify_finished_title),
             detail = detail,
-            tap = documentId?.let { openDocumentIntent(it) } ?: openAppIntent()
+            tap = documentId?.let { openDocumentIntent(it) } ?: openAppIntent(),
+            onlyWhileHidden = true
         )
     }
 
@@ -66,7 +67,8 @@ class AppNotifications @Inject constructor(
             channel = CHANNEL_FAILURES,
             title = context.getString(R.string.notify_failed_title),
             detail = detail,
-            tap = openAppIntent(action)
+            tap = openAppIntent(action),
+            onlyWhileHidden = true
         )
     }
 
@@ -203,7 +205,9 @@ class AppNotifications @Inject constructor(
         actions: List<NotificationCompat.Action> = emptyList(),
         /** The notice removes itself after this long; 0 keeps it until dismissed. */
         timeoutMs: Long = 0,
-        look: Look? = null
+        look: Look? = null,
+        /** Finished/failed notices: the settings reads above suspend, so the app may have come back to the front since. */
+        onlyWhileHidden: Boolean = false
     ) {
         if (!canPost()) return
         ensureChannels()
@@ -245,6 +249,7 @@ class AppNotifications @Inject constructor(
                 if (timeoutMs > 0) setTimeoutAfter(timeoutMs)
             }
             .build()
+        if (!mayPostTaskNotice(onlyWhileHidden, appVisible)) return
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (denied: SecurityException) {
@@ -288,3 +293,6 @@ class AppNotifications @Inject constructor(
         private const val WATER_ACCENT = 0xFF0288D1.toInt()
     }
 }
+
+/** Last check before a finished/failed notice is posted: one for a task is stale once the app is visible again. */
+internal fun mayPostTaskNotice(onlyWhileHidden: Boolean, appVisible: Boolean): Boolean = !(onlyWhileHidden && appVisible)

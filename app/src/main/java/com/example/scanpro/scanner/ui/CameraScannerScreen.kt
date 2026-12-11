@@ -2492,16 +2492,19 @@ fun CameraScannerScreen(
                 ) {
                     Surface(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            capturePage()
+                            if (imageCapture != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                capturePage()
+                            }
                         },
-                        enabled = !barcodeMode && !capturing && (retaking || pages.size < pageLimit),
+                        enabled = shutterEnabled(barcodeMode, capturing, retaking, pages.size, pageLimit, imageCapture != null),
                         shape = CircleShape,
                         // Dimmed in QR mode: codes are read live, there is nothing to capture.
                         // Also dimmed when it can't take a page (both ID card sides taken, or the page limit): it used to
                         // look live and do nothing.
                         color = if (barcodeMode) Color.White.copy(alpha = 0.25f)
                             else if (!capturing && !retaking && pages.size >= pageLimit) Color.White.copy(alpha = 0.35f)
+                            else if (imageCapture == null) Color.White.copy(alpha = 0.35f)
                             else Color.White,
                         // The shutter has no visible label, so screen readers need one.
                         modifier = Modifier.fillMaxSize().semantics { contentDescription = takePhotoDescription }
@@ -2616,3 +2619,13 @@ internal fun IncomingImportProgress() {
         )
     }
 }
+
+/** Whether the shutter can take a page: false while the camera is rebinding (no ImageCapture yet), so a tap is not silent. */
+internal fun shutterEnabled(
+    barcodeMode: Boolean,
+    capturing: Boolean,
+    retaking: Boolean,
+    pageCount: Int,
+    pageLimit: Int,
+    imageCaptureBound: Boolean
+): Boolean = imageCaptureBound && !barcodeMode && !capturing && (retaking || pageCount < pageLimit)

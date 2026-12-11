@@ -489,6 +489,7 @@
     <string name="sanitise_nothing_ticked">கண்டறிந்த தரவில் குறைந்தது ஒரு வகையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="sanitise_none_found">எதுவும் இல்லை</string>
     <string name="sanitise_versions_none">இந்தக் கோப்பில் பழைய பதிப்புகள் எதுவும் சேமிக்கப்படவில்லை.</string>
+    <string name="sanitise_ocr_text_hint">தேடக்கூடிய ஸ்கேனில் உள்ள உரை அடையாளத்தின் (OCR) கண்ணுக்குத் தெரியாத உரை இங்கு நீக்கப்படாது. அதை நீக்க ரெடாக்ட் பயன்படுத்தவும்.</string>
     <string name="sanitise_removed_item">%1$s (%2$d)</string>
     <string name="sanitise_done">அகற்றப்பட்டது: %1$s.</string>
     <string name="sanitise_done_nothing">அகற்ற எதுவும் தேவையில்லை. PDF புதிதாகச் சேமிக்கப்பட்டது.</string>
