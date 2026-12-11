@@ -59,7 +59,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
-- 2026-12-11, F551 (`484a27eb`): review-screen duplicate-page notice (`imaging/PageFingerprint.kt`, `PageFingerprintCache`, `DuplicatePageNotice`); open: phone check R269, translations R19.
+- 2026-12-11, F553 (`484a27eb`): review-screen duplicate-page notice (`imaging/PageFingerprint.kt`, `PageFingerprintCache`, `DuplicatePageNotice`); open: phone check R269, translations R19.
 
 - 2026-12-10, camera, first-run, tools and UX run (`bc64f1b` to `9af90c2`, F538-F544, F547): flash on no-flash cameras, torch after reopening, QR Off/Torch, flash TalkBack (F547); HD taps ignored during a shot (F538); camera refusal remembered, one ask per session, notification row, headings, plain permission text (F539); page tools: shared footer picture, Compress keeps bookmarks, Watermark replace, Remove tools progress and Cancel, 1 GB cap, split name width (F540); annotations kept in render tools, plural counts, Indian and bracketed amounts in Excel (review fix `9cfe7ce`), one-sheet Excel, translated File info, Save to Photos, PDF/A on owner-restricted PDFs (F541); viewer search notice, Sign on every page, tools from the viewer, Fill scan ticks (F542); UX fixes (F543); test-order fix (F544).
 - 2026-12-10, full suite and lint after the new tools run (F495): suite green on `d886d26` (2,277 tests, 0 failed, 165 skipped; needs `-Pscanpro.testHeap=2g` in the cloud container, 4g was OOM-killed); lint error from `191fbc4` fixed in `0804b60`, lint 0 errors. Add scan to PDF skipped (design in `docs/PENDING_ACTIONS.md` section 2).
