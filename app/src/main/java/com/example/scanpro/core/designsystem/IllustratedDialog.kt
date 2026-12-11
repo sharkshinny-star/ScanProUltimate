@@ -119,7 +119,7 @@ private fun BoxScope.Stage3D(content: @Composable BoxScope.() -> Unit) {
             label = "drift"
         )
     } else null
-    val shadowColour = if (isDarkTheme()) Color.Black.copy(alpha = 0.55f) else Color(0xFF1B1F3A).copy(alpha = 0.22f)
+    val shadowColour = if (isDarkTheme()) Color.Black.copy(alpha = 0.32f) else Color(0xFF1B1F3A).copy(alpha = 0.22f)
     Box(
         Modifier
             .matchParentSize()

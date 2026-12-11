@@ -15,6 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.Compress
@@ -132,10 +139,13 @@ fun ToolFlowIllustration(icon: ImageVector, tone: TileTone, input: HintInput, mo
 fun FilesIllustration(current: Boolean, modifier: Modifier = Modifier) {
     val brand = ScanProTheme.colors
     val scheme = MaterialTheme.colorScheme
-    val folder = TileTone.Amber.container()
-    val folderTab = TileTone.Amber.content().copy(alpha = 0.35f)
-    val row = scheme.surface
-    val text = scheme.onSurfaceVariant
+    val dark = isDarkTheme()
+    // Dark theme (owner, 2026-12-11: the folder was muddy brown and the rows near black): a warm amber folder, raised
+    // slate rows with a light edge, brighter thumbnails and text lines.
+    val folder = if (dark) Color(0xFFC98A33) else TileTone.Amber.container()
+    val folderTab = if (dark) Color(0xFFE3AC5E) else TileTone.Amber.content().copy(alpha = 0.35f)
+    val row = if (dark) Color(0xFF283052) else scheme.surface
+    val text = if (dark) Color(0xFFDDE1F5) else scheme.onSurfaceVariant
     val accent = scheme.primary
     val shadow = illustrationShadow()
     val motion = rememberMotionEnabled()
@@ -154,7 +164,8 @@ fun FilesIllustration(current: Boolean, modifier: Modifier = Modifier) {
         val left = (size.width - width) / 2f
         val top = (size.height - height) / 2f + 6.dp.toPx()
         drawRoundRect(folderTab, Offset(left, top - height * 0.09f), Size(width * 0.38f, height * 0.22f), CornerRadius(8.dp.toPx()))
-        drawRoundRect(folder, Offset(left, top), Size(width, height), CornerRadius(14.dp.toPx()))
+        if (dark) drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFE0A24D), Color(0xFFB87625)), top, top + height), Offset(left, top), Size(width, height), CornerRadius(14.dp.toPx()))
+        else drawRoundRect(folder, Offset(left, top), Size(width, height), CornerRadius(14.dp.toPx()))
         val rowHeight = height * 0.22f
         val rowGap = height * 0.06f
         val rowWidth = width * 0.86f
@@ -166,9 +177,10 @@ fun FilesIllustration(current: Boolean, modifier: Modifier = Modifier) {
             val y = top + height * 0.12f + i * (rowHeight + rowGap) + (1f - shown) * 18.dp.toPx()
             drawRoundRect(shadow.copy(alpha = shadow.alpha * shown), Offset(rowLeft, y + 2.dp.toPx()), Size(rowWidth, rowHeight), corner)
             drawRoundRect(row.copy(alpha = shown), Offset(rowLeft, y), Size(rowWidth, rowHeight), corner)
+            if (dark) drawRoundRect(Color.White.copy(alpha = 0.14f * shown), Offset(rowLeft, y), Size(rowWidth, rowHeight), corner, style = Stroke(1.dp.toPx()))
             val thumb = rowHeight * 0.7f
             val inset = rowHeight * 0.15f
-            drawRoundRect(brand.ink.copy(alpha = 0.6f * shown), Offset(rowLeft + inset, y + inset), Size(thumb * 0.78f, thumb), CornerRadius(3.dp.toPx()))
+            drawRoundRect((if (dark) Color(0xFF8E98F5) else brand.ink).copy(alpha = (if (dark) 0.95f else 0.6f) * shown), Offset(rowLeft + inset, y + inset), Size(thumb * 0.78f, thumb), CornerRadius(3.dp.toPx()))
             val lineHeight = rowHeight * 0.16f
             val textLeft = rowLeft + inset + thumb
             drawRoundRect(text.copy(alpha = 0.7f * shown), Offset(textLeft, y + rowHeight * 0.28f), Size(rowWidth * 0.45f, lineHeight), CornerRadius(lineHeight))
@@ -177,6 +189,7 @@ fun FilesIllustration(current: Boolean, modifier: Modifier = Modifier) {
         val lift = (if (motion) bob.value else 0f) * 4.dp.toPx()
         val lens = Offset(left + width * 0.94f, top - height * 0.02f + lift)
         val radius = height * 0.13f
+        if (dark) drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.45f), Color.Transparent), lens, radius * 2.2f), radius * 2.2f, lens)
         drawCircle(row, radius, lens)
         drawCircle(accent, radius, lens, style = Stroke(3.dp.toPx()))
         drawLine(accent, lens + Offset(radius * 0.72f, radius * 0.72f), lens + Offset(radius * 1.4f, radius * 1.4f), 4.dp.toPx(), StrokeCap.Round)
@@ -209,10 +222,7 @@ fun ToolsGridIllustration(current: Boolean, modifier: Modifier = Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     rowTools.forEachIndexed { columnIndex, (icon, tone) ->
                         val index = rowIndex * 3 + columnIndex
-                        IconTile(
-                            icon,
-                            tone,
-                            Modifier.graphicsLayer {
+                        val tileModifier = Modifier.graphicsLayer {
                                 val shown = ((arrival.value - index * 0.1f) / 0.5f).coerceIn(0f, 1f)
                                 val spot = spotlight.value - index
                                 val lit = if (motion && spot >= 0f && spot < 1f) sin(spot * PI).toFloat() else 0f
@@ -220,11 +230,12 @@ fun ToolsGridIllustration(current: Boolean, modifier: Modifier = Modifier) {
                                 scaleX = scale
                                 scaleY = scale
                                 alpha = shown
-                            },
-                            size = tile,
-                            corner = tile * 0.3f,
-                            iconSize = tile * 0.5f
-                        )
+                            }
+                        if (isDarkTheme()) {
+                            GlowTile(icon, tone, tileModifier, tile)
+                        } else {
+                            IconTile(icon, tone, tileModifier, size = tile, corner = tile * 0.3f, iconSize = tile * 0.5f)
+                        }
                     }
                 }
             }
@@ -340,5 +351,21 @@ private fun DrawScope.drawInputGlyph(rect: Rect, input: HintInput, brand: ScanPr
             drawRoundRect(brand.gradientStart, rect.topLeft, Size(rect.width, rect.height * 0.12f), CornerRadius(rect.width * 0.08f))
         }
         HintInput.Pdf, HintInput.Pdfs, HintInput.AnyFile -> drawSheet(rect, brand.paper, brand.ink, shadow, lines = 4)
+    }
+}
+
+/** Dark theme's tool tile: the tone's bright colour as a soft gradient with a light edge, so it glows on the panel. */
+@Composable
+private fun GlowTile(icon: ImageVector, tone: TileTone, modifier: Modifier, size: Dp) {
+    val bright = tone.content()
+    val shape = RoundedCornerShape(size * 0.3f)
+    Box(
+        modifier
+            .size(size)
+            .background(Brush.linearGradient(listOf(bright.copy(alpha = 0.42f), bright.copy(alpha = 0.16f))), shape)
+            .border(1.dp, bright.copy(alpha = 0.55f), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = bright, modifier = Modifier.size(size * 0.5f))
     }
 }

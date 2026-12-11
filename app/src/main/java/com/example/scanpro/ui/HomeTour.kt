@@ -67,7 +67,7 @@ internal fun HomeTourDialog(onDone: () -> Unit) {
             Column {
                 IllustrationPanel {
                     when (page) {
-                        TourPage.Scan -> SampleDocumentArt(Modifier.fillMaxSize())
+                        TourPage.Scan -> SampleDocumentArt(Modifier.fillMaxSize(), dark = com.example.scanpro.core.designsystem.isDarkTheme())
                         TourPage.Files -> FilesIllustration(current, Modifier.fillMaxSize())
                         TourPage.Tools -> ToolsGridIllustration(current, Modifier.fillMaxSize())
                     }

@@ -122,12 +122,12 @@ fun PhoneScanArt(modifier: Modifier = Modifier, dark: Boolean = false) {
 
 /** The camera's "How to scan" picture: the built-in sample page on a desk, with the brackets locking on to it. */
 @Composable
-fun SampleDocumentArt(modifier: Modifier = Modifier) {
+fun SampleDocumentArt(modifier: Modifier = Modifier, dark: Boolean = false) {
     val beamLoop = loop("sampleDoc")
     Canvas(modifier.fillMaxSize()) {
         val beam = beamLoop()
-        val page = drawSampleScene()
-        drawScanBeam(page, beam)
+        val page = drawSampleScene(dark)
+        drawScanBeam(page, beam, if (dark) 1.5f else 1f)
         drawBrackets(page.inflate(size.minDimension * 0.035f), size.minDimension * 0.09f, 4.dp.toPx(), ScanBlue)
     }
 }
@@ -388,14 +388,14 @@ private fun DrawScope.drawCentredText(measurer: TextMeasurer, text: String, cent
 }
 
 /** The sample scene: desk, a pen, and the sample page turned slightly. Returns the page's unrotated rectangle. */
-private fun DrawScope.drawSampleScene(): Rect {
-    drawDesk()
+private fun DrawScope.drawSampleScene(dark: Boolean = false): Rect {
+    drawDesk(dark)
     val pageH = size.height * 0.74f
     val pageW = min(pageH * 0.72f, size.width * 0.62f)
     val page = Rect(Offset((size.width - pageW) / 2f, (size.height - pageW / 0.72f) / 2f), Size(pageW, pageW / 0.72f))
     rotate(-5f, page.center) {
-        drawPaperShadow(page, pageW * 0.03f)
-        drawBill(page)
+        drawPaperShadow(page, pageW * 0.03f, if (dark) 0.22f else 0.07f)
+        if (dark) drawBill(page, PaperDim, PaperEdgeDim) else drawBill(page)
     }
     // A pen lying beside the page.
     val penLen = pageW * 0.75f
