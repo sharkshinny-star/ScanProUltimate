@@ -12,6 +12,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -48,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -60,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_GRID
 import com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM
@@ -152,10 +156,18 @@ internal fun DocumentListCard(
 ) {
     val updatedText = rememberUpdatedText(document.updatedAt)
     val (container, border) = cardColors(selected)
+    val motionEnabled = rememberMotionEnabled()
+    val cardScale by animateFloatAsState(
+        targetValue = if (motionEnabled && selected) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f),
+        label = "documentCardScale"
+    )
     val shape = MaterialTheme.shapes.medium
     Row(
         Modifier
             .fillMaxWidth()
+            .graphicsLayer { scaleX = cardScale; scaleY = cardScale }
+            .animateContentSize(animationSpec = spring(dampingRatio = 0.82f, stiffness = 500f))
             .clip(shape)
             .background(container)
             .border(1.5.dp, border, shape)
@@ -285,6 +297,12 @@ internal fun DocumentGridCard(
     menu: DocumentCardMenu? = null
 ) {
     val (container, border) = cardColors(selected)
+    val motionEnabled = rememberMotionEnabled()
+    val cardScale by animateFloatAsState(
+        targetValue = if (motionEnabled && selected) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f),
+        label = "documentCardScale"
+    )
     val shape = MaterialTheme.shapes.medium
     Column(
         Modifier
@@ -355,9 +373,17 @@ internal fun DocumentRecentCard(
 ) {
     val updatedText = rememberUpdatedText(document.updatedAt)
     val (container, border) = cardColors(selected)
+    val motionEnabled = rememberMotionEnabled()
+    val cardScale by animateFloatAsState(
+        targetValue = if (motionEnabled && selected) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f),
+        label = "documentCardScale"
+    )
     val shape = MaterialTheme.shapes.medium
     Column(
         modifier
+            .graphicsLayer { scaleX = cardScale; scaleY = cardScale }
+            .animateContentSize(animationSpec = spring(dampingRatio = 0.82f, stiffness = 500f))
             .clip(shape)
             .background(container)
             .border(1.5.dp, border, shape)
