@@ -386,6 +386,8 @@
     <string name="tools_page_keep">పేజీని ఉంచు</string>
     <string name="tools_page_view">పూర్తి పేజీ చూడు</string>
     <string name="tools_page_removed_label">తొలగించబడింది</string>
+    <!-- Machine translation, to be reviewed by a native speaker. -->
+    <string name="tools_page_turned_state">%1$d డిగ్రీలు తిప్పబడింది</string>
     <string name="tools_page_position">స్థానం %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">పేజీని నొక్కి పట్టి లాగి క్రమం మార్చండి. మరిన్ని ఎంపికల కోసం పేజీని తట్టండి.</string>
     <string name="tools_extract_all_selected">ఇది మొత్తం డాక్యుమెంట్. సంగ్రహించడానికి తక్కువ పేజీలను ఎంచుకోండి.</string>

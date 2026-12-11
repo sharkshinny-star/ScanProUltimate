@@ -88,6 +88,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.core.designsystem.BrandLockup
@@ -479,6 +481,8 @@ internal fun LibraryScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+          // Focus order (R277): the bar is read before the list and the bottom bar, as it is drawn.
+          Box(Modifier.semantics { isTraversalGroup = true; traversalIndex = -1f }) {
             // Home's title is the greeting, so the banner carries the task's words there; the other titles show them.
             TopBarWithProgress(busy, onStop = onStop, status = if (isHome) busyLabel else null, canStop = canStop) {
                 TopAppBar(
@@ -686,6 +690,7 @@ internal fun LibraryScreen(
                     }
                 )
             }
+          }
         },
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = if (!isSearch) ScanButtonRaise else 0.dp)) },
         bottomBar = { if (!isSearch) ScanProBottomBar(selectedRoute = mode, onTab = onTab, onScan = onStartScan) }

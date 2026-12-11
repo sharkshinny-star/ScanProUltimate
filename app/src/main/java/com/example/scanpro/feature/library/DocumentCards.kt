@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -172,7 +173,8 @@ internal fun DocumentListCard(
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .semantics { this.selected = selected }
+            // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
+            .semantics { this.selected = selected; isTraversalGroup = true }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -316,7 +318,8 @@ internal fun DocumentGridCard(
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .semantics { this.selected = selected }
+            // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
+            .semantics { this.selected = selected; isTraversalGroup = true }
             .padding(10.dp)
     ) {
         // The page fills most of a page-shaped panel: at 78% of a squarer one the scan itself was small (UI pass 2026-11-16).

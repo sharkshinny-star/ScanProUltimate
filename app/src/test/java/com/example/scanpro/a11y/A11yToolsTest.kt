@@ -9,6 +9,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.feature.tools.BatchDialog
+import com.example.scanpro.feature.tools.PasswordDialog
+import com.example.scanpro.feature.tools.convert.CompressPdfDialog
+import com.example.scanpro.feature.tools.redact.CropPdfDialog
+import com.example.scanpro.feature.tools.redact.RedactDialog
 import com.example.scanpro.feature.tools.image.ImagesToPdfEditor
 import com.example.scanpro.feature.tools.pages.MergeEditor
 import com.example.scanpro.feature.tools.convert.PdfAExportPage
@@ -94,5 +98,26 @@ class A11yToolsTest {
 
     @Test fun batch() = check("batch") {
         BatchDialog(fileNames = listOf("Invoice March", "Invoice April", "Receipt"), onDismiss = {}, onConfirm = { _, _ -> })
+    }
+
+    // F571 follow-up (R277): the PDF tool dialogs, scanned like the full-screen tools (labels, 48 dp targets, a heading).
+    @Test fun protectPasswordDialog() = check("dialog-protect") {
+        PasswordDialog(isProtect = true, onDismiss = {}, onConfirm = {})
+    }
+
+    @Test fun unlockPasswordDialog() = check("dialog-unlock") {
+        PasswordDialog(isProtect = false, initialError = "Wrong password", fileUri = pdf("a11y_locked.pdf"), onDismiss = {}, onConfirm = {})
+    }
+
+    @Test fun compressDialog() = check("dialog-compress") {
+        CompressPdfDialog(context = context, uri = pdf("a11y_compress.pdf"), onDismiss = {}, onConfirm = { _, _ -> })
+    }
+
+    @Test fun cropDialog() = check("dialog-crop") {
+        CropPdfDialog(uri = pdf("a11y_crop.pdf"), onDismiss = {}, onConfirm = {}, onConfirmPlan = {})
+    }
+
+    @Test fun redactDialog() = check("dialog-redact") {
+        RedactDialog(uri = pdf("a11y_redact.pdf"), onDismiss = {}, onConfirm = { _, _, _ -> })
     }
 }

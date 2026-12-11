@@ -361,9 +361,11 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
             maxLines = 5,
             modifier = Modifier.fillMaxWidth()
         )
+        // The switches carry the row's words as their name (R277), so TalkBack says "Match upper and lower case, switch, off".
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.tools_redact_match_case), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
-            Switch(checked = matchCase, onCheckedChange = { matchCase = it })
+            val matchCaseName = stringResource(R.string.tools_redact_match_case)
+            Switch(checked = matchCase, onCheckedChange = { matchCase = it }, modifier = Modifier.semantics { contentDescription = matchCaseName })
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -382,7 +384,11 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
                     modifier = Modifier.testTag("redact_left_out").semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
-            Switch(checked = wholeWords, onCheckedChange = { wholeWords = it }, modifier = Modifier.testTag("redact_whole_words"))
+            val wholeWordsName = stringResource(R.string.tools_redact_whole_words)
+            Switch(
+                checked = wholeWords, onCheckedChange = { wholeWords = it },
+                modifier = Modifier.testTag("redact_whole_words").semantics { contentDescription = wholeWordsName }
+            )
         }
         // Each word with its own count, so a typo shows at once as a 0.
         if (terms.isNotEmpty()) {

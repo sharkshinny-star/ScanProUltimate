@@ -63,6 +63,38 @@ internal object A11yChecks {
         return out.distinct()
     }
 
+    /**
+     * Focus order (R277): the clickable nodes in the order the semantics tree lists them (what a keyboard or switch user
+     * and TalkBack's linear navigation start from) against the order they are drawn in (rows top to bottom, then
+     * left to right; the raised Scan button may overlap the content above it by up to the tolerance). Returns the labels in tree order when the two differ by more than a [rowTolerancePx] row, else empty.
+     */
+    fun focusOrderDiffers(rule: ComposeTestRule, rowTolerancePx: Float = 64f): List<String> {
+        val out = ArrayList<String>()
+        for (root in rule.onAllNodes(isRoot()).fetchSemanticsNodes()) {
+            val treeOrder = ArrayList<SemanticsNode>()
+            fun visit(n: SemanticsNode) {
+                val group = n.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true
+                if (n.config.getOrNull(SemanticsProperties.InvisibleToUser) == null && n.boundsInRoot.width > 0f &&
+                    (group && n.parent != null || n.config.contains(SemanticsActions.OnClick))
+                ) treeOrder += n
+                // A traversal group is read as one unit (a card and its menu before the next card): compared as a whole.
+                if (group && n.parent != null) return
+                // Siblings are visited by traversalIndex first (a stable sort keeps placement order for equal indices).
+                n.children.sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: 0f }.forEach(::visit)
+            }
+            visit(root)
+            // A node that starts a row below the previous one by more than the tolerance must not come earlier in the tree.
+            for (i in 1 until treeOrder.size) {
+                val a = treeOrder[i - 1].boundsInRoot
+                val b = treeOrder[i].boundsInRoot
+                if (b.top < a.top - rowTolerancePx) {
+                    out += "${describeBasic(treeOrder[i])} comes after ${describeBasic(treeOrder[i - 1])} but is drawn above it"
+                }
+            }
+        }
+        return out
+    }
+
     private fun walk(node: SemanticsNode, scrolledSideways: Boolean, visit: (SemanticsNode, Boolean) -> Unit) {
         val sideways = scrolledSideways || node.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange) != null
         visit(node, sideways)

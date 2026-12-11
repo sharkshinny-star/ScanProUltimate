@@ -247,6 +247,11 @@ class A11yScreensTest(private val dark: Boolean, private val big: Boolean) {
         }
         val tag = "$name-${if (dark) "dark" else "light"}-${if (big) "200" else "100"}"
         val found = A11yChecks.findings(compose, checkText = big)
+        // Focus order (R277): on Home, Files and Scan review the tree order must match the drawn order.
+        val order = A11yChecks.focusOrderDiffers(compose)
+        File(outDir, "$tag-order.txt").writeText(order.joinToString("\n"))
+        if (name.substringAfter('-').substringBefore('-') in setOf("home", "files", "scan"))
+            org.junit.Assert.assertTrue("$tag focus order differs from the drawn order:\n" + order.joinToString("\n"), order.isEmpty())
         File(outDir, "$tag.txt").writeText(found.joinToString("\n"))
         // Text that does not fit fails too since F545: the check now measures the lines themselves, and the 36 cut-off
         // reports before it were all measuring artefacts (text in scrolling rows, centred text), none cut on screen.

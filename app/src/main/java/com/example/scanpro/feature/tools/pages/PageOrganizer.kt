@@ -95,6 +95,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
@@ -624,6 +625,8 @@ internal fun OrganizerPageCard(
     val chosen = extract && item.selected
     val pageName = stringResource(R.string.tools_page_number, position)
     val removedLabel = stringResource(R.string.tools_page_removed_label)
+    val turned = item.rotation % 360
+    val turnedLabel = if (turned != 0) stringResource(R.string.tools_page_turned_state, turned) else null
     val previewLabel = stringResource(R.string.tools_organizer_preview_page, position)
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -640,7 +643,10 @@ internal fun OrganizerPageCard(
                 else Modifier.clickable(role = Role.Button, onClick = onClick)
             )
             .semantics {
-                contentDescription = if (removed) "$pageName, $removedLabel" else pageName
+                // The name stays constant; "Removed" and the turn are the state, so TalkBack announces them when they change.
+                contentDescription = pageName
+                val stateText = listOfNotNull(if (removed) removedLabel else null, turnedLabel).joinToString(", ")
+                if (stateText.isNotEmpty()) stateDescription = stateText
                 // Rotate turns the page on a tap, so its preview is offered to screen readers as an action too.
                 if (mode == "rotate") customActions = listOf(CustomAccessibilityAction(previewLabel) { onPreview(); true })
             }

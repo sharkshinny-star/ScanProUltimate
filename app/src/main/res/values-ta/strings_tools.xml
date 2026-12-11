@@ -386,6 +386,8 @@
     <string name="tools_page_keep">பக்கத்தை வை</string>
     <string name="tools_page_view">முழு பக்கத்தைப் பார்</string>
     <string name="tools_page_removed_label">நீக்கப்பட்டது</string>
+    <!-- Machine translation, to be reviewed by a native speaker. -->
+    <string name="tools_page_turned_state">%1$d டிகிரி திருப்பப்பட்டது</string>
     <string name="tools_page_position">நிலை %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">ஒரு பக்கத்தை அழுத்திப் பிடித்து இழுத்து வரிசையை மாற்றுங்கள். மேலும் விருப்பங்களுக்கு பக்கத்தைத் தட்டவும்.</string>
     <string name="tools_extract_all_selected">இது முழு ஆவணம். பிரித்தெடுக்க குறைவான பக்கங்களைத் தேர்ந்தெடுங்கள்.</string>

@@ -386,6 +386,8 @@
     <string name="tools_page_keep">പേജ് നിലനിർത്തുക</string>
     <string name="tools_page_view">മുഴുവൻ പേജ് കാണുക</string>
     <string name="tools_page_removed_label">നീക്കം ചെയ്തു</string>
+    <!-- Machine translation, to be reviewed by a native speaker. -->
+    <string name="tools_page_turned_state">%1$d ഡിഗ്രി തിരിച്ചു</string>
     <string name="tools_page_position">സ്ഥാനം %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">പേജ് അമർത്തിപ്പിടിച്ച് വലിച്ച് ക്രമം മാറ്റുക. കൂടുതൽ ഓപ്ഷനുകൾക്ക് പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
     <string name="tools_extract_all_selected">ഇത് മുഴുവൻ ഡോക്യുമെന്റാണ്. എടുക്കാൻ കുറച്ച് പേജുകൾ തിരഞ്ഞെടുക്കുക.</string>

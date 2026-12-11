@@ -386,6 +386,8 @@
     <string name="tools_page_keep">पेज रखें</string>
     <string name="tools_page_view">पूरा पेज देखें</string>
     <string name="tools_page_removed_label">हटाया गया</string>
+    <!-- Machine translation, to be reviewed by a native speaker. -->
+    <string name="tools_page_turned_state">%1$d डिग्री घुमाया गया</string>
     <string name="tools_page_position">स्थिति %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">किसी पेज को दबाकर रखें और खींचकर क्रम बदलें। और विकल्पों के लिए पेज पर टैप करें।</string>
     <string name="tools_extract_all_selected">यह पूरा दस्तावेज़ है। निकालने के लिए कम पेज चुनें।</string>

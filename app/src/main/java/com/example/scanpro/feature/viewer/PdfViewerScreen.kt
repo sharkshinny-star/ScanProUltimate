@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -942,7 +943,7 @@ fun PdfViewerScreen(
 
 /** Small first renders of every page in a floating strip; the current page is outlined and kept in view. */
 @Composable
-private fun PageThumbStrip(
+internal fun PageThumbStrip(
     renderer: PdfRenderer,
     renderLock: Mutex,
     pageCount: Int,
@@ -968,7 +969,7 @@ private fun PageThumbStrip(
         androidx.compose.foundation.lazy.LazyRow(
             state = stripState,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             items(count = pageCount, key = { it }) { index ->
                 val selected = index == currentPage - 1
@@ -980,28 +981,40 @@ private fun PageThumbStrip(
                     }
                 }
                 val label = stringResource(R.string.viewer_page_of, index + 1, pageCount)
-                Box(
-                    modifier = Modifier
-                        .size(width = 34.dp, height = 46.dp)
-                        .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-                        .border(
-                            width = if (selected) 2.dp else 0.5.dp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-                        )
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { onJump(index) }
-                        .semantics { contentDescription = label; this.selected = selected },
-                    contentAlignment = Alignment.Center
-                ) {
-                    thumb?.let {
-                        Image(
-                            bitmap = it.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().padding(1.dp)
-                        )
-                    }
-                }
+                PageThumbCell(label, selected, thumb) { onJump(index) }
+            }
+        }
+    }
+}
+
+/** One thumbnail in the page strip: a 48 dp touch target around a 34 x 46 dp page, so the strip layout is unchanged in width. */
+@Composable
+internal fun PageThumbCell(label: String, selected: Boolean, thumb: Bitmap?, onJump: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .requiredSize(48.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { onJump() }
+            .semantics { contentDescription = label; this.selected = selected },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 34.dp, height = 46.dp)
+                .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                .border(
+                    width = if (selected) 2.dp else 0.5.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            thumb?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(1.dp)
+                )
             }
         }
     }

@@ -57,7 +57,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
@@ -126,7 +128,9 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
         lastSettledTab = selectedRoute
         onPauseOrDispose { }
     }
-    Box(Modifier.fillMaxWidth()) {
+    // Focus order (R277): the bar is read after the screen's content; inside it the Scan button, drawn in the middle and
+    // raised above the tabs, comes first, then the tabs.
+    Box(Modifier.fillMaxWidth().semantics { isTraversalGroup = true; traversalIndex = 1f }) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = 0.dp,
@@ -160,6 +164,7 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = -ScanButtonRaise)
+                .semantics { isTraversalGroup = true; traversalIndex = -1f }
         )
     }
 }

@@ -427,6 +427,7 @@
     <string name="tools_page_keep">Keep page</string>
     <string name="tools_page_view">View full page</string>
     <string name="tools_page_removed_label">Removed</string>
+    <string name="tools_page_turned_state">Turned %1$d degrees</string>
     <string name="tools_page_position">Position %1$d of %2$d</string>
     <string name="tools_organizer_drag_hint">Hold a page and drag it to reorder. Tap a page for more options.</string>
     <string name="tools_extract_all_selected">That is the whole document. Select fewer pages to extract.</string>

@@ -112,7 +112,7 @@ internal fun ToolPage(
                 topBar = {
                     Column {
                         TopAppBar(
-                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2) },
+                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, modifier = Modifier.semantics { heading() }) },
                             navigationIcon = {
                                 IconButton(onClick = onClose) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
