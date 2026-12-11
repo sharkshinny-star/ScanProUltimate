@@ -698,6 +698,7 @@ fun CameraScannerScreen(
     // The analyser's stability flag can drop for one frame while the page is still held still; the green pill and the
     // corner dots follow a held copy of it, so they do not blink (R61).
     val stableHold = remember { StableHold(STABLE_RELEASE_MS) }
+    val shutterWait = remember { com.example.scanpro.scanner.ShutterSteadyWait() }
     val analyzer = remember {
         OpenCvDocumentAnalyzer(
             onDetection = detect@{ result, isStable, progress ->
@@ -716,6 +717,7 @@ fun CameraScannerScreen(
                 val heldStable = stableHold.update(isStable, android.os.SystemClock.uptimeMillis())
                 if (heldStable && !stable) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 stable = heldStable
+                shutterWait.record(android.os.SystemClock.uptimeMillis(), result.blurScore, result.quad != null)
                 steadiness = if (result.quad == null) 0f else progress
                 // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
                 darkRoom?.update(result.brightness, android.os.SystemClock.uptimeMillis(), exposureIndex, exposureByUser, torchEnabled)
@@ -1015,7 +1017,7 @@ fun CameraScannerScreen(
         }
     }
 
-    fun capturePage() {
+    fun capturePage(auto: Boolean = false) {
         val capture = imageCapture ?: return
         // A retake replaces a page, so it is allowed at the page limit. Not while Done is saving or once the scan is
         // finished: such a shot was never imported and silently lost (F293). A two-page book shot needs room for both
@@ -1189,6 +1191,15 @@ fun CameraScannerScreen(
                 if (onView != null && PreShutterFocus.needed(lastShutterFocus[0], centre, now)) {
                     val focused = camera.cameraControl.focusBeforeShutter(previewView, onView.first, onView.second, mainExecutor)
                     lastShutterFocus[0] = PreShutterFocus.Done(centre.first, centre.second, android.os.SystemClock.uptimeMillis(), focused == true)
+                }
+            }
+            // R149: a manual shutter waits at most ShutterSteadyWait.MAX_WAIT_MS for a steadier frame, then fires anyway.
+            if (!auto) {
+                val pressedAt = android.os.SystemClock.uptimeMillis()
+                while (!disposed.get()) {
+                    val t = android.os.SystemClock.uptimeMillis()
+                    if (!shutterWait.shouldWait(t, t - pressedAt)) break
+                    kotlinx.coroutines.delay(20)
                 }
             }
             val shotStart = android.os.SystemClock.uptimeMillis()

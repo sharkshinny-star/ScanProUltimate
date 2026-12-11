@@ -53,6 +53,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 ## Latest results (2026-12-11, F555 tools code-reading pass, Linux cloud container)
 
 - `./gradlew :app:testDebugUnitTest --tests '*CacheCleanerTest' --tests '*FileSafeNameTest' --tests '*CompressPdf*' --tests '*ImageToolsEngine*' --tests '*PageRanges*'` (`-Xmx2g`, test heap 2560m, 2 workers): 33 passed, 0 failed (5 classes). Not run: full suite, lint, release build, any phone or emulator.
+## Latest results (2026-12-11, F557 shutter steady wait, Linux cloud container)
+
+- `:app:testDebugUnitTest --tests *ShutterSteadyWaitTest`: 7 tests, 0 failed (also compiled `CameraScannerScreen.kt`). Not run: full suite, lint, release build, any phone or emulator check (R271).
 
 ## Latest results (2026-12-11, F552 tint source for pale-on-pale pages, desktop bench)
 ## Latest results (2026-12-11, F556 review leftovers: `CountTextUnitsTest` 4, `CameraPermissionResultTest` 1, `ImageToTextPageLayoutTest` 1, `RenderableCopyTest` 6, all passed; no full suite, lint, release build or phone). Earlier: (F552 tint source for pale-on-pale pages, desktop bench)
