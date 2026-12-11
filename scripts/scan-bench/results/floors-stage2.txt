@@ -1,20 +1,20 @@
 stage 2c bench (R150, F445): default look, stage 2c steps off / on; zoneC and ghost in L*
 
-== glare_band   probe: page true  | glare cells 38 lift 0.47 paper 213 | ghost share 0.000 depth 0.000 step 4.0 paper 0.92 lifted false
+== glare_band   probe: page true  | glare cells 38 lift 0.47 paper 213 | ghost share 0.000 depth 0.000 step 4.0 paper 0.98 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   52.3 | -14.03 |     65.0 |     69 |  14.4
-AUTO       off |   92.6 |  -0.33 |     97.8 |     91 |   9.2
+AUTO       off |   92.6 |  -0.32 |     97.8 |     91 |   9.2
 AUTO       on  |   99.6 |  -0.33 |     99.6 |     91 |   9.2
 COLOR      off |   86.7 |  -0.04 |     96.6 |     85 |   9.2
 COLOR      on  |   99.1 |  -0.04 |     99.7 |     85 |   9.2
 GRAY       off |   86.7 |  -0.04 |     96.6 |     41 |  67.4
 GRAY       on  |   99.1 |  -0.04 |     99.7 |     41 |  67.4
-BW         off |  100.0 |   0.00 |    100.0 |     53 |  79.5
-BW         on  |  100.0 |   0.00 |    100.0 |     53 |  79.5
+BW         off |  100.0 |   0.00 |    100.0 |     53 |  79.4
+BW         on  |  100.0 |   0.00 |    100.0 |     53 |  79.4
 WHITEBOARD off |   96.8 |   0.00 |     99.2 |     70 |  34.5
 WHITEBOARD on  |   99.9 |   0.00 |    100.0 |     70 |  34.5
 
-== glare_wash   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.91 lifted false
+== glare_wash   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   45.7 |  -1.07 |     77.5 |    100 |   0.0
 AUTO       off |   78.1 |   0.00 |     98.3 |    118 |   3.1
@@ -28,7 +28,7 @@ BW         on  |  100.0 |   0.00 |    100.0 |     51 |  76.5
 WHITEBOARD off |   74.8 |   0.00 |     98.1 |    126 |  32.1
 WHITEBOARD on  |   74.8 |   0.00 |     98.1 |    126 |  32.1
 
-== show_through   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.120 depth 0.061 step 4.0 paper 0.90 lifted false
+== show_through   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.120 depth 0.061 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   77.2 |   5.24 |     80.5 |     99 |   5.1
 AUTO       off |   93.5 |   6.30 |     99.4 |    116 |   3.9
@@ -42,7 +42,7 @@ BW         on  |   96.2 |   3.80 |     99.7 |     57 |  76.5
 WHITEBOARD off |  100.0 |   0.00 |    100.0 |    121 |  27.6
 WHITEBOARD on  |  100.0 |   0.00 |    100.0 |    121 |  27.6
 
-== show_through_light   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.063 depth 0.037 step 4.0 paper 0.90 lifted false
+== show_through_light   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.063 depth 0.037 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   79.2 |   2.80 |     80.8 |     99 |   2.7
 AUTO       off |   98.0 |   2.03 |     99.8 |    116 |   2.1
@@ -71,28 +71,28 @@ WHITEBOARD off |    0.0 | 100.00 |    100.0 |    206 |  84.6
 WHITEBOARD on  |    0.0 | 100.00 |    100.0 |    206 |  84.6
 
 == fires on the bench scenes without glare or show-through (must be none)
-clean          page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
-warm_cast      page true  | glare cells  0 lift 0.00 paper 240 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
-side_ramp      page true  | glare cells  0 lift 0.00 paper 184 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
-corner_shadow  page true  | glare cells  0 lift 0.00 paper 230 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
-dim_noisy      page true  | glare cells  0 lift 0.00 paper 107 | ghost share 0.000 depth 0.000 step 5.6 paper 0.91 lifted false
-glare_sheen    page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
-dark_room      page true  | glare cells  0 lift 0.00 paper 79 | ghost share 0.000 depth 0.000 step 7.8 paper 0.90 lifted false
-hard_shadow    page true  | glare cells  0 lift 0.00 paper 245 | ghost share 0.018 depth 0.000 step 4.0 paper 0.90 lifted false
-colour_cast    page true  | glare cells  0 lift 0.00 paper 225 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
+clean          page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
+warm_cast      page true  | glare cells  0 lift 0.00 paper 240 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
+side_ramp      page true  | glare cells  0 lift 0.00 paper 184 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
+corner_shadow  page true  | glare cells  0 lift 0.00 paper 230 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
+dim_noisy      page true  | glare cells  0 lift 0.00 paper 107 | ghost share 0.000 depth 0.000 step 5.6 paper 0.97 lifted false
+glare_sheen    page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
+dark_room      page true  | glare cells  0 lift 0.00 paper 79 | ghost share 0.000 depth 0.000 step 7.8 paper 0.97 lifted false
+hard_shadow    page true  | glare cells  0 lift 0.00 paper 245 | ghost share 0.018 depth 0.000 step 4.0 paper 0.97 lifted false
+colour_cast    page true  | glare cells  0 lift 0.00 paper 225 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
 low_contrast   page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
 pencil         page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
 pencil_light   page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.158 depth 0.237 step 4.0 paper 0.99 lifted false
-weak_printer   page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
+weak_printer   page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 1.00 lifted false
 weak_soft      page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
-yellow         page true  | glare cells  0 lift 0.00 paper 233 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
-pink           page true  | glare cells  0 lift 0.00 paper 226 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
-blue           page true  | glare cells  0 lift 0.00 paper 210 | ghost share 0.000 depth 0.000 step 4.0 paper 0.90 lifted false
+yellow         page true  | glare cells  0 lift 0.00 paper 233 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
+pink           page true  | glare cells  0 lift 0.00 paper 226 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
+blue           page true  | glare cells  0 lift 0.00 paper 210 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
 pencil+yellow  page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
 pencil_light+blue page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.156 depth 0.237 step 4.0 paper 0.99 lifted false
-weak_printer+pink page true  | glare cells  0 lift 0.00 paper 226 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
+weak_printer+pink page true  | glare cells  0 lift 0.00 paper 226 | ghost share 0.000 depth 0.000 step 4.0 paper 1.00 lifted false
 weak_soft+yellow page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
 
-== fires on real photos: 126 photos (DocScanner dev and owner's own), 122 taken for pages
-glare fired on 0/126, show-through lifted on 9/126; ghost share median 0.000 p90 0.115 max 0.239
-fired: D04-S4 ghost 0.039 depth 0.069 paper 0.99 print 0.49, D08-S4 ghost 0.044 depth 0.069 paper 0.99 print 0.52, D09-S4 ghost 0.040 depth 0.086 paper 0.98 print 0.59, D11-S4 ghost 0.112 depth 0.082 paper 0.96 print 0.56, D12-S1 ghost 0.112 depth 0.102 paper 0.96 print 0.57, D12-S2 ghost 0.130 depth 0.086 paper 0.95 print 0.57, D12-S3 ghost 0.130 depth 0.090 paper 0.96 print 0.53, D19-S3 ghost 0.064 depth 0.102 paper 0.95 print 0.67, D21-S1 ghost 0.138 depth 0.073 paper 0.95 print 0.60
+== fires on real photos: 126 photos (DocScanner dev and owner's own), 123 taken for pages
+glare fired on 0/126, show-through lifted on 10/126; ghost share median 0.000 p90 0.118 max 0.239
+fired: D04-S4 ghost 0.039 depth 0.069 paper 1.00 print 0.49, D08-S4 ghost 0.044 depth 0.069 paper 1.00 print 0.52, D09-S4 ghost 0.040 depth 0.086 paper 1.00 print 0.59, D11-S4 ghost 0.112 depth 0.082 paper 0.98 print 0.56, D12-S1 ghost 0.112 depth 0.102 paper 0.99 print 0.57, D12-S2 ghost 0.130 depth 0.086 paper 0.98 print 0.57, D12-S3 ghost 0.130 depth 0.090 paper 0.98 print 0.53, D19-S3 ghost 0.065 depth 0.106 paper 0.98 print 0.72, D21-S1 ghost 0.137 depth 0.073 paper 0.99 print 0.61, owner-07 ghost 0.095 depth 0.073 paper 0.95 print 0.73

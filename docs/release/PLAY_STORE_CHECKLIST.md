@@ -64,7 +64,7 @@ source and destination languages. Play treats an SDK's collection as the app's.
 | Files and docs | Not collected | Same. |
 | Location, Contacts, Messages, Audio, Health, Financial | Not collected | Not requested. A business card's "Add to contacts" opens the Contacts app with prefilled fields; nothing is read. |
 
-Decide before submitting: (1) whether to tick "shared" as well as "collected", since Play's sharing rules treat a transfer
+Decided 2026-12-11 (owner delegated the choice; the policy now says so): tick "shared" as well as "collected" for the three ML Kit rows above, and set Play Console > App content > Target audience to 18 and over; check both against Google's current Play guidance for its SDKs before submitting (not verified from here). Original question: (1) whether to tick "shared" as well as "collected", since Play's sharing rules treat a transfer
 to an SDK provider as sharing unless the provider acts as your service provider; Google's own Play guidance for its SDKs
 is the reference. (2) Add the same list to the privacy policy (`docs/release/PRIVACY_POLICY_TEMPLATE.md` already has the ML Kit
 paragraph; keep the two consistent). (3) The `INTERNET` permission exists so Google's components can download ML Kit models, the document-scanner component and
