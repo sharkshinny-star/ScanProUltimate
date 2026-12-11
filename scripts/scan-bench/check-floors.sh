@@ -59,8 +59,8 @@ else
   echo "Page-finder floors, DocScanner val: skipped (dataset not downloaded; python3 -I fetch-docscanner.py fetches it)."
 fi
 # F549: SmartDoc 2015 dev split (639 frames, CC BY 4.0, bench only; python3 -I fetch-smartdoc.py). Floors are the 2026-12-10 result.
-SMARTDOC_FOUND_MIN=525
-SMARTDOC_UNDER2_MIN=475
+SMARTDOC_FOUND_MIN=536
+SMARTDOC_UNDER2_MIN=486
 if [ -f datasets/smartdoc2015/truth.csv ]; then
   gradle -q run --args="smartdoc split=dev" >"$RAW" 2>&1 || { echo "FAILED: the SmartDoc dev bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
   read -r found under2 < <(awk -F'|' '$1 ~ /^all +$/ {split($3,a,"/"); split($6,b,"/"); gsub(/ /,"",a[1]); gsub(/ /,"",b[1]); print a[1], b[1]; exit}' "$RAW") || true

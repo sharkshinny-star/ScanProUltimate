@@ -126,3 +126,5 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 3. Prepare release build for Play Console upload (P0-1, P0-2).
 
 - F563: read-aloud refuses network voices (privacy). Tests: OfflineVoiceTest 3/3. Next: merge stack-scene helper, then full suite, lint, release build.
+
+- F564 merged: far square-page gate (SmartDoc dev 486, held-out 325). Next: full suite, lint, release build.

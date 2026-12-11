@@ -393,3 +393,5 @@ Last updated: 2026-12-10: R257 opened (F545-F536 review nit: Delete pages TalkBa
 Both sections were moved unchanged to `docs/archive/audit-findings-fixed-to-F339.md` on 2026-12-04 (T85). They hold the checks that found nothing to fix and the owner's decisions R20, R21 and R22 (encryption at rest, crash-report file names) and the other declined items.
 
 - **F563 (read-aloud stays on the device):** `ReadAloud` now reports unavailable when the chosen voice needs the network (`isOfflineVoice`), so no text leaves the phone. `OfflineVoiceTest` (3) passes; not checked on a phone with a network-only voice (extends R274).
+
+- **F564 (far square-looking pages, helper commit `0003835a`):** `farPageLike` accepts a far page with aspect below 1.1 when it is texty and its ink spread is at least 0.3 (was 0.75 text cover). Re-run by me: SmartDoc dev within 2% 477 -> 486 (found 536, IoU 0.775); held-out 321 -> 325 (found 348, IoU 0.763); DocScanner val 100/112 and test 37/48 unchanged; synthetic gates unchanged; scanner tests 388 pass (helper run). Floors raised to 536/486. Still open: ~20 image-only magazine pages, aspect 1.50-1.57 pages, desk 05 corners.
