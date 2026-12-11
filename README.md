@@ -197,6 +197,50 @@ files/documents/<document-id>/
 
 See `ARCHITECTURE.md` and `docs/FEATURE_MAP.md` for current implementation details (`docs/archive/SOURCE_MAP.md` is historical).
 
+## Where things live
+
+Modules (`settings.gradle.kts`):
+
+| Module / folder | What it holds |
+|---|---|
+| `app/` | The application (package `com.example.scanpro`); all product code, unit tests in `app/src/test`, instrumented tests in `app/src/androidTest` |
+| `opencv/` | OpenCV Java wrappers (generated; do not edit) |
+| `translate/` | On-device translation module (on-demand delivery in the Play bundle) |
+| `baselineprofile/`, `macrobenchmark/` | Startup baseline profile generation and benchmarks |
+| `scripts/` | Build, release, bench and CI helpers (`scripts/ci`, `scripts/scan-bench` is its own Gradle build, `scripts/phone-release.sh`) |
+| `docs/` | Plans, audits, release, test and agent documents, grouped by topic; index: `DOCS_INDEX.md` |
+| `store/`, `audit/`, `tools/` | Play listing kit and icon, audit working notes, small maintenance tools |
+
+Package map of `app/src/main/java/com/example/scanpro`:
+
+| Package | Role |
+|---|---|
+| `ui/`, `navigation/` | App shell, routes, bottom bar, welcome screen |
+| `feature/<name>/` | One screen family each: `library`, `document`, `tools`, `viewer`, `settings`, `qr`, `lock`, `kept`, `trash`, `feedback`, `phonepdfs` |
+| `scanner/` | Capture and detection pipeline (headless); `scanner/ui` holds the camera and review screens |
+| `imaging/` | Image and PDF engines, filters and exporters (no feature imports) |
+| `data/`, `model/` | Room database, stores, importers; plain model types |
+| `core/` | Shared code: `designsystem`, `ui`, `util`, `text`, `security`, `operations`, `notifications`, `diagnostics`, `di` and others |
+| `work/`, `backup/`, `widget/` | Background workers, encrypted backups, home-screen widget and quick tile |
+| `ocr/`, `intelligence/`, `licences/` | OCR scoring, translation, business-card and layout parsing, licence screen |
+
+Dependency direction: `ui` -> `feature` -> `data`/`imaging`/`scanner` -> `model`/`core`; `ArchitectureRulesTest` enforces it.
+
+Build and test (details and latest results: `BUILD_AND_TEST.md`):
+
+```bash
+# Gradle needs JAVA_HOME set to Android Studio's bundled JDK (see AGENTS.md); local.properties needs sdk.dir=...
+./gradlew :app:compileDebugKotlin                          # fast compile check
+./gradlew :app:testDebugUnitTest -Dorg.gradle.jvmargs=-Xmx2g -Pscanpro.testHeap=2560m --max-workers=2   # unit tests (add --tests '*SomeTest' for one class)
+./gradlew :app:lintDebug                                   # Android lint (config: app/lint.xml)
+bash scripts/check-before-push.sh                          # pre-push gates
+python3 -I scripts/ci/check-doc-links.py --baseline scripts/ci/doc-links-baseline.txt   # document links
+```
+
+Where to look: findings and fixes `AUDIT_FINDINGS.md` (open items: `REMAINING_WORK.md`); current state and next steps `AGENT_HANDOFF.md`;
+rules for agents `AGENT_PRIORITY_RULES.md`, `AGENTS.md`, `CLAUDE.md`; structure `ARCHITECTURE.md`; plans `docs/planning/` and `docs/MASTER_ROADMAP.md`;
+release work `docs/release/` and `docs/playstore-release/`; code layout rules `docs/CODE_ORGANISATION_GUIDE.md`.
+
 ## Open in Android Studio
 
 1. Install a current stable Android Studio that supports AGP 9.4.
