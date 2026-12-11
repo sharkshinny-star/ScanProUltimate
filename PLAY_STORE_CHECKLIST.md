@@ -67,8 +67,16 @@ source and destination languages. Play treats an SDK's collection as the app's.
 Decide before submitting: (1) whether to tick "shared" as well as "collected", since Play's sharing rules treat a transfer
 to an SDK provider as sharing unless the provider acts as your service provider; Google's own Play guidance for its SDKs
 is the reference. (2) Add the same list to the privacy policy (`PRIVACY_POLICY_TEMPLATE.md` already has the ML Kit
-paragraph; keep the two consistent). (3) The `INTERNET` permission exists only for translation model downloads; say so in
-the "Data collected" explanations if the form asks.
+paragraph; keep the two consistent). (3) The `INTERNET` permission exists so Google's components can download ML Kit models, the document-scanner component and
+translation language packs, for ML Kit's diagnostics, and for Google Play's in-app rating card and translation-module
+delivery (not translation alone); say so if the form asks.
+
+**Consistency with policy version 2.0 (F559, 2026-12-11), all from code:** Play build has no `MANAGE_EXTERNAL_STORAGE`
+(`scanpro.allFilesAccess=false`); no ads, accounts, analytics or crash upload; cloud backup and Android 12+ cloud transfer
+are excluded (`backup_rules.xml`, `data_extraction_rules.xml`); device-to-device transfer allowed except `scan_history.json`,
+`pro_scanner_session/`, `edit_journal/`; `usesCleartextTraffic=false`. Extra form answers: "Account creation": none, so no account-deletion URL is needed; "Independent security review": No;
+"Committed to Play Families policy": No, unless the owner declares a child audience (OWNER TO CONFIRM). Biometric data:
+the app receives only a pass/fail from Android's BiometricPrompt and stores none, so "not collected".
 
 ### Health apps declaration (2026-11-19, F232)
 

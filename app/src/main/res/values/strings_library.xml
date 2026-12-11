@@ -249,10 +249,10 @@
     <string name="settings_free_space_done">Freed %1$s</string>
     <string name="settings_footer_privacy">Private by design. No account, and your documents stay on your phone. Google\'s ML Kit may send diagnostic data, including a device identifier, but never your images or text.</string>
     <string name="settings_privacy_dialog_title">Your scans stay on this phone</string>
-    <string name="settings_privacy_dialog_account">ScanPro needs no account, and your documents stay on this phone. Text recognition and the PDF tools run on the device. Google\'s ML Kit (text recognition, QR and barcode reading, translation and Google ML Kit AI Scanner) sends Google diagnostic data, including a device identifier, but never your images or text.</string>
-    <string name="settings_privacy_dialog_storage">Files are kept in the app\'s private storage. Other apps only see a document when you share, print or save it yourself.</string>
-    <string name="settings_privacy_dialog_translation">Google Play services may download text-recognition and scanner components. Translation language packs are downloaded from Google only when you choose a language.</string>
-    <string name="settings_privacy_dialog_camera">Camera access is used for scanning only. No photo library permission is requested; pictures you import come through the system picker.</string>
+    <string name="settings_privacy_dialog_account">ScanPro needs no account, has no ads or analytics, and sends nothing to its developer. Your documents and recognised text stay on this phone; text recognition and the PDF tools run on the device. Google\'s ML Kit (text recognition, QR and barcode reading, translation and Google ML Kit AI Scanner) sends Google diagnostic data, including a device identifier, but never your images or text, and the app has no switch for it.</string>
+    <string name="settings_privacy_dialog_storage">Files are kept in the app\'s private storage and leave the phone only when you share, print, export or back them up yourself. Deleted documents stay in the Recycle bin until it expires or you empty it. To erase everything, uninstall the app or use Android\'s Clear data.</string>
+    <string name="settings_privacy_dialog_translation">The internet permission is used only so Google can download text-recognition models, the scanner component and translation language packs, and for Google Play\'s rating card. Translation itself runs on the phone.</string>
+    <string name="settings_privacy_dialog_camera">Camera access is used for scanning only. Imported pictures and files come through the system picker. The full privacy policy, with every permission and your rights, is under Legal.</string>
     <string name="settings_privacy_dialog_ok">Got it</string>
     <!-- Locked folders (Files tab ⋮ menu) -->
     <string name="lib_menu_lock_folder">Lock folder</string>

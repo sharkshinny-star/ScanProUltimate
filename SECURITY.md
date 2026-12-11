@@ -14,6 +14,7 @@ Users' scans, the text recognised in them, PDF passwords they type, and their ba
 | Area | State |
 |---|---|
 | Network | No app code uploads documents, text or metadata. Cleartext traffic is off (`usesCleartextTraffic="false"`). |
+| Privacy policy | `docs/privacy-policy/index.html` v2.0 (F559): permissions table, network use, retention and erasure, rights, children, a change log; the in-app Privacy dialog says the same. Marked `[OWNER TO CONFIRM: ...]` items must be filled before publishing. Keep it in step with this table. |
 | INTERNET permission | Present, for one reason: Google's on-device libraries download their own parts (ML Kit Translate language packs, text-recognition models, the Google document-scanner component, ML Kit diagnostics). Translation and recognition run on the phone. |
 | Other permissions | CAMERA, USE_BIOMETRIC, POST_NOTIFICATIONS, FOREGROUND_SERVICE_DATA_SYNC. "All files access" is **not** in the Play build (`-Pscanpro.allFilesAccess=false`). |
 | Storage | App-private storage, protected by Android's sandbox and file-based encryption. The app does not add its own encryption (accepted risk R20). |
