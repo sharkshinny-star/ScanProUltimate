@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-152 open items: 1 P0, 23 P1, 75 P2, 53 P3.
+153 open items: 1 P0, 23 P1, 76 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R299** (Device check (F597 Home polish); `feature/library/LibraryScreenParts.kt`). Robolectric render and tests only; nothing seen on a phone.
+  - Next: On the phone, light and dark, normal and 150 % text: the scan card shows "Every detail. Perfectly captured." again; the unsaved-scan notice is a one-line red pill that opens the kept scans, and TalkBack reads its title and "The photos are kept. Tap to try again."; Import photos / Import PDF / PDF tools tiles are smaller but labels are not cut; Recent sits higher.
 - **R298** (Device check (F596 UI pass items 1 to 5); `feature/library/LibraryScreenParts.kt`, `feature/tools/RecentFilesStrip.kt`, …). Robolectric renders and layout tests only; nothing seen on a phone.
   - Next: On the phone, light and dark, normal and 150 % text: (a) Home with documents: the scan card has no headline, Start scanning and the ID card/Book/QR pills are readable, Recent card names show above the bottom bar; empty library still shows the headline; (b) Files grid: full two-line names, size and ⋮ on one row, ⋮ still opens the menu, cards line up; (c) Tools: Most used shows six tools in two full rows, Protect and Organise still in their groups; (d) Document Pages: Split and Merge show icons and still work.
 - **R297** (Device check (F595 and the UI commits of 2026-12-11); `feature/library/DocumentCards.kt`, `feature/scanner` QR/quality indicators, …). Unit and Robolectric tests only; nothing seen on a phone.

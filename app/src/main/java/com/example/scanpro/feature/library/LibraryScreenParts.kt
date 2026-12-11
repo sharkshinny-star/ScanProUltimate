@@ -84,6 +84,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -475,29 +477,32 @@ internal fun HomeDashboard(
 /** Shown on Home while a camera scan could not be saved; its photos wait under "Unsaved scans". */
 @Composable
 private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // A one-line pill (Home polish 2026-12-11): the two-line red block outweighed the scan card for a problem that is
+    // safe to deal with later (the photos are kept). Screen readers still hear the whole message, body included.
+    val title = pluralStringResource(R.plurals.kept_banner_title, count, count)
+    val body = stringResource(R.string.kept_banner_body)
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.errorContainer,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clearAndSetSemantics { contentDescription = "$title. $body"; role = Role.Button }
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    pluralStringResource(R.plurals.kept_banner_title, count, count),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Text(
-                    stringResource(R.string.kept_banner_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -665,18 +670,14 @@ private fun ScanHeroCard(
                 Eyebrow(stringResource(R.string.lib_hero_eyebrow), color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else brand.onGradientMuted)
                 Spacer(Modifier.height(2.dp))
             }
-            // UI pass 2026-12-11 (item 1): with documents in the library the camera button in the bar below already
-            // starts a scan, so the compact card drops the two-line headline and is about 50 dp shorter, which brings
-            // the Recent cards' names above the fold. The empty library keeps the full card with its headline.
-            if (!compact) {
-                Text(
-                    stringResource(R.string.lib_hero_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
-                )
-                Spacer(Modifier.height(8.dp))
-            }
+            // The headline stays in both forms (owner, 2026-12-11: F596 had dropped it from the compact card).
+            Text(
+                stringResource(R.string.lib_hero_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
+            )
+            Spacer(Modifier.height(8.dp))
             val btnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val btnPressed by btnInteraction.collectIsPressedAsState()
             val btnScale by androidx.compose.animation.core.animateFloatAsState(
@@ -804,7 +805,7 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .heightIn(min = 100.dp)
+                            .heightIn(min = 88.dp)
                             .graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
@@ -820,9 +821,10 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
                                 role = Role.Button,
                                 onClick = action.onClick
                             )
-                            .padding(vertical = 12.dp, horizontal = 6.dp)
+                            // 88 dp and a 40 dp icon (Home polish 2026-12-11): the 100 dp tiles had more air than content.
+                            .padding(vertical = 10.dp, horizontal = 6.dp)
                     ) {
-                        IconTile(action.icon, action.tone, size = 44.dp, corner = 13.dp)
+                        IconTile(action.icon, action.tone, size = 40.dp, corner = 12.dp)
                         Spacer(Modifier.height(7.dp))
                         Text(
                             action.label,
