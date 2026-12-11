@@ -74,6 +74,19 @@ fun IntroPagerScreen(onDone: () -> Unit) {
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
                 // The picture slides a little slower than the text: a light parallax.
                 val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+                // The title and then the line glide up when the page settles (still with animations off).
+                val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+                val titleIn = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
+                val bodyIn = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
+                val settled = pager.currentPage == page
+                androidx.compose.runtime.LaunchedEffect(settled, motion) {
+                    if (motion && settled) {
+                        titleIn.snapTo(0f); bodyIn.snapTo(0f)
+                        launch { titleIn.animateTo(1f, androidx.compose.animation.core.spring(0.8f, 260f)) }
+                        kotlinx.coroutines.delay(110)
+                        bodyIn.animateTo(1f, androidx.compose.animation.core.spring(0.85f, 240f))
+                    }
+                }
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().requiredHeight(artHeight).graphicsLayer { alpha = 1f - offset * 0.6f; translationX = -offset * 40f }) {
                         when (page) {
@@ -90,7 +103,10 @@ fun IntroPagerScreen(onDone: () -> Unit) {
                     }
                     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).graphicsLayer { alpha = 1f - offset }) {
                         Spacer(Modifier.height(8.dp))
-                        Text(stringResource(title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                        Text(
+                            stringResource(title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = titleIn.value.coerceIn(0f, 1f); translationY = (1f - titleIn.value) * 24.dp.toPx() }
+                        )
                         Spacer(Modifier.height(12.dp))
                         val key = stringResource(keyword)
                         val body = stringResource(bodyId, key)
@@ -101,7 +117,8 @@ fun IntroPagerScreen(onDone: () -> Unit) {
                                 val at = body.indexOf(key)
                                 if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, color = onSurface), at, at + key.length)
                             },
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.graphicsLayer { alpha = bodyIn.value.coerceIn(0f, 1f); translationY = (1f - bodyIn.value) * 24.dp.toPx() }
                         )
                     }
                 }
