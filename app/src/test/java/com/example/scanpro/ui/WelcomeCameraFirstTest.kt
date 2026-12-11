@@ -36,8 +36,8 @@ import org.robolectric.annotation.Config
 
 /**
  * U1 (camera first, UX_PLAN.md): a new user reaches the camera in one tap from the welcome. The welcome is one page
- * that asks for nothing (the camera asks for its own permission); the language picker shows only when the phone's
- * language is not one the app has.
+ * that asks for nothing (the camera asks for its own permission). The language picker always comes first until a language
+ * is chosen (one tap to keep the preselected one, F551).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
@@ -50,19 +50,21 @@ class WelcomeCameraFirstTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun aSupportedPhoneLanguageSkipsThePicker() {
-        for (code in AppLocale.SUPPORTED.map { it.first }) assertFalse(code, AppLocale.needsPicker(context, code))
-        assertTrue(AppLocale.needsPicker(context, "fr"))
+    fun theFirstLaunchAlwaysShowsThePickerUntilALanguageIsChosen() {
+        AppLocale.warmUp(context)
+        assertTrue(AppLocale.needsPicker(context))
+        context.getSharedPreferences("app_locale", Context.MODE_PRIVATE).edit().putBoolean("chosen", true).commit()
+        assertFalse(AppLocale.needsPicker(context))
     }
 
     /**
      * The first-run journey as ScanProApp runs it (picker gate, welcome, then the camera), counting taps from launch
-     * to the camera on a phone already in a supported language: one tap, and no permission asked on the way.
+     * to the camera once a language is chosen (the picker is one tap before it, see below): one tap, and no permission asked on the way.
      */
     @Test
     fun firstRunReachesTheCameraInOneTap() {
         var taps = 0
-        var screen by mutableStateOf(if (AppLocale.needsPicker(context, "en")) "picker" else "welcome")
+        var screen by mutableStateOf("welcome")
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 when (screen) {
@@ -113,5 +115,25 @@ class WelcomeCameraFirstTest {
         assertTrue("button height ${button.bottom - button.top}", button.bottom - button.top >= 48.dp)
         assertTrue("button width ${button.right - button.left}", button.right - button.left >= 280.dp)
         compose.onNodeWithText(text(R.string.intro_welcome_scan_title)).assertExists()
+    }
+
+    /** F551: a fresh install on an English phone sees the picker first, with English selected, and one tap goes on to the welcome. */
+    @Test
+    fun aFreshInstallPicksTheLanguageInOneTapThenSeesTheWelcome() {
+        var chosen: String? = null
+        var screen by mutableStateOf(if (AppLocale.needsPicker(context)) "picker" else "welcome")
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                when (screen) {
+                    "picker" -> LanguagePickerScreen(initial = "en") { chosen = it; screen = "welcome" }
+                    else -> WelcomeScreen(onGetStarted = {}, onScanFirst = {})
+                }
+            }
+        }
+        compose.onNodeWithText(text(R.string.language_picker_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.common_continue)).performClick()
+        compose.waitForIdle()
+        assertEquals("en", chosen)
+        compose.onNodeWithText(text(R.string.welcome_scan_first)).assertIsDisplayed()
     }
 }

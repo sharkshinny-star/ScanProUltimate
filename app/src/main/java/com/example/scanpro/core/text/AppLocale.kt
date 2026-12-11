@@ -53,12 +53,12 @@ object AppLocale {
         }
 
     /**
-     * Whether first launch should show the language picker: only when no choice was made and the phone's own
-     * language is not one the app has (U1, camera first). A phone already in a supported language simply follows it;
-     * the language can still be changed in Settings > Appearance.
+     * Whether first launch should show the language picker: whenever no choice has been made yet, whatever the phone's own
+     * language is and however the app was installed (the owner's request: an English phone, or a reinstall over an old copy,
+     * must not skip it; U1 had skipped it for the six supported phone languages). The phone's language is preselected, so
+     * keeping it is one tap; the language can still be changed in Settings > Appearance.
      */
-    fun needsPicker(context: Context, phoneLanguage: String = Locale.getDefault().language): Boolean =
-        !isChosen(context) && SUPPORTED.none { it.first == phoneLanguage }
+    fun needsPicker(context: Context): Boolean = !isChosen(context)
 
     /** The supported language closest to the phone's, for preselecting on first launch. */
     fun suggested(): String {

@@ -47,6 +47,10 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-11, F551 first-run language screen, Linux cloud container)
+
+- `./gradlew :app:testDebugUnitTest --tests '*WelcomeCameraFirstTest'`: 5 passed, 0 failed. Not run: the full suite, lint, a phone.
+
 ## Latest results (2026-12-11, F550 password prompt for signatures, Linux cloud container)
 
 - `./gradlew :app:testDebugUnitTest --tests '*SignatureSectionTest' --tests '*FileInfoLabelsLocaleTest'`: `SignatureSectionTest` 6 passed, `FileInfoLabelsLocaleTest` 3 passed, 0 failed.
