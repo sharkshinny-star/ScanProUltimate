@@ -217,6 +217,7 @@ class DocumentRepository @Inject constructor(
     suspend fun addWatermark(documentId: String, style: WatermarkStyle) = editor.addWatermark(documentId, style)
     suspend fun updatePageOcrText(documentId: String, pageId: String, text: String) = editor.updatePageOcrText(documentId, pageId, text)
     suspend fun reOcrDocument(id: String, script: OcrScript? = null): Int = editor.reOcrDocument(id, script)
+    suspend fun restoreUndoHistory(documentId: String) = editor.restoreHistory(documentId)
     suspend fun undo(documentId: String): Boolean = editor.undo(documentId)
     suspend fun redo(documentId: String): Boolean = editor.redo(documentId)
     // A removed page still offered for Undo keeps its signatures too.

@@ -16,19 +16,49 @@ data class UndoState(val undoSteps: Int = 0, val redoSteps: Int = 0) {
  * (edit settings, mark-up and text, not pixels): a page can always be drawn again from its original photo, so
  * going back only re-renders the pages that differ.
  */
-class EditHistory(
+class EditHistory internal constructor(
     private val limit: Int = 20,
     /** Rough memory a document's steps may hold; the oldest steps go first, so a long scan can't pile up megabytes. */
-    private val maxBytes: Long = 6L * 1024 * 1024
+    private val maxBytes: Long = 6L * 1024 * 1024,
+    /** Saves the steps between sessions (see [UndoStore]); null keeps them in memory only, as before. */
+    private val persistence: UndoPersistence? = null
 ) {
+    constructor(limit: Int = 20, maxBytes: Long = 6L * 1024 * 1024) : this(limit, maxBytes, null)
+
+    /** Documents whose saved steps were already read (or found unusable) in this process. */
+    private val loaded = HashSet<String>()
+
     private val undo = HashMap<String, ArrayDeque<List<ScanPage>>>()
     private val redo = HashMap<String, ArrayDeque<List<ScanPage>>>()
     private val _state = MutableStateFlow<Map<String, UndoState>>(emptyMap())
     val state: StateFlow<Map<String, UndoState>> = _state.asStateFlow()
 
+    /**
+     * Reads the steps saved by an earlier session, once per document per process, if they still fit [current] (the
+     * document's pages now). Call it when a document opens; the other methods also call it, so an edit never overwrites
+     * a saved history it has not read.
+     */
+    @Synchronized
+    fun ensureLoaded(documentId: String, current: List<ScanPage>) {
+        if (!loaded.add(documentId)) return
+        val store = persistence ?: return
+        if (undo[documentId].orEmpty().isNotEmpty() || redo[documentId].orEmpty().isNotEmpty()) return
+        val saved = store.load(documentId, current) ?: return
+        if (saved.undo.isNotEmpty()) undo[documentId] = ArrayDeque(saved.undo)
+        if (saved.redo.isNotEmpty()) redo[documentId] = ArrayDeque(saved.redo)
+        publish(documentId)
+    }
+
+    /** Saves the steps as they are now; call it after the document's pages changed to match them (undo, redo). */
+    @Synchronized
+    fun persist(documentId: String) {
+        persistence?.save(documentId, undo[documentId]?.toList().orEmpty(), redo[documentId]?.toList().orEmpty())
+    }
+
     /** Remembers [before] as the step to return to; a new edit also ends any redo trail. */
     @Synchronized
     fun record(documentId: String, before: List<ScanPage>) {
+        ensureLoaded(documentId, before)
         val stack = undo.getOrPut(documentId) { ArrayDeque() }
         if (stack.lastOrNull() == before) return
         // A step is a fresh copy of the document's pages. Pages that did not change are shared with the newest
@@ -40,11 +70,13 @@ class EditHistory(
         while (stack.size > 1 && retainedBytes(documentId) > maxBytes) stack.removeFirst()
         redo.remove(documentId)
         publish(documentId)
+        persist(documentId)
     }
 
     /** The pages to go back to, given the [current] ones (which become the redo step); null if none. */
     @Synchronized
     fun undo(documentId: String, current: List<ScanPage>): List<ScanPage>? {
+        ensureLoaded(documentId, current)
         val previous = undo[documentId]?.removeLastOrNull() ?: return null
         redo.getOrPut(documentId) { ArrayDeque() }.addLast(current)
         publish(documentId)
@@ -53,6 +85,7 @@ class EditHistory(
 
     @Synchronized
     fun redo(documentId: String, current: List<ScanPage>): List<ScanPage>? {
+        ensureLoaded(documentId, current)
         val next = redo[documentId]?.removeLastOrNull() ?: return null
         undo.getOrPut(documentId) { ArrayDeque() }.addLast(current)
         publish(documentId)
@@ -70,14 +103,17 @@ class EditHistory(
             redo.getOrPut(documentId) { ArrayDeque() }.addLast(taken)
         }
         publish(documentId)
+        persist(documentId)
     }
 
     /** Forgets a document's steps, for example after pages were added or deleted. */
     @Synchronized
     fun clear(documentId: String) {
+        loaded.add(documentId)
         undo.remove(documentId)
         redo.remove(documentId)
         publish(documentId)
+        persistence?.delete(documentId)
     }
 
     /** Every page state still reachable by undo or redo, so files they use are not deleted. */

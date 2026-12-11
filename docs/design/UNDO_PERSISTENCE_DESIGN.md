@@ -95,3 +95,11 @@ force-stop the app, reopen, undo.
 1. Is it acceptable to keep up to 20 earlier text states, including text from before a redaction, in plain app-private storage?
 2. Are the limits (20 steps, about 6 MB per document) right, or should saved history be shorter (for example 10)?
 3. Should history of a document in the Recycle bin be kept until it is purged (proposed), or cleared when it is trashed?
+
+## 9. Owner's answers and what was built (2026-12-11)
+
+1. Yes, with a rule: nothing is saved for a document with a redaction, erase or filled text box (or locked folder, or in the bin), so text from before a redaction never reaches storage.
+2. 10 saved steps each way and about 3 MB (memory keeps 20 and 6 MB).
+3. History is cleared when a document is trashed.
+
+Built as F594: `data/UndoStore.kt` (file, fingerprint, rules), `EditHistory.ensureLoaded` and `persist`, `PageEditor.restoreHistory`, `DocumentViewModel` loads on open. The design's sections 2 to 7 otherwise stand; section 6's "cannot run in the cloud" no longer applies (the tests run on the JVM).

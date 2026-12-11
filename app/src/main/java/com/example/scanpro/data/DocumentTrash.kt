@@ -26,6 +26,9 @@ internal class DocumentTrash(private val store: DocumentStore) {
 
     suspend fun moveToTrash(id: String) = mutateDocument(id) { doc ->
         doc.copy(isTrashed = true, trashedAt = now(), updatedAt = now())
+    }.also {
+        // Undo history is not kept for a document in the Recycle bin (owner's answer 2026-12-11): text from earlier states leaves storage.
+        store.history.clear(id)
     }
 
     /** Serialises restoring with purging (purge also runs from the library refresh and a worker). */

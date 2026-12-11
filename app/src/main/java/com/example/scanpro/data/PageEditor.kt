@@ -375,6 +375,12 @@ internal class PageEditor(private val store: DocumentStore) {
     /** Re-applies an undone edit; false when there is nothing to redo. */
     suspend fun redo(documentId: String): Boolean = step(documentId, back = false)
 
+    /** Reads the undo and redo steps an earlier session saved, so the buttons show them when a document opens. */
+    suspend fun restoreHistory(documentId: String) = withContext(Dispatchers.IO) {
+        val doc = db.loadDocument(documentId) ?: return@withContext
+        history.ensureLoaded(documentId, doc.pages)
+    }
+
     private suspend fun step(documentId: String, back: Boolean): Boolean = withContext(Dispatchers.IO) {
         val doc = requireDocument(documentId)
         val target = (if (back) history.undo(documentId, doc.pages) else history.redo(documentId, doc.pages))
@@ -408,6 +414,8 @@ internal class PageEditor(private val store: DocumentStore) {
                     userError(R.string.err_page_changed)
                 }
             }
+            // The pages now match the steps: save them (the steps changed in undo or redo, before the pages did).
+            history.persist(documentId)
             true
         } catch (error: Throwable) {
             history.rollback(documentId, back, target)
@@ -423,6 +431,8 @@ internal class PageEditor(private val store: DocumentStore) {
     suspend fun cleanUnusedSignatures(documentId: String, alsoInUse: List<ScanPage> = emptyList()) = withContext(Dispatchers.IO) {
         val doc = db.loadDocument(documentId) ?: return@withContext
         val folder = File(doc.pdfPath).parentFile ?: return@withContext
+        // After a restart the steps are on disk, not in memory: read them first, so their signature images are kept.
+        history.ensureLoaded(documentId, doc.pages)
         val inUse = (doc.pages + history.retained(documentId) + alsoInUse)
             .flatMap { it.annotations }
             .mapNotNull { it.assetPath.takeIf(String::isNotBlank)?.let { path -> File(path).canonicalPath } }

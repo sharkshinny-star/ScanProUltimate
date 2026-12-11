@@ -67,6 +67,11 @@ class DocumentViewModel @Inject constructor(
 ) : ViewModel() {
     private val id: String = checkNotNull(savedStateHandle[ScanProDestinations.DOCUMENT_ID_ARG])
 
+    init {
+        // Undo and redo steps saved by an earlier session (the app was closed or killed) show up when the document opens.
+        viewModelScope.launch { runCatching { repository.restoreUndoHistory(id) } }
+    }
+
     // Changes whenever the document is edited, saved or rebuilt, so the pages are reloaded only then.
     // UNKNOWN until the first lookup; null once the document is gone or in the recycle bin.
     private val stamp: StateFlow<DocumentStamp?> = library.overview

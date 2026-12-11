@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-149 open items: 1 P0, 23 P1, 72 P2, 53 P3.
+150 open items: 1 P0, 23 P1, 73 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R296** (Device check (F594); `data/UndoStore.kt`, `data/EditHistory.kt`, `data/PageEditor.kt`, …). Unit and Robolectric tests only; nothing seen on a phone.
+  - Next: On the phone: (a) edit a page (filter, crop, text), force-stop the app, reopen the document: Undo is enabled and brings the edit back, then Redo restores it; (b) a document with a redaction, eraser or filled text box: after a restart Undo is not offered (nothing is saved); (c) a document in a locked folder and one moved to the Recycle bin: same; (d) a 100-page scan after ten edits: opening is not slower (not measured).
 - **R295** (Device check (F592); `data/LibraryGuard.kt`, `work/CacheCleaner.kt`, `feature/tools/image/ImagesToPdfEditor.kt`). Unit and Robolectric tests only; nothing seen on a phone.
   - Next: On the phone: (a) Images to PDF: pick photos, swipe the app away, reopen after 2 h: the order screen still has its pictures; (b) use the app two days in a row, then look in `databases/scanpro-room.db-copies` (needs `adb run-as` on the debug build): up to 3 dated copies; (c) with the debug build, overwrite `databases/scanpro-room.db` with junk and open the app: a message says the library was restored or started empty, the junk file is kept as `.corrupt-<time>`. The five non-English messages are machine translations.
 - **R293** (Device check (F590); `ui/ScanProApp.kt`, `OpenRequestPolicy.kt`, `imaging/PdfToolsEngine.kt`). Unit tests only; nothing seen on a phone.

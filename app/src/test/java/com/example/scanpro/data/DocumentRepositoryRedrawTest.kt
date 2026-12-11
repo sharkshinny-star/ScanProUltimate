@@ -191,6 +191,30 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         assertTrue(renders.isEmpty())
     }
 
+    /** The app is closed after an edit and opened again: the second session can still undo and redo it (saved to undo.json). */
+    @Test fun undoAndRedoSurviveARestart() = runBlocking {
+        val doc = newDocument(2)
+        repository.applyFilter(doc.id, doc.page(0).id, PageFilter.BW)
+        val file = File(File(doc.pdfPath).parentFile, UndoStore.FILE_NAME)
+        // The write runs on its own thread; wait for it.
+        for (i in 0 until 100) { if (file.isFile) break; Thread.sleep(50) }
+        assertTrue("undo.json was written", file.isFile)
+
+        val second = DocumentRepository(context, db, ocr, SettingsStore(context)).also { repo ->
+            repo.pageRenderer = PageRenderer { _, destination, filter, rotation, _, _, annotations ->
+                destination.parentFile?.mkdirs(); destination.writeText("drawn $filter $rotation ${annotations.size}")
+            }
+            repo.pdfWriter = { _, destination, _ -> destination.writeText("%PDF fake") }
+        }
+        assertNull("a fresh session starts with nothing in memory", second.undoState.value[doc.id])
+        second.restoreUndoHistory(doc.id)
+        assertEquals(1, second.undoState.value[doc.id]?.undoSteps)
+        assertTrue(second.undo(doc.id))
+        assertEquals(PageFilter.ORIGINAL, load(doc.id)!!.page(0).filter)
+        assertTrue(second.redo(doc.id))
+        assertEquals(PageFilter.BW, load(doc.id)!!.page(0).filter)
+    }
+
     @Test fun undoRedrawsOnlyThePagesThatDiffer() = runBlocking {
         val doc = newDocument(3)
         repository.applyFilter(doc.id, doc.page(1).id, PageFilter.BW)

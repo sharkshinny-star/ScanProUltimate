@@ -79,7 +79,16 @@ internal class DocumentStore(
     private val editLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
     internal fun editLock(documentId: String): Mutex = editLocks.computeIfAbsent(documentId) { Mutex() }
 
-    internal val history = EditHistory()
+    /** Steps are saved to `undo.json` in the document's folder (UndoStore), except in locked folders, the bin or after a redaction. */
+    internal val history = EditHistory(
+        persistence = UndoStore(
+            documentOf = { id -> db.loadDocument(id) },
+            isLocked = { doc ->
+                doc.folderName.isNotBlank() &&
+                    kotlinx.coroutines.runBlocking { settings.lockedFolders.first() }.any { it.trim().equals(doc.folderName.trim(), ignoreCase = true) }
+            }
+        )
+    )
 
     /** Tests can set this to throw before saving, to check clean-up when a save fails. */
     internal var onBeforeSave: ((ScanDocument) -> Unit)? = null

@@ -824,7 +824,7 @@ private fun DocumentSummaryRow.toSummary() = DocumentSummary(
     trashedAt = document.trashedAt,
 )
 
-private fun ScanPage.toEntity() = PageEntity(
+internal fun ScanPage.toEntity() = PageEntity(
     id = id,
     documentId = documentId,
     position = position,
@@ -841,7 +841,7 @@ private fun ScanPage.toEntity() = PageEntity(
     annotationsJson = JsonCodec.encodeAnnotations(annotations),
 )
 
-private fun PageEntity.toModel() = ScanPage(
+internal fun PageEntity.toModel() = ScanPage(
     id = id,
     documentId = documentId,
     position = position,
