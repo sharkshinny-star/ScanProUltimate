@@ -25,6 +25,13 @@ class LiveOutlineGateTest {
     }
 
     @Test
+    fun theOutlineIsDrawnFromTheLiveBarWhichIsBelowTheReadyBar() {
+        // F607: 0.44 draws the outline a little before the hint stops asking to move closer (0.48).
+        assertTrue(found(confidence = 0.45f).showsLiveOutline())
+        assertFalse(found(confidence = 0.43f).showsLiveOutline())
+    }
+
+    @Test
     fun aWeakGuessIsNotDrawn() {
         // A rectangle pieced together from a bed's pattern or a window frame: found, but with little confidence.
         assertFalse(found(confidence = 0.40f).showsLiveOutline())
