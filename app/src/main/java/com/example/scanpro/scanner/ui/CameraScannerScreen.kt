@@ -1134,12 +1134,13 @@ fun CameraScannerScreen(
                         val splitsSpread = scanMode == ScanMode.BOOK && bookLayout != 0 && !replacing
                         val shown = if (quad != null && !idMode && detectsEdges && !splitsSpread) proposedCurve(raw, quad) else quad
                         if (shown != null && quads[captured.toString()] == null && pages.contains(captured)) quads[captured.toString()] = shown
-                        // Book mode, two pages: the spread is cut out and split at the spine into two pages (R29).
+                        // Book mode, two pages: the spread is cut out and split at the spine into two pages (R29). S6: the cut
+                        // goes down the gutter's shadow when a clear one lies within 10 % of the middle, else at the middle.
                         if (scanMode == ScanMode.BOOK && bookLayout != 0 && !replacing && quad != null && pages.contains(captured)) {
                             val leftFile = File(sessionDir, "raw_${id}_left.jpg")
                             val rightFile = File(sessionDir, "raw_${id}_right.jpg")
                             val ok = withContext(Dispatchers.Default) {
-                                runCatching { com.example.scanpro.imaging.BookSpread.split(raw, quad, leftFile, rightFile) }.isSuccess
+                                runCatching { com.example.scanpro.scanner.BookGutter.splitAtSpine(raw, quad, leftFile, rightFile) }.isSuccess
                             }
                             val at = pages.indexOf(captured)
                             // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
