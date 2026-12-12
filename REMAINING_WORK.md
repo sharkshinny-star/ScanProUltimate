@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-164 open items: 1 P0, 23 P1, 87 P2, 53 P3.
+165 open items: 1 P0, 23 P1, 88 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R314** (Device check (F613: Tools screen state holder); `feature/tools/PdfToolsUiState.kt`, `feature/tools/PdfToolsScreen.kt`). Unit tests only; the stateful screen is not rendered in tests (Hilt view models).
+  - Next: On the phone, with Developer options: Don't keep activities on: open a tool's options page, pick files for Merge (reorder), Images to PDF (order step and back), Compare (both slots), Batch, Insert pages, and a Crop; turn the phone and send the app to the background in each: the same page, files and order come back; a failed tool's dialog offers the same choices as before, and Close keeps an open Edit PDF or Sign session's unlocked copy.
 - **R313** (Device check (F612: camera and document screen state holders); `scanner/ui/CameraScannerState.kt`, `scanner/ui/CameraScannerScreen.kt`, …). Characterisation and state tests only; the camera screen is not rendered in tests (CameraX).
   - Next: On the phone: (a) camera smoke pass: each mode (Document, ID card front/back and passport, Book one and two pages, QR), flash cycle, grid, level, HD, zoom, exposure, auto/manual, retake a page, open the review and back, explainers shown once; then turn the phone and send the app to the background (Developer options: Don't keep activities) in the review and in ID card back: same mode, page and name after; (b) document screen: open each dialog (rename, tags, folder, details, PDF settings, export, password, split, merge, delete, page options, crop, pen, markup) and turn the phone: the same one is open after; Highlight and Redact open the right mode.
 - **R312** (Device check (F611: corruption during a session keeps the library); `data/SafeOpenHelperFactory.kt`, `data/LibraryGuard.kt`). Robolectric tests only.
