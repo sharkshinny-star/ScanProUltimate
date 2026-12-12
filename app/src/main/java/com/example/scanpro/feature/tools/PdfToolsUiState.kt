@@ -14,7 +14,8 @@ import com.example.scanpro.imaging.TextExportFormat
 
 /**
  * The UI state of [PdfToolsScreen] (C3): which tool is chosen, for which file, and which of its pages or dialogs is open;
- * the files picked for the tools that take several (Merge, Images to PDF, Compare, Batch, Insert pages).
+ * the files picked for the tools that take several (Merge, Images to PDF, Compare, Batch, Insert pages); a picture being
+ * cropped, an editor whose Save runs, and the file a result is being saved from.
  * Plain state with small transitions and no side effects: view-model calls, pickers and launchers stay in the screen.
  *
  * Everything here was a `rememberSaveable` in the screen before and is saved by [Saver] the same way (rotation and the
@@ -99,6 +100,26 @@ internal class PdfToolsUiState {
     var batchTrimmed by mutableStateOf(false)
     /** The pages kept in Organise when "Insert pages" was chosen, as index and rotation pairs. */
     var insertBase by mutableStateOf<List<Int>?>(null)
+
+    // Crops, saves and the options pages' memory.
+    /** The picture copy being cropped (in the cache), the picture it came from, and where the crop goes back to. */
+    var activeCropSourcePath by mutableStateOf<String?>(null)
+    var activeCropUri by mutableStateOf<Uri?>(null)
+    /**
+     * Where a finished crop goes back to (a dialog, or a picture in the Images to PDF list), as saved state rather than a
+     * lambda: a rotation during the crop used to lose the lambda, so the crop could not reach its page (R48).
+     */
+    var cropReturn by mutableStateOf<String?>(null)
+    /**
+     * An editor whose Save is running (Edit PDF, Fill scanned form, Bookmarks): hidden meanwhile, its work kept in its
+     * view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
+     * everything still drawn or typed; only a finished result closes it (review of F297-F306).
+     */
+    var savingEditor by mutableStateOf<String?>(null)
+    /** The result file that "Save" copies once the system's save dialog answers. */
+    var saveSourcePath by mutableStateOf<String?>(null)
+    /** The file the options pages' kept settings (R94) belong to. */
+    var optionsFor by mutableStateOf<Uri?>(null)
 
     /** The page order of the last merge, for the editor that opens next. */
     val lastMergeOptions: MergeOptions get() = MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
@@ -224,6 +245,31 @@ internal class PdfToolsUiState {
         lastCompare = null
     }
 
+    /** A copy of [source] is ready to crop at [stagedPath]; the crop goes back to [returnTo] (null: saved as a result). */
+    fun cropStaged(source: Uri, returnTo: String?, stagedPath: String) {
+        activeCropUri = source
+        cropReturn = returnTo
+        activeCropSourcePath = stagedPath
+    }
+
+    /** The crop editor closed, with or without a crop. */
+    fun cropClosed() {
+        activeCropSourcePath = null
+        activeCropUri = null
+        cropReturn = null
+    }
+
+    /**
+     * The options pages are now for [uri]. True when they were for another file before, so the settings kept for it
+     * (page ranges, crops) must be forgotten; null or the same file changes nothing.
+     */
+    fun optionsNowFor(uri: Uri?): Boolean {
+        if (uri == null || uri == optionsFor) return false
+        val hadOther = optionsFor != null
+        optionsFor = uri
+        return hadOther
+    }
+
     companion object {
         /** Saves the same fields the screen's `rememberSaveable`s did; lists of files as strings, as before. */
         val Saver: Saver<PdfToolsUiState, Any> = mapSaver(
@@ -277,6 +323,12 @@ internal class PdfToolsUiState {
                     "batchFiles" to saveUris(s.batchFiles),
                     "batchTrimmed" to s.batchTrimmed,
                     "insertBase" to s.insertBase?.let { ArrayList(it) },
+                    "activeCropSourcePath" to s.activeCropSourcePath,
+                    "activeCropUri" to s.activeCropUri,
+                    "cropReturn" to s.cropReturn,
+                    "savingEditor" to s.savingEditor,
+                    "saveSourcePath" to s.saveSourcePath,
+                    "optionsFor" to s.optionsFor,
                 )
             },
             restore = { m ->
@@ -329,6 +381,12 @@ internal class PdfToolsUiState {
                     batchFiles = restoreUris(m["batchFiles"])
                     batchTrimmed = m.flag("batchTrimmed")
                     insertBase = (m["insertBase"] as List<*>?)?.map { it as Int }
+                    activeCropSourcePath = m["activeCropSourcePath"] as String?
+                    activeCropUri = m["activeCropUri"] as Uri?
+                    cropReturn = m["cropReturn"] as String?
+                    savingEditor = m["savingEditor"] as String?
+                    saveSourcePath = m["saveSourcePath"] as String?
+                    optionsFor = m["optionsFor"] as Uri?
                 }
             }
         )

@@ -246,18 +246,14 @@ fun PdfToolsScreen(
     // Bookmarks editor (N5) keeps its list in a view model with saved state, as Annotate PDF does.
     val bookmarksViewModel: BookmarksEditorViewModel = hiltViewModel()
     val bookmarksState by bookmarksViewModel.state.collectAsStateWithLifecycle()
-    // An editor whose Save is running (Annotate, Fill scanned form, Bookmarks): hidden meanwhile, its work kept in its
-    // view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
-    // everything still drawn or typed; only a finished result closes it (review of F297-F306: the editors used to be
-    // cleared before the save started).
-    var savingEditor by rememberSaveable { mutableStateOf<String?>(null) }
-    // Edit PDF text (R107) is one of them: its changes, kept in this view model, go only with a finished result.
+    // Edit PDF text (R107) is one of the editors held while their Save runs (ui.savingEditor): its changes, kept in
+    // this view model, go only with a finished result.
     val editPdfChanges: EditPdfTextViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     // E11: "Same settings on another PDF" was chosen for this tool: the next file picked for it runs straight away
     // with the remembered choices instead of opening the options page.
     val repeatTool by viewModel.repeatTool.collectAsStateWithLifecycle()
-    LaunchedEffect(toolRunning, lastResult, savingEditor, failure) {
-        val editor = savingEditor ?: return@LaunchedEffect
+    LaunchedEffect(toolRunning, lastResult, ui.savingEditor, failure) {
+        val editor = ui.savingEditor ?: return@LaunchedEffect
         // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
         // A failure's reason is shown first: the editor (a window of its own) would otherwise open on top of it. It
         // comes back when the failure is answered (Try again, another file, or closed).
@@ -269,20 +265,15 @@ fun PdfToolsScreen(
                 EDITOR_EDIT_SESSION -> { editPdfChanges.clear(); annotateViewModel.close(); editSession.close() }
             }
         }
-        if (settled) savingEditor = null
+        if (settled) ui.savingEditor = null
     }
 
     // Each options page keeps what was typed and chosen after it closes, so Try again after a failure reopens it as it
     // was instead of with the defaults (R94); forgotten once a tool finishes, so the next run starts fresh.
     val optionsMemory = rememberSaveableStateHolder()
-    var optionsFor by rememberSaveable { mutableStateOf<Uri?>(null) }
     LaunchedEffect(ui.pendingUri) {
         // Another file: the kept settings belonged to the last one (page ranges, crops).
-        val current = ui.pendingUri
-        if (current != null && current != optionsFor) {
-            if (optionsFor != null) OPTION_PAGES.forEach(optionsMemory::removeState)
-            optionsFor = current
-        }
+        if (ui.optionsNowFor(ui.pendingUri)) OPTION_PAGES.forEach(optionsMemory::removeState)
     }
     // A protected PDF is worked on from an unlocked copy in the cache, which a new view model clears after the app was
     // closed by the system; the restored page then failed with "couldn't open". Forgotten instead, so the page closes
@@ -294,11 +285,6 @@ fun PdfToolsScreen(
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
     val fileInfo by viewModel.fileInfo.collectAsStateWithLifecycle()
 
-    var activeCropSourcePath by rememberSaveable { mutableStateOf<String?>(null) }
-    var activeCropUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    // Where a finished crop goes back to (a dialog, or a picture in the Images to PDF list), as saved state rather than a
-    // lambda: a rotation during the crop used to lose the lambda, so the crop could not reach its page (R48).
-    var cropReturn by rememberSaveable { mutableStateOf<String?>(null) }
     val cropScope = rememberCoroutineScope()
 
     fun deleteTempPrecrop(vararg uris: Uri) {
@@ -311,7 +297,7 @@ fun PdfToolsScreen(
         }
     }
 
-    /** Hands a cropped picture back to whatever asked for the crop; see [cropReturn]. */
+    /** Hands a cropped picture back to whatever asked for the crop; see [PdfToolsUiState.cropReturn]. */
     fun deliverCrop(croppedUri: Uri, target: String) {
         when {
             target == CROP_RETURN_COMPRESS -> {
@@ -348,9 +334,7 @@ fun PdfToolsScreen(
         viewModel.consumeCropStage()
         val path = staged.stagedPath
         if (path != null) {
-            activeCropUri = staged.sourceUri
-            cropReturn = staged.returnTo
-            activeCropSourcePath = path
+            ui.cropStaged(staged.sourceUri, staged.returnTo, path)
         } else {
             snackbarHostState.showSnackbar(if (staged.noSpace) noSpaceMessage else cropFailedMessage)
         }
@@ -378,9 +362,8 @@ fun PdfToolsScreen(
         }
     }
 
-    var saveSourcePath by rememberSaveable { mutableStateOf<String?>(null) }
     fun saveTo(destUri: Uri?) {
-        val file = saveSourcePath?.let { File(it) } ?: return
+        val file = ui.saveSourcePath?.let { File(it) } ?: return
         if (destUri == null) return
         viewModel.saveTo(file, destUri)
     }
@@ -416,7 +399,7 @@ fun PdfToolsScreen(
 
     /** "Save" on a result: the system's save dialog for the file's own type, then a copy is written there. */
     fun saveCopy(file: File) {
-        saveSourcePath = file.absolutePath
+        ui.saveSourcePath = file.absolutePath
         val name = file.name
         when (mimeFor(file)) {
             MimeTypes.ZIP -> saveZipLauncher.launchOrExplain(context, name)
@@ -731,7 +714,7 @@ fun PdfToolsScreen(
             )
 
             editSessionState?.let { session ->
-                if (savingEditor != EDITOR_EDIT_SESSION) {
+                if (ui.savingEditor != EDITOR_EDIT_SESSION) {
                     // Looked up off the main thread: a slow provider (a cloud drive) froze the screen as the editor opened.
                     val sourceName by produceState("", session.source) {
                         value = withContext(Dispatchers.IO) { PdfToolsEngine.sourceBaseName(context, Uri.parse(session.source)) }
@@ -750,13 +733,13 @@ fun PdfToolsScreen(
                         annotate = annotateViewModel,
                         fileName = sourceName,
                         onSave = { state, pending, name ->
-                            savingEditor = EDITOR_EDIT_SESSION
+                            ui.savingEditor = EDITOR_EDIT_SESSION
                             viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
                         },
                         onClosed = viewModel::forgetUnlockedSource,
                         onSaveToOriginal = original?.let { target ->
                             { state, pending ->
-                                savingEditor = EDITOR_EDIT_SESSION
+                                ui.savingEditor = EDITOR_EDIT_SESSION
                                 viewModel.saveEditSession(
                                     Uri.parse(state.base), pending, sourceName, state.locked, state.notes, editSession::write, overwrite = target
                                 )
@@ -767,11 +750,11 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (fillScanState.uri != null && savingEditor != EDITOR_FILL_SCAN) {
+            if (fillScanState.uri != null && ui.savingEditor != EDITOR_FILL_SCAN) {
                 FillScanEditor(
                     viewModel = fillScanViewModel,
                     onDismiss = fillScanViewModel::close,
-                    onConfirm = { source, entries -> savingEditor = EDITOR_FILL_SCAN; viewModel.fillScannedForm(source, entries) }
+                    onConfirm = { source, entries -> ui.savingEditor = EDITOR_FILL_SCAN; viewModel.fillScannedForm(source, entries) }
                 )
             }
 
@@ -782,7 +765,7 @@ fun PdfToolsScreen(
                     onConfirm = { angles -> ui.straightenUri = null; viewModel.straightenPages(source, angles) }
                 )
             }
-            if (bookmarksState.uri != null && savingEditor != EDITOR_BOOKMARKS) {
+            if (bookmarksState.uri != null && ui.savingEditor != EDITOR_BOOKMARKS) {
                 BookmarksEditorPage(
                     state = bookmarksState,
                     actions = bookmarksViewModel.actions(),
@@ -790,7 +773,7 @@ fun PdfToolsScreen(
                     onSave = {
                         val source = bookmarksState.uri
                         if (source != null) {
-                            savingEditor = EDITOR_BOOKMARKS
+                            ui.savingEditor = EDITOR_BOOKMARKS
                             viewModel.saveBookmarks(source, bookmarksState.bookmarks)
                         }
                     }
@@ -799,22 +782,18 @@ fun PdfToolsScreen(
 
             if (toolRunning) ToolProgressHost(viewModel.progress, onCancel = viewModel::cancel)
 
-            activeCropSourcePath?.let { stagedPath ->
+            ui.activeCropSourcePath?.let { stagedPath ->
                 // A straight crop with aspect ratios, turn and mirror (F193), in the picture's own format.
                 ImageCropEditor(
                     sourcePath = stagedPath,
                     onDismiss = {
                         cropScope.launch(Dispatchers.IO) { File(stagedPath).delete() }
-                        activeCropSourcePath = null
-                        activeCropUri = null
-                        cropReturn = null
+                        ui.cropClosed()
                     },
                     onConfirm = { spec ->
-                        val originalUri = activeCropUri
-                        val target = cropReturn
-                        activeCropSourcePath = null
-                        activeCropUri = null
-                        cropReturn = null
+                        val originalUri = ui.activeCropUri
+                        val target = ui.cropReturn
+                        ui.cropClosed()
                         if (originalUri != null) {
                             if (target != null) {
                                 // In the view model, which survives a screen turn; the result comes back through
@@ -857,7 +836,9 @@ fun PdfToolsScreen(
                         viewModel.clearFailure()
                         // The Edit PDF screen is still open on the unlocked copy (a failed save shows the editor again): keep it and
                         // its password, or the next Save would write an open copy of a protected PDF.
-                        if (forgetsUnlockedCopyOnFailureDismiss(formSession != null, signOpen, editSessionState != null)) viewModel.forgetUnlockedSource()
+                        if (forgetsUnlockedCopyOnFailureDismiss(formSession != null, signOpen, editSessionState != null)) {
+                            viewModel.forgetUnlockedSource()
+                        }
                     }
                 )
             }

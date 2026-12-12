@@ -294,6 +294,48 @@ class PdfToolsUiStateTest {
         assertEquals(listOf(0, 90, 2, 0), r.insertBase)
     }
 
+    @Test fun cropStagedAndClosed() {
+        val s = PdfToolsUiState()
+        s.cropStaged(file, "resize", "/cache/precrop_1.jpg")
+        assertEquals(file, s.activeCropUri)
+        assertEquals("resize", s.cropReturn)
+        assertEquals("/cache/precrop_1.jpg", s.activeCropSourcePath)
+        s.cropClosed()
+        assertNull(s.activeCropUri)
+        assertNull(s.cropReturn)
+        assertNull(s.activeCropSourcePath)
+    }
+
+    @Test fun optionsSettingsAreForgottenOnlyForAnotherFile() {
+        val s = PdfToolsUiState()
+        // The first file: nothing kept yet to forget.
+        assertFalse(s.optionsNowFor(file))
+        assertEquals(file, s.optionsFor)
+        // The same file again (Try again), or no file: the settings stay.
+        assertFalse(s.optionsNowFor(file))
+        assertFalse(s.optionsNowFor(null))
+        assertEquals(file, s.optionsFor)
+        // Another file: the last one's settings go.
+        assertTrue(s.optionsNowFor(second))
+        assertEquals(second, s.optionsFor)
+    }
+
+    @Test fun cropAndSaveStateSurvivesARotation() {
+        val s = PdfToolsUiState().apply {
+            cropStaged(file, "convert:2", "/cache/crop_staged_1.png")
+            savingEditor = EDITOR_BOOKMARKS
+            saveSourcePath = "/cache/results/out.pdf"
+            optionsFor = second
+        }
+        val r = roundTrip(s)
+        assertEquals(file, r.activeCropUri)
+        assertEquals("convert:2", r.cropReturn)
+        assertEquals("/cache/crop_staged_1.png", r.activeCropSourcePath)
+        assertEquals(EDITOR_BOOKMARKS, r.savingEditor)
+        assertEquals("/cache/results/out.pdf", r.saveSourcePath)
+        assertEquals(second, r.optionsFor)
+    }
+
     @Test fun freshStateRestoresAsFresh() {
         val r = roundTrip(PdfToolsUiState())
         assertNull(r.selectedTool)
@@ -308,6 +350,9 @@ class PdfToolsUiStateTest {
         assertNull(r.insertBase)
         assertTrue(r.lastMergeReverse)
         assertEquals(0, r.compareSlot)
+        assertNull(r.activeCropSourcePath)
+        assertNull(r.savingEditor)
+        assertNull(r.optionsFor)
     }
 
     @Test fun everyFieldSurvivesARotation() {
