@@ -49,6 +49,12 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import kotlinx.coroutines.Dispatchers
 
 /** Low-resolution live preview; full-resolution processing is committed only on Apply. */
 @Composable
@@ -76,7 +82,7 @@ fun AdjustmentsDialog(
         page.rotationDegrees,
         page.crop
     ) {
-        value = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        value = withContext(Dispatchers.IO) {
             runCatching {
                 ImageProcessor.preparePreviewBase(
                     source = File(page.sourcePath),
@@ -98,7 +104,7 @@ fun AdjustmentsDialog(
         val prepared = base ?: return@produceState
         // Avoid spawning look work for every tiny slider movement while keeping discrete switch taps responsive.
         if (value != null) delay(40.milliseconds)
-        value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
+        value = withContext(BackgroundWork.previews) {
             runCatching {
                 ImageProcessor.renderLookPreview(
                     warpedBase = prepared,
@@ -116,7 +122,7 @@ fun AdjustmentsDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 // Preview on a tonal desk, matching the page in the editor.
-                androidx.compose.foundation.layout.Box(
+                Box(
                     Modifier
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.medium)
@@ -129,10 +135,10 @@ fun AdjustmentsDialog(
                         Image(
                             bitmap = bitmap.asImageBitmap(),
                             contentDescription = stringResource(R.string.doc_adjustment_preview),
-                            modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)),
                             contentScale = ContentScale.Fit
                         )
-                    } ?: com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(Modifier.padding(24.dp))
+                    } ?: FileLoadingAnimation(Modifier.padding(24.dp))
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -188,7 +194,7 @@ private fun CleanupSwitch(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)

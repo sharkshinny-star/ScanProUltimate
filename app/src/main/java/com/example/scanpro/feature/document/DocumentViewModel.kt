@@ -53,10 +53,17 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.core.text.userError
+import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.imaging.DuplicatePages
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @HiltViewModel
 class DocumentViewModel @Inject constructor(
-    private val folderLock: com.example.scanpro.core.security.FolderLock,
+    private val folderLock: FolderLock,
     savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
     private val repository: DocumentRepository,
@@ -94,14 +101,14 @@ class DocumentViewModel @Inject constructor(
      * R153: groups of page numbers that look the same (a page scanned twice), found in the background whenever the
      * pages change. Only a warning; no page is ever removed by this.
      */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     val duplicatePages: StateFlow<List<List<Int>>> = document
         .map { doc -> doc?.pages?.sortedBy { it.position }?.map { it.imagePath }.orEmpty() }
         .distinctUntilChanged()
         .mapLatest { paths ->
             if (paths.size < 2) emptyList()
-            else kotlinx.coroutines.withContext(Dispatchers.Default) {
-                com.example.scanpro.imaging.DuplicatePages.groups(paths.map { com.example.scanpro.imaging.DuplicatePages.hashFile(it) })
+            else withContext(Dispatchers.Default) {
+                DuplicatePages.groups(paths.map { DuplicatePages.hashFile(it) })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -117,7 +124,7 @@ class DocumentViewModel @Inject constructor(
 
     /** Documents offered for merging; those in closed locked folders are left out. */
     val otherDocuments: StateFlow<List<DocumentSummary>> = combine(library.overview, folderLock.hidden) { _, hidden -> hidden }
-        .map { hidden -> repository.loadOtherSummaries(id, OTHER_DOCUMENT_LIMIT).filterNot { com.example.scanpro.core.security.FolderLock.hides(hidden, it.folderName) } }
+        .map { hidden -> repository.loadOtherSummaries(id, OTHER_DOCUMENT_LIMIT).filterNot { FolderLock.hides(hidden, it.folderName) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** True right after this document was scanned: its screen offers share, save and rename at once. */
@@ -131,7 +138,7 @@ class DocumentViewModel @Inject constructor(
      */
     fun dismissScanSaved() {
         operations.clearScanSaved(id)
-        if (com.example.scanpro.data.FeedbackPrompts.isDue(context)) operations.requestFeedbackPrompt()
+        if (FeedbackPrompts.isDue(context)) operations.requestFeedbackPrompt()
     }
 
     /** Whether this document has edits to undo or redo in this session. */
@@ -220,7 +227,7 @@ class DocumentViewModel @Inject constructor(
 
     fun stampSavedSignature(pageId: String, file: java.io.File, placement: SignaturePlacement? = null) =
         run(R.string.msg_adding_signature, R.string.msg_signature_added) {
-            val bitmap = ImageProcessor.decodeScaled(file.absolutePath, 1600) ?: com.example.scanpro.core.text.userError(R.string.msg_saved_signature_unreadable)
+            val bitmap = ImageProcessor.decodeScaled(file.absolutePath, 1600) ?: userError(R.string.msg_saved_signature_unreadable)
             try {
                 repository.stampSignature(id, pageId, bitmap, placement)
             } finally {
@@ -262,11 +269,11 @@ class DocumentViewModel @Inject constructor(
     fun splitDocument() = editor.submit(id, DocumentEdit.SplitDocument)
 
     // Share PDF card (R28): the page choice the estimates were made for, and the estimates.
-    private val _pdfSizeEstimates = kotlinx.coroutines.flow.MutableStateFlow<Pair<Set<String>, Map<PdfQuality, Long>>?>(null)
+    private val _pdfSizeEstimates = MutableStateFlow<Pair<Set<String>, Map<PdfQuality, Long>>?>(null)
     val pdfSizeEstimates: StateFlow<Pair<Set<String>, Map<PdfQuality, Long>>?> = _pdfSizeEstimates
 
     /** Works out the size per quality for [pageIds] in the background, once per page choice. */
-    private var estimateJob: kotlinx.coroutines.Job? = null
+    private var estimateJob: Job? = null
     private var estimateKey: Pair<Set<String>, Long>? = null
 
     /**
@@ -399,7 +406,7 @@ class DocumentViewModel @Inject constructor(
                     withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) } }
                 }
             )
-            if (!saved) com.example.scanpro.core.text.userError(R.string.doc_could_not_save_pdf)
+            if (!saved) userError(R.string.doc_could_not_save_pdf)
         }
     }
 

@@ -226,6 +226,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.core.designsystem.SheetHeader
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.core.text.outOfSpaceMessageRes
+import com.example.scanpro.core.ui.FilterPreviewMemory
+import com.example.scanpro.data.fileSafeName
+import com.example.scanpro.data.newMarkup
+import com.example.scanpro.imaging.PageTextSource
+import com.example.scanpro.imaging.PdfTextPage
+import com.example.scanpro.imaging.PdfToTextEngine
+import com.example.scanpro.imaging.TextExportFormat
+import com.example.scanpro.scanner.ui.ReviewEnhanceRow
 
 /** Rotation is a physical direction, so this icon must not flip in right-to-left layouts (the AutoMirrored one would). */
 @Suppress("DEPRECATION")
@@ -280,8 +295,8 @@ fun DocumentRoute(
     val hiddenFolders by viewModel.hiddenFolders.collectAsStateWithLifecycle()
     // Holds the detail screen's saved state while the gate below replaces it: a folder re-locking while the user was
     // away used to throw away an open dialog and its unsaved work (pen strokes, crop outline, text being edited).
-    val detailState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    val lockedDoc = document?.takeIf { d -> com.example.scanpro.core.security.FolderLock.hides(hiddenFolders, d.folderName) }
+    val detailState = rememberSaveableStateHolder()
+    val lockedDoc = document?.takeIf { d -> FolderLock.hides(hiddenFolders, d.folderName) }
     if (lockedDoc != null) {
         // Opened from a notification, a share, search or a link while its folder is locked.
         LockedFolderGate(folder = lockedDoc.folderName, onBack = onBack, onUnlocked = { viewModel.unlockFolder(lockedDoc.folderName) })
@@ -294,8 +309,8 @@ fun DocumentRoute(
         // and cover Home had, so it slides in looking ready rather than as a blank page.
         DocumentLoadingScreen(
             // Nothing of a locked folder's document shows while its pages load.
-            title = preview?.takeUnless { com.example.scanpro.core.security.FolderLock.hides(hiddenFolders, it.folderName) }?.title,
-            coverPath = preview?.takeUnless { com.example.scanpro.core.security.FolderLock.hides(hiddenFolders, it.folderName) }?.coverPath,
+            title = preview?.takeUnless { FolderLock.hides(hiddenFolders, it.folderName) }?.title,
+            coverPath = preview?.takeUnless { FolderLock.hides(hiddenFolders, it.folderName) }?.coverPath,
             coverVersion = preview?.updatedAt,
             unavailable = missing && !busy,
             onBack = onBack
@@ -578,9 +593,9 @@ internal fun DocumentDetailScreen(
     val saveToDrive: (String) -> Unit = { title ->
         onWithFreshPdf({}) { fresh, host ->
             if (!saveToGoogleDrive(host, fresh.pdfPath, "application/pdf", "$title.pdf")) {
-                android.widget.Toast.makeText(host, host.getString(R.string.doc_drive_not_installed), android.widget.Toast.LENGTH_SHORT).show()
+                Toast.makeText(host, host.getString(R.string.doc_drive_not_installed), Toast.LENGTH_SHORT).show()
                 // The picker belongs to this screen; after a turn of the phone it is gone, so only offer it here.
-                if (host === context) savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(title)}.pdf")
+                if (host === context) savePdfLauncher.launchOrExplain(context, "${fileSafeName(title)}.pdf")
             }
         }
     }
@@ -599,22 +614,22 @@ internal fun DocumentDetailScreen(
                     // Caught here: an error escaping this screen's own scope (a full phone, say) closed the app.
                     val file = try { withContext(Dispatchers.IO) {
                         val pagesText = document.pages.sortedBy { it.position }.map {
-                            com.example.scanpro.imaging.PdfTextPage(it.ocrText, if (it.ocrText.isBlank()) com.example.scanpro.imaging.PageTextSource.NONE else com.example.scanpro.imaging.PageTextSource.OCR)
+                            PdfTextPage(it.ocrText, if (it.ocrText.isBlank()) PageTextSource.NONE else PageTextSource.OCR)
                         }
-                        java.io.File(java.io.File(context.cacheDir, "exports").apply { mkdirs() }, "${com.example.scanpro.data.fileSafeName(title)}.docx").also {
-                            com.example.scanpro.imaging.PdfToTextEngine.write(title, pagesText, com.example.scanpro.imaging.TextExportFormat.WORD, it)
+                        java.io.File(java.io.File(context.cacheDir, "exports").apply { mkdirs() }, "${fileSafeName(title)}.docx").also {
+                            PdfToTextEngine.write(title, pagesText, TextExportFormat.WORD, it)
                         }
-                    } } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    } } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        val message = com.example.scanpro.core.text.outOfSpaceMessageRes(error) ?: R.string.common_something_went_wrong
-                        android.widget.Toast.makeText(context, resources.getString(message), android.widget.Toast.LENGTH_LONG).show()
+                        val message = outOfSpaceMessageRes(error) ?: R.string.common_something_went_wrong
+                        Toast.makeText(context, resources.getString(message), Toast.LENGTH_LONG).show()
                         return@launch
                     }
                     shareFile(context, file.absolutePath, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", title)
                 }
             },
-            onSaveToDevice = { title -> savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(title)}.pdf") },
+            onSaveToDevice = { title -> savePdfLauncher.launchOrExplain(context, "${fileSafeName(title)}.pdf") },
             onSaveToDrive = saveToDrive,
             onPrint = { title -> onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh.copy(title = title)) } },
             onDismiss = onDismissScanSaved,
@@ -708,7 +723,7 @@ internal fun DocumentDetailScreen(
                     onShare = { exportOpen = true },
                     onEditPage = { currentPage?.let { selectedPageId = it.id; pageSheetOpen = true } },
                     onAddWithCamera = onAddPagesWithCamera,
-                    onAddPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onAddPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     onMoreTools = onOpenTools
                 )
             }
@@ -772,7 +787,7 @@ internal fun DocumentDetailScreen(
                         contentType = { _, _ -> "page_cell" },
                         span = { _, _ -> GridItemSpan(if (pages.size == 1) maxLineSpan else 1) }
                     ) { index, page ->
-                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().animateItem().testTag(DOC_PAGE_CELL_TAG), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.fillMaxWidth().animateItem().testTag(DOC_PAGE_CELL_TAG), contentAlignment = Alignment.TopCenter) {
                         PageCell(
                             page = page,
                             index = index,
@@ -795,7 +810,7 @@ internal fun DocumentDetailScreen(
                         ) {
                             // Add page offers the camera first, as Genius Scan, ACE and CamScanner do, and photos second.
                             var addChoice by remember { mutableStateOf(false) }
-                            val pickPhotos = { appendLauncher.launchOrExplain(context, androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            val pickPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                             // On a phone Add page is in the bottom bar (U6, F396); a wide window keeps it here.
                             if (wide) {
                             Box {
@@ -962,7 +977,7 @@ internal fun DocumentDetailScreen(
                                         throw cancelled
                                     } catch (error: Exception) {
                                         // A failure is a message, not a "translation" the user could copy or share.
-                                        android.widget.Toast.makeText(context, R.string.doc_translation_failed, android.widget.Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, R.string.doc_translation_failed, Toast.LENGTH_LONG).show()
                                         ""
                                     } finally {
                                         translating = false
@@ -1130,7 +1145,7 @@ internal fun DocumentDetailScreen(
                                     try {
                                         assistantAnswer = runCatching {
                                             withContext(Dispatchers.Default) { DocumentIntelligenceEngine.answer(query, text) }
-                                        }.getOrElse { error -> if (error is kotlinx.coroutines.CancellationException) throw error else assistantAnswer }
+                                        }.getOrElse { error -> if (error is CancellationException) throw error else assistantAnswer }
                                     } finally {
                                         asking = false
                                     }
@@ -1236,7 +1251,7 @@ internal fun DocumentDetailScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp)
             ) {
-                com.example.scanpro.core.designsystem.SheetHeader(
+                SheetHeader(
                     stringResource(R.string.doc_export_title, document.title),
                     onClose = { exportOpen = false },
                     modifier = Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)
@@ -1259,8 +1274,8 @@ internal fun DocumentDetailScreen(
                 ExportRow(Icons.Default.Badge, stringResource(R.string.doc_id_copy_sheet), stringResource(R.string.doc_id_copy_sheet_hint), !busy, run(onExportIdCopy))
                 ExportRow(Icons.Default.Print, stringResource(R.string.doc_print), stringResource(R.string.doc_print_hint), !busy, run { onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh) } })
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launchOrExplain(context, "${com.example.scanpro.data.fileSafeName(document.title)}.pdf") })
-                ExportRow(Icons.Default.AddToDrive, stringResource(R.string.doc_save_to_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, run { saveToDrive(com.example.scanpro.data.fileSafeName(document.title)) })
+                ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launchOrExplain(context, "${fileSafeName(document.title)}.pdf") })
+                ExportRow(Icons.Default.AddToDrive, stringResource(R.string.doc_save_to_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, run { saveToDrive(fileSafeName(document.title)) })
                 ExportRow(Icons.Default.Description, stringResource(R.string.doc_word_docx), stringResource(R.string.doc_word_docx_hint), !busy && hasText, run(onExportWord))
                 ExportRow(Icons.Default.TableChart, stringResource(R.string.doc_excel_xlsx), stringResource(R.string.doc_excel_xlsx_hint), !busy && hasText, run(onExportExcel))
                 ExportRow(Icons.Default.Backup, stringResource(R.string.doc_encrypted_backup), stringResource(R.string.doc_encrypted_backup_hint), !busy, run { backupPasswordOpen = true })
@@ -1293,8 +1308,8 @@ internal fun DocumentDetailScreen(
                     // Previews already made (this page or one seen before, unchanged) come back at once instead of
                     // decoding the photo and running every filter again (T52: several pages are kept, not only the last).
                     val key = listOf("doc", currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments)
-                    com.example.scanpro.core.ui.FilterPreviewMemory.get(key)?.let { value = it; return@produceState }
-                    value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.previews) {
+                    FilterPreviewMemory.get(key)?.let { value = it; return@produceState }
+                    value = withContext(BackgroundWork.previews) {
                         runCatching {
                             val photo = ImageProcessor.decodeOrientedScaled(currentPage.sourcePath, 900) ?: return@runCatching emptyMap()
                             try {
@@ -1303,7 +1318,7 @@ internal fun DocumentDetailScreen(
                                 photo.recycle()
                             }
                         }.getOrDefault(emptyMap())
-                    }.also { if (it.isNotEmpty()) com.example.scanpro.core.ui.FilterPreviewMemory.put(key, it) }
+                    }.also { if (it.isNotEmpty()) FilterPreviewMemory.put(key, it) }
                 }
                 FilterStrip(
                     previews = previews,
@@ -1313,7 +1328,7 @@ internal fun DocumentDetailScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 // T52: the page's own auto-enhance switch, as in the scanner's review; the previews above follow it.
-                com.example.scanpro.scanner.ui.ReviewEnhanceRow(
+                ReviewEnhanceRow(
                     enhance = currentPage.adjustments.enhance,
                     original = currentPage.filter == PageFilter.ORIGINAL,
                     enabled = !busy,
@@ -1504,7 +1519,7 @@ internal fun DocumentDetailScreen(
     if (markupOpen && currentPage != null) {
         // A new band joins the page's mark-up as the last (selected) item; Cancel leaves the page as it was.
         val draft = remember(markupNew, currentPage.id) {
-            markupNew?.let { runCatching { AnnotationType.valueOf(it) }.getOrNull() }?.let { com.example.scanpro.data.newMarkup(it) }
+            markupNew?.let { runCatching { AnnotationType.valueOf(it) }.getOrNull() }?.let { newMarkup(it) }
         }
         MarkupEditorDialog(
             initial = currentPage.annotations + listOfNotNull(draft),
@@ -1635,7 +1650,7 @@ internal fun DocumentDetailScreen(
                     if (candidates.isEmpty()) {
                         Text(stringResource(R.string.doc_no_documents_match), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 220.dp)) {
+                    LazyColumn(Modifier.heightIn(max = 220.dp)) {
                         items(candidates, key = { it.id }) { other ->
                             TextButton(
                                 modifier = Modifier.fillMaxWidth(),

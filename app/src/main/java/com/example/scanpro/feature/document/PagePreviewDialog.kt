@@ -65,6 +65,7 @@ import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 
 /**
  * The finished page, full screen: what is saved and exported, with the crop, filter and edits applied. A tap on a page
@@ -155,7 +156,7 @@ internal fun PagePreviewDialog(
                             translationX = offset.x; translationY = offset.y
                         }
                     )
-                } ?: com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(onDark = true)
+                } ?: FileLoadingAnimation(onDark = true)
             }
             Row(
                 Modifier

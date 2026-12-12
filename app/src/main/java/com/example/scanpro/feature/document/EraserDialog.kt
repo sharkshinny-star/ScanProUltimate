@@ -60,6 +60,10 @@ import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChipDefaults
+import kotlin.math.hypot
 
 private enum class Brush(val labelRes: Int, val size: Float) {
     SMALL(R.string.doc_brush_fine, 0.015f),
@@ -169,7 +173,7 @@ fun EraserDialog(
                     }
                 }
                 // A FlowRow: the label plus three chips is wider than a 360 dp phone at large text; it wraps instead of cutting (R147).
-                androidx.compose.foundation.layout.FlowRow(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth().testTag(ERASER_TOOLS_TAG),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -177,11 +181,11 @@ fun EraserDialog(
                 ) {
                     Text(stringResource(R.string.doc_brush), style = MaterialTheme.typography.labelLarge)
                     Brush.entries.forEach { option ->
-                        FilterChip(selected = brush == option, onClick = { brush = option }, label = { Text(stringResource(option.labelRes)) }, colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        FilterChip(selected = brush == option, onClick = { brush = option }, label = { Text(stringResource(option.labelRes)) }, colors = FilterChipDefaults.filterChipColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = androidx.compose.foundation.shape.CircleShape)
+                        ), shape = CircleShape)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -222,7 +226,7 @@ private fun simplify(points: List<NormalizedPoint>): List<NormalizedPoint> {
     val out = mutableListOf(points.first())
     points.drop(1).forEach { p ->
         val last = out.last()
-        if (kotlin.math.hypot(p.x - last.x, p.y - last.y) >= 0.004f) out += p
+        if (hypot(p.x - last.x, p.y - last.y) >= 0.004f) out += p
     }
     if (out.last() != points.last()) out += points.last()
     return out

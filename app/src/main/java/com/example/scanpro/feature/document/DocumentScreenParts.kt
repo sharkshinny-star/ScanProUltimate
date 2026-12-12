@@ -103,6 +103,18 @@ import com.example.scanpro.intelligence.BusinessCard
 import com.example.scanpro.intelligence.DocumentInsights
 import com.example.scanpro.intelligence.DocumentIntelligenceEngine
 import com.example.scanpro.navigation.isWideWindow
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.unit.LayoutDirection
+import com.example.scanpro.core.designsystem.FitText
+import com.example.scanpro.core.security.LocalDeviceUnlock
+import com.example.scanpro.intelligence.DocumentKind
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The 52 dp bar from the design: back, the title (with the running task under it while busy) and the actions. */
 @Composable
@@ -161,7 +173,7 @@ internal fun DocumentTabs(selected: Int, onSelect: (Int) -> Unit) {
                 selected = isSelected,
                 onClick = { onSelect(index) },
                 // One line that shrinks to fit: "நுண்ணறிவு" used to wrap in the middle of the word (R46).
-                text = { com.example.scanpro.core.designsystem.FitText(stringResource(item.labelRes), fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium) },
+                text = { FitText(stringResource(item.labelRes), fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium) },
                 selectedContentColor = MaterialTheme.colorScheme.primary,
                 unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -489,7 +501,7 @@ internal sealed interface PendingSignature {
             private set
 
         /** The signature, read from [file] if it is not in memory. Call it off the main thread. */
-        fun load(): Bitmap? = bitmap ?: android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+        fun load(): Bitmap? = bitmap ?: BitmapFactory.decodeFile(file.absolutePath)
             ?.let { it.copy(Bitmap.Config.ARGB_8888, false) }
             ?.also { bitmap = it }
     }
@@ -510,7 +522,7 @@ private const val SIGNATURE_SCRATCH_PREFIX = "pending_signature"
  * Scratch files of earlier signatures in the same folder are removed (cache files of this screen only).
  */
 internal suspend fun writePendingSignature(bitmap: Bitmap, scratch: java.io.File) =
-    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    withContext(Dispatchers.IO) {
         val part = java.io.File(scratch.parentFile, scratch.name + ".part")
         val written = runCatching {
             part.outputStream().use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) error("compress failed") }
@@ -527,7 +539,7 @@ internal suspend fun writePendingSignature(bitmap: Bitmap, scratch: java.io.File
  * A drawn signature keeps the path of its own scratch file, which must be inside [scratchDir] and complete; when the
  * phone turned before it was written, nothing is restored rather than an older signature.
  */
-internal fun pendingSignatureSaver(scratchDir: java.io.File) = androidx.compose.runtime.saveable.Saver<PendingSignature?, String>(
+internal fun pendingSignatureSaver(scratchDir: java.io.File) = Saver<PendingSignature?, String>(
     save = { pending ->
         when (pending) {
             null -> ""
@@ -638,7 +650,7 @@ internal fun DocumentLoadingScreen(title: String?, coverPath: String?, coverVers
 /** Shown instead of a document whose folder is locked and not opened this session. */
 @Composable
 internal fun LockedFolderGate(folder: String, onBack: () -> Unit, onUnlocked: () -> Unit) {
-    val unlock = com.example.scanpro.core.security.LocalDeviceUnlock.current
+    val unlock = LocalDeviceUnlock.current
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
@@ -668,7 +680,7 @@ internal fun LockedFolderGate(folder: String, onBack: () -> Unit, onUnlocked: ()
  */
 internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text: String): ScanHighlight? {
     // A receipt or invoice with a total shows the total, even when its text also has a phone number or an email.
-    val isBill = insights.kind == com.example.scanpro.intelligence.DocumentKind.RECEIPT || insights.kind == com.example.scanpro.intelligence.DocumentKind.INVOICE
+    val isBill = insights.kind == DocumentKind.RECEIPT || insights.kind == DocumentKind.INVOICE
     val bill = if (isBill) DocumentIntelligenceEngine.total(text)?.let { ScanHighlight.Bill(insights.kind, it, insights.dates.firstOrNull()) } else null
     return bill ?: card?.let { ScanHighlight.Contact(it.name, it.company ?: it.phones.firstOrNull() ?: it.emails.firstOrNull()) }
 }
@@ -677,28 +689,28 @@ internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text
 internal const val DOC_MARKUP_ROW_TAG = "doc_markup_row"
 
 /** Whether a scrolling row fades its end edge because more items lie beyond it (E20); read by tests. */
-internal val FadesEnd = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("FadesEnd")
+internal val FadesEnd = SemanticsPropertyKey<Boolean>("FadesEnd")
 
 /**
  * Fades the last 32 dp of a horizontal row to transparent while [active]: the cut-off item then reads as "more this
  * way". The fade sits at the end in the reading direction (the right in English, the left in right-to-left languages).
  */
 internal fun Modifier.endFade(active: Boolean): Modifier = if (!active) this else this
-    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         val fade = 32.dp.toPx().coerceAtMost(size.width / 3f)
-        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val rtl = layoutDirection == LayoutDirection.Rtl
         val startX = if (rtl) fade else size.width - fade
         val endX = if (rtl) 0f else size.width
         drawRect(
-            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            brush = Brush.horizontalGradient(
                 listOf(Color.Black, Color.Transparent),
                 startX = startX,
                 endX = endX
             ),
             topLeft = androidx.compose.ui.geometry.Offset(if (rtl) 0f else size.width - fade, 0f),
             size = androidx.compose.ui.geometry.Size(fade, size.height),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+            blendMode = BlendMode.DstIn
         )
     }

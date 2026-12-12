@@ -65,6 +65,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.hypot
 import androidx.compose.runtime.mutableIntStateOf
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 
 private val Blue = Color(0xFF2FD6A6)
 private const val MIN_SIZE = 0.03f
@@ -118,7 +119,7 @@ fun MarkupEditorDialog(
                 Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                     val image = base
                     if (image == null) {
-                        com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(onDark = true)
+                        FileLoadingAnimation(onDark = true)
                     } else {
                         val latestItems by rememberUpdatedState(items.toList())
                         val latestSelected by rememberUpdatedState(selectedId)

@@ -62,13 +62,15 @@ import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ScanPage
 import com.example.scanpro.imaging.PdfShare
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.example.scanpro.core.designsystem.SheetHeader
 
 /**
  * The Share PDF card (R28), the way CamScanner, Genius Scan and Lens offer size or quality at share time: tick the
  * pages (all by default), see each quality with its estimated size, optionally keep the file under a size, share.
  * [estimates] is null until [onEstimate] has produced sizes for the current page choice.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharePdfSheet(
     pages: List<ScanPage>,
@@ -91,7 +93,7 @@ fun SharePdfSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            com.example.scanpro.core.designsystem.SheetHeader(stringResource(R.string.doc_share_pdf), onClose = onDismiss)
+            SheetHeader(stringResource(R.string.doc_share_pdf), onClose = onDismiss)
 
             // Pages, all ticked to start with.
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {

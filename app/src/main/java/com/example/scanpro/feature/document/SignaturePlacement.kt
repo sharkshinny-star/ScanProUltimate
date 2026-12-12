@@ -58,6 +58,7 @@ import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 private const val MIN_WIDTH = 0.08f
 private const val MAX_WIDTH = 0.95f
@@ -205,6 +206,6 @@ internal const val SIGNATURE_START_WIDTH = 0.34f
 
 /** Whether the signature was moved or resized from where it started (beyond rounding), so closing would lose work. */
 internal fun placementChanged(centerX: Float, centerY: Float, width: Float): Boolean =
-    kotlin.math.abs(centerX - SIGNATURE_START_X) > 0.002f ||
-        kotlin.math.abs(centerY - SIGNATURE_START_Y) > 0.002f ||
-        kotlin.math.abs(width - SIGNATURE_START_WIDTH) > 0.002f
+    abs(centerX - SIGNATURE_START_X) > 0.002f ||
+        abs(centerY - SIGNATURE_START_Y) > 0.002f ||
+        abs(width - SIGNATURE_START_WIDTH) > 0.002f

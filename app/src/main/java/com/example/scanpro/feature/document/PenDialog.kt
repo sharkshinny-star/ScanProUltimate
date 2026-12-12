@@ -70,6 +70,10 @@ import com.example.scanpro.model.PageAnnotation
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlin.math.hypot
 
 /** Test tag on the Pen dialog's swatch and width row. */
 internal const val PEN_TOOLS_TAG = "pen_tools"
@@ -117,9 +121,9 @@ fun PenDialog(
         DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }
 
-    androidx.compose.ui.window.Dialog(
+    Dialog(
         onDismissRequest = close,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().systemBarsPadding().padding(12.dp)) {
@@ -168,7 +172,7 @@ fun PenDialog(
                                             // so far, which slowed long strokes down (F293).
                                             val point = at(change.position.x, change.position.y)
                                             val last = current.lastOrNull()
-                                            if (last == null || kotlin.math.hypot(point.x - last.x, point.y - last.y) > 0.002f) current = current + point
+                                            if (last == null || hypot(point.x - last.x, point.y - last.y) > 0.002f) current = current + point
                                         },
                                         onDragEnd = {
                                             if (current.isNotEmpty()) strokes += InkStroke(thinPoints(current), colour.color.toArgb(), width.size)
@@ -198,7 +202,7 @@ fun PenDialog(
                 }
                 // Colour swatches, then widths. A FlowRow: three swatches and three width chips are wider than a 360 dp
                 // phone, and in a Row the last chip was cut off; the widths now move to a second line when needed (R61).
-                androidx.compose.foundation.layout.FlowRow(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth().testTag(PEN_TOOLS_TAG),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -291,7 +295,7 @@ private fun thinPoints(points: List<NormalizedPoint>): List<NormalizedPoint> {
     val out = mutableListOf(points.first())
     points.drop(1).forEach { p ->
         val last = out.last()
-        if (kotlin.math.hypot(p.x - last.x, p.y - last.y) >= 0.003f) out += p
+        if (hypot(p.x - last.x, p.y - last.y) >= 0.003f) out += p
     }
     if (out.last() != points.last()) out += points.last()
     return out

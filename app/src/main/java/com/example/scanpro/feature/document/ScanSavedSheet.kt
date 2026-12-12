@@ -86,6 +86,18 @@ import com.example.scanpro.core.designsystem.ScanProTheme
 
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 /**
  * What the scan turned out to be, worth one tap right away (Adobe Scan and Microsoft Lens offer the same): a business
  * card to add to contacts, or a receipt or invoice with its total. Every value is an exact OCR substring.
@@ -129,14 +141,14 @@ fun ScanSavedSheet(
 ) {
     var name by rememberSaveable(document.id) { mutableStateOf(document.title) }
     // At this font size and above the action tiles and the bottom buttons are stacked instead of side by side.
-    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
     // U4: one short success haptic when the sheet first appears for this document (not again on a rotation).
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     var celebrated by rememberSaveable(document.id) { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(document.id) {
+    LaunchedEffect(document.id) {
         if (!celebrated) {
             celebrated = true
-            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         }
     }
     val focus = LocalFocusManager.current
@@ -297,10 +309,10 @@ fun ScanSavedSheet(
                     )
                 }
             }
-            androidx.compose.animation.AnimatedVisibility(
+            AnimatedVisibility(
                 visible = moreOpen,
-                enter = androidx.compose.animation.expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
-                exit = androidx.compose.animation.shrinkVertically(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.fadeOut(tween(120))
+                enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + fadeIn(tween(MotionTokens.SMALL_MS)),
+                exit = shrinkVertically(tween(MotionTokens.SMALL_MS)) + fadeOut(tween(120))
             ) {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Column {
@@ -350,7 +362,7 @@ private fun HighlightCard(icon: ImageVector, tone: TileTone, title: String, deta
     Spacer(Modifier.height(12.dp))
     Surface(shape = RoundedCornerShape(18.dp), color = tone.container(), modifier = Modifier.fillMaxWidth()) {
         // At large font sizes the button would squeeze the detail text to a sliver, so it drops below it.
-        val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+        val stacked = LocalDensity.current.fontScale > 1.3f
         val texts: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = tone.content())
@@ -404,9 +416,9 @@ private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier = M
 
 @Composable
 private fun SuccessTick() {
-    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
-    val scale = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(tickStartScale(motion)) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    val motion = rememberMotionEnabled()
+    val scale = remember { Animatable(tickStartScale(motion)) }
+    LaunchedEffect(Unit) {
         if (motion) scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
     }
     Icon(
