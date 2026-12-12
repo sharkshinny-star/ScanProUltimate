@@ -543,26 +543,10 @@ internal fun DocumentDetailScreen(
     }
     // The translate controls unfold under the Text tab's chips only when asked for.
     var translateOpen by rememberSaveable(document.id) { mutableStateOf(false) }
-    var renameOpen by rememberSaveable { mutableStateOf(false) }
-    // The action waiting for "replace your corrections?" to be answered.
-    var reOcrConfirm by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var splitAllOpen by rememberSaveable { mutableStateOf(false) }
-    var tagsOpen by rememberSaveable { mutableStateOf(false) }
-    var folderOpen by rememberSaveable { mutableStateOf(false) }
     // Saved (a drawn one through a small file in the cache): turning the phone during placement lost it (F293).
     val signatureScratch = remember(context) { context.cacheDir }
     val signatureSaver = remember(signatureScratch) { pendingSignatureSaver(signatureScratch) }
     var pendingSignature by rememberSaveable(stateSaver = signatureSaver) { mutableStateOf<PendingSignature?>(null) }
-    var mergeOpen by rememberSaveable { mutableStateOf(false) }
-    var deleteDocumentOpen by rememberSaveable { mutableStateOf(false) }
-    var passwordOpen by rememberSaveable { mutableStateOf(false) }
-    var backupPasswordOpen by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by rememberSaveable { mutableStateOf(false) }
-    var detailsOpen by rememberSaveable { mutableStateOf(false) }
-    var pdfSettingsOpen by rememberSaveable { mutableStateOf(false) }
-    // Every way of getting the document out of the app, from the share icon in the top bar.
-    var exportOpen by rememberSaveable { mutableStateOf(false) }
-    var sharePdfOpen by rememberSaveable { mutableStateOf(false) }
 
     val appendLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
         if (uris.isNotEmpty()) onAppendImages(uris)
@@ -662,34 +646,34 @@ internal fun DocumentDetailScreen(
                         }
                         // On a phone Share is in the bottom bar (U6, F396); a wide window keeps it up here.
                         if (wide) {
-                            IconButton(onClick = { exportOpen = true }, enabled = !busy) {
+                            IconButton(onClick = { dialogs.exportOpen = true }, enabled = !busy) {
                                 Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.doc_export))
                             }
                         }
                         Box {
-                            IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.doc_more_options)) }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                MenuItem(stringResource(R.string.common_rename), Icons.Default.Edit, !busy) { menuOpen = false; renameOpen = true }
-                                MenuItem(stringResource(R.string.doc_tags), Icons.Default.Tag, !busy) { menuOpen = false; tagsOpen = true }
-                                MenuItem(stringResource(R.string.doc_move_to_folder), Icons.Default.Folder, !busy) { menuOpen = false; folderOpen = true }
-                                MenuItem(stringResource(R.string.doc_details), Icons.Default.Info) { menuOpen = false; detailsOpen = true }
-                                MenuItem(stringResource(R.string.doc_tab_pdf_settings), Icons.Default.PictureAsPdf) { menuOpen = false; pdfSettingsOpen = true }
+                            IconButton(onClick = { dialogs.menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.doc_more_options)) }
+                            DropdownMenu(expanded = dialogs.menuOpen, onDismissRequest = { dialogs.menuOpen = false }) {
+                                MenuItem(stringResource(R.string.common_rename), Icons.Default.Edit, !busy) { dialogs.menuOpen = false; dialogs.renameOpen = true }
+                                MenuItem(stringResource(R.string.doc_tags), Icons.Default.Tag, !busy) { dialogs.menuOpen = false; dialogs.tagsOpen = true }
+                                MenuItem(stringResource(R.string.doc_move_to_folder), Icons.Default.Folder, !busy) { dialogs.menuOpen = false; dialogs.folderOpen = true }
+                                MenuItem(stringResource(R.string.doc_details), Icons.Default.Info) { dialogs.menuOpen = false; dialogs.detailsOpen = true }
+                                MenuItem(stringResource(R.string.doc_tab_pdf_settings), Icons.Default.PictureAsPdf) { dialogs.menuOpen = false; dialogs.pdfSettingsOpen = true }
                                 HorizontalDivider()
                                 // Undo and redo cover page edits made in this session (filters, crop, clean-up, mark-up, text, order).
-                                MenuItem(stringResource(R.string.common_undo), Icons.AutoMirrored.Filled.Undo, !busy && undoState.canUndo) { menuOpen = false; onUndo() }
+                                MenuItem(stringResource(R.string.common_undo), Icons.AutoMirrored.Filled.Undo, !busy && undoState.canUndo) { dialogs.menuOpen = false; onUndo() }
                                 if (undoState.canRedo) {
-                                    MenuItem(stringResource(R.string.common_redo), Icons.AutoMirrored.Filled.Redo, !busy) { menuOpen = false; onRedo() }
+                                    MenuItem(stringResource(R.string.common_redo), Icons.AutoMirrored.Filled.Redo, !busy) { dialogs.menuOpen = false; onRedo() }
                                 }
                                 HorizontalDivider()
-                                MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { menuOpen = false; onWithFreshPdf({}) { fresh, host -> openPdf(host, fresh) } }
-                                MenuItem(stringResource(R.string.doc_share_png), Icons.Default.Image, !busy) { menuOpen = false; onExportPng() }
-                                MenuItem(stringResource(R.string.doc_duplicate_doc), Icons.Default.FileCopy, !busy) { menuOpen = false; onDuplicateDocument() }
+                                MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { dialogs.menuOpen = false; onWithFreshPdf({}) { fresh, host -> openPdf(host, fresh) } }
+                                MenuItem(stringResource(R.string.doc_share_png), Icons.Default.Image, !busy) { dialogs.menuOpen = false; onExportPng() }
+                                MenuItem(stringResource(R.string.doc_duplicate_doc), Icons.Default.FileCopy, !busy) { dialogs.menuOpen = false; onDuplicateDocument() }
                                 // A wide window has no bottom bar, so More tools (audit row 24) lives here.
                                 if (wide && onOpenTools != null) {
-                                    MenuItem(stringResource(R.string.doc_more_tools), Icons.Default.Apps) { menuOpen = false; onOpenTools() }
+                                    MenuItem(stringResource(R.string.doc_more_tools), Icons.Default.Apps) { dialogs.menuOpen = false; onOpenTools() }
                                 }
                                 HorizontalDivider()
-                                MenuItem(stringResource(R.string.doc_move_to_recycle_bin), Icons.Default.Delete, !busy) { menuOpen = false; deleteDocumentOpen = true }
+                                MenuItem(stringResource(R.string.doc_move_to_recycle_bin), Icons.Default.Delete, !busy) { dialogs.menuOpen = false; dialogs.deleteDocumentOpen = true }
                             }
                         }
                     }
@@ -703,7 +687,7 @@ internal fun DocumentDetailScreen(
                 DocumentActionBar(
                     enabled = !busy,
                     canEditPage = currentPage != null,
-                    onShare = { exportOpen = true },
+                    onShare = { dialogs.exportOpen = true },
                     onEditPage = { currentPage?.let { ui.openPageOptions(it.id) } },
                     onAddWithCamera = onAddPagesWithCamera,
                     onAddPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -821,7 +805,7 @@ internal fun DocumentDetailScreen(
                             }
                             }
                             OutlinedButton(
-                                onClick = { splitAllOpen = true },
+                                onClick = { dialogs.splitAllOpen = true },
                                 enabled = !busy && document.pageCount > 1,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                             ) {
@@ -831,7 +815,7 @@ internal fun DocumentDetailScreen(
                                 Text(stringResource(R.string.doc_split))
                             }
                             OutlinedButton(
-                                onClick = { mergeOpen = true },
+                                onClick = { dialogs.mergeOpen = true },
                                 enabled = !busy && otherDocuments.isNotEmpty(),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                             ) {
@@ -902,7 +886,7 @@ internal fun DocumentDetailScreen(
                                         // Reading again in another script replaces corrections, so it asks first.
                                         onClick = {
                                             scriptMenuOpen = false
-                                            if (pages.any { it.ocrEdited } && !isSelected) reOcrConfirm = { onOcrScript(script) } else onOcrScript(script)
+                                            if (pages.any { it.ocrEdited } && !isSelected) dialogs.reOcrConfirm = { onOcrScript(script) } else onOcrScript(script)
                                         },
                                         enabled = !busy,
                                         trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null) },
@@ -912,7 +896,7 @@ internal fun DocumentDetailScreen(
                                 HorizontalDivider()
                                 MenuItem(stringResource(R.string.doc_rerun_ocr), Icons.Default.Replay, !busy) {
                                     scriptMenuOpen = false
-                                    if (pages.any { it.ocrEdited }) reOcrConfirm = { onReOcr() } else onReOcr()
+                                    if (pages.any { it.ocrEdited }) dialogs.reOcrConfirm = { onReOcr() } else onReOcr()
                                 }
                             }
                         }
@@ -1224,10 +1208,10 @@ internal fun DocumentDetailScreen(
         }
     }
 
-    if (exportOpen) {
-        ModalBottomSheet(onDismissRequest = { exportOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (dialogs.exportOpen) {
+        ModalBottomSheet(onDismissRequest = { dialogs.exportOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             // Each row closes the sheet first, so the share dialog or password prompt isn't hidden behind it.
-            fun run(action: () -> Unit): () -> Unit = { exportOpen = false; action() }
+            fun run(action: () -> Unit): () -> Unit = { dialogs.exportOpen = false; action() }
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1236,7 +1220,7 @@ internal fun DocumentDetailScreen(
             ) {
                 SheetHeader(
                     stringResource(R.string.doc_export_title, document.title),
-                    onClose = { exportOpen = false },
+                    onClose = { dialogs.exportOpen = false },
                     modifier = Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)
                 )
                 val quality = stringResource(document.pdfQuality.labelRes)
@@ -1250,8 +1234,8 @@ internal fun DocumentDetailScreen(
                     !busy,
                     run { sharePdfNow() }
                 )
-                ExportRow(Icons.Default.Tune, stringResource(R.string.doc_share_pdf_options), null, !busy, run { sharePdfOpen = true })
-                ExportRow(Icons.Default.Lock, stringResource(R.string.doc_protected_pdf), stringResource(R.string.doc_protected_pdf_hint), !busy, run { passwordOpen = true })
+                ExportRow(Icons.Default.Tune, stringResource(R.string.doc_share_pdf_options), null, !busy, run { dialogs.sharePdfOpen = true })
+                ExportRow(Icons.Default.Lock, stringResource(R.string.doc_protected_pdf), stringResource(R.string.doc_protected_pdf_hint), !busy, run { dialogs.passwordOpen = true })
                 ExportRow(Icons.Default.Image, stringResource(R.string.doc_share_as_images), stringResource(R.string.doc_share_as_images_hint), !busy, run { shareImages(context, document) })
                 ExportRow(Icons.Default.ViewDay, stringResource(R.string.doc_long_image), stringResource(R.string.doc_long_image_hint), !busy, run(onExportLongImage))
                 ExportRow(Icons.Default.Badge, stringResource(R.string.doc_id_copy_sheet), stringResource(R.string.doc_id_copy_sheet_hint), !busy, run(onExportIdCopy))
@@ -1261,7 +1245,7 @@ internal fun DocumentDetailScreen(
                 ExportRow(Icons.Default.AddToDrive, stringResource(R.string.doc_save_to_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, run { saveToDrive(fileSafeName(document.title)) })
                 ExportRow(Icons.Default.Description, stringResource(R.string.doc_word_docx), stringResource(R.string.doc_word_docx_hint), !busy && hasText, run(onExportWord))
                 ExportRow(Icons.Default.TableChart, stringResource(R.string.doc_excel_xlsx), stringResource(R.string.doc_excel_xlsx_hint), !busy && hasText, run(onExportExcel))
-                ExportRow(Icons.Default.Backup, stringResource(R.string.doc_encrypted_backup), stringResource(R.string.doc_encrypted_backup_hint), !busy, run { backupPasswordOpen = true })
+                ExportRow(Icons.Default.Backup, stringResource(R.string.doc_encrypted_backup), stringResource(R.string.doc_encrypted_backup_hint), !busy, run { dialogs.backupPasswordOpen = true })
             }
         }
     }
@@ -1352,7 +1336,7 @@ internal fun DocumentDetailScreen(
         }
     }
 
-    if (sharePdfOpen) {
+    if (dialogs.sharePdfOpen) {
         SharePdfSheet(
             pages = pages,
             preferredQuality = document.pdfQuality,
@@ -1360,12 +1344,12 @@ internal fun DocumentDetailScreen(
             busy = busy,
             onEstimate = onEstimatePdfSizes,
             onShare = onSharePdfSelection,
-            onDismiss = { sharePdfOpen = false }
+            onDismiss = { dialogs.sharePdfOpen = false }
         )
     }
 
-    if (pdfSettingsOpen) {
-        ModalBottomSheet(onDismissRequest = { pdfSettingsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (dialogs.pdfSettingsOpen) {
+        ModalBottomSheet(onDismissRequest = { dialogs.pdfSettingsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1396,7 +1380,7 @@ internal fun DocumentDetailScreen(
                 ToggleRow(stringResource(R.string.doc_page_numbers), stringResource(R.string.doc_page_numbers_hint), document.pageNumbers, !busy, onPageNumbers)
                 // Settings chosen here apply to the next share, so it is offered straight from here.
                 FilledTonalButton(
-                    onClick = { pdfSettingsOpen = false; sharePdfNow() },
+                    onClick = { dialogs.pdfSettingsOpen = false; sharePdfNow() },
                     enabled = !busy,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
@@ -1408,47 +1392,47 @@ internal fun DocumentDetailScreen(
         }
     }
 
-    if (renameOpen) TextInputDialog(stringResource(R.string.doc_rename_document), document.title, stringResource(R.string.doc_name), onDismiss = { renameOpen = false }) { onRename(it.takeWhole(120)); renameOpen = false }
-    reOcrConfirm?.let { action ->
+    if (dialogs.renameOpen) TextInputDialog(stringResource(R.string.doc_rename_document), document.title, stringResource(R.string.doc_name), onDismiss = { dialogs.renameOpen = false }) { onRename(it.takeWhole(120)); dialogs.renameOpen = false }
+    dialogs.reOcrConfirm?.let { action ->
         ConfirmDialog(
             title = stringResource(R.string.doc_replace_corrected_title),
             message = stringResource(R.string.doc_replace_corrected_message),
             confirmLabel = stringResource(R.string.doc_read_again),
-            onDismiss = { reOcrConfirm = null },
-            onConfirm = { reOcrConfirm = null; action() }
+            onDismiss = { dialogs.reOcrConfirm = null },
+            onConfirm = { dialogs.reOcrConfirm = null; action() }
         )
     }
-    if (splitAllOpen) {
+    if (dialogs.splitAllOpen) {
         ConfirmDialog(
             title = pluralStringResource(R.plurals.doc_split_into_title, document.pageCount, document.pageCount),
             message = stringResource(R.string.doc_split_into_message, document.title),
             confirmLabel = stringResource(R.string.doc_split),
-            onDismiss = { splitAllOpen = false },
-            onConfirm = { splitAllOpen = false; onSplitDocument() }
+            onDismiss = { dialogs.splitAllOpen = false },
+            onConfirm = { dialogs.splitAllOpen = false; onSplitDocument() }
         )
     }
-    if (tagsOpen) TagsSheet(current = document.tags, suggestions = libraryTags, onDismiss = { tagsOpen = false }) { onTags(it.joinToString(", ")); tagsOpen = false }
-    if (folderOpen) TextInputDialog(stringResource(R.string.doc_move_to_folder), document.folderName, stringResource(R.string.doc_folder_name), allowBlank = true, onDismiss = { folderOpen = false }) { onFolder(it); folderOpen = false }
+    if (dialogs.tagsOpen) TagsSheet(current = document.tags, suggestions = libraryTags, onDismiss = { dialogs.tagsOpen = false }) { onTags(it.joinToString(", ")); dialogs.tagsOpen = false }
+    if (dialogs.folderOpen) TextInputDialog(stringResource(R.string.doc_move_to_folder), document.folderName, stringResource(R.string.doc_folder_name), allowBlank = true, onDismiss = { dialogs.folderOpen = false }) { onFolder(it); dialogs.folderOpen = false }
 
     if (dialogs.watermarkOpen) WatermarkDialog(onDismiss = { dialogs.watermarkOpen = false }) { onWatermark(it); dialogs.watermarkOpen = false }
-    if (passwordOpen) PasswordInputDialog(
+    if (dialogs.passwordOpen) PasswordInputDialog(
         title = stringResource(R.string.doc_protect_pdf_copy),
         message = stringResource(R.string.doc_protect_pdf_message),
         minimumLength = PdfSecurity.MIN_PASSWORD_LENGTH,
         confirmLabel = stringResource(R.string.doc_create),
-        onDismiss = { passwordOpen = false },
+        onDismiss = { dialogs.passwordOpen = false },
         confirmTwice = true
-    ) { onExportProtectedPdf(it); passwordOpen = false }
-    if (backupPasswordOpen) PasswordInputDialog(
+    ) { onExportProtectedPdf(it); dialogs.passwordOpen = false }
+    if (dialogs.backupPasswordOpen) PasswordInputDialog(
         title = stringResource(R.string.doc_encrypted_backup_title),
         message = stringResource(R.string.doc_encrypted_backup_message),
         minimumLength = EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
         confirmLabel = stringResource(R.string.doc_create_backup),
-        onDismiss = { backupPasswordOpen = false },
+        onDismiss = { dialogs.backupPasswordOpen = false },
         // Backups keep each page's original photo so edits stay reversible, including what redaction or erasing hid.
         warning = if (document.hidesContent()) stringResource(R.string.backup_warning_unredacted_document) else null,
         confirmTwice = true
-    ) { onExportEncryptedBackup(it); backupPasswordOpen = false }
+    ) { onExportEncryptedBackup(it); dialogs.backupPasswordOpen = false }
     if (dialogs.annotationTextOpen && currentPage != null) TextInputDialog(stringResource(R.string.doc_add_text_to_page), label = stringResource(R.string.doc_text), confirmLabel = stringResource(R.string.doc_add), maxLines = 3, onDismiss = { dialogs.annotationTextOpen = false }) { onTextAnnotation(currentPage.id, it); dialogs.annotationTextOpen = false }
     if (dialogs.ocrEditOpen && currentPage != null) TextInputDialog(
         title = stringResource(R.string.doc_edit_recognized_text),
@@ -1610,14 +1594,14 @@ internal fun DocumentDetailScreen(
         )
     }
 
-    if (mergeOpen) {
+    if (dialogs.mergeOpen) {
         var mergeQuery by rememberSaveable { mutableStateOf("") }
         val candidates = remember(otherDocuments, mergeQuery) {
             otherDocuments.filter { mergeQuery.isBlank() || it.title.contains(mergeQuery, ignoreCase = true) }
                 .sortedByDescending { it.updatedAt }
         }
         AlertDialog(
-            onDismissRequest = { mergeOpen = false },
+            onDismissRequest = { dialogs.mergeOpen = false },
             title = { Text(stringResource(R.string.doc_merge_with_another)) },
             text = {
                 Column {
@@ -1638,7 +1622,7 @@ internal fun DocumentDetailScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 onClick = {
                                     onMergeWith(other.id)
-                                    mergeOpen = false
+                                    dialogs.mergeOpen = false
                                 }
                             ) { Text(other.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth()) }
                         }
@@ -1646,7 +1630,7 @@ internal fun DocumentDetailScreen(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { mergeOpen = false }) { Text(stringResource(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { dialogs.mergeOpen = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 
@@ -1664,9 +1648,9 @@ internal fun DocumentDetailScreen(
         )
     }
 
-    if (detailsOpen) {
+    if (dialogs.detailsOpen) {
         AlertDialog(
-            onDismissRequest = { detailsOpen = false },
+            onDismissRequest = { dialogs.detailsOpen = false },
             title = { Text(stringResource(R.string.doc_details)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1677,17 +1661,17 @@ internal fun DocumentDetailScreen(
                     if (document.tags.isNotEmpty()) Text(stringResource(R.string.doc_details_tags, document.tags.joinToString(", ")))
                 }
             },
-            confirmButton = { TextButton(onClick = { detailsOpen = false }) { Text(stringResource(R.string.common_close)) } }
+            confirmButton = { TextButton(onClick = { dialogs.detailsOpen = false }) { Text(stringResource(R.string.common_close)) } }
         )
     }
 
-    if (deleteDocumentOpen) {
+    if (dialogs.deleteDocumentOpen) {
         ConfirmDialog(
             title = stringResource(R.string.doc_move_to_recycle_bin_question),
             message = stringResource(R.string.doc_move_to_recycle_bin_message),
             confirmLabel = stringResource(R.string.doc_move),
-            onDismiss = { deleteDocumentOpen = false },
-            onConfirm = { onDeleteDocument(); deleteDocumentOpen = false }
+            onDismiss = { dialogs.deleteDocumentOpen = false },
+            onConfirm = { onDeleteDocument(); dialogs.deleteDocumentOpen = false }
         )
     }
 }

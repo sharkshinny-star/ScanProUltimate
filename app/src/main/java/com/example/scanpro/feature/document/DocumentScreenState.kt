@@ -15,7 +15,8 @@ import com.example.scanpro.model.AnnotationType
 /**
  * Which of the document screen's dialogs and sheets are open (C3, 2026-12-12). Each flag was its own
  * `rememberSaveable` with no inputs in `DocumentDetailScreen`; they are saved together now, still with no inputs, so
- * they survive a turn of the phone and process death exactly as before.
+ * they survive a turn of the phone and process death exactly as before. [reOcrConfirm] was a plain `remember` and is
+ * still not saved.
  */
 @Stable
 internal class DocumentDialogs {
@@ -37,6 +38,25 @@ internal class DocumentDialogs {
     var bookSplitOpen by mutableStateOf(false)
     var ocrEditOpen by mutableStateOf(false)
     var deletePageOpen by mutableStateOf(false)
+
+    // The document's own dialogs and sheets.
+    var menuOpen by mutableStateOf(false)
+    var renameOpen by mutableStateOf(false)
+    var tagsOpen by mutableStateOf(false)
+    var folderOpen by mutableStateOf(false)
+    var detailsOpen by mutableStateOf(false)
+    var pdfSettingsOpen by mutableStateOf(false)
+    // Every way of getting the document out of the app, from the share icon in the top bar.
+    var exportOpen by mutableStateOf(false)
+    var sharePdfOpen by mutableStateOf(false)
+    var passwordOpen by mutableStateOf(false)
+    var backupPasswordOpen by mutableStateOf(false)
+    var splitAllOpen by mutableStateOf(false)
+    var mergeOpen by mutableStateOf(false)
+    var deleteDocumentOpen by mutableStateOf(false)
+    // The action waiting for "replace your corrections?" to be answered. Not saved, as before (it was a plain
+    // remember): a lambda cannot go into saved state, so after the activity is recreated the question is gone.
+    var reOcrConfirm by mutableStateOf<(() -> Unit)?>(null)
 
     /** Opens the mark-up editor with a new band of [type] selected, to be moved onto the right words (E05). */
     fun openNewMarkup(type: AnnotationType) {
@@ -66,6 +86,20 @@ internal class DocumentDialogs {
         bookSplitOpen = false
         ocrEditOpen = false
         deletePageOpen = false
+        menuOpen = false
+        renameOpen = false
+        tagsOpen = false
+        folderOpen = false
+        detailsOpen = false
+        pdfSettingsOpen = false
+        exportOpen = false
+        sharePdfOpen = false
+        passwordOpen = false
+        backupPasswordOpen = false
+        splitAllOpen = false
+        mergeOpen = false
+        deleteDocumentOpen = false
+        reOcrConfirm = null
     }
 
     companion object {
@@ -85,6 +119,19 @@ internal class DocumentDialogs {
         private const val BOOK_SPLIT = "bookSplit"
         private const val OCR_EDIT = "ocrEdit"
         private const val DELETE_PAGE = "deletePage"
+        private const val MENU = "menu"
+        private const val RENAME = "rename"
+        private const val TAGS = "tags"
+        private const val FOLDER = "folder"
+        private const val DETAILS = "details"
+        private const val PDF_SETTINGS = "pdfSettings"
+        private const val EXPORT = "export"
+        private const val SHARE_PDF = "sharePdf"
+        private const val PASSWORD = "password"
+        private const val BACKUP_PASSWORD = "backupPassword"
+        private const val SPLIT_ALL = "splitAll"
+        private const val MERGE = "merge"
+        private const val DELETE_DOCUMENT = "deleteDocument"
 
         val Saver: Saver<DocumentDialogs, Any> = mapSaver(
             save = { d ->
@@ -103,7 +150,20 @@ internal class DocumentDialogs {
                     ERASER to d.eraserOpen,
                     BOOK_SPLIT to d.bookSplitOpen,
                     OCR_EDIT to d.ocrEditOpen,
-                    DELETE_PAGE to d.deletePageOpen
+                    DELETE_PAGE to d.deletePageOpen,
+                    MENU to d.menuOpen,
+                    RENAME to d.renameOpen,
+                    TAGS to d.tagsOpen,
+                    FOLDER to d.folderOpen,
+                    DETAILS to d.detailsOpen,
+                    PDF_SETTINGS to d.pdfSettingsOpen,
+                    EXPORT to d.exportOpen,
+                    SHARE_PDF to d.sharePdfOpen,
+                    PASSWORD to d.passwordOpen,
+                    BACKUP_PASSWORD to d.backupPasswordOpen,
+                    SPLIT_ALL to d.splitAllOpen,
+                    MERGE to d.mergeOpen,
+                    DELETE_DOCUMENT to d.deleteDocumentOpen
                 )
             },
             restore = { map ->
@@ -124,6 +184,19 @@ internal class DocumentDialogs {
                     bookSplitOpen = flag(BOOK_SPLIT)
                     ocrEditOpen = flag(OCR_EDIT)
                     deletePageOpen = flag(DELETE_PAGE)
+                    menuOpen = flag(MENU)
+                    renameOpen = flag(RENAME)
+                    tagsOpen = flag(TAGS)
+                    folderOpen = flag(FOLDER)
+                    detailsOpen = flag(DETAILS)
+                    pdfSettingsOpen = flag(PDF_SETTINGS)
+                    exportOpen = flag(EXPORT)
+                    sharePdfOpen = flag(SHARE_PDF)
+                    passwordOpen = flag(PASSWORD)
+                    backupPasswordOpen = flag(BACKUP_PASSWORD)
+                    splitAllOpen = flag(SPLIT_ALL)
+                    mergeOpen = flag(MERGE)
+                    deleteDocumentOpen = flag(DELETE_DOCUMENT)
                 }
             }
         )

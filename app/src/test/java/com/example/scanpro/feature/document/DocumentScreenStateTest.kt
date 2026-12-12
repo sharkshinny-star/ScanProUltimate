@@ -59,23 +59,37 @@ class DocumentScreenStateTest {
             previewOpen = true; pageSheetOpen = true; cropOpen = true; adjustmentsOpen = true; signatureOpen = true
             penOpen = true; annotationTextOpen = true; openNewMarkup(AnnotationType.REDACT); watermarkOpen = true
             editTextOpen = true; eraserOpen = true; bookSplitOpen = true; ocrEditOpen = true; deletePageOpen = true
+            menuOpen = true; renameOpen = true; tagsOpen = true; folderOpen = true; detailsOpen = true; pdfSettingsOpen = true
+            exportOpen = true; sharePdfOpen = true; passwordOpen = true; backupPasswordOpen = true; splitAllOpen = true
+            mergeOpen = true; deleteDocumentOpen = true; reOcrConfirm = {}
         }
         dialogs.closeAll()
         val closed = DocumentDialogs()
         assertEquals(snapshot(closed), snapshot(dialogs))
+        assertNull(dialogs.reOcrConfirm)
     }
 
     @Test fun saverKeepsEveryFlag() {
         val dialogs = DocumentDialogs().apply {
             cropOpen = true; previewOpen = true; openNewMarkup(AnnotationType.HIGHLIGHT); deletePageOpen = true
+            exportOpen = true; mergeOpen = true; menuOpen = true
         }
         assertEquals(snapshot(dialogs), snapshot(saveAndRestore(dialogs)))
         assertEquals(snapshot(DocumentDialogs()), snapshot(saveAndRestore(DocumentDialogs())))
     }
 
+    /** The pending "replace your corrections?" action was a plain remember: it is not saved. */
+    @Test fun saverDropsThePendingReOcrQuestion() {
+        val dialogs = DocumentDialogs().apply { reOcrConfirm = {}; splitAllOpen = true }
+        val restored = saveAndRestore(dialogs)
+        assertNull(restored.reOcrConfirm)
+        assertTrue(restored.splitAllOpen)
+    }
+
     private fun snapshot(d: DocumentDialogs): List<Any?> = listOf(
         d.previewOpen, d.pageSheetOpen, d.cropOpen, d.adjustmentsOpen, d.signatureOpen, d.penOpen, d.annotationTextOpen,
         d.markupOpen, d.markupNew, d.watermarkOpen, d.editTextOpen, d.eraserOpen, d.bookSplitOpen, d.ocrEditOpen,
-        d.deletePageOpen
+        d.deletePageOpen, d.menuOpen, d.renameOpen, d.tagsOpen, d.folderOpen, d.detailsOpen, d.pdfSettingsOpen, d.exportOpen,
+        d.sharePdfOpen, d.passwordOpen, d.backupPasswordOpen, d.splitAllOpen, d.mergeOpen, d.deleteDocumentOpen
     )
 }
