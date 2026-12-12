@@ -27,13 +27,15 @@ import com.example.scanpro.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
 
 /**
  * Settings > About > Open-source licences. Plain (non-lazy) column: it sits inside the Settings page's own scroll, where a
  * lazy list would crash. Rows are cheap; a licence's full text is only composed while its row is open.
  */
 @Composable
-internal fun LicencesContent(modifier: Modifier = Modifier, loader: (android.content.Context) -> List<LicenceEntry> = LicenceCatalogue::load) {
+internal fun LicencesContent(modifier: Modifier = Modifier, loader: (Context) -> List<LicenceEntry> = LicenceCatalogue::load) {
     val context = LocalContext.current.applicationContext
     var attempt by rememberSaveable { mutableIntStateOf(0) }
     val result by produceState<Result<List<LicenceEntry>>?>(null, context, attempt) {
@@ -46,7 +48,7 @@ internal fun LicencesContent(modifier: Modifier = Modifier, loader: (android.con
             Result.failure(failure)
         }
     }
-    Column(modifier.fillMaxWidth().testTag("licences_content"), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth().testTag("licences_content"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_licences_title),
             style = MaterialTheme.typography.titleLarge,
