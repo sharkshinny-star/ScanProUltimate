@@ -67,7 +67,9 @@ class RememberPdfPreviewSessionTest {
             seen = session
         }
         rule.waitUntil(5_000) { seen?.id == 1 }
+        // Changed inside the test rule's idle hook, so Compose sees the write and recomposes.
         key = 2
+        rule.waitForIdle()
         rule.waitUntil(5_000) { seen?.id == 2 }
         assertTrue(made[0].closed.await(5, TimeUnit.SECONDS))
         assertEquals(1L, made[1].closed.count)
