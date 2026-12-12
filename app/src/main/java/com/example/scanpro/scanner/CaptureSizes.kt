@@ -6,6 +6,9 @@ import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
+import android.os.Build
+import androidx.annotation.OptIn
+import kotlin.math.abs
 
 /**
  * Photo sizes for the two capture settings, and whether HD is worth offering on this camera (2026-11-17).
@@ -31,7 +34,7 @@ internal object CaptureSizes {
     fun offersHd(sizes: List<Pair<Int, Int>>): Boolean = sizes.any { (w, h) ->
         val long = maxOf(w, h).toDouble()
         val short = minOf(w, h).toDouble()
-        short > 0 && kotlin.math.abs(long / short - 4.0 / 3.0) < 0.02 && w.toLong() * h > STANDARD_PIXELS * 13 / 10
+        short > 0 && abs(long / short - 4.0 / 3.0) < 0.02 && w.toLong() * h > STANDARD_PIXELS * 13 / 10
     }
 
     /**
@@ -47,9 +50,9 @@ internal object CaptureSizes {
         sizes.distinct().sortedByDescending { it.first.toLong() * it.second }.take(6).joinToString { "${it.first}x${it.second}" }.ifEmpty { "none" }
 
     /** JPEG sizes of the sensor's maximum-resolution mode (Android 12+); logged only, CameraX cannot bind them. */
-    @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+    @OptIn(ExperimentalCamera2Interop::class)
     fun maxResolutionSizes(provider: ProcessCameraProvider, selector: CameraSelector): List<Pair<Int, Int>> = runCatching {
-        if (android.os.Build.VERSION.SDK_INT < 31) return emptyList()
+        if (Build.VERSION.SDK_INT < 31) return emptyList()
         val info = selector.filter(provider.availableCameraInfos).firstOrNull() ?: return emptyList()
         val map = Camera2CameraInfo.from(info)
             .getCameraCharacteristic(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION)
@@ -58,7 +61,7 @@ internal object CaptureSizes {
     }.getOrDefault(emptyList())
 
     /** Every JPEG size the camera [selector] picks offers apps, including the slow high-resolution ones. */
-    @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+    @OptIn(ExperimentalCamera2Interop::class)
     fun jpegSizes(provider: ProcessCameraProvider, selector: CameraSelector): List<Pair<Int, Int>> = runCatching {
         val info = selector.filter(provider.availableCameraInfos).firstOrNull() ?: return emptyList()
         val map = Camera2CameraInfo.from(info).getCameraCharacteristic(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)

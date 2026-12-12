@@ -2,6 +2,7 @@ package com.example.scanpro.scanner
 
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.ScanMode
+import kotlin.math.hypot
 
 /**
  * When the analyser may auto-capture (moved out of [OpenCvDocumentAnalyzer] so it can be tested frame by frame; M1 of
@@ -162,6 +163,6 @@ internal fun averageCornerMovement(a: CropQuad, b: CropQuad): Float {
         a.bottomRight to b.bottomRight,
         a.bottomLeft to b.bottomLeft,
     )
-    return (pairs.sumOf { (p1, p2) -> kotlin.math.hypot((p1.x - p2.x).toDouble(), (p1.y - p2.y).toDouble()) } / pairs.size)
+    return (pairs.sumOf { (p1, p2) -> hypot((p1.x - p2.x).toDouble(), (p1.y - p2.y).toDouble()) } / pairs.size)
         .toFloat()
 }

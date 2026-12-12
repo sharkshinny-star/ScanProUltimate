@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner
 
+import kotlin.math.hypot
+
 /**
  * Brings the corners of a page outline that runs past the picture's edge back inside it.
  *
@@ -42,5 +44,5 @@ internal object CornerClamp {
         return (x to y) to enter
     }
 
-    private fun distance(a: Pair<Double, Double>, b: Pair<Double, Double>) = kotlin.math.hypot(a.first - b.first, a.second - b.second)
+    private fun distance(a: Pair<Double, Double>, b: Pair<Double, Double>) = hypot(a.first - b.first, a.second - b.second)
 }

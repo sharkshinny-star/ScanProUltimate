@@ -14,6 +14,7 @@ import org.opencv.core.Rect
 import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
+import com.example.scanpro.model.CropQuad
 
 /** Something about a captured page that leading scanners point out before saving (Genius Scan, Scanbot, Dropbox). */
 enum class PageIssue(@StringRes val messageRes: Int) {
@@ -142,7 +143,7 @@ object PageQuality {
      * any size) is shrunk to the detector's 900 px and blurred 5 × 5 as [DocumentEdgeDetector] does, then [sharpness]
      * is read on [page]'s bounding box (0..1 coordinates), or on the middle 60 % of the photo without a page.
      */
-    fun photoSharpness(gray: Mat, page: com.example.scanpro.model.CropQuad?): Double {
+    fun photoSharpness(gray: Mat, page: CropQuad?): Double {
         require(gray.type() == CvType.CV_8UC1) { "photoSharpness expects an 8-bit grayscale Mat" }
         if (gray.empty()) return 0.0
         val long = maxOf(gray.cols(), gray.rows()).toDouble()

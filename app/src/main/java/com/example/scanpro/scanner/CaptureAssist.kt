@@ -5,6 +5,22 @@ import com.example.scanpro.model.CropQuad
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import android.media.MediaActionSound
+import androidx.camera.core.CameraInfo
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.view.PreviewView
+import com.example.scanpro.imaging.ImageProcessor
+import com.example.scanpro.imaging.OpenCvRuntime
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.opencv.android.Utils
+import org.opencv.core.Mat
+import org.opencv.imgproc.Imgproc
 
 /**
  * T71: what the camera does around the shutter to get a sharper, better-lit page. The decisions live here, away from
@@ -188,8 +204,8 @@ internal class DarkRoomExposure(
 /** One photo into [file]: null when it was saved, else the capture error. */
 internal suspend fun androidx.camera.core.ImageCapture.shootInto(
     file: java.io.File,
-    executor: java.util.concurrent.Executor,
-): androidx.camera.core.ImageCaptureException? = kotlinx.coroutines.suspendCancellableCoroutine { done ->
+    executor: Executor,
+): ImageCaptureException? = suspendCancellableCoroutine { done ->
     takePicture(
         androidx.camera.core.ImageCapture.OutputFileOptions.Builder(file).build(),
         executor,
@@ -198,7 +214,7 @@ internal suspend fun androidx.camera.core.ImageCapture.shootInto(
                 if (done.isActive) done.resumeWith(Result.success(null))
             }
 
-            override fun onError(exception: androidx.camera.core.ImageCaptureException) {
+            override fun onError(exception: ImageCaptureException) {
                 if (done.isActive) done.resumeWith(Result.success(exception))
             }
         }
@@ -207,19 +223,19 @@ internal suspend fun androidx.camera.core.ImageCapture.shootInto(
 
 /** Focus and metering on [viewX], [viewY] of [view]; whether focus succeeded, or null when it did not report within [PreShutterFocus.TIMEOUT_MS]. */
 internal suspend fun androidx.camera.core.CameraControl.focusBeforeShutter(
-    view: androidx.camera.view.PreviewView,
+    view: PreviewView,
     viewX: Float,
     viewY: Float,
-    executor: java.util.concurrent.Executor,
+    executor: Executor,
 ): Boolean? {
     val point = view.meteringPointFactory.createPoint(viewX, viewY)
-    val action = androidx.camera.core.FocusMeteringAction.Builder(
+    val action = FocusMeteringAction.Builder(
         point,
-        androidx.camera.core.FocusMeteringAction.FLAG_AF or androidx.camera.core.FocusMeteringAction.FLAG_AE
-    ).setAutoCancelDuration(PreShutterFocus.HOLD_SECONDS, java.util.concurrent.TimeUnit.SECONDS).build()
+        FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
+    ).setAutoCancelDuration(PreShutterFocus.HOLD_SECONDS, TimeUnit.SECONDS).build()
     val future = runCatching { startFocusAndMetering(action) }.getOrNull() ?: return null
-    return kotlinx.coroutines.withTimeoutOrNull(PreShutterFocus.TIMEOUT_MS) {
-        kotlinx.coroutines.suspendCancellableCoroutine { done ->
+    return withTimeoutOrNull(PreShutterFocus.TIMEOUT_MS) {
+        suspendCancellableCoroutine { done ->
             future.addListener({
                 // A focus cancelled by a newer one (or a closed camera) fails the future: treat it as not focused.
                 if (done.isActive) done.resumeWith(Result.success(runCatching { future.get().isFocusSuccessful }.getOrDefault(false)))
@@ -230,15 +246,15 @@ internal suspend fun androidx.camera.core.CameraControl.focusBeforeShutter(
 
 /** [PageQuality.photoSharpness] of the photo in [file] on [page], or null when it cannot be read. */
 internal suspend fun photoSharpness(file: java.io.File, page: CropQuad?): Double? =
-    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    withContext(Dispatchers.Default) {
         runCatching {
-            check(com.example.scanpro.imaging.OpenCvRuntime.ensureLoaded())
-            val bitmap = com.example.scanpro.imaging.ImageProcessor.decodeOrientedScaled(file.absolutePath, 1800) ?: return@runCatching null
-            val rgba = org.opencv.core.Mat()
-            val gray = org.opencv.core.Mat()
+            check(OpenCvRuntime.ensureLoaded())
+            val bitmap = ImageProcessor.decodeOrientedScaled(file.absolutePath, 1800) ?: return@runCatching null
+            val rgba = Mat()
+            val gray = Mat()
             try {
-                org.opencv.android.Utils.bitmapToMat(bitmap, rgba)
-                org.opencv.imgproc.Imgproc.cvtColor(rgba, gray, org.opencv.imgproc.Imgproc.COLOR_RGBA2GRAY)
+                Utils.bitmapToMat(bitmap, rgba)
+                Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
                 PageQuality.photoSharpness(gray, page)
             } finally {
                 rgba.release(); gray.release(); bitmap.recycle()
@@ -252,14 +268,14 @@ internal suspend fun photoSharpness(file: java.io.File, page: CropQuad?): Double
  * burst is off ([SharpestOfBurst.takeAnother]), so every photo taken has made its sound.
  */
 internal class RegionalShutterSound {
-    val required: Boolean = runCatching { androidx.camera.core.CameraInfo.mustPlayShutterSound() }.getOrDefault(false)
-    private val sound: android.media.MediaActionSound? = if (!required) null else runCatching {
-        android.media.MediaActionSound().apply { load(android.media.MediaActionSound.SHUTTER_CLICK) }
+    val required: Boolean = runCatching { CameraInfo.mustPlayShutterSound() }.getOrDefault(false)
+    private val sound: MediaActionSound? = if (!required) null else runCatching {
+        MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) }
     }.getOrNull()
 
     /** One click, only where it is required. */
     fun play() {
-        runCatching { sound?.play(android.media.MediaActionSound.SHUTTER_CLICK) }
+        runCatching { sound?.play(MediaActionSound.SHUTTER_CLICK) }
     }
 
     fun release() {
@@ -272,12 +288,12 @@ internal class RegionalShutterSound {
  * clearly curved (a book page, a bent receipt); otherwise [quad] unchanged. Read on a copy of at most 1,600 px.
  */
 internal suspend fun proposedCurve(file: java.io.File, quad: CropQuad): CropQuad =
-    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    withContext(Dispatchers.Default) {
         runCatching {
-            check(com.example.scanpro.imaging.OpenCvRuntime.ensureLoaded())
-            val bitmap = com.example.scanpro.imaging.ImageProcessor.decodeOrientedScaled(file.absolutePath, 1600) ?: return@runCatching quad
+            check(OpenCvRuntime.ensureLoaded())
+            val bitmap = ImageProcessor.decodeOrientedScaled(file.absolutePath, 1600) ?: return@runCatching quad
             try {
-                com.example.scanpro.imaging.ImageProcessor.proposeCurve(bitmap, quad)
+                ImageProcessor.proposeCurve(bitmap, quad)
             } finally {
                 bitmap.recycle()
             }

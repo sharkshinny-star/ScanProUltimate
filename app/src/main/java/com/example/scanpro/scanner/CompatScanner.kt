@@ -5,6 +5,15 @@ import com.example.scanpro.R
 import com.example.scanpro.model.ScannerEngine
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import kotlinx.coroutines.launch
+import android.content.Context
+import android.net.Uri
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where the scanner component's download stands (T54-03). */
 internal enum class ModuleState {
@@ -167,7 +176,7 @@ internal val sharedNoPlayNotice = OnceNotice()
 
 /** Says something once per run of the app. */
 internal class OnceNotice {
-    private val shown = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val shown = AtomicBoolean(false)
     fun once(show: () -> Unit) { if (shown.compareAndSet(false, true)) show() }
 }
 
@@ -208,9 +217,9 @@ internal fun compatScannerOptions(): GmsDocumentScannerOptions = GmsDocumentScan
     .build()
 
 /** True when Google Play services is installed, enabled and recent enough for the scanner (false on Huawei and many China ROMs). */
-internal fun googlePlayServicesAvailable(context: android.content.Context): Boolean = runCatching {
-    com.google.android.gms.common.GoogleApiAvailability.getInstance()
-        .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
+internal fun googlePlayServicesAvailable(context: Context): Boolean = runCatching {
+    GoogleApiAvailability.getInstance()
+        .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 }.getOrDefault(false)
 
 /**
@@ -218,11 +227,11 @@ internal fun googlePlayServicesAvailable(context: android.content.Context): Bool
  * added to the library until it is unlocked; [submit] runs the import now or after unlock. Nothing came back: [noPages].
  */
 internal fun importScannerResult(
-    pdf: android.net.Uri?,
-    pages: List<android.net.Uri>,
+    pdf: Uri?,
+    pages: List<Uri>,
     noPages: () -> Unit,
     submit: (() -> Unit) -> Unit,
-    import: (android.net.Uri?, List<android.net.Uri>) -> Unit
+    import: (Uri?, List<Uri>) -> Unit
 ) {
     if (pdf == null && pages.isEmpty()) noPages() else submit { import(pdf, pages) }
 }
@@ -233,18 +242,18 @@ internal fun importScannerResult(
  * when the user stops it, or after [timeoutMs].
  */
 internal class DownloadNoticeRunner(
-    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val scope: CoroutineScope,
     private val keepAlive: suspend (label: String, block: suspend () -> Unit) -> Unit,
     private val timeoutMs: Long = DOWNLOAD_TIME_LIMIT_MS
 ) {
     fun begin(label: String, onStopped: () -> Unit, onTimeout: () -> Unit): () -> Unit {
-        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val done = CompletableDeferred<Unit>()
         scope.launch {
             keepAlive(label) {
                 try {
-                    val finished = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { done.await(); true }
+                    val finished = withTimeoutOrNull(timeoutMs) { done.await(); true }
                     if (finished == null) onTimeout()
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     onStopped()
                     throw cancelled
                 }

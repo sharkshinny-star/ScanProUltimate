@@ -15,6 +15,7 @@ import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import com.example.scanpro.model.ScanMode
 
 /**
  * LiteRT helper encapsulating `scanpro_doc_seg_v1.tflite` (`[96, 128, 4]` -> `[96, 128, 2]` page & boundary masks).
@@ -214,7 +215,7 @@ object DocumentMlRuntime {
     }
 
     /** Convenience helper running neural segmentation + OpenCV hybrid detection on [bitmap]. */
-    fun detect(bitmap: Bitmap, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT): DocumentDetection {
+    fun detect(bitmap: Bitmap, mode: ScanMode = ScanMode.DOCUMENT): DocumentDetection {
         val seg = runCatching { segmentBitmap(bitmap) }.getOrNull()
         return DocumentEdgeDetector.detect(bitmap, seg, mode)
     }

@@ -14,6 +14,9 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.io.Closeable
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 
 /** One code in a camera frame, with its box in the upright (already rotated) image; the box is null when ML Kit gave none. */
 internal class FrameCode(val code: ScannedCode, val box: IntBox?)
@@ -55,9 +58,9 @@ internal class BarcodeFrameAnalyzer(
      * Reads a code from a picture (a screenshot of a ticket or a Wi-Fi card, say), like Lens's gallery button.
      * Calls [onResult] with every code found, or an empty list when there is none or the picture can't be read.
      */
-    fun scanImage(uri: android.net.Uri, onResult: (List<ScannedCode>) -> Unit) {
+    fun scanImage(uri: Uri, onResult: (List<ScannedCode>) -> Unit) {
         paused = true
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val main = Handler(Looper.getMainLooper())
         // Decoding a large photo takes a moment: off the main thread. ML Kit's listeners run on the main thread.
         kotlin.concurrent.thread(name = "qr-image") {
             // InputImage.fromFilePath always decodes at full size and then makes a full-size upright copy (two 200 MB

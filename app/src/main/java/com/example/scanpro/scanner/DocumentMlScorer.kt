@@ -8,6 +8,8 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Output of [DocumentSegmenter] (or desktop TFLite verifier) at `[MlPreprocess.MODEL_W] x [MlPreprocess.MODEL_H]`.
@@ -346,8 +348,8 @@ object DocumentMlScorer {
         return f
     }
 
-    private fun floorCoord(v: Double): Int = kotlin.math.floor(v).toInt()
-    private fun ceilCoord(v: Double): Int = kotlin.math.ceil(v).toInt()
+    private fun floorCoord(v: Double): Int = floor(v).toInt()
+    private fun ceilCoord(v: Double): Int = ceil(v).toInt()
 
     private fun sigmoid(x: Float): Float = if (x >= 0f) {
         1f / (1f + exp(-x))

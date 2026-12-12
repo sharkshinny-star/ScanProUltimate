@@ -9,6 +9,9 @@ import androidx.camera.core.ImageProxy
 import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import android.os.SystemClock
+import com.example.scanpro.model.ScanMode
+import java.nio.ByteBuffer
 
 class OpenCvDocumentAnalyzer(
     /** Each analysed frame: the detection, whether the page is steady, and how far along the steadiness count is (0..1). */
@@ -32,7 +35,7 @@ class OpenCvDocumentAnalyzer(
 
     /** The scan mode the finder works in (T70): the camera screen sets it, so the live outline is the one that is cropped. */
     @Volatile
-    var mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT
+    var mode: ScanMode = ScanMode.DOCUMENT
 
     @Volatile
     var autoCaptureEnabled: Boolean = true
@@ -90,7 +93,7 @@ class OpenCvDocumentAnalyzer(
     private fun colourMatsOf(image: ImageProxy): Pair<Mat?, Mat?> {
         val planes = image.planes
         if (planes.size < 3 || frameBytes.size != image.width * image.height) return null to null
-        fun read(buffer: java.nio.ByteBuffer, into: ByteArray): ByteArray {
+        fun read(buffer: ByteBuffer, into: ByteArray): ByteArray {
             buffer.rewind()
             val bytes = if (into.size == buffer.remaining()) into else ByteArray(buffer.remaining())
             buffer.get(bytes, 0, bytes.size)
@@ -172,7 +175,7 @@ class OpenCvDocumentAnalyzer(
                 val raw = DocumentEdgeDetector.detect(gray, chroma, colourPlanes, segmentation, mode)
                 var result = raw.copy(guidance = steadyGuidance(raw.guidance))
                 // Monotonic clock: unaffected by the user or the network changing the wall-clock time.
-                val now = android.os.SystemClock.elapsedRealtime()
+                val now = SystemClock.elapsedRealtime()
                 val stable = updateStability(result, now)
                 val progress = steadiness.progress(now)
                 // Sharpness of the steady frames so far, so the shutter can wait for a sharp one.
@@ -381,7 +384,7 @@ private fun OpenCvDocumentAnalyzer.grayMatOf(image: ImageProxy): Mat = with(imag
  * into [into] without the padding. The last row may end at its last pixel rather than a whole stride, so each copy
  * takes only what the buffer holds and never reads past its limit.
  */
-internal fun copyPaddedLuma(buffer: java.nio.ByteBuffer, width: Int, height: Int, rowStride: Int, into: ByteArray) {
+internal fun copyPaddedLuma(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int, into: ByteArray) {
     val limit = buffer.limit()
     for (y in 0 until height) {
         val start = y * rowStride
