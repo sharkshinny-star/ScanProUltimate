@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-158 open items: 1 P0, 23 P1, 81 P2, 53 P3.
+159 open items: 1 P0, 23 P1, 82 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R305** (Device check (F605: small UX items and animation consistency); `feature/library/LibraryScreenParts.kt`, `feature/library/DocumentCards.kt`, …). Renders and existing tests only; motion cannot be seen in the cloud.
+  - Next: On the phone: (a) empty library: Home shows "No documents yet" with its hint under the tiles, and not for a moment on a normal cold start with documents; (b) Files list and Search rows show two-line names and rows still line up; (c) Settings rows show their whole explanation; (d) transitions across the app (panels, sheets, tab fades, camera hints, tool pages) feel even and none feels slow or abrupt (44 durations moved to 150/250/350 ms; unmeasured); (e) pressing a document card or tool tile tilts it a little, less bouncy than before; (f) with "Remove animations" on, the three first-run hint pictures are still and complete.
 - **R304** (Device check (F604: black-and-white pages as 1-bit pictures in the PDF); `imaging/BilevelPdfImage.kt`, `imaging/PdfExporter.kt`). Unit tests and a synthetic bench only; no real scan, no phone, no other PDF viewer tried.
   - Next: On the phone: scan a text page with the B&W filter, share the PDF at High, Balanced and Small: (a) each opens in the app's viewer, Google Drive / Files viewer and a desktop reader, text crisp with no halo round letters, no inverted (white on black) page; (b) file size per page well under the old one (bench: about 54 KB against 740 KB for a dense text page; a real scan with speckle will be larger, unmeasured); (c) Small is no longer blurrier than High for a B&W page; (d) a B&W page with a coloured signature or highlight still shows the colour (it keeps the JPEG path); (e) a 50-page B&W export is not slower than before (unmeasured); (f) Make searchable, Compress and re-import of such a PDF still work.
 - **R303** (Device check (F603: start-up speed items, intro page 3 wording); `data/DocumentLibrary.kt`, `MainActivity.kt`, `ScanProApplication.kt`, …). Unit test only; nothing timed, nothing seen on a phone.
