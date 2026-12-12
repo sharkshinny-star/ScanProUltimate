@@ -104,6 +104,15 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.scanpro.core.text.isOutOfSpace
+import kotlin.concurrent.thread
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.hypot
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 
 /** What a change belongs to: a line of the PDF (its span [index]) or a piece of added text (its [id]). */
 internal data class EditTarget(val page: Int, val index: Int, val id: Int)
@@ -248,7 +257,7 @@ private fun baseEdit(span: PdfTextEditor.Span) = PdfTextEditor.unchanged(span)
  * and deletes its copy, which held up the screen as the editor went away.
  */
 private fun closeLater(session: PdfTextEditSession?) {
-    if (session != null) kotlin.concurrent.thread(name = "pdfedit-close") { session.close() }
+    if (session != null) thread(name = "pdfedit-close") { session.close() }
 }
 
 /**
@@ -267,7 +276,7 @@ internal fun EditPdfTextEditor(
     onDismiss: () -> Unit,
     onSave: (List<PdfTextEditor.Edit>, String) -> Unit,
     /** Holds the changes and the Undo and Redo steps in the saved state (R104); tests pass their own. */
-    changes: EditPdfTextViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+    changes: EditPdfTextViewModel = viewModel(),
     /** Set when shown inside the one Edit PDF screen (P2-1): its mode bar, and Back goes to it. */
     host: EditHost? = null,
     /** Raised by the Edit PDF screen's Add text mode: the next tap on the page places new text. */
@@ -280,7 +289,7 @@ internal fun EditPdfTextEditor(
     remember(uri) { changes.begin(uri.toString()); true }
     val onDismiss: () -> Unit = { changes.clear(); onDismiss() }
     val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf<PdfTextEditSession?>(null) }
     var openFailed by remember { mutableStateOf(false) }
@@ -325,12 +334,12 @@ internal fun EditPdfTextEditor(
         // made inside was lost, still open, with its copy of the PDF left in the cache.
         var built: PdfTextEditSession? = null
         try {
-            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+            withContext(NonCancellable + Dispatchers.IO) {
                 built = runCatching { PdfTextEditSession.open(context, uri) }
-                    .onFailure { openNoSpace = com.example.scanpro.core.text.isOutOfSpace(it) }
+                    .onFailure { openNoSpace = isOutOfSpace(it) }
                     .getOrNull()
             }
-        } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+        } catch (cancelled: CancellationException) {
             closeLater(built)
             throw cancelled
         }
@@ -351,7 +360,7 @@ internal fun EditPdfTextEditor(
     var failedPage by remember { mutableIntStateOf(-1) }
     val rendered by produceState<PagePreview?>(null, current, pageIndex, pageEdits) {
         // A short wait first: a new edit restarts this block, so a burst of taps makes one preview, not one per tap.
-        if (pageEdits.isNotEmpty()) kotlinx.coroutines.delay(PREVIEW_DEBOUNCE_MS.milliseconds)
+        if (pageEdits.isNotEmpty()) delay(PREVIEW_DEBOUNCE_MS.milliseconds)
         val open = current ?: return@produceState
         val made = withContext(Dispatchers.IO) {
             open.renderLock.withLock {
@@ -459,7 +468,7 @@ internal fun EditPdfTextEditor(
             // Hidden OCR text over a scanned photo can't be edited (the words seen are pixels): say so, select nothing.
             if (target != null && spanOf(target)?.invisible == true) {
                 selected = null
-                android.widget.Toast.makeText(context, R.string.tools_edit_hidden_text, android.widget.Toast.LENGTH_LONG).show()
+                Toast.makeText(context, R.string.tools_edit_hidden_text, Toast.LENGTH_LONG).show()
             } else selected = target
         },
         onTapPoint = { x, y ->
@@ -467,7 +476,7 @@ internal fun EditPdfTextEditor(
             // The new words take the size and font of the nearest line; the tap is their middle, so the baseline sits
             // a little below it.
             val near = pageSpans.orEmpty().minByOrNull { s ->
-                kotlin.math.hypot(maxOf(s.left - x, 0f, x - s.right), maxOf(s.top - y, 0f, y - s.bottom))
+                hypot(maxOf(s.left - x, 0f, x - s.right), maxOf(s.top - y, 0f, y - s.bottom))
             }
             val size = near?.fontSize ?: 12f
             pending = PdfTextEditor.Edit(pageIndex, PdfTextEditor.NEW, "", bold = false, italic = false, size = size, x = x, y = y + size * 0.35f, id = nextId())
@@ -542,7 +551,7 @@ internal fun EditPdfTextEditor(
                 dropLostSelection()
                 val message = if (count == 0) resources.getString(R.string.tools_edit_no_matches, query)
                 else resources.getQuantityString(R.plurals.tools_edit_replaced, count, count)
-                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         },
         onOpenChange = { edit ->

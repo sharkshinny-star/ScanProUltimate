@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.math.round
+import kotlinx.coroutines.delay
 
 /** The tools of the Annotate PDF editor (F297). */
 enum class AnnotateTool { SELECT, HIGHLIGHT, UNDERLINE, STRIKEOUT, PEN, RECTANGLE, ARROW, NOTE }
@@ -162,7 +164,7 @@ class AnnotatePdfViewModel @Inject constructor(
             return
         }
         persistJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(SESSION_WRITE_DELAY_MS)
+            delay(SESSION_WRITE_DELAY_MS)
             val written = withContext(Dispatchers.IO) {
                 runCatching {
                     val json = org.json.JSONObject().put("items", org.json.JSONArray(items)).put("texts", org.json.JSONArray(texts))
@@ -405,7 +407,7 @@ class AnnotatePdfViewModel @Inject constructor(
 
         /** A point's share of the page to five places (a hundredth of a point on A4): shorter than a full float. */
         private fun point(value: Float): String {
-            val rounded = kotlin.math.round(value * 100_000f) / 100_000f
+            val rounded = round(value * 100_000f) / 100_000f
             return if (rounded == rounded.toInt().toFloat()) rounded.toInt().toString() else rounded.toString()
         }
 

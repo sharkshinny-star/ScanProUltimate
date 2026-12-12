@@ -71,6 +71,12 @@ import com.example.scanpro.model.OcrScript
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
 import com.example.scanpro.imaging.FormFieldRules
+import android.net.Uri
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import com.example.scanpro.imaging.PdfTextSurvey
 
 /**
  * Full-screen list of a PDF form's fields with an input suited to each. Values live in the view model, so
@@ -96,7 +102,7 @@ internal fun FormFillDialog(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                     title = { Text(stringResource(R.string.tools_form_fill_form)) },
                     navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } }
                 )
@@ -112,7 +118,7 @@ internal fun FormFillDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.tools_form_flatten), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                Text(stringResource(R.string.tools_form_flatten), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(
                                     stringResource(R.string.tools_form_flatten_hint),
                                     style = MaterialTheme.typography.bodySmall,
@@ -145,7 +151,7 @@ internal fun FormFillDialog(
         ) { padding ->
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // How the tool works, folded away with a tap (F211).
@@ -290,15 +296,15 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
 
 /** Asks which writing system the PDF is in before "Make searchable" reads it. */
 @Composable
-internal fun OcrScriptDialog(uri: android.net.Uri, onDismiss: () -> Unit, onConfirm: (OcrScript) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScript) -> Unit) {
+    val context = LocalContext.current
     // The last script used, or the app language's (Hindi starts on Devanagari) rather than always Latin.
     var script by rememberSaveable { mutableStateOf(initialOcrScript(context)) }
     // Before running (F211): how many pages will be read and how many already have text, by the engine's own rule.
     val facts by rememberPdfFacts(uri)
-    val surveyed by rememberPdfSurvey(uri) { com.example.scanpro.imaging.PdfTextSurvey.of(it) }
+    val surveyed by rememberPdfSurvey(uri) { PdfTextSurvey.of(it) }
     val result = surveyed
-    val survey = (result as? Survey.Ready<com.example.scanpro.imaging.PdfTextSurvey>)?.value
+    val survey = (result as? Survey.Ready<PdfTextSurvey>)?.value
     val nothingToRead = (survey != null) && (survey.ocrPages == 0)
     val unreadable = result == Survey.Locked || result == Survey.Failed
     ToolPage(

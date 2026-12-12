@@ -50,6 +50,9 @@ import com.example.scanpro.core.util.formatBytes
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import com.example.scanpro.core.designsystem.IconTile
 
 /** What the options step of a tool says about the file it is about to work on. */
 private class PickedFile(val name: String, val sizeBytes: Long, val pages: Int?, val isPdf: Boolean)
@@ -235,11 +238,11 @@ internal fun ToolChooser(tile: PdfToolCard, onPick: (PdfToolCard) -> Unit, onDis
         text = {
             Column {
                 tools.forEach { tool ->
-                    androidx.compose.material3.ListItem(
+                    ListItem(
                         headlineContent = { Text(stringResource(tool.title)) },
                         supportingContent = TOOL_DESCRIPTIONS[tool.id]?.let { res -> { Text(stringResource(res)) } },
-                        leadingContent = { com.example.scanpro.core.designsystem.IconTile(tool.icon, tool.tone, size = 40.dp, corner = 12.dp, iconSize = 20.dp) },
-                        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                        leadingContent = { IconTile(tool.icon, tool.tone, size = 40.dp, corner = 12.dp, iconSize = 20.dp) },
+                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(MaterialTheme.shapes.medium)

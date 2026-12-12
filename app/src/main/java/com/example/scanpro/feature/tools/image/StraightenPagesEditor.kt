@@ -76,6 +76,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalConfiguration
 
 /** One measured page as the list shows it: its tilt. Its small picture is drawn by the row while it is on screen. */
 internal class StraightenRow(val skew: PageSkew)
@@ -300,7 +301,7 @@ private fun StraightenPageRow(row: StraightenRow, on: Boolean, images: AnnotateP
                     skew.hasText -> stringResource(R.string.straighten_has_text)
                     angle == null -> stringResource(R.string.straighten_unmeasured)
                     abs(angle) < 0.05f -> stringResource(R.string.straighten_straight)
-                    else -> stringResource(R.string.straighten_tilt, String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0], "%.1f", angle))
+                    else -> stringResource(R.string.straighten_tilt, String.format(LocalConfiguration.current.locales[0], "%.1f", angle))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

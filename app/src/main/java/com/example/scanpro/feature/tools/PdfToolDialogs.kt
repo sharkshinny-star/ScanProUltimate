@@ -46,6 +46,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfSecurity
+import com.example.scanpro.core.designsystem.scenes.ProcessingDots
+import com.example.scanpro.imaging.PdfToolsEngine
+import kotlin.math.ln
 
 // PDF to images and Images to PDF moved to ConvertToolPages.kt (F211).
 
@@ -74,7 +77,7 @@ internal fun PasswordDialog(
         key2 = isProtect
     ) {
         if (isProtect && fileUri != null) {
-            value = runCatching { com.example.scanpro.imaging.PdfToolsEngine.needsOpenPassword(context, fileUri) }.getOrDefault(false)
+            value = runCatching { PdfToolsEngine.needsOpenPassword(context, fileUri) }.getOrDefault(false)
         } else {
             // "Remove password first" turns this same dialog into Unlock: the old notice must not stay.
             value = false
@@ -140,7 +143,7 @@ internal fun PasswordDialog(
                 }
                 if (alreadyProtected == null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                        com.example.scanpro.core.designsystem.scenes.ProcessingDots(MaterialTheme.colorScheme.primary)
+                        ProcessingDots(MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             stringResource(R.string.msg_tools_checking_protection),
@@ -255,7 +258,7 @@ internal fun passwordBits(password: String): Int {
     // The same character repeated ("aaaaaaaa") is one guess per length, whatever the pool.
     val distinct = password.toSet().size
     val length = if (distinct == 1) 1 else password.length
-    return (length * kotlin.math.ln(pool.coerceAtLeast(2).toDouble()) / kotlin.math.ln(2.0)).toInt()
+    return (length * ln(pool.coerceAtLeast(2).toDouble()) / ln(2.0)).toInt()
 }
 
 /** A bar and a word for [password]'s strength, from [passwordBits]. */
@@ -274,7 +277,7 @@ private fun PasswordStrength(password: String) {
             Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                .clip(RoundedCornerShape(3.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         ) {
             Box(Modifier.fillMaxWidth(share).height(6.dp).background(colour))
@@ -292,7 +295,7 @@ private fun PasswordStrength(password: String) {
 @Composable
 private fun AlreadyProtectedNotice() {
     Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.tertiaryContainer,
         modifier = Modifier.fillMaxWidth()
     ) {

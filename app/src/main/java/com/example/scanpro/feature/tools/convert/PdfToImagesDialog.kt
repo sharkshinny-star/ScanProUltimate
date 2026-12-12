@@ -51,6 +51,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 
 /** Encodes [bitmap] as the engine does for [format]. */
 private fun encodeLike(bitmap: Bitmap, format: ImageExportFormat, out: OutputStream) {
@@ -117,7 +118,7 @@ private suspend fun estimatePdfImages(session: PdfPreviewSession, chosen: List<I
 /** A finished size estimate; [bytes] is null when no sample could be drawn. Null itself means still working it out. */
 internal class Estimate(val bytes: Long?)
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PdfToImagesDialog(
     uri: Uri,

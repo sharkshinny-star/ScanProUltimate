@@ -65,6 +65,8 @@ import com.example.scanpro.imaging.PdfBookmarkTools.Bookmark
 import com.example.scanpro.core.designsystem.scenes.TaskRing
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import androidx.compose.runtime.saveable.listSaver
+import com.example.scanpro.imaging.PdfBookmarkTools
 
 /** What the Bookmarks editor page asks of its holder; [BookmarksEditorViewModel.actions] wires it to the view model. */
 internal class BookmarksEditorActions(
@@ -232,7 +234,7 @@ private fun BookmarkTools(state: BookmarksUiState, index: Int, actions: Bookmark
     val list = state.bookmarks
     val level = list[index].level
     val canUp = (index - 1 downTo 0).firstOrNull { list[it].level <= level }?.let { list[it].level == level } ?: false
-    val end = com.example.scanpro.imaging.PdfBookmarkTools.subtreeEnd(list, index)
+    val end = PdfBookmarkTools.subtreeEnd(list, index)
     val canDown = end < list.size && list[end].level == level
     Row(
         Modifier
@@ -247,9 +249,9 @@ private fun BookmarkTools(state: BookmarksUiState, index: Int, actions: Bookmark
         ToolIcon(Icons.Default.ArrowUpward, stringResource(R.string.bookmarks_move_up), canUp, actions.moveUp)
         ToolIcon(Icons.Default.ArrowDownward, stringResource(R.string.bookmarks_move_down), canDown, actions.moveDown)
         ToolIcon(Icons.AutoMirrored.Filled.FormatIndentDecrease, stringResource(R.string.bookmarks_outdent),
-            com.example.scanpro.imaging.PdfBookmarkTools.canOutdent(list, index), actions.outdent)
+            PdfBookmarkTools.canOutdent(list, index), actions.outdent)
         ToolIcon(Icons.AutoMirrored.Filled.FormatIndentIncrease, stringResource(R.string.bookmarks_indent),
-            com.example.scanpro.imaging.PdfBookmarkTools.canIndent(list, index), actions.indent)
+            PdfBookmarkTools.canIndent(list, index), actions.indent)
         ToolIcon(Icons.Default.Delete, stringResource(R.string.bookmarks_delete), true, actions.delete)
     }
 }
@@ -294,7 +296,7 @@ private fun BookmarkEditDialog(
     )
 }
 
-private val KeptHeadingsSaver = androidx.compose.runtime.saveable.listSaver<Set<Int>, Int>(save = { it.toList() }, restore = { it.toSet() })
+private val KeptHeadingsSaver = listSaver<Set<Int>, Int>(save = { it.toList() }, restore = { it.toSet() })
 
 /** The headings found, each with a tick box; the kept ones replace the list or go after it. */
 @Composable

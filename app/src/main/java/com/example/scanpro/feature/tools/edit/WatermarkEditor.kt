@@ -89,6 +89,16 @@ import com.example.scanpro.imaging.WatermarkConfig
 import com.example.scanpro.imaging.WatermarkGeometry
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.imaging.PageRanges
+import com.example.scanpro.imaging.PageTextSize
+import com.example.scanpro.imaging.PdfStampTools
+import com.example.scanpro.imaging.PdfTextImage
+import kotlin.math.abs
 
 /** The first page as a picture, and its size in points, for the watermark to be drawn on. Null parts mean "could not read it". */
 private class PagePreview(val bitmap: Bitmap?, val widthPt: Float, val heightPt: Float)
@@ -110,7 +120,7 @@ private val SWATCHES = listOf(
  * judged only after the tool has run. Drag the text (or tap) to place it; the rest sits in a panel below the page.
  * The preview is drawn from the same geometry the PDF writer uses, so what is seen here is what is saved.
  */
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun WatermarkEditor(
     uri: Uri,
@@ -124,11 +134,11 @@ internal fun WatermarkEditor(
     // Looked for once when the PDF opens: whether there is a watermark, on how many pages, its words. Remove mode shows
     // it, and Add mode offers to replace a labelled one instead of stacking a second mark on it.
     var searched by remember(uri) { mutableStateOf(false) }
-    var finding by remember(uri) { mutableStateOf<com.example.scanpro.imaging.PdfStampTools.WatermarkFinding?>(null) }
+    var finding by remember(uri) { mutableStateOf<PdfStampTools.WatermarkFinding?>(null) }
     var replaceExisting by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(uri) {
         if (!searched) {
-            finding = runCatching { com.example.scanpro.imaging.PdfStampTools.inspectWatermark(context, uri) }.getOrNull()
+            finding = runCatching { PdfStampTools.inspectWatermark(context, uri) }.getOrNull()
             searched = true
         }
     }
@@ -153,7 +163,7 @@ internal fun WatermarkEditor(
     val pageCount = facts?.pageCount
     // Any script works: text Helvetica cannot write (Hindi, Tamil, emoji) is stamped as a picture (PdfTextImage, F139).
     // A range must also name pages that exist ("7-9" on a 5-page PDF is refused here, not after the run).
-    val parsedRanges = if (allPages) null else com.example.scanpro.imaging.PageRanges.parse(range, pageCount ?: Int.MAX_VALUE).getOrNull()
+    val parsedRanges = if (allPages) null else PageRanges.parse(range, pageCount ?: Int.MAX_VALUE).getOrNull()
     val chosenPages: Int? = when {
         pageCount == null -> null
         allPages -> pageCount
@@ -176,13 +186,13 @@ internal fun WatermarkEditor(
     // Measured once per text, not on every frame of a size or opacity drag (F290); widths scale with the size.
     // Until PDFBox's fonts have loaded (see rememberWithStandardFonts) the phone's bold font stands in for the width.
     val measured = rememberWithStandardFonts<Pair<Boolean, Float>?>(text, fallback = null) {
-        val latin = com.example.scanpro.imaging.PdfTextImage.canEncode(PDType1Font.HELVETICA_BOLD, text)
+        val latin = PdfTextImage.canEncode(PDType1Font.HELVETICA_BOLD, text)
         val width = if (latin) PDType1Font.HELVETICA_BOLD.getStringWidth(text) / 1000f
-            else com.example.scanpro.imaging.PdfTextImage.widthPt(text, 100f) / 100f
+            else PdfTextImage.widthPt(text, 100f) / 100f
         latin to width
     }
     val latinText = measured?.first ?: true
-    val widthPerPt = measured?.second ?: (com.example.scanpro.imaging.PdfTextImage.widthPt(text, 100f) / 100f)
+    val widthPerPt = measured?.second ?: (PdfTextImage.widthPt(text, 100f) / 100f)
     val summary: String? = facts?.let { f ->
         val total = f.pageCount ?: return@let null
         val on = chosenPages ?: return@let null
@@ -190,7 +200,7 @@ internal fun WatermarkEditor(
         val pictureText = !latinText
         val bytes = f.sizeBytes + on * (if (tiled) 2_000L else 250L) + if (pictureText) 25_000L else 0L
         pluralStringResource(R.plurals.edit_wm_pages, total, on, total) + " · " +
-            stringResource(R.string.img_tool_about, com.example.scanpro.core.util.formatBytes(context, bytes))
+            stringResource(R.string.img_tool_about, formatBytes(context, bytes))
     }
 
     // Helvetica Bold, as the writer uses it, so the preview text is the width the saved text will be.
@@ -203,7 +213,7 @@ internal fun WatermarkEditor(
     ) {
         // Composed inside the editor's window, so it opens on top of it.
         if (confirmClose) {
-            com.example.scanpro.core.ui.DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
+            DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
         }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
@@ -225,7 +235,7 @@ internal fun WatermarkEditor(
                                 support,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (showRangeError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp)
                             )
                         }
@@ -299,7 +309,7 @@ internal fun WatermarkEditor(
                     Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 180.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                         val loaded = page
                         if (loaded == null) {
-                            com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation()
+                            FileLoadingAnimation()
                         } else {
                             WatermarkPreviewPage(
                                 page = loaded,
@@ -461,7 +471,7 @@ private fun PositionGrid(cx: Float, cy: Float, enabled: Boolean, onPick: (Float,
         listOf(0.12f, 0.5f, 0.88f).forEach { y ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 spots.forEach { x ->
-                    val here = enabled && kotlin.math.abs(cx - x) < 0.06f && kotlin.math.abs(cy - y) < 0.06f
+                    val here = enabled && abs(cx - x) < 0.06f && abs(cy - y) < 0.06f
                     Box(
                         Modifier
                             .size(width = 44.dp, height = 44.dp)
@@ -519,9 +529,9 @@ private fun WatermarkPreviewPage(
             Canvas(Modifier.fillMaxSize()) {
                 if (text.isBlank()) return@Canvas
                 // The size the PDF gets on this page: grown with the page, and a single mark kept on it (B08).
-                val grown = com.example.scanpro.imaging.PageTextSize.scaled(sizePt, page.widthPt, page.heightPt)
+                val grown = PageTextSize.scaled(sizePt, page.widthPt, page.heightPt)
                 val perPoint = if (sizePt > 0f) textWidthPt / sizePt else 0f
-                val shownPt = if (tiled) grown else com.example.scanpro.imaging.PageTextSize.fitted(grown, perPoint, angle, page.widthPt, page.heightPt)
+                val shownPt = if (tiled) grown else PageTextSize.fitted(grown, perPoint, angle, page.widthPt, page.heightPt)
                 val shownWidthPt = perPoint * shownPt
                 val textSizePx = shownPt * scale
                 paint.textSize = textSizePx

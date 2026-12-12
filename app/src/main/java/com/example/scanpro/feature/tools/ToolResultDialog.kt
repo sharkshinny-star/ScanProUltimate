@@ -86,6 +86,21 @@ import androidx.compose.material3.TextButton
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import java.util.Random
+import java.util.zip.ZipInputStream
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** What the preview slot of the result shows when the file cannot be drawn (a zip, a text file, a locked PDF). */
 private sealed interface ResultPreview {
@@ -166,7 +181,7 @@ internal fun unpackForSharing(cacheDir: File, zip: File): List<File>? = runCatch
     val destinationPrefix = dir.canonicalPath + File.separator
     val parts = mutableListOf<File>()
     var total = 0L
-    java.util.zip.ZipInputStream(zip.inputStream().buffered()).use { input ->
+    ZipInputStream(zip.inputStream().buffered()).use { input ->
         while (true) {
             val entry = input.nextEntry ?: break
             if (entry.isDirectory) continue
@@ -267,11 +282,11 @@ internal fun ResultDialog(
                 savingToPhotos = false
                 val message = if (saved > 0) context.resources.getQuantityString(R.plurals.tools_result_saved_to_photos, saved, saved)
                 else saveToPhotosFailed
-                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
     }
-    val heightPx = with(androidx.compose.ui.platform.LocalDensity.current) { 156.dp.roundToPx() }
+    val heightPx = with(LocalDensity.current) { 156.dp.roundToPx() }
     val preview by produceState<ResultPreview?>(null, file) { value = withContext(BackgroundWork.thumbnails) { loadResultPreview(file, heightPx) } }
 
     val isCompression = result.comparesSize && result.originalSizeBytes > 0 && result.outputSizeBytes > 0
@@ -280,11 +295,11 @@ internal fun ResultDialog(
 
     // The tick springs in once, so completion feels like an event rather than a screen change.
     var shown by remember { mutableStateOf(false) }
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) {
         shown = true
         // One short tick with the tick mark: a long job is often finished while the phone is looked away from.
-        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
     }
     // Kept as the State and read only in the tick's layer, so a spring frame redraws the tick instead of composing the
     // whole result again.
@@ -351,7 +366,7 @@ internal fun ResultDialog(
                 Text(
                     file.extension.uppercase() + " · " + formatBytes(context, result.outputSizeBytes.takeIf { it > 0 } ?: file.length()) +
                         // How many pages came out, for a PDF (F197): the first thing to check after Split, Merge or N-up.
-                        (if (file.extension.equals("pdf", ignoreCase = true) && result.pageCount > 0) " · " + androidx.compose.ui.res.pluralStringResource(R.plurals.pdf_outcome_pages, result.pageCount, result.pageCount) else ""),
+                        (if (file.extension.equals("pdf", ignoreCase = true) && result.pageCount > 0) " · " + pluralStringResource(R.plurals.pdf_outcome_pages, result.pageCount, result.pageCount) else ""),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -459,8 +474,8 @@ internal fun ResultDialog(
                                 // The clipboard and its toast belong on the main thread.
                                 withContext(Dispatchers.Main) {
                                     if (all != null) copyText(context, all.trimEnd())
-                                    else android.widget.Toast.makeText(
-                                        context, tooLongToCopy, android.widget.Toast.LENGTH_LONG
+                                    else Toast.makeText(
+                                        context, tooLongToCopy, Toast.LENGTH_LONG
                                     ).show()
                                 }
                             }
@@ -498,7 +513,7 @@ internal fun ResultDialog(
                             stringResource(R.string.common_share),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
+                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
                         )
                     }
                     OutlinedButton(
@@ -515,7 +530,7 @@ internal fun ResultDialog(
                             stringResource(R.string.tools_results_save),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
+                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
                         )
                     }
                 }
@@ -534,7 +549,7 @@ internal fun ResultDialog(
                             stringResource(R.string.tools_result_save_to_photos),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
+                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
                         )
                     }
                 }
@@ -592,12 +607,12 @@ private class Speck(val angle: Float, val reach: Float, val sizeDp: Float, val s
 private fun SuccessBurst(modifier: Modifier) {
     val context = LocalContext.current
     val animationsOn = remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
     if (!animationsOn) return
-    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, androidx.compose.animation.core.tween(950, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+        progress.animateTo(1f, tween(950, easing = LinearOutSlowInEasing))
     }
     val colours = listOf(
         MaterialTheme.colorScheme.primary,
@@ -607,7 +622,7 @@ private fun SuccessBurst(modifier: Modifier) {
         MaterialTheme.colorScheme.secondary
     )
     val specks = remember {
-        val random = java.util.Random(20261111L)
+        val random = Random(20261111L)
         List(24) { i ->
             Speck(
                 angle = (i / 24f) * (2f * Math.PI.toFloat()) + random.nextFloat() * 0.35f,
@@ -627,9 +642,9 @@ private fun SuccessBurst(modifier: Modifier) {
         val fade = 1f - t * t
         specks.forEach { speck ->
             val travel = distance * speck.reach * t
-            val x = center.x + kotlin.math.cos(speck.angle) * travel
+            val x = center.x + cos(speck.angle) * travel
             // A little gravity, so the specks fall away rather than freeze in a ring.
-            val y = center.y + kotlin.math.sin(speck.angle) * travel + distance * 0.25f * t * t
+            val y = center.y + sin(speck.angle) * travel + distance * 0.25f * t * t
             val px = speck.sizeDp * density
             val colour = colours[speck.colour].copy(alpha = fade)
             val at = androidx.compose.ui.geometry.Offset(x, y)
@@ -639,7 +654,7 @@ private fun SuccessBurst(modifier: Modifier) {
                     1 -> drawRect(colour, androidx.compose.ui.geometry.Offset(x - px / 2f, y - px / 4f), androidx.compose.ui.geometry.Size(px, px / 2f))
                     else -> drawRoundRect(
                         colour, androidx.compose.ui.geometry.Offset(x - px / 2f, y - px / 2f), androidx.compose.ui.geometry.Size(px, px),
-                        androidx.compose.ui.geometry.CornerRadius(px / 4f)
+                        CornerRadius(px / 4f)
                     )
                 }
             }

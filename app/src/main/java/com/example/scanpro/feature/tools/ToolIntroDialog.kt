@@ -9,6 +9,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.HintInput
 import com.example.scanpro.core.designsystem.IllustratedDialog
 import com.example.scanpro.core.designsystem.ToolFlowIllustration
+import com.example.scanpro.core.designsystem.scenes.ToolDemo
+import com.example.scanpro.core.designsystem.scenes.toolDemoScene
 
 /** What a tool's first-time introduction says: what it does, what it starts from, and how that is picked. */
 internal class ToolIntro(@StringRes val description: Int, val input: HintInput) {
@@ -89,8 +91,8 @@ internal fun ToolIntroDialog(tool: PdfToolCard, intro: ToolIntro, onContinue: ()
         body = stringResource(intro.description),
         // The tool's own demonstration when it has one (F195); the general file-to-tool picture otherwise.
         illustration = {
-            val scene = com.example.scanpro.core.designsystem.scenes.toolDemoScene(tool.id)
-            if (scene != null) com.example.scanpro.core.designsystem.scenes.ToolDemo(scene, Modifier.fillMaxSize())
+            val scene = toolDemoScene(tool.id)
+            if (scene != null) ToolDemo(scene, Modifier.fillMaxSize())
             else ToolFlowIllustration(tool.icon, tool.tone, intro.input, Modifier.fillMaxSize())
         },
         confirmText = stringResource(R.string.common_continue),

@@ -68,6 +68,7 @@ import com.example.scanpro.imaging.PageNumberPosition
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.ReadyMadeChain
 import org.json.JSONArray
+import androidx.compose.ui.graphics.vector.ImageVector
 
 /** Keeps the chain being built through a rotation, as the same JSON a saved chain uses (no password in it). */
 private val StepsSaver = Saver<List<BatchStep>, String>(
@@ -378,7 +379,7 @@ private fun StepRow(
 }
 
 @Composable
-private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.requiredSize(48.dp)) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
     }

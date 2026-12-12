@@ -123,6 +123,25 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.webkit.MimeTypeMap
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.example.scanpro.feature.tools.edit.EditMode
+import com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel
+import com.example.scanpro.feature.tools.edit.EditPdfShell
+import com.example.scanpro.imaging.BatchTools
+import com.example.scanpro.imaging.HtmlToPdf
+import com.example.scanpro.imaging.MergeOptions
+import com.example.scanpro.imaging.isDigitallySigned
+import com.example.scanpro.navigation.isWideWindow
+import java.util.ArrayList
 
 /** What the Office to PDF picker offers; the converter checks the file itself too. */
 private val OFFICE_MIME_TYPES = arrayOf(
@@ -152,11 +171,11 @@ fun PdfToolsScreen(
     /** A PDF the viewer asked to open in one tool, until [onOpenRequestTaken] is called. */
     openRequest: ToolOpenRequest? = null,
     onOpenRequestTaken: () -> Unit = {},
-    viewModel: PdfToolsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    viewModel: PdfToolsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     // Snackbar text read from a launcher callback: LocalResources follows configuration changes (lint LocalContextGetResourceValueCall).
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             // Only leftovers from earlier sessions: a recent folder may belong to an editor that survived a screen turn
@@ -195,24 +214,24 @@ fun PdfToolsScreen(
     LaunchedEffect(pendingResultDelete) {
         val file = pendingResultDelete ?: return@LaunchedEffect
         snackbarHostState.currentSnackbarData?.dismiss()
-        val answer = snackbarHostState.showSnackbar(resultDeletedLabel, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long)
-        if (answer == androidx.compose.material3.SnackbarResult.ActionPerformed) viewModel.undoResultDelete(file) else viewModel.settleResultDelete(file)
+        val answer = snackbarHostState.showSnackbar(resultDeletedLabel, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+        if (answer == SnackbarResult.ActionPerformed) viewModel.undoResultDelete(file) else viewModel.settleResultDelete(file)
     }
-    androidx.compose.runtime.DisposableEffect(viewModel) {
+    DisposableEffect(viewModel) {
         onDispose { if (hostActivity?.isChangingConfigurations != true) viewModel.settleResultDelete() }
     }
     val formSession by viewModel.form.collectAsStateWithLifecycle()
     val formWithoutFields by viewModel.formWithoutFields.collectAsStateWithLifecycle()
-    val signViewModel: SignPdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val signViewModel: SignPdfViewModel = hiltViewModel()
     // Only whether Sign PDF is open: its state changes on every frame of a stamp drag, and reading all of it here
     // recomposed this whole screen each time.
     // Read through derivedStateOf, so only a change of "visible" recomposes the readers of signOpen.
     val signStateHolder = signViewModel.state.collectAsStateWithLifecycle()
     val signOpen by remember(signViewModel) { derivedStateOf { signStateHolder.value.visible } }
     // Annotate PDF (F297) keeps its session in a view model with saved state, as Sign PDF does.
-    val annotateViewModel: AnnotatePdfViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val annotateViewModel: AnnotatePdfViewModel = hiltViewModel()
     // The one Edit PDF screen (P2-1): Edit PDF, Annotate PDF and Add image or stamp open it in their mode.
-    val editSession: com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val editSession: EditPdfSessionViewModel = hiltViewModel()
     val editSessionState by editSession.state.collectAsStateWithLifecycle()
     // A session that could not be kept after the app was ended (a protected PDF, or working copies the sweep removed):
     // said once as a message, since the editor it belonged to is not on screen.
@@ -225,12 +244,12 @@ fun PdfToolsScreen(
         }
     }
     // Fill scanned forms (N8) keeps what was typed in a view model with saved state too.
-    val fillScanViewModel: FillScanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val fillScanViewModel: FillScanViewModel = hiltViewModel()
     val fillScanState by fillScanViewModel.state.collectAsStateWithLifecycle()
     // Straighten pages (N9): the PDF being measured; the choices live in the editor.
     var straightenUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     // Bookmarks editor (N5) keeps its list in a view model with saved state, as Annotate PDF does.
-    val bookmarksViewModel: BookmarksEditorViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val bookmarksViewModel: BookmarksEditorViewModel = hiltViewModel()
     val bookmarksState by bookmarksViewModel.state.collectAsStateWithLifecycle()
     // An editor whose Save is running (Annotate, Fill scanned form, Bookmarks): hidden meanwhile, its work kept in its
     // view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
@@ -279,7 +298,7 @@ fun PdfToolsScreen(
     // and the file is picked again (F290).
     LaunchedEffect(Unit) {
         val restored = pendingUri
-        if (restored?.scheme == "file" && restored.path?.let { !java.io.File(it).exists() } == true) pendingUri = null
+        if (restored?.scheme == "file" && restored.path?.let { !File(it).exists() } == true) pendingUri = null
     }
     var pendingImageUris by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var showCompressDialog by rememberSaveable { mutableStateOf(false) }
@@ -504,12 +523,12 @@ fun PdfToolsScreen(
             "blank_pages" -> viewModel.findBlankPages(uri)
             "greyscale" -> showGreyscaleDialog = true
             "invert_pdf" -> showInvertDialog = true
-            "edit_pdf" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.EDIT_TEXT, locked = viewModel.isUnlockedCopy(uri))
+            "edit_pdf" -> editSession.start(uri, EditMode.EDIT_TEXT, locked = viewModel.isUnlockedCopy(uri))
             "flatten" -> showFlattenDialog = true
             "crop_pdf" -> showCropPdfDialog = true
             "redact" -> showRedactDialog = true
             "redact_box" -> showRedactBoxesEditor = true
-            "annotate" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
+            "annotate" -> editSession.start(uri, EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
             "fill_scan" -> fillScanViewModel.open(uri)
             "straighten" -> straightenUri = uri
             "nup" -> showNupDialog = true
@@ -520,7 +539,7 @@ fun PdfToolsScreen(
             // One PDF sent here from a recent file or a result: a batch of one.
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "header_footer" -> showHeaderFooterDialog = true
-            "add_image" -> editSession.start(uri, com.example.scanpro.feature.tools.edit.EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
+            "add_image" -> editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
             // The PDF stays in pendingUri while the camera is open; the pages come back through scannedPages below.
             ADD_SCAN_ID -> onScanForTool?.invoke()
             "sanitise" -> showSanitisePage = true
@@ -554,7 +573,7 @@ fun PdfToolsScreen(
         val scan = scannedPages ?: return@LaunchedEffect
         onScannedPagesTaken()
         val base = pendingUri?.takeIf { selectedTool == ADD_SCAN_ID }
-            ?.takeIf { it.scheme != "file" || it.path?.let { path -> java.io.File(path).exists() } == true }
+            ?.takeIf { it.scheme != "file" || it.path?.let { path -> File(path).exists() } == true }
         if (base != null) viewModel.addScanToPdf(base, scan) else viewModel.keepScanUnsaved(scan)
     }
     // The viewer's Sign, Fill form and other menu items: the request is taken first, so a screen turn or a return to
@@ -584,7 +603,7 @@ fun PdfToolsScreen(
     LaunchedEffect(printFallback) {
         val (html, name) = printFallback ?: return@LaunchedEffect
         viewModel.clearPrintFallback()
-        com.example.scanpro.imaging.HtmlToPdf.printWithDialog(activityContext, html, name)
+        HtmlToPdf.printWithDialog(activityContext, html, name)
     }
     val singlePdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val tool = selectedTool
@@ -612,7 +631,7 @@ fun PdfToolsScreen(
             viewModel.rememberPdfs(uris.take(2))
             compareFiles = listOf(uris[0], uris.getOrNull(1))
         } else if (uris.isNotEmpty() && selectedTool == "batch") {
-            val kept = uris.take(com.example.scanpro.imaging.BatchTools.MAX_FILES)
+            val kept = uris.take(BatchTools.MAX_FILES)
             viewModel.rememberPdfs(kept)
             batchTrimmed = uris.size > kept.size
             batchFiles = kept
@@ -672,7 +691,7 @@ fun PdfToolsScreen(
                 viewModel.merge(inOrder, options)
             },
             onPicked = viewModel::rememberPdfs,
-            initialOptions = com.example.scanpro.imaging.MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
+            initialOptions = MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
         )
     }
     batchFiles?.let { picked ->
@@ -834,9 +853,9 @@ fun PdfToolsScreen(
                     }
                     val originalSigned by produceState(false, session.source, original) {
                         value = original != null &&
-                            withContext(Dispatchers.IO) { com.example.scanpro.imaging.isDigitallySigned(context, Uri.parse(session.source)) }
+                            withContext(Dispatchers.IO) { isDigitallySigned(context, Uri.parse(session.source)) }
                     }
-                    com.example.scanpro.feature.tools.edit.EditPdfShell(
+                    EditPdfShell(
                         session = editSession,
                         text = editPdfChanges,
                         annotate = annotateViewModel,
@@ -1340,7 +1359,7 @@ fun PdfToolsScreen(
             if (showPdfADialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showPdfADialog") {
                     val name by produceState<String?>(null, uri) {
-                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { viewModel.displayName(uri) }.getOrNull() }
+                        value = withContext(Dispatchers.IO) { runCatching { viewModel.displayName(uri) }.getOrNull() }
                     }
                     PdfAExportPage(
                         fileName = name,
@@ -1516,7 +1535,7 @@ fun PdfToolsScreen(
     var category by rememberSaveable { mutableStateOf(ALL_CATEGORIES) }
     val toolsMemory = rememberToolsMemory()
     var showAllResults by rememberSaveable { mutableStateOf(false) }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val listState = rememberLazyListState()
     // F140: Home's "See all" for opened PDFs or tool results opens this tab at that list. The request waits until the list
     // it points at has loaded, then is taken once.
     val focus by ToolsFocusRequest.pending.collectAsStateWithLifecycle()
@@ -1531,7 +1550,7 @@ fun PdfToolsScreen(
     }
     // R61: like Library and Settings, the bar takes the surfaceContainer tint once the list scrolls under it. The offset
     // is reset on a tab switch or a jump, where the list's own position changes without a scroll the bar saw.
-    val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     LaunchedEffect(toolsMemory.tab, focus) { scrollBehavior.state.contentOffset = 0f }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -1541,7 +1560,7 @@ fun PdfToolsScreen(
                 TopAppBar(
                     title = { Text(stringResource(R.string.tools_screen_title)) },
                     scrollBehavior = scrollBehavior,
-                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
                         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                     )
@@ -1560,9 +1579,9 @@ fun PdfToolsScreen(
             // Tools redesign (2026-11-16): three compact tiles to a row on a phone (six on a wide window), so a section
             // fits on one screen instead of three. Two wide cards with their descriptions remain for large text, where
             // three columns would cut the names.
-            val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+            val largeText = LocalDensity.current.fontScale >= 1.3f
             val toolColumns = when {
-                com.example.scanpro.navigation.isWideWindow() -> if (largeText) 4 else 6
+                isWideWindow() -> if (largeText) 4 else 6
                 largeText -> 2
                 else -> 3
             }
@@ -1673,7 +1692,7 @@ internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
     "json" -> "application/json"
     "csv" -> "text/csv"
     // Any other file a tool hands back (File info saves copies of every kind): its own type, never "PDF" by default.
-    else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+    else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
 }
 
 /**
@@ -1703,14 +1722,14 @@ private fun provisionalName(uri: Uri, fallback: String): String =
     uri.lastPathSegment.orEmpty().substringAfterLast('/').substringBeforeLast('.', "").trim().ifBlank { fallback }
 
 /** Keeps the two Compare PDFs slots through a rotation; an empty slot is saved as an empty string. */
-private val SlotUriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri?>?, java.util.ArrayList<String>>(
-    save = { list -> list?.let { java.util.ArrayList(it.map { uri -> uri?.toString().orEmpty() }) } },
+private val SlotUriListSaver = Saver<List<Uri?>?, ArrayList<String>>(
+    save = { list -> list?.let { ArrayList(it.map { uri -> uri?.toString().orEmpty() }) } },
     restore = { saved -> saved.map { s -> s.takeIf { it.isNotEmpty() }?.let(Uri::parse) } }
 )
 
 /** Keeps the files picked for Merge or Images to PDF through a rotation (null when nothing is picked). */
-private val UriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri>?, java.util.ArrayList<String>>(
-    save = { list -> list?.let { java.util.ArrayList(it.map(Uri::toString)) } },
+private val UriListSaver = Saver<List<Uri>?, ArrayList<String>>(
+    save = { list -> list?.let { ArrayList(it.map(Uri::toString)) } },
     restore = { saved -> saved.map(Uri::parse) }
 )
 

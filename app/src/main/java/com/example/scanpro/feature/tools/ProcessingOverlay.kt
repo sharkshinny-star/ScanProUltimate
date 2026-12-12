@@ -58,6 +58,7 @@ import com.example.scanpro.core.designsystem.scenes.ProcessingAnimation
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.StateFlow
 
 /** How the progress card is arranged for the space it is given. */
 internal data class ProgressCardLayout(val sideBySide: Boolean, val dial: Dp, val maxWidth: Dp)
@@ -271,7 +272,7 @@ private fun CancelButton(visible: Boolean, onClick: () -> Unit) {
 
 /** Draws the overlay for the running tool's progress, collecting the flow here so only this part redraws on each tick. */
 @Composable
-internal fun ToolProgressHost(progress: kotlinx.coroutines.flow.StateFlow<ToolProgress?>, onCancel: () -> Unit) {
+internal fun ToolProgressHost(progress: StateFlow<ToolProgress?>, onCancel: () -> Unit) {
     val running by progress.collectAsStateWithLifecycle()
     running?.let {
         ProcessingOverlay(

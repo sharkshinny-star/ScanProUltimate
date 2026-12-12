@@ -57,6 +57,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.TaskRing
+import com.example.scanpro.feature.tools.image.AddImagePage
 
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
 internal class EditorUndo(val canUndo: Boolean, val canRedo: Boolean, val undo: () -> Unit, val redo: () -> Unit) {
@@ -191,7 +192,7 @@ internal fun EditPdfShell(
             onConfirm = { _, _ -> askSave = true },
             host = host
         )
-        EditorKind.IMAGE -> com.example.scanpro.feature.tools.image.AddImagePage(
+        EditorKind.IMAGE -> AddImagePage(
             uri = base,
             onDismiss = close,
             onConfirm = session::applyImage,

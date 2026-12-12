@@ -87,13 +87,21 @@ import com.example.scanpro.core.designsystem.pressTilt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.annotation.VisibleForTesting
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What the Tools landing remembers between visits: the tools the user pinned (in the order they pinned them) and the
  * last few they used. Kept in one small preferences file inside this package; nothing leaves the phone.
  */
 @Stable
-internal class ToolsMemory(private val context: Context, private val scope: kotlinx.coroutines.CoroutineScope) {
+internal class ToolsMemory(private val context: Context, private val scope: CoroutineScope) {
     // Start from the lists read on an earlier visit (2026-11-18): starting empty made Quick access pop in a frame later
     // on every visit to Tools, pushing every section below it about 90dp down.
     var pinned by mutableStateOf(cached?.pinned ?: emptyList())
@@ -180,7 +188,7 @@ internal class ToolsMemory(private val context: Context, private val scope: kotl
 
     companion object {
         /** Tests start from a first visit: the lists kept for this process are dropped. */
-        @androidx.annotation.VisibleForTesting
+        @VisibleForTesting
         internal fun forgetForTests() { cached = null }
 
         private const val PREFS = "tools_ui"
@@ -267,15 +275,15 @@ internal val TOOL_KEYWORDS = mapOf(
 )
 
 /** PDF | Images at the top of the Tools page: two equal segments, each at least 48dp tall. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ToolsTabs(selected: ToolsTab, onSelect: (ToolsTab) -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
         ToolsTab.entries.forEachIndexed { index, tab ->
             SegmentedButton(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, ToolsTab.entries.size),
+                shape = SegmentedButtonDefaults.itemShape(index, ToolsTab.entries.size),
                 modifier = Modifier.heightIn(min = 48.dp).testTag("tools-tab-${tab.key}")
             ) {
                 Text(
@@ -293,7 +301,7 @@ enum class ToolsFocus(internal val key: String) { RESULTS("results-header"), REC
 
 /** One-shot: set by Home just before switching to the Tools tab, taken by the Tools list once it can show it. */
 object ToolsFocusRequest {
-    val pending = kotlinx.coroutines.flow.MutableStateFlow<ToolsFocus?>(null)
+    val pending = MutableStateFlow<ToolsFocus?>(null)
 }
 
 /**
@@ -301,10 +309,10 @@ object ToolsFocusRequest {
  * its row has been laid out: start at the end (where Your results and Recent PDFs are) and step back until it shows.
  */
 internal suspend fun androidx.compose.foundation.lazy.LazyListState.scrollToKey(key: Any) {
-    androidx.compose.runtime.withFrameNanos { }
+    withFrameNanos { }
     scrollToItem((layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
     repeat(40) {
-        androidx.compose.runtime.withFrameNanos { }
+        withFrameNanos { }
         layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { found ->
             scrollToItem(found.index)
             return
@@ -408,7 +416,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
                         Text(stringResource(R.string.tools_no_match_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         if (onClearSearch != null) {
                             Spacer(Modifier.height(12.dp))
-                            androidx.compose.material3.OutlinedButton(onClick = onClearSearch, modifier = Modifier.heightIn(min = 48.dp)) {
+                            OutlinedButton(onClick = onClearSearch, modifier = Modifier.heightIn(min = 48.dp)) {
                                 Text(stringResource(R.string.tools_no_match_show_all), textAlign = TextAlign.Center)
                             }
                         }

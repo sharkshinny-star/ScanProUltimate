@@ -23,6 +23,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
+import com.example.scanpro.imaging.PdfToolResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /** Changes of the open editor that have not been written into a working copy yet. */
 internal sealed interface PendingEdits {
@@ -182,7 +184,7 @@ class EditPdfSessionViewModel @Inject constructor(
     }
 
     /** Writes [pending] on [base] into [out]: how a mode's changes reach a working copy, and the final save. */
-    internal suspend fun write(pending: PendingEdits, base: Uri, out: File): com.example.scanpro.imaging.PdfToolResult =
+    internal suspend fun write(pending: PendingEdits, base: Uri, out: File): PdfToolResult =
         when (pending) {
             is PendingEdits.Text -> PdfTextEditTool.save(context, base, pending.snapshot.edits, out)
             is PendingEdits.MarkUp -> PdfAnnotateTools.annotatePdf(
@@ -213,7 +215,7 @@ class EditPdfSessionViewModel @Inject constructor(
                     val result = work(Uri.parse(st.base), out)
                     check(out.length() > 0)
                     // What the engine said (a change left out, old words still in the file) goes with the saved copy.
-                    (result as? com.example.scanpro.imaging.PdfToolResult)?.warnings.orEmpty()
+                    (result as? PdfToolResult)?.warnings.orEmpty()
                 }.onFailure { out.delete() }
             }
             _busy.value = false
@@ -225,7 +227,7 @@ class EditPdfSessionViewModel @Inject constructor(
         }
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val stateWriter = Dispatchers.IO.limitedParallelism(1)
 
     private fun update(next: EditSessionState) {

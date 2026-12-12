@@ -27,6 +27,10 @@ import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.imaging.PdfInfo
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.imaging.PaperSizes
+import java.text.NumberFormat
+import kotlin.math.round
 
 /** Editable PDF facts and metadata fields, kept standalone for screenshot testing. */
 @Composable
@@ -52,8 +56,8 @@ internal fun PdfInfoContent(
         // The exact byte count too: "1.2 MB" alone hides whether the phone counts 1000 or 1024 to a kilobyte.
         InfoRow(
             stringResource(R.string.tools_info_size),
-            formatBytes(androidx.compose.ui.platform.LocalContext.current, info.sizeBytes) + "\n" +
-                stringResource(R.string.cvt_info_bytes, java.text.NumberFormat.getIntegerInstance().format(info.sizeBytes))
+            formatBytes(LocalContext.current, info.sizeBytes) + "\n" +
+                stringResource(R.string.cvt_info_bytes, NumberFormat.getIntegerInstance().format(info.sizeBytes))
         )
         InfoRow(stringResource(R.string.cvt_info_security), stringResource(if (info.encrypted) R.string.cvt_info_encrypted else R.string.cvt_info_not_encrypted))
         InfoRow(stringResource(R.string.cvt_info_form_fields), if (info.formFields > 0) info.formFields.toString() else stringResource(R.string.cvt_info_none))
@@ -101,19 +105,19 @@ private fun pdfPageSizeText(info: PdfInfo): String? {
     val w = info.pageWidthPt
     val h = info.pageHeightPt
     if (w <= 0f || h <= 0f) return null
-    val number = java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 0 }
+    val number = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 0 }
     val mm = stringResource(
         R.string.cvt_size_mm,
-        kotlin.math.round(com.example.scanpro.imaging.PaperSizes.toMillimetres(w)).toInt(),
-        kotlin.math.round(com.example.scanpro.imaging.PaperSizes.toMillimetres(h)).toInt()
+        round(PaperSizes.toMillimetres(w)).toInt(),
+        round(PaperSizes.toMillimetres(h)).toInt()
     )
     val inches = stringResource(
         R.string.cvt_size_in,
-        number.format(com.example.scanpro.imaging.PaperSizes.toInches(w).toDouble()),
-        number.format(com.example.scanpro.imaging.PaperSizes.toInches(h).toDouble())
+        number.format(PaperSizes.toInches(w).toDouble()),
+        number.format(PaperSizes.toInches(h).toDouble())
     )
     val orientation = stringResource(if (w > h) R.string.cvt_landscape else R.string.cvt_portrait)
-    val parts = listOfNotNull(com.example.scanpro.imaging.PaperSizes.name(w, h), "$mm ($inches)", orientation)
+    val parts = listOfNotNull(PaperSizes.name(w, h), "$mm ($inches)", orientation)
     val text = parts.joinToString(" · ")
     return if (info.mixedPageSizes) text + "\n" + stringResource(R.string.cvt_info_mixed_sizes) else text
 }

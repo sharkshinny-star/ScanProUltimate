@@ -72,6 +72,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.exifinterface.media.ExifInterface
 
 /** The aspect ratios offered, width over height; null is free, 0 is the picture's own. */
 private val CROP_RATIOS: List<Pair<Float?, Int>> = listOf(
@@ -101,7 +103,7 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
             val preview = ImageProcessor.decodeOrientedScaled(sourcePath, 1600) ?: return@withContext null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(sourcePath, bounds)
-            val turn = runCatching { androidx.exifinterface.media.ExifInterface(sourcePath).rotationDegrees }.getOrDefault(0)
+            val turn = runCatching { ExifInterface(sourcePath).rotationDegrees }.getOrDefault(0)
             val size = if (turn == 90 || turn == 270) IntSize(bounds.outHeight, bounds.outWidth) else IntSize(bounds.outWidth, bounds.outHeight)
             preview to size
         }
@@ -351,7 +353,7 @@ private fun CropPixelSize(pixels: () -> IntSize) {
 }
 
 @Composable
-private fun EditorAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun EditorAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Icon(icon, contentDescription = null, tint = EditorText, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))

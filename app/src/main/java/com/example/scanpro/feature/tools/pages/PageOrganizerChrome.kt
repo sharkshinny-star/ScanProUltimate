@@ -33,6 +33,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.text.TextAutoSize
 
 /** The organiser's title in [mode]: each tool opens under its tile's name (Delete pages, not Organise). */
 internal fun organizerTitleRes(mode: String): Int = when (mode) {
@@ -77,20 +80,20 @@ internal fun OrganizerTopBar(
     menuEnabled: Boolean,
     menuOpen: Boolean,
     onMenuOpenChange: (Boolean) -> Unit,
-    menu: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    menu: @Composable ColumnScope.() -> Unit,
     saveLabel: String,
     saveEnabled: Boolean,
     onSave: () -> Unit
 ) {
     TopAppBar(
-        windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        windowInsets = WindowInsets(0, 0, 0, 0),
         title = {
             Text(
                 title,
                 maxLines = 1,
                 softWrap = false,
                 style = MaterialTheme.typography.titleMedium,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                autoSize = TextAutoSize.StepBased(
                     minFontSize = 12.sp,
                     maxFontSize = MaterialTheme.typography.titleMedium.fontSize
                 ),

@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.pressTilt
+import androidx.compose.foundation.layout.Box
+import com.example.scanpro.core.ui.cardTitleLines
 
 /**
  * A tool as a card (F140): its icon, its name and one line on what it does. Pressing it shrinks it a touch, so a tap
@@ -95,7 +97,7 @@ private fun ToolCard(
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start
     ) {
         if (compact) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 IconTile(tool.icon, tool.tone, size = 48.dp, corner = 15.dp, iconSize = 24.dp)
                 if (pinned) {
                     Icon(
@@ -110,7 +112,7 @@ private fun ToolCard(
             Text(
                 name,
                 style = MaterialTheme.typography.labelLarge,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
                 // Three lines: "PDF to Word, Excel or text" and "Pages per sheet (N-up)" were cut off at two, and the
                 // names are longer still in the Indian languages.
                 maxLines = 3,
@@ -282,7 +284,7 @@ internal fun SearchResultRow(hit: SearchHit, onClick: () -> Unit) {
                 TOOL_DESCRIPTIONS[hit.tool.id]?.let { stringResource(it) } ?: stringResource(hit.sectionTitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = com.example.scanpro.core.ui.cardTitleLines(),
+                maxLines = cardTitleLines(),
                 overflow = TextOverflow.Ellipsis
             )
         }

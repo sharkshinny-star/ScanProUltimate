@@ -111,6 +111,7 @@ import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
 import java.util.Locale
+import androidx.compose.ui.text.font.Font
 
 // ---- what the controls offer ----------------------------------------------------------------------------------
 
@@ -143,10 +144,10 @@ internal fun familyName(family: PdfTextEditor.Family): String = when (family) {
 }
 
 private fun carriedFamily(regular: Int, bold: Int, italic: Int, boldItalic: Int) = FontFamily(
-    androidx.compose.ui.text.font.Font(regular),
-    androidx.compose.ui.text.font.Font(bold, FontWeight.Bold),
-    androidx.compose.ui.text.font.Font(italic, FontWeight.Normal, FontStyle.Italic),
-    androidx.compose.ui.text.font.Font(boldItalic, FontWeight.Bold, FontStyle.Italic)
+    Font(regular),
+    Font(bold, FontWeight.Bold),
+    Font(italic, FontWeight.Normal, FontStyle.Italic),
+    Font(boldItalic, FontWeight.Bold, FontStyle.Italic)
 )
 
 private val RobotoFamily = carriedFamily(R.font.roboto_regular, R.font.roboto_bold, R.font.roboto_italic, R.font.roboto_bold_italic)

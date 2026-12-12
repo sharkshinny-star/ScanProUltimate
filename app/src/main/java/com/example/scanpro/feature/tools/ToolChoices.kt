@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
 import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.ocrScriptForLanguage
 
 /** Where the tools keep small choices between runs (the same file Compress PDF's last level lives in). */
 internal const val TOOL_PREFS = ToolUiPrefs.FILE
@@ -16,7 +17,7 @@ private const val LAST_OCR_SCRIPT = "last_ocr_script"
  * (and Marathi, Nepali) are written in Devanagari. ML Kit has no model for Tamil, Telugu, Kannada or Malayalam script,
  * so those, like English, start on Latin.
  */
-internal fun defaultOcrScript(language: String): OcrScript = com.example.scanpro.model.ocrScriptForLanguage(language)
+internal fun defaultOcrScript(language: String): OcrScript = ocrScriptForLanguage(language)
 
 /** The script chosen last time in Make searchable or PDF to text, or the app language's default. */
 internal fun initialOcrScript(context: Context): OcrScript {

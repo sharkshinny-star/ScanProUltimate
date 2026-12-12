@@ -120,6 +120,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import androidx.compose.ui.unit.IntOffset
 
 /** Draws page [page] [width] pixels wide; null when it cannot be drawn. The editor's page pictures come from here. */
 internal fun interface AnnotatePageImages {
@@ -612,7 +613,7 @@ private fun AnnotatePage(
             val ptToPx = w / pageSize.first
             drawRect(Color.White, o, Size(w, h))
             if (bitmap != null) {
-                drawImage(bitmap.asImageBitmap(), dstOffset = androidx.compose.ui.unit.IntOffset(o.x.toInt(), o.y.toInt()), dstSize = IntSize(w.toInt(), h.toInt()))
+                drawImage(bitmap.asImageBitmap(), dstOffset = IntOffset(o.x.toInt(), o.y.toInt()), dstSize = IntSize(w.toInt(), h.toInt()))
             }
             drawRect(Color(0x33000000), o, Size(w, h), style = Stroke(1f))
             // Annotations the file already has: the page picture shows those with an appearance; the rest are drawn here.

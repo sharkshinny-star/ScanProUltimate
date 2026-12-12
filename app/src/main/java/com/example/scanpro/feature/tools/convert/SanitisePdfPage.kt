@@ -41,6 +41,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.imaging.PdfSanitiseTools
 import com.example.scanpro.imaging.PdfSanitiseTools.Category
+import com.example.scanpro.feature.tools.toolFailureText
+import kotlinx.coroutines.CancellationException
 
 /** What the scan of the picked PDF came to: still reading, the findings, or why it could not be read. */
 internal sealed class SanitiseScan {
@@ -60,10 +62,10 @@ internal fun SanitisePdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: (Set<Ca
     val scan by produceState<SanitiseScan>(SanitiseScan.Reading, uri) {
         value = try {
             SanitiseScan.Found(PdfSanitiseTools.inspect(context, uri))
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            SanitiseScan.Failed(com.example.scanpro.feature.tools.toolFailureText(error, failedText))
+            SanitiseScan.Failed(toolFailureText(error, failedText))
         }
     }
     SanitisePdfContent(uri, scan, onDismiss, onConfirm)

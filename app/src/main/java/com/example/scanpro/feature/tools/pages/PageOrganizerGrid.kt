@@ -57,6 +57,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import androidx.compose.foundation.BorderStroke
+import com.example.scanpro.core.designsystem.DragHintLayout
+import com.example.scanpro.core.designsystem.DragToReorderHint
 
 /** A short line above the pages: how to use the screen, or why the action is not available. */
 /**
@@ -64,7 +67,7 @@ import com.example.scanpro.R
  * place. Used wherever items are reordered by press and hold (Merge, Organise pages, Images to PDF).
  */
 @Composable
-internal fun ReorderHintBanner(text: String, layout: com.example.scanpro.core.designsystem.DragHintLayout, modifier: Modifier = Modifier) {
+internal fun ReorderHintBanner(text: String, layout: DragHintLayout, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
@@ -74,7 +77,7 @@ internal fun ReorderHintBanner(text: String, layout: com.example.scanpro.core.de
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        com.example.scanpro.core.designsystem.DragToReorderHint(
+        DragToReorderHint(
             layout = layout,
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
@@ -143,7 +146,7 @@ internal fun OrganizerPageCard(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = if (chosen) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        border = if (chosen) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         shadowElevation = if (isDragging) 8.dp else 0.dp,
         modifier = Modifier
             .fillMaxWidth()

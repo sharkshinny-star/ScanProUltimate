@@ -87,6 +87,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.geometry.CornerRadius
 
 /** Width the page being cropped is drawn at, and the strip's thumbnails. */
 private const val EDITOR_PAGE_WIDTH = 1000
@@ -403,7 +404,7 @@ private fun DrawScope.drawCropEditor(image: ImageBitmap, page: Rect, crop: CropF
     }
     val bar = 22.dp.toPx()
     val thick = 6.dp.toPx()
-    val corner = androidx.compose.ui.geometry.CornerRadius(thick / 2f)
+    val corner = CornerRadius(thick / 2f)
     fun bar(centre: Offset, horizontal: Boolean) {
         val size = if (horizontal) Size(bar, thick) else Size(thick, bar)
         val topLeft = Offset(centre.x - size.width / 2f, centre.y - size.height / 2f)
@@ -423,7 +424,7 @@ private fun DrawScope.drawKeptPart(image: ImageBitmap, crop: CropFraction, inset
     val srcWidth = (crop.width * image.width).roundToInt().coerceIn(1, image.width - srcLeft)
     val srcHeight = (crop.height * image.height).roundToInt().coerceIn(1, image.height - srcTop)
     val target = fitPage(IntSize(size.width.roundToInt(), size.height.roundToInt()), srcWidth, srcHeight, inset) ?: return
-    drawRoundRect(Color.Black.copy(alpha = 0.12f), target.topLeft + Offset(0f, 6f), target.size, androidx.compose.ui.geometry.CornerRadius(6f))
+    drawRoundRect(Color.Black.copy(alpha = 0.12f), target.topLeft + Offset(0f, 6f), target.size, CornerRadius(6f))
     drawImage(
         image,
         srcOffset = IntOffset(srcLeft, srcTop),

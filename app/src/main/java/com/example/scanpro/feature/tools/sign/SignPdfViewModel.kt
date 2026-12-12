@@ -35,6 +35,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.graphics.BitmapFactory
+import android.graphics.Typeface
+import androidx.lifecycle.SavedStateHandle
+import com.example.scanpro.core.text.isOutOfSpace
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 /** What the Sign PDF screen shows. [visible] false means the tool is not open. */
 data class SignUiState(
@@ -69,18 +75,18 @@ data class SignUiState(
 class SignPdfViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val library: SignatureLibrary,
-    private val saved: androidx.lifecycle.SavedStateHandle
+    private val saved: SavedStateHandle
 ) : ViewModel() {
     private val _state = MutableStateFlow(restore() ?: SignUiState())
 
     // B09: what a stamp is kept inside. Page shapes (height / width) are noted as pages are drawn; stamp shapes are
     // read from each picture's header once. Until both are known a stamp is only kept centred on the page, as before.
-    private val pageAspects = java.util.concurrent.ConcurrentHashMap<Int, Float>()
-    private val stampAspects = java.util.concurrent.ConcurrentHashMap<String, Float>()
+    private val pageAspects = ConcurrentHashMap<Int, Float>()
+    private val stampAspects = ConcurrentHashMap<String, Float>()
 
     private fun stampAspect(file: File): Float? = stampAspects[file.absolutePath] ?: run {
-        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
         if (bounds.outWidth > 0 && bounds.outHeight > 0) (bounds.outHeight.toFloat() / bounds.outWidth).also { stampAspects[file.absolutePath] = it } else null
     }
 
@@ -181,7 +187,7 @@ class SignPdfViewModel @Inject constructor(
             } catch (_: InvalidPasswordException) {
                 _state.value = SignUiState(visible = true, passwordFor = uri, wrongPassword = true)
             } catch (error: Exception) {
-                _state.value = SignUiState(visible = true, failed = true, noSpace = com.example.scanpro.core.text.isOutOfSpace(error))
+                _state.value = SignUiState(visible = true, failed = true, noSpace = isOutOfSpace(error))
             }
         }
     }
@@ -239,7 +245,7 @@ class SignPdfViewModel @Inject constructor(
     }
 
     /** A typed stamp, such as a date, drawn to a transparent picture so any script the phone can show is kept. */
-    fun addText(text: String, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(0xFF111111), typeface: android.graphics.Typeface? = android.graphics.Typeface.DEFAULT) {
+    fun addText(text: String, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(0xFF111111), typeface: Typeface? = Typeface.DEFAULT) {
         val clean = text.replace('\n', ' ').trim().take(MAX_TEXT_LENGTH)
         if (clean.isEmpty()) return
         val target = _state.value.target()
@@ -440,18 +446,18 @@ class SignPdfViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { library.delete(file) }
     }
 
-    private fun textBitmap(text: String, colorArgb: Int, tf: android.graphics.Typeface?): Bitmap {
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+    private fun textBitmap(text: String, colorArgb: Int, tf: Typeface?): Bitmap {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorArgb
             textSize = TEXT_SIZE
-            typeface = tf ?: android.graphics.Typeface.DEFAULT
+            typeface = tf ?: Typeface.DEFAULT
         }
         val padding = TEXT_PADDING
         val metrics = paint.fontMetrics
-        val width = kotlin.math.ceil(paint.measureText(text)).toInt() + padding * 2
-        val height = kotlin.math.ceil(metrics.descent - metrics.ascent).toInt() + padding * 2
-        val bitmap = androidx.core.graphics.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1))
-        android.graphics.Canvas(bitmap).drawText(text, padding.toFloat(), padding - metrics.ascent, paint)
+        val width = ceil(paint.measureText(text)).toInt() + padding * 2
+        val height = ceil(metrics.descent - metrics.ascent).toInt() + padding * 2
+        val bitmap = createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1))
+        Canvas(bitmap).drawText(text, padding.toFloat(), padding - metrics.ascent, paint)
         return bitmap
     }
 
@@ -485,7 +491,7 @@ class SignPdfViewModel @Inject constructor(
 
         /** [degrees] snapped to -180, -90, 0, 90 or 180 when within [SNAP_DEGREES] of one, otherwise unchanged. */
         internal fun snapRotation(degrees: Float): Float =
-            floatArrayOf(-180f, -90f, 0f, 90f, 180f).firstOrNull { kotlin.math.abs(degrees - it) <= SNAP_DEGREES } ?: degrees
+            floatArrayOf(-180f, -90f, 0f, 90f, 180f).firstOrNull { abs(degrees - it) <= SNAP_DEGREES } ?: degrees
 
         private const val SIGNATURE_WIDTH = 0.35f
         private const val TEXT_WIDTH = 0.3f

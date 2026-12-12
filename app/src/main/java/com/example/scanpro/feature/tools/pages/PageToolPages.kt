@@ -134,6 +134,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateList
 
 /*
  * The page tools' option pages (F210): Split, Page numbers, N-up, Remove blank pages and Insert pages. Each shows the
@@ -258,7 +260,7 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
     val facts by rememberPdfFacts(found.uri)
     val ticked = rememberSaveable(
         found,
-        saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Int>, Int>(
+        saver = listSaver<SnapshotStateList<Int>, Int>(
             save = { it.toList() },
             restore = { mutableStateListOf(*it.toTypedArray()) }
         )

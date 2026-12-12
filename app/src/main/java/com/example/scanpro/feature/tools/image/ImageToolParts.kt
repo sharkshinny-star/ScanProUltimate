@@ -69,6 +69,10 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import android.util.Log
+import androidx.compose.ui.text.style.TextAlign
+import androidx.exifinterface.media.ExifInterface
+import kotlin.math.ceil
 
 /** The longest side of the copy a tool screen shows and estimates from. */
 private const val PREVIEW_SIDE = 1280
@@ -109,7 +113,7 @@ internal fun loadImage(context: Context, uri: Uri): LoadedImage? {
     val temp = try {
         PdfToolsEngine.copyUriToTemp(context, uri, "img_preview_${UUID.randomUUID()}.tmp")
     } catch (error: Throwable) {
-        android.util.Log.w(LOAD_TAG, "Could not copy the picked picture: ${error.javaClass.simpleName}")
+        Log.w(LOAD_TAG, "Could not copy the picked picture: ${error.javaClass.simpleName}")
         return null
     }
     try {
@@ -117,13 +121,13 @@ internal fun loadImage(context: Context, uri: Uri): LoadedImage? {
         if (preview == null) {
             val mime = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 .also { BitmapFactory.decodeFile(temp.absolutePath, it) }.outMimeType
-            android.util.Log.w(LOAD_TAG, "The picked picture could not be decoded (type $mime, ${temp.length()} bytes)")
+            Log.w(LOAD_TAG, "The picked picture could not be decoded (type $mime, ${temp.length()} bytes)")
             return null
         }
         // The provider's own facts first; when it will not answer (some apps return no size or refuse a second
         // read), the copy already in hand gives the same facts.
         val meta = ImageToolsEngine.inspectImage(context, uri) ?: run {
-            android.util.Log.w(LOAD_TAG, "The picture's provider gave no details; using the copy")
+            Log.w(LOAD_TAG, "The picture's provider gave no details; using the copy")
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(temp.absolutePath, bounds)
             ImageMetadata(
@@ -134,7 +138,7 @@ internal fun loadImage(context: Context, uri: Uri): LoadedImage? {
                 mimeType = bounds.outMimeType
             )
         }
-        val turn = runCatching { androidx.exifinterface.media.ExifInterface(temp.absolutePath).rotationDegrees }.getOrDefault(0)
+        val turn = runCatching { ExifInterface(temp.absolutePath).rotationDegrees }.getOrDefault(0)
         val sideways = turn == 90 || turn == 270
         return LoadedImage(
             meta = meta,
@@ -145,7 +149,7 @@ internal fun loadImage(context: Context, uri: Uri): LoadedImage? {
             height = if (sideways) meta.width else meta.height
         )
     } catch (error: Throwable) {
-        android.util.Log.w(LOAD_TAG, "Reading the picked picture failed: ${error.javaClass.simpleName}")
+        Log.w(LOAD_TAG, "Reading the picked picture failed: ${error.javaClass.simpleName}")
         return null
     } finally {
         temp.delete()
@@ -251,8 +255,8 @@ internal fun shapeForFit(fit: ImageResizeFit): (Bitmap, Int, Int) -> Bitmap = { 
         ImageResizeFit.STRETCH, ImageResizeFit.FIT -> Bitmap.createScaledBitmap(source, w, h, true)
         ImageResizeFit.FILL -> {
             val k = maxOf(w.toFloat() / source.width, h.toFloat() / source.height)
-            val gw = kotlin.math.ceil(source.width * k).toInt().coerceAtLeast(w)
-            val gh = kotlin.math.ceil(source.height * k).toInt().coerceAtLeast(h)
+            val gw = ceil(source.width * k).toInt().coerceAtLeast(w)
+            val gh = ceil(source.height * k).toInt().coerceAtLeast(h)
             val grown = Bitmap.createScaledBitmap(source, gw, gh, true)
             val cut = Bitmap.createBitmap(grown, (gw - w) / 2, (gh - h) / 2, w, h)
             if (grown !== cut && grown !== source) grown.recycle()
@@ -320,7 +324,7 @@ internal fun ImagePreviewCard(
                         stringResource(R.string.img_tool_unreadable),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        textAlign = TextAlign.Center
                     )
                 }
             } else {

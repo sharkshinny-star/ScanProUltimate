@@ -109,6 +109,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.example.scanpro.core.designsystem.DragHintLayout
+import com.example.scanpro.work.CacheCleaner
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * One picked photo in the Images to PDF editor. [file] is what goes into the PDF; [original] is the photo
@@ -143,7 +149,7 @@ internal fun decodeOrderedImages(saved: List<Any>): List<OrderedImage> =
         OrderedImage(id, File(filePath), name, File(originalPath), rotation, filter, File(unstyledPath))
     }
 
-internal val OrderedImageListSaver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<OrderedImage>, Any>(
+internal val OrderedImageListSaver = listSaver<SnapshotStateList<OrderedImage>, Any>(
     save = { list -> encodeOrderedImages(list) },
     restore = { saved -> mutableStateListOf<OrderedImage>().apply { addAll(decodeOrderedImages(saved)) } }
 )
@@ -166,7 +172,7 @@ internal fun ImagesToPdfEditor(
     val stagingDirPath = rememberSaveable { File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}").apply {
         mkdirs()
         // R288: a killed app can restore this screen, so the cleaner keeps the pictures a day, not an hour.
-        runCatching { File(this, com.example.scanpro.work.CacheCleaner.RESTORABLE_MARKER).createNewFile() }
+        runCatching { File(this, CacheCleaner.RESTORABLE_MARKER).createNewFile() }
     }.absolutePath }
     val stagingDir = remember(stagingDirPath) { File(stagingDirPath).apply { mkdirs() } }
 
@@ -174,7 +180,7 @@ internal fun ImagesToPdfEditor(
     var isLoading by remember { mutableStateOf(false) }
     // Jobs still running on the photos: "Rotate all" starts one per photo, and the first to finish used to switch the
     // veil off and enable Continue while the others were still writing their files (F211).
-    var pendingJobs by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var pendingJobs by remember { mutableIntStateOf(0) }
     val isProcessing = pendingJobs > 0
     var croppingItem by remember { mutableStateOf<OrderedImage?>(null) }
     var cropFailed by rememberSaveable { mutableStateOf(false) }
@@ -247,7 +253,7 @@ internal fun ImagesToPdfEditor(
 
     // One job at a time, each from the picture as it is when the job starts: two quick Rotate taps both turned the
     // original, so one turn was lost while the count said 180 (F290).
-    val jobLock = remember { kotlinx.coroutines.sync.Mutex() }
+    val jobLock = remember { Mutex() }
 
     suspend fun applyGeometry(id: String, addRotation: Int = 0, makeUnstyled: (File) -> File) = jobLock.withLock {
         val item = order.firstOrNull { it.id == id } ?: return@withLock
@@ -526,7 +532,7 @@ internal fun ImagesToPdfEditor(
                             }
                         }
                         else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
-                            ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), com.example.scanpro.core.designsystem.DragHintLayout.Grid)
+                            ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), DragHintLayout.Grid)
                             ReorderablePageGrid(
                                 items = order,
                                 key = { it.id },

@@ -81,6 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import android.net.Uri
 
 /** The pictures of a PDF, already saved to [dir] so the picker can show them and the chosen ones can be kept. */
 internal class ExtractPreview(val dir: File, val images: List<ExtractedImage>)
@@ -92,7 +93,7 @@ internal class ExtractPreview(val dir: File, val images: List<ExtractedImage>)
  */
 @Composable
 internal fun ExtractImagesPicker(
-    uri: android.net.Uri,
+    uri: Uri,
     preview: ExtractPreview?,
     selected: Set<Int>,
     onLoaded: (ExtractPreview) -> Unit,

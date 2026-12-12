@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.RectangleShape
 
 /** Which part of a group's panel an item is: the heading on top, rows of tools, the last row. */
 internal enum class PanelPart { TOP, MIDDLE, BOTTOM }
@@ -64,7 +66,7 @@ private val PanelEdgeWidth = 1.dp
 internal fun Modifier.panel(part: PanelPart): Modifier {
     val shape = when (part) {
         PanelPart.TOP -> RoundedCornerShape(topStart = PanelRadius, topEnd = PanelRadius)
-        PanelPart.MIDDLE -> androidx.compose.ui.graphics.RectangleShape
+        PanelPart.MIDDLE -> RectangleShape
         PanelPart.BOTTOM -> RoundedCornerShape(bottomStart = PanelRadius, bottomEnd = PanelRadius)
     }
     val filled = this.background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
@@ -167,7 +169,7 @@ internal fun FoldingPanelHeading(text: String, subtitle: String, open: Boolean, 
             .padding(top = 16.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(onClickLabel = action, role = androidx.compose.ui.semantics.Role.Button, onClick = onToggle)
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
             .testTag("tools-advanced-toggle")
             .heightIn(min = 56.dp)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = if (open) 8.dp else 12.dp),
@@ -200,7 +202,7 @@ internal const val PANEL_ROWS = 2
 /** The foot of a folded group's panel: "Show all (n)" opens the rest of its tools, "Show fewer" folds them again. */
 @Composable
 internal fun PanelShowAll(open: Boolean, total: Int, onToggle: () -> Unit) {
-    androidx.compose.foundation.layout.Box(
+    Box(
         Modifier
             .fillMaxWidth()
             .panel(PanelPart.BOTTOM)

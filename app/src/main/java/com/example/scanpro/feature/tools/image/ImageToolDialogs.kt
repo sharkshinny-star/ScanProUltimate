@@ -86,6 +86,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 
 /*
  * Compress, Convert and Resize image (rebuilt, F193). Each screen shows the picture large with the real result of the
@@ -275,7 +277,7 @@ internal fun ConvertImageDialog(
     onConfirm: (targetFormat: ImageExportFormat, quality: Int) -> Unit,
     onConvertToPdf: () -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val single = uris.size == 1
     val load by rememberImageLoad(context, uris.first())
     val image = (load as? ImageLoad.Ready)?.image
@@ -501,7 +503,7 @@ internal fun ResizeImageDialog(
     val img = image
     val origW = img?.width ?: 0
     val origH = img?.height ?: 0
-    androidx.compose.runtime.LaunchedEffect(img) {
+    LaunchedEffect(img) {
         if (img != null && widthInput.isEmpty() && heightInput.isEmpty()) {
             widthInput = (img.width / 2).coerceAtLeast(10).toString()
             heightInput = (img.height / 2).coerceAtLeast(10).toString()

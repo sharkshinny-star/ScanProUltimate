@@ -81,6 +81,12 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.InkColourRow
+import com.example.scanpro.core.ui.InkColors
 
 /** Pages are drawn at this width in pixels: sharp on a phone, light on memory (one page at a time). */
 private const val PAGE_RENDER_WIDTH = 1080
@@ -121,7 +127,7 @@ fun SignPdfScreen(
     // Undo for Remove and for "On every page", said in a snackbar like the rest of the app (R200/F433).
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    val res = LocalContext.current.resources
     val undoLabel = stringResource(R.string.common_undo)
     fun offerUndo(message: String, undo: (() -> Unit)?) {
         scope.launch {
@@ -181,7 +187,7 @@ fun SignPdfScreen(
                                 stringResource(R.string.sign_page_of, state.page + 1, state.pageCount),
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.weight(1f),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                textAlign = TextAlign.Center
                             )
                             IconButton(onClick = { viewModel.showPage(state.page + 1) }, enabled = state.page < state.pageCount - 1) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.sign_next_page))
@@ -492,7 +498,7 @@ private fun SignPasswordDialog(wrong: Boolean, onDismiss: () -> Unit, onConfirm:
 private fun SignTextDialog(onDismiss: () -> Unit, onConfirm: (String, Color, Typeface?) -> Unit) {
     // Starts as today's date, the usual thing to put beside a signature.
     var text by remember { mutableStateOf(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date())) }
-    var color by remember { mutableStateOf(com.example.scanpro.core.ui.InkColors.first().second) }
+    var color by remember { mutableStateOf(InkColors.first().second) }
     var typeface by remember { mutableStateOf<Typeface?>(Typeface.DEFAULT) }
     val fonts = listOf(
         stringResource(R.string.tools_edit_font_sans) to Typeface.DEFAULT,
@@ -512,15 +518,15 @@ private fun SignTextDialog(onDismiss: () -> Unit, onConfirm: (String, Color, Typ
                     label = { Text(stringResource(R.string.sign_text_label)) },
                     modifier = Modifier.fillMaxWidth()
                 )
-                com.example.scanpro.core.designsystem.InkColourRow(
-                    presets = com.example.scanpro.core.ui.InkColors,
+                InkColourRow(
+                    presets = InkColors,
                     selected = color,
                     onSelect = { color = it }
                 )
-                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Stable keys by position: translated font names could coincide.
                     itemsIndexed(fonts, key = { index, _ -> index }) { _, (name, tf) ->
-                        androidx.compose.material3.FilterChip(
+                        FilterChip(
                             selected = typeface == tf,
                             onClick = { typeface = tf },
                             label = { Text(name) }

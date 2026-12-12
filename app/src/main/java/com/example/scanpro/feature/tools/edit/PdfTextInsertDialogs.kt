@@ -60,6 +60,9 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.imaging.TextExportFormat
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.imaging.PdfTextSurvey
 
 /**
  * A protected PDF that PDF to text or Insert pages reached: it is shown as [fileName], and [wrongPassword] is true when
@@ -73,7 +76,7 @@ data class SourcePasswordRequest(
 )
 
 /** Why a protected PDF's password is asked for; picks the question and the "no password afterwards" note. */
-enum class PasswordPurpose(@androidx.annotation.StringRes val prompt: Int, @androidx.annotation.StringRes val note: Int) {
+enum class PasswordPurpose(@StringRes val prompt: Int, @StringRes val note: Int) {
     /** PDF to Word, Excel or text reads the file's text. */
     TEXT(R.string.tools_source_password_prompt_text, R.string.tools_source_password_note_text),
     /** Insert pages takes pages from it. */
@@ -93,15 +96,15 @@ internal fun PdfToTextDialog(
     onConfirm: (TextExportFormat, OcrScript, oneSheet: Boolean) -> Unit,
     initialFormat: TextExportFormat = TextExportFormat.WORD
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     var format by rememberSaveable { mutableStateOf(initialFormat) }
     var script by rememberSaveable { mutableStateOf(initialOcrScript(context)) }
     var oneSheet by rememberSaveable { mutableStateOf(initialExcelOneSheet(context)) }
     // Before running (F211): which pages are copied and which are read with OCR, by the engine's own rule.
     val facts by rememberPdfFacts(uri)
-    val surveyed by rememberPdfSurvey(uri) { com.example.scanpro.imaging.PdfTextSurvey.of(it) }
+    val surveyed by rememberPdfSurvey(uri) { PdfTextSurvey.of(it) }
     val result = surveyed
-    val survey = (result as? Survey.Ready<com.example.scanpro.imaging.PdfTextSurvey>)?.value
+    val survey = (result as? Survey.Ready<PdfTextSurvey>)?.value
     val pageCount = facts?.pageCount ?: survey?.pageCount
     // The one-sheet choice only means something for Excel and a PDF of more than one page.
     val offerOneSheet = format == TextExportFormat.EXCEL && (pageCount ?: 0) > 1

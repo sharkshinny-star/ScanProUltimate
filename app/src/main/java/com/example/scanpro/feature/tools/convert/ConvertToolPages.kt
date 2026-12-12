@@ -112,6 +112,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import android.provider.OpenableColumns
 
 /*
  * The convert and info tools' pages (F211): PDF to images, Images to PDF, Office to PDF, Extract images and Repair.
@@ -269,7 +270,7 @@ internal fun FactsCard(content: @Composable () -> Unit) {
 private fun readOfficeSurvey(context: Context, uri: Uri): OfficeSurvey = try {
     val resolver = context.contentResolver
     val name = runCatching {
-        resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
     }.getOrNull()
     val kind = OfficeToHtml.kindOf(resolver.getType(uri), name)
     resolver.openInputStream(uri)?.use { OfficeSurvey.of(kind, it) } ?: OfficeSurvey(kind, problem = OfficeSurvey.Problem.UNREADABLE)

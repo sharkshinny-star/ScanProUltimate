@@ -51,13 +51,15 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
+import androidx.annotation.StringRes
+import com.example.scanpro.core.ui.cardTitleLines
 
 /**
  * What Home's one "Recent" section shows (F140). Home used to stack a "Recent files" strip (opened PDFs and tool
  * results, with its own chips) on top of the "Recent" scans grid: two recent sections, one under the other. Now there is
  * one heading and these chips pick the kind; only kinds that have something get a chip.
  */
-enum class HomeRecentKind(@androidx.annotation.StringRes val label: Int) {
+enum class HomeRecentKind(@StringRes val label: Int) {
     SCANS(R.string.home_recent_scans),
     OPENED(R.string.home_recent_opened),
     RESULTS(R.string.tools_results_title)
@@ -172,10 +174,10 @@ private fun HomeRecentCard(item: HomeRecentItem) {
             item.title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            maxLines = com.example.scanpro.core.ui.cardTitleLines(),
+            maxLines = cardTitleLines(),
             // Every card the same height: the row is as tall as its tallest visible card, so it grew and shrank while
             // scrolled sideways past one- and two-line titles, moving everything below it.
-            minLines = com.example.scanpro.core.ui.cardTitleLines(),
+            minLines = cardTitleLines(),
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp)
         )

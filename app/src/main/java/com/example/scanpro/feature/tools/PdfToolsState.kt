@@ -3,6 +3,10 @@ package com.example.scanpro.feature.tools
 import android.net.Uri
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldRules
+import com.example.scanpro.core.designsystem.scenes.PROCESSING_LOOP_MS
+import com.example.scanpro.imaging.MergeOptions
+import com.example.scanpro.imaging.PdfSignatureCheck
+import com.example.scanpro.imaging.metadata.FileMetadata
 
 /** A form being filled in: its fields as read from the file, and what the user has typed or picked so far. */
 data class FormSession(val uri: Uri, val fields: List<FormField>, val values: Map<String, String>) {
@@ -26,7 +30,7 @@ data class ToolProgress(
  * is drawn. Nothing is held when the phone's animations are turned off.
  */
 internal object ToolFinish {
-    const val MIN_VISIBLE_MS = com.example.scanpro.core.designsystem.scenes.PROCESSING_LOOP_MS
+    const val MIN_VISIBLE_MS = PROCESSING_LOOP_MS
     const val FINISH_MS = 700L
 
     fun holdMillis(visibleForMillis: Long, animationsOn: Boolean): Long =
@@ -44,7 +48,7 @@ data class MergePasswordRequest(
     val wrongPassword: Boolean,
     val attempt: Int,
     /** The page order chosen for the merge, so the run after the password keeps it. */
-    val options: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions(),
+    val options: MergeOptions = MergeOptions(),
 )
 
 /** A single-file tool ready to open [uri]: the screen shows that tool's options. */
@@ -60,8 +64,8 @@ data class BlankPagesFound(val uri: Uri, val pageCount: Int, val blankPages: Lis
  */
 data class FileInfoSession(
     val uri: Uri,
-    val meta: com.example.scanpro.imaging.metadata.FileMetadata,
-    val signatures: List<com.example.scanpro.imaging.PdfSignatureCheck.Result>? = null,
+    val meta: FileMetadata,
+    val signatures: List<PdfSignatureCheck.Result>? = null,
     val signaturesLocked: Boolean = false,
     /** R258: the password just tried did not open the PDF. */
     val signaturesWrongPassword: Boolean = false,

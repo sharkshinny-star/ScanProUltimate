@@ -78,6 +78,20 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.heading
 import com.example.scanpro.R
 import kotlinx.coroutines.withContext
+import android.content.Context
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.DragHintLayout
+import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.feature.tools.firstPageThumbWidth
+import com.example.scanpro.imaging.MergeOptions
 
 /**
  * What the Merge editor shows about one picked PDF. [pages] is null when it could not be counted: [locked] when the
@@ -85,7 +99,7 @@ import kotlinx.coroutines.withContext
  */
 private class MergeFileInfo(val name: String, val sizeBytes: Long, val pages: Int?, val thumbnail: Bitmap?, val locked: Boolean = false)
 
-private fun loadMergeInfo(context: android.content.Context, uri: Uri, name: String, thumbHeightPx: Int): MergeFileInfo {
+private fun loadMergeInfo(context: Context, uri: Uri, name: String, thumbHeightPx: Int): MergeFileInfo {
     var pages: Int? = null
     var thumb: Bitmap? = null
     var size = 0L
@@ -98,7 +112,7 @@ private fun loadMergeInfo(context: android.content.Context, uri: Uri, name: Stri
                 PdfRenderer(pfd).use { renderer ->
                     pages = renderer.pageCount
                     if (renderer.pageCount > 0) renderer.openPage(0).use { page ->
-                        val bitmap = Bitmap.createBitmap(com.example.scanpro.feature.tools.firstPageThumbWidth(page.width, page.height, thumbHeightPx), thumbHeightPx, Bitmap.Config.ARGB_8888)
+                        val bitmap = Bitmap.createBitmap(firstPageThumbWidth(page.width, page.height, thumbHeightPx), thumbHeightPx, Bitmap.Config.ARGB_8888)
                         bitmap.eraseColor(AndroidColor.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         thumb = bitmap
@@ -127,17 +141,17 @@ internal fun MergeEditor(
     initialUris: List<Uri>,
     displayName: (Uri) -> String,
     onDismiss: () -> Unit,
-    onConfirm: (List<Uri>, com.example.scanpro.imaging.MergeOptions) -> Unit,
+    onConfirm: (List<Uri>, MergeOptions) -> Unit,
     onPicked: (List<Uri>) -> Unit = {},
     /** The page order chosen last time, when the editor comes back after a failure or a cancelled password. */
-    initialOptions: com.example.scanpro.imaging.MergeOptions = com.example.scanpro.imaging.MergeOptions(reverseSecond = true)
+    initialOptions: MergeOptions = MergeOptions(reverseSecond = true)
 ) {
     val context = LocalContext.current
     // Front and back scans (N10): offered for two files, kept through a screen turn.
-    var interleave by rememberSaveable { androidx.compose.runtime.mutableStateOf(initialOptions.interleave) }
-    var reverseSecond by rememberSaveable { androidx.compose.runtime.mutableStateOf(initialOptions.reverseSecond) }
+    var interleave by rememberSaveable { mutableStateOf(initialOptions.interleave) }
+    var reverseSecond by rememberSaveable { mutableStateOf(initialOptions.reverseSecond) }
     val order = rememberSaveable(
-        saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Uri>, String>(
+        saver = listSaver<SnapshotStateList<Uri>, String>(
             save = { list -> list.map(Uri::toString) },
             restore = { saved -> mutableStateListOf(*saved.map(Uri::parse).toTypedArray()) }
         )
@@ -145,7 +159,7 @@ internal fun MergeEditor(
     // Read once per file, off the main thread, and kept while the editor is open: the cards and the totals both use it
     // (F210; each card used to read its file again whenever it scrolled back into view).
     val infos = remember { mutableStateMapOf<Uri, MergeFileInfo>() }
-    val thumbPx = with(androidx.compose.ui.platform.LocalDensity.current) { 88.dp.roundToPx() }
+    val thumbPx = with(LocalDensity.current) { 88.dp.roundToPx() }
     val orderNow = order.toList()
     LaunchedEffect(orderNow) {
         val active = orderNow.toSet()
@@ -155,10 +169,10 @@ internal fun MergeEditor(
         }
     }
     // Closing after the list was rearranged, added to or trimmed asks first, as Organise and Sign do.
-    var confirmDiscard by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val close = { if (order.toList() != initialUris) confirmDiscard = true else onDismiss() }
     if (confirmDiscard) {
-        com.example.scanpro.core.ui.DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
+        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }
     val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val fresh = uris.filter { it !in order }
@@ -176,7 +190,7 @@ internal fun MergeEditor(
                         title = {
                             Column {
                                 Text(stringResource(R.string.tools_order_merge_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tools_merge_files_count, order.size, order.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(pluralStringResource(R.plurals.tools_merge_files_count, order.size, order.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },
                         navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
@@ -203,7 +217,7 @@ internal fun MergeEditor(
                             Button(
                                 onClick = {
                                     val alternate = interleave && order.size == 2
-                                    onConfirm(order.toList(), com.example.scanpro.imaging.MergeOptions(interleave = alternate, reverseSecond = alternate && reverseSecond))
+                                    onConfirm(order.toList(), MergeOptions(interleave = alternate, reverseSecond = alternate && reverseSecond))
                                 },
                                 enabled = order.size >= 2,
                                 shape = RoundedCornerShape(16.dp),
@@ -232,7 +246,7 @@ internal fun MergeEditor(
                             Text(
                                 stringResource(R.string.tools_merge_need_two),
                                 style = MaterialTheme.typography.titleMedium,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(16.dp))
                             OutlinedButton(onClick = { addFiles.launchOrExplain(context, arrayOf("application/pdf")) }) {
@@ -244,7 +258,7 @@ internal fun MergeEditor(
                     } else {
                         ReorderHintBanner(
                             stringResource(R.string.tools_merge_hint),
-                            com.example.scanpro.core.designsystem.DragHintLayout.List,
+                            DragHintLayout.List,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                         )
                         ReorderablePageGrid(
@@ -279,7 +293,7 @@ private fun MergeFileCard(
     onRemove: () -> Unit,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
-    context: android.content.Context
+    context: Context
 ) {
     // Dragging is the only visible way to reorder; TalkBack and switch users get Move up / Move down actions.
     val moveUpLabel = stringResource(R.string.tools_order_move_up)
@@ -317,7 +331,7 @@ private fun MergeFileCard(
                     val size = Formatter.formatShortFileSize(context, loaded.sizeBytes)
                     Text(
                         when {
-                            loaded.pages != null -> androidx.compose.ui.res.pluralStringResource(R.plurals.tools_merge_meta, loaded.pages, loaded.pages, size)
+                            loaded.pages != null -> pluralStringResource(R.plurals.tools_merge_meta, loaded.pages, loaded.pages, size)
                             loaded.locked -> stringResource(R.string.tools_merge_meta_locked, size)
                             else -> stringResource(R.string.pages_merge_unreadable, size)
                         },
@@ -371,7 +385,7 @@ private fun MergeOrderOptions(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
-                        .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                        .semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
         }
@@ -387,14 +401,14 @@ private fun MergeSwitchRow(title: String, subtitle: String, checked: Boolean, on
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = null)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -412,19 +426,19 @@ private fun MergeSummary(order: List<Uri>, infos: Map<Uri, MergeFileInfo>) {
     } else {
         val pages = known.sumOf { it.pages ?: 0 }
         val bytes = known.sumOf { it.sizeBytes }
-        val pagesText = androidx.compose.ui.res.pluralStringResource(R.plurals.pdf_outcome_pages, pages, pages)
+        val pagesText = pluralStringResource(R.plurals.pdf_outcome_pages, pages, pages)
         val unknown = known.count { it.pages == null }
         stringResource(R.string.pages_merge_summary, pagesText, formatBytes(context, bytes)) +
-            if (unknown > 0) " " + androidx.compose.ui.res.pluralStringResource(R.plurals.pages_merge_not_counted, unknown, unknown) else ""
+            if (unknown > 0) " " + pluralStringResource(R.plurals.pages_merge_not_counted, unknown, unknown) else ""
     }
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
-            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+            .semantics { liveRegion = LiveRegionMode.Polite }
     )
 }

@@ -74,6 +74,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.Dp
+import com.example.scanpro.data.FirstRunHints
 
 /*
  * Shared pieces for the PDF tool pages (F195): what the picked PDF is (pages, size, first page), what the tool will
@@ -105,7 +111,7 @@ internal suspend fun loadPdfFacts(context: Context, uri: Uri): PdfFacts {
     val size = sizeOf(context, uri)
     val session = try {
         PdfPreviewSession.open(context, uri)
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+    } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Throwable) {
         return PdfFacts(null, size, null, 0, 0)
@@ -191,13 +197,13 @@ internal fun PdfOutcomeRow(before: PdfFacts, after: PdfOutcome?) {
  * rendered only when reached, with [resultFilter] on every page. [result] is drawn on the first page only unless
  * [resultOnEveryPage], because most tools work it out for the first page (a redaction box, a crop).
  */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PdfResultPreview(
     facts: PdfFacts?,
     result: (DrawScope.(page: Rect) -> Unit)? = null,
     resultFilter: ColorFilter? = null,
-    height: androidx.compose.ui.unit.Dp = 300.dp,
+    height: Dp = 300.dp,
     uri: Uri? = null,
     resultOnEveryPage: Boolean = false,
 ) {
@@ -215,8 +221,8 @@ internal fun PdfResultPreview(
             .clip(RoundedCornerShape(20.dp))
             .padding(4.dp)
         if (swipeable) {
-            val pager = androidx.compose.foundation.pager.rememberPagerState { pageCount }
-            androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = frame) { index ->
+            val pager = rememberPagerState { pageCount }
+            HorizontalPager(state = pager, modifier = frame) { index ->
                 val bitmap = if (index == 0) facts?.firstPage else {
                     val rendered by produceState<Bitmap?>(null, session, index) {
                         val open = session ?: return@produceState
@@ -311,14 +317,14 @@ internal fun ToolDemoCard(toolId: String?, about: String? = null) {
     // folded on every later visit until they tap it (owner, 2026-11-19). "New" is as for the other introductions
     // (FirstRunHints: armed by finishing the welcome, re-armed by Settings > Show introductions again), so someone
     // updating from an older version is not shown every card again.
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val firstVisit = androidx.compose.runtime.remember(toolId) {
-        toolId != null && com.example.scanpro.data.FirstRunHints.isDue(context, com.example.scanpro.data.FirstRunHints.demoKey(toolId))
+    val context = LocalContext.current
+    val firstVisit = remember(toolId) {
+        toolId != null && FirstRunHints.isDue(context, FirstRunHints.demoKey(toolId))
     }
     var open by rememberSaveable(toolId) { mutableStateOf(firstVisit) }
-    androidx.compose.runtime.LaunchedEffect(toolId) {
+    LaunchedEffect(toolId) {
         if (firstVisit && toolId != null) {
-            com.example.scanpro.data.FirstRunHints.markSeen(context, com.example.scanpro.data.FirstRunHints.demoKey(toolId))
+            FirstRunHints.markSeen(context, FirstRunHints.demoKey(toolId))
         }
     }
     val stateText = stringResource(if (open) R.string.tool_demo_shown else R.string.tool_demo_hidden)

@@ -78,6 +78,11 @@ import com.example.scanpro.imaging.metadata.MetaField
 import com.example.scanpro.imaging.metadata.MetaGroup
 import com.example.scanpro.imaging.metadata.MetadataEdit
 import com.example.scanpro.imaging.metadata.Sensitivity
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import java.text.DateFormat
 
 /** Groups with more rows than this start folded, showing the first few. */
 private const val FOLDED_ROWS = 8
@@ -361,10 +366,10 @@ internal fun SignatureSection(session: FileInfoSession, onCheck: ((String) -> Un
                     singleLine = true,
                     isError = session.signaturesWrongPassword,
                     supportingText = if (session.signaturesWrongPassword) ({ Text(stringResource(R.string.meta_sig_wrong_password)) }) else null,
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
-                        imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -375,7 +380,7 @@ internal fun SignatureSection(session: FileInfoSession, onCheck: ((String) -> Un
             }
             return@ToolSection
         }
-        val dateFormat = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+        val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
         results.orEmpty().forEach { result ->
             val (icon, tint, state) = when (result.integrity) {
                 PdfSignatureCheck.Integrity.INTACT -> Triple(Icons.Default.CheckCircle, MaterialTheme.colorScheme.primary, R.string.meta_sig_intact)

@@ -29,6 +29,7 @@ import com.example.scanpro.data.RecentPdf
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.material3.HorizontalDivider
 
 @Composable
 internal fun RecentPdfsHeader(onClear: () -> Unit) {
@@ -73,7 +74,7 @@ internal fun RecentPdfRow(pdf: RecentPdf, onOpen: () -> Unit, onUseWith: (String
         ) { close ->
             DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_open)) }, onClick = { close(); onOpen() })
             DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_use_with_tool)) }, onClick = { close(); toolsOpen = true })
-            androidx.compose.material3.HorizontalDivider()
+            HorizontalDivider()
             DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_remove_from_recent)) }, onClick = { close(); removing = true })
         }
         // The same file straight into a tool, without picking it again.

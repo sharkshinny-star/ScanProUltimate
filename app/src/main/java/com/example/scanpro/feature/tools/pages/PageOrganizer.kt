@@ -115,6 +115,17 @@ import com.example.scanpro.imaging.PdfPreviewSession
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import com.example.scanpro.core.designsystem.DragHintLayout
+import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.core.util.formatBytes
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 
 internal data class ThumbnailPageModel(
     val index: Int,
@@ -152,7 +163,7 @@ internal fun PdfPageOrganizerSheet(
     // Page order, rotations and selections survive rotation and window changes; thumbnails are re-rendered on demand.
     val pages = rememberSaveable(
         uri,
-        saver = androidx.compose.runtime.saveable.listSaver(
+        saver = listSaver(
             save = { list -> list.flatMap { listOf(it.index, it.rotation, if (it.selected) 1 else 0) } },
             restore = { flat -> mutableStateListOf<ThumbnailPageModel>().apply { flat.chunked(3).forEach { (i, r, sel) -> add(ThumbnailPageModel(i, r, sel == 1)) } } }
         )
@@ -176,11 +187,11 @@ internal fun PdfPageOrganizerSheet(
         pages.addAll(previous)
     }
 
-    androidx.compose.runtime.DisposableEffect(uri) {
+    DisposableEffect(uri) {
         var opened: PdfPreviewSession? = null
         val job = scope.launch {
             try {
-                val preview = withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.IO) {
+                val preview = withContext(NonCancellable + Dispatchers.IO) {
                     PdfPreviewSession.open(context, uri)
                 }
                 if (!isActive) {
@@ -191,7 +202,7 @@ internal fun PdfPageOrganizerSheet(
                 opened = preview
                 session = preview
                 if (pages.isEmpty()) pages.addAll((0 until preview.pageCount).map { ThumbnailPageModel(it, selected = defaultSelected) })
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
                 loadError = protectedError
@@ -211,8 +222,8 @@ internal fun PdfPageOrganizerSheet(
     val isLoading = session == null && loadError == null
     val keptCount = pages.count { it.selected }
     // The picked file's size, for the estimate under the pages (read once, off the main thread).
-    val fileSize by androidx.compose.runtime.produceState(0L, uri) {
-        value = withContext(kotlinx.coroutines.Dispatchers.IO) { sizeOf(context, uri) }
+    val fileSize by produceState(0L, uri) {
+        value = withContext(Dispatchers.IO) { sizeOf(context, uri) }
     }
     val totalPages = session?.pageCount ?: pages.size
     val turnedCount = pages.count { (mode == "rotate" || it.selected) && it.rotation % 360 != 0 }
@@ -330,7 +341,7 @@ internal fun PdfPageOrganizerSheet(
     val requestClose = { if (hasEdits) confirmClose = true else onClose() }
     BackHandler(enabled = hasEdits) { confirmClose = true }
     if (confirmClose) {
-        com.example.scanpro.core.ui.DiscardEditsDialog(
+        DiscardEditsDialog(
             onKeepEditing = { confirmClose = false },
             onDiscard = { confirmClose = false; onClose() }
         )
@@ -338,7 +349,7 @@ internal fun PdfPageOrganizerSheet(
     // Leaving for another page tool with unapplied edits asks first, as closing does.
     var pendingTool by rememberSaveable { mutableStateOf<String?>(null) }
     pendingTool?.let { tool ->
-        com.example.scanpro.core.ui.DiscardEditsDialog(
+        DiscardEditsDialog(
             onKeepEditing = { pendingTool = null },
             onDiscard = { pendingTool = null; onOpenTool?.invoke(tool) }
         )
@@ -353,7 +364,7 @@ internal fun PdfPageOrganizerSheet(
     }
     var pendingMode by rememberSaveable { mutableStateOf<String?>(null) }
     pendingMode?.let { target ->
-        com.example.scanpro.core.ui.DiscardEditsDialog(
+        DiscardEditsDialog(
             onKeepEditing = { pendingMode = null },
             onDiscard = { pendingMode = null; switchMode(target) }
         )
@@ -362,7 +373,7 @@ internal fun PdfPageOrganizerSheet(
     // Shown inside the Tools tab, which hides its own title and bottom bar while this is open but still keeps clear of
     // the status and navigation bars: taking those insets again here left a dark band under the pages and a gap above.
     Scaffold(
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             var organizerMenu by remember { mutableStateOf(false) }
             OrganizerTopBar(
@@ -417,7 +428,7 @@ internal fun PdfPageOrganizerSheet(
                 saveLabel = when (mode) {
                     "extract" -> stringResource(R.string.tools_organizer_extract_count, keptCount)
                     "organize" -> stringResource(R.string.tools_organizer_save_count, keptCount)
-                    "delete" -> (pages.size - keptCount).let { androidx.compose.ui.res.pluralStringResource(R.plurals.tools_delete_pages_action, it, it) }
+                    "delete" -> (pages.size - keptCount).let { pluralStringResource(R.plurals.tools_delete_pages_action, it, it) }
                     else -> stringResource(R.string.tools_organizer_save_pdf)
                 },
                 // Nothing to extract or keep would only end in an error message.
@@ -461,7 +472,7 @@ internal fun PdfPageOrganizerSheet(
                     }
                     when {
                         extractsEverything -> OrganizerBanner(stringResource(R.string.tools_extract_all_selected), warning = true)
-                        mode == "organize" -> ReorderHintBanner(stringResource(R.string.tools_organizer_drag_hint), com.example.scanpro.core.designsystem.DragHintLayout.Grid)
+                        mode == "organize" -> ReorderHintBanner(stringResource(R.string.tools_organizer_drag_hint), DragHintLayout.Grid)
                         mode == "extract" -> OrganizerBanner(stringResource(R.string.tools_organizer_extract_title), warning = false)
                         mode == "delete" -> OrganizerBanner(stringResource(R.string.tools_delete_pages_hint), warning = false)
                     }
@@ -491,7 +502,7 @@ internal fun PdfPageOrganizerSheet(
                         onDragFinished = { dropUnchangedUndoStep(undoStack, pages.toList()) }
                     ) { item, index, dragging ->
                         // Rendered only while the card is on screen.
-                        val thumbnail by androidx.compose.runtime.produceState<Bitmap?>(initialValue = null, session, item.index) {
+                        val thumbnail by produceState<Bitmap?>(initialValue = null, session, item.index) {
                             val preview = session ?: return@produceState
                             value = withContext(BackgroundWork.thumbnails) { preview.render(item.index, 360) }
                         }
@@ -553,7 +564,7 @@ private fun PdfPagePreviewDialog(
     session: PdfPreviewSession?,
     onDismiss: () -> Unit
 ) {
-    val fullBitmap by androidx.compose.runtime.produceState<Bitmap?>(initialValue = null, page.index, session) {
+    val fullBitmap by produceState<Bitmap?>(initialValue = null, page.index, session) {
         val preview = session ?: return@produceState
         value = withContext(BackgroundWork.thumbnails) { preview.render(page.index, 1400) }
     }
@@ -636,14 +647,14 @@ private fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turn
         append(
             stringResource(
                 R.string.pages_org_outcome,
-                androidx.compose.ui.res.pluralStringResource(R.plurals.pdf_outcome_pages, totalPages, totalPages),
-                androidx.compose.ui.res.pluralStringResource(R.plurals.pdf_outcome_pages, after, after)
+                pluralStringResource(R.plurals.pdf_outcome_pages, totalPages, totalPages),
+                pluralStringResource(R.plurals.pdf_outcome_pages, after, after)
             )
         )
-        if (turnedCount > 0) append(" · ").append(androidx.compose.ui.res.pluralStringResource(R.plurals.pages_org_turned, turnedCount, turnedCount))
+        if (turnedCount > 0) append(" · ").append(pluralStringResource(R.plurals.pages_org_turned, turnedCount, turnedCount))
         // Pages kept carry about their share of the file; turning a page changes nothing in its size.
         val bytes = shareOf(fileSize, after, totalPages)
-        if (bytes != null) append(" · ").append(stringResource(R.string.img_tool_about, com.example.scanpro.core.util.formatBytes(context, bytes)))
+        if (bytes != null) append(" · ").append(stringResource(R.string.img_tool_about, formatBytes(context, bytes)))
     }
     Text(
         text,
@@ -652,6 +663,6 @@ private fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turn
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 2.dp)
-            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+            .semantics { liveRegion = LiveRegionMode.Polite }
     )
 }

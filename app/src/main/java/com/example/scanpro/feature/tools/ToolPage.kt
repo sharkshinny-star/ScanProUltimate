@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import androidx.compose.foundation.ScrollState
 
 /**
  * The one page every tool's options step uses, the way iLovePDF and Acrobat lay out a tool: the file(s) at the top,
@@ -97,7 +98,7 @@ internal fun ToolPage(
      */
     about: String? = null,
     /** The page's scroll, for a tool that must bring something to the top (F295). */
-    scrollState: androidx.compose.foundation.ScrollState? = null,
+    scrollState: ScrollState? = null,
     /** Drawn under the top bar and not scrolled: the Edit PDF screen's mode bar (P2-1). */
     header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit

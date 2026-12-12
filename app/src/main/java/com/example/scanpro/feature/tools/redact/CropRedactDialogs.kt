@@ -104,6 +104,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 
 /** Auto trim's content box on the first page, once looked for; [box] is null for a blank page. */
 private class FoundContent(val box: RectF?)
@@ -467,7 +471,7 @@ private fun MatchedPagesStrip(uri: Uri, search: PdfRedactTools.RedactSearch) {
 }
 
 @Composable
-private fun MatchedPageThumb(session: PdfPreviewSession?, page: Int, boxes: List<android.graphics.RectF>) {
+private fun MatchedPageThumb(session: PdfPreviewSession?, page: Int, boxes: List<RectF>) {
     val shot by produceState<Pair<android.graphics.Bitmap, Pair<Int, Int>>?>(null, session, page) {
         val open = session ?: return@produceState
         value = withContext(Dispatchers.IO) {
@@ -498,7 +502,7 @@ private fun MatchedPageThumb(session: PdfPreviewSession?, page: Int, boxes: List
                 val h = bitmap.height * scale
                 val left = (this.size.width - w) / 2f
                 val top = (this.size.height - h) / 2f
-                drawImage(image, dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()), dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
+                drawImage(image, dstOffset = IntOffset(left.toInt(), top.toInt()), dstSize = IntSize(w.toInt(), h.toInt()))
                 drawRect(pageColour, Offset(left, top), Size(w, h), style = Stroke(1f))
                 if (size.first > 0) {
                     val k = w / size.first
@@ -522,7 +526,7 @@ internal fun appendRedactTerms(text: String, values: List<String>): String {
     return (if (base.isEmpty()) "" else base + "\n") + fresh.joinToString("\n")
 }
 
-private val StringListSaver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<String>, String>(
+private val StringListSaver = listSaver<SnapshotStateList<String>, String>(
     save = { it.toList() },
     restore = { mutableStateListOf(*it.toTypedArray()) }
 )
@@ -641,17 +645,17 @@ private fun redactOutcome(facts: PdfFacts?, found: PdfRedactTools.RedactSearch?,
 }
 
 /** A [CropPlan] as numbers: the all-pages crop, then page index and crop for each page with its own. */
-private val CropPlanSaver = androidx.compose.runtime.saveable.Saver<CropPlan, FloatArray>(
+private val CropPlanSaver = Saver<CropPlan, FloatArray>(
     save = { plan ->
         val out = ArrayList<Float>(4 + plan.pages.size * 5)
-        fun add(c: com.example.scanpro.imaging.CropFraction) { out += c.left; out += c.top; out += c.right; out += c.bottom }
+        fun add(c: CropFraction) { out += c.left; out += c.top; out += c.right; out += c.bottom }
         add(plan.all)
         plan.pages.forEach { (index, crop) -> out += index.toFloat(); add(crop) }
         out.toFloatArray()
     },
     restore = { a ->
         if (a.size < 4 || (a.size - 4) % 5 != 0) CropPlan() else {
-            fun at(i: Int) = com.example.scanpro.imaging.CropFraction(a[i], a[i + 1], a[i + 2], a[i + 3])
+            fun at(i: Int) = CropFraction(a[i], a[i + 1], a[i + 2], a[i + 3])
             CropPlan(at(0), (4 until a.size step 5).associate { i -> a[i].toInt() to at(i + 1) })
         }
     }

@@ -56,6 +56,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.example.scanpro.core.text.UserFacingException
+import kotlinx.coroutines.CancellationException
 
 /** Where Compress PDF keeps the level chosen last time, in the Tools preferences. */
 private const val LAST_COMPRESS_PRESET = "last_compress_preset"
@@ -91,7 +94,7 @@ internal fun CompressPdfDialog(
     val estimate by produceState<CompressPdfEngine.CompressEstimate?>(null, uri) {
         value = try {
             CompressPdfEngine.estimate(context, uri)
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Throwable) {
             estimateError = error
@@ -101,7 +104,7 @@ internal fun CompressPdfDialog(
     val est = estimate
     val failure = estimateError
     // A file that needs a password cannot be compressed: say so rather than fail at the end.
-    val locked = failure is com.example.scanpro.core.text.UserFacingException
+    val locked = failure is UserFacingException
     val originalSize = facts?.sizeBytes?.takeIf { it > 0 } ?: est?.originalBytes ?: 0L
 
     val customBytes: Long? = remember(targetInput, targetUnit) {
@@ -159,7 +162,7 @@ internal fun CompressPdfDialog(
     ) {
         val image = previewImage
         // A scan's first page as the chosen level leaves it; a PDF with text keeps its pages as they are.
-        val drawResult: (androidx.compose.ui.graphics.drawscope.DrawScope.(androidx.compose.ui.geometry.Rect) -> Unit)? =
+        val drawResult: (DrawScope.(androidx.compose.ui.geometry.Rect) -> Unit)? =
             if (image == null) null else { page ->
                 drawImage(
                     image,

@@ -2,6 +2,8 @@ package com.example.scanpro.feature.tools
 
 import android.net.Uri
 import com.example.scanpro.R
+import androidx.annotation.StringRes
+import com.example.scanpro.core.text.failureText
 
 /**
  * Compare PDFs asks for one password per protected file. The one just typed goes to the file that asked, and to both when
@@ -22,7 +24,7 @@ internal fun comparePasswordsAfterAnswer(
  * passwords the result holds text from both but only one password can open it: this is the one-line notice that says so
  * (R100, T5b). Null when there is nothing to say: one file or none protected, or the same password for both.
  */
-@androidx.annotation.StringRes
+@StringRes
 internal fun compareLockNoticeRes(originalPassword: String?, changedPassword: String?): Int? =
     if (originalPassword != null && changedPassword != null && originalPassword != changedPassword) {
         R.string.tools_compare_locked_with_changed
@@ -36,7 +38,7 @@ internal fun isAppMessage(error: Throwable): Boolean = com.example.scanpro.core.
  * and otherwise [fallback], the tool's "Could not …" line. Exceptions from libraries never reach the user as text.
  */
 internal fun toolFailureText(error: Throwable, fallback: String, outOfSpace: String? = null): String =
-    com.example.scanpro.core.text.failureText(error, fallback, outOfSpace)
+    failureText(error, fallback, outOfSpace)
 
 /** The message after Save in a result (E08): the copy's own name when the picker's provider gives one, else [generic]. */
 internal fun savedCopyMessage(displayName: String?, named: (String) -> String, generic: String): String =

@@ -93,6 +93,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import com.example.scanpro.imaging.BatesConfig
+import com.example.scanpro.imaging.PdfStampTools
 
 private val PageNumberPosition.atTop: Boolean
     get() = this == PageNumberPosition.TOP_LEFT || this == PageNumberPosition.TOP_CENTER || this == PageNumberPosition.TOP_RIGHT
@@ -139,11 +143,11 @@ internal fun PageNumbersPdfDialog(
     var batesDigits by rememberSaveable { mutableIntStateOf(6) }
     // Page numbers the PDF already has (F295): found when the page opens; the user then replaces them (the default),
     // adds new ones as well, or only takes them out. Replacing starts from where and how the old ones were.
-    var existing by remember(uri) { mutableStateOf<com.example.scanpro.imaging.PdfStampTools.PageNumberFinding?>(null) }
+    var existing by remember(uri) { mutableStateOf<PdfStampTools.PageNumberFinding?>(null) }
     var existingChoice by rememberSaveable { mutableIntStateOf(EXISTING_REPLACE) }
     var preset by rememberSaveable(uri) { mutableStateOf(false) }
     LaunchedEffect(uri) {
-        val found = runCatching { com.example.scanpro.imaging.PdfStampTools.inspectPageNumbers(context, uri) }.getOrNull()
+        val found = runCatching { PdfStampTools.inspectPageNumbers(context, uri) }.getOrNull()
         existing = found
         if (found != null && !preset) {
             position = found.position
@@ -155,13 +159,13 @@ internal fun PageNumbersPdfDialog(
     val existingFound = existing
     // The notice arrives after the page is drawn: brought into view at the top, where it is put, so it is never
     // above the visible part of the page (seen in a render, F295).
-    val pageScroll = androidx.compose.foundation.rememberScrollState()
+    val pageScroll = rememberScrollState()
     LaunchedEffect(existingFound != null) { if (existingFound != null) pageScroll.scrollTo(0) }
     val removeOnly = existingFound != null && existingChoice == EXISTING_REMOVE
     val loaded = facts
     val pages = loaded?.pageCount
     val batesFirst = batesStart.toIntOrNull()?.takeIf { it >= 0 }
-    val bates = if (batesOn) com.example.scanpro.imaging.BatesConfig(batesPrefix, batesFirst ?: 1, batesDigits) else null
+    val bates = if (batesOn) BatesConfig(batesPrefix, batesFirst ?: 1, batesDigits) else null
     val config = PageNumbersConfig(
         position = position, format = format, skipFirstPage = skipCover, countCover = countCover, fontSizePt = sizePt,
         colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline,
@@ -410,7 +414,7 @@ private fun BatesFields(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = prefix,
-                onValueChange = { onPrefix(com.example.scanpro.imaging.BatesConfig.clean(it)) },
+                onValueChange = { onPrefix(BatesConfig.clean(it)) },
                 label = { Text(stringResource(R.string.pn_bates_prefix)) },
                 singleLine = true,
                 modifier = Modifier.weight(1.4f).testTag("bates_prefix")
@@ -469,7 +473,7 @@ private fun NumberCloseUp(text: String, style: TextStyle) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = Color.White,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

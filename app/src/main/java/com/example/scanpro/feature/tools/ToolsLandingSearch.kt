@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 
 internal class SearchHit(val tool: PdfToolCard, val sectionTitle: Int)
 
@@ -91,12 +93,12 @@ internal fun rankToolSearch(words: List<String>, texts: List<ToolSearchText>): L
 /** Every tool whose name, category or keywords contain every word typed; best (name-first) matches first. */
 @Composable
 internal fun rememberSearchHits(query: String): List<SearchHit> {
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     return remember(query, resources) { searchTools(query, resources) }
 }
 
 /** The search itself: every tool of both tabs, Advanced and the search-only ones included, under its own name. */
-internal fun searchTools(query: String, resources: android.content.res.Resources): List<SearchHit> {
+internal fun searchTools(query: String, resources: Resources): List<SearchHit> {
     run {
         val words = query.trim().lowercase().split(SPACES_REGEX).filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
@@ -136,8 +138,8 @@ internal fun ToolSearchField(query: String, onQueryChange: (String) -> Unit, mod
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
         )
     )
 }

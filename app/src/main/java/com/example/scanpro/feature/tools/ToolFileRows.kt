@@ -66,6 +66,8 @@ import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.data.ToolResultFile
 import java.io.File
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.unit.Dp
+import com.example.scanpro.core.memory.MemoryTrim
 
 private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 
@@ -78,7 +80,7 @@ private fun iconFor(extension: String): ImageVector = when (extension.lowercase(
 
 /** Small first-page and picture thumbnails, kept while the app runs so scrolling a list does not render them again. */
 private object ThumbCache {
-    private val cache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+    private val cache = MemoryTrim.track(object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     })
 
@@ -150,7 +152,7 @@ internal fun FileThumbnail(
     cacheKey: String,
     modifier: Modifier = Modifier,
     /** How tall to render the page: Home's cards (F140) are 175 dp, the list rows 60 dp. */
-    renderHeight: androidx.compose.ui.unit.Dp = 64.dp
+    renderHeight: Dp = 64.dp
 ) {
     val context = LocalContext.current
     val heightPx = with(LocalDensity.current) { renderHeight.roundToPx() }

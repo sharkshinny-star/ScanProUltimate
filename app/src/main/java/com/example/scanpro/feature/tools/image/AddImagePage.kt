@@ -92,6 +92,9 @@ import java.util.Date
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.PathEffect
+import com.example.scanpro.feature.tools.edit.EditHost
+import com.example.scanpro.feature.tools.edit.EditorUndo
 
 /** The ready-made stamps, as string resources, offered as chips. */
 private val STAMP_PRESETS = listOf(
@@ -126,7 +129,7 @@ internal fun AddImagePage(
     onDismiss: () -> Unit,
     onConfirm: (PdfAddImageTools.Options) -> Unit,
     /** Set when shown inside the one Edit PDF screen (P2-1): the mark is added to its working copy at once. */
-    host: com.example.scanpro.feature.tools.edit.EditHost? = null
+    host: EditHost? = null
 ) {
     val facts by rememberPdfFacts(uri)
     AddImagePageContent(uri, facts, onDismiss, onConfirm, host)
@@ -139,7 +142,7 @@ internal fun AddImagePageContent(
     facts: PdfFacts?,
     onDismiss: () -> Unit,
     onConfirm: (PdfAddImageTools.Options) -> Unit,
-    host: com.example.scanpro.feature.tools.edit.EditHost? = null
+    host: EditHost? = null
 ) {
     val context = LocalContext.current
     var picture by rememberSaveable { mutableStateOf(false) }
@@ -223,7 +226,7 @@ internal fun AddImagePageContent(
         actionSupport = problem,
         demoToolId = "add_image",
         about = stringResource(R.string.hint_tool_add_image),
-        header = host?.let { h -> { h.bar(com.example.scanpro.feature.tools.edit.EditorUndo.None) } }
+        header = host?.let { h -> { h.bar(EditorUndo.None) } }
     ) {
         // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
         if (host == null) PickedFileRow(uri)
@@ -459,7 +462,7 @@ private fun PlacementPreview(
                 }
             }
             // The handles: a dashed frame showing what can be dragged.
-            drawRect(handle.copy(alpha = 0.8f), box.topLeft, box.size, style = Stroke(2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 8f))))
+            drawRect(handle.copy(alpha = 0.8f), box.topLeft, box.size, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))))
             listOf(box.topLeft, Offset(box.right, box.top), Offset(box.left, box.bottom), box.bottomRight).forEach {
                 drawCircle(handle, radius = 5.dp.toPx(), center = it)
             }

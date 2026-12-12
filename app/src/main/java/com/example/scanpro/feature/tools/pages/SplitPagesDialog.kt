@@ -57,6 +57,9 @@ import com.example.scanpro.R
 import com.example.scanpro.imaging.PageRanges
 import com.example.scanpro.imaging.SplitMode
 import kotlinx.coroutines.flow.first
+import android.os.Build
+import android.text.format.Formatter
+import com.example.scanpro.imaging.PdfSplitPlans
 
 /** "About 1.2 MB" for an estimate that scales with the share of pages kept: [bytes] × [part] / [whole]. */
 internal fun shareOf(bytes: Long, part: Int, whole: Int): Long? =
@@ -80,7 +83,7 @@ private val SPLIT_SIZE_CHOICES = listOf(1, 2, 5, 10, 20, 25)
  * Bytes in a megabyte as this phone writes sizes (C09): Android 8 and later count 1,000,000, Android 7 counted 1,048,576.
  * Split by size takes and shows megabytes the way the phone's own size labels do, so "10 MB" means the same everywhere.
  */
-internal fun phoneMegabyte(sdk: Int = android.os.Build.VERSION.SDK_INT): Long = if (sdk >= 26) 1_000_000L else 1_048_576L
+internal fun phoneMegabyte(sdk: Int = Build.VERSION.SDK_INT): Long = if (sdk >= 26) 1_000_000L else 1_048_576L
 
 /** The size typed for Split by size, in bytes; null when it is not a positive number of megabytes. */
 internal fun splitSizeLimit(typed: String, megabyte: Long = phoneMegabyte()): Long? =
@@ -126,10 +129,10 @@ internal fun SplitDialog(
         if (sizeText.isEmpty() && bytes > 0L) sizeText = defaultSplitSize(bytes)
     }
     // The chapters, read once the user chooses By bookmarks (E9); null while reading.
-    var chapters by remember(uri) { mutableStateOf<List<com.example.scanpro.imaging.PdfSplitPlans.Part>?>(null) }
+    var chapters by remember(uri) { mutableStateOf<List<PdfSplitPlans.Part>?>(null) }
     LaunchedEffect(uri, mode == SplitMode.BY_BOOKMARKS) {
         if (mode == SplitMode.BY_BOOKMARKS && chapters == null) {
-            chapters = runCatching { com.example.scanpro.imaging.PdfSplitPlans.readBookmarkParts(context, uri) }.getOrElse { emptyList() }
+            chapters = runCatching { PdfSplitPlans.readBookmarkParts(context, uri) }.getOrElse { emptyList() }
         }
     }
     val everyN = chunkText.toIntOrNull()
@@ -145,7 +148,7 @@ internal fun SplitDialog(
         mode == SplitMode.BY_BOOKMARKS && chapters.isNullOrEmpty() -> stringResource(R.string.tools_split_no_bookmarks)
         mode == SplitMode.BY_SIZE && sizeLimit == null -> stringResource(R.string.tools_split_enter_size)
         mode == SplitMode.BY_SIZE && sizeLimit != null && loaded.sizeBytes in 1..sizeLimit ->
-            stringResource(R.string.tools_split_size_already_under, android.text.format.Formatter.formatShortFileSize(context, sizeLimit))
+            stringResource(R.string.tools_split_size_already_under, Formatter.formatShortFileSize(context, sizeLimit))
         mode == SplitMode.EVERY_N_PAGES && (everyN == null || everyN < 1) -> stringResource(R.string.tools_split_enter_count)
         mode == SplitMode.EVERY_N_PAGES && pages != null && everyN != null && everyN >= pages ->
             pluralStringResource(R.plurals.tools_split_whole_document, pages, pages)
@@ -164,7 +167,7 @@ internal fun SplitDialog(
         actionSupport = problem ?: when {
             mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {
                 val about = ((loaded.sizeBytes + sizeLimit - 1) / sizeLimit).toInt().coerceAtLeast(2)
-                pluralStringResource(R.plurals.tools_split_size_estimate, about, about, android.text.format.Formatter.formatShortFileSize(context, sizeLimit))
+                pluralStringResource(R.plurals.tools_split_size_estimate, about, about, Formatter.formatShortFileSize(context, sizeLimit))
             }
             parts.size > 1 -> pluralStringResource(R.plurals.pages_split_zip_hint, parts.size, parts.size)
             else -> null
@@ -285,7 +288,7 @@ internal fun SplitDialog(
 
 /** The chapters Split by bookmarks will make: the bookmark's title (or "Before the first chapter") and its pages. */
 @Composable
-private fun ChapterList(chapters: List<com.example.scanpro.imaging.PdfSplitPlans.Part>) {
+private fun ChapterList(chapters: List<PdfSplitPlans.Part>) {
     Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val shown = if (chapters.size <= 8) chapters else chapters.take(7)

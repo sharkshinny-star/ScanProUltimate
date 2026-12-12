@@ -87,6 +87,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * A finished drag as a drawn box on [page], normalised to the page shown at [size]; null for a slip of the finger
@@ -234,7 +236,7 @@ internal fun RedactBoxesEditor(
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)
                                 )
                             }
@@ -301,7 +303,7 @@ private fun PageWithBoxes(
     onSelect: (PdfRedactTools.DrawnBox?) -> Unit,
     onDrawn: (PdfRedactTools.DrawnBox) -> Unit
 ) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
         val maxW = with(density) { maxWidth.toPx() }
         val maxH = with(density) { maxHeight.toPx() }
