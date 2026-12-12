@@ -110,8 +110,8 @@ data class DocumentDetection(
         const val MIN_OUTLINE_CONFIDENCE = 0.34f
         /** F5xx: a far page with a clean edge on every side (see [clearPageOutline]) is usable from a slightly lower confidence. */
         const val MIN_CLEAR_PAGE_CONFIDENCE = 0.30f
-        /** F510: the live outline is drawn from the confidence at which the hint stops asking to move closer. */
-        const val LIVE_OUTLINE_CONFIDENCE = 0.48f
+        /** F510: the live outline is drawn from this confidence. F607: 0.44, a little below the 0.48 at which the hint stops asking to move closer (bench `live`: about twice as many correct outlines drawn, same nine wrong; not checked on a device). */
+        const val LIVE_OUTLINE_CONFIDENCE = 0.44f
         /** Three, not four: an object at the frame edge has a side with no surface outside it to compare. */
         const val FRAMED_OBJECT_SIDES = 3
     }
