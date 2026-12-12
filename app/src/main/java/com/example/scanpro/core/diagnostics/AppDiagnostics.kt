@@ -13,6 +13,8 @@ import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import android.util.Log
+import com.example.scanpro.core.util.DeviceMemory
 
 /**
  * Diagnostic logger and system info collector for support issue reports.
@@ -57,7 +59,7 @@ object AppDiagnostics {
             inMemoryLogs.removeFirst()
         }
         inMemoryLogs.addLast(entry)
-        android.util.Log.d(tag, message)
+        Log.d(tag, message)
     }
 
     @Synchronized
@@ -145,7 +147,7 @@ object AppDiagnostics {
 
         appendLine("[MEMORY & STORAGE]")
         appendLine("Heap Memory: ${usedMemMb}MB used / ${maxMemMb}MB max")
-        appendLine("Low-memory limits: ${com.example.scanpro.core.util.DeviceMemory.isLow} (RAM ${com.example.scanpro.core.util.DeviceMemory.totalRamMb}MB, heap class ${actManager?.memoryClass ?: 0}MB)")
+        appendLine("Low-memory limits: ${DeviceMemory.isLow} (RAM ${DeviceMemory.totalRamMb}MB, heap class ${actManager?.memoryClass ?: 0}MB)")
         appendLine("System Low RAM: ${memInfo.lowMemory} (Avail: ${memInfo.availMem / (1024 * 1024)}MB / Threshold: ${memInfo.threshold / (1024 * 1024)}MB)")
         appendLine("Internal Storage: ${freeSpaceMb}MB free of ${totalSpaceMb}MB")
         appendLine("App Cache: ~${cacheSizeMb}MB")
