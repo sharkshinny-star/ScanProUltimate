@@ -5,6 +5,8 @@ import com.example.scanpro.R
 import java.io.File
 
 import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.hypot
 
 enum class PageFilter(@StringRes val labelRes: Int) {
     ORIGINAL(R.string.data_filter_original),
@@ -153,21 +155,21 @@ data class CropQuad(
 ) {
     /** True when any edge is bent enough to be flattened rather than just straightened. */
     val isCurved: Boolean
-        get() = listOfNotNull(topBow, bottomBow, leftBow, rightBow).any { kotlin.math.abs(it.x) > 0.002f || kotlin.math.abs(it.y) > 0.002f }
+        get() = listOfNotNull(topBow, bottomBow, leftBow, rightBow).any { abs(it.x) > 0.002f || abs(it.y) > 0.002f }
 
     /** The same outline with every edge straight. */
     fun straightened() = copy(topBow = null, bottomBow = null, leftBow = null, rightBow = null)
 
     fun isIdentity(epsilon: Float = 0.002f): Boolean {
         val d = DEFAULT
-        return !isCurved && kotlin.math.abs(topLeft.x - d.topLeft.x) < epsilon &&
-            kotlin.math.abs(topLeft.y - d.topLeft.y) < epsilon &&
-            kotlin.math.abs(topRight.x - d.topRight.x) < epsilon &&
-            kotlin.math.abs(topRight.y - d.topRight.y) < epsilon &&
-            kotlin.math.abs(bottomRight.x - d.bottomRight.x) < epsilon &&
-            kotlin.math.abs(bottomRight.y - d.bottomRight.y) < epsilon &&
-            kotlin.math.abs(bottomLeft.x - d.bottomLeft.x) < epsilon &&
-            kotlin.math.abs(bottomLeft.y - d.bottomLeft.y) < epsilon
+        return !isCurved && abs(topLeft.x - d.topLeft.x) < epsilon &&
+            abs(topLeft.y - d.topLeft.y) < epsilon &&
+            abs(topRight.x - d.topRight.x) < epsilon &&
+            abs(topRight.y - d.topRight.y) < epsilon &&
+            abs(bottomRight.x - d.bottomRight.x) < epsilon &&
+            abs(bottomRight.y - d.bottomRight.y) < epsilon &&
+            abs(bottomLeft.x - d.bottomLeft.x) < epsilon &&
+            abs(bottomLeft.y - d.bottomLeft.y) < epsilon
     }
 
     /** True when this quad represents the uncropped default bounds of the entire frame. */
@@ -179,7 +181,7 @@ data class CropQuad(
      */
     fun alignTo(target: CropQuad): CropQuad {
         fun dist(a: CropQuad, b: CropQuad): Float {
-            fun d(p: NormalizedPoint, q: NormalizedPoint) = kotlin.math.hypot(p.x - q.x, p.y - q.y)
+            fun d(p: NormalizedPoint, q: NormalizedPoint) = hypot(p.x - q.x, p.y - q.y)
             return d(a.topLeft, b.topLeft) + d(a.topRight, b.topRight) + d(a.bottomRight, b.bottomRight) + d(a.bottomLeft, b.bottomLeft)
         }
         val rotations = listOf(
@@ -221,9 +223,9 @@ data class PageAdjustments(
 
     /** True when brightness, contrast and saturation are untouched (the clean-up switches are separate). */
     fun isTonallyNeutral(epsilon: Float = 0.001f): Boolean =
-        kotlin.math.abs(brightness) < epsilon &&
-            kotlin.math.abs(contrast - 1f) < epsilon &&
-            kotlin.math.abs(saturation - 1f) < epsilon
+        abs(brightness) < epsilon &&
+            abs(contrast - 1f) < epsilon &&
+            abs(saturation - 1f) < epsilon
 
     fun isNeutral(epsilon: Float = 0.001f): Boolean = isTonallyNeutral(epsilon) && !removeShadows && !removeFingers
 
