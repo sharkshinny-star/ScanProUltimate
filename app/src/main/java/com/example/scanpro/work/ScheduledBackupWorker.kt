@@ -13,6 +13,7 @@ import com.example.scanpro.data.SettingsStore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlin.coroutines.cancellation.CancellationException
+import android.net.Uri
 
 /**
  * R152: the encrypted backup on a schedule, into the folder the user chose with the system picker. On-device only:
@@ -61,7 +62,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
         }
     }
 
-    private fun prune(tree: android.net.Uri, protect: String?) {
+    private fun prune(tree: Uri, protect: String?) {
         val resolver = applicationContext.contentResolver
         val parentId = DocumentsContract.getTreeDocumentId(tree)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)

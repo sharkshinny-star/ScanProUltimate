@@ -37,6 +37,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import androidx.core.net.toUri
 import com.example.scanpro.core.notifications.AppNotifications
+import android.content.ClipDescription
+import android.os.Build
+import android.os.PersistableBundle
+import com.example.scanpro.core.operations.OperationForegroundService
+import com.example.scanpro.data.FeedbackPrompts
 
 /**
  * Turns a finished camera session into a document. It runs as WorkManager work rather than in the app's
@@ -85,7 +90,7 @@ class ImportScanWorker @AssistedInject constructor(
         // and restarted (R95). Refused when the system allows no foreground start now: it then runs as before.
         runCatching {
             setForeground(
-                com.example.scanpro.core.operations.OperationForegroundService.workerForeground(
+                OperationForegroundService.workerForeground(
                     applicationContext, applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())
                 )
             )
@@ -127,7 +132,7 @@ class ImportScanWorker @AssistedInject constructor(
         // notification, clipboard and messages, a failure or the process ending there left the saved scan also under
         // Unsaved scans (or ran the import again), so it could be saved twice (F293).
         sessionDirs.forEach { it.deleteRecursively() }
-        com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(applicationContext)
+        FeedbackPrompts.recordCompletedScan(applicationContext)
         // Text scans copy their text instead; every other scan offers share/save straight away.
         if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id)
         // Opens the document only if the user is still on a top-level screen; see ScanProApp.
@@ -146,9 +151,9 @@ class ImportScanWorker @AssistedInject constructor(
         val clipboard = applicationContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText(applicationContext.getString(R.string.msg_clip_extracted_text), text).apply {
             // Scans often hold IDs and account numbers; keep them out of the clipboard preview on Android 13+.
-            description.extras = android.os.PersistableBundle().apply {
+            description.extras = PersistableBundle().apply {
                 putBoolean(
-                    if (android.os.Build.VERSION.SDK_INT >= 33) android.content.ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE",
+                    if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE",
                     true
                 )
             }
