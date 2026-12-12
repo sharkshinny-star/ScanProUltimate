@@ -415,7 +415,10 @@ fun ScanReviewScreen(
     LaunchedEffect(bitmap) {
         val image = bitmap ?: return@LaunchedEffect
         if (quads[key] == null) {
-            val detected = withContext(Dispatchers.Default) { detectQuad(image) }
+            // P6: on the review's low-priority preview thread, not Dispatchers.Default: this runs as the page comes up (the
+            // screen's entry or a page turn still animating), nobody tapped for it, and the previews it feeds queue behind
+            // it on the same thread anyway. The Auto-detect button below stays at full priority: the user is waiting on it.
+            val detected = withContext(BackgroundWork.previews) { detectQuad(image) }
             // Checked again after detecting: the capture's own detection, or a corner the user has already
             // dragged, must not be replaced.
             if (quads[key] == null) quads[key] = detected
