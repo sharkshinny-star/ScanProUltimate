@@ -56,6 +56,9 @@ object PdfExporter {
      * JPEG quality for the page pictures. Android's PdfDocument stores a drawn bitmap as lossless pixels, which made
      * one scanned page 15 MB; as JPEG it is a few hundred kilobytes and looks the same at these levels.
      */
+    /** The largest stored size of a black-and-white page ([ImageProcessor.renderLimit] for an HD photo). */
+    private const val BILEVEL_DIMENSION = 3200
+
     internal fun jpegQualityFor(quality: PdfQuality): Int = when (quality) {
         // Raised 2026-11-18 from 90 and 80 with the page sizes (see PdfQuality): at 80 the edges of small print showed
         // JPEG ringing.
@@ -159,7 +162,9 @@ object PdfExporter {
                 images.forEach { item ->
                     val page = doc.getPage(item.index)
                     item.file?.let { file ->
-                        val image = file.inputStream().use { JPEGFactory.createFromStream(doc, it) }
+                        // A two-tone page arrives packed as a 1-bit picture (F604); every other page as a JPEG.
+                        val image = if (file.extension == BilevelPdfImage.EXTENSION) BilevelPdfImage.load(doc, file)
+                        else file.inputStream().use { JPEGFactory.createFromStream(doc, it) }
                         // PREPEND keeps the page picture behind the invisible text; the PDF's y axis runs upwards.
                         PDPageContentStream(doc, page, PDPageContentStream.AppendMode.PREPEND, true, true).use { stream ->
                             stream.drawImage(image, item.left, item.pageHeight - item.top - item.height, item.width, item.height)
@@ -203,7 +208,18 @@ object PdfExporter {
             pages.sortedBy(ScanPage::position).forEachIndexed { index, pageModel ->
                 beforePage(index + 1, pages.size)
                 // Fail loudly: silently skipping a page would produce a short PDF with wrong page numbers.
-                val bitmap = decode(pageModel.imagePath, quality.maxImageDimension)
+                // A black-and-white page is tried at its full size first (F604): as a 1-bit picture it is smaller at
+                // full size than a JPEG at any quality's size, so Small no longer costs it resolution. If it turns out
+                // not to be two-tone (a coloured signature on it, say) it is read again at the quality's own size.
+                var bilevel: ByteArray? = null
+                var atFullSize: Bitmap? = null
+                if (jpegDir != null && pageModel.filter == com.example.scanpro.model.PageFilter.BW) {
+                    val full = decode(pageModel.imagePath, max(quality.maxImageDimension, BILEVEL_DIMENSION))
+                    bilevel = full?.let { runCatching { BilevelPdfImage.pack(it) }.getOrNull() }
+                    if (bilevel != null || quality.maxImageDimension >= BILEVEL_DIMENSION) atFullSize = full else full?.recycle()
+                }
+                val bitmap: Bitmap = atFullSize
+                    ?: decode(pageModel.imagePath, quality.maxImageDimension)
                     ?: userError(R.string.err_could_not_read_pdf_page, index + 1)
                 val layout = layoutPage(pageSize, pointSizes?.getOrNull(index), bitmap.width, bitmap.height, pageNumbers, margin)
                 val pageWidth = layout.pageWidth
@@ -231,6 +247,11 @@ object PdfExporter {
                     // The page is drawn; free the decoded bitmap now instead of holding every page until GC.
                     bitmap.recycle()
                     text?.let { add(PageImage(index, null, left, top, drawWidth, drawHeight, pageHeight, it, pageWidth.toFloat())) }
+                } else if (bilevel != null) {
+                    val file = File(jpegDir, "page_$index.${BilevelPdfImage.EXTENSION}")
+                    BilevelPdfImage.save(file, bitmap.width, bitmap.height, bilevel)
+                    bitmap.recycle()
+                    add(PageImage(index, file, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat()))
                 } else {
                     // JPEG has no alpha: anything transparent is laid on white first, as the drawn page would show it.
                     val flat = onWhite(bitmap)

@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-157 open items: 1 P0, 23 P1, 80 P2, 53 P3.
+158 open items: 1 P0, 23 P1, 81 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R304** (Device check (F604: black-and-white pages as 1-bit pictures in the PDF); `imaging/BilevelPdfImage.kt`, `imaging/PdfExporter.kt`). Unit tests and a synthetic bench only; no real scan, no phone, no other PDF viewer tried.
+  - Next: On the phone: scan a text page with the B&W filter, share the PDF at High, Balanced and Small: (a) each opens in the app's viewer, Google Drive / Files viewer and a desktop reader, text crisp with no halo round letters, no inverted (white on black) page; (b) file size per page well under the old one (bench: about 54 KB against 740 KB for a dense text page; a real scan with speckle will be larger, unmeasured); (c) Small is no longer blurrier than High for a B&W page; (d) a B&W page with a coloured signature or highlight still shows the colour (it keeps the JPEG path); (e) a 50-page B&W export is not slower than before (unmeasured); (f) Make searchable, Compress and re-import of such a PDF still work.
 - **R303** (Device check (F603: start-up speed items, intro page 3 wording); `data/DocumentLibrary.kt`, `MainActivity.kt`, `ScanProApplication.kt`, …). Unit test only; nothing timed, nothing seen on a phone.
   - Next: On the phone, release build: (a) cold start to Home feels no slower and the camera still opens promptly on the first tap right after launch (its warm-up now starts after the first frame; unmeasured, compare with R55); (b) Settings shows the storage total within a moment of opening and it changes after a scan is added while Settings is open; (c) first run, page 3 reads "Documents stay on your phone: no account, nothing is uploaded." in each language (machine-translated, needs a native reader).
 - **R302** (Device check (F602: auto-capture after a manual shot, OCR script, CJK text layer, dark mode); `scanner/AutoCaptureGate.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, …). Unit tests and dark renders only; nothing seen on a phone.

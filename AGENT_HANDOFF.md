@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-12 (F604: black-and-white pages go into the PDF as 1-bit lossless pictures (bench 54 KB against 740 KB a page); true-proportion estimate benched and not shipped; device check R304)
 Last updated: 2026-12-12 (F603: storage total only while shown, CameraX warm-up after the first frame, prefs opened early, intro page 3 wording; this session's audit fixes are F601 and F602, renumbered because F599 is the R206 record; device check R303)
 Last updated: 2026-12-11 (app-wide audit in `docs/APP_AUDIT_2026-12-11.md`; F601: 200 % text fixes, review Undo, five protected-PDF and Edit PDF tool bugs; F602: auto-capture after a manual shot, OCR script from the language, CJK text layer, dark mode; device checks R301, R302)
 Last updated: 2026-12-11 (F598: WCAG contrast test for all themes, Home pills fixed to 6:1, scan review save area, device check R300)
