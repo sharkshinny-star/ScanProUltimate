@@ -19,6 +19,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import com.example.scanpro.work.HydrationActionReceiver
 
 /**
  * Local notifications: a finished or failed job while the app is out of sight, and the optional reminders.
@@ -125,9 +129,9 @@ class AppNotifications @Inject constructor(
             tap = openAppIntent(),
             neutralWhenLocked = false,
             actions = listOf(
-                waterButton(R.string.notify_water_drank, com.example.scanpro.work.HydrationActionReceiver.ACTION_DRANK),
-                waterButton(R.string.notify_water_snooze, com.example.scanpro.work.HydrationActionReceiver.ACTION_SNOOZE),
-                waterButton(R.string.notify_water_skip, com.example.scanpro.work.HydrationActionReceiver.ACTION_SKIP)
+                waterButton(R.string.notify_water_drank, HydrationActionReceiver.ACTION_DRANK),
+                waterButton(R.string.notify_water_snooze, HydrationActionReceiver.ACTION_SNOOZE),
+                waterButton(R.string.notify_water_skip, HydrationActionReceiver.ACTION_SKIP)
             ),
             timeoutMs = WATER_TIMEOUT_MS,
             look = Look(largeIcon = icon, picture = banner)
@@ -141,7 +145,7 @@ class AppNotifications @Inject constructor(
             context,
             // One request code per button: with one shared code the system would hand every button the same intent.
             ID_WATER + action.hashCode(),
-            Intent(context, com.example.scanpro.work.HydrationActionReceiver::class.java).setAction(action),
+            Intent(context, HydrationActionReceiver::class.java).setAction(action),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     )
@@ -149,8 +153,8 @@ class AppNotifications @Inject constructor(
     /** Pictures on a notice (the drink-water ones); resources, decoded only when the notice is posted. */
     private class Look(val largeIcon: Int?, val picture: Int?)
 
-    private fun bitmap(res: Int): android.graphics.Bitmap? = runCatching {
-        android.graphics.BitmapFactory.decodeResource(context.resources, res)
+    private fun bitmap(res: Int): Bitmap? = runCatching {
+        BitmapFactory.decodeResource(context.resources, res)
     }.getOrNull()
 
     fun clearDrinkWater() = NotificationManagerCompat.from(context).cancel(ID_WATER)
@@ -167,7 +171,7 @@ class AppNotifications @Inject constructor(
         if (Build.VERSION.SDK_INT >= 26) {
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun ensureChannels() {
@@ -231,7 +235,7 @@ class AppNotifications @Inject constructor(
                     setStyle(
                         NotificationCompat.BigPictureStyle()
                             .bigPicture(picture)
-                            .bigLargeIcon(null as android.graphics.Bitmap?)
+                            .bigLargeIcon(null as Bitmap?)
                             .setSummaryText(body)
                     )
                 }
