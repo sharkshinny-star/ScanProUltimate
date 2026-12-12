@@ -26,7 +26,7 @@ class LiveOutlineGateTest {
 
     @Test
     fun theOutlineIsDrawnFromTheLiveBarWhichIsBelowTheReadyBar() {
-        // F607: 0.44 draws the outline a little before the hint stops asking to move closer (0.48).
+        // F619: 0.44 draws the outline a little before the hint stops asking to move closer (0.48).
         assertTrue(found(confidence = 0.45f).showsLiveOutline())
         assertFalse(found(confidence = 0.43f).showsLiveOutline())
     }

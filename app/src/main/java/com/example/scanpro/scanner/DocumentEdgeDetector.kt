@@ -110,7 +110,7 @@ data class DocumentDetection(
         const val MIN_OUTLINE_CONFIDENCE = 0.34f
         /** F5xx: a far page with a clean edge on every side (see [clearPageOutline]) is usable from a slightly lower confidence. */
         const val MIN_CLEAR_PAGE_CONFIDENCE = 0.30f
-        /** F510: the live outline is drawn from this confidence. F607: 0.44, a little below the 0.48 at which the hint stops asking to move closer (bench `live`: about twice as many correct outlines drawn, same nine wrong; not checked on a device). */
+        /** F510: the live outline is drawn from this confidence. F619: 0.44, a little below the 0.48 at which the hint stops asking to move closer (bench `live`: about twice as many correct outlines drawn, same nine wrong; not checked on a device). */
         const val LIVE_OUTLINE_CONFIDENCE = 0.44f
         /** The bar for a page to be trusted: ready to shoot (auto-capture), no "move closer" hint, and a photo cut to its outline ([CropConfidence.CONFIDENT]). */
         const val READY_CONFIDENCE = 0.48f
@@ -165,7 +165,7 @@ object DocumentEdgeDetector {
     private const val PART_TOLERANCE = 0.025
     private const val PART_MIN_GROWTH = 1.08
     private const val PART_MAX_SUPPORT_DROP = 0.4
-    private const val PART_MIN_SCORE = 0.85f
+    private const val PART_MIN_SCORE = 0.90f
 
     /** The finder's mode-dependent knobs (T70, R112): document mode is the long-tested set, ID-card mode its own. */
     private class FinderTuning(val partTolerance: Double, val partMinScore: Float, val solidityCubed: Boolean)
@@ -178,7 +178,7 @@ object DocumentEdgeDetector {
     private val ID_CARD_TUNING = FinderTuning(0.032, 0.78f, solidityCubed = false)
     private fun tuningFor(mode: com.example.scanpro.model.ScanMode) = if (mode == com.example.scanpro.model.ScanMode.ID_CARD) ID_CARD_TUNING else DOCUMENT_TUNING
     private const val COLOUR_CANNY_LOW = 10.0
-    private const val COLOUR_CANNY_HIGH = 28.0
+    private const val COLOUR_CANNY_HIGH = 20.0
     /** Canny limits for the faint-edge source, on a widely blurred copy where a 12-level step peaks near 5. */
     private const val FAINT_CANNY_LOW = 2.5
     private const val FAINT_CANNY_HIGH = 7.0
@@ -209,9 +209,9 @@ object DocumentEdgeDetector {
      * sides on no edge at all, which the area term (0.46 of the score) favoured. A side lying along the frame border has
      * no edge to check and counts [BORDER_SIDE_SUPPORT] (a page cut off by the frame keeps three real sides).
      */
-    private const val SUPPORT_FLOOR = 0.2
+    private const val SUPPORT_FLOOR = 0.15
     private const val BORDER_SIDE_SUPPORT = 0.3
-    private const val SUPPORT_REACH = 2
+    private const val SUPPORT_REACH = 4
     private const val SUPPORT_SAMPLES = 32
     /**
      * T97: when side support overturns the plain-score winner, the new winner must be lighter than what surrounds it
@@ -235,7 +235,7 @@ object DocumentEdgeDetector {
     private const val STACK_INNER_MIN_AREA = 0.45
     /** F531: the inner outline taken over a whole-frame winner: at least this share of the frame, with this mean side support. */
     private const val WHOLE_FRAME_INNER_MIN_AREA = 0.05
-    private const val WHOLE_FRAME_INNER_MIN_SUPPORT = 0.5
+    private const val WHOLE_FRAME_INNER_MIN_SUPPORT = 0.35
     /** F531: a side with less edge support than this follows nothing. */
     private const val WHOLE_FRAME_NO_EDGE = 0.25
     /** The lowest mean side support of an inner outline that is not darker than its surround (a page with faint edges on a stack). */
@@ -259,7 +259,7 @@ object DocumentEdgeDetector {
     private const val KEYSTONE_MIN_RATIO = 1.15
     private const val TALL_PAGE_MAX_ASPECT = 1.9
     private const val TALL_PAGE_MIN_SUPPORT = 0.8
-    private const val TALL_PAGE_MIN_RATIO = 1.2
+    private const val TALL_PAGE_MIN_RATIO = 1.10
     private const val ONE_WEAK_OTHERS_SUPPORT = 0.94
     private const val WEAK_SIDE_OTHERS_SUPPORT = 0.84
     private const val WEAK_SIDE_MIN_SUPPORT = 0.3

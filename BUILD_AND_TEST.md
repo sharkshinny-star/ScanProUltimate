@@ -83,6 +83,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - Scan-bench (desktop JVM): gate 0.33 identical to 0.34 on SmartDoc dev (587 found / 555 within 2 %), the synthetic scenes (no-page 0/12, small objects 0/7, extra 21/21) and DocScanner dev (111 / 101); reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
 
+## Latest results (2026-12-12, F620: six page-finder gate values)
+
+- Scan-bench (desktop JVM) with the six values in the code, `bash scripts/scan-bench/check-floors.sh` exit 0: SmartDoc dev found 589/639, within 2 % 563/639 (was 587 / 555); DocScanner val found 112/112, within 2 % 101/112; `extra noml hard` kept (6 gates); enhance, stage2 and marks floors unchanged. Held-out, run once: `smartdoc split=test heldout` found 391/430, within 2 % 375/430 (was 379 / 359); `docscanner split=test heldout` found 46/48, within 2 % 37/48 (unchanged). App unit tests (the `:app` suite, including `LiveOutlineGateTest` and the real-photo ranking tests), lint, release build and phone NOT run: the Android Gradle plugin cannot be resolved offline here.
+
 ## Latest results (2026-12-12, ready bar, ready area, frame-fill, framed-object and rescue gate sweeps, no behaviour change)
 
 - Scan-bench (desktop JVM, dev and synthetic only, originals restored): every gate swept stays (numbers in R206). New bench switches `ready` and `crop` (`smartdoc split=dev crop`, `docscanner split=val ready`, `extra noml smallobj crop`); `smartdoc split=dev` default scoring unchanged at 587 found / 555 within 2 %. Refactor `READY_CONFIDENCE` and `FILLS_FRAME_AREA` (same values) compiled in the bench only; app unit tests, lint, release build and phone not run.
@@ -91,7 +95,7 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - Scan-bench (desktop JVM, dev and synthetic only, originals restored): `MIN_FAR_PAGE_AREA` 0.03 / 0.04 / 0.07 gave SmartDoc dev within 2 % 555 / 555 / 539 (0.05: 555); `MIN_CLEAR_PAGE_CONFIDENCE` 0.26 / 0.28 / 0.32 gave 555 / 555 / 553 (0.30: 555); synthetic and DocScanner dev unchanged except 0.07 (99). Both stay. App unit tests, lint, release build and phone not run.
 
-## Latest results (2026-12-12, F607: live outline bar 0.44)
+## Latest results (2026-12-12, F619: live outline bar 0.44)
 
 - Scan-bench (desktop JVM) with `LIVE_OUTLINE_CONFIDENCE` 0.44 in the code: `smartdoc split=dev live` 421 drawn / 412 correct; `docscanner split=val live` 97 / 91; `extra noml smallobj live` pages 46/50, cards 8/9, no-page 0/12, small objects 0/7. `LiveOutlineGateTest` (new case added) NOT run: Android Gradle plugin cannot be resolved offline. Lint, release build and phone not run.
 
