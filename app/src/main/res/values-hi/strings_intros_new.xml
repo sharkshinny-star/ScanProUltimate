@@ -7,7 +7,7 @@
     <string name="intro_welcome_files_body">हर स्कैन को %1$s रखें और पेज के शब्दों से उसे फिर से ढूँढें।</string>
     <string name="intro_welcome_files_keyword">फ़ोल्डरों में व्यवस्थित</string>
     <string name="intro_welcome_tools_title">PDF टूल, पूरी तरह निजी</string>
-    <string name="intro_welcome_tools_body">PDF जोड़ें, साइन करें, छोटा करें और सुरक्षित करें। %1$s: कोई खाता नहीं, आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं।</string>
+    <string name="intro_welcome_tools_body">PDF जोड़ें, साइन करें, छोटा करें और सुरक्षित करें। %1$s: कोई खाता नहीं, कुछ भी अपलोड नहीं होता।</string>
     <string name="intro_welcome_tools_keyword">आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं</string>
     <string name="intro_welcome_page">पेज %1$d / %2$d</string>
     <string name="intro_doc_title">स्कैन कैसे करें</string>

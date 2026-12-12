@@ -175,8 +175,13 @@ class MainActivity : FragmentActivity() {
         }
         // CameraX's one-off start-up (its executors and camera list) runs now, off the main thread, so the first time the
         // camera opens does not pay for it while the screen is sliding in.
+        // Once the main thread is first idle, after the first frame (audit 2026-12-11, P5): started before setContent
+        // it competed with drawing the first screen on every launch, also when the camera is never opened.
         if (packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
-            runCatching { androidx.camera.lifecycle.ProcessCameraProvider.getInstance(applicationContext) }
+            android.os.Looper.myQueue().addIdleHandler {
+                runCatching { androidx.camera.lifecycle.ProcessCameraProvider.getInstance(applicationContext) }
+                false
+            }
         }
         setContent {
           androidx.compose.runtime.CompositionLocalProvider(

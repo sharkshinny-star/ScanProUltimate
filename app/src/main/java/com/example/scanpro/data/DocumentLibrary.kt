@@ -9,6 +9,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -78,7 +80,27 @@ class DocumentLibrary @Inject constructor(
      */
     private fun refreshStorageLater() = synchronized(storageLock) {
         storageJob?.cancel()
-        storageJob = scope.launch { _storageBytes.value = repository.storageBytes() }
+        // Only while someone is showing the total (the Settings page): it walks every file of the library, and it used
+        // to run after every change and twice at start although nothing was reading it (audit 2026-12-11, P3).
+        if (_storageBytes.subscriptionCount.value == 0) {
+            storageStale = true
+            storageJob = null
+        } else {
+            storageStale = false
+            storageJob = scope.launch { _storageBytes.value = repository.storageBytes() }
+        }
+    }
+
+    /** True when the library changed while nobody was showing the total: the next reader gets a fresh one. */
+    @Volatile
+    private var storageStale = true
+
+    init {
+        scope.launch {
+            _storageBytes.subscriptionCount.map { it > 0 }.distinctUntilChanged().collect { watched ->
+                if (watched && storageStale) refreshStorageLater()
+            }
+        }
     }
 
     suspend fun search(query: String): List<DocumentSummary> = repository.search(query)

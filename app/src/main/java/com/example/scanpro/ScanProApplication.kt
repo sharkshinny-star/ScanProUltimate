@@ -68,6 +68,11 @@ class ScanProApplication : Application(), Configuration.Provider {
         // Off the main thread: WorkManager's first use reads its database, and the cache sweep clears temporary
         // copies of documents that a crash may have left behind. Neither should delay the first frame.
         Thread {
+            // The small settings files some screens read while they are first drawn (camera, Tools, document, phone
+            // files): opened here, so that first read does not wait for the disk on the main thread (audit P10).
+            listOf("scanner_prefs", "tools_ui", "translation_downloads", "phone_files").forEach { name ->
+                runCatching { getSharedPreferences(name, MODE_PRIVATE) }
+            }
             runCatching { scheduleMaintenance() }
             runCatching { CacheCleaner.purge(this) }
             // Channels exist from the start, so Android's notification settings list them before the first notice.

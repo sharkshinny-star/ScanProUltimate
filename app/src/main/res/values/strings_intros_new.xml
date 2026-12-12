@@ -8,7 +8,7 @@
     <string name="intro_welcome_files_body">Keep every scan %1$s and find it again by the words on the page.</string>
     <string name="intro_welcome_files_keyword">sorted in folders</string>
     <string name="intro_welcome_tools_title">PDF tools, fully private</string>
-    <string name="intro_welcome_tools_body">Merge, sign, compress and protect PDFs. %1$s: no account, documents stay on your phone.</string>
+    <string name="intro_welcome_tools_body">Merge, sign, compress and protect PDFs. %1$s: no account, nothing is uploaded.</string>
     <string name="intro_welcome_tools_keyword">Documents stay on your phone</string>
     <string name="intro_welcome_page">Page %1$d of %2$d</string>
     <string name="intro_doc_title">How to scan</string>

@@ -7,7 +7,7 @@
     <string name="intro_welcome_files_body">ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಅನ್ನು %1$s ಇರಿಸಿ ಮತ್ತು ಪುಟದಲ್ಲಿನ ಪದಗಳಿಂದ ಮತ್ತೆ ಹುಡುಕಿ.</string>
     <string name="intro_welcome_files_keyword">ಫೋಲ್ಡರ್‌ಗಳಲ್ಲಿ ಜೋಡಿಸಿ</string>
     <string name="intro_welcome_tools_title">PDF ಪರಿಕರಗಳು, ಸಂಪೂರ್ಣ ಖಾಸಗಿ</string>
-    <string name="intro_welcome_tools_body">PDF ಗಳನ್ನು ಸೇರಿಸಿ, ಸಹಿ ಮಾಡಿ, ಕುಗ್ಗಿಸಿ ಮತ್ತು ರಕ್ಷಿಸಿ. %1$s: ಖಾತೆ ಇಲ್ಲ, ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ.</string>
+    <string name="intro_welcome_tools_body">PDF ಗಳನ್ನು ಸೇರಿಸಿ, ಸಹಿ ಮಾಡಿ, ಕುಗ್ಗಿಸಿ ಮತ್ತು ರಕ್ಷಿಸಿ. %1$s: ಖಾತೆ ಇಲ್ಲ, ಏನೂ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ.</string>
     <string name="intro_welcome_tools_keyword">ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ</string>
     <string name="intro_welcome_page">ಪುಟ %1$d / %2$d</string>
     <string name="intro_doc_title">ಸ್ಕ್ಯಾನ್ ಮಾಡುವುದು ಹೇಗೆ</string>

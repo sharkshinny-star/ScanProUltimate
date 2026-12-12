@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-156 open items: 1 P0, 23 P1, 79 P2, 53 P3.
+157 open items: 1 P0, 23 P1, 80 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R303** (Device check (F603: start-up speed items, intro page 3 wording); `data/DocumentLibrary.kt`, `MainActivity.kt`, `ScanProApplication.kt`, …). Unit test only; nothing timed, nothing seen on a phone.
+  - Next: On the phone, release build: (a) cold start to Home feels no slower and the camera still opens promptly on the first tap right after launch (its warm-up now starts after the first frame; unmeasured, compare with R55); (b) Settings shows the storage total within a moment of opening and it changes after a scan is added while Settings is open; (c) first run, page 3 reads "Documents stay on your phone: no account, nothing is uploaded." in each language (machine-translated, needs a native reader).
 - **R302** (Device check (F602: auto-capture after a manual shot, OCR script, CJK text layer, dark mode); `scanner/AutoCaptureGate.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, …). Unit tests and dark renders only; nothing seen on a phone.
   - Next: On the phone: (a) auto-capture on, tap the shutter on a page and keep it in view 5 s: it is not taken a second time; swap the page: the next one is taken; (b) auto shots feel no slower (they no longer take the manual steady wait; unmeasured); (c) a fresh install with the app in Hindi (or a Chinese, Japanese, Korean phone): a new scan's text is read in that script, Settings shows it, and a script chosen in Settings still wins; (d) a Chinese or Japanese page saved as a searchable PDF: copy a phrase in a PDF viewer, no spaces inside it; (e) dark theme: Home's unsaved-scan notice is a muted red and readable, the scan card shows its gradient and page drawing, Files cards and Settings groups have a fine edge, unselected chips have a visible outline, the disabled Enhance switch shows its thumb.
 - **R301** (Device check (F601: 200 % text, review Undo, protected-PDF tool fixes); `scanner/ui/ScanReviewScreen.kt`, `feature/tools/PdfToolsViewModel.kt`, …). Robolectric tests and renders only; nothing seen on a phone.
