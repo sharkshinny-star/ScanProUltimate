@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -378,6 +379,30 @@ internal fun HomeDashboard(
                 ),
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
+        }
+        // An empty library left two thirds of Home blank (audit 2026-12-11, U8): the Files tab's own words say why and
+        // what to do. Not before the first library read, or it would flash on every cold start.
+        if (documentCount == 0 && recentKind == null && overview.revision != 0L) {
+            item(key = "empty_home", contentType = "empty_home") {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp).testTag("home_empty"),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        stringResource(R.string.lib_empty_library_is_empty),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.lib_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
         // F140: one "Recent" section. Opened PDFs and tool results used to have their own "Recent files" strip above the
         // scans grid, so Home showed two recent sections; now chips under the one heading pick what it shows, and every

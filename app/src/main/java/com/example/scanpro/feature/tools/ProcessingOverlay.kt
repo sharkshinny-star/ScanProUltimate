@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -96,7 +98,7 @@ internal fun ProcessingOverlay(
     val settle = remember { Animatable(if (motion) 0.9f else 1f) }
     LaunchedEffect(Unit) {
         if (!motion) return@LaunchedEffect
-        launch { arrive.animateTo(1f, tween(220)) }
+        launch { arrive.animateTo(1f, tween(MotionTokens.MEDIUM_MS)) }
         settle.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
     }
     Surface(

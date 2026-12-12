@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.PageQuality
 import androidx.compose.animation.AnimatedContent
@@ -65,7 +67,7 @@ internal fun ScannerQualityIndicators(detection: DocumentDetection, modifier: Mo
 private fun QualityIndicator(label: String, passed: Boolean) {
     val tint by animateColorAsState(
         targetValue = if (passed) Color(0xFF9BF2CE) else Color(0xFFFFCF80),
-        animationSpec = androidx.compose.animation.core.tween(220),
+        animationSpec = androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS),
         label = "qualityTint"
     )
     Row(
@@ -75,7 +77,7 @@ private fun QualityIndicator(label: String, passed: Boolean) {
         AnimatedContent(
             targetState = passed,
             transitionSpec = {
-                (fadeIn(androidx.compose.animation.core.tween(160)) +
+                (fadeIn(androidx.compose.animation.core.tween(MotionTokens.SMALL_MS)) +
                     scaleIn(initialScale = 0.65f, animationSpec = androidx.compose.animation.core.spring(
                         dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium
                     ))) togetherWith

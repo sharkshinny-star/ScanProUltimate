@@ -1,5 +1,7 @@
 package com.example.scanpro.ui
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import kotlinx.coroutines.delay
 import com.example.scanpro.core.ui.launchOrExplain
 import kotlinx.coroutines.CancellationException
@@ -175,7 +177,7 @@ fun ScanProApp(
         var introStep by rememberSaveable { mutableIntStateOf(if (com.example.scanpro.core.text.AppLocale.needsPicker(context)) 0 else 3) }
         Crossfade(
             targetState = introStep,
-            animationSpec = tween(durationMillis = 260),
+            animationSpec = tween(durationMillis = MotionTokens.MEDIUM_MS),
             label = "languagePickerCrossfade"
         ) { step ->
             if (step == 0) {
@@ -541,8 +543,8 @@ fun ScanProApp(
                     androidx.compose.animation.AnimatedVisibility(
                         visible = welcomeShowing,
                         enter = androidx.compose.animation.EnterTransition.None,
-                        exit = androidx.compose.animation.fadeOut(tween(320)) +
-                            androidx.compose.animation.scaleOut(tween(320), targetScale = 1.06f)
+                        exit = androidx.compose.animation.fadeOut(tween(MotionTokens.LARGE_MS)) +
+                            androidx.compose.animation.scaleOut(tween(MotionTokens.LARGE_MS), targetScale = 1.06f)
                     ) {
                         androidx.activity.compose.BackHandler { viewModel.markWelcomeSeen() }
                         WelcomeScreen(

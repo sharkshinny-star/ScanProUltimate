@@ -221,7 +221,9 @@ internal fun DocumentListCard(
                 document.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                // Two lines, like the grid card (audit 2026-12-11, U10): one line cut "Acme Supplies invoice 4471" before
+                // the number that tells two invoices apart.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 // Travels to the document screen's title bar when opened (U7, F397).
                 modifier = Modifier.sharedDocumentTitle(document.id)

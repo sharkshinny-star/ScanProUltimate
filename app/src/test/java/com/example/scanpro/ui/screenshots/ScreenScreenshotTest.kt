@@ -112,7 +112,7 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     @Test
     fun emptyHome() = shoot("05-home-empty") {
         LibraryScreen(
-            mode = ScanProDestinations.HOME, overview = LibraryOverview(), items = null, folder = "",
+            mode = ScanProDestinations.HOME, overview = LibraryOverview(revision = 1), items = null, folder = "",
             favoritesOnly = false, sort = LibrarySort.UPDATED, onFolderChange = {}, onFavoritesOnlyChange = {},
             trashCount = 0, query = "", busy = false, busyLabel = null, snackbarHostState = SnackbarHostState(),
             onQueryChange = {}, onOpenDocument = {}, onStartScan = {}, onImportImages = {}, onImportPdf = {},

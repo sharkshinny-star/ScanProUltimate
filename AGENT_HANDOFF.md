@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-12 (F605: Settings explanations four lines, two-line names in lists, empty Home text, 44 animation durations on the three motion tokens, gentler press tilt, hint pictures still when animations are off; device check R305)
 Last updated: 2026-12-12 (F604: black-and-white pages go into the PDF as 1-bit lossless pictures (bench 54 KB against 740 KB a page); true-proportion estimate benched and not shipped; device check R304)
 Last updated: 2026-12-12 (F603: storage total only while shown, CameraX warm-up after the first frame, prefs opened early, intro page 3 wording; this session's audit fixes are F601 and F602, renumbered because F599 is the R206 record; device check R303)
 Last updated: 2026-12-11 (R206 confidence gate decided: stays 0.34 (swept 0.26 to 0.42 on dev and synthetic; nothing to gain, held-out contaminated; reopen only with fresh photos); app-wide audit in `docs/APP_AUDIT_2026-12-11.md`; F601: 200 % text fixes, review Undo, five protected-PDF and Edit PDF tool bugs; F602: auto-capture after a manual shot, OCR script from the language, CJK text layer, dark mode; device checks R301, R302)

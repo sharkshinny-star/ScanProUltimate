@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -305,8 +307,8 @@ fun SettingsScreen(
                 } else {
                     // Into a page from the end edge, back out towards it: a short shared-axis slide.
                     val forward = targetState != null
-                    val spec = tween<IntOffset>(260, easing = FastOutSlowInEasing)
-                    (slideInHorizontally(spec) { w -> if (forward) w / 6 else -w / 6 } + fadeIn(tween(180, delayMillis = 40))) togetherWith
+                    val spec = tween<IntOffset>(MotionTokens.MEDIUM_MS, easing = FastOutSlowInEasing)
+                    (slideInHorizontally(spec) { w -> if (forward) w / 6 else -w / 6 } + fadeIn(tween(MotionTokens.SMALL_MS, delayMillis = 40))) togetherWith
                         (slideOutHorizontally(spec) { w -> if (forward) -w / 6 else w / 6 } + fadeOut(tween(100)))
                 }
             },

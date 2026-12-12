@@ -384,9 +384,9 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
         }
         androidx.compose.animation.AnimatedVisibility(
             visible = busy && longTask && onStop != null,
-            enter = if (motion) androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(220)) +
-                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) else androidx.compose.animation.EnterTransition.None,
-            exit = if (motion) androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(200)) +
+            enter = if (motion) androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS)) +
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS)) else androidx.compose.animation.EnterTransition.None,
+            exit = if (motion) androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS)) +
                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) else androidx.compose.animation.ExitTransition.None
         ) {
             // onStop can turn null while the banner is closing: keep the button but do nothing then.

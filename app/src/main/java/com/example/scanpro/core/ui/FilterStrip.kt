@@ -1,5 +1,7 @@
 package com.example.scanpro.core.ui
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -104,12 +106,12 @@ fun FilterStrip(
             )
             val borderColor by animateColorAsState(
                 targetValue = if (isSelected) accent else frame,
-                animationSpec = tween(180),
+                animationSpec = tween(MotionTokens.SMALL_MS),
                 label = "border"
             )
             val borderWidth by animateDpAsState(
                 targetValue = if (isSelected) 2.5.dp else 1.dp,
-                animationSpec = tween(180),
+                animationSpec = tween(MotionTokens.SMALL_MS),
                 label = "borderWidth"
             )
 

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import com.example.scanpro.core.text.takeWhole
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -297,8 +299,8 @@ fun ScanSavedSheet(
             }
             androidx.compose.animation.AnimatedVisibility(
                 visible = moreOpen,
-                enter = androidx.compose.animation.expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + androidx.compose.animation.fadeIn(tween(160)),
-                exit = androidx.compose.animation.shrinkVertically(tween(180)) + androidx.compose.animation.fadeOut(tween(120))
+                enter = androidx.compose.animation.expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
+                exit = androidx.compose.animation.shrinkVertically(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.fadeOut(tween(120))
             ) {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Column {

@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.IdCardComposer
 import com.example.scanpro.scanner.OverlayMapping
@@ -581,8 +583,8 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
                     androidx.compose.animation.AnimatedContent(
                         targetState = label,
                         transitionSpec = {
-                            (androidx.compose.animation.fadeIn(tween(200)) + androidx.compose.animation.slideInVertically(tween(200)) { it / 2 })
-                                .togetherWith(androidx.compose.animation.fadeOut(tween(140)))
+                            (androidx.compose.animation.fadeIn(tween(MotionTokens.MEDIUM_MS)) + androidx.compose.animation.slideInVertically(tween(MotionTokens.MEDIUM_MS)) { it / 2 })
+                                .togetherWith(androidx.compose.animation.fadeOut(tween(MotionTokens.SMALL_MS)))
                         },
                         label = "idSide"
                     ) { text ->
@@ -720,7 +722,7 @@ internal fun GuidancePillRow(icon: androidx.compose.ui.graphics.vector.ImageVect
             targetState = guidance,
             modifier = Modifier.weight(1f, fill = false),
             transitionSpec = {
-                (androidx.compose.animation.fadeIn(tween(160)) + androidx.compose.animation.slideInVertically(tween(160)) { it / 3 })
+                (androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.slideInVertically(tween(MotionTokens.SMALL_MS)) { it / 3 })
                     .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
                     .using(androidx.compose.animation.SizeTransform(clip = false))
             },
@@ -766,7 +768,7 @@ internal fun CameraHintStack(
     ) {
         androidx.compose.animation.AnimatedVisibility(
             visible = showPill,
-            enter = androidx.compose.animation.fadeIn(tween(160)),
+            enter = androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
             exit = androidx.compose.animation.fadeOut(tween(120))
         ) { pill() }
         if (retakeLabel != null) {
@@ -788,7 +790,7 @@ internal fun LevelBubble(tilt: () -> Offset, accent: Color, modifier: Modifier =
     val blend = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         snapshotFlow { tilt().let { kotlin.math.abs(it.x) < 6f && kotlin.math.abs(it.y) < 6f } }
-            .collectLatest { level -> blend.animateTo(if (level) 1f else 0f, tween(180)) }
+            .collectLatest { level -> blend.animateTo(if (level) 1f else 0f, tween(MotionTokens.SMALL_MS)) }
     }
     Canvas(modifier.size(44.dp)) {
         val lean = tilt()
@@ -1050,10 +1052,10 @@ internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, passpo
  */
 @Composable
 internal fun DocumentBoundaryOverlay(detection: () -> DocumentDetection?, quad: () -> CropQuad?, stable: Boolean, mirrored: Boolean = false) {
-    val lineColor by androidx.compose.animation.animateColorAsState(if (stable) PageOutlineBlue else PageOutlineBlueSoft, tween(220), label = "outline")
-    val fillAlpha by androidx.compose.animation.core.animateFloatAsState(if (stable) 0.16f else 0.07f, tween(220), label = "fill")
+    val lineColor by androidx.compose.animation.animateColorAsState(if (stable) PageOutlineBlue else PageOutlineBlueSoft, tween(MotionTokens.MEDIUM_MS), label = "outline")
+    val fillAlpha by androidx.compose.animation.core.animateFloatAsState(if (stable) 0.16f else 0.07f, tween(MotionTokens.MEDIUM_MS), label = "fill")
     // Stroke widths in dp (2026-11-18): they were raw pixels, under 1dp on a 3x phone, beside 4-5dp QR and ID marks.
-    val weight by androidx.compose.animation.core.animateFloatAsState(if (stable) 3f else 2f, tween(220), label = "weight")
+    val weight by androidx.compose.animation.core.animateFloatAsState(if (stable) 3f else 2f, tween(MotionTokens.MEDIUM_MS), label = "weight")
     Canvas(Modifier.fillMaxSize()) {
         val result = detection() ?: return@Canvas
         val outline = quad() ?: return@Canvas

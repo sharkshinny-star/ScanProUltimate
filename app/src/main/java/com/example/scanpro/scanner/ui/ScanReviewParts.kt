@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.DocumentMlRuntime
 import com.example.scanpro.scanner.PageIssue
@@ -414,10 +416,10 @@ internal fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (I
         tools.forEach { tool ->
             val isSelected = tool.panel == selected
             val container by androidx.compose.animation.animateColorAsState(
-                if (isSelected) scheme.secondaryContainer else Color.Transparent, tween(160), label = "toolTab"
+                if (isSelected) scheme.secondaryContainer else Color.Transparent, tween(MotionTokens.SMALL_MS), label = "toolTab"
             )
             val content by androidx.compose.animation.animateColorAsState(
-                if (isSelected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, tween(160), label = "toolTabContent"
+                if (isSelected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, tween(MotionTokens.SMALL_MS), label = "toolTabContent"
             )
             Column(
                 Modifier

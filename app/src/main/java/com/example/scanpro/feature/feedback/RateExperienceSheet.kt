@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.feedback
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -116,7 +118,7 @@ fun RateExperienceSheet(onClose: () -> Unit) {
         AnimatedContent(
             targetState = stage,
             transitionSpec = {
-                if (motion) fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90))
+                if (motion) fadeIn(tween(MotionTokens.MEDIUM_MS, delayMillis = 90)) togetherWith fadeOut(tween(90))
                 else EnterTransition.None togetherWith ExitTransition.None
             },
             label = "rateStage"
@@ -213,7 +215,7 @@ private fun StarRow(rating: Int, onRate: (Int) -> Unit) {
                 animationSpec = when {
                     !motion -> snap()
                     // Left to right, each star a beat after the one before it.
-                    filled -> tween(220, delayMillis = (mood.rating - 1) * 55)
+                    filled -> tween(MotionTokens.MEDIUM_MS, delayMillis = (mood.rating - 1) * 55)
                     else -> tween(120)
                 },
                 label = "star${mood.rating}"

@@ -32,6 +32,8 @@ import androidx.compose.material.icons.filled.Merge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,10 +80,9 @@ fun ToolFlowIllustration(icon: ImageVector, tone: TileTone, input: HintInput, mo
     val painter = rememberVectorPainter(icon)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val motion = rememberMotionEnabled()
-    val transition = rememberInfiniteTransition(label = "toolFlow")
-    val flow = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearEasing)), label = "flow")
+    val flow = loopOrStill(motion, 0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearEasing)), still = 0.35f, label = "flow")
     Canvas(modifier.fillMaxSize()) {
-        val progress = if (motion) flow.value else 0.35f
+        val progress = flow.value
         // Large enough to read at a glance (2026-11-16): the files are real pages with a "PDF" label, not glyphs.
         val tile = minOf(size.height * 0.44f, 80.dp.toPx())
         val centre = Offset(size.width / 2f, size.height / 2f)
@@ -156,8 +157,7 @@ fun FilesIllustration(current: Boolean, modifier: Modifier = Modifier) {
             arrival.animateTo(1f, tween(1_100, easing = LinearEasing))
         }
     }
-    val transition = rememberInfiniteTransition(label = "files")
-    val bob = transition.animateFloat(-1f, 1f, infiniteRepeatable(tween(1_800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
+    val bob = loopOrStill(motion, -1f, 1f, infiniteRepeatable(tween(1_800, easing = FastOutSlowInEasing), RepeatMode.Reverse), still = 0f, label = "bob")
     Canvas(modifier.fillMaxSize()) {
         val height = size.height * 0.66f
         val width = minOf(size.width * 0.6f, height * 1.5f)
@@ -207,12 +207,9 @@ fun ToolsGridIllustration(current: Boolean, modifier: Modifier = Modifier) {
             arrival.animateTo(1f, tween(900, easing = LinearEasing))
         }
     }
-    val transition = rememberInfiniteTransition(label = "toolsGrid")
-    val spotlight = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = GridTools.size.toFloat(),
-        animationSpec = infiniteRepeatable(tween(GridTools.size * 650, easing = LinearEasing)),
-        label = "spotlight"
+    val spotlight = loopOrStill(
+        motion, 0f, GridTools.size.toFloat(), infiniteRepeatable(tween(GridTools.size * 650, easing = LinearEasing)),
+        still = 0f, label = "spotlight"
     )
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val tile = minOf(maxHeight * 0.3f, 52.dp)
@@ -369,3 +366,19 @@ private fun GlowTile(icon: ImageVector, tone: TileTone, modifier: Modifier, size
         Icon(icon, contentDescription = null, tint = bright, modifier = Modifier.size(size * 0.5f))
     }
 }
+
+/**
+ * A value that loops while animations are on; with them off, a fixed [still] value and no animation running at all.
+ * The pictures used to start their endless animation either way and only ignore its value (audit 2026-12-11, A3).
+ */
+@Composable
+private fun loopOrStill(
+    motion: Boolean,
+    from: Float,
+    to: Float,
+    spec: androidx.compose.animation.core.InfiniteRepeatableSpec<Float>,
+    still: Float,
+    label: String,
+): State<Float> =
+    if (motion) rememberInfiniteTransition(label = label).animateFloat(from, to, spec, label = label)
+    else remember { mutableFloatStateOf(still) }

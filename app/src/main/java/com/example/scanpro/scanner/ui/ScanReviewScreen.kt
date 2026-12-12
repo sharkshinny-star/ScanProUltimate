@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import com.example.scanpro.scanner.PageFingerprintCache
 import com.example.scanpro.imaging.PageFingerprint
 import androidx.compose.runtime.mutableStateListOf
@@ -628,8 +630,8 @@ fun ScanReviewScreen(
         }
         androidx.compose.animation.AnimatedVisibility(
             visible = issues.isNotEmpty() && bitmap != null,
-            enter = androidx.compose.animation.expandVertically(tween(180)) + androidx.compose.animation.fadeIn(tween(180)),
-            exit = androidx.compose.animation.shrinkVertically(tween(150)) + androidx.compose.animation.fadeOut(tween(120)),
+            enter = androidx.compose.animation.expandVertically(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
+            exit = androidx.compose.animation.shrinkVertically(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.fadeOut(tween(120)),
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
             QualityNotice(
@@ -861,7 +863,7 @@ fun ScanReviewScreen(
         // one frame, the page above jumped to its new size; the height now glides and the page follows it.
         Column(
             Modifier.fillMaxWidth().then(
-                if (panelMotion) Modifier.animateContentSize(tween(200, easing = androidx.compose.animation.core.FastOutSlowInEasing)) else Modifier
+                if (panelMotion) Modifier.animateContentSize(tween(MotionTokens.MEDIUM_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)) else Modifier
             )
         ) {
         if (panel == PANEL_CROP) {

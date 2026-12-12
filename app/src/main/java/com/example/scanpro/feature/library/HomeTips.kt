@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -119,8 +121,8 @@ internal fun HomeTipCard(onAction: (TipAction) -> Unit, onHide: () -> Unit, modi
             AnimatedContent(
                 targetState = index,
                 transitionSpec = {
-                    (slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260))) togetherWith
-                        (slideOutHorizontally(tween(200)) { -it / 6 } + fadeOut(tween(160)))
+                    (slideInHorizontally(tween(MotionTokens.MEDIUM_MS)) { it / 6 } + fadeIn(tween(MotionTokens.MEDIUM_MS))) togetherWith
+                        (slideOutHorizontally(tween(MotionTokens.MEDIUM_MS)) { -it / 6 } + fadeOut(tween(MotionTokens.SMALL_MS)))
                 },
                 label = "tip"
             ) { shown ->

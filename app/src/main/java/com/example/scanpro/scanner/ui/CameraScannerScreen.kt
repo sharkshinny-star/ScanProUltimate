@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
 import com.example.scanpro.scanner.CameraErrorRecovery
 import com.example.scanpro.scanner.CameraSetup
@@ -326,7 +328,7 @@ fun CameraScannerScreen(
     }
     val previewAlpha by androidx.compose.animation.core.animateFloatAsState(
         if (previewStreaming) 1f else 0f,
-        androidx.compose.animation.core.tween(180),
+        androidx.compose.animation.core.tween(MotionTokens.SMALL_MS),
         label = "previewAlpha"
     )
 
@@ -1045,7 +1047,7 @@ fun CameraScannerScreen(
         val previewQuadAtCapture = shownQuad?.copy()
         scope.launch {
             flash.snapTo(0.8f)
-            flash.animateTo(0f, tween(280))
+            flash.animateTo(0f, tween(MotionTokens.MEDIUM_MS))
         }
 
         val id = UUID.randomUUID().toString()
@@ -1811,8 +1813,8 @@ fun CameraScannerScreen(
                     with(density) { naturalTop.coerceAtLeast(0f).toDp() to reserved.toDp() }
                 }
             }
-        val previewTop by androidx.compose.animation.core.animateDpAsState(previewInsets.first, tween(180), label = "previewTop")
-        val previewBottom by androidx.compose.animation.core.animateDpAsState(previewInsets.second, tween(180), label = "previewBottom")
+        val previewTop by androidx.compose.animation.core.animateDpAsState(previewInsets.first, tween(MotionTokens.SMALL_MS), label = "previewTop")
+        val previewBottom by androidx.compose.animation.core.animateDpAsState(previewInsets.second, tween(MotionTokens.SMALL_MS), label = "previewBottom")
         Box(Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance)) {
             AndroidView(
                 factory = { previewView },
@@ -2441,7 +2443,7 @@ fun CameraScannerScreen(
                 val ringProgress = remember { Animatable(0f) }
                 LaunchedEffect(Unit) {
                     snapshotFlow { (if (stable) 1f else steadiness) to (steadiness == 0f) }.collectLatest { (target, resetting) ->
-                        ringProgress.animateTo(target, if (resetting) tween(200) else spring(stiffness = 700f))
+                        ringProgress.animateTo(target, if (resetting) tween(MotionTokens.MEDIUM_MS) else spring(stiffness = 700f))
                     }
                 }
                 // QR codes are read live, so there is no shutter in QR mode: just the viewfinder, like Lens.

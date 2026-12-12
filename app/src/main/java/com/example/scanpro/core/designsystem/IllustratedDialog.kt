@@ -299,7 +299,7 @@ fun HintSteps(steps: List<String>, entered: Boolean) {
         steps.forEachIndexed { index, step ->
             val reveal by animateFloatAsState(
                 targetValue = if (entered) 1f else 0f,
-                animationSpec = if (motion) tween(320, delayMillis = 180 + index * 90, easing = FastOutSlowInEasing) else snap(),
+                animationSpec = if (motion) tween(MotionTokens.LARGE_MS, delayMillis = 180 + index * 90, easing = FastOutSlowInEasing) else snap(),
                 label = "hintStep$index"
             )
             Row(

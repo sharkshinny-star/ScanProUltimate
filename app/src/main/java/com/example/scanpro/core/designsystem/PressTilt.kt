@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.IntSize
  * animations off it only shows the ripple.
  */
 @Composable
-fun Modifier.pressTilt(interaction: MutableInteractionSource, maxDegrees: Float = 7f, pressedScale: Float = 0.965f): Modifier {
+fun Modifier.pressTilt(interaction: MutableInteractionSource, maxDegrees: Float = 5f, pressedScale: Float = 0.97f): Modifier {
     val motion = rememberMotionEnabled()
     if (!motion) return this
     val pressed by interaction.collectIsPressedAsState()
@@ -35,7 +35,9 @@ fun Modifier.pressTilt(interaction: MutableInteractionSource, maxDegrees: Float 
     // -1..1 from the centre: where on the card the finger is.
     val fx = if (pressed && touch.isSpecified && size.width > 0) (touch.x / size.width * 2f - 1f).coerceIn(-1f, 1f) else 0f
     val fy = if (pressed && touch.isSpecified && size.height > 0) (touch.y / size.height * 2f - 1f).coerceIn(-1f, 1f) else 0f
-    val bounce = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
+    // Gentler than the first 7 degrees with a 0.55 bounce (audit 2026-12-11, A2): in a tool used many times a day a
+    // strong, springy tilt on every tap tires; this still reads as a tile being pressed.
+    val bounce = spring<Float>(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
     // The pressed edge sinks: a press at the top turns the top edge away (positive rotationX), at the right the right edge.
     val tiltX by animateFloatAsState(-fy * maxDegrees, bounce, label = "tiltX")
     val tiltY by animateFloatAsState(fx * maxDegrees, bounce, label = "tiltY")
