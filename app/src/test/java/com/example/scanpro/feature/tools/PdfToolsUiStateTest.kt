@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import android.os.Parcelable
 import androidx.compose.runtime.saveable.SaverScope
+import com.example.scanpro.imaging.MergeOptions
 import com.example.scanpro.imaging.TextExportFormat
 import java.io.Serializable
 import org.junit.Assert.assertEquals
@@ -189,6 +190,110 @@ class PdfToolsUiStateTest {
         return PdfToolsUiState.Saver.restore(saved)!!
     }
 
+    @Test fun compareFromOneFileMakesItTheOriginal() {
+        val s = PdfToolsUiState()
+        assertTrue(s.showOptionsFor("compare", file))
+        assertEquals(listOf(file, null), s.compareFiles)
+    }
+
+    @Test fun batchFromOneFileIsABatchOfOne() {
+        val s = PdfToolsUiState().apply { batchTrimmed = true }
+        assertTrue(s.showOptionsFor("batch", file))
+        assertEquals(listOf(file), s.batchFiles)
+        assertFalse(s.batchTrimmed)
+    }
+
+    private val second = Uri.parse("content://test/second.pdf")
+
+    @Test fun mergeKeepsTheArrangedFilesUntilAResult() {
+        val s = PdfToolsUiState()
+        s.lastMergeInterleave = true
+        s.arrangeMerge(listOf(file, second))
+        // A new set of files starts file after file.
+        assertFalse(s.lastMergeInterleave)
+        assertEquals(listOf(file, second), s.ordering)
+
+        s.mergeConfirmed(listOf(second, file), MergeOptions(interleave = true, reverseSecond = false))
+        assertNull(s.ordering)
+        assertEquals(listOf(second, file), s.lastMergeOrder)
+        assertEquals(MergeOptions(interleave = true, reverseSecond = false), s.lastMergeOptions)
+
+        // A failure's "Choose another file" brings the arranged list back instead of the picker.
+        assertTrue(s.bringBackLastRun("merge"))
+        assertEquals(listOf(second, file), s.ordering)
+
+        s.forgetLastRun()
+        assertNull(s.lastMergeOrder)
+        assertFalse(s.lastMergeInterleave)
+        assertFalse(s.bringBackLastRun("merge"))
+    }
+
+    @Test fun reverseSecondIsKeptOnlyWithAlternatePages() {
+        val s = PdfToolsUiState()
+        s.mergeConfirmed(listOf(file, second), MergeOptions(interleave = false, reverseSecond = false))
+        assertTrue(s.lastMergeReverse)
+    }
+
+    @Test fun compareSlotsAndTheLastPair() {
+        val s = PdfToolsUiState()
+        // The single picker does nothing while the page is closed.
+        s.fillCompareSlot(file)
+        assertNull(s.compareFiles)
+
+        s.compareFiles = listOf(file)
+        s.compareSlot = 1
+        s.fillCompareSlot(second)
+        assertEquals(listOf(file, second), s.compareFiles)
+
+        s.compareConfirmed(file, second)
+        assertNull(s.compareFiles)
+        assertEquals("compare", s.selectedTool)
+        assertTrue(s.bringBackLastRun("compare"))
+        assertEquals(listOf(file, second), s.compareFiles)
+        // Another tool's failure brings back nothing.
+        assertFalse(PdfToolsUiState().bringBackLastRun("compress"))
+    }
+
+    @Test fun imagesToPdfGoesForwardAndBackOneStep() {
+        val s = PdfToolsUiState().apply { imagesToOrder = listOf(file) }
+        s.imagesArranged(listOf(second, file))
+        assertNull(s.imagesToOrder)
+        assertEquals(listOf(second, file), s.imagesToConvert)
+        s.backToImageOrder(listOf(second, file))
+        assertNull(s.imagesToConvert)
+        assertEquals(listOf(second, file), s.imagesToOrder)
+    }
+
+    @Test fun pickedFilesSurviveARotation() {
+        val s = PdfToolsUiState().apply {
+            ordering = listOf(file, second)
+            lastMergeOrder = listOf(second, file)
+            lastMergeInterleave = true
+            lastMergeReverse = false
+            imagesToOrder = listOf(file)
+            imagesToConvert = listOf(second)
+            compareFiles = listOf(null, second)
+            compareSlot = 1
+            lastCompare = listOf(file, second)
+            batchFiles = listOf(file, second)
+            batchTrimmed = true
+            insertBase = listOf(0, 90, 2, 0)
+        }
+        val r = roundTrip(s)
+        assertEquals(listOf(file, second), r.ordering)
+        assertEquals(listOf(second, file), r.lastMergeOrder)
+        assertTrue(r.lastMergeInterleave)
+        assertFalse(r.lastMergeReverse)
+        assertEquals(listOf(file), r.imagesToOrder)
+        assertEquals(listOf(second), r.imagesToConvert)
+        assertEquals(listOf(null, second), r.compareFiles)
+        assertEquals(1, r.compareSlot)
+        assertEquals(listOf(file, second), r.lastCompare)
+        assertEquals(listOf(file, second), r.batchFiles)
+        assertTrue(r.batchTrimmed)
+        assertEquals(listOf(0, 90, 2, 0), r.insertBase)
+    }
+
     @Test fun freshStateRestoresAsFresh() {
         val r = roundTrip(PdfToolsUiState())
         assertNull(r.selectedTool)
@@ -197,6 +302,12 @@ class PdfToolsUiStateTest {
         assertEquals("organize", r.organizerMode)
         assertEquals(TextExportFormat.WORD, r.pdfTextFormat)
         assertEquals(emptySet<String>(), openPages(r))
+        assertNull(r.ordering)
+        assertNull(r.compareFiles)
+        assertNull(r.batchFiles)
+        assertNull(r.insertBase)
+        assertTrue(r.lastMergeReverse)
+        assertEquals(0, r.compareSlot)
     }
 
     @Test fun everyFieldSurvivesARotation() {

@@ -3,15 +3,18 @@ package com.example.scanpro.feature.tools
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.example.scanpro.imaging.MergeOptions
 import com.example.scanpro.imaging.TextExportFormat
 
 /**
- * The UI state of [PdfToolsScreen] (C3): which tool is chosen, for which file, and which of its pages or dialogs is open.
+ * The UI state of [PdfToolsScreen] (C3): which tool is chosen, for which file, and which of its pages or dialogs is open;
+ * the files picked for the tools that take several (Merge, Images to PDF, Compare, Batch, Insert pages).
  * Plain state with small transitions and no side effects: view-model calls, pickers and launchers stay in the screen.
  *
  * Everything here was a `rememberSaveable` in the screen before and is saved by [Saver] the same way (rotation and the
@@ -70,6 +73,36 @@ internal class PdfToolsUiState {
     /** The PDF to Excel tile opens the same dialog with Excel already chosen. */
     var pdfTextFormat by mutableStateOf(TextExportFormat.WORD)
 
+    // Tools that take several files.
+    /** Merge: the files being arranged in the editor. */
+    var ordering by mutableStateOf<List<Uri>?>(null)
+    /**
+     * The files in the order they were merged, until the merge finishes: a cancelled password prompt or a failure brings
+     * the arranged list back instead of starting again from the picker (F290).
+     */
+    var lastMergeOrder by mutableStateOf<List<Uri>?>(null)
+    /** The page order chosen with it (N10), so the editor that comes back keeps "Alternate pages". */
+    var lastMergeInterleave by mutableStateOf(false)
+    var lastMergeReverse by mutableStateOf(true)
+    /** Images to PDF: the pictures being arranged, then the arranged pictures on the options page. */
+    var imagesToOrder by mutableStateOf<List<Uri>?>(null)
+    var imagesToConvert by mutableStateOf<List<Uri>?>(null)
+    /**
+     * Compare PDFs (F296): the original and the changed file (either still missing while picked one at a time), the slot
+     * the single picker fills, and the pair last compared, which a failure brings back instead of the picker.
+     */
+    var compareFiles by mutableStateOf<List<Uri?>?>(null)
+    var compareSlot by mutableIntStateOf(0)
+    var lastCompare by mutableStateOf<List<Uri?>?>(null)
+    /** Batch processing (F298): the picked files, at most BatchTools.MAX_FILES, and whether more were left out. */
+    var batchFiles by mutableStateOf<List<Uri>?>(null)
+    var batchTrimmed by mutableStateOf(false)
+    /** The pages kept in Organise when "Insert pages" was chosen, as index and rotation pairs. */
+    var insertBase by mutableStateOf<List<Int>?>(null)
+
+    /** The page order of the last merge, for the editor that opens next. */
+    val lastMergeOptions: MergeOptions get() = MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
+
     /** The organiser is drawn in the tab itself, so the landing's title and bottom bar make way while it is open. */
     val organiserOpen: Boolean get() = showOrganizerSheet && pendingUri != null && selectedTool != null
 
@@ -116,6 +149,10 @@ internal class PdfToolsUiState {
             "header_footer" -> showHeaderFooterDialog = true
             "sanitise" -> showSanitisePage = true
             "extract_images" -> showExtractImagesPage = true
+            // From "Use with a tool": this file is the original; the changed one is picked on the page.
+            "compare" -> compareFiles = listOf(uri, null)
+            // One PDF sent here from a recent file or a result: a batch of one.
+            "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             else -> return false
         }
         return true
@@ -126,6 +163,65 @@ internal class PdfToolsUiState {
         pendingUri = uri
         selectedTool = tool
         showPasswordDialog = true
+    }
+
+    /** Merge: a new set of files to arrange; it starts file after file. */
+    fun arrangeMerge(uris: List<Uri>) {
+        lastMergeInterleave = false
+        ordering = uris
+    }
+
+    /** Merge started on [inOrder]: kept, with its page order, until the merge finishes (see [lastMergeOrder]). */
+    fun mergeConfirmed(inOrder: List<Uri>, options: MergeOptions) {
+        ordering = null
+        lastMergeOrder = inOrder
+        lastMergeInterleave = options.interleave
+        if (options.interleave) lastMergeReverse = options.reverseSecond
+    }
+
+    /** Images to PDF: the arranged pictures go on to the options page. */
+    fun imagesArranged(inOrder: List<Uri>) {
+        imagesToOrder = null
+        imagesToConvert = inOrder
+    }
+
+    /** Back from the Images to PDF options goes back one step, to the editor with the pictures as arranged. */
+    fun backToImageOrder(images: List<Uri>) {
+        imagesToConvert = null
+        imagesToOrder = images
+    }
+
+    /** Compare PDFs: [uri] fills the slot the single picker was opened for, while the page is open. */
+    fun fillCompareSlot(uri: Uri) {
+        val files = compareFiles ?: return
+        compareFiles = files.toMutableList().also { while (it.size < 2) it += null }.also { it[compareSlot.coerceIn(0, 1)] = uri }
+    }
+
+    /** Compare PDFs started: the pair is kept so a failure can bring it back. */
+    fun compareConfirmed(original: Uri, changed: Uri) {
+        compareFiles = null
+        lastCompare = listOf(original, changed)
+        selectedTool = "compare"
+    }
+
+    /**
+     * "Choose another file" after [failedTool] failed: Merge and Compare bring back the files as arranged. False when
+     * there is nothing to bring back, and the tool starts again from its picker.
+     */
+    fun bringBackLastRun(failedTool: String?): Boolean {
+        val arranged = lastMergeOrder
+        val compared = lastCompare
+        if (failedTool == "merge" && arranged != null) ordering = arranged
+        else if (failedTool == "compare" && compared != null) compareFiles = compared
+        else return false
+        return true
+    }
+
+    /** A tool finished: the next run of Merge or Compare starts afresh. */
+    fun forgetLastRun() {
+        lastMergeOrder = null
+        lastMergeInterleave = false
+        lastCompare = null
     }
 
     companion object {
@@ -169,6 +265,18 @@ internal class PdfToolsUiState {
                     "showSanitisePage" to s.showSanitisePage,
                     "showPdfToTextDialog" to s.showPdfToTextDialog,
                     "pdfTextFormat" to s.pdfTextFormat,
+                    "ordering" to saveUris(s.ordering),
+                    "lastMergeOrder" to saveUris(s.lastMergeOrder),
+                    "lastMergeInterleave" to s.lastMergeInterleave,
+                    "lastMergeReverse" to s.lastMergeReverse,
+                    "imagesToOrder" to saveUris(s.imagesToOrder),
+                    "imagesToConvert" to saveUris(s.imagesToConvert),
+                    "compareFiles" to saveSlots(s.compareFiles),
+                    "compareSlot" to s.compareSlot,
+                    "lastCompare" to saveSlots(s.lastCompare),
+                    "batchFiles" to saveUris(s.batchFiles),
+                    "batchTrimmed" to s.batchTrimmed,
+                    "insertBase" to s.insertBase?.let { ArrayList(it) },
                 )
             },
             restore = { m ->
@@ -209,6 +317,18 @@ internal class PdfToolsUiState {
                     showSanitisePage = m.flag("showSanitisePage")
                     showPdfToTextDialog = m.flag("showPdfToTextDialog")
                     pdfTextFormat = m["pdfTextFormat"] as TextExportFormat? ?: TextExportFormat.WORD
+                    ordering = restoreUris(m["ordering"])
+                    lastMergeOrder = restoreUris(m["lastMergeOrder"])
+                    lastMergeInterleave = m.flag("lastMergeInterleave")
+                    lastMergeReverse = m["lastMergeReverse"] as Boolean? ?: true
+                    imagesToOrder = restoreUris(m["imagesToOrder"])
+                    imagesToConvert = restoreUris(m["imagesToConvert"])
+                    compareFiles = restoreSlots(m["compareFiles"])
+                    compareSlot = m["compareSlot"] as Int? ?: 0
+                    lastCompare = restoreSlots(m["lastCompare"])
+                    batchFiles = restoreUris(m["batchFiles"])
+                    batchTrimmed = m.flag("batchTrimmed")
+                    insertBase = (m["insertBase"] as List<*>?)?.map { it as Int }
                 }
             }
         )
@@ -225,3 +345,9 @@ private fun Map<String, Any?>.flag(key: String): Boolean = this[key] as Boolean?
 private fun saveUris(list: List<Uri>?): ArrayList<String>? = list?.let { ArrayList(it.map(Uri::toString)) }
 
 private fun restoreUris(saved: Any?): List<Uri>? = (saved as List<*>?)?.map { Uri.parse(it as String) }
+
+/** The two Compare PDFs slots; an empty slot is saved as an empty string, as the screen's slot saver did. */
+private fun saveSlots(list: List<Uri?>?): ArrayList<String>? = list?.let { ArrayList(it.map { uri -> uri?.toString().orEmpty() }) }
+
+private fun restoreSlots(saved: Any?): List<Uri?>? =
+    (saved as List<*>?)?.map { s -> (s as String).takeIf { it.isNotEmpty() }?.let(Uri::parse) }

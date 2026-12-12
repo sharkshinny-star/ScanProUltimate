@@ -50,7 +50,6 @@ import com.example.scanpro.feature.tools.sign.SignPdfScreen
 import com.example.scanpro.feature.tools.sign.SignPdfViewModel
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.mutableIntStateOf
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -128,7 +127,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -137,10 +135,8 @@ import com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel
 import com.example.scanpro.feature.tools.edit.EditPdfShell
 import com.example.scanpro.imaging.BatchTools
 import com.example.scanpro.imaging.HtmlToPdf
-import com.example.scanpro.imaging.MergeOptions
 import com.example.scanpro.imaging.isDigitallySigned
 import com.example.scanpro.navigation.isWideWindow
-import java.util.ArrayList
 
 /** What the Office to PDF picker offers; the converter checks the file itself too. */
 private val OFFICE_MIME_TYPES = arrayOf(
@@ -295,14 +291,6 @@ fun PdfToolsScreen(
         val restored = ui.pendingUri
         if (restored?.scheme == "file" && restored.path?.let { !File(it).exists() } == true) ui.pendingUri = null
     }
-    // Compare PDFs (F296): the original and the changed file (either still missing while picked one at a time), the
-    // slot the single picker fills, and the pair last compared, which a failure brings back instead of the picker.
-    var compareFiles by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
-    var compareSlot by rememberSaveable { mutableIntStateOf(0) }
-    var lastCompare by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
-    // Batch processing (F298): the picked files, at most BatchTools.MAX_FILES, and whether more were left out.
-    var batchFiles by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
-    var batchTrimmed by rememberSaveable { mutableStateOf(false) }
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
     val fileInfo by viewModel.fileInfo.collectAsStateWithLifecycle()
 
@@ -376,8 +364,6 @@ fun PdfToolsScreen(
         else snackbarHostState.showSnackbar(if (outcome.noSpace) noSpaceMessage else cropFailedMessage)
         viewModel.consumePrecrop()
     }
-    // The pages kept in Organise when "Insert pages" was chosen, as index and rotation pairs (survives rotation of the phone).
-    var insertBase by rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val sourcePassword by viewModel.sourcePassword.collectAsStateWithLifecycle()
 
     LaunchedEffect(message) {
@@ -467,10 +453,6 @@ fun PdfToolsScreen(
             "annotate" -> editSession.start(uri, EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
             "fill_scan" -> fillScanViewModel.open(uri)
             "bookmarks" -> bookmarksViewModel.open(uri)
-            // From "Use with a tool": this file is the original; the changed one is picked on the page.
-            "compare" -> compareFiles = listOf(uri, null)
-            // One PDF sent here from a recent file or a result: a batch of one.
-            "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
             "add_image" -> editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
             // The PDF stays in pendingUri while the camera is open; the pages come back through scannedPages below.
             ADD_SCAN_ID -> onScanForTool?.invoke()
@@ -542,48 +524,37 @@ fun PdfToolsScreen(
         viewModel.rememberPdfs(listOf(uri))
         startTool(tool, uri)
     }
-    var ordering by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
-    // The files in the order they were merged, until the merge finishes: a cancelled password prompt or a failure
-    // brings the arranged list back instead of starting again from the picker (F290).
-    var lastMergeOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
-    // The page order chosen with it (N10), so the editor that comes back keeps "Alternate pages".
-    var lastMergeInterleave by rememberSaveable { mutableStateOf(false) }
-    var lastMergeReverse by rememberSaveable { mutableStateOf(true) }
-    var imagesToOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
-    var imagesToConvert by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && ui.selectedTool == "merge") {
             viewModel.rememberPdfs(uris)
-            lastMergeInterleave = false // a new set of files starts file after file
-            ordering = uris
+            ui.arrangeMerge(uris)
         } else if (uris.isNotEmpty() && ui.selectedTool == "compare") {
             // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
             viewModel.rememberPdfs(uris.take(2))
-            compareFiles = listOf(uris[0], uris.getOrNull(1))
+            ui.compareFiles = listOf(uris[0], uris.getOrNull(1))
         } else if (uris.isNotEmpty() && ui.selectedTool == "batch") {
             val kept = uris.take(BatchTools.MAX_FILES)
             viewModel.rememberPdfs(kept)
-            batchTrimmed = uris.size > kept.size
-            batchFiles = kept
+            ui.batchTrimmed = uris.size > kept.size
+            ui.batchFiles = kept
         }
     }
     val compareSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val files = compareFiles
-        if (uri != null && files != null) {
+        if (uri != null && ui.compareFiles != null) {
             viewModel.rememberPdfs(listOf(uri))
-            compareFiles = files.toMutableList().also { while (it.size < 2) it += null }.also { it[compareSlot.coerceIn(0, 1)] = uri }
+            ui.fillCompareSlot(uri)
         }
     }
     val imagesPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isNotEmpty() && ui.selectedTool == "img2pdf") {
-            imagesToOrder = uris
+            ui.imagesToOrder = uris
         }
     }
     // Convert to PDF (P3-2): one picker for pictures and Office files; the pick goes on to the existing tool for its type.
     val convertPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty() || ui.selectedTool != CONVERT_TO_PDF_ID) return@rememberLauncherForActivityResult
         when (convertToPdfRoute(uris.map { context.contentResolver.getType(it) })) {
-            ConvertToPdfRoute.IMAGES -> { ui.selectedTool = "img2pdf"; imagesToOrder = uris }
+            ConvertToPdfRoute.IMAGES -> { ui.selectedTool = "img2pdf"; ui.imagesToOrder = uris }
             ConvertToPdfRoute.OFFICE -> { ui.selectedTool = "office"; ui.officeUri = uris.first() }
             ConvertToPdfRoute.MIXED -> recentScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.tools_convert_pdf_mixed)) }
             ConvertToPdfRoute.MANY_OFFICE -> recentScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.tools_convert_pdf_one_office)) }
@@ -599,67 +570,59 @@ fun PdfToolsScreen(
         when (request.tool) {
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.MERGE -> {
                 viewModel.rememberPdfs(request.uris)
-                lastMergeInterleave = false
-                ordering = request.uris
+                ui.arrangeMerge(request.uris)
             }
-            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.IMAGES_TO_PDF -> imagesToOrder = request.uris
+            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.IMAGES_TO_PDF -> ui.imagesToOrder = request.uris
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.OFFICE_TO_PDF -> request.uris.firstOrNull()?.let { ui.officeUri = it }
         }
     }
-    ordering?.let { picked ->
+    ui.ordering?.let { picked ->
         MergeEditor(
             initialUris = picked,
             displayName = viewModel::displayName,
-            onDismiss = { ordering = null },
+            onDismiss = { ui.ordering = null },
             onConfirm = { inOrder, options ->
-                ordering = null
-                lastMergeOrder = inOrder
+                ui.mergeConfirmed(inOrder, options)
                 // A tool that does not read an unlocked copy must not inherit its password (as in startTool).
                 viewModel.forgetUnlockedSource()
-                lastMergeInterleave = options.interleave
-                if (options.interleave) lastMergeReverse = options.reverseSecond
                 viewModel.merge(inOrder, options)
             },
             onPicked = viewModel::rememberPdfs,
-            initialOptions = MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
+            initialOptions = ui.lastMergeOptions
         )
     }
-    batchFiles?.let { picked ->
+    ui.batchFiles?.let { picked ->
         PickedFileNames(picked, viewModel::displayName) { names ->
             BatchDialog(
                 fileNames = names,
-                trimmed = batchTrimmed,
-                onDismiss = { batchFiles = null },
+                trimmed = ui.batchTrimmed,
+                onDismiss = { ui.batchFiles = null },
                 onConfirm = { steps, password ->
-                    batchFiles = null
+                    ui.batchFiles = null
                     viewModel.forgetUnlockedSource()
                     viewModel.batch(picked, steps, password)
                 }
             )
         }
     }
-    imagesToOrder?.let { picked ->
+    ui.imagesToOrder?.let { picked ->
         ImagesToPdfEditor(
             initialUris = picked,
             displayName = viewModel::displayName,
-            onDismiss = { imagesToOrder = null },
-            onConfirm = { inOrder ->
-                imagesToOrder = null
-                imagesToConvert = inOrder
-            }
+            onDismiss = { ui.imagesToOrder = null },
+            onConfirm = { inOrder -> ui.imagesArranged(inOrder) }
         )
     }
-    imagesToConvert?.let { images ->
+    ui.imagesToConvert?.let { images ->
         ImagesToPdfDialog(
             images = images,
             onDismiss = {
                 // Back goes back one step, to the editor with the pages as arranged (crops, turns and filters are
                 // already in these copies), instead of throwing that work away. The cache cleaner removes the copies.
-                imagesToConvert = null
-                imagesToOrder = images
+                ui.backToImageOrder(images)
             },
             onConfirm = { size, quality, margin ->
-                imagesToConvert = null
+                ui.imagesToConvert = null
                 viewModel.forgetUnlockedSource()
                 viewModel.imagesToPdf(images, size, quality, margin)
             }
@@ -881,11 +844,8 @@ fun PdfToolsScreen(
                     onChooseAnother = if (offers.chooseAnother) {
                         {
                             viewModel.clearFailure()
-                            val arranged = lastMergeOrder
-                            val compared = lastCompare
-                            if (failedTool == "merge" && arranged != null) ordering = arranged
-                            else if (failedTool == "compare" && compared != null) compareFiles = compared
-                            else launchTool(card!!)
+                            // Merge and Compare bring back the files as arranged; the others start again from the picker.
+                            if (!ui.bringBackLastRun(failedTool)) launchTool(card!!)
                         }
                     } else null,
                     // A PDF that can't be read gets one more chance: Repair rewrites it with the forgiving parser and,
@@ -904,9 +864,7 @@ fun PdfToolsScreen(
 
             LaunchedEffect(lastResult) {
                 if (lastResult != null) {
-                    lastMergeOrder = null
-                    lastMergeInterleave = false
-                    lastCompare = null
+                    ui.forgetLastRun()
                     OPTION_PAGES.forEach(optionsMemory::removeState)
                 }
             }
@@ -1168,7 +1126,7 @@ fun PdfToolsScreen(
                         isProtect = false,
                         mergeFileName = request.fileName,
                         initialError = if (request.wrongPassword) stringResource(R.string.tools_wrong_password_try_again) else null,
-                        onDismiss = { viewModel.cancelMergePassword(); ordering = request.uris },
+                        onDismiss = { viewModel.cancelMergePassword(); ui.ordering = request.uris },
                         onConfirm = viewModel::submitMergePassword
                     )
                 }
@@ -1294,18 +1252,16 @@ fun PdfToolsScreen(
                 }
             }
 
-            compareFiles?.let { files ->
+            ui.compareFiles?.let { files ->
                 optionsMemory.SaveableStateProvider("showCompareDialog") {
                     ComparePdfsPage(
                         files = files,
                         displayName = viewModel::displayName,
-                        onPick = { slot -> compareSlot = slot; compareSlotPicker.launchOrExplain(context, arrayOf("application/pdf")) },
-                        onSwap = { compareFiles = listOf(files.getOrNull(1), files.getOrNull(0)) },
-                        onDismiss = { compareFiles = null },
+                        onPick = { slot -> ui.compareSlot = slot; compareSlotPicker.launchOrExplain(context, arrayOf("application/pdf")) },
+                        onSwap = { ui.compareFiles = listOf(files.getOrNull(1), files.getOrNull(0)) },
+                        onDismiss = { ui.compareFiles = null },
                         onConfirm = { original, changed, ignoreCase ->
-                            compareFiles = null
-                            lastCompare = listOf(original, changed)
-                            ui.selectedTool = "compare"
+                            ui.compareConfirmed(original, changed)
                             viewModel.forgetUnlockedSource()
                             viewModel.compare(original, changed, ignoreCase)
                         }
@@ -1412,20 +1368,20 @@ fun PdfToolsScreen(
                         ui.showOrganizerSheet = false
                         viewModel.organize(ui.organizerMode, uri, pageSpecs, extractedIndices, rotationsMap)
                     },
-                    onInsertPages = { kept -> insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
+                    onInsertPages = { kept -> ui.insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
                     // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
                     onOpenTool = { other -> ui.showOrganizerSheet = false; openTool(other, uri) }
                 )
             }
 
-            insertBase?.let { flat ->
+            ui.insertBase?.let { flat ->
                 InsertPagesDialog(
                     baseUri = uri,
                     keptPages = flat.size / 2,
                     nameOf = viewModel::displayName,
-                    onDismiss = { insertBase = null },
+                    onDismiss = { ui.insertBase = null },
                     onConfirm = { insertion ->
-                        insertBase = null
+                        ui.insertBase = null
                         ui.showOrganizerSheet = false
                         if (uri != null) viewModel.insertPages(uri, flat.chunked(2).map { (index, turn) -> PageSpec(index, turn) }, insertion)
                     }
@@ -1645,18 +1601,6 @@ private fun PickedFileNames(files: List<Uri>, displayName: (Uri) -> String, cont
  */
 private fun provisionalName(uri: Uri, fallback: String): String =
     uri.lastPathSegment.orEmpty().substringAfterLast('/').substringBeforeLast('.', "").trim().ifBlank { fallback }
-
-/** Keeps the two Compare PDFs slots through a rotation; an empty slot is saved as an empty string. */
-private val SlotUriListSaver = Saver<List<Uri?>?, ArrayList<String>>(
-    save = { list -> list?.let { ArrayList(it.map { uri -> uri?.toString().orEmpty() }) } },
-    restore = { saved -> saved.map { s -> s.takeIf { it.isNotEmpty() }?.let(Uri::parse) } }
-)
-
-/** Keeps the files picked for Merge or Images to PDF through a rotation (null when nothing is picked). */
-private val UriListSaver = Saver<List<Uri>?, ArrayList<String>>(
-    save = { list -> list?.let { ArrayList(it.map(Uri::toString)) } },
-    restore = { saved -> saved.map(Uri::parse) }
-)
 
 @Preview(name = "PDF Tools Screen Light")
 @Composable
