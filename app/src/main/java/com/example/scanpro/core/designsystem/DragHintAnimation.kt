@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalInspectionMode
 
 /** How the items in a [DragToReorderHint] are laid out: a list of files, or a grid of pages. */
 enum class DragHintLayout { List, Grid }
@@ -37,7 +38,7 @@ private const val HINT_LOOPS = 3
 @Composable
 fun DragToReorderHint(layout: DragHintLayout, modifier: Modifier = Modifier, width: Dp = 72.dp, height: Dp = 60.dp) {
     val motion = rememberMotionEnabled()
-    val inspection = androidx.compose.ui.platform.LocalInspectionMode.current
+    val inspection = LocalInspectionMode.current
     val elapsed = remember { mutableLongStateOf(-1L) }
     if (motion && !inspection) {
         LaunchedEffect(Unit) {

@@ -64,6 +64,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberUpdatedState
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import java.util.Calendar
+import kotlin.math.sin
 
 /*
  * Brand building blocks shared by the welcome, lock, home and settings screens: the mark, the wordmark,
@@ -198,7 +217,7 @@ internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: C
     // Scan line, running past the sheet on both sides; during a sweep it moves, with a soft glow on the part just read.
     val y = scanLineY(sweep)
     if (sweep < 1f) {
-        val glow = kotlin.math.sin(sweep * PI.toFloat()) * 0.45f
+        val glow = sin(sweep * PI.toFloat()) * 0.45f
         val down = sweep < SWEEP_DOWN
         val from = if (down) y - 14f else y
         val to = if (down) y else y + 14f
@@ -245,7 +264,7 @@ fun BrandWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.co
 }
 
 /** Time-based greeting string resource (Good morning / afternoon / evening). */
-@androidx.annotation.StringRes
+@StringRes
 fun greetingRes(hour: Int): Int =
     when (hour) {
         // F140: everything outside 4-16 used to be evening, so Home said "Good evening" at 2 am.
@@ -255,8 +274,8 @@ fun greetingRes(hour: Int): Int =
         else -> R.string.greeting_night
     }
 
-@androidx.annotation.StringRes
-fun greetingRes(): Int = greetingRes(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+@StringRes
+fun greetingRes(): Int = greetingRes(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
 
 /** Mark and wordmark side by side, with an optional uppercase wishing message/subtitle underneath. */
 @Composable
@@ -269,7 +288,7 @@ fun BrandLockup(
     sweep: Boolean = false,
     documentCount: Int? = null
 ) {
-    Column(modifier = modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
         // The app's name is the heading of Home (R132): with no recent documents there is no other one.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
             BrandMark(size = markSize, sweep = sweep, documentCount = documentCount)
@@ -291,15 +310,15 @@ fun BrandLockup(
 }
 
 /** Whether the system animator scale is above 0 (animations on); true when it cannot be read. */
-fun readMotionEnabled(context: android.content.Context): Boolean = runCatching {
-    android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+fun readMotionEnabled(context: Context): Boolean = runCatching {
+    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
 }.getOrDefault(true)
 
 /**
  * Whether animations are on, provided once at the root (MainActivity) by [rememberLiveMotionEnabled] so every
  * reader follows a change in the system settings while the app is open. Null where nothing provides it.
  */
-val LocalMotionEnabled = androidx.compose.runtime.compositionLocalOf<Boolean?> { null }
+val LocalMotionEnabled = compositionLocalOf<Boolean?> { null }
 
 /**
  * Reads the animator scale and keeps it current: a settings observer updates it when the person turns
@@ -307,18 +326,18 @@ val LocalMotionEnabled = androidx.compose.runtime.compositionLocalOf<Boolean?> {
  */
 @Composable
 fun rememberLiveMotionEnabled(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val enabled = androidx.compose.runtime.remember(context) { androidx.compose.runtime.mutableStateOf(readMotionEnabled(context)) }
-    androidx.compose.runtime.DisposableEffect(context) {
+    val context = LocalContext.current
+    val enabled = remember(context) { mutableStateOf(readMotionEnabled(context)) }
+    DisposableEffect(context) {
         val resolver = context.contentResolver
-        val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
                 enabled.value = readMotionEnabled(context)
             }
         }
         val registered = runCatching {
             resolver.registerContentObserver(
-                android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE), false, observer
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer
             )
         }.isSuccess
         // Catch a change made while the observer was not registered (for example while the screen was rebuilt).
@@ -336,8 +355,8 @@ fun rememberLiveMotionEnabled(): Boolean {
 @Composable
 fun rememberMotionEnabled(): Boolean {
     val provided = LocalMotionEnabled.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val fallback = androidx.compose.runtime.remember(context) { readMotionEnabled(context) }
+    val context = LocalContext.current
+    val fallback = remember(context) { readMotionEnabled(context) }
     return provided ?: fallback
 }
 
@@ -423,7 +442,7 @@ fun GradientButton(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
             contentColor = brand.onGradient,
@@ -475,7 +494,7 @@ fun SectionHeader(
             }
         }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Text(actionLabel, style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -603,7 +622,7 @@ fun DarkToolAction(
         modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (highlighted) DarkChrome.highlight.copy(alpha = 0.16f) else Color.Transparent)
-            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (highlighted) stateDescription = "On" }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -649,19 +668,19 @@ fun DarkTextButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
 /** An outlined button that reads on the dark editor chrome. */
 @Composable
 fun DarkOutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    androidx.compose.material3.OutlinedButton(
+    OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = DarkChrome.text, disabledContentColor = DarkChrome.disabledText),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (enabled) 0.35f else 0.15f))
+        border = BorderStroke(1.dp, Color.White.copy(alpha = if (enabled) 0.35f else 0.15f))
     ) { Text(text) }
 }
 
 /** Round glass button for icons floating over an image, such as back or close. */
 @Composable
 fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = DarkChrome.glass, modifier = modifier) {
-        androidx.compose.material3.IconButton(onClick = onClick) { Icon(icon, contentDescription = contentDescription, tint = DarkChrome.text) }
+    Surface(shape = CircleShape, color = DarkChrome.glass, modifier = modifier) {
+        IconButton(onClick = onClick) { Icon(icon, contentDescription = contentDescription, tint = DarkChrome.text) }
     }
 }

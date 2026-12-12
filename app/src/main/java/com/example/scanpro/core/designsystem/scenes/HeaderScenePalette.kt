@@ -2,6 +2,7 @@ package com.example.scanpro.core.designsystem.scenes
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import kotlin.math.floor
 
 /** The theme's colours, and whether it is night: headlamps throw their beams only after dark. */
 internal data class ScenePalette(val ink: Color, val soft: Color, val brand: Color, val paper: Color, val night: Boolean)
@@ -32,4 +33,4 @@ internal val Denim = Color(0xFF2F4A6B)
 
 internal fun Color.lighter(by: Float) = lerp(this, Color.White, by)
 internal fun Color.darker(by: Float) = lerp(this, Color.Black, by)
-internal fun fract(v: Float) = v - kotlin.math.floor(v)
+internal fun fract(v: Float) = v - floor(v)

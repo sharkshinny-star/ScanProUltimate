@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.sin
+import androidx.compose.ui.graphics.lerp
 
 /*
  * Tool demonstrations (F212) for: Redact, Redact areas, Flatten, Crop PDF, Header and footer, Watermark, Greyscale, Invert, Protect, Unlock, Sign.
@@ -291,7 +292,7 @@ val InvertScene = DemoScene(5_000) { f ->
     }
 }
 
-private fun lerpColour(a: Color, b: Color, f: Float): Color = androidx.compose.ui.graphics.lerp(a, b, f)
+private fun lerpColour(a: Color, b: Color, f: Float): Color = lerp(a, b, f)
 
 /** The page as a file icon: a small sheet with a folded corner and a "PDF" tag. */
 private fun DrawScope.drawFileIcon(icon: Rect, c: DemoColours, f: DemoFrame, alpha: Float) {

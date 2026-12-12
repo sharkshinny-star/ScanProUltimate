@@ -57,6 +57,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * A row of preset ink swatches plus a rainbow "custom" swatch that opens [InkColourPickerDialog].
@@ -142,7 +147,7 @@ private fun Swatch(
 private const val HexRings = 6
 
 /** Width over height of the grid: 13 cells across plus half a cell each side, by 3 * rings + 2 half-heights. */
-private val HexAspect = kotlin.math.sqrt(3f) * (2 * HexRings + 1) / (3f * HexRings + 2f)
+private val HexAspect = sqrt(3f) * (2 * HexRings + 1) / (3f * HexRings + 2f)
 
 private class HexCell(val x: Float, val y: Float, val colour: Color)
 
@@ -152,10 +157,10 @@ private class HexCell(val x: Float, val y: Float, val colour: Color)
  * to full colour, then darkens towards the rim.
  */
 private val HexCells: List<HexCell> = buildList {
-    val root3 = kotlin.math.sqrt(3f)
+    val root3 = sqrt(3f)
     for (r in -HexRings..HexRings) {
         for (q in -HexRings..HexRings) {
-            val ring = maxOf(kotlin.math.abs(q), kotlin.math.abs(r), kotlin.math.abs(q + r))
+            val ring = maxOf(abs(q), abs(r), abs(q + r))
             if (ring > HexRings) continue
             val x = root3 * (q + r / 2f)
             val y = 1.5f * r
@@ -164,7 +169,7 @@ private val HexCells: List<HexCell> = buildList {
             } else {
                 val d = ring / HexRings.toFloat()
                 // Clockwise angle from the top, in degrees.
-                val angle = Math.toDegrees(kotlin.math.atan2(x.toDouble(), -y.toDouble())).toFloat()
+                val angle = Math.toDegrees(atan2(x.toDouble(), -y.toDouble())).toFloat()
                 val hue = (240f + angle + 360f) % 360f
                 val sat = (d / 0.67f).coerceAtMost(1f)
                 val value = if (d <= 0.67f) 1f else 1f - (d - 0.67f) / 0.33f * 0.65f
@@ -231,7 +236,7 @@ fun InkColourPickerDialog(initial: Color, onDismiss: () -> Unit, onPick: (Color)
 /** The hexagon grid itself. Fills the width; the height follows from the cell geometry. */
 @Composable
 internal fun HexPalette(selected: Color, description: String, onPick: (Color) -> Unit) {
-    val root3 = kotlin.math.sqrt(3f)
+    val root3 = sqrt(3f)
     var width by remember { mutableFloatStateOf(0f) }
     val ringColour = MaterialTheme.colorScheme.onSurface
     val haloColour = MaterialTheme.colorScheme.surface
@@ -296,8 +301,8 @@ internal fun HexPalette(selected: Color, description: String, onPick: (Color) ->
                     path.reset()
                     for (i in 0 until 6) {
                         val a = Math.toRadians(60.0 * i - 30.0)
-                        val x = cx + r * kotlin.math.cos(a).toFloat()
-                        val y = cy + r * kotlin.math.sin(a).toFloat()
+                        val x = cx + r * cos(a).toFloat()
+                        val y = cy + r * sin(a).toFloat()
                         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                     }
                     path.close()

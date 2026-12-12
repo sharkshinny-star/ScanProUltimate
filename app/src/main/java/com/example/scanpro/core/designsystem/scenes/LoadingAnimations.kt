@@ -50,6 +50,12 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.platform.LocalInspectionMode
+import com.example.scanpro.model.ThemeMode
 
 /*
  * The app's own loading and processing animations, drawn with Compose in the brand colours so they stay
@@ -73,7 +79,7 @@ import kotlin.math.sin
  */
 @Composable
 private fun rememberLoopClock(running: Boolean): LongState {
-    val inspection = androidx.compose.ui.platform.LocalInspectionMode.current
+    val inspection = LocalInspectionMode.current
     val clock = remember { mutableLongStateOf(if (inspection) 1_150L else 0L) }
     if (running && !inspection) {
         LaunchedEffect(Unit) {
@@ -196,7 +202,7 @@ private fun DrawScope.drawBrackets(frame: Rect, colour: Color, arm: Float, width
             lineTo(corner.x, corner.y)
             lineTo(corner.x + dx * arm, corner.y)
         }
-        drawPath(path, colour, style = Stroke(width = width, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawPath(path, colour, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -561,7 +567,7 @@ fun ProcessingAnimation(progress: Float?, modifier: Modifier = Modifier, size: D
                 drawPath(
                     tick,
                     MintInk.copy(alpha = (done * 3f).coerceAtMost(1f)),
-                    style = Stroke(width = r * 0.22f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                    style = Stroke(width = r * 0.22f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
             }
         }
@@ -720,7 +726,7 @@ fun TaskRing(modifier: Modifier = Modifier, size: Dp = 24.dp) {
 }
 
 private inline fun DrawScope.clipPathRoundRect(radius: CornerRadius, block: DrawScope.() -> Unit) {
-    val path = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), radius)) }
+    val path = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), radius)) }
     clipPath(path) { block() }
 }
 
@@ -751,26 +757,26 @@ fun ProcessingDots(color: Color, modifier: Modifier = Modifier, dotSize: Dp = 6.
 
 @Preview(name = "Loading and processing animations", widthDp = 360, heightDp = 300)
 @Composable
-private fun LoadingAnimationsPreview() = LoadingAnimationsSample(com.example.scanpro.model.ThemeMode.LIGHT)
+private fun LoadingAnimationsPreview() = LoadingAnimationsSample(ThemeMode.LIGHT)
 
 @Preview(name = "Loading and processing animations, dark", widthDp = 360, heightDp = 300)
 @Composable
-private fun LoadingAnimationsDarkPreview() = LoadingAnimationsSample(com.example.scanpro.model.ThemeMode.DARK)
+private fun LoadingAnimationsDarkPreview() = LoadingAnimationsSample(ThemeMode.DARK)
 
 @Composable
-private fun LoadingAnimationsSample(mode: com.example.scanpro.model.ThemeMode) {
+private fun LoadingAnimationsSample(mode: ThemeMode) {
     ScanProTheme(themeMode = mode) {
         androidx.compose.material3.Surface {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     FileLoadingState(label = "Opening PDF…")
                     ProcessingAnimation(progress = 0.34f)
                     ProcessingAnimation(progress = null, size = 72.dp)
                 }
                 ScanBeamProgressBar(Modifier.size(width = 300.dp, height = 4.dp))
-                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     ProcessingDots(MaterialTheme.colorScheme.primary)
-                    androidx.compose.foundation.layout.Box(
+                    Box(
                         Modifier.size(64.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) { LoadingShimmer(Modifier.matchParentSize()) }
                 }

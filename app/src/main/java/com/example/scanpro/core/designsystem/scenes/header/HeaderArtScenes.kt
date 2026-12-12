@@ -77,6 +77,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.floor
 
 @Immutable
 data class ScenePalette(
@@ -240,7 +241,7 @@ fun DrawScope.sceneTravelX(p: Float, scene: HeaderScene): Float {
 internal const val TAU = 6.283185307f
 internal const val RAD_TO_DEG = 57.2957795f
 internal fun cleanProgress(p: Float) = if (p.isFinite()) p.coerceIn(0f, 1f) else 0f
-internal fun fract(v: Float) = v - kotlin.math.floor(v)
+internal fun fract(v: Float) = v - floor(v)
 internal fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 internal fun ease(t: Float): Float {
     val q = t.coerceIn(0f, 1f)

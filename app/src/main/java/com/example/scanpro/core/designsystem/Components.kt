@@ -69,11 +69,32 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.semantics.LiveRegionMode
+import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.core.memory.MemoryTrim
+import kotlinx.coroutines.delay
 
 // Decoded thumbnails keyed by path, file version and decode size, so scrolling back
 // through the library reuses bitmaps instead of hitting the disk again.
 // Trimmed when Android runs short of memory or the app goes to the background (F308, MemoryTrim).
-private val thumbnailCache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<String, Bitmap>(
+private val thumbnailCache = MemoryTrim.track(object : LruCache<String, Bitmap>(
     (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 ) {
     override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
@@ -124,7 +145,7 @@ fun PageThumbnail(
             value = null
             return@produceState
         }
-        value = withContext(com.example.scanpro.core.concurrent.BackgroundWork.thumbnails) {
+        value = withContext(BackgroundWork.thumbnails) {
             val cacheKey = "$requestKey|${File(path).lastModified()}"
             // Misses fall through to the on-disk previews before the full-size page is decoded.
             (thumbnailCache.get(cacheKey) ?: ThumbnailStore.load(appContext, path, maxDimension)?.also {
@@ -187,7 +208,7 @@ fun TextInputDialog(
             // Inside the dialog's own window, where the field exists by the time the effect runs.
             LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
             // Scrolls, so the field stays reachable with a big font, in landscape or above the keyboard.
-            androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (message != null) {
                     Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
                 }
@@ -225,16 +246,16 @@ fun TextInputDialog(
  */
 @Composable
 fun SheetHeader(title: String, onClose: (() -> Unit)?, modifier: Modifier = Modifier, subtitle: String? = null) {
-    androidx.compose.foundation.layout.Row(
+    Row(
         modifier.fillMaxWidth().heightIn(min = 48.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(end = 4.dp)) {
+        Column(Modifier.weight(1f).padding(end = 4.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
             if (subtitle != null) {
@@ -242,9 +263,9 @@ fun SheetHeader(title: String, onClose: (() -> Unit)?, modifier: Modifier = Modi
             }
         }
         if (onClose != null) {
-            androidx.compose.material3.IconButton(onClick = onClose, modifier = Modifier.requiredSize(48.dp)) {
+            IconButton(onClick = onClose, modifier = Modifier.requiredSize(48.dp)) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Default.Close,
+                    Icons.Default.Close,
                     contentDescription = stringResource(R.string.common_close)
                 )
             }
@@ -265,11 +286,11 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) { Text(message) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(message) } },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
-                colors = if (destructive) androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else androidx.compose.material3.ButtonDefaults.textButtonColors(),
+                colors = if (destructive) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors(),
                 modifier = Modifier.testTag(CONFIRM_DIALOG_BUTTON_TAG)
             ) { Text(confirmLabel) }
         },
@@ -301,9 +322,9 @@ fun PasswordInputDialog(
     val mismatch = confirmTwice && again.isNotEmpty() && again != value
     val transformation = if (visible) VisualTransformation.None else PasswordVisualTransformation()
     val toggle: @Composable () -> Unit = {
-        androidx.compose.material3.IconButton(onClick = { visible = !visible }) {
+        IconButton(onClick = { visible = !visible }) {
             androidx.compose.material3.Icon(
-                if (visible) androidx.compose.material.icons.Icons.Rounded.VisibilityOff else androidx.compose.material.icons.Icons.Rounded.Visibility,
+                if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 contentDescription = stringResource(if (visible) R.string.ui_password_hide else R.string.ui_password_show)
             )
         }
@@ -312,13 +333,13 @@ fun PasswordInputDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(message)
                 if (warning != null) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.size(8.dp))
                     Text(warning, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
-                androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.size(8.dp))
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
@@ -331,7 +352,7 @@ fun PasswordInputDialog(
                     supportingText = { Text(pluralStringResource(R.plurals.ui_password_minimum_chars, minimumLength, minimumLength)) }
                 )
                 if (confirmTwice) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.size(8.dp))
                     OutlinedTextField(
                         value = again,
                         onValueChange = { again = it },
@@ -362,7 +383,7 @@ fun PasswordInputDialog(
  */
 @Composable
 fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: String? = null, canStop: Boolean = true, topBar: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.Column {
+    Column {
         topBar()
         Box(Modifier.fillMaxWidth().height(4.dp)) {
             // The brand's scan line sweeping across while the task works.
@@ -374,20 +395,20 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
         // Only for a task still running after 0.7 s: rotating or filtering one page is quicker than that, so the row no
         // longer opens and closes on every small edit in the document screen.
         val motion = rememberMotionEnabled()
-        var longTask by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        androidx.compose.runtime.LaunchedEffect(busy) {
+        var longTask by remember { mutableStateOf(false) }
+        LaunchedEffect(busy) {
             longTask = false
             if (busy) {
-                kotlinx.coroutines.delay(700)
+                delay(700)
                 longTask = true
             }
         }
-        androidx.compose.animation.AnimatedVisibility(
+        AnimatedVisibility(
             visible = busy && longTask && onStop != null,
-            enter = if (motion) androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS)) +
-                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS)) else androidx.compose.animation.EnterTransition.None,
-            exit = if (motion) androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS)) +
-                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) else androidx.compose.animation.ExitTransition.None
+            enter = if (motion) expandVertically(tween(MotionTokens.MEDIUM_MS)) +
+                fadeIn(tween(MotionTokens.MEDIUM_MS)) else EnterTransition.None,
+            exit = if (motion) shrinkVertically(tween(MotionTokens.MEDIUM_MS)) +
+                fadeOut(tween(120)) else ExitTransition.None
         ) {
             // onStop can turn null while the banner is closing: keep the button but do nothing then.
             TaskBanner(status = status, onStop = { onStop?.invoke() }, showStop = canStop)
@@ -404,15 +425,15 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
 internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier, showStop: Boolean = true) {
     androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
-        androidx.compose.foundation.layout.Row(
+        Row(
             Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TaskRing(size = 26.dp)
-            androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = status?.takeIf { it.isNotBlank() } ?: stringResource(R.string.operation_notification_working),
                 style = MaterialTheme.typography.bodyMedium,
@@ -422,14 +443,14 @@ internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier 
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                    .semantics { liveRegion = LiveRegionMode.Polite }
             )
             // Saving a scan cannot be stopped: Stop is left out rather than shown doing nothing.
             if (showStop) {
-                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                androidx.compose.material3.FilledTonalButton(
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(
                     onClick = onStop,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
                 ) {
                     Text(stringResource(R.string.common_stop))
                 }
@@ -443,8 +464,8 @@ internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier 
 fun TitleWithStatus(title: String, status: String?) {
     // A top bar is a fixed height: at a 200 % font size the title filled it and the status line under it was cut off
     // (200 % renders 2026-12-11). Both grow to 130 % at most, like the bottom bar's labels.
-    androidx.compose.foundation.layout.Column {
-        Text(title, style = androidx.compose.material3.LocalTextStyle.current.cappedFontScale(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+    Column {
+        Text(title, style = LocalTextStyle.current.cappedFontScale(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
         if (!status.isNullOrBlank()) {
             Text(
                 status,
@@ -463,9 +484,9 @@ internal const val CONFIRM_DIALOG_BUTTON_TAG = "confirm-dialog-button"
 /** The show/hide eye of a password field: one icon, one label, wherever a password is typed (F427). */
 @Composable
 fun PasswordEye(visible: Boolean, onToggle: () -> Unit) {
-    androidx.compose.material3.IconButton(onClick = onToggle) {
+    IconButton(onClick = onToggle) {
         androidx.compose.material3.Icon(
-            if (visible) androidx.compose.material.icons.Icons.Default.VisibilityOff else androidx.compose.material.icons.Icons.Default.Visibility,
+            if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
             contentDescription = stringResource(R.string.tools_password_toggle_visibility)
         )
     }

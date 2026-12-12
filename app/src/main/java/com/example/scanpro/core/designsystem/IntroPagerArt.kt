@@ -19,6 +19,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import androidx.compose.ui.graphics.StrokeJoin
 
 /*
  * Pictures for the three intro pages (Scan, Files, PDF tools) and the "Allow access" screen (2026-12-11, owner: the
@@ -75,7 +76,7 @@ fun ScanIntroArt(modifier: Modifier = Modifier, dark: Boolean = false) {
         val check = Path().apply {
             moveTo(tick.x - r * 0.42f, tick.y + r * 0.02f); lineTo(tick.x - r * 0.1f, tick.y + r * 0.34f); lineTo(tick.x + r * 0.46f, tick.y - r * 0.32f)
         }
-        drawPath(check, Color.White, style = Stroke(r * 0.2f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawPath(check, Color.White, style = Stroke(r * 0.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         val (card, edge) = cardColours(dark)
         val sheet = Rect(Offset(phone.right - r * 0.2f, size.height * 0.5f - (beam - 0.5f) * r * 0.4f), Size(r * 1.7f, r * 2.2f))
         drawPaperShadow(sheet, r * 0.12f, if (dark) 0.3f else 0.1f)

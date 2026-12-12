@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import java.util.Locale
 
 /*
  * Tool demonstrations (F211) for: PDF to images, Images to PDF, Office to PDF, PDF to text, Word, Excel and PowerPoint, OCR, Extract images, PDF info, Repair, Fill forms, the image tools.
@@ -712,7 +713,7 @@ val CompressImageScene = DemoScene(5_200) { f ->
     }
     // The size counter: 4200 kB down to 380 kB.
     val kb = mixf(4200f, 380f, squeeze).roundToInt()
-    val label = if (kb >= 1000) "%.1f MB".format(java.util.Locale.ROOT, kb / 1000f) else "$kb kB"
+    val label = if (kb >= 1000) "%.1f MB".format(Locale.ROOT, kb / 1000f) else "$kb kB"
     drawPill(label, Offset(size.width * 0.82f, size.height * 0.36f), c, f, background = if (squeeze >= 1f) c.mint else c.surface, foreground = if (squeeze >= 1f) Color(0xFF04281E) else c.onSurface)
     drawPill("−91%", Offset(size.width * 0.82f, size.height * 0.56f), c, f, seg(t, 0.6f, 0.66f) * (1f - seg(t, 0.92f, 0.96f)))
 }

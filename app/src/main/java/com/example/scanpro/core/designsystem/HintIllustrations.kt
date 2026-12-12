@@ -56,6 +56,11 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
+import androidx.compose.animation.core.InfiniteRepeatableSpec
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 
 /*
  * The pictures on the first-time introductions (F146). Each is drawn in Compose in the welcome's visual language
@@ -78,7 +83,7 @@ fun ToolFlowIllustration(icon: ImageVector, tone: TileTone, input: HintInput, mo
     val content = tone.content()
     val shadow = illustrationShadow()
     val painter = rememberVectorPainter(icon)
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val measurer = rememberTextMeasurer()
     val motion = rememberMotionEnabled()
     val flow = loopOrStill(motion, 0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearEasing)), still = 0.35f, label = "flow")
     Canvas(modifier.fillMaxSize()) {
@@ -296,7 +301,7 @@ private fun DrawScope.drawToolInput(
     height: Float,
     brand: ScanProColors,
     shadow: Color,
-    measurer: androidx.compose.ui.text.TextMeasurer
+    measurer: TextMeasurer
 ) {
     val rect = Rect(Offset(centre.x - width / 2f, centre.y - height / 2f), Size(width, height))
     val several = input == HintInput.Pdfs || input == HintInput.Images
@@ -312,12 +317,12 @@ private fun DrawScope.drawToolInput(
 }
 
 /** A coloured file-type tag ("PDF", "DOC") across the lower left of a page, readable at phone size. */
-private fun DrawScope.drawFileLabel(measurer: androidx.compose.ui.text.TextMeasurer, text: String, page: Rect, colour: Color) {
+private fun DrawScope.drawFileLabel(measurer: TextMeasurer, text: String, page: Rect, colour: Color) {
     val tag = Rect(Offset(page.left - page.width * 0.1f, page.bottom - page.height * 0.32f), Size(page.width * 0.62f, page.height * 0.2f))
     drawRoundRect(colour, tag.topLeft, tag.size, CornerRadius(tag.height * 0.2f))
-    val style = androidx.compose.ui.text.TextStyle(
+    val style = TextStyle(
         fontSize = (tag.height * 0.58f).toSp(),
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+        fontWeight = FontWeight.Black,
         color = Color.White
     )
     val laid = measurer.measure(text, style)
@@ -376,7 +381,7 @@ private fun loopOrStill(
     motion: Boolean,
     from: Float,
     to: Float,
-    spec: androidx.compose.animation.core.InfiniteRepeatableSpec<Float>,
+    spec: InfiniteRepeatableSpec<Float>,
     still: Float,
     label: String,
 ): State<Float> =

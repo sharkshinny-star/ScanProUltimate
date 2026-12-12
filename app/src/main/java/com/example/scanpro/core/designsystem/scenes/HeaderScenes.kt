@@ -66,6 +66,12 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.PowerManager
+import java.util.Calendar
 
 /** The little scenes that play beside the ScanPro name on Home. [millis] is how long one pass takes. */
 enum class HeaderScene(val millis: Int) {
@@ -177,7 +183,7 @@ internal object HeaderSceneBag {
 fun HeaderSceneStrip(
     modifier: Modifier = Modifier,
     still: Pair<HeaderScene, Float>? = null,
-    hour: Int = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    hour: Int = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
 ) {
     val motion = rememberMotionEnabled()
     val powerSave = rememberPowerSaveMode()
@@ -386,18 +392,18 @@ internal val HeaderScene.art: BoatChariotHeaderScene?
 @Composable
 private fun rememberPowerSaveMode(): Boolean {
     val context = LocalContext.current.applicationContext
-    val power = remember(context) { context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager }
+    val power = remember(context) { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
     val on = remember { mutableStateOf(power?.isPowerSaveMode == true) }
     DisposableEffect(context) {
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: Context?, intent: android.content.Intent?) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
                 on.value = power?.isPowerSaveMode == true
             }
         }
         // A system broadcast only the system can send, so no permission is needed (AndroidX's helper asks for one on
         // Android 12 and older, which this app does not declare).
-        val filter = android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
+        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             @Suppress("UnspecifiedRegisterReceiverFlag")

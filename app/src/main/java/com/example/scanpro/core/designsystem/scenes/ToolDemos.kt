@@ -33,6 +33,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import kotlin.math.PI
 import kotlin.math.sin
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Constraints
 
 /*
  * Tool demonstrations (F195): a short looping scene for each tool that shows what it does to a real-looking page,
@@ -88,13 +93,13 @@ private val DEMO_SCENES: Map<String, DemoScene> by lazy {
 @Composable
 fun ToolDemo(scene: DemoScene, modifier: Modifier = Modifier, stillAt: Float = 0.62f) {
     val motion = rememberMotionEnabled()
-    val inspection = androidx.compose.ui.platform.LocalInspectionMode.current
+    val inspection = LocalInspectionMode.current
     val clock = remember { mutableLongStateOf(-1L) }
     // The stage flips up into place when it first appears, like a sheet laid down on a desk.
-    val entrance = remember(scene) { androidx.compose.animation.core.Animatable(if (motion && !inspection) 0f else 1f) }
+    val entrance = remember(scene) { Animatable(if (motion && !inspection) 0f else 1f) }
     if (motion && !inspection) {
         LaunchedEffect(scene) {
-            entrance.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 170f))
+            entrance.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 170f))
         }
         LaunchedEffect(scene) {
             var start = -1L
@@ -137,14 +142,14 @@ fun ToolDemo(scene: DemoScene, modifier: Modifier = Modifier, stillAt: Float = 0
 private fun DrawScope.drawStage(c: DemoColours) {
     val centre = Offset(size.width / 2f, size.height * 0.52f)
     drawCircle(
-        androidx.compose.ui.graphics.Brush.radialGradient(listOf(c.accent.copy(alpha = 0.07f), Color.Transparent), center = centre, radius = size.minDimension * 0.75f),
+        Brush.radialGradient(listOf(c.accent.copy(alpha = 0.07f), Color.Transparent), center = centre, radius = size.minDimension * 0.75f),
         radius = size.minDimension * 0.75f,
         center = centre
     )
     val floor = Offset(size.width / 2f, size.height * 0.93f)
     scale(1f, 0.18f, pivot = floor) {
         drawCircle(
-            androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.16f), Color.Transparent), center = floor, radius = size.width * 0.42f),
+            Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.16f), Color.Transparent), center = floor, radius = size.width * 0.42f),
             radius = size.width * 0.42f,
             center = floor
         )
@@ -223,7 +228,7 @@ fun DrawScope.drawPaper(page: Rect, c: DemoColours, lift: Float = 0f, alpha: Flo
     drawRoundRect(paper.copy(alpha = paper.alpha * alpha), page.topLeft, page.size, corner)
     // Light from the top left: a touch brighter there, a touch darker at the far corner.
     drawRoundRect(
-        androidx.compose.ui.graphics.Brush.linearGradient(
+        Brush.linearGradient(
             listOf(Color.White.copy(alpha = 0.16f * alpha), Color.Transparent, Color.Black.copy(alpha = 0.05f * alpha)),
             start = page.topLeft,
             end = page.bottomRight
@@ -304,7 +309,7 @@ fun DrawScope.drawPill(text: String, at: Offset, c: DemoColours, frame: DemoFram
 /** Plain text at [topLeft], sized as a fraction of the stage. */
 fun DrawScope.drawSmallText(text: String, topLeft: Offset, colour: Color, frame: DemoFrame, scale: Float = 0.045f, bold: Boolean = false, maxWidth: Float? = null) {
     val style = TextStyle(fontSize = (size.minDimension * scale / density).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, color = colour)
-    val layout = frame.text.measure(text, style, maxLines = 1, constraints = androidx.compose.ui.unit.Constraints(maxWidth = (maxWidth ?: size.width).toInt().coerceAtLeast(1)))
+    val layout = frame.text.measure(text, style, maxLines = 1, constraints = Constraints(maxWidth = (maxWidth ?: size.width).toInt().coerceAtLeast(1)))
     drawText(layout, topLeft = topLeft)
 }
 
@@ -325,7 +330,7 @@ fun DrawScope.drawScanPass(page: Rect, y: Float, c: DemoColours, alpha: Float) {
     if (alpha <= 0f) return
     clipRect(page.left, page.top, page.right, page.bottom) {
         drawRect(
-            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, c.mint.copy(alpha = 0.3f * alpha)), startY = y - page.height * 0.12f, endY = y),
+            Brush.verticalGradient(listOf(Color.Transparent, c.mint.copy(alpha = 0.3f * alpha)), startY = y - page.height * 0.12f, endY = y),
             topLeft = Offset(page.left, y - page.height * 0.12f),
             size = Size(page.width, page.height * 0.12f)
         )

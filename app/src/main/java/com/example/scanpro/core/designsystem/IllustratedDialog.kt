@@ -58,6 +58,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.material3.OutlinedButton
 
 /**
  * The card every first-time introduction is drawn on (F146): rounded, over the dimmed screen, and rising in with a
@@ -109,12 +113,12 @@ fun IllustratedDialogFrame(onDismiss: () -> Unit, content: @Composable ColumnSco
 private fun BoxScope.Stage3D(content: @Composable BoxScope.() -> Unit) {
     val motion = rememberMotionEnabled()
     val drift = if (motion) {
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "stage3d").animateFloat(
+        rememberInfiniteTransition(label = "stage3d").animateFloat(
             initialValue = -1f,
             targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animationSpec = infiniteRepeatable(
                 tween(3_600, easing = FastOutSlowInEasing),
-                androidx.compose.animation.core.RepeatMode.Reverse
+                RepeatMode.Reverse
             ),
             label = "drift"
         )
@@ -270,7 +274,7 @@ fun IllustratedDialog(
                 // Skip / Try now side by side, the main action on the end. The row is as tall as the taller
                 // button, so a label that wraps at large text grows both buttons instead of being clipped.
                 Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.OutlinedButton(
+                    OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp).testTag("illustratedDialogDismiss")
                     ) { Text(dismissText, textAlign = TextAlign.Center) }

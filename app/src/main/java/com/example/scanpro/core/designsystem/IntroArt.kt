@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.lerp
 
 /*
  * The large, realistic pictures on the welcome pages and the camera explainers (2026-11-16, owner: the old ones were
@@ -261,7 +263,7 @@ fun renderSampleScanBitmap(width: Int = 1500, height: Int = 2000): Bitmap {
 // Pieces
 // ---------------------------------------------------------------------------------------------------------------
 
-private fun lerpColour(a: Color, b: Color, t: Float) = androidx.compose.ui.graphics.lerp(a, b, t.coerceIn(0f, 1f))
+private fun lerpColour(a: Color, b: Color, t: Float) = lerp(a, b, t.coerceIn(0f, 1f))
 
 /** Wooden desk filling the whole area, with grain and a soft vignette. */
 private fun DrawScope.drawDesk(dark: Boolean = false) {
@@ -351,7 +353,7 @@ internal fun DrawScope.drawPhone(rect: Rect, screen: DrawScope.(Rect) -> Unit) {
     drawRoundRect(Color(0xFF2B2F36), Offset(rect.right - rect.width * 0.005f, rect.top + rect.height * 0.2f), Size(rect.width * 0.02f, rect.height * 0.1f), CornerRadius(4f))
     val inset = rect.width * 0.04f
     val display = Rect(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
-    val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(display, CornerRadius(corner - inset))) }
+    val clip = Path().apply { addRoundRect(RoundRect(display, CornerRadius(corner - inset))) }
     clipPath(clip) { screen(display) }
     // Camera hole.
     drawCircle(Color(0xFF0E1014), rect.width * 0.03f, Offset(rect.center.x, display.top + rect.width * 0.06f))
@@ -489,7 +491,7 @@ private fun DrawScope.drawIdFront(rect: Rect, measurer: TextMeasurer) {
     val w = rect.width
     val h = rect.height
     val corner = CornerRadius(h * 0.07f)
-    val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(rect, corner)) }
+    val clip = Path().apply { addRoundRect(RoundRect(rect, corner)) }
     clipPath(clip) {
         drawRect(Brush.linearGradient(listOf(Color(0xFFF3FAF6), Color(0xFFDDEFE6)), rect.topLeft, rect.bottomRight), rect.topLeft, rect.size)
         // Guilloche rings.
@@ -554,7 +556,7 @@ private fun DrawScope.drawIdBack(rect: Rect, measurer: TextMeasurer) {
     floatArrayOf(0.7f, 0.55f).forEach { drawRoundRect(InkSoft, Offset(rect.left + w * 0.07f, y), Size(w * it, bar), CornerRadius(bar)); y += bar * 2f }
     // Machine-readable zone.
     val mrz = Rect(Offset(rect.left, rect.top + h * 0.62f), Size(w, h * 0.38f))
-    val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(rect, corner)) }
+    val clip = Path().apply { addRoundRect(RoundRect(rect, corner)) }
     clipPath(clip) { drawRect(Color.White.copy(alpha = 0.85f), mrz.topLeft, mrz.size) }
     val lines = listOf("IDGBR1234567<<<<<<<<<<<", "8001014M3012315<<<<<<<6", "SPECIMEN<<SAMPLE<<<<<<<")
     val fontPx = mrz.height / 3.6f

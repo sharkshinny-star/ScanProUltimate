@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /*
  * Tool demonstrations (F195) for: Merge, Split, Organise (rotate, extract), Insert pages, Remove blank pages, N-up, Compare PDFs, Bookmarks editor, PDF/A export, Batch processing, Page numbers, Compress PDF.
@@ -487,7 +488,7 @@ val CompressScene = DemoScene(5_600) { f ->
             while (x < photo.right) {
                 val u = ((x + bw / 2f) - photo.left) / photo.width
                 val v = ((y + bh / 2f) - photo.top) / photo.height
-                val hill = v > 0.62f - 0.28f * kotlin.math.sin(u * 3.1f)
+                val hill = v > 0.62f - 0.28f * sin(u * 3.1f)
                 val sun = (u - 0.72f) * (u - 0.72f) + (v - 0.28f) * (v - 0.28f) < 0.014f
                 val colour = when {
                     sun -> c.highlight
