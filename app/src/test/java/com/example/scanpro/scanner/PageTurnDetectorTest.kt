@@ -128,11 +128,3 @@ class PageTurnDetectorTest {
         assertFalse(fired)
     }
 }
-
-/** Document and ID modes keep the old behaviour: the analyser only watches for a turn in Book mode. */
-class PageTurnModeGateTest {
-    @Test fun onlyBookModeWatchesForPageTurns() {
-        val watching = com.example.scanpro.model.ScanMode.values().filter { PageTurnDetector.watchesMode(it) }
-        assertEquals(listOf(com.example.scanpro.model.ScanMode.BOOK), watching)
-    }
-}

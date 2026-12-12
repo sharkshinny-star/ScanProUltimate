@@ -8,9 +8,16 @@ import com.example.scanpro.model.ScanMode
  * the F399 review). Pure: no Android or OpenCV types, the page signature is handed in.
  *
  * A capture disarms it. It re-arms when the page has left the frame for [LOST_FRAMES] frames, when the outline moved by
- * more than [MOVED] (a different page), or, in Book mode, when [PageTurnDetector] sees a page turned and settled. An
- * armed, steady, ready frame is a candidate once the mode's cooldown has passed; a candidate showing the page just
- * captured ([PageSignature.isSamePage]) is not captured again.
+ * more than [MOVED] (a different page), or, in every mode, when [PageTurnDetector] sees the page's content change and
+ * settle (a page swapped in place, or a book page turned). An armed, steady, ready frame is a candidate once the mode's
+ * cooldown has passed; a candidate showing the page just captured ([PageSignature.isSamePage]) is not captured again.
+ *
+ * B7 (owner's decision, 2026-12-12): outside Book mode, a page that has been gone from the frame for [LOST_FRAMES]
+ * frames also forgets the captured signature. A sheet lifted away and the next sheet of a stack of the same printed form
+ * look alike, and the gate cannot tell a sheet put back from the next one, so the next sheet is now taken rather than
+ * refused as "same page" for ever. A page that never left the frame and did not change is still never taken twice.
+ * Book mode keeps the signature across a gap: book spreads always differ, and a hand resting over the book for a moment
+ * must not lead to the same spread twice.
  */
 internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurnDetector()) {
     private var armed = true
@@ -52,7 +59,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
     }
 
     /**
-     * One analysed frame. [signature] is computed at most once, and only when needed (Book mode while disarmed, or a
+     * One analysed frame. [signature] is computed at most once, and only when needed (while disarmed, or a
      * candidate). [sharpEnough] is asked only for a candidate that is not a duplicate.
      */
     fun onFrame(
@@ -86,21 +93,23 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
             capturedQuad = quad
             capturedSignature = sig()
             previousSignature = capturedSignature
-            if (PageTurnDetector.watchesMode(mode)) pageTurn.onCaptured(now)
+            pageTurn.onCaptured(now)
         }
+        // B7: the page has gone; whatever comes next is a new sheet, even one that looks like the last.
+        if (lostFrames >= LOST_FRAMES && !keepsSignatureAcrossGaps(mode)) capturedSignature = null
         if (!armed) {
             val captured = capturedQuad
             val differentPage = captured != null && quad != null && isReady && averageCornerMovement(captured, quad) > MOVED
             if (lostFrames >= LOST_FRAMES || differentPage) armed = true
-            if (PageTurnDetector.watchesMode(mode)) {
-                val current = if (quad != null) sig() else null
-                val last = capturedSignature
-                val from = if (current != null && last != null) PageSignature.distance(current, last) else null
-                val prev = previousSignature
-                val since = if (current != null && prev != null) PageSignature.distance(current, prev) else null
-                previousSignature = current
-                if (!armed && pageTurn.update(now, from, since)) armed = true
-            }
+            // Every mode (B7). Signature work while disarmed: one 32 x 32 resize of the page area per analysed frame,
+            // which only Book mode paid before.
+            val current = if (quad != null) sig() else null
+            val last = capturedSignature
+            val from = if (current != null && last != null) PageSignature.distance(current, last) else null
+            val prev = previousSignature
+            val since = if (current != null && prev != null) PageSignature.distance(current, prev) else null
+            previousSignature = current
+            if (!armed && pageTurn.update(now, from, since)) armed = true
         }
         val candidate = autoCaptureEnabled && armed && stable && isReady && sinceLastCapture(now) > cooldownMs(mode)
         var duplicate = false
@@ -115,7 +124,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
             capturedQuad = quad
             capturedSignature = if (quad != null) sig() else null
             previousSignature = capturedSignature
-            if (PageTurnDetector.watchesMode(mode)) pageTurn.onCaptured(now) else pageTurn.reset()
+            pageTurn.onCaptured(now)
             lastCaptureAt = now
         }
         return Decision(candidate, duplicate, capture)
@@ -133,6 +142,12 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
          * other mode keeps the 2.2 s that stops a page being taken twice as it is lifted away.
          */
         fun cooldownMs(mode: ScanMode): Long = if (mode == ScanMode.BOOK) BOOK_COOLDOWN_MS else COOLDOWN_MS
+
+        /**
+         * Whether the captured signature outlives the page leaving the frame (B7). Only in Book mode, where a gap is
+         * a hand over the book rather than a sheet taken off a stack.
+         */
+        fun keepsSignatureAcrossGaps(mode: ScanMode): Boolean = mode == ScanMode.BOOK
 
         const val COOLDOWN_MS = 2200L
         const val BOOK_COOLDOWN_MS = 1200L

@@ -1,8 +1,8 @@
 package com.example.scanpro.scanner
 
 /**
- * Book mode, hands-free page turns (R151 / F399). After a spread is captured the auto-capture is disarmed; in Book
- * mode the book does not move, so the old "page left the frame" test never re-armed it. This watches two numbers
+ * Hands-free page turns (R151 / F399; every mode since B7). After a page is captured the auto-capture is disarmed; a
+ * book, or a stack of sheets, does not move, so the old "page left the frame" test never re-armed it. This watches two numbers
  * per frame and says when a new page is in view and still: a big change from the captured spread, then steady.
  *
  * Pure logic with no Android or OpenCV types, so it is tested on synthetic frame sequences. All thresholds are on the
@@ -65,9 +65,10 @@ class PageTurnDetector(
     }
 
     companion object {
-        /** Only Book mode re-arms from page content; every other mode keeps the outline-moved / page-left rules. */
-        fun watchesMode(mode: com.example.scanpro.model.ScanMode) = mode == com.example.scanpro.model.ScanMode.BOOK
-
+        // Every mode re-arms from page content since B7 (2026-12-12): a page swapped in place for a different one, without
+        // leaving the frame or moving its outline, is taken once it settles. Until then only Book mode did, so in
+        // Document mode the next page of a stack lying where the last one lay was never taken. AutoCaptureGate keeps
+        // the outline-moved and page-left rules as well.
         const val DIFFERENT = 0.30f
         const val STEADY = 0.04f
         const val HOLD_MS = 1000L

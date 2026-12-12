@@ -23,8 +23,9 @@ class OpenCvDocumentAnalyzer(
     private val main = Handler(Looper.getMainLooper())
     private val quadStability = QuadStability()
     private val steadiness = Steadiness()
-    // When to auto-capture: re-armed only when the page has really gone, a clearly different page is in view, or (Book
-    // mode, R151) a page was turned; never the same page twice (R32). See AutoCaptureGate.
+    // When to auto-capture: re-armed only when the page has really gone, a clearly different page is in view, or the
+    // page's content changed and settled (a page turned or swapped in place, R151, B7); a page held in view is never
+    // taken twice (R32). See AutoCaptureGate.
     private val gate = AutoCaptureGate()
     // The sharpness of the recent steady frames, so the shutter can wait for a sharp one.
     private val recentBlur = ArrayDeque<Double>()

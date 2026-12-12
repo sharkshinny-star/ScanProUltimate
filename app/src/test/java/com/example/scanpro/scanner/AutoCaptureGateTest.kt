@@ -35,17 +35,69 @@ class AutoCaptureGateTest {
         fun hold(content: Int?, frames: Int) = repeat(frames) { frame(content) }
     }
 
-    @Test fun aHeldPageIsCapturedOnceAndNotAgainWhenItComesBack() {
+    // B7 (owner's decision, 2026-12-12): this test used to say that a page which left the frame and came back is a
+    // duplicate and is refused. A sheet lifted away and put back cannot be told from the next sheet of a stack of the
+    // same printed form, and refusing it meant a stack of forms was never auto-captured after its first sheet. Outside
+    // Book mode a page gone for LOST_FRAMES frames is now forgotten, so what comes back is taken as a new sheet. A page
+    // that stays in view is still captured only once (the first assertion here, and aHeldPageIsNeverTakenTwice).
+    @Test fun aPageThatLeftTheFrameAndCameBackIsTakenAsANewSheet() {
         val r = Run()
         r.hold(1, 40)
         assertEquals(listOf(1), r.captured)
-        r.hold(null, AutoCaptureGate.LOST_FRAMES)   // the page leaves the frame: armed again
-        r.hold(1, 30)                               // ...but it is the same page
-        assertEquals(listOf(1), r.captured)
-        assertTrue("the guidance says it is the same page", r.duplicates > 0)
+        r.hold(null, AutoCaptureGate.LOST_FRAMES)   // the page leaves the frame: armed again, and forgotten
+        r.hold(1, 30)                               // the same-looking sheet (or the next of a stack) is taken
+        assertEquals(listOf(1, 1), r.captured)
+        assertEquals("no same-page guidance for a sheet after a gap", 0, r.duplicates)
         r.hold(null, AutoCaptureGate.LOST_FRAMES)
         r.hold(2, 30)
-        assertEquals(listOf(1, 2), r.captured)
+        assertEquals(listOf(1, 1, 2), r.captured)
+    }
+
+    /** B7: the forms of a stack differ only by a little handwriting; each is taken once as it is uncovered. */
+    @Test fun aStackOfSameLookingFormsGivesEachSheetOnce() {
+        val form = Random(4242).let { r -> FloatArray(PageSignature.SIZE * PageSignature.SIZE) { r.nextFloat() } }
+        for (k in 1..6) {
+            val noise = Random(k)
+            pages[1000 + k] = PageSignature.normalise(FloatArray(form.size) { form[it] + (noise.nextFloat() - 0.5f) * 0.1f })
+        }
+        assertTrue("the sheets look like one page", PageSignature.isSamePage(sig(1001), sig(1006)))
+        val r = Run()
+        for (k in 1..6) {
+            r.hold(1000 + k, 30)                      // the sheet lies there, steady, for three seconds
+            r.hold(null, AutoCaptureGate.LOST_FRAMES) // the hand takes it off the stack
+        }
+        assertEquals((1001..1006).toList(), r.captured)
+    }
+
+    /** The guard that stays: a page held in view, with a hand passing briefly over it, is never taken twice. */
+    @Test fun aHeldPageIsNeverTakenTwice() {
+        for (mode in ScanMode.values()) {
+            val r = Run(mode)
+            r.hold(1, 40)
+            r.hold(null, AutoCaptureGate.LOST_FRAMES - 1)   // a hand passes over it, shorter than a page leaving
+            r.hold(1, 60)
+            assertEquals("$mode", listOf(1), r.captured)
+        }
+    }
+
+    /** Book mode keeps the captured spread across a gap: a hand resting over the book must not retake the spread. */
+    @Test fun bookModeDoesNotRetakeTheSameSpreadAfterAGap() {
+        val r = Run(ScanMode.BOOK)
+        r.hold(0, 30)
+        r.hold(null, AutoCaptureGate.LOST_FRAMES + 2)
+        r.hold(0, 30)
+        assertEquals(listOf(0), r.captured)
+        assertTrue("the guidance says it is the same page", r.duplicates > 0)
+    }
+
+    /** B7: in every mode a different page put down where the last one lay, with no gap, is taken once it settles. */
+    @Test fun aPageSwappedInPlaceIsTakenInEveryMode() {
+        for (mode in ScanMode.values()) {
+            val r = Run(mode)
+            r.hold(1, 30)
+            r.hold(2, 40)
+            assertEquals("$mode", listOf(1, 2), r.captured)
+        }
     }
 
     // F602: a page taken with the shutter counts as captured. The gate used to hear only of its own captures, so the
@@ -57,12 +109,14 @@ class AutoCaptureGateTest {
         r.gate.noteManualCapture(r.t)                // the user taps the shutter on page 2 before the cooldown is over
         r.hold(2, 60)                                // page 2 stays in view, steady, for six seconds
         assertEquals("page 2 must not be captured a second time", listOf(1), r.captured)
+        // B7: once page 2 has left the frame, what comes back is taken as a new sheet (a stack of same-looking forms
+        // cannot be told from one sheet put back). Before B7 this part asserted that page 2 was refused.
         r.hold(null, AutoCaptureGate.LOST_FRAMES)    // page 2 leaves...
-        r.hold(2, 30)                                // ...and comes back: still the same page
-        assertEquals(listOf(1), r.captured)
+        r.hold(2, 30)                                // ...and a same-looking sheet is put down
+        assertEquals(listOf(1, 2), r.captured)
         r.hold(null, AutoCaptureGate.LOST_FRAMES)
         r.hold(3, 30)                                // a new page is captured as before
-        assertEquals(listOf(1, 3), r.captured)
+        assertEquals(listOf(1, 2, 3), r.captured)
     }
 
     // A manual shot that failed asks for a re-arm: the same page may then be captured.
