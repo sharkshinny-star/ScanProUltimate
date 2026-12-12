@@ -206,7 +206,7 @@ Details and JAVA_HOME: BUILD_AND_TEST.md, AGENTS.md.
 
 ## 8. Plan: fewer, safer steps
 
-Status 2026-12-12: steps 1 to 7 are done (5, 6 and 7 as F606 in `AUDIT_FINDINGS.md`); step 8 still waits for the owner's written yes.
+Status 2026-12-12: all eight steps are done (5, 6 and 7 as F606, step 8 with the owner's written yes as F609 in `AUDIT_FINDINGS.md`).
 
 Common rules: one commit per step; `git pull --rebase`; push in batches (GitHub Actions budget in `AGENTS.md`); docs-only commits carry `[skip ci]` but never as the last commit of a push containing code.
 Each code step starts with `git status` clean and ends with the verification set named. "Full gate" = compile, full unit suite (`:app:testDebugUnitTest`), `:app:lintDebug`.

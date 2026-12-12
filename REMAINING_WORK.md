@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-162 open items: 1 P0, 24 P1, 84 P2, 53 P3.
+164 open items: 1 P0, 24 P1, 85 P2, 54 P3.
 
 ### P0
 
@@ -102,6 +102,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R309** (Device check (F609: structure step 8 splits, settings stores); `feature/tools/ToolsLanding*.kt`, `feature/tools/pages/*Dialog.kt`, …). Compile, full suite and lint only; the plan asks for a phone check of the header animation smoothness and the Tools landing scroll on a release build.
+  - Next: On the phone, release build: (a) Home header scenes play as smoothly as before; (b) Tools tab scroll, search and panels as before; (c) Split, Page numbers, Insert pages, PDF to images, Images to PDF, Edit PDF panels open and work; (d) settings kept across the update: camera flash/grid/level/HD and QR batch choices, tool choices (last OCR script, compress preset), On this phone grid and the storage-access prompt not asked again, translation downloads already approved.
 - **R308** (Device check (F607 and F608: worker batches); `feature/tools/PdfToolsViewModel.kt`, `feature/tools/ToolsLanding.kt`, `core/designsystem/Brand.kt`, …). Unit tests only; nothing seen on a phone.
   - Next: On the phone: (a) Fill form on a protected PDF, make the save fail (full storage): the form comes back with its entries; (b) dark theme, Tools tab: each group panel has one fine outline with no line between rows; (c) favourite stars: one amber on the Document screen, list and grid, in every colour theme; (d) thumbnails in Files and Recent look the same (no banding) and scroll smoothly; (e) Fill, Annotate, Crop, Blank pages, Straighten previews open and close as before; (f) auto-capture: a stack of same-looking forms is taken one per sheet; a page held still is taken once; a hand passing over a held page for about a second does not cause a second shot (known risk); Book mode as before; (g) a real book spread splits at the spine; (h) scan review crop: drag the middle of an edge to move it; short edges show no side handle; curve mode unchanged; (i) a long receipt is sharp in the PDF and its text found by search; its PDF is larger than before.
 - **R306** (Device check (F606: move-only file splits, plan steps 5 to 7); `scanner/ui/Camera*.kt`, `feature/tools/pages/PageOrganizer*.kt`, `imaging/ImageToolsTypes.kt`, …). Compile, full unit suite and lint only; the plan asks for a phone check because the camera overlays and the Organise grid are hot paths.
@@ -273,6 +275,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R310** (`scripts/ci/scanpro-quality-audit.py` fails: five chooser tiles have no search keywords; `feature/tools/ToolsLanding.kt` (`TOOL_KEYWORDS`), `feature/tools/ToolCatalogue.kt`). Found 2026-12-12 while checking the step 8 split; the same five errors on the pushed tree before it (3ceeeff5), so not caused by F609: `colours_choice`, `fill_choice`, `info_choice`, `pdf2img_choice`, `redact_choice` have no entry in `TOOL_KEYWORDS`.
+  - Next: Either add keywords for the five choosers (they open a chooser of tools that have their own keywords) or teach the script to skip chooser tiles; decide which is right, then make the script part of the pre-push checks.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
   - Next: With app lock on: (a) leave the app for 20 s, return for 2 s, leave for 20 s, return: the lock screen shows (it used to stay open); (b) a short trip (photo picker, share sheet) still does not relock; (c) the Recycle-bin expiry notice reads "Open to see" instead of a count.
 - **R236** (Left open from the quality-plan run review; `feature/tools/PdfToolsViewModel.kt`, `imaging/PdfTextEditor.kt`, `res/values*/strings_tools.xml`, …). Review nits not fixed in F485: (a) Cancel during Save to the original can report the job as cancelled after the original was already overwritten (blocking copies in `withContext(IO)`; the result note is dropped); (b) Replace all counts a match in a joined line of a paragraph block twice and leaves… (more in the row)
