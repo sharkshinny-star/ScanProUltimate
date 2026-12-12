@@ -4,6 +4,7 @@ import android.os.StatFs
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
 import java.io.File
+import com.example.scanpro.model.ScanPage
 
 /**
  * Free-space checks before a save, an import or an export (R170). Running out of room part-way through leaves the person
@@ -43,7 +44,7 @@ object StorageSpace {
      * What writing a PDF of [pages] needs at its peak: the JPEG copies of the pictures, the PDF built from them and the
      * rewritten PDF beside it before the rename, each about the size of the pictures (the pages are already compressed).
      */
-    fun exportNeed(pages: List<com.example.scanpro.model.ScanPage>): Long =
+    fun exportNeed(pages: List<ScanPage>): Long =
         pages.sumOf { File(it.imagePath).length() + PER_PAGE_OVERHEAD } * 3
 
     /** What importing a file of [sourceBytes] needs: the copy, and about as much again for the pages drawn from it. */
