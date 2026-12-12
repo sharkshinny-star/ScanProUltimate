@@ -59,6 +59,18 @@ object ImageProcessor {
         return if (filter == PageFilter.BW) (if (hd) 3200 else 2200) else (if (hd) 4600 else 3400)
     }
 
+    /**
+     * S4: the pixel budget that lets a long, narrow page (a receipt over 2:1) keep its short side under a long-side cap of
+     * [maxDimension] ([longestSideAllowed]), instead of shrinking with its long side: a 4000 x 650 receipt read at 2400 on
+     * its long side kept about 9 px per character, where ML Kit advises 16. The budget is the pixel count of a 4:3 page at
+     * the same cap, so a strip never needs more memory than an ordinary photo page already does (and on a low-memory phone
+     * [renderLimit] has already lowered the cap). Pages up to 2:1 are not affected: they keep [maxDimension] exactly.
+     */
+    internal fun stripPixelBudget(maxDimension: Int): Long = maxDimension.toLong() * maxDimension * 3 / 4
+
+    /** [decodeScaled] for a stored page: at most [maxDimension] on its long side, but a strip keeps its short side (S4). */
+    fun decodePageScaled(path: String, maxDimension: Int): Bitmap? = decodeScaled(path, maxDimension, stripPixelBudget(maxDimension))
+
     private fun longSide(path: String): Int {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
@@ -218,7 +230,7 @@ object ImageProcessor {
         // the page. The whole photo used to be shrunk to the limit first and the page cut out of that: a page filling
         // two thirds of a 12 MP photo was saved about 2200 px long (some 190 dpi for A4) however sharp the photo was.
         val area = if (crop.isIdentity()) null else {
-            runCatching { decodePageArea(source.absolutePath, crop, exifRotation, maxDimension) }.getOrNull()
+            runCatching { decodePageArea(source.absolutePath, crop, exifRotation, maxDimension, pixelBudget = stripPixelBudget(maxDimension)) }.getOrNull()
         }
         var pageCrop = crop
         // Laid on white: a transparent PNG would otherwise turn black in the JPEG and in the OpenCV filters.
@@ -226,7 +238,8 @@ object ImageProcessor {
             pageCrop = area.second
             PdfExporter.onWhite(area.first)
         } else {
-            val whole = decodeScaled(source.absolutePath, maxDimension)?.let(PdfExporter::onWhite)
+            // A long receipt photographed or imported on its own keeps its short side (S4); a photo up to 2:1 is unchanged.
+            val whole = decodeScaled(source.absolutePath, maxDimension, stripPixelBudget(maxDimension))?.let(PdfExporter::onWhite)
                 ?: userError(R.string.err_could_not_decode_image, source.name)
             if (exifRotation != 0) whole.then { rotate(it, exifRotation) } else whole
         }
@@ -452,13 +465,16 @@ object ImageProcessor {
     /**
      * Reads only the page's bounding area of a stored photo [path], mapped by [crop] and EXIF [rotation].
      * Returns the cropped page bitmap and its crop quad within that bitmap, or null if the page covers the whole photo.
+     * With a [pixelBudget], an area over 2:1 (a receipt) may keep more than [maxDimension] on its long side
+     * ([longestSideAllowed], S4); without one, or for an area up to 2:1, [maxDimension] is the limit as before.
      */
     fun decodePageArea(
         path: String,
         crop: CropQuad,
         rotation: Int,
         maxDimension: Int,
-        wholePhotoLimit: Int = maxDimension
+        wholePhotoLimit: Int = maxDimension,
+        pixelBudget: Long = 0L
     ): Pair<Bitmap, CropQuad>? {
         if (crop == CropQuad.DEFAULT) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -485,10 +501,11 @@ object ImageProcessor {
         var sample = 1
         val boxWidth = box.width()
         val boxHeight = box.height()
+        val limit = longestSideAllowed(boxWidth, boxHeight, maxDimension, pixelBudget)
         // As in decodeScaled: up to twice the target, but never more pixels than the device can be trusted to hold
         // (the page area of a 48 MP photo can itself be 30 MP).
         while (
-            max(boxWidth, boxHeight) / sample > maxDimension * 2 ||
+            max(boxWidth, boxHeight) / sample > limit * 2 ||
             (boxWidth.toLong() / sample) * (boxHeight.toLong() / sample) > MAX_DECODE_PIXELS
         ) {
             sample *= 2
@@ -506,8 +523,8 @@ object ImageProcessor {
         if (rotated !== cropped && !cropped.isRecycled) cropped.recycle()
 
         val longSide = maxOf(rotated.width, rotated.height)
-        val finalBitmap = if (longSide > maxDimension) {
-            val scale = maxDimension.toFloat() / longSide
+        val finalBitmap = if (longSide > limit) {
+            val scale = limit.toFloat() / longSide
             val w = (rotated.width * scale).toInt().coerceAtLeast(1)
             val h = (rotated.height * scale).toInt().coerceAtLeast(1)
             val scaled = rotated.scale(w, h)

@@ -121,8 +121,9 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     private suspend fun recognizeOrThrow(file: File, script: OcrScript): OcrResult {
         requirePlayServices()
         // Rendered pages are already upright. Decoding at a bounded size keeps body text well above
-        // ML Kit's minimum glyph height while avoiding a full 3400px decode per page.
-        val bitmap = ImageProcessor.decodeScaled(file.absolutePath, OCR_MAX_DIMENSION)
+        // ML Kit's minimum glyph height while avoiding a full 3400px decode per page. A long receipt (over 2:1) keeps
+        // its short side instead, within the pixels of a 4:3 page at this size (S4); other pages decode exactly as before.
+        val bitmap = ImageProcessor.decodePageScaled(file.absolutePath, OCR_MAX_DIMENSION)
         val image = bitmap?.let { InputImage.fromBitmap(it, 0) }
             ?: InputImage.fromFilePath(context, Uri.fromFile(file))
         val recognizer = recognizerFor(script)

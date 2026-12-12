@@ -68,7 +68,8 @@ object PdfExporter {
     }
 
     /**
-     * Writes [pages] as a PDF. [decode] reads each page image at most `maxDimension` pixels on its longer side: scan
+     * Writes [pages] as a PDF. [decode] reads each page image at most `maxDimension` pixels on its longer side (a scan
+     * page over 2:1, a receipt, keeps its short side instead: [ImageProcessor.decodePageScaled], S4): scan
      * pages are already upright and opaque, while pictures picked for Images to PDF pass [decodePicture]. [beforePage]
      * runs before each page (1-based) is read, for progress, and may throw to stop a cancelled job between pages.
      * [pointSizes], one width-and-height pair in points per page, keeps each page at that size with no margin (Compress
@@ -81,7 +82,7 @@ object PdfExporter {
         pageSize: PdfPageSize,
         searchable: Boolean,
         pageNumbers: Boolean,
-        decode: (path: String, maxDimension: Int) -> Bitmap? = ImageProcessor::decodeScaled,
+        decode: (path: String, maxDimension: Int) -> Bitmap? = ImageProcessor::decodePageScaled,
         beforePage: (number: Int, total: Int) -> Unit = { _, _ -> },
         pointSizes: List<Pair<Int, Int>>? = null,
         /** The white border around each picture, in points (Images to PDF lets the person choose it). */
