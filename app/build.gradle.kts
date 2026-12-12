@@ -301,6 +301,9 @@ dependencies {
     // The real org.json: the Android jar's version only has stubs, and the backup format is JSON.
     testImplementation(libs.org.json)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Hilt test harness: renders whole screens with their real view models (owner approved, 2026-12-12).
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-165 open items: 1 P0, 23 P1, 88 P2, 53 P3.
+166 open items: 1 P0, 23 P1, 89 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R315** (Device check (F614–F618); `scanner/ui/BookSplitGuide.kt`, `scanner/BookGutter.kt`, `scanner/ScanSession.kt`, …). Unit and Robolectric tests only.
+  - Next: On the phone: in Book mode, scan three spreads with the spine off centre: the live split line moves towards where the cuts were made (never past 40–60 %); after a spread, the session folder holds `book_spreads/` with the photo and `halves.tsv`, and it is gone after Save, Discard and the old-session sweep; a kept scan reopened after a crash shows only the two halves as pages. In a document, every button and menu item on the document screen still works (rename, share, export, pages, selection, delete with Undo).
 - **R314** (Device check (F613: Tools screen state holder); `feature/tools/PdfToolsUiState.kt`, `feature/tools/PdfToolsScreen.kt`). Unit tests only; the stateful screen is not rendered in tests (Hilt view models).
   - Next: On the phone, with Developer options: Don't keep activities on: open a tool's options page, pick files for Merge (reorder), Images to PDF (order step and back), Compare (both slots), Batch, Insert pages, and a Crop; turn the phone and send the app to the background in each: the same page, files and order come back; a failed tool's dialog offers the same choices as before, and Close keeps an open Edit PDF or Sign session's unlocked copy.
 - **R313** (Device check (F612: camera and document screen state holders); `scanner/ui/CameraScannerState.kt`, `scanner/ui/CameraScannerScreen.kt`, …). Characterisation and state tests only; the camera screen is not rendered in tests (CameraX).

@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-12 (F614–F618: fingerprints on the tools pool; DocumentDetailScreen callbacks grouped in DocumentActions; book mode live split line follows the cuts and the spread photo is kept until save; hilt-android-testing added (test only) with a whole-screen Tools test; device check R315)
 Last updated: 2026-12-12 (F613: the Tools screen's 60 saved UI-state variables moved into PdfToolsUiState; audit C3 done for all three large screens; device check R314)
 Last updated: 2026-12-12 (F612: camera and document screens' UI state moved into state holders after characterisation tests; Tools landing saves through ToolUiPrefs; Tools screen holder to follow; device check R313)
 Last updated: 2026-12-12 (F611: R307 fixed: a corruption error during a session no longer deletes the library (SafeOpenHelperFactory; the next start checks thoroughly and recovers); R310 source audit passes and runs before push; R311 helpers moved to core/util and the architecture rule checks fully qualified names; device check R312)
