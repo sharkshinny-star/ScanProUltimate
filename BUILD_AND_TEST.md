@@ -47,6 +47,22 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
+## Latest results (2026-12-12, confidence gate 0.42, dev only, no code change)
+
+- Scan-bench (desktop JVM): gate 0.42: SmartDoc dev 538 found / 529 within 2 % (0.34: 587 / 555); DocScanner dev 102 / 95 (111 / 101); synthetic pages 49/50, cards 8/9; reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-12, confidence gate 0.41, dev only, no code change)
+
+- Scan-bench (desktop JVM): gate 0.41: SmartDoc dev 541 found / 532 within 2 % (0.34: 587 / 555); DocScanner dev 104 / 95 (111 / 101); synthetic pages 49/50, cards 8/9; reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-12, confidence gate 0.40, dev only, no code change)
+
+- Scan-bench (desktop JVM): gate 0.40: SmartDoc dev 580 found / 552 within 2 % (0.34: 587 / 555); DocScanner dev 109 / 99 (111 / 101); synthetic pages 49/50, cards 8/9; reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-12, confidence gate 0.39, dev only, no code change)
+
+- Scan-bench (desktop JVM): gate 0.39: SmartDoc dev 580 found / 552 within 2 % (0.34: 587 / 555); DocScanner dev 109 / 99 (111 / 101); synthetic pages cropped 49/50 (50/50); reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
+
 ## Latest results (2026-12-12, confidence gate 0.38, dev only, no code change)
 
 - Scan-bench (desktop JVM): gate 0.38: SmartDoc dev 580 found / 552 within 2 % (0.34: 587 / 555); DocScanner dev 110 / 100 (111 / 101); synthetic unchanged; reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
