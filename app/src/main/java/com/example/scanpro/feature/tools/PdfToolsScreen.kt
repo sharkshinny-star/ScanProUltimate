@@ -1278,7 +1278,7 @@ fun PdfToolsScreen(
                     // and boxes; typing or signing anywhere stays on offer. Tapping outside or Back closes the dialog.
                     confirmButton = {
                         Button(onClick = {
-                            // Keep the unlocked copy (F599): the tool opened next reads it, and it used to be deleted here,
+                            // Keep the unlocked copy (F601): the tool opened next reads it, and it used to be deleted here,
                             // so a protected PDF without fields then failed with "couldn't open".
                             viewModel.dismissFormWithoutFields(keepWorkingCopy = true)
                             selectedTool = "fill_scan"

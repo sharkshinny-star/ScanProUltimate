@@ -55,7 +55,7 @@ class OpenCvDocumentAnalyzer(
     @Volatile
     private var manualCaptureNoted = false
 
-    /** A page was taken with the shutter: auto-capture treats it as captured, like one of its own (F600). */
+    /** A page was taken with the shutter: auto-capture treats it as captured, like one of its own (F602). */
     fun noteCaptured() { manualCaptureNoted = true }
 
     /** Stops callbacks after the screen is gone; a frame finishing late must not touch disposed state. */

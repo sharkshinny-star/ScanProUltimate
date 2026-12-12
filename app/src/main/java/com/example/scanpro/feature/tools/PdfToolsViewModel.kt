@@ -384,7 +384,7 @@ class PdfToolsViewModel @Inject constructor(
             inScratchDir("$base pages") { dir ->
                 val files = PdfToolsEngine.pdfToImages(context, uri, format, dir, ::report, pages, scale)
                 bundled(files, "$base pages", R.plurals.msg_tools_exported_page_images)()?.let { result ->
-                    // Pictures cannot carry a password: say that they open without one, as PDF to text does (F599).
+                    // Pictures cannot carry a password: say that they open without one, as PDF to text does (F601).
                     if (reprotectPassword != null && workingCopy != null) {
                         result.copy(message = result.message + " " + context.getString(R.string.msg_pdf_text_unprotected))
                     } else result
@@ -398,7 +398,7 @@ class PdfToolsViewModel @Inject constructor(
             val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
             // A single page larger than the limit cannot be cut further; say so rather than let it pass unnoticed.
             val oversize = if (mode == SplitMode.BY_SIZE) files.count { it.length() > maxPartBytes } else 0
-            // Parts of a protected PDF are locked again one by one (F599): two or more parts leave as a zip, which the
+            // Parts of a protected PDF are locked again one by one (F601): two or more parts leave as a zip, which the
             // lock-again step after a tool skips, so they used to come out open with no word about it.
             val relocked = protectParts(files)
             bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()?.let { result ->
@@ -588,7 +588,7 @@ class PdfToolsViewModel @Inject constructor(
                 _form.value = session
                 throw cancelled
             } catch (error: Throwable) {
-                // Throwable, not Exception (F599): running out of memory while filling also brings the entries back.
+                // Throwable, not Exception (F601): running out of memory while filling also brings the entries back.
                 _form.value = session
                 throw error
             }
@@ -799,7 +799,7 @@ class PdfToolsViewModel @Inject constructor(
         }
         // "Try again" after a failure runs the tool on the working copy itself: keep it then.
         if (workingCopy?.let(Uri::fromFile) != uri) releaseWorkingCopy()
-        // Only the password prompt is cleared here (F599): cancelSourcePassword() also deleted the working copy and forgot
+        // Only the password prompt is cleared here (F601): cancelSourcePassword() also deleted the working copy and forgot
         // its password, which undid the line above, so Try again on a protected PDF ran on a file that was gone.
         _sourcePassword.value = null
         sourcePasswordRetry = null

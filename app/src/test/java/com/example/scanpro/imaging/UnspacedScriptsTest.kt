@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** F600: the searchable-PDF text layer puts no space after Chinese or Japanese text, and a scan's script follows the language. */
+/** F602: the searchable-PDF text layer puts no space after Chinese or Japanese text, and a scan's script follows the language. */
 class UnspacedScriptsTest {
     @Test fun chineseAndJapaneseEndWithoutASpaceOthersKeepIt() {
         assertTrue(endsUnspaced("发票"))

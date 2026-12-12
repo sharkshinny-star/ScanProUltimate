@@ -1037,7 +1037,7 @@ fun CameraScannerScreen(
         // as an extra page, and the index alone can point at another page by the time the photo arrives.
         val retakeTarget: Uri? = if (retaking) pages[retakeIndex] else null
         capturing = true
-        // A shutter shot counts as captured for auto-capture too, or it took the same page again a moment later (F600).
+        // A shutter shot counts as captured for auto-capture too, or it took the same page again a moment later (F602).
         if (!auto) analyzer.noteCaptured()
         ShutterTrace.begin(ShutterTrace.TO_REVIEW)
         ShutterTrace.begin(ShutterTrace.TO_PAGE)
@@ -1296,7 +1296,7 @@ fun CameraScannerScreen(
                 prefs.edit { putBoolean(AUTO_HINT_SEEN, true) }
             }
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            // auto = true (F600): an automatic shot already waited for a steady, sharp frame; it used to take the
+            // auto = true (F602): an automatic shot already waited for a steady, sharp frame; it used to take the
             // manual shutter's extra steady wait as well.
             capturePage(auto = true)
         }

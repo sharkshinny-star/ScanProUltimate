@@ -266,7 +266,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** Days a deleted document waits in the recycle bin before it is removed for good. */
     val trashRetentionDays: Flow<Int> = preferences.map { it[keyTrashRetentionDays] ?: DEFAULT_TRASH_RETENTION_DAYS }
     /** The OCR script new documents are read with. */
-    // Never chosen: the script of the app's language (F600), as the tools already start with. It was always Latin, so
+    // Never chosen: the script of the app's language (F602), as the tools already start with. It was always Latin, so
     // a Hindi, Chinese, Japanese or Korean phone got unreadable text in every new scan until Settings was changed.
     val defaultOcrScript: Flow<OcrScript> = preferences.map {
         runCatching { OcrScript.valueOf(it[keyDefaultOcrScript].orEmpty()) }.getOrElse {

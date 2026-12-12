@@ -15,7 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
-Last updated: 2026-12-11 (app-wide audit in `docs/APP_AUDIT_2026-12-11.md`; F599: 200 % text fixes, review Undo, five protected-PDF and Edit PDF tool bugs; F600: auto-capture after a manual shot, OCR script from the language, CJK text layer, dark mode; device checks R301, R302)
+Last updated: 2026-12-11 (app-wide audit in `docs/APP_AUDIT_2026-12-11.md`; F601: 200 % text fixes, review Undo, five protected-PDF and Edit PDF tool bugs; F602: auto-capture after a manual shot, OCR script from the language, CJK text layer, dark mode; device checks R301, R302)
 Last updated: 2026-12-11 (F598: WCAG contrast test for all themes, Home pills fixed to 6:1, scan review save area, device check R300)
 Last updated: 2026-12-11 (F597: Home polish, headline back, unsaved-scan notice as a one-line pill, smaller quick-action tiles, device check R299)
 Last updated: 2026-12-11 (F592: page confidence gate 0.34 to 0.30, SmartDoc held-out within 2 % 359 to 362, found 379 to 384, synthetic 0 cropped, app unit tests not run; R206 stack experiments (text, tint, whole-quad fit, shadow, learned models, dark object) all recorded as not kept; F597: Home polish, headline back, unsaved-scan notice as a one-line pill, smaller quick-action tiles, device check R299)

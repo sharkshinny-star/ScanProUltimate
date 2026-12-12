@@ -135,7 +135,7 @@ internal object InvisiblePdfTextLayer {
         runs += flow(loose, image)
         if (runs.isEmpty()) return 0
         val book = OcrCidBook()
-        // The space after a word keeps neighbouring words apart in extraction. Not after Chinese or Japanese text (F600):
+        // The space after a word keeps neighbouring words apart in extraction. Not after Chinese or Japanese text (F602):
         // those are written without spaces, and a space after every recognised piece broke phrases for copy and search.
         val shown = runs.map { it to (if (endsUnspaced(it.text)) it.text else it.text + " ") }
         shown.forEach { (_, withSpace) -> book.register(withSpace) }

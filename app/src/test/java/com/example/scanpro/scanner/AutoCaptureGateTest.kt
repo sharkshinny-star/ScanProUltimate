@@ -48,7 +48,7 @@ class AutoCaptureGateTest {
         assertEquals(listOf(1, 2), r.captured)
     }
 
-    // F600: a page taken with the shutter counts as captured. The gate used to hear only of its own captures, so the
+    // F602: a page taken with the shutter counts as captured. The gate used to hear only of its own captures, so the
     // same page, still steady in view, was taken again by auto-capture a moment after a manual shot.
     @Test fun aPageTakenWithTheShutterIsNotTakenAgainByAutoCapture() {
         val r = Run()

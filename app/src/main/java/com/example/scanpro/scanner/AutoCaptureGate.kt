@@ -26,7 +26,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
     data class Decision(val candidate: Boolean, val duplicate: Boolean, val capture: Boolean)
 
     /**
-     * The user took the page with the shutter (F600). The gate used to hear only of its own captures, so after a manual
+     * The user took the page with the shutter (F602). The gate used to hear only of its own captures, so after a manual
      * shot it stayed armed with an old cooldown and no memory of this page, and fired at the same page a moment later.
      * It is now disarmed as after an automatic capture; the page's outline and signature are taken from the next
      * frame that shows one.

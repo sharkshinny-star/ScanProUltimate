@@ -28,7 +28,7 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
 /**
- * F599: tools on a password-protected PDF. Its split parts are locked again (they used to leave open inside a zip), and
+ * F601: tools on a password-protected PDF. Its split parts are locked again (they used to leave open inside a zip), and
  * "Try again" keeps the unlocked working copy (it used to be deleted just before the tool ran on it).
  */
 class ProtectedSourceToolsTest : RepositoryTestBase() {
