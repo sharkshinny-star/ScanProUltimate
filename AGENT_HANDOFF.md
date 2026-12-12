@@ -16,6 +16,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
 Last updated: 2026-12-12 (R59 moved to the phone checks at the owner's request: three auto-capture cases to try on a phone; screens keep holding back until the owner decides)
+Stack cue for bg05 (occluder extension) tried and rejected on dev, see R206.
 Last updated: 2026-12-12 (F620: six page-finder gate values changed after ~90 dev gate trials, combination A kept after ONE held-out run (SmartDoc test within 2 % 359 to 375, DocScanner test unchanged); desktop bench only, `:app` tests/phone not run, device checks R316 and R317; F619 is the live outline bar 0.44 (was mislabelled F607, which another agent also used); every other detector gate swept and left as it is, see R206).
 Last updated: 2026-12-12 (privacy policy: owner will fill the last 3 placeholders (legal name and address, Grievance Officer) after launch; do not ask again before then)
 Last updated: 2026-12-12 (privacy policy: owner says no EU or UK representative is needed, now stated in section 2; 3 placeholders left: legal name and postal address (sections 1 and 2), Grievance Officer)
