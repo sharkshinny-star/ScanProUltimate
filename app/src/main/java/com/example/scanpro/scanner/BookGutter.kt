@@ -87,6 +87,26 @@ internal object BookGutter {
         return (centre + 0.5f) / width
     }
 
+    /** The range the camera's preview line is kept in: the same window the gutter is looked for in. */
+    const val PREVIEW_MIN = 0.5f - SEARCH_HALF_WIDTH
+    const val PREVIEW_MAX = 0.5f + SEARCH_HALF_WIDTH
+
+    /** How far the preview line moves towards each new cut (an exponential moving average over captured spreads). */
+    const val PREVIEW_WEIGHT = 0.5f
+
+    /**
+     * Where the camera's live split line goes after a spread was cut at [measured] (follow-up of S6). The analyser does
+     * not look for the gutter on its frames (that would cost a search per frame), so the line predicts the next cut from
+     * the cuts made so far: the first cut is taken as it is, later ones move the line [PREVIEW_WEIGHT] of the way
+     * towards them, which keeps one odd spread from making it jump. Kept within [PREVIEW_MIN]..[PREVIEW_MAX]; a missing
+     * or broken value counts as the middle.
+     */
+    fun previewFraction(previous: Float?, measured: Float): Float {
+        val now = if (measured.isFinite()) measured.coerceIn(PREVIEW_MIN, PREVIEW_MAX) else 0.5f
+        val before = previous?.takeIf { it.isFinite() }?.coerceIn(PREVIEW_MIN, PREVIEW_MAX) ?: return now
+        return (before + (now - before) * PREVIEW_WEIGHT).coerceIn(PREVIEW_MIN, PREVIEW_MAX)
+    }
+
     /** [fraction] on [bitmap], measured on a copy [SAMPLE_WIDTH] px wide. */
     fun fraction(bitmap: Bitmap): Float {
         if (bitmap.width < 20 || bitmap.height < STRIPS) return 0.5f

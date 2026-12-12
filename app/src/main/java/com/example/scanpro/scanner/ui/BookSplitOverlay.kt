@@ -28,9 +28,13 @@ import com.example.scanpro.imaging.Homography
  * runs down the middle of that outline; without one (detection off, or nothing found yet) a fixed spread-shaped frame
  * shows where to put the book. Either way the two halves carry large translucent letters, A on the page saved first
  * ([bookHalfLetters]), so swapping the order visibly swaps the letters.
+ *
+ * [splitAt] is where the line goes as a share of the straightened spread's width (0.5 the middle): the camera passes
+ * the cut predicted from the spreads taken so far ([com.example.scanpro.scanner.BookGutter.previewFraction]), since the
+ * cut itself is made at the gutter found in the photo (S6). Read while drawing, so a new value only redraws.
  */
 @Composable
-internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> CropQuad?, accent: Color, leftFirst: Boolean, mirrored: Boolean = false) {
+internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> CropQuad?, accent: Color, leftFirst: Boolean, mirrored: Boolean = false, splitAt: () -> Float = { 0.5f }) {
     val measurer = rememberTextMeasurer()
     val letterStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 72.sp, fontWeight = FontWeight.Black, color = Color.White.copy(alpha = 0.5f))
     val (leftLetter, rightLetter) = bookHalfLetters(leftFirst)
@@ -39,6 +43,7 @@ internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> Cro
         val outline = quad()
         // Read while drawing, like the outline, so a new detection result does not recompose the camera screen.
         val detection = detection()
+        val at = splitAt().takeIf { it.isFinite() }?.coerceIn(0.4f, 0.6f) ?: 0.5f
         val leftCentre: Offset
         val rightCentre: Offset
         if (detection != null && outline != null) {
@@ -46,18 +51,18 @@ internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> Cro
             val frameHeight = detection.frameHeight.toFloat().coerceAtLeast(1f)
             fun point(x: Float, y: Float): Offset =
                 normalisedToFitCenter(x, y, frameWidth, frameHeight, size.width, size.height, mirrored).let { (px, py) -> Offset(px, py) }
-            // The cut is at half the width of the page once it is straightened (BookSpread.split), and under perspective that
-            // is not the line between the midpoints of the top and bottom edges: it is the image of the page's middle line.
+            // The cut is at [at] of the width of the page once it is straightened (BookGutter.splitAtSpine), and under
+            // perspective that is not a fixed share along the top and bottom edges: it is the image of that line on the page.
             val map = Homography.squareToQuad(
                 outline.topLeft.x, outline.topLeft.y, outline.topRight.x, outline.topRight.y,
                 outline.bottomRight.x, outline.bottomRight.y, outline.bottomLeft.x, outline.bottomLeft.y
             )
             fun onPage(u: Float, v: Float): Offset? =
                 map?.let { Homography.apply(it, u, v) }?.let { (x, y) -> point(x, y) }
-            val topMid = onPage(0.5f, 0f)
-                ?: point((outline.topLeft.x + outline.topRight.x) / 2f, (outline.topLeft.y + outline.topRight.y) / 2f)
-            val bottomMid = onPage(0.5f, 1f)
-                ?: point((outline.bottomLeft.x + outline.bottomRight.x) / 2f, (outline.bottomLeft.y + outline.bottomRight.y) / 2f)
+            val topMid = onPage(at, 0f)
+                ?: point(outline.topLeft.x + (outline.topRight.x - outline.topLeft.x) * at, outline.topLeft.y + (outline.topRight.y - outline.topLeft.y) * at)
+            val bottomMid = onPage(at, 1f)
+                ?: point(outline.bottomLeft.x + (outline.bottomRight.x - outline.bottomLeft.x) * at, outline.bottomLeft.y + (outline.bottomRight.y - outline.bottomLeft.y) * at)
             drawLine(accent.copy(alpha = 0.9f), topMid, bottomMid, strokeWidth = 4f, cap = StrokeCap.Round, pathEffect = dash)
             fun half(a: NormalizedPoint, b: Offset, c: NormalizedPoint, d: Offset): Offset {
                 val pa = point(a.x, a.y)
@@ -72,10 +77,10 @@ internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> Cro
             val height = minOf(width * 0.72f, size.height * 0.7f)
             val topLeft = Offset((size.width - width) / 2f, (size.height - height) / 2f)
             drawRoundRect(Color.White.copy(alpha = 0.85f), topLeft, Size(width, height), CornerRadius(18f), style = Stroke(4f, pathEffect = dash))
-            val cx = size.width / 2f
+            val cx = topLeft.x + width * at
             drawLine(accent.copy(alpha = 0.95f), Offset(cx, topLeft.y), Offset(cx, topLeft.y + height), strokeWidth = 4f, cap = StrokeCap.Round, pathEffect = dash)
-            leftCentre = Offset(topLeft.x + width * 0.25f, topLeft.y + height / 2f)
-            rightCentre = Offset(topLeft.x + width * 0.75f, topLeft.y + height / 2f)
+            leftCentre = Offset(topLeft.x + width * at / 2f, topLeft.y + height / 2f)
+            rightCentre = Offset(topLeft.x + width * (1f + at) / 2f, topLeft.y + height / 2f)
         }
         listOf(leftCentre to leftLetter, rightCentre to rightLetter).forEach { (centre, letter) ->
             val laid = measurer.measure(letter, letterStyle)

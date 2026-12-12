@@ -160,6 +160,13 @@ internal class CameraScannerState(
     var bookHalves by mutableStateOf(listOf<String>())
 
     /**
+     * Where the live two-page split line is drawn, as a share of the spread's width: predicted from the cuts made so far
+     * (BookGutter.previewFraction), null (the middle) until the first spread is split. Not saved: after a rotation or
+     * a restart the line starts at the middle again.
+     */
+    var bookSplitPreview by mutableStateOf<Float?>(null)
+
+    /**
      * First-use explainer for Document, ID Card and Book modes: shown once per mode, ever. It used to come back in
      * every camera session until a "Don't remind me again" box was ticked (owner, 2026-11-16: "should show only first
      * time"). Settings > Show introductions again brings them back. Both saved.

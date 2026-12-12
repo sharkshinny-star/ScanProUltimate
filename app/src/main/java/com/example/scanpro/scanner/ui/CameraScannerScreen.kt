@@ -1080,9 +1080,10 @@ fun CameraScannerScreen(
                         if (scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0 && !replacing && quad != null && pages.contains(captured)) {
                             val leftFile = File(sessionDir, "raw_${id}_left.jpg")
                             val rightFile = File(sessionDir, "raw_${id}_right.jpg")
-                            val ok = withContext(Dispatchers.Default) {
-                                runCatching { BookGutter.splitAtSpine(raw, quad, leftFile, rightFile) }.isSuccess
+                            val cutAt = withContext(Dispatchers.Default) {
+                                runCatching { BookGutter.splitAtSpine(raw, quad, leftFile, rightFile) }.getOrNull()
                             }
+                            val ok = cutAt != null
                             val at = pages.indexOf(captured)
                             // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
                             if (ok && at >= 0 && !scanState.processing && !scanState.completed) {
@@ -1097,6 +1098,8 @@ fun CameraScannerScreen(
                                     if (proposed.isCurved && quads[half.toString()] == CropQuad.DEFAULT) quads[half.toString()] = proposed
                                 }
                                 scanState.bookHalves = scanState.bookHalves + halves.map { it.toString() }
+                                // The live split line follows the cuts made so far (no gutter search on camera frames).
+                                scanState.bookSplitPreview = BookGutter.previewFraction(scanState.bookSplitPreview, cutAt ?: 0.5f)
                                 deleteInBackground(raw)
                                 status = resources.getString(R.string.scan_status_spread_split, at + 1, at + 2)
                             } else {
@@ -1814,7 +1817,8 @@ fun CameraScannerScreen(
                     quad = { if (tracking) shownQuad else null },
                     accent = scanLine,
                     leftFirst = BookSpread.leftFirst(scanState.bookLayout),
-                    mirrored = scanState.frontCamera
+                    mirrored = scanState.frontCamera,
+                    splitAt = { scanState.bookSplitPreview ?: 0.5f }
                 )
             }
             if (scanState.scanMode == ScanMode.ID_CARD) {
