@@ -36,7 +36,7 @@ import android.print.PrintManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalDensity
-import com.example.scanpro.data.fileSafeName
+import com.example.scanpro.core.util.fileSafeName
 import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.math.ceil

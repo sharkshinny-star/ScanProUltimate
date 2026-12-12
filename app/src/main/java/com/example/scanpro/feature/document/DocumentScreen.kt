@@ -234,7 +234,7 @@ import com.example.scanpro.core.designsystem.SheetHeader
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.core.ui.FilterPreviewMemory
-import com.example.scanpro.data.fileSafeName
+import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.data.newMarkup
 import com.example.scanpro.imaging.PageTextSource
 import com.example.scanpro.imaging.PdfTextPage

@@ -491,10 +491,16 @@ class DocumentDatabase internal constructor(
         Room.databaseBuilder(context, ScanRoomDatabase::class.java, databaseName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            // R307: a corruption error during a session closes the library and keeps its file for the next start's
+            // check; Room's default deleted it.
+            .openHelperFactory(SafeOpenHelperFactory())
             .build()
     }
 
     private val dao by lazy { room.scanDao() }
+
+    /** The open helper Room was given; for the test that the library is opened through [SafeOpenHelperFactory]. */
+    internal fun openHelperForTest() = room.openHelper
 
     fun saveDocument(document: ScanDocument) {
         val entity = document.toEntity()
@@ -537,6 +543,8 @@ class DocumentDatabase internal constructor(
         val source = Room.databaseBuilder(appContext, ScanRoomDatabase::class.java, library.fileName)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            // A moved-aside library is the user's only copy of those documents: never deleted on a corruption error.
+            .openHelperFactory(SafeOpenHelperFactory())
             .build()
         var added = 0
         try {

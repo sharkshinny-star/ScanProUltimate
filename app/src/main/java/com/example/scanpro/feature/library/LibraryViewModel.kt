@@ -47,7 +47,7 @@ import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.RecentPdfStore
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.data.ToolResultsStore
-import com.example.scanpro.data.fileSafeName
+import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.imaging.PdfToolsEngine
 import kotlin.time.Duration
 

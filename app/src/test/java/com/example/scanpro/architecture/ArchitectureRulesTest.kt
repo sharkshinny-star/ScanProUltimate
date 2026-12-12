@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * T117 step 1 (docs/CODE_STRUCTURE_AUDIT_2026-12-05.md): keeps the package dependency direction from getting worse.
- * It reads the import lines of the main sources, so it needs no Android runtime. Violations that exist today are listed in
+ * It reads the import lines of the main sources and the names written out in full in their code, so it needs no Android runtime. Violations that exist today are listed in
  * `architecture/baseline.txt`; a new violation fails the test, and so does a baseline line that no longer applies
  * (delete it, so the list only shrinks).
  */
@@ -26,6 +26,12 @@ class ArchitectureRulesTest {
         put("data", noCompose + listOf("feature", "ui", "core.ui", "core.designsystem", "navigation", "scanner").map { "$root.$it" })
     }
 
+    private companion object {
+        /** A package-qualified name of this app or of Compose, e.g. `com.example.scanpro.data.fileSafeName`. */
+        val QUALIFIED = Regex("\\b(?:com\\.example\\.scanpro|androidx\\.compose)(?:\\.[a-z][A-Za-z0-9_]*)+\\.[A-Za-z_][A-Za-z0-9_]*")
+        val STRING_LITERAL = Regex("\"(?:\\\\.|[^\"\\\\])*\"")
+    }
+
     private fun mainDir(): File =
         listOf("src/main/java", "app/src/main/java").map { File(it, root.replace('.', '/')) }.first { it.isDirectory }
 
@@ -34,10 +40,18 @@ class ArchitectureRulesTest {
         val out = sortedSetOf<String>()
         for ((dir, banned) in rules) {
             File(base, dir).walkTopDown().filter { it.isFile && it.extension == "kt" && !(dir == "scanner" && it.relativeTo(base).path.replace(File.separatorChar, '/').startsWith("scanner/ui/")) }.forEach { f ->
+                val rel = f.relativeTo(base).path.replace(File.separatorChar, '/')
                 f.readLines().forEach { line ->
-                    val imp = line.trim().removePrefix("import ").takeIf { line.trim().startsWith("import ") } ?: return@forEach
-                    if (banned.any { imp == it || imp.startsWith("$it.") }) {
-                        out += "${f.relativeTo(base).path.replace(File.separatorChar, '/')} -> $imp"
+                    val trimmed = line.trim()
+                    // Imports, and (R311) names written out in full in the code, which an import-only check let
+                    // through: `com.example.scanpro.data.fileSafeName(...)` in imaging is the same dependency as its import.
+                    val names = when {
+                        trimmed.startsWith("import ") -> listOf(trimmed.removePrefix("import ").substringBefore(" as ").trim())
+                        trimmed.startsWith("package ") || trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*") -> emptyList()
+                        else -> QUALIFIED.findAll(trimmed.replace(STRING_LITERAL, "\"\"").substringBefore("//")).map { it.value }.toList()
+                    }
+                    for (name in names) {
+                        if (banned.any { name == it || name.startsWith("$it.") }) out += "$rel -> $name"
                     }
                 }
             }

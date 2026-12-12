@@ -80,6 +80,9 @@ Keep the check where it is; run the copy after Home has drawn (a delayed IO job 
 
 ## 3. Recommendation
 
+Status 2026-12-12: step 1 (the non-deleting wrapper) is done as F611 (`data/SafeOpenHelperFactory.kt`); steps 2 and 3 wait for phone measurements.
+
+
 1. **Now, independent of speed:** add the non-deleting wrapper from (a), keeping `prepare` exactly as it is. It closes
    the mid-session deletion gap and is the safety net that (a)'s deferred check and (b) both need.
 2. **Measure on a phone** (R295): cold start to first Home content, and `quick_check` and the copy alone, on a small and

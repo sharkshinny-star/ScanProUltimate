@@ -68,7 +68,7 @@ import com.example.scanpro.scanner.CompatScannerFlow
 import com.example.scanpro.scanner.DownloadNotice
 import com.example.scanpro.scanner.ModuleState
 import com.example.scanpro.scanner.compatScannerSession
-import com.example.scanpro.scanner.googlePlayServicesAvailable
+import com.example.scanpro.core.util.googlePlayServicesAvailable
 import com.example.scanpro.scanner.importScannerResult
 import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning

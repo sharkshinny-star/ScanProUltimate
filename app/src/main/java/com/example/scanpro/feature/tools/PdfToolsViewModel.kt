@@ -90,7 +90,7 @@ import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.data.PendingResultDelete
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.data.ToolResultsStore
-import com.example.scanpro.data.fileSafeName
+import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.feature.tools.edit.PendingEdits
 import com.example.scanpro.imaging.AddScanEngine
 import com.example.scanpro.imaging.BatchOutcome

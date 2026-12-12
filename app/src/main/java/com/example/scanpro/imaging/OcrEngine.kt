@@ -91,7 +91,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     }
 
     /** Whether Google Play services can run here; the Play build's recognition models live in it. Open for tests. */
-    protected open fun playServicesReady(): Boolean = com.example.scanpro.scanner.googlePlayServicesAvailable(context)
+    protected open fun playServicesReady(): Boolean = com.example.scanpro.core.util.googlePlayServicesAvailable(context)
 
     /**
      * Without Play services (Huawei, many China-market phones, some custom ROMs) the module check failed and was read

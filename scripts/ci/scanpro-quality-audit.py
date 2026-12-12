@@ -101,10 +101,27 @@ def audit() -> tuple[list[str], list[str]]:
     keywords = set(re.findall(r'^\s*"([a-z0-9_]+)" to "', landing, flags=re.M))
     if len(tool_ids) != len(set(tool_ids)):
         errors.append("Two tool tiles share an id")
+    # A chooser tile (TOOL_CHOOSERS) is never a search hit: search lists the real tools behind it, each with its own
+    # keywords (R310). So a chooser needs no keywords of its own, but every tool it opens does.
+    catalogue = (TOOLS / "ToolCatalogue.kt").read_text(encoding="utf-8")
+    chooser_block = re.search(r"val TOOL_CHOOSERS[^=]*=\s*mapOf\((.*?)\n\)", catalogue, flags=re.S)
+    choosers = {}
+    if chooser_block:
+        # Keys are written as a tile constant's id (REDACT_TILE.id) or as the id itself.
+        tile_ids = dict(re.findall(r'val ([A-Z0-9_]+)\s*=\s*PdfToolCard\("([a-z0-9_]+)"', catalogue))
+        for key, members in re.findall(r'(\b[A-Z0-9_]+\.id|"[a-z0-9_]+")\s+to\s+listOf\(([^)]*)\)', chooser_block.group(1)):
+            key = tile_ids.get(key[:-3], key) if key.endswith(".id") else key.strip('"')
+            choosers[key] = re.findall(r'"([a-z0-9_]+)"', members)
+    else:
+        errors.append("TOOL_CHOOSERS not found in ToolCatalogue.kt: chooser tiles cannot be told apart")
     for tool in sorted(set(tool_ids)):
-        if tool not in keywords:
+        if tool in choosers:
+            for member in choosers[tool]:
+                if member not in keywords:
+                    errors.append(f"Tool {member!r} (opened from {tool!r}) has no search keywords in ToolsLanding.TOOL_KEYWORDS")
+        elif tool not in keywords:
             errors.append(f"Tool {tool!r} has no search keywords in ToolsLanding.TOOL_KEYWORDS")
-    notes.append(f"{len(set(tool_ids))} tool tiles checked")
+    notes.append(f"{len(set(tool_ids))} tool tiles checked ({len(choosers)} choosers through their tools)")
     return errors, notes
 
 

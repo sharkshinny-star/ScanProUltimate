@@ -29,8 +29,13 @@ internal object LibraryGuard {
 
     fun prepare(context: Context, name: String, now: Long = System.currentTimeMillis()): Outcome {
         val db = context.getDatabasePath(name)
+        // A corruption error during the last session (R307, [SafeOpenHelperFactory]) asks for the thorough check: a
+        // damaged index can pass the quick one. The marker is read once and removed whatever the check finds.
+        val seen = corruptionSeenMarker(context, name)
+        val thorough = seen.isFile
+        if (thorough) runCatching { seen.delete() }
         if (!db.isFile) return Outcome.NONE
-        if (isHealthy(db)) {
+        if (isHealthy(db, thorough)) {
             runCatching { copyIfDue(context, name, db, now) }
             return Outcome.NONE
         }
@@ -47,6 +52,14 @@ internal object LibraryGuard {
         return outcome
     }
 
+    /**
+     * Notes that SQLite reported the library corrupt during a session (R307). The file is not touched now; the next
+     * [prepare] runs the thorough check and recovers if needed.
+     */
+    fun markCorruptionSeen(context: Context, name: String, now: Long) {
+        corruptionSeenMarker(context, name).writeText(now.toString())
+    }
+
     /** The outcome of the last recovery, once; [Outcome.NONE] when there is nothing to tell. */
     fun takeNotice(context: Context, name: String): Outcome {
         val file = noticeFile(context, name)
@@ -61,9 +74,11 @@ internal object LibraryGuard {
      * library: that index only copies the pages' text and Room rebuilds what it needs, so it must not send a healthy
      * library aside. The check opens read-write because this SQLite validates the FTS index by writing to it.
      */
-    internal fun isHealthy(file: File): Boolean = try {
+    internal fun isHealthy(file: File, thorough: Boolean = false): Boolean = try {
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE, KEEP_FILE).use { db ->
-            db.rawQuery("PRAGMA quick_check(5)", null).use { c ->
+            // integrity_check also compares every index with its table; quick_check does not. Only after a corruption
+            // error was seen, since it reads more of the file.
+            db.rawQuery(if (thorough) "PRAGMA integrity_check(5)" else "PRAGMA quick_check(5)", null).use { c ->
                 var any = false
                 var bad = false
                 while (c.moveToNext()) {

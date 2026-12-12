@@ -34,7 +34,7 @@ import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.ocr.OcrLanguageTiers
 import com.example.scanpro.ocr.OcrTier
 import com.example.scanpro.model.CAMERA_SCAN_MODES
-import com.example.scanpro.scanner.googlePlayServicesAvailable
+import com.example.scanpro.core.util.googlePlayServicesAvailable
 
 /** Scanning: how the camera starts, how scans are saved, and (under Advanced) the name pattern. */
 @Composable

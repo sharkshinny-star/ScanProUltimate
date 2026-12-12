@@ -1,6 +1,7 @@
 package com.example.scanpro.data
 
 import org.junit.Assert.assertEquals
+import com.example.scanpro.core.util.fileSafeName
 import org.junit.Test
 
 class FileSafeNameTest {

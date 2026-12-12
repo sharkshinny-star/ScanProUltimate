@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-165 open items: 1 P0, 24 P1, 85 P2, 55 P3.
+163 open items: 1 P0, 23 P1, 86 P2, 53 P3.
 
 ### P0
 
@@ -51,8 +51,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
-- **R307** (Room's default corruption handling deletes the library during a session; `data/DocumentDatabase.kt` (Room builder), `data/LibraryGuard.kt`). Found by the F607 design note (bytecode of androidx.sqlite 2.6.2, room-runtime 2.8.5): `SupportSQLiteOpenHelper.Callback.onCorruption` deletes the database file, Room does not override it, and `FrameworkSQLiteOpenHelper`'s error handler calls it on any corruption error, so corruption that appears… (more in the row)
-  - Next: A non-deleting `openHelperFactory` wrapper (set the file aside and keep it, as `LibraryGuard` does), with a test that a corrupt page read mid-session leaves the file; see `docs/design/LIBRARY_CHECK_AFTER_FIRST_FRAME.md`. Not done; needs its own change and review (data safety).
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
@@ -102,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R312** (Device check (F611: corruption during a session keeps the library); `data/SafeOpenHelperFactory.kt`, `data/LibraryGuard.kt`). Robolectric tests only.
+  - Next: Debug build on a phone, with a library worth losing only: make a library copy (Settings, Backup), then damage `databases/scanpro-room.db` while the app runs (e.g. `adb shell run-as com.scanpro.android.debug dd if=/dev/urandom of=databases/scanpro-room.db bs=4096 seek=2 count=1 conv=notrunc`), open a few documents: the app may show errors but the file is still there (`run-as ... ls databases`), a `scanpro-room.db.corruption-seen` file appears; restart: the "restored from copy" message, documents back; `scanpro-room.db.corrupt-<time>` kept.
 - **R309** (Device check (F609: structure step 8 splits, settings stores); `feature/tools/ToolsLanding*.kt`, `feature/tools/pages/*Dialog.kt`, …). Compile, full suite and lint only; the plan asks for a phone check of the header animation smoothness and the Tools landing scroll on a release build.
   - Next: On the phone, release build: (a) Home header scenes play as smoothly as before; (b) Tools tab scroll, search and panels as before; (c) Split, Page numbers, Insert pages, PDF to images, Images to PDF, Edit PDF panels open and work; (d) settings kept across the update: camera flash/grid/level/HD and QR batch choices, tool choices (last OCR script, compress preset), On this phone grid and the storage-access prompt not asked again, translation downloads already approved.
 - **R308** (Device check (F607 and F608: worker batches); `feature/tools/PdfToolsViewModel.kt`, `feature/tools/ToolsLanding.kt`, `core/designsystem/Brand.kt`, …). Unit tests only; nothing seen on a phone.
@@ -275,10 +275,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
-- **R311** (The architecture rule cannot see fully qualified cross-layer uses; `app/src/test/.../architecture/ArchitectureRulesTest.kt`, `imaging/OcrEngine.kt`, …). Found 2026-12-12 by the F610 clean-up: the test checks `import` lines only, so `imaging` code that calls `com.example.scanpro.scanner.googlePlayServicesAvailable` and `com.example.scanpro.data.fileSafeName` with the full name passes although `imaging` must not depend on `scanner` or `data`.
-  - Next: Move the two helpers to a package `imaging` may use (`core/util`, they are small and pure) and teach the rule to scan qualified references in code too; until then the two calls stay fully qualified.
-- **R310** (`scripts/ci/scanpro-quality-audit.py` fails: five chooser tiles have no search keywords; `feature/tools/ToolsLanding.kt` (`TOOL_KEYWORDS`), `feature/tools/ToolCatalogue.kt`). Found 2026-12-12 while checking the step 8 split; the same five errors on the pushed tree before it (3ceeeff5), so not caused by F609: `colours_choice`, `fill_choice`, `info_choice`, `pdf2img_choice`, `redact_choice` have no entry in `TOOL_KEYWORDS`.
-  - Next: Either add keywords for the five choosers (they open a chooser of tools that have their own keywords) or teach the script to skip chooser tiles; decide which is right, then make the script part of the pre-push checks.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
   - Next: With app lock on: (a) leave the app for 20 s, return for 2 s, leave for 20 s, return: the lock screen shows (it used to stay open); (b) a short trip (photo picker, share sheet) still does not relock; (c) the Recycle-bin expiry notice reads "Open to see" instead of a count.
 - **R236** (Left open from the quality-plan run review; `feature/tools/PdfToolsViewModel.kt`, `imaging/PdfTextEditor.kt`, `res/values*/strings_tools.xml`, …). Review nits not fixed in F485: (a) Cancel during Save to the original can report the job as cancelled after the original was already overwritten (blocking copies in `withContext(IO)`; the result note is dropped); (b) Replace all counts a match in a joined line of a paragraph block twice and leaves… (more in the row)

@@ -84,7 +84,7 @@ import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 import com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest
 import com.example.scanpro.feature.settings.HomeScreenPins
 import com.example.scanpro.navigation.isWideWindow
-import com.example.scanpro.scanner.googlePlayServicesAvailable
+import com.example.scanpro.core.util.googlePlayServicesAvailable
 import com.example.scanpro.scanner.startScan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -135,7 +135,7 @@ object PdfToolsEngine {
             }
         }.getOrNull() ?: uri.lastPathSegment
         val base = shown.orEmpty().substringAfterLast('/').substringBeforeLast('.').trim()
-        return com.example.scanpro.data.fileSafeName(base.ifBlank { fallback })
+        return com.example.scanpro.core.util.fileSafeName(base.ifBlank { fallback })
     }
 
     /**
@@ -278,7 +278,7 @@ object PdfToolsEngine {
                         parts.forEachIndexed { idx, part ->
                             if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
                             onProgress(idx + 1, parts.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, parts.size))
-                            val title = part.title?.let { com.example.scanpro.data.fileSafeName(it).take(60).trim() }
+                            val title = part.title?.let { com.example.scanpro.core.util.fileSafeName(it).take(60).trim() }
                             val number = (idx + 1).toString().padStart(digits, '0')
                             val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else AppStrings.get(R.string.tools_split_name_chapter, base, number, part.pages.first, part.pages.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it

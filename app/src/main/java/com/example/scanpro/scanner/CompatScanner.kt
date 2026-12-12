@@ -216,11 +216,6 @@ internal fun compatScannerOptions(): GmsDocumentScannerOptions = GmsDocumentScan
     .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
     .build()
 
-/** True when Google Play services is installed, enabled and recent enough for the scanner (false on Huawei and many China ROMs). */
-internal fun googlePlayServicesAvailable(context: Context): Boolean = runCatching {
-    GoogleApiAvailability.getInstance()
-        .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
-}.getOrDefault(false)
 
 /**
  * The scanner's pages go through the same queue as every other outside import (T55-08), so with the app lock on nothing is

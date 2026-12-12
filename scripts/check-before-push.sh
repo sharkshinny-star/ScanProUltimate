@@ -79,6 +79,8 @@ print(f"    {t} run, {f + e} failed, {s} skipped")
 EOF
 
 step "Lint (:app:lintDebug)" "${GRADLE[@]}" :app:lintDebug
+# Source audit: strings, manifest permissions, every tool reachable by search (R310). No Gradle needed.
+step "Source audit (scanpro-quality-audit.py)" python3 -I scripts/ci/scanpro-quality-audit.py
 
 if [ "$BENCH" = 1 ]; then
     step "Scan-bench floors (filters, page finder)" bash scripts/scan-bench/check-floors.sh
