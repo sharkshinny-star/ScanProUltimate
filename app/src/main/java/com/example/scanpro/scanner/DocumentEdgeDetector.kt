@@ -60,7 +60,7 @@ data class DocumentDetection(
     /** Share of the frame the outline covers, 0..1. */
     val areaRatio: Float get() = quad?.let { QuadGeometry.area(it) } ?: 0f
     /** The outline is (nearly) the whole frame: the background, not a page. */
-    val fillsFrame: Boolean get() = areaRatio > 0.9f
+    val fillsFrame: Boolean get() = areaRatio > FILLS_FRAME_AREA
     /**
      * Steady enough to capture: a confident outline that takes up a real share of the frame (a phone or a
      * card held far away does not), is not just the frame edge, and is sharp and lit.
@@ -74,7 +74,7 @@ data class DocumentDetection(
      * against silver laptops / tablet screens (`framedSides == 0`) while rescuing printed dark-bordered pages.
      */
     val isConvincingPage: Boolean
-        get() = quad != null && confidence >= 0.48f && areaRatio >= MIN_READY_AREA && !fillsFrame &&
+        get() = quad != null && confidence >= READY_CONFIDENCE && areaRatio >= MIN_READY_AREA && !fillsFrame &&
             (if (mlPageScore >= 0f) mlPageScore >= 0.48f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
 
     /**
@@ -112,7 +112,11 @@ data class DocumentDetection(
         const val MIN_CLEAR_PAGE_CONFIDENCE = 0.30f
         /** F510: the live outline is drawn from this confidence. F607: 0.44, a little below the 0.48 at which the hint stops asking to move closer (bench `live`: about twice as many correct outlines drawn, same nine wrong; not checked on a device). */
         const val LIVE_OUTLINE_CONFIDENCE = 0.44f
+        /** The bar for a page to be trusted: ready to shoot (auto-capture), no "move closer" hint, and a photo cut to its outline ([CropConfidence.CONFIDENT]). */
+        const val READY_CONFIDENCE = 0.48f
         /** Three, not four: an object at the frame edge has a side with no surface outside it to compare. */
+        /** An outline over this share of the frame is the frame itself, not a page. */
+        const val FILLS_FRAME_AREA = 0.9f
         const val FRAMED_OBJECT_SIDES = 3
     }
 }
@@ -1063,7 +1067,7 @@ object DocumentEdgeDetector {
                 // R58 + ML clutter gate: a laptop, tablet, or keyboard outlined as if it were a page.
                 isMlClutter || isHeuristicClutter -> Guidance.POINT_AT_DOCUMENT
                 blur < PageQuality.BLUR_LIMIT -> Guidance.HOLD_STEADY
-                confidence < 0.48f -> Guidance.MOVE_CLOSER
+                confidence < DocumentDetection.READY_CONFIDENCE -> Guidance.MOVE_CLOSER
                 PageQuality.isGlare(glare) -> Guidance.GLARE
                 ScanAlignment.isSkewed(quad, working.cols(), working.rows()) -> Guidance.ALIGN_PAGE
                 else -> Guidance.READY

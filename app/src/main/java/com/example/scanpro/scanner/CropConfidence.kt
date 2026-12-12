@@ -11,7 +11,7 @@ import com.example.scanpro.model.CropQuad
  */
 object CropConfidence {
     /** Below this a usable outline is a guess; the same floor the live camera asks before it will shoot. */
-    const val CONFIDENT = 0.48f
+    const val CONFIDENT = DocumentDetection.READY_CONFIDENCE
 
     data class Decision(val quad: CropQuad, val uncertain: Boolean)
 

@@ -36,6 +36,15 @@ class BlindScores(val paperSigmaL: Double, val contrast: Double, val clip: Doubl
 object RealBench {
     /** `live` switch: score an outline as found only if the live preview would draw it ([DocumentDetection.showsLiveOutline]). */
     @JvmField var live = false
+    /** `ready`: found only if [DocumentDetection.isConvincingPage] (auto-capture); `crop`: found only if usable and at least CropConfidence.CONFIDENT, which is DocumentDetection.READY_CONFIDENCE (the photo is cut to it). */
+    @JvmField var scoring = ""
+    fun scoringFrom(args: Array<String>) { live = "live" in args; scoring = if ("ready" in args) "ready" else if ("crop" in args) "crop" else "" }
+    fun counts(det: DocumentDetection, minArea: Float): Boolean = when {
+        live -> det.showsLiveOutline(minArea)
+        scoring == "ready" -> det.isConvincingPage && det.isUsableOutline(minArea)
+        scoring == "crop" -> det.isUsableOutline(minArea) && det.confidence >= DocumentDetection.READY_CONFIDENCE
+        else -> det.isUsableOutline(minArea)
+    }
 
     /** The long side the detector sees, as for a captured photo in the bench (the bench scenes are 1280 x 960). */
     const val ANALYSIS_LONG_SIDE = 1280.0
@@ -225,7 +234,7 @@ object RealBench {
             val q = det.quad
             // The app's own post-capture gate: cards are exempt from the area floor, pages are not.
             val minArea = if (mode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
-            val usable = q != null && (if (live) det.showsLiveOutline(minArea) else det.isUsableOutline(minArea))
+            val usable = q != null && counts(det, minArea)
             val corners = q?.let { listOf(it.topLeft, it.topRight, it.bottomRight, it.bottomLeft).map { p -> P(p.x * analysed.cols().toDouble(), p.y * analysed.rows().toDouble()) } }
             return RealDetection(usable, corners, det.confidence, ms, det.mlPageScore, det)
         } finally {
