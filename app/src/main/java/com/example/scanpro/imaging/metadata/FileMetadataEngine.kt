@@ -24,6 +24,8 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.UUID
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.util.Calendar
 
 /**
  * File info and metadata (F243): reads the details of any file and saves a copy with them changed or removed. Every
@@ -201,7 +203,7 @@ object FileMetadataEngine {
                 val v = values[f.id].orEmpty().trim()
                 fields += MetaField(f.id, MetaGroup.DOCUMENT, f.name, v.take(MAX_VALUE_CHARS), editable = true, sensitivity = if (v.isEmpty()) Sensitivity.NONE else f.sensitivity, source = "PDF")
             }
-            fun date(c: java.util.Calendar?) = c?.let { DateFormat.getDateTimeInstance().format(it.time) }
+            fun date(c: Calendar?) = c?.let { DateFormat.getDateTimeInstance().format(it.time) }
             date(info.creationDate)?.let { fields += MetaField("pdf.created", MetaGroup.DOCUMENT, "Created", it, source = "PDF") }
             date(info.modificationDate)?.let { fields += MetaField("pdf.modified", MetaGroup.DOCUMENT, "Modified", it, source = "PDF") }
             fields += MetaField("pdf.pages", MetaGroup.CONTENTS, "Pages", doc.numberOfPages.toString(), source = "PDF")
@@ -406,7 +408,7 @@ object FileMetadataEngine {
     }
 
     private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
-        val out = java.io.ByteArrayOutputStream()
+        val out = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (out.size() < limit) {
             val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
@@ -476,7 +478,7 @@ object FileMetadataEngine {
                     info.metadataKeys.filter { it !in setOf("Title", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped") }
                         .forEach { info.setCustomMetadataValue(it, null) }
                 }
-                info.modificationDate = java.util.Calendar.getInstance()
+                info.modificationDate = Calendar.getInstance()
                 doc.documentInformation = info
                 // The XMP copy would still say the old title and author: it goes, as in the PDF info tool before.
                 doc.documentCatalog.metadata = null
