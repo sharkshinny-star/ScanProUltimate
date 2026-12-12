@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.convert
 
 import com.example.scanpro.feature.tools.ChoiceCard
+import com.example.scanpro.data.prefs.ToolUiPrefs
 import com.example.scanpro.feature.tools.ChoiceGroup
 import com.example.scanpro.feature.tools.PdfOutcome
 import com.example.scanpro.feature.tools.PdfOutcomeRow
@@ -75,7 +76,7 @@ internal fun CompressPdfDialog(
 ) {
     val facts by rememberPdfFacts(uri)
     // Starts on the level chosen last time (iLovePDF remembers it too): most people compress the same way every time.
-    val toolPrefs = remember(context) { context.getSharedPreferences("tools_ui", Context.MODE_PRIVATE) }
+    val toolPrefs = remember(context) { ToolUiPrefs(context) }
     var preset by rememberSaveable {
         mutableStateOf(
             CompressionPreset.entries.firstOrNull { it.name == toolPrefs.getString(LAST_COMPRESS_PRESET, null) } ?: CompressionPreset.BALANCED
@@ -143,7 +144,7 @@ internal fun CompressPdfDialog(
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_compress_pdf),
         onAction = {
-            if (!isCustomTarget) toolPrefs.edit().putString(LAST_COMPRESS_PRESET, preset.name).apply()
+            if (!isCustomTarget) toolPrefs.putString(LAST_COMPRESS_PRESET, preset.name)
             onConfirm(preset, if (isCustomTarget) customBytes else null)
         },
         actionEnabled = problem == null,

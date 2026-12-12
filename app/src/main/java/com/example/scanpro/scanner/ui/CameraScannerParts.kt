@@ -1,6 +1,7 @@
 package com.example.scanpro.scanner.ui
 
 import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.data.prefs.ScannerPrefs
 
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.IdCardComposer
@@ -114,7 +115,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.content.edit
 import com.example.scanpro.R
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
@@ -223,7 +223,7 @@ internal const val PASSPORT_INTRO = "PASSPORT"
 /** Settings > Show introductions again (F146): the mode explainers show again even where "Don't remind me again" was ticked. */
 internal fun resetScanIntros(context: android.content.Context) {
     val keys = ScanMode.entries.mapNotNull { it.introPrefKey() } + PASSPORT_INTRO_KEY
-    context.getSharedPreferences("scanner_prefs", android.content.Context.MODE_PRIVATE).edit { keys.forEach { remove(it) } }
+    ScannerPrefs(context).remove(keys)
 }
 
 /**

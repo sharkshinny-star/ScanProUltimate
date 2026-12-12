@@ -1,6 +1,7 @@
 package com.example.scanpro.scanner.ui
 
 import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.data.prefs.ScannerPrefs
 
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
 import com.example.scanpro.scanner.CameraErrorRecovery
@@ -341,7 +342,7 @@ fun CameraScannerScreen(
     // After a refusal with "don't ask again", the system dialog no longer appears; the panel then leads to Settings.
     // Kept in scanner_prefs so a permanent refusal is remembered on the next camera open, not only until it closes.
     var permissionRefused by remember {
-        mutableStateOf(context.getSharedPreferences("scanner_prefs", android.content.Context.MODE_PRIVATE).getBoolean(CAMERA_PERM_ASKED_KEY, false))
+        mutableStateOf(ScannerPrefs(context).getBoolean(CAMERA_PERM_ASKED_KEY, false))
     }
     var detection by remember { mutableStateOf<DocumentDetection?>(null) }
     var stable by remember { mutableStateOf(false) }
@@ -357,7 +358,7 @@ fun CameraScannerScreen(
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     // A camera problem the user has to act on (camera busy, disabled, failed to open); shown in every mode.
     var cameraError by remember { mutableStateOf<String?>(null) }
-    val prefs = remember { context.getSharedPreferences("scanner_prefs", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember { ScannerPrefs(context) }
     // One flash control for the photo flash and the torch together, in the top bar where CamScanner, Adobe Scan and
     // Lens keep theirs (R31): Off, Auto and On fire with the shutter; Torch is a steady light for dark rooms.
     // Remembered between scans, like the detect mode. (A separate torch switch used to write a flag this screen's
@@ -615,7 +616,7 @@ fun CameraScannerScreen(
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionGranted = it
         permissionRefused = !it
-        recordCameraPermissionResult(prefs, it)
+        recordCameraPermissionResult(prefs.raw(), it)
     }
 
     /** Copies [uris] (gallery picks, or photos another app sent) into this session as pages. */

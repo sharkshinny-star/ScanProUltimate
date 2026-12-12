@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.phonepdfs
 
 import androidx.compose.foundation.layout.wrapContentHeight
+import com.example.scanpro.data.prefs.PhoneFilesAccessPrefs
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.ui.semantics.selected
 import android.Manifest
@@ -123,7 +124,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
-import androidx.core.content.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,8 +150,8 @@ class PhoneFileActions(
 fun rememberPhoneFilesAccessRequest(onResult: () -> Unit = {}): () -> Unit {
     val context = LocalContext.current
     val failedMessage = stringResource(R.string.phone_pdfs_settings_failed)
-    val prefs = remember(context) { context.getSharedPreferences("phone_files_access", Context.MODE_PRIVATE) }
-    var askedOnce by rememberSaveable { mutableStateOf(prefs.getBoolean("asked_external_storage", false)) }
+    val prefs = remember(context) { PhoneFilesAccessPrefs(context) }
+    var askedOnce by rememberSaveable { mutableStateOf(prefs.askedExternalStorage) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
             val activity = context as? Activity
@@ -174,7 +174,7 @@ fun rememberPhoneFilesAccessRequest(onResult: () -> Unit = {}): () -> Unit {
             else -> {
                 val previouslyAsked = askedOnce
                 askedOnce = true
-                if (!previouslyAsked) prefs.edit { putBoolean("asked_external_storage", true) }
+                if (!previouslyAsked) prefs.askedExternalStorage = true
                 permissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
                 true
             }

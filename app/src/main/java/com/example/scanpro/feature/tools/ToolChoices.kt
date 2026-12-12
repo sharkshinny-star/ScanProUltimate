@@ -1,13 +1,14 @@
 package com.example.scanpro.feature.tools
 
 import android.content.Context
+import com.example.scanpro.data.prefs.ToolUiPrefs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
 import com.example.scanpro.model.OcrScript
 
 /** Where the tools keep small choices between runs (the same file Compress PDF's last level lives in). */
-internal const val TOOL_PREFS = "tools_ui"
+internal const val TOOL_PREFS = ToolUiPrefs.FILE
 private const val LAST_OCR_SCRIPT = "last_ocr_script"
 
 /**
@@ -19,43 +20,43 @@ internal fun defaultOcrScript(language: String): OcrScript = com.example.scanpro
 
 /** The script chosen last time in Make searchable or PDF to text, or the app language's default. */
 internal fun initialOcrScript(context: Context): OcrScript {
-    val saved = context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getString(LAST_OCR_SCRIPT, null)
+    val saved = ToolUiPrefs(context).getString(LAST_OCR_SCRIPT, null)
     return OcrScript.entries.firstOrNull { it.name == saved }
         ?: defaultOcrScript(context.resources.configuration.locales[0]?.language.orEmpty())
 }
 
 internal fun rememberOcrScriptChoice(context: Context, script: OcrScript) {
-    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putString(LAST_OCR_SCRIPT, script.name).apply()
+    ToolUiPrefs(context).putString(LAST_OCR_SCRIPT, script.name)
 }
 
 private const val PDF_TO_EXCEL_ONE_SHEET = "pdf_to_excel_one_sheet"
 
 /** Whether PDF to Excel last put every page on one sheet; off until the user turns it on. */
 internal fun initialExcelOneSheet(context: Context): Boolean =
-    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getBoolean(PDF_TO_EXCEL_ONE_SHEET, false)
+    ToolUiPrefs(context).getBoolean(PDF_TO_EXCEL_ONE_SHEET, false)
 
 internal fun rememberExcelOneSheet(context: Context, oneSheet: Boolean) {
-    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putBoolean(PDF_TO_EXCEL_ONE_SHEET, oneSheet).apply()
+    ToolUiPrefs(context).putBoolean(PDF_TO_EXCEL_ONE_SHEET, oneSheet)
 }
 
 /** A saved enum choice for [key], or [default] when nothing is saved or the saved name is no longer an entry. */
 internal inline fun <reified E : Enum<E>> readToolChoice(context: Context, key: String, default: E): E {
-    val saved = context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getString(key, null)
+    val saved = ToolUiPrefs(context).getString(key, null)
     return enumValues<E>().firstOrNull { it.name == saved } ?: default
 }
 
 internal fun saveToolChoice(context: Context, key: String, value: Enum<*>) {
-    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putString(key, value.name).apply()
+    ToolUiPrefs(context).putString(key, value.name)
 }
 
 /** A saved int choice for [key] if it is one of [allowed], otherwise [default]. */
 internal fun readToolInt(context: Context, key: String, allowed: Collection<Int>, default: Int): Int {
-    val saved = context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).getInt(key, default)
+    val saved = ToolUiPrefs(context).getInt(key, default)
     return if (saved in allowed) saved else default
 }
 
 internal fun saveToolInt(context: Context, key: String, value: Int) {
-    context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().putInt(key, value).apply()
+    ToolUiPrefs(context).putInt(key, value)
 }
 
 internal const val PREF_IMG_EXPORT_FORMAT = "pdf_to_images_format"

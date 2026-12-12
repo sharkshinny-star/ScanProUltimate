@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
 import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_MODE
+import com.example.scanpro.data.prefs.ToolUiPrefs
 import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_QUALITY
 import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_SIDE
 import com.example.scanpro.feature.tools.PREF_CONVERT_IMG_FORMAT
@@ -9,7 +10,6 @@ import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_FIT
 import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_LINKED
 import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_MODE
 import com.example.scanpro.feature.tools.PREF_RESIZE_IMG_PERCENT
-import com.example.scanpro.feature.tools.TOOL_PREFS
 import com.example.scanpro.feature.tools.readToolChoice
 import com.example.scanpro.feature.tools.readToolInt
 import com.example.scanpro.feature.tools.saveToolChoice
@@ -286,7 +286,7 @@ internal fun ConvertImageDialog(
     var quality by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_CONVERT_IMG_QUALITY, (60..100).toList(), 92)) }
     // The format used last time; applied only while it differs from the picture's own, so "already PNG" never starts on.
     val rememberedFormat = remember {
-        if (context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).contains(PREF_CONVERT_IMG_FORMAT)) {
+        if (ToolUiPrefs(context).contains(PREF_CONVERT_IMG_FORMAT)) {
             readToolChoice(context, PREF_CONVERT_IMG_FORMAT, ImageExportFormat.JPEG)
         } else null
     }

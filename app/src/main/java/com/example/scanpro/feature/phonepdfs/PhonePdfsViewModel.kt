@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.phonepdfs
 
 import android.content.Context
+import com.example.scanpro.data.prefs.PhoneFilesPrefs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -89,8 +90,8 @@ class PhonePdfsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     results: com.example.scanpro.data.ToolResultsStore
 ) : ViewModel() {
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private val _state = MutableStateFlow(PhoneFilesState(all = lastFound, grid = prefs.getBoolean(KEY_GRID, false)))
+    private val prefs = PhoneFilesPrefs(context)
+    private val _state = MutableStateFlow(PhoneFilesState(all = lastFound, grid = prefs.grid))
     val state: StateFlow<PhoneFilesState> = _state.asStateFlow()
 
     /** The files the PDF and image tools made, for the "Processed files" entry. */
@@ -179,7 +180,7 @@ class PhonePdfsViewModel @Inject constructor(
     }
 
     fun setGrid(grid: Boolean) {
-        prefs.edit().putBoolean(KEY_GRID, grid).apply()
+        prefs.grid = grid
         _state.update { it.copy(grid = grid) }
     }
 
@@ -203,8 +204,6 @@ class PhonePdfsViewModel @Inject constructor(
     }
 
     private companion object {
-        const val PREFS = "phone_files"
-        const val KEY_GRID = "grid"
 
         /** The last list found, shared by Home and Files so switching between them shows it at once while it refreshes. */
         @Volatile

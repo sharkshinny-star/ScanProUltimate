@@ -3,6 +3,7 @@
 package com.example.scanpro.feature.document
 
 import com.example.scanpro.model.SignaturePlacement
+import com.example.scanpro.data.prefs.TranslationDownloadPrefs
 import com.example.scanpro.core.ui.SignaturePadDialog
 import com.example.scanpro.core.ui.CropEditorDialog
 import com.example.scanpro.core.ui.launchOrExplain
@@ -972,7 +973,7 @@ internal fun DocumentDetailScreen(
                             }
                             // The first translation into a language downloads its language pack over whatever connection
                             // the phone is on (F215): asked once for each language, so mobile data is never used unasked.
-                            val downloadPrefs = remember { context.getSharedPreferences("translation_downloads", android.content.Context.MODE_PRIVATE) }
+                            val downloadPrefs = remember { TranslationDownloadPrefs(context) }
                             var askDownloadFor by remember { mutableStateOf<String?>(null) }
                             askDownloadFor?.let { tag ->
                                 AlertDialog(
@@ -981,7 +982,7 @@ internal fun DocumentDetailScreen(
                                     text = { Text(stringResource(R.string.doc_translate_download_body, targetLabel)) },
                                     confirmButton = {
                                         TextButton(onClick = {
-                                            downloadPrefs.edit().putBoolean(tag, true).apply()
+                                            downloadPrefs.approve(tag)
                                             askDownloadFor = null
                                             startTranslation()
                                         }) { Text(stringResource(R.string.doc_translate_download_confirm)) }
@@ -991,7 +992,7 @@ internal fun DocumentDetailScreen(
                             }
                             FilledTonalButton(
                                 onClick = {
-                                    if (downloadPrefs.getBoolean(translationTarget, false)) startTranslation() else askDownloadFor = translationTarget
+                                    if (downloadPrefs.isApproved(translationTarget)) startTranslation() else askDownloadFor = translationTarget
                                 },
                                 enabled = hasText && !translating
                             ) {
