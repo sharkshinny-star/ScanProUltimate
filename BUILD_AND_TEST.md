@@ -83,21 +83,25 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - Scan-bench (desktop JVM): gate 0.33 identical to 0.34 on SmartDoc dev (587 found / 555 within 2 %), the synthetic scenes (no-page 0/12, small objects 0/7, extra 21/21) and DocScanner dev (111 / 101); reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
 
+## Latest results (2026-12-12, gate 0.30 against 0.34 on dev, no code change)
+
+- Scan-bench (desktop JVM, dev only): 0.34: SmartDoc dev 587 found / 555 within 2 %, outcomes refused-wrong 37 / wrong 32; 0.30: 590 / 555, 34 / 35 (three background 05 stack frames at 3.2 % become wrong crops). `extra noml smallobj` identical at both (no-page 0/12, confidence alone 7/12, small objects 0/7). Kept 0.34. App unit tests, lint, release build and phone not run. An area-gate sweep was started and stopped (its filter dropped the result rows); no area result exists.
+
 ## Latest results (2026-12-11, F599 reverted: gate back to 0.34)
 
 - Scan-bench (desktop JVM, dev only, after the revert): SmartDoc dev 587 found / 555 within 2 %; `extra noml smallobj` no-page cropped 0/12, small light objects 0/7, extra 21/21; DocScanner val 111 / 101. Identical to F591. Held-out not run again (the gate runs below already used it to choose a value; their held-out numbers are contaminated). Not run: `:app` unit tests (Android plugin unavailable offline), lint, release build, phone.
 
 ## Latest results (2026-12-11, confidence gate 0.32 experiment, no code change)
 
-- Scan-bench (desktop JVM): gate 0.32: SmartDoc dev found 589, within 2 % 555; held-out 380 / 359 (0.30: 384 / 362); DocScanner unchanged; no-page cropped 0/12; reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
+- Scan-bench (desktop JVM): gate 0.32: SmartDoc dev found 589, within 2 % 555; held-out 380 / 359 (0.30: 384 / 362); DocScanner unchanged; no-page cropped 0/12; reverted (see R206). Code was then F599 (gate 0.30, misnamed F592 at the time); F599 was itself reverted to 0.34, so these runs compare against a gate that is no longer live. App unit tests, lint, release build and phone not run.
 
 ## Latest results (2026-12-11, confidence gate 0.28 experiment, no code change)
 
-- Scan-bench (desktop JVM): gate 0.28 gave the same as 0.26: SmartDoc dev found 591, within 2 % 555; held-out 385 / 363 (0.30: 384 / 362); DocScanner unchanged; no-page cropped 0/12; reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
+- Scan-bench (desktop JVM): gate 0.28 gave the same as 0.26: SmartDoc dev found 591, within 2 % 555; held-out 385 / 363 (0.30: 384 / 362); DocScanner unchanged; no-page cropped 0/12; reverted (see R206). Code was then F599 (gate 0.30, misnamed F592 at the time); F599 was itself reverted to 0.34, so these runs compare against a gate that is no longer live. App unit tests, lint, release build and phone not run.
 
 ## Latest results (2026-12-11, confidence gate 0.26 experiment, no code change)
 
-- Scan-bench (desktop JVM): gate 0.26 against 0.30: SmartDoc dev found 591 (590), within 2 % 555 (555); held-out 385 / 363 (384 / 362); DocScanner unchanged; no-page scenes passing on confidence alone 11/12 (7/12); reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
+- Scan-bench (desktop JVM): gate 0.26 against 0.30: SmartDoc dev found 591 (590), within 2 % 555 (555); held-out 385 / 363 (384 / 362); DocScanner unchanged; no-page scenes passing on confidence alone 11/12 (7/12); reverted (see R206). Code was then F599 (gate 0.30, misnamed F592 at the time); F599 was itself reverted to 0.34, so these runs compare against a gate that is no longer live. App unit tests, lint, release build and phone not run.
 
 ## Latest results (2026-12-11, after F599, pushed as "F592"; reverted the same day, see below)
 
