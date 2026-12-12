@@ -77,6 +77,10 @@ import com.example.scanpro.core.ui.pagesLabel
 import com.example.scanpro.data.DocumentSummary
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.ui.semantics.Role
+import com.example.scanpro.core.ui.cardTitleLines
 
 /*
  * Document cards for the library. Three shapes share one look: a paper-like thumbnail with a soft shadow on
@@ -201,7 +205,7 @@ internal fun DocumentListCard(
             .background(container)
             .border(1.5.dp, border, shape)
             .combinedClickable(
-                role = androidx.compose.ui.semantics.Role.Button,
+                role = Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
                 onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
@@ -337,7 +341,7 @@ internal fun DocumentGridCard(
     val (container, border) = cardColors(selected)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
-    val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }
     Column(
         Modifier
             .fillMaxWidth()
@@ -350,8 +354,8 @@ internal fun DocumentGridCard(
             .border(1.5.dp, border, shape)
             .combinedClickable(
                 interactionSource = interaction,
-                indication = androidx.compose.material3.ripple(),
-                role = androidx.compose.ui.semantics.Role.Button,
+                indication = ripple(),
+                role = Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
                 onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
@@ -389,8 +393,8 @@ internal fun DocumentGridCard(
             document.title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            maxLines = com.example.scanpro.core.ui.cardTitleLines(),
-            minLines = com.example.scanpro.core.ui.cardTitleLines(),
+            maxLines = cardTitleLines(),
+            minLines = cardTitleLines(),
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().sharedDocumentTitle(document.id)
         )

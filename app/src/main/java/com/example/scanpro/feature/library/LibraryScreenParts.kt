@@ -104,6 +104,40 @@ import com.example.scanpro.R
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.navigation.ScanProDestinations
+import android.net.Uri
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ripple
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.input.ImeAction
+import com.example.scanpro.core.designsystem.FitText
+import com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import com.example.scanpro.core.ui.openFile
+import com.example.scanpro.core.ui.pagesLabel
+import com.example.scanpro.data.RecentPdf
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.feature.tools.HomeRecentItem
+import com.example.scanpro.feature.tools.HomeRecentKind
+import com.example.scanpro.feature.tools.HomeRecentKindChips
+import com.example.scanpro.feature.tools.HomeRecentRow
+import com.example.scanpro.feature.tools.ToolsFocus
+import com.example.scanpro.feature.tools.ToolsFocusRequest
+import com.example.scanpro.feature.tools.fileRecentItems
+import com.example.scanpro.feature.tools.mimeFor
+import com.example.scanpro.feature.tools.recentTime
+import com.example.scanpro.navigation.isWideWindow
 
 // ---------------------------------------------------------------------------------------------
 // Files and search pieces
@@ -113,7 +147,7 @@ import com.example.scanpro.navigation.ScanProDestinations
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TagFilterSheet(tags: List<String>, selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Text(stringResource(R.string.lib_filter_tags), style = MaterialTheme.typography.titleLarge)
             FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,8 +196,8 @@ internal fun SearchField(query: String, onQueryChange: (String) -> Unit, onSubmi
         modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
             .semantics { if (query.isEmpty()) contentDescription = fieldName },
         singleLine = true,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { if (query.isNotBlank()) onSubmit(query) }),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) onSubmit(query) }),
         placeholder = { Text(stringResource(R.string.lib_search_field_placeholder)) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
@@ -303,17 +337,17 @@ internal fun HomeDashboard(
     showTips: Boolean = false,
     onHideTips: () -> Unit = {},
     onTipAction: (TipAction) -> Unit = {},
-    recentPdfs: List<com.example.scanpro.data.RecentPdf> = emptyList(),
-    toolResults: List<com.example.scanpro.data.ToolResultFile> = emptyList(),
-    onOpenPdfViewer: (android.net.Uri, String) -> Unit = { _, _ -> },
+    recentPdfs: List<RecentPdf> = emptyList(),
+    toolResults: List<ToolResultFile> = emptyList(),
+    onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     phoneFiles: (@Composable () -> Unit)? = null
 ) {
     val recent = overview.recent
     val documentCount = overview.documentCount
-    val wide = com.example.scanpro.navigation.isWideWindow()
+    val wide = isWideWindow()
     // R42: a plain `remember`, not the saved state LazyColumn creates by default. Coming back to Home from another
     // tab restored a scroll offset of about 14 dp that hid the search pill's top; Home now always opens at the top.
-    val listState = remember { androidx.compose.foundation.lazy.LazyListState() }
+    val listState = remember { LazyListState() }
 
     // Keep the search launcher unclipped at the top unless the user has actively scrolled.
     // An item entering at the bottom (e.g. tips card) must never pull the list down.
@@ -331,12 +365,12 @@ internal fun HomeDashboard(
     // set stayed empty, leaving selected cards unhighlighted. Reading it here re-runs this on every change.
     val selectedSet = selected.toSet()
     val recentKinds = buildList {
-        if (recent.isNotEmpty()) add(com.example.scanpro.feature.tools.HomeRecentKind.SCANS)
-        if (recentPdfs.isNotEmpty()) add(com.example.scanpro.feature.tools.HomeRecentKind.OPENED)
-        if (toolResults.isNotEmpty()) add(com.example.scanpro.feature.tools.HomeRecentKind.RESULTS)
+        if (recent.isNotEmpty()) add(HomeRecentKind.SCANS)
+        if (recentPdfs.isNotEmpty()) add(HomeRecentKind.OPENED)
+        if (toolResults.isNotEmpty()) add(HomeRecentKind.RESULTS)
     }
     // Scans first; a chip the user picked is kept while that kind still has something.
-    var pickedRecentKind by rememberSaveable { mutableStateOf<com.example.scanpro.feature.tools.HomeRecentKind?>(null) }
+    var pickedRecentKind by rememberSaveable { mutableStateOf<HomeRecentKind?>(null) }
     val recentKind = pickedRecentKind?.takeIf { it in recentKinds } ?: recentKinds.firstOrNull()
 
     LazyColumn(
@@ -414,16 +448,16 @@ internal fun HomeDashboard(
                     modifier = Modifier.padding(horizontal = 20.dp),
                     actionLabel = stringResource(R.string.lib_see_all),
                     onAction = when (recentKind) {
-                        com.example.scanpro.feature.tools.HomeRecentKind.SCANS -> onSeeAll
-                        com.example.scanpro.feature.tools.HomeRecentKind.OPENED -> {
+                        HomeRecentKind.SCANS -> onSeeAll
+                        HomeRecentKind.OPENED -> {
                             {
-                                com.example.scanpro.feature.tools.ToolsFocusRequest.pending.value = com.example.scanpro.feature.tools.ToolsFocus.RECENT_PDFS
+                                ToolsFocusRequest.pending.value = ToolsFocus.RECENT_PDFS
                                 onOpenTools()
                             }
                         }
-                        com.example.scanpro.feature.tools.HomeRecentKind.RESULTS -> {
+                        HomeRecentKind.RESULTS -> {
                             {
-                                com.example.scanpro.feature.tools.ToolsFocusRequest.pending.value = com.example.scanpro.feature.tools.ToolsFocus.RESULTS
+                                ToolsFocusRequest.pending.value = ToolsFocus.RESULTS
                                 onOpenTools()
                             }
                         }
@@ -432,7 +466,7 @@ internal fun HomeDashboard(
             }
             if (recentKinds.size > 1) {
                 item(key = "recent_kinds", contentType = "recent_kinds") {
-                    com.example.scanpro.feature.tools.HomeRecentKindChips(
+                    HomeRecentKindChips(
                         kinds = recentKinds,
                         selected = recentKind,
                         onSelect = { pickedRecentKind = it },
@@ -444,13 +478,13 @@ internal fun HomeDashboard(
                 val context = LocalContext.current
                 // One clock per visit to Home, so the captions don't change under the reader's eye.
                 val now = remember { System.currentTimeMillis() }
-                val items = if (recentKind == com.example.scanpro.feature.tools.HomeRecentKind.SCANS) {
+                val items = if (recentKind == HomeRecentKind.SCANS) {
                     recent.map { doc ->
-                        com.example.scanpro.feature.tools.HomeRecentItem(
+                        HomeRecentItem(
                             key = "s:" + doc.id,
                             title = doc.title,
-                            caption = com.example.scanpro.core.ui.pagesLabel(context, doc.pageCount) + " · " +
-                                com.example.scanpro.feature.tools.recentTime(doc.updatedAt, now),
+                            caption = pagesLabel(context, doc.pageCount) + " · " +
+                                recentTime(doc.updatedAt, now),
                             selected = doc.id in selectedSet,
                             onClick = { if (selected.isNotEmpty()) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
                             onLongClick = { onToggleSelection(doc.id) },
@@ -459,7 +493,7 @@ internal fun HomeDashboard(
                                     PaperThumbnail(
                                         doc,
                                         Modifier.fillMaxHeight(0.94f).aspectRatio(0.74f),
-                                        com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM,
+                                        THUMBNAIL_MEDIUM,
                                         corner = 6.dp
                                     )
                                 }
@@ -467,23 +501,23 @@ internal fun HomeDashboard(
                         )
                     }
                 } else {
-                    com.example.scanpro.feature.tools.fileRecentItems(
+                    fileRecentItems(
                         kind = recentKind,
                         recentPdfs = recentPdfs,
                         toolResults = toolResults,
                         onOpenPdf = onOpenPdfViewer,
                         onOpenResult = { result ->
                             val file = result.file
-                            if (file.extension.equals("pdf", ignoreCase = true)) onOpenPdfViewer(android.net.Uri.fromFile(file), file.name)
-                            else com.example.scanpro.core.ui.openFile(
-                                context, file.absolutePath, com.example.scanpro.feature.tools.mimeFor(file), file.name
+                            if (file.extension.equals("pdf", ignoreCase = true)) onOpenPdfViewer(Uri.fromFile(file), file.name)
+                            else openFile(
+                                context, file.absolutePath, mimeFor(file), file.name
                             )
                         },
                         now = now
                     )
                 }
                 // A fresh row per chip, so a new list starts at its beginning rather than at the old one's scroll.
-                androidx.compose.runtime.key(recentKind) { com.example.scanpro.feature.tools.HomeRecentRow(items) }
+                androidx.compose.runtime.key(recentKind) { HomeRecentRow(items) }
             }
         }
         // Files on this phone (F168): the access card until granted or closed, then the newest files with See all.
@@ -612,12 +646,12 @@ private fun ScanHeroCard(
     val outline = MaterialTheme.colorScheme.outline
     // A scan beam sweeps down the page glyph and back, like the scanner finding a page. Read while drawing,
     // so it never recomposes the card; still when animations are off.
-    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+    val motion = rememberMotionEnabled()
     // Overhaul 2026-11-18: the beam sweeps down and back once when Home appears, then rests at the top.
-    val beam = remember { androidx.compose.animation.core.Animatable(0f) }
+    val beam = remember { Animatable(0f) }
     LaunchedEffect(motion) {
         if (!motion) return@LaunchedEffect
-        val sweep = androidx.compose.animation.core.tween<Float>(1_400, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+        val sweep = tween<Float>(1_400, easing = FastOutSlowInEasing)
         beam.snapTo(0f)
         beam.animateTo(1f, sweep)
         beam.animateTo(0f, sweep)
@@ -702,7 +736,7 @@ private fun ScanHeroCard(
                             Offset(left + 24f * u, y),
                             Offset(left + 84f * u, y),
                             strokeWidth = 5f * u,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                            cap = StrokeCap.Round
                         )
                     }
                 }
@@ -723,11 +757,11 @@ private fun ScanHeroCard(
                 color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
             )
             Spacer(Modifier.height(8.dp))
-            val btnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val btnInteraction = remember { MutableInteractionSource() }
             val btnPressed by btnInteraction.collectIsPressedAsState()
             val btnScale by androidx.compose.animation.core.animateFloatAsState(
                 targetValue = if (btnPressed && motion) 0.94f else 1.0f,
-                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f),
+                animationSpec = spring(dampingRatio = 0.55f, stiffness = 600f),
                 label = "heroBtnScale"
             )
             Button(
@@ -749,7 +783,7 @@ private fun ScanHeroCard(
             ) {
                 Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                com.example.scanpro.core.designsystem.FitText(
+                FitText(
                     stringResource(R.string.lib_hero_start_scanning),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
@@ -764,11 +798,11 @@ private fun ScanHeroCard(
                     onClick = onScanWithGoogle,
                     enabled = enabled,
                     shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, googleContent.copy(alpha = if (enabled) 0.7f else 0.35f)),
+                    border = BorderStroke(1.dp, googleContent.copy(alpha = if (enabled) 0.7f else 0.35f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = googleContent, disabledContentColor = googleContent.copy(alpha = 0.5f)),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
-                    com.example.scanpro.core.designsystem.FitText(
+                    FitText(
                         stringResource(R.string.lib_scan_with_google),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
@@ -789,7 +823,7 @@ private fun ScanHeroCard(
                 val modes = listOf(
                     ScanMode.ID_CARD.name to stringResource(ScanMode.ID_CARD.labelRes),
                     ScanMode.BOOK.name to stringResource(ScanMode.BOOK.labelRes),
-                    com.example.scanpro.navigation.ScanProDestinations.CAMERA_QR to stringResource(R.string.scan_qr_code)
+                    ScanProDestinations.CAMERA_QR to stringResource(R.string.scan_qr_code)
                 )
                 modes.forEach { (mode, label) ->
                     Text(
@@ -829,19 +863,19 @@ private class QuickAction(val icon: ImageVector, val label: String, val tone: Ti
 @Composable
 private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier: Modifier = Modifier) {
     // All on screen in rows of four (eight on wide windows): a sideways-scrolling row hid shortcuts with no hint.
-    val perRow = minOf(if (com.example.scanpro.navigation.isWideWindow()) 8 else 4, actions.size.coerceAtLeast(1))
-    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+    val perRow = minOf(if (isWideWindow()) 8 else 4, actions.size.coerceAtLeast(1))
+    val motion = rememberMotionEnabled()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         actions.chunked(perRow).forEach { row ->
             // The tiles of a row share the height of the tallest one. A restrained border and press spring make
             // shortcuts read as individual actions without adding another layer of nested cards.
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { action ->
-                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val interaction = remember { MutableInteractionSource() }
                     val pressed by interaction.collectIsPressedAsState()
                     val scale by androidx.compose.animation.core.animateFloatAsState(
                         targetValue = if (enabled && pressed && motion) 0.965f else 1f,
-                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 650f),
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 650f),
                         label = "quickActionScale"
                     )
                     val shape = RoundedCornerShape(18.dp)
@@ -862,7 +896,7 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), shape)
                             .clickable(
                                 interactionSource = interaction,
-                                indication = androidx.compose.material3.ripple(bounded = true),
+                                indication = ripple(bounded = true),
                                 enabled = enabled,
                                 role = Role.Button,
                                 onClick = action.onClick
@@ -893,12 +927,12 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
 @Composable
 private fun MoveToFolderDialog(folders: List<String>, count: Int, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
-    androidx.compose.material3.AlertDialog(
+    AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(pluralStringResource(R.plurals.lib_move_documents_title, count, count)) },
         text = {
             Column {
-                androidx.compose.material3.OutlinedTextField(
+                OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(80) },
                     label = { Text(stringResource(R.string.lib_rename_folder_label)) },

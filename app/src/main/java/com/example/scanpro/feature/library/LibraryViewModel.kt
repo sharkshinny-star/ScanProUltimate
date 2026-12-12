@@ -41,6 +41,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
+import android.net.Uri
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.data.RecentPdf
+import com.example.scanpro.data.RecentPdfStore
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.data.fileSafeName
+import com.example.scanpro.imaging.PdfToolsEngine
+import kotlin.time.Duration
 
 /** Backs the Home, Files and Search tabs. Each tab gets its own instance, so queries don't leak between them. */
 @HiltViewModel
@@ -51,14 +60,14 @@ class LibraryViewModel @Inject constructor(
     private val library: DocumentLibrary,
     private val settings: SettingsStore,
     private val savedState: SavedStateHandle,
-    private val folderLock: com.example.scanpro.core.security.FolderLock,
-    recentPdfStore: com.example.scanpro.data.RecentPdfStore,
-    toolResultsStore: com.example.scanpro.data.ToolResultsStore,
+    private val folderLock: FolderLock,
+    recentPdfStore: RecentPdfStore,
+    toolResultsStore: ToolResultsStore,
     keptScans: KeptScanStore,
 ) : ViewModel() {
     /** PDFs opened in ScanPro and files the tools made, for Home's "Recent files" strip. */
-    val recentPdfs: StateFlow<List<com.example.scanpro.data.RecentPdf>> = recentPdfStore.items
-    val toolResults: StateFlow<List<com.example.scanpro.data.ToolResultFile>> = toolResultsStore.items
+    val recentPdfs: StateFlow<List<RecentPdf>> = recentPdfStore.items
+    val toolResults: StateFlow<List<ToolResultFile>> = toolResultsStore.items
 
     private val _movedAside = MutableStateFlow<MovedAsideLibrary?>(null)
 
@@ -153,7 +162,7 @@ class LibraryViewModel @Inject constructor(
         // Leaving the app re-locks folders: a locked folder left selected in Files goes back to All.
         viewModelScope.launch {
             folderLock.hidden.collect { hidden ->
-                if (com.example.scanpro.core.security.FolderLock.hides(hidden, folder.value)) savedState[KEY_FOLDER] = ""
+                if (FolderLock.hides(hidden, folder.value)) savedState[KEY_FOLDER] = ""
             }
         }
     }
@@ -170,10 +179,10 @@ class LibraryViewModel @Inject constructor(
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val documents: Flow<PagingData<DocumentSummary>> =
-        combine(_query.debounce { if (it.isBlank()) kotlin.time.Duration.ZERO else 180.milliseconds }, folder, favoritesOnly, combine(sort, sortAscending, tag) { k, a, t -> Triple(k, a, t) }, folderLock.hidden) { query, folder, favorites, (sort, ascending, tag), hidden -> Filters(query, folder, favorites, sort, ascending, tag) to hidden }
+        combine(_query.debounce { if (it.isBlank()) Duration.ZERO else 180.milliseconds }, folder, favoritesOnly, combine(sort, sortAscending, tag) { k, a, t -> Triple(k, a, t) }, folderLock.hidden) { query, folder, favorites, (sort, ascending, tag), hidden -> Filters(query, folder, favorites, sort, ascending, tag) to hidden }
             .flatMapLatest { (f, hidden) ->
                 // A closed locked folder shows nothing, and its documents stay out of All, favourites and search.
-                if (com.example.scanpro.core.security.FolderLock.hides(hidden, f.folder)) {
+                if (FolderLock.hides(hidden, f.folder)) {
                     flow { emit(PagingData.empty()) }
                 } else if (f.query.isBlank()) {
                     repository.pagedSummaries(f.folder, f.favoritesOnly, f.sort, f.ascending, f.tag)
@@ -200,7 +209,7 @@ class LibraryViewModel @Inject constructor(
 
     /** What the recycle bin lists: documents of closed locked folders are hidden there, so they are not counted here. */
     val trashCount: StateFlow<Int> = combine(library.trash, folderLock.hidden) { trash, hidden ->
-        trash.count { !com.example.scanpro.core.security.FolderLock.hides(hidden, it.folderName) }
+        trash.count { !FolderLock.hides(hidden, it.folderName) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.trash.value.size)
 
     /** Camera scans that couldn't be saved; Home points to them while there are any. */
@@ -225,7 +234,7 @@ class LibraryViewModel @Inject constructor(
     ) {
         val accessibleIds = ids.filter { id ->
             val doc = repository.loadDocument(id) ?: return@filter false
-            !com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, doc.folderName)
+            !FolderLock.hides(folderLock.hidden.value, doc.folderName)
         }
         accessibleIds.forEach { repository.setFolder(it, folder) }
     }
@@ -242,14 +251,14 @@ class LibraryViewModel @Inject constructor(
     ) {
         val accessibleIds = ids.filter { id ->
             val doc = repository.loadDocument(id) ?: return@filter false
-            !com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, doc.folderName)
+            !FolderLock.hides(folderLock.hidden.value, doc.folderName)
         }
         accessibleIds.forEach { id -> if (repository.loadDocument(id)?.isFavorite == !favorite) repository.toggleFavorite(id) }
     }
 
     /** Takes every document out of the folder; the folder is gone once it holds nothing. */
     fun deleteFolder(name: String) = operations.run(context.getString(R.string.lib_msg_removing_folder), null) {
-        if (com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, name)) {
+        if (FolderLock.hides(folderLock.hidden.value, name)) {
             return@run
         }
         val wasLocked = folderLock.isLocked(name)
@@ -283,7 +292,7 @@ class LibraryViewModel @Inject constructor(
         operations.run(context.resources.getQuantityString(R.plurals.msg_moving_documents_to_recycle_bin, ids.size, ids.size), null) {
             val accessibleIds = ids.filter { id ->
                 val doc = repository.loadDocument(id) ?: return@filter false
-                !com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, doc.folderName)
+                !FolderLock.hides(folderLock.hidden.value, doc.folderName)
             }
             accessibleIds.forEach { repository.moveToTrash(it) }
             operations.showMessage(UiMessage(label, actionLabel = context.getString(R.string.common_undo), onAction = { restore(accessibleIds.toSet()) }))
@@ -300,7 +309,7 @@ class LibraryViewModel @Inject constructor(
     fun withFreshPdfs(ids: Set<String>, onReady: (List<ScanDocument>) -> Unit) {
         operations.run(context.getString(R.string.msg_preparing_pdfs), null) {
             val fresh = library.freshPdfs(ids)
-            val accessible = fresh.documents.filterNot { com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, it.folderName) }
+            val accessible = fresh.documents.filterNot { FolderLock.hides(folderLock.hidden.value, it.folderName) }
             val inaccessibleCount = fresh.documents.size - accessible.size
             if ((fresh.failed > 0) || (inaccessibleCount > 0)) {
                 operations.showMessage(
@@ -319,7 +328,7 @@ class LibraryViewModel @Inject constructor(
     fun combinePdfs(ids: List<String>, onReady: (java.io.File) -> Unit) {
         operations.run(context.getString(R.string.msg_preparing_pdfs), null) {
             val fresh = library.freshPdfs(ids)
-            val accessible = fresh.documents.filterNot { com.example.scanpro.core.security.FolderLock.hides(folderLock.hidden.value, it.folderName) }
+            val accessible = fresh.documents.filterNot { FolderLock.hides(folderLock.hidden.value, it.folderName) }
             val inaccessibleCount = fresh.documents.size - accessible.size
             if ((fresh.failed > 0) || (inaccessibleCount > 0)) {
                 operations.showMessage(
@@ -328,12 +337,12 @@ class LibraryViewModel @Inject constructor(
                 )
             }
             if (accessible.isEmpty()) return@run
-            val name = com.example.scanpro.data.fileSafeName(
+            val name = fileSafeName(
                 if (accessible.size == 1) accessible.single().title else "${accessible.first().title} (+${accessible.size - 1})",
             )
             val out = java.io.File(java.io.File(context.cacheDir, "exports").apply { mkdirs() }, "$name.pdf")
             if (accessible.size == 1) java.io.File(accessible.single().pdfPath).copyTo(out, overwrite = true)
-            else com.example.scanpro.imaging.PdfToolsEngine.mergePdfs(context, accessible.map { android.net.Uri.fromFile(java.io.File(it.pdfPath)) }, out)
+            else PdfToolsEngine.mergePdfs(context, accessible.map { Uri.fromFile(java.io.File(it.pdfPath)) }, out)
             withContext(Dispatchers.Main) { onReady(out) }
         }
     }
@@ -353,7 +362,7 @@ class LibraryViewModel @Inject constructor(
     }
 }
 
-private fun DocumentSummary.inHidden(hidden: Set<String>) = com.example.scanpro.core.security.FolderLock.hides(hidden, folderName)
+private fun DocumentSummary.inHidden(hidden: Set<String>) = FolderLock.hides(hidden, folderName)
 
 /**
  * [this] without anything the closed locked folders in [hidden] hold: their documents in Recent, their tag names (a tag
@@ -362,7 +371,7 @@ private fun DocumentSummary.inHidden(hidden: Set<String>) = com.example.scanpro.
  */
 internal fun LibraryOverview.withoutHidden(hidden: Set<String>): LibraryOverview {
     if (hidden.isEmpty()) return this
-    val shown = facets.filterNot { (folder) -> com.example.scanpro.core.security.FolderLock.hides(hidden, folder) }
+    val shown = facets.filterNot { (folder) -> FolderLock.hides(hidden, folder) }
     return copy(
         documentCount = shown.size,
         favoriteCount = shown.count { (_, favorite) -> favorite },

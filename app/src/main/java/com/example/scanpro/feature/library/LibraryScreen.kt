@@ -109,6 +109,28 @@ import com.example.scanpro.data.LibrarySort
 import com.example.scanpro.navigation.ScanProBottomBar
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.core.designsystem.cappedFontScale
+import android.net.Uri
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.scanpro.core.designsystem.greetingRes
+import com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.core.security.LocalDeviceUnlock
+import com.example.scanpro.core.ui.shareFile
+import com.example.scanpro.data.FilesAccessPrompts
+import com.example.scanpro.data.RecentPdf
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.feature.phonepdfs.PhoneFileActions
+import com.example.scanpro.feature.phonepdfs.PhoneFilesHomeSection
+import com.example.scanpro.feature.phonepdfs.PhoneFilesPane
+import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
+import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 
 /** Test tag of the page loader shown while the Files and Home list waits for its first page. */
 internal const val LIBRARY_FIRST_LOAD_TAG = "library_first_load"
@@ -132,18 +154,18 @@ fun LibraryRoute(
     onScanWithGoogle: () -> Unit = {},
     onOpenTools: () -> Unit = {},
     onKeptScans: () -> Unit = {},
-    onOpenPdfViewer: (android.net.Uri, String) -> Unit = { _, _ -> },
+    onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     /** The full "Files on this phone" list (Home's See all, the Files menu). */
     onPhonePdfs: () -> Unit = {},
     /** Copies a PDF from the phone into the library. */
-    onImportPdfUri: (android.net.Uri) -> Unit = {},
+    onImportPdfUri: (Uri) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val promptContext = LocalContext.current
-    var phonePdfsCardDismissed by remember { mutableStateOf(com.example.scanpro.data.FilesAccessPrompts.phonePdfsCardDismissed(promptContext)) }
-    var homeFilesCardDismissed by remember { mutableStateOf(com.example.scanpro.data.FilesAccessPrompts.homeFilesCardDismissed(promptContext)) }
+    var phonePdfsCardDismissed by remember { mutableStateOf(FilesAccessPrompts.phonePdfsCardDismissed(promptContext)) }
+    var homeFilesCardDismissed by remember { mutableStateOf(FilesAccessPrompts.homeFilesCardDismissed(promptContext)) }
     val phoneFileActions = remember(onOpenPdfViewer, onImportPdfUri, onOpenTools) {
-        com.example.scanpro.feature.phonepdfs.PhoneFileActions(onOpenPdf = onOpenPdfViewer, onAddToScanPro = onImportPdfUri, onOpenTools = onOpenTools)
+        PhoneFileActions(onOpenPdf = onOpenPdfViewer, onAddToScanPro = onImportPdfUri, onOpenTools = onOpenTools)
     }
     val homeRecentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
     val homeToolResults by viewModel.toolResults.collectAsStateWithLifecycle()
@@ -168,7 +190,7 @@ fun LibraryRoute(
     val homeTips by viewModel.homeTips.collectAsStateWithLifecycle()
     val movedAside by viewModel.movedAsideLibrary.collectAsStateWithLifecycle()
     if (movedAside != null) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = viewModel::deferMovedAsideRestore,
             title = { Text(stringResource(R.string.lib_restore_aside_title)) },
             text = {
@@ -235,7 +257,7 @@ fun LibraryRoute(
         onBulkDelete = viewModel::moveManyToTrash,
         onShareSelected = { ids -> viewModel.withFreshPdfs(ids) { docs -> sharePdfs(context, docs) } },
         onShareCombined = { ids ->
-            viewModel.combinePdfs(ids) { file -> com.example.scanpro.core.ui.shareFile(context, file.absolutePath, "application/pdf", file.name) }
+            viewModel.combinePdfs(ids) { file -> shareFile(context, file.absolutePath, "application/pdf", file.name) }
         },
         onRenameFolder = viewModel::renameFolder,
         onRenameDocument = viewModel::renameDocument,
@@ -254,27 +276,27 @@ fun LibraryRoute(
         },
         onPhonePdfs = onPhonePdfs,
         // Files on this phone (F168): Home's section, the card above My documents and the On this phone pane.
-        homePhoneFiles = if (mode != ScanProDestinations.HOME || !com.example.scanpro.feature.phonepdfs.PhonePdfSource.available) null else {
+        homePhoneFiles = if (mode != ScanProDestinations.HOME || !PhonePdfSource.available) null else {
             {
-                com.example.scanpro.feature.phonepdfs.PhoneFilesHomeSection(
+                PhoneFilesHomeSection(
                     actions = phoneFileActions,
                     onSeeAll = onPhonePdfs,
                     cardDismissed = homeFilesCardDismissed,
                     onDismissCard = {
-                        com.example.scanpro.data.FilesAccessPrompts.dismissHomeFilesCard(context)
+                        FilesAccessPrompts.dismissHomeFilesCard(context)
                         homeFilesCardDismissed = true
                     }
                 )
             }
         },
-        filesAccessCard = if (mode != ScanProDestinations.FILES || phonePdfsCardDismissed || !com.example.scanpro.feature.phonepdfs.PhonePdfSource.available) null else {
+        filesAccessCard = if (mode != ScanProDestinations.FILES || phonePdfsCardDismissed || !PhonePdfSource.available) null else {
             {
-                com.example.scanpro.feature.phonepdfs.PhoneFilesHomeSection(
+                PhoneFilesHomeSection(
                     actions = phoneFileActions,
                     onSeeAll = onPhonePdfs,
                     cardDismissed = false,
                     onDismissCard = {
-                        com.example.scanpro.data.FilesAccessPrompts.dismissPhonePdfsCard(context)
+                        FilesAccessPrompts.dismissPhonePdfsCard(context)
                         phonePdfsCardDismissed = true
                     },
                     showFiles = false,
@@ -283,10 +305,10 @@ fun LibraryRoute(
             }
         },
         phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
-            { com.example.scanpro.feature.phonepdfs.PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false) }
+            { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false) }
         },
         phoneFilesSearch = if (mode != ScanProDestinations.FILES) null else {
-            { modifier -> com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField(modifier) }
+            { modifier -> PhoneFilesSearchField(modifier) }
         }
     )
 }
@@ -355,9 +377,9 @@ internal fun LibraryScreen(
     showTips: Boolean = false,
     onHideTips: () -> Unit = {},
     onTipAction: (TipAction) -> Unit = {},
-    recentPdfs: List<com.example.scanpro.data.RecentPdf> = emptyList(),
-    toolResults: List<com.example.scanpro.data.ToolResultFile> = emptyList(),
-    onOpenPdfViewer: (android.net.Uri, String) -> Unit = { _, _ -> },
+    recentPdfs: List<RecentPdf> = emptyList(),
+    toolResults: List<ToolResultFile> = emptyList(),
+    onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     /** Files > Files on this phone: the full list, from the Files menu and Home's See all. */
     onPhonePdfs: () -> Unit = {},
     /** Home: Files on this phone (access card or newest files). */
@@ -395,10 +417,10 @@ internal fun LibraryScreen(
     val scope = rememberCoroutineScope()
     var renameFolderSource by rememberSaveable { mutableStateOf<String?>(null) }
     var lockFolderOpen by rememberSaveable { mutableStateOf<String?>(null) }
-    val deviceUnlock = com.example.scanpro.core.security.LocalDeviceUnlock.current
+    val deviceUnlock = LocalDeviceUnlock.current
     var sortMenuOpen by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
-    val selected = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
+    val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
     // One chip per folder whatever the case of its name.
     val folders = overview.folders
 
@@ -451,9 +473,9 @@ internal fun LibraryScreen(
         }
     }
 
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     fun toggleSelection(id: String) {
-        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (id in selected) selected.remove(id) else selected.add(id)
     }
 
@@ -497,11 +519,11 @@ internal fun LibraryScreen(
                                 // The mark's scan line sweeps once per launch and after each new document; the count is
                                 // only passed once the library has loaded, so the first load is not taken for a new scan.
                                 BrandLockup(
-                                    subtitle = stringResource(com.example.scanpro.core.designsystem.greetingRes()),
+                                    subtitle = stringResource(greetingRes()),
                                     sweep = true,
                                     documentCount = overview.documentCount.takeIf { overview.revision > 0L }
                                 )
-                                com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
+                                HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
                             }
                             isSearch -> Text(stringResource(R.string.common_search), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() })
                             // Never taller than the bar (F294): the On this phone search beside the title once stretched it to
@@ -655,7 +677,7 @@ internal fun LibraryScreen(
                                         onClick = { moreMenuOpen = false; onPhonePdfs() }
                                     )
                                     if (mode == ScanProDestinations.FILES && folder.isNotBlank()) {
-                                        val folderLocked = com.example.scanpro.core.security.FolderLock.key(folder) in lockedFolders
+                                        val folderLocked = FolderLock.key(folder) in lockedFolders
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.lib_menu_rename_folder)) },
                                             leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
@@ -734,7 +756,7 @@ internal fun LibraryScreen(
                     // Kept while selecting, only disabled (2026-11-18): hiding it moved the list 48dp up under the finger
                     // that had just long-pressed a document.
                     if (phoneFilesPane != null) {
-                        androidx.compose.material3.SingleChoiceSegmentedButtonRow(
+                        SingleChoiceSegmentedButtonRow(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                         ) {
                             listOf(R.string.phone_files_tab_mine, R.string.phone_files_tab_phone).forEachIndexed { index, label ->
@@ -742,7 +764,7 @@ internal fun LibraryScreen(
                                     selected = phoneFilesTab == (index == 1),
                                     enabled = !selecting,
                                     onClick = { phoneFilesTab = index == 1 },
-                                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, 2),
+                                    shape = SegmentedButtonDefaults.itemShape(index, 2),
                                     label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                                 )
                             }
@@ -803,7 +825,7 @@ internal fun LibraryScreen(
                             }
                             folders.forEach { name ->
                                 item(key = "folder_$name") {
-                                    val key = com.example.scanpro.core.security.FolderLock.key(name)
+                                    val key = FolderLock.key(name)
                                     val locked = key in lockedFolders
                                     LibraryChip(
                                         selected = folder.equals(name, ignoreCase = true),
@@ -813,7 +835,7 @@ internal fun LibraryScreen(
                                         when {
                                             folder.equals(name, ignoreCase = true) -> onFolderChange("")
                                             // A closed locked folder opens only after the phone's own unlock.
-                                            com.example.scanpro.core.security.FolderLock.hides(hiddenFolders, name) -> deviceUnlock { onUnlockFolder(name); onFolderChange(name) }
+                                            FolderLock.hides(hiddenFolders, name) -> deviceUnlock { onUnlockFolder(name); onFolderChange(name) }
                                             else -> onFolderChange(name)
                                         }
                                     }
@@ -837,9 +859,9 @@ internal fun LibraryScreen(
                         // First page on its way: no "empty" message that would flash, and the page loader after
                         // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
                         list == null || (list.itemCount == 0 && loading) -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            com.example.scanpro.core.designsystem.scenes.ScanProLoading(
+                            ScanProLoading(
                                 loading = true,
-                                kind = com.example.scanpro.core.designsystem.scenes.LoadingKind.Page,
+                                kind = LoadingKind.Page,
                                 modifier = Modifier.testTag(LIBRARY_FIRST_LOAD_TAG)
                             )
                         }

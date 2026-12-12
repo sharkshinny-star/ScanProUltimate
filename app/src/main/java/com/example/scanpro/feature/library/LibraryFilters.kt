@@ -2,6 +2,7 @@ package com.example.scanpro.feature.library
 
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibrarySort
+import com.example.scanpro.data.TitleSortKey
 
 /**
  * Applies the Files filters to an in-memory list, with the same meaning the paged database query gives them:
@@ -24,7 +25,7 @@ internal fun List<DocumentSummary>.filteredAndSorted(
         LibrarySort.UPDATED -> kept.sortedBy { it.updatedAt }
         LibrarySort.CREATED -> kept.sortedBy { it.createdAt }
         // The same key as the library list's SQL order (R95), so search results sort the same way.
-        LibrarySort.NAME -> kept.sortedWith(compareBy({ com.example.scanpro.data.TitleSortKey.of(it.title) }, { it.id }))
+        LibrarySort.NAME -> kept.sortedWith(compareBy({ TitleSortKey.of(it.title) }, { it.id }))
         LibrarySort.SIZE -> kept.sortedBy { it.sizeBytes }
     }
     return if (ascending) ordered else ordered.reversed()
