@@ -18,6 +18,9 @@ import com.example.scanpro.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Modifier
 
 /** Once after a crash: offers to share the saved report. Shown nowhere else, and never twice for the same crash. */
 @Composable
@@ -38,7 +41,7 @@ fun CrashReportPrompt() {
         onDismissRequest = { done() },
         title = { Text(stringResource(R.string.crash_prompt_title)) },
         // Scrolls, so the body stays reachable at large font sizes and in landscape (R17).
-        text = { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { Text(stringResource(R.string.crash_prompt_body)) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(R.string.crash_prompt_body)) } },
         confirmButton = {
             val subject = stringResource(R.string.crash_share_subject)
             val chooserTitle = stringResource(R.string.crash_prompt_share)

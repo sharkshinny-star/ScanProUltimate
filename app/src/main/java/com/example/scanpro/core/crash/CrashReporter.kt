@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.core.content.edit
+import com.example.scanpro.core.diagnostics.AppDiagnostics
 
 /**
  * Keeps the last few crash reports in the app's private files, so the next launch can offer to share
@@ -50,7 +51,7 @@ object CrashReporter {
         // Redacted before it is stored: the report is later shared with an app the user picks, and exception messages
         // carry file paths named after document titles and other apps' content links (the issue report already
         // redacted these; this one did not).
-        files(context).write(header, error, stamp) { com.example.scanpro.core.diagnostics.AppDiagnostics.redact(context, it) }
+        files(context).write(header, error, stamp) { AppDiagnostics.redact(context, it) }
     }
 }
 
