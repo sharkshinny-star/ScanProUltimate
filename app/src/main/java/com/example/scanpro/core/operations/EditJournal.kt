@@ -3,6 +3,8 @@ package com.example.scanpro.core.operations
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
+import java.io.FileOutputStream
+import java.io.IOException
 
 /**
  * A write-ahead record of document edits waiting in [OperationRunner]'s queue, so an edit the user asked for is not
@@ -26,13 +28,13 @@ class EditJournal(private val dir: File) {
         dir.mkdirs()
         val tmp = File(dir, "$seq.tmp")
         // Synced before the rename, so a power cut can't leave a record whose name exists but whose content doesn't.
-        java.io.FileOutputStream(tmp).use { out ->
+        FileOutputStream(tmp).use { out ->
             out.write(payload.toString().toByteArray(Charsets.UTF_8))
             out.fd.sync()
         }
         if (!tmp.renameTo(File(dir, "$seq$QUEUED"))) {
             tmp.delete()
-            throw java.io.IOException("Could not record edit $seq")
+            throw IOException("Could not record edit $seq")
         }
         return seq
     }

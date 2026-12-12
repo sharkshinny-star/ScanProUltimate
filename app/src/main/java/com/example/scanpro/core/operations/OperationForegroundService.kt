@@ -14,6 +14,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.example.scanpro.R
+import android.app.ActivityManager
+import android.content.pm.PackageManager
+import androidx.annotation.VisibleForTesting
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.ForegroundInfo
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Runs while [OperationRunner] has work in flight. Without it, Android may kill the process a few
@@ -118,13 +124,13 @@ class OperationForegroundService : Service() {
          * Makes a WorkManager job a foreground job with the same notice (R95): a long scan import waiting behind a
          * backup could pass the job time limit and be stopped and started again from the beginning.
          */
-        internal fun workerForeground(context: Context, label: String?): androidx.work.ForegroundInfo {
+        internal fun workerForeground(context: Context, label: String?): ForegroundInfo {
             ensureChannel(context)
             // No Cancel: saving a scan can't be stopped, and the button only started a second "Working…" notice.
             val notice = notification(context, label, cancellable = false)
             return if (Build.VERSION.SDK_INT >= 29) {
-                androidx.work.ForegroundInfo(WORKER_NOTIFICATION_ID, notice, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-            } else androidx.work.ForegroundInfo(WORKER_NOTIFICATION_ID, notice)
+                ForegroundInfo(WORKER_NOTIFICATION_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else ForegroundInfo(WORKER_NOTIFICATION_ID, notice)
         }
 
         private const val WORKER_NOTIFICATION_ID = 0x5CA8
@@ -142,16 +148,16 @@ class OperationForegroundService : Service() {
         var cancelHandler: (() -> Unit)? = null
 
         /** Starts handed to Android that the service has not yet received; stopService before they arrive would crash. */
-        private val pendingStarts = java.util.concurrent.atomic.AtomicInteger()
+        private val pendingStarts = AtomicInteger()
 
-        @androidx.annotation.VisibleForTesting
+        @VisibleForTesting
         internal fun resetForTest() {
             pendingStarts.set(0)
             inForeground = false
             appVisible = { _ ->
-                val info = android.app.ActivityManager.RunningAppProcessInfo()
-                android.app.ActivityManager.getMyMemoryState(info)
-                info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+                val info = ActivityManager.RunningAppProcessInfo()
+                ActivityManager.getMyMemoryState(info)
+                info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
             }
         }
 
@@ -163,11 +169,11 @@ class OperationForegroundService : Service() {
          * Whether ScanPro has a screen the user can see. Android 12+ refuses a foreground-service start from an app without
          * one; a test replaces it.
          */
-        @androidx.annotation.VisibleForTesting
+        @VisibleForTesting
         internal var appVisible: (Context) -> Boolean = { _ ->
-            val info = android.app.ActivityManager.RunningAppProcessInfo()
-            android.app.ActivityManager.getMyMemoryState(info)
-            info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+            val info = ActivityManager.RunningAppProcessInfo()
+            ActivityManager.getMyMemoryState(info)
+            info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
         }
 
         /**
@@ -183,9 +189,9 @@ class OperationForegroundService : Service() {
                 // Without the notification permission (Android 13+) the notice isn't shown anyway: nothing to update.
                 val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
                     context, android.Manifest.permission.POST_NOTIFICATIONS
-                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) == PackageManager.PERMISSION_GRANTED
                 if (allowed) runCatching {
-                    androidx.core.app.NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, label))
+                    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, label))
                 }
                 return
             }

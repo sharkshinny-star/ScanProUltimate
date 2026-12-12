@@ -21,6 +21,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.diagnostics.SafeLog
+import java.util.concurrent.CopyOnWriteArraySet
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 
 /** A snackbar message, optionally with one action such as Undo. */
 data class UiMessage(
@@ -104,7 +108,7 @@ class OperationRunner @Inject constructor(
     fun clearFeedbackPrompt() { _feedbackPrompt.value = false }
 
     private val mutex = Mutex()
-    @Volatile private var current: kotlinx.coroutines.Job? = null
+    @Volatile private var current: Job? = null
 
     /**
      * Stops the operation that is running now. Operations that loop over pages check for cancellation
@@ -115,7 +119,7 @@ class OperationRunner @Inject constructor(
     }
 
     // The PDF tools' jobs while they are kept alive, so the notification's Cancel button can stop them too.
-    private val keptJobs = java.util.concurrent.CopyOnWriteArraySet<kotlinx.coroutines.Job>()
+    private val keptJobs = CopyOnWriteArraySet<Job>()
 
     /** The notification's Cancel button (F215): stops the queued operation and every kept-alive tool job. */
     fun cancelAll() {
@@ -206,7 +210,7 @@ class OperationRunner @Inject constructor(
             keptAlive++
             OperationForegroundService.show(context, label ?: _busyLabel.value)
         }
-        val job = kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]
+        val job = kotlin.coroutines.coroutineContext[Job]
         if (job != null) keptJobs += job
         try {
             return block()
@@ -239,7 +243,7 @@ class OperationRunner @Inject constructor(
                         _busyLabel.value = label
                         OperationForegroundService.show(context, label)
                     }
-                    current = coroutineContext[kotlinx.coroutines.Job]
+                    current = coroutineContext[Job]
                     _stoppable.value = true
                     val messageBefore = _message.value
                     try {
@@ -249,7 +253,7 @@ class OperationRunner @Inject constructor(
                         if (label != null) notifications.taskFinished(_message.value.takeIf { it !== messageBefore }?.text)
                     } catch (skipped: OperationSkipped) {
                         skipped.message?.let { _message.value = UiMessage(it) }
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    } catch (cancelled: CancellationException) {
                         _message.value = UiMessage(context.getString(R.string.common_stopped))
                     } catch (error: Throwable) {
                         val text = operationFailureText(context, error)
@@ -280,7 +284,7 @@ class OperationRunner @Inject constructor(
  */
 internal fun operationFailureText(context: Context, error: Throwable): String {
     val outOfSpace = outOfSpaceMessageRes(error)?.let { context.getString(it) }
-    if (outOfSpace == null && !isAppMessage(error)) com.example.scanpro.core.diagnostics.SafeLog.w("ScanProOps", "Operation failed", error)
+    if (outOfSpace == null && !isAppMessage(error)) SafeLog.w("ScanProOps", "Operation failed", error)
     return failureText(error, context.getString(R.string.common_something_went_wrong), outOfSpace)
 }
 
