@@ -1,0 +1,39 @@
+T121 — learned finder with CC BY real photos: results
+=====================================================
+
+Verdict: DO NOT SHIP. Neither run beats the classical finder on DocScanner val or owner-test.
+DocScanner test (48) was NOT run: the brief allows it only when val and owner-test both improve.
+
+IMPORTANT LIMIT: the full-schedule run (run 2) had no SmartDoc data. zenodo.org answered 504 through the
+cloud container's proxy on every attempt (2026-12-06), so SmartDoc 2015 Ch.1 could not be re-downloaded.
+Run 2 therefore tests "synthetic v2 + 160 CORD receipts", not the planned SmartDoc + CORD mix.
+
+                               | val <2%  | val IoU | owner <2% | owner IoU | no-page crops | test
+  Classical                    |  93/112  |  0.896  |   5/14    |   0.705   |     0/12      | 32/48
+  Run 1: SmartDoc+CORD, 3 ep   |  81/112  |  0.912  |   5/14    |   0.522   |     0/12      | not run
+  Run 2: CORD only, 30 epochs  |  79/112  |  0.913  |   5/14    |   0.626   |     0/12      | not run
+  T106 hybrid (for reference)  |  97/112  |  0.930  |     —     |     —     |       —       |   —
+
+Finder numbers are the bench's `docscanner ... model=<tflite>` under -PexperimentFinder=pageonly (detector
+uses the finder's page map as a prior). Synthetic gates held in both runs: pages 50/50, cards 9/9,
+hard 12/12, no-page 0/12, small objects 0/7, extra 21/21.
+
+Run 2 by category (val <2%): handwritten 21/28, printed A4 19/28, receipts 27/28, textbook 12/28.
+Receipts improved over classical (21/28); the other three categories got worse.
+
+Run 1 (2026-12-05): 14,754 samples = 12,000 synthetic v2 + 2,555 SmartDoc frames (every 10th) + 199 CORD.
+  Stopped after 3 epochs. t121.tflite 926,192 bytes, sha256 0506d1d0…a6cf8ac.
+Run 2 (2026-12-06): 12,160 samples = 12,000 synthetic v2 + 160 CORD (roi inside the image).
+  30 epochs, cosine schedule, model picked on a 6% held-out slice of the training mix (not DocScanner):
+  held-out page IoU 0.924, empty-clear 0.994. t121.tflite 932,128 bytes, 224,978 params, 34.8 M MACs,
+  sha256 4a52833bf49a5acebb523ec6acc4a2e0bad538db1936a758d0396f31dcf24617. Weights not committed.
+Latency (desktop JVM, not a device claim): detect median 18 ms, finder median 39 ms, p95 52 ms.
+
+Licences, re-verified at source 2026-12-05: SmartDoc 2015 Ch.1 CC BY 4.0 (zenodo.org/records/1230218,
+DOI 10.5281/zenodo.1230218); CORD v2 CC BY 4.0 (github.com/clovaai/cord, huggingface naver-clova-ix/cord-v2).
+Attribution needed in THIRD_PARTY_NOTICES if a model trained on them ever ships.
+
+Still open: the planned experiment (30 epochs WITH SmartDoc) has not been run. It needs zenodo.org
+reachable (environment network allow-list) or a session with open network. Then: build the mix as run 1,
+`cd scripts/ml-detector && PYTHONPATH=. python3 train_seg.py train --npz <combined.npz> --out <dir> --epochs 30`,
+`train_seg.py export`, and bench as above.

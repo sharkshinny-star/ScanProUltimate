@@ -3,7 +3,7 @@ package com.example.scanpro
 import com.example.scanpro.core.text.AppStrings
 import android.app.Application
 import android.content.Context
-import android.os.StrictMode
+import android.os.Looper
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -11,6 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.scanpro.core.crash.CrashReporter
 import com.example.scanpro.core.notifications.AppNotifications
+import com.example.scanpro.feature.tools.edit.PdfStandardFonts
 import com.example.scanpro.imaging.OpenCvRuntime
 import com.example.scanpro.work.CacheCleaner
 import com.example.scanpro.work.CleanupWorker
@@ -19,12 +20,19 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import dagger.hilt.android.HiltAndroidApp
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import com.example.scanpro.core.memory.MemoryTrim
+import com.example.scanpro.core.text.AppLocale
+import com.example.scanpro.core.util.DeviceMemory
+import com.example.scanpro.scanner.DocumentMlRuntime
+import com.example.scanpro.work.HydrationReminders
+import kotlinx.coroutines.runBlocking
 
 @HiltAndroidApp
 class ScanProApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var notifications: AppNotifications
+    @Inject lateinit var hydrationReminders: HydrationReminders
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -33,17 +41,32 @@ class ScanProApplication : Application(), Configuration.Provider {
 
     override fun attachBaseContext(base: Context) {
         // Android 12 and older: the language chosen in the app (13+ applies it through LocaleManager).
-        super.attachBaseContext(com.example.scanpro.core.text.AppLocale.wrap(base))
+        super.attachBaseContext(AppLocale.wrap(base))
         // Makes code from on-demand modules (translation) usable as soon as Play installs them, without a restart.
         SplitCompat.install(this)
     }
 
     override fun onCreate() {
         super.onCreate()
+        AppLocale.warmUp(this)
         // Before anything can throw a user-facing error: engines without a Context read their messages through it.
         AppStrings.init(this)
+        // Before any image work: decides the smaller limits for phones with little memory (OEM row 8).
+        DeviceMemory.init(this)
         if (BuildConfig.DEBUG) enableStrictMode()
         PDFBoxResourceLoader.init(this)
+        // PDFBox's standard fonts (PdfStandardFonts): the first time Watermark, Header and footer or Add image measured
+        // text, loading them held the main thread for a few hundred milliseconds. Loaded here
+        // rather than when the Tools tab first opens, since a tool's file is picked only a second or two after that.
+        // The thread starts once the main thread is first idle (after the first frame) and runs at the lowest priority,
+        // so it does not slow the app's start.
+        Looper.myQueue().addIdleHandler {
+            Thread { PdfStandardFonts.load() }.apply {
+                name = "pdfbox-fonts"
+                priority = Thread.MIN_PRIORITY
+            }.start()
+            false
+        }
         // Maven OpenCV packages the native libraries in the app. Load them off the main thread so they
         // don't hold up the first frame.
         OpenCvRuntime.preloadInBackground()
@@ -51,36 +74,33 @@ class ScanProApplication : Application(), Configuration.Provider {
         // Off the main thread: WorkManager's first use reads its database, and the cache sweep clears temporary
         // copies of documents that a crash may have left behind. Neither should delay the first frame.
         Thread {
+            // The small settings files some screens read while they are first drawn (camera, Tools, document, phone
+            // files): opened here, so that first read does not wait for the disk on the main thread (audit P10).
+            listOf("scanner_prefs", "tools_ui", "translation_downloads", "phone_files").forEach { name ->
+                runCatching { getSharedPreferences(name, MODE_PRIVATE) }
+            }
             runCatching { scheduleMaintenance() }
             runCatching { CacheCleaner.purge(this) }
             // Channels exist from the start, so Android's notification settings list them before the first notice.
             runCatching { notifications.ensureChannels() }
+            // Stage & warm up the on-device document segmenter off the UI thread before the camera opens.
+            runCatching { DocumentMlRuntime.warmUp(this) }
+            // The drink-water queue: kept while the reminders are on, emptied while they are off.
+            runCatching { runBlocking { hydrationReminders.sync() } }
         }.apply { priority = Thread.MIN_PRIORITY }.start()
     }
 
     /**
-     * Debug builds log disk and network work on the main thread, and leaked files, cursors and activities,
-     * to logcat under the "StrictMode" tag. Nothing is thrown, so a violation never stops a debug session.
+     * Pictures kept for quick redrawing are let go when Android asks for memory or ScanPro goes to the background (F308),
+     * so phone makers' task killers, which close the largest background apps first, leave ScanPro where it was.
      */
-    private fun enableStrictMode() {
-        StrictMode.setThreadPolicy(
-            StrictMode.ThreadPolicy.Builder()
-                .detectDiskReads()
-                .detectDiskWrites()
-                .detectNetwork()
-                .detectCustomSlowCalls()
-                .penaltyLog()
-                .build()
-        )
-        StrictMode.setVmPolicy(
-            StrictMode.VmPolicy.Builder()
-                .detectLeakedSqlLiteObjects()
-                .detectLeakedClosableObjects()
-                .detectActivityLeaks()
-                .penaltyLog()
-                .build()
-        )
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        MemoryTrim.trimAll(level)
     }
+
+    /** Debug builds only: see [DebugStrictMode]. */
+    private fun enableStrictMode() = DebugStrictMode.install()
 
     private fun scheduleMaintenance() {
         val request = PeriodicWorkRequestBuilder<CleanupWorker>(24, TimeUnit.HOURS)

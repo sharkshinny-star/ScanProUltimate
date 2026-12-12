@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -55,15 +56,16 @@ import com.example.scanpro.core.designsystem.GlassIconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.text.font.FontWeight
-import com.example.scanpro.data.AnnotationType
+import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.data.JsonCodec
-import com.example.scanpro.data.PageAnnotation
+import com.example.scanpro.model.PageAnnotation
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.hypot
 import androidx.compose.runtime.mutableIntStateOf
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 
 private val Blue = Color(0xFF2FD6A6)
 private const val MIN_SIZE = 0.03f
@@ -117,7 +119,7 @@ fun MarkupEditorDialog(
                 Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                     val image = base
                     if (image == null) {
-                        androidx.compose.material3.CircularProgressIndicator(color = Blue)
+                        FileLoadingAnimation(onDark = true)
                     } else {
                         val latestItems by rememberUpdatedState(items.toList())
                         val latestSelected by rememberUpdatedState(selectedId)

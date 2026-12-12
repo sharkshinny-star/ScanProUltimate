@@ -30,6 +30,24 @@ class XlsxExporterTest {
     }
 
     @Test
+    fun `Indian grouping and bracketed negatives become numbers`() {
+        assertEquals("123456.78", XlsxExporter.numberOrNull("1,23,456.78"))
+        assertEquals("1234567", XlsxExporter.numberOrNull("12,34,567"))
+        assertEquals("-1234.00", XlsxExporter.numberOrNull("(1,234.00)"))
+        assertEquals("-123456.78", XlsxExporter.numberOrNull("(1,23,456.78)"))
+        assertNull(XlsxExporter.numberOrNull("1,23,4"))
+        assertNull(XlsxExporter.numberOrNull("1,2,3"))
+        assertNull(XlsxExporter.numberOrNull("1,23"))
+        assertNull(XlsxExporter.numberOrNull("(-5)"))
+        assertNull(XlsxExporter.numberOrNull("(1)"))
+        assertNull(XlsxExporter.numberOrNull("(2023)"))
+        assertEquals("-12.00", XlsxExporter.numberOrNull("(12.00)"))
+        assertNull(XlsxExporter.numberOrNull("(007)"))
+        assertNull(XlsxExporter.numberOrNull("()"))
+        assertNull(XlsxExporter.numberOrNull("(12"))
+    }
+
+    @Test
     fun `cells are written with references, escaped text and numbers`() {
         val xml = XlsxExporter.sheetXml(listOf(listOf("Item & co", "", "4.50")))
         assertTrue(xml.contains("""<c r="A1" t="inlineStr"><is><t xml:space="preserve">Item &amp; co</t></is></c>"""))

@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import com.example.scanpro.data.FilesAccessPrompts
+import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.data.SettingsStore
 import kotlinx.coroutines.runBlocking
 
@@ -17,7 +19,7 @@ fun ComposeTestRule.hasAnyNodeWithText(vararg texts: String): Boolean =
         onAllNodes(texts.map { hasText(it) }.reduce { a, b -> a.or(b) }).fetchSemanticsNodes().isNotEmpty()
     }.getOrDefault(false)
 
-/** Ensures the first-launch language picker and welcome screen are marked as completed in English. */
+/** Ensures the first-launch language picker, welcome screen, and first-run prompts are marked as completed in English. */
 fun ensureWelcomePassed(context: Context) {
     context.getSharedPreferences("app_locale", Context.MODE_PRIVATE).edit()
         .putBoolean("chosen", true)
@@ -29,6 +31,15 @@ fun ensureWelcomePassed(context: Context) {
                 android.os.LocaleList.forLanguageTags("en")
         }
     }
+    FilesAccessPrompts.markStartFilesAsked(context)
+    FilesAccessPrompts.markDefaultViewerShown(context)
+    FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
+    context.getSharedPreferences("scanner_prefs", Context.MODE_PRIVATE).edit()
+        .putBoolean("document_intro_off", true)
+        .putBoolean("idcard_intro_v2_off", true)
+        .putBoolean("passport_intro_off", true)
+        .putBoolean("book_intro_v2_off", true)
+        .commit()
     runBlocking {
         SettingsStore(context).setWelcomeSeen()
     }

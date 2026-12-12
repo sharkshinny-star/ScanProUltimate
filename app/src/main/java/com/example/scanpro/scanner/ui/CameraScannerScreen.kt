@@ -1,0 +1,2573 @@
+package com.example.scanpro.scanner.ui
+
+import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.data.prefs.ScannerPrefs
+
+import com.example.scanpro.scanner.BarcodeFrameAnalyzer
+import com.example.scanpro.scanner.CameraErrorRecovery
+import com.example.scanpro.scanner.CameraSetup
+import com.example.scanpro.scanner.CaptureSizes
+import com.example.scanpro.scanner.DarkRoomExposure
+import com.example.scanpro.scanner.DocumentDetection
+import com.example.scanpro.scanner.DocumentMlRuntime
+import com.example.scanpro.scanner.FastSave
+import com.example.scanpro.scanner.FrameCodes
+import com.example.scanpro.scanner.GuidanceHold
+import com.example.scanpro.scanner.HardwareShutter
+import com.example.scanpro.scanner.IdCardComposer
+import com.example.scanpro.scanner.IdCardOutline
+import com.example.scanpro.scanner.OpenCvDocumentAnalyzer
+import com.example.scanpro.scanner.OpenCvScanProcessor
+import com.example.scanpro.scanner.OutlineTracker
+import com.example.scanpro.scanner.OverlayMapping
+import com.example.scanpro.scanner.PageInspector
+import com.example.scanpro.scanner.PageIssue
+import com.example.scanpro.scanner.PageQuality
+import com.example.scanpro.scanner.PreShutterFocus
+import com.example.scanpro.scanner.RegionalShutterSound
+import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.scannerSessionRoot
+import com.example.scanpro.scanner.ScannedCode
+import com.example.scanpro.scanner.SharpestOfBurst
+import com.example.scanpro.scanner.ShutterTrace
+import com.example.scanpro.scanner.StableHold
+import com.example.scanpro.scanner.SwitchingAnalyzer
+import com.example.scanpro.scanner.decodeQuad
+import com.example.scanpro.scanner.encodeQuads
+import com.example.scanpro.scanner.focusBeforeShutter
+import com.example.scanpro.scanner.followDisplayRotation
+import com.example.scanpro.scanner.photoSharpness
+import com.example.scanpro.scanner.proposedCurve
+import com.example.scanpro.scanner.shootInto
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.filled.Check
+import android.widget.Toast
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.example.scanpro.core.ui.launchOrExplain
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CenterFocusWeak
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.DynamicFeed
+import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Rotate90DegreesCw
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.filled.GridOff
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import kotlinx.coroutines.flow.update
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.CAMERA_SCAN_MODES
+import com.example.scanpro.model.cameraMode
+import com.example.scanpro.model.defaultFilter
+import com.example.scanpro.imaging.ImageProcessor
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
+import com.example.scanpro.core.concurrent.BackgroundWork
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.app.Activity
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.BitmapFactory
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.SystemClock
+import android.util.Log
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import androidx.camera.core.CameraState
+import androidx.camera.core.UseCase
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.core.app.ActivityCompat
+import androidx.exifinterface.media.ExifInterface
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Observer
+import com.example.scanpro.core.designsystem.bookHalfLetters
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import com.example.scanpro.core.designsystem.renderSampleScanBitmap
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.feature.qr.QrScanViewModel
+import com.example.scanpro.imaging.BookSpread
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.navigation.CameraEnterDuration
+import com.example.scanpro.scanner.BookGutter
+import com.example.scanpro.scanner.BookSpreadStore
+import com.example.scanpro.scanner.ShutterSteadyWait
+import java.util.Collections
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.atan2
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+
+/** How the live preview helps: Auto captures by itself, Manual only outlines the page, No detect does neither. */
+internal const val AUTO_HINT_SEEN = "auto_hint_seen"
+
+/**
+ * The detect mode the camera opens in: a valid [saved] choice wins; with none, Manual is the default for
+ * fresh and updated installs alike. [known] is every mode's name.
+ */
+internal fun initialDetectMode(saved: String?, freshInstall: Boolean, known: List<String>): String =
+    saved?.takeIf { it in known } ?: "MANUAL"
+
+/** High-resolution (HD) capture is enabled by default unless the user has explicitly turned it off. */
+internal fun initialHdCapture(saved: Boolean?): Boolean = saved ?: true
+
+/**
+ * The guidance line while Auto holds a page: the one-time explanation until the first automatic capture, then the
+ * short "Hold… capturing"; null (the live framing guidance) otherwise, including in Manual.
+ */
+internal fun autoGuidanceRes(found: Boolean, autoCaptureActive: Boolean, firstTimeHint: Boolean): Int? = when {
+    !found || !autoCaptureActive -> null
+    firstTimeHint -> R.string.scan_guidance_auto_first
+    else -> R.string.scan_guidance_hold_capturing
+}
+
+/** Installed and never updated since: the first install time is the last update time. */
+internal fun isFreshInstall(context: Context): Boolean = runCatching {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    info.firstInstallTime == info.lastUpdateTime
+}.getOrDefault(false)
+
+internal enum class DetectMode(@StringRes val label: Int) { AUTO(R.string.scan_detect_auto), MANUAL(R.string.scan_detect_manual), NO_DETECT(R.string.scan_detect_no_detect) }
+
+private var oldSessionsCleaned = false
+
+@Composable
+fun CameraScannerScreen(
+    /** Mode to open in: a [ScanMode] name, "QR", or empty for the usual document mode. */
+    initialMode: String = "",
+    /**
+     * Photos another app sent to ScanPro (share, "Open with"; F482): copied in like gallery picks and shown in the
+     * review at once, so they can be cropped, filtered, reordered and named before they are saved. Empty for a scan.
+     */
+    incomingPhotos: List<Uri> = emptyList(),
+    /** Filter new scans start with, from Settings; null keeps each mode's own. */
+    defaultFilter: PageFilter? = null,
+    /** Check pages before saving (Settings, R26): ALWAYS opens the review on Done; the others save at once when nothing needs a look. */
+    reviewMode: ReviewMode = ReviewMode.ALWAYS,
+    /** Position of the saved page this session replaces; the session then takes exactly one photo. */
+    retakeOfPage: Int? = null,
+    onClose: () -> Unit,
+    /**
+     * Pages, mode, outlines, filters, slider adjustments, then the name typed on the review screen (null: automatic) and
+     * the folder chosen there (null: none).
+     */
+    onComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?) -> Unit,
+    /** Existing folders a new scan can be saved into (locked ones left out). */
+    folders: List<String> = emptyList(),
+    /** The folder Files was showing when the scan started (Genius Scan scans into the open folder); blank for none. */
+    initialFolder: String = "",
+    /** Adding pages to a saved document: no Name or Folder, the pages join that document. */
+    appending: Boolean = false,
+    /** QR mode's history button; null hides it. */
+    onOpenQrHistory: (() -> Unit)? = null,
+    /** QR mode's "Create a QR code" button; null hides it. */
+    onOpenQrGenerator: (() -> Unit)? = null,
+    onFallbackScanner: () -> Unit,
+    qrScans: QrScanViewModel = hiltViewModel(),
+    /** Tests: whether new pages are enhanced, instead of Settings › Scanning › Enhance photos automatically. */
+    enhanceNewPages: Boolean? = null,
+    /** Tests: whether the compatibility scanner can run, instead of asking Google Play services (T51, T52). */
+    compatScannerAvailable: Boolean? = null
+) {
+    val context = LocalContext.current
+    // T52: what a new page starts from. Settings › Scanning › "Enhance photos automatically" decides its enhance switch;
+    // a page left without adjustments was imported enhanced whatever the setting said.
+    val settingsStore = remember(context) { SettingsStore(context.applicationContext) }
+    val enhanceSetting by settingsStore.enhanceNewPages.collectAsState(initial = true)
+    val newPageAdjustments = PageAdjustments(enhance = enhanceNewPages ?: enhanceSetting)
+    // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
+    // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
+    val showCompatScanner = remember(context, compatScannerAvailable) { compatScannerAvailable ?: playServicesReady(context) }
+    // The Play build reads QR codes through Play services: without them (Huawei, many China-market phones) the reader
+    // never starts, and "still downloading" would wait forever. Say so instead (OEM row 1).
+    val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner
+    val resources = LocalResources.current
+    // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
+    val landscape = LocalConfiguration.current.orientation ==
+        Configuration.ORIENTATION_LANDSCAPE
+    val panelClearance = if (landscape) 244.dp else 0.dp
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    // One decode and one detection per photo, shared by the crop outline and the quality notes.
+    // Read when a photo is inspected: an ID card is small by nature, so in that mode a small outline is still the crop.
+    val inspectingCards = remember { AtomicBoolean(false) }
+    val inspector = remember(scope) {
+        PageInspector(scope, inspect = { file ->
+            // The same finder mode as the live preview, so the outline the user saw is the one that is cropped (T70).
+            val cards = inspectingCards.get()
+            OpenCvScanProcessor.inspect(file, if (cards) 0f else DocumentDetection.MIN_PAGE_AREA, if (cards) ScanMode.ID_CARD else ScanMode.DOCUMENT)
+        })
+    }
+    val haptic = LocalHapticFeedback.current
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val mainExecutor = remember(context) { ContextCompat.getMainExecutor(context) }
+    val previewView = remember {
+        PreviewView(context).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FIT_CENTER
+            // The screen must not dim or lock while someone lines up a page.
+            keepScreenOn = true
+        }
+    }
+
+    // The viewfinder fades in when the first frame arrives (and out when the camera is released for the review), instead
+    // of cutting from black to a picture.
+    var previewStreaming by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycleOwner, previewView) {
+        val observer = Observer<PreviewView.StreamState> { previewStreaming = it == PreviewView.StreamState.STREAMING }
+        previewView.previewStreamState.observe(lifecycleOwner, observer)
+        onDispose { previewView.previewStreamState.removeObserver(observer) }
+    }
+    val previewAlpha by androidx.compose.animation.core.animateFloatAsState(
+        if (previewStreaming) 1f else 0f,
+        tween(MotionTokens.SMALL_MS),
+        label = "previewAlpha"
+    )
+
+    var permissionGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    // After a refusal with "don't ask again", the system dialog no longer appears; the panel then leads to Settings.
+    // Kept in scanner_prefs so a permanent refusal is remembered on the next camera open, not only until it closes.
+    var permissionRefused by remember {
+        mutableStateOf(ScannerPrefs(context).getBoolean(CAMERA_PERM_ASKED_KEY, false))
+    }
+    var detection by remember { mutableStateOf<DocumentDetection?>(null) }
+    var stable by remember { mutableStateOf(false) }
+    // How close the page is to being steady enough to capture; fills the ring round the shutter.
+    var steadiness by remember { mutableFloatStateOf(0f) }
+    // The outline as drawn: it follows the detector with a little lag so it glides instead of jittering.
+    var shownQuad by remember { mutableStateOf<CropQuad?>(null) }
+    // Holds the outline over a missed frame, ignores a single stray one and damps trembling (2026-11-19).
+    val outlineTracker = remember { OutlineTracker() }
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    var boundUseCases by remember { mutableStateOf<List<UseCase>>(emptyList()) }
+    var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    // A camera problem the user has to act on (camera busy, disabled, failed to open); shown in every mode.
+    var cameraError by remember { mutableStateOf<String?>(null) }
+    val prefs = remember { ScannerPrefs(context) }
+    // C3: the screen's UI state (capture and review flow, camera controls, modes) lives in a plain state holder; see CameraScannerState.
+    val scanState = rememberCameraScannerState(prefs, context, initialMode = initialMode, initialFolder = initialFolder)
+    // flash-2: bumped each time the bound camera opens again (back from Home or the lock screen, or after another app
+    // or the flashlight tile let go of it). CameraX turns the torch off when the camera closes, so the flash effect
+    // below keys on this to light it again.
+    var cameraOpenTick by remember { mutableIntStateOf(0) }
+    val torchEnabled = FlashSupport.effectiveTorch(scanState.flashMode, scanState.hasFlash)
+    val onLabel = stringResource(R.string.common_on)
+    val offLabel = stringResource(R.string.common_off)
+    val gridLabel = stringResource(R.string.scan_show_grid)
+    val autoCapture = scanState.detectMode == DetectMode.AUTO
+    var darkRoom by remember { mutableStateOf<DarkRoomExposure?>(null) }
+    // T71: the last focus on the page before a shutter, and when the user last tapped to focus (that choice is kept).
+    val lastShutterFocus = remember { arrayOfNulls<PreShutterFocus.Done>(1) }
+    val lastTapFocusAt = remember { longArrayOf(Long.MIN_VALUE / 2) }
+    // T54-16: a shutter click only where the law asks for one, and then one per page (no burst there).
+    val shutterSound = remember { RegionalShutterSound() }
+    DisposableEffect(shutterSound) { onDispose { shutterSound.release() } }
+    // `status` holds short-lived feedback (captured, errors); live detection guidance is kept separately
+    // so the per-frame analyser callback cannot overwrite it.
+    var status by remember { mutableStateOf<String?>(null) }
+    var liveGuidance by remember { mutableStateOf(resources.getString(R.string.scan_guidance_point_at_document)) }
+    val disposed = remember { AtomicBoolean(false) }
+    var autoCaptureSignal by remember { mutableIntStateOf(0) }
+    SideEffect { inspectingCards.set(scanState.scanMode == ScanMode.ID_CARD) }
+    LaunchedEffect(Unit) { DocumentMlRuntime.warmUp(context) }
+    val scanBothSides = scanState.idKind == IdCardKind.BOTH_SIDES
+    LaunchedEffect(scanState.scanMode, scanState.idKind, permissionGranted) {
+        // Not over the camera-permission card: two prompts at once. It shows once the camera is usable.
+        if (!permissionGranted) return@LaunchedEffect
+        scanState.offerIntro()
+    }
+    scanState.introMode?.let { name ->
+        if (name == PASSPORT_INTRO) {
+            ScanIntroDialog(ScanMode.ID_CARD, passport = true, onStart = { scanState.introMode = null })
+        }
+        val mode = ScanMode.entries.firstOrNull { it.name == name }
+        if (name == PASSPORT_INTRO) Unit else if (mode == null) {
+            scanState.introMode = null
+        } else {
+            ScanIntroDialog(
+                mode,
+                onTry = { scanState.tryIntroSample() },
+                onStart = { scanState.introMode = null })
+        }
+    }
+    // A page removed from the strip with a long press (R30): kept for a few seconds so Undo can put it back.
+    var pendingDelete by remember { mutableStateOf<PendingDelete?>(null) }
+    // D04: removals made before the newest one, still undoable one after another (newest last).
+    val earlierDeletes = remember { RemovalStack<PendingDelete>() }
+    // The "Page n removed" message that offers Undo. Undo is shown only beside that message (2026-11-18): it used to
+    // appear beside any message while a removal was pending, so "Page 4 captured" offered to bring a page back.
+    var undoStatus by remember { mutableStateOf<String?>(null) }
+    val pages = rememberSaveable(
+        saver = listSaver(save = { list -> list.map(Uri::toString) }, restore = { saved -> mutableStateListOf(*saved.map(Uri::parse).toTypedArray()) })
+    ) { mutableStateListOf<Uri>() }
+    // Each scanner session writes to its own folder, so closing one never deletes files another
+    // session's import is still reading.
+    val sessionId = rememberSaveable { UUID.randomUUID().toString() }
+    val sessionDir = remember(sessionId) { File(scannerSessionRoot(context), sessionId) }
+    val quads = rememberSaveable(
+        saver = listSaver(
+            save = { map -> encodeQuads(map) },
+            restore = { saved -> mutableStateMapOf<String, CropQuad>().apply { saved.mapNotNull(::decodeQuad).forEach { (k, v) -> put(k, v) } } }
+        )
+    ) { mutableStateMapOf<String, CropQuad>() }
+    // The look picked for each page on the review screen; pages without a choice use [sessionFilter].
+    val filters = rememberSaveable(
+        saver = listSaver(
+            save = { map -> map.map { (k, v) -> "${v.name}|$k" } },
+            restore = { saved ->
+                mutableStateMapOf<String, PageFilter>().apply {
+                    saved.forEach { entry ->
+                        val filter = runCatching { PageFilter.valueOf(entry.substringBefore('|')) }.getOrNull()
+                        if (filter != null) put(entry.substringAfter('|'), filter)
+                    }
+                }
+            }
+        )
+    ) { mutableStateMapOf<String, PageFilter>() }
+    // Brightness / contrast / saturation, the clean-ups and the enhance switch chosen on the review screen, per page
+    // (keyed like filters). Saved across rotation and process death (see [encodeReviewAdjustments]).
+    val adjustments = rememberSaveable(
+        saver = listSaver(
+            save = { map -> map.map { (k, v) -> encodeReviewAdjustments(k, v) } },
+            restore = { saved ->
+                mutableStateMapOf<String, PageAdjustments>().apply {
+                    saved.forEach { entry -> decodeReviewAdjustments(entry)?.let { (k, v) -> put(k, v) } }
+                }
+            }
+        )
+    ) { mutableStateMapOf<String, PageAdjustments>() }
+    // What the review should point out per page (blurred, glare, too dark), keyed like filters. Worked out in the
+    // background for every page as it arrives (captures, retakes and gallery picks alike); not saved, it is simply
+    // worked out again after a restart.
+    val quality = remember { mutableStateMapOf<String, Set<PageIssue>>() }
+    LaunchedEffect(pages.toList()) {
+        val keys = pages.map { it.toString() }.toSet()
+        quality.keys.retainAll(keys)
+        inspector.retain(pages.map { File(it.path.orEmpty()).absolutePath }.toSet())
+        for (page in pages.toList()) {
+            val key = page.toString()
+            if (key in quality) continue
+            // R177: no result is "not checked", never a clean page.
+            val issues = inspector.of(File(page.path.orEmpty()))?.second ?: setOf(PageIssue.NOT_CHECKED)
+            if (pages.contains(page)) quality[key] = issues
+        }
+    }
+    // Starts from the mode's usual look; the last filter picked becomes the default for the rest of the session.
+    var sessionFilter by rememberSaveable { mutableStateOf<PageFilter?>(null) }
+    // F530: Whiteboard is no longer a camera mode (F513), so a Document page that looks like a whiteboard starts on the
+    // Whiteboard look. Only when nothing was chosen: no look picked for the page or the session, no default in Settings.
+    // Checked once per page; a "no" or an unreadable photo leaves the usual look.
+    val whiteboardChecked = remember { HashSet<String>() }
+    LaunchedEffect(pages.toList()) {
+        if (scanState.scanMode != ScanMode.DOCUMENT) return@LaunchedEffect
+        for (page in pages.toList()) {
+            val key = page.toString()
+            if (!whiteboardChecked.add(key)) continue
+            if (filters[key] != null || sessionFilter != null || defaultFilter != null) continue
+            val file = File(page.path.orEmpty())
+            val quad = quads[key] ?: inspector.of(file)?.first ?: continue
+            // P6: a look suggestion, not on the way from the shutter to the review; it runs below the UI's priority so the
+            // capture animation and the next shot keep the processor.
+            val board = withContext(BackgroundWork.tools) { ImageProcessor.looksLikeWhiteboard(file, quad) }
+            if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) filters[key] = PageFilter.WHITEBOARD
+        }
+    }
+    // Bumped when the user asks to retry camera opening after an error.
+    var retryTrigger by remember { mutableIntStateOf(0) }
+    // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
+    var cameraSetup by remember { mutableStateOf(CameraSetup.working) }
+    // Which setups have had their one retry after a stream error (R109).
+    val errorRecovery = remember { CameraErrorRecovery() }
+    val pageLimit = scanState.pageLimit(retakeOfPage)
+
+    val retaking = scanState.isRetaking(pages.size)
+    // Leaving: the detector stops at once, so its OpenCV work does not compete with the slide-out animation (the preview
+    // keeps showing until the screen is gone; the camera itself is released when the screen leaves the composition).
+    // Set when the user chooses to leave (Back, then Discard): only then are the session's files deleted (audit A1).
+    val discardRequested = remember { AtomicBoolean(false) }
+    val closeScreen = {
+        discardRequested.set(true)
+        scanState.overflowOpen = false
+        (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
+        onClose()
+    }
+    val requestClose = {
+        when {
+            retaking -> scanState.backToReviewFromRetake()
+            pages.isNotEmpty() && !scanState.completed -> scanState.confirmQuit = true
+            else -> closeScreen()
+        }
+    }
+    BackHandler(enabled = pages.isNotEmpty() && !scanState.completed) { requestClose() }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        permissionGranted = it
+        permissionRefused = !it
+        recordCameraPermissionResult(prefs.raw(), it)
+    }
+
+    /** Copies [uris] (gallery picks, or photos another app sent) into this session as pages. */
+    suspend fun addPicks(uris: List<Uri>) {
+        if (uris.isNotEmpty()) {
+            val remaining = (pageLimit - pages.size).coerceAtLeast(0)
+            run {
+                // Copy picks into the session folder: the picker's read grant ends with the process,
+                // so pages restored after process death would otherwise be unreadable.
+                val made = Collections.synchronizedList(mutableListOf<PickResult>())
+                val picks = try {
+                    withContext(Dispatchers.IO) {
+                        sessionDir.mkdirs()
+                        uris.take(remaining).map { uri -> copyPick(context, uri, sessionDir).also { made += it } }
+                    }
+                } catch (cancelled: CancellationException) {
+                    // The screen went while the copies were being made (the copying itself runs to the end). They would
+                    // be lost, files and all: a screen turn hands them to the new screen, as late camera photos are;
+                    // leaving the screen deletes them.
+                    val copiedFiles = made.filterIsInstance<PickResult.Copied>().map { it.uri }
+                    val rotating = (context as? Activity)?.isChangingConfigurations == true
+                    if (rotating) {
+                        lateCaptures.update { it + (sessionId to (it[sessionId].orEmpty() + copiedFiles.map(Uri::toString))) }
+                    } else {
+                        copiedFiles.forEach { uri -> uri.path?.let { File(it).delete() } }
+                    }
+                    throw cancelled
+                }
+                val allCopied = picks.filterIsInstance<PickResult.Copied>().map { it.uri }
+                // Camera shots taken while copying count too: re-check the limit now and drop the extra copies.
+                val room = (pageLimit - pages.size).coerceAtLeast(0)
+                val copied = allCopied.take(room)
+                allCopied.drop(room).forEach { uri -> uri.path?.let { File(it).delete() } }
+                // Say what was left out instead of dropping it silently.
+                skippedPicksMessage(
+                    resources,
+                    heic = picks.count { it == PickResult.Heic },
+                    unreadable = picks.count { it == PickResult.Unreadable },
+                    overLimit = uris.size - uris.take(remaining).size + (allCopied.size - copied.size),
+                    limit = pageLimit
+                )?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                pages.addAll(copied)
+                status = when {
+                    scanState.scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_ready)
+                    pages.isNotEmpty() -> resources.getQuantityString(R.plurals.scan_status_pages_ready, pages.size, pages.size)
+                    else -> resources.getString(R.string.scan_status_select_document)
+                }
+            }
+        }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
+        scope.launch { addPicks(uris) }
+    }
+
+    // Photos another app sent: copied in once (a screen turn keeps the pages, not the job), then straight to the review.
+    // Until they are in, a plain progress screen stands in for the camera and its permission panel.
+    var incomingTaken by rememberSaveable { mutableStateOf(false) }
+    var importingIncoming by remember { mutableStateOf(incomingPhotos.isNotEmpty() && !incomingTaken) }
+    if (incomingPhotos.isNotEmpty()) {
+        LaunchedEffect(Unit) {
+            if (incomingTaken) return@LaunchedEffect
+            incomingTaken = true
+            try {
+                addPicks(incomingPhotos)
+            } finally {
+                importingIncoming = false
+            }
+            if (pages.isNotEmpty()) {
+                scanState.openReviewAt(0)
+            } else {
+                // Nothing readable came (all HEIC or unreadable; the toast said why): nothing to review.
+                onClose()
+            }
+        }
+    }
+
+    // Auto-capture is live only when it is switched on, nothing is in the way (tips, a capture in progress, the
+    // review step, a full page list) and the mode shows the outline it fires on: ID cards are lined up in the
+    // bracket by hand, with no outline or guidance, so firing the shutter there would come as a surprise.
+    val autoCaptureActive = autoCapture && !scanState.barcodeMode && !scanState.capturing && !scanState.reviewing && !scanState.processing && !scanState.completed &&
+        (retaking || pages.size < pageLimit) && scanState.scanMode != ScanMode.ID_CARD
+    // The hint only changes once the new one has held for GUIDANCE_HOLD_MS: the detector's verdict flips between
+    // "too dark", "hold steady" and "ready" from frame to frame, and a pill that changes text four times a second
+    // reads as flicker (seen in an owner's screen recording).
+    val guidanceHold = remember { GuidanceHold(GUIDANCE_HOLD_MS) }
+    // The analyser's stability flag can drop for one frame while the page is still held still; the green pill and the
+    // corner dots follow a held copy of it, so they do not blink (R61).
+    val stableHold = remember { StableHold(STABLE_RELEASE_MS) }
+    val shutterWait = remember { ShutterSteadyWait() }
+    val analyzer = remember {
+        OpenCvDocumentAnalyzer(
+            onDetection = detect@{ result, isStable, progress ->
+                // A frame that finished just before the camera stopped (review step, QR mode, detection off) arrives after
+                // the outline was cleared: drop it, or it is drawn again and nothing ever replaces it.
+                if (scanState.reviewing || scanState.barcodeMode || scanState.detectMode == DetectMode.NO_DETECT) return@detect
+                // The screen recomposes on this object; it is replaced only when something it shows changed, not every frame.
+                val previousResult = detection
+                if (previousResult == null || (previousResult.quad == null) != (result.quad == null) || previousResult.isDark != result.isDark ||
+                    previousResult.isBlurry != result.isBlurry || previousResult.isReady != result.isReady ||
+                    previousResult.isSkewed != result.isSkewed || previousResult.isConvincingPage != result.isConvincingPage ||
+                    PageQuality.isGlare(previousResult.glareShare) != PageQuality.isGlare(result.glareShare) ||
+                    previousResult.frameWidth != result.frameWidth || previousResult.frameHeight != result.frameHeight
+                ) detection = result
+                // A soft tick the moment the page locks on, so the eye can stay on the paper.
+                val heldStable = stableHold.update(isStable, SystemClock.uptimeMillis())
+                if (heldStable && !stable) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                stable = heldStable
+                shutterWait.record(SystemClock.uptimeMillis(), result.blurScore, result.quad != null)
+                steadiness = if (result.quad == null) 0f else progress
+                // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
+                darkRoom?.update(result.brightness, SystemClock.uptimeMillis(), scanState.exposureIndex, scanState.exposureByUser, torchEnabled)
+                    ?.let { scanState.exposureIndex = it }
+                // F510: only an outline that looks like a page is drawn; clutter, a dark frame or a weak guess draws nothing.
+                val pageMinArea = if (scanState.scanMode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
+                shownQuad = outlineTracker.update(
+                    result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, SystemClock.uptimeMillis()
+                )
+                // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
+                guidanceHold.update(result.guidance.labelRes, SystemClock.uptimeMillis())?.let { label ->
+                    liveGuidance = resources.getString(FlashSupport.guidanceRes(label, scanState.hasFlash))
+                }
+            },
+            onAutoCapture = { autoCaptureSignal++ },
+            onUnavailable = { cameraError = resources.getString(cameraErrorText(R.string.scan_error_detector_unavailable, showCompatScanner)) }
+        )
+    }
+    // The outline, the lock-on state and the ring belong to the page last seen. When the camera stops looking for one
+    // (the review step, QR mode, detection switched off) they are cleared, so a retake or a return to the camera does
+    // not start with the previous page's outline and tick until the first new frame arrives (or for good, with detection off).
+    LaunchedEffect(scanState.reviewing, scanState.barcodeMode, scanState.detectMode) {
+        outlineTracker.reset()
+        shownQuad = null
+        detection = null
+        stableHold.reset()
+        stable = false
+        steadiness = 0f
+    }
+    // Taking a page by hand while the tips show means they have done their job.
+
+    var foundCode by remember { mutableStateOf<ScannedCode?>(null) }
+    // The code last closed and when, so one still in view does not re-open at once (audit F3).
+    var lastClosedRaw by remember { mutableStateOf<String?>(null) }
+    var lastClosedAt by remember { mutableStateOf(0L) }
+    // Frames with two or more codes show a tappable outline over each instead of opening one at random.
+    var outlinedFrame by remember { mutableStateOf<FrameCodes?>(null) }
+    // Several codes found in a picture from the gallery: the person picks one from a list.
+    var pictureCodes by remember { mutableStateOf<List<ScannedCode>>(emptyList()) }
+    var barcodeUnavailable by remember { mutableStateOf(false) }
+    // QR mode's batch scan collects every new code without opening it; beep and vibrate are the person's choice.
+    var qrBatch by remember { mutableStateOf(prefs.getBoolean("qr_batch", false)) }
+    var qrBeep by remember { mutableStateOf(prefs.getBoolean("qr_beep", false)) }
+    var qrVibrate by remember { mutableStateOf(prefs.getBoolean("qr_vibrate", true)) }
+    val batchCodes = remember { mutableStateListOf<ScannedCode>() }
+    var showBatch by remember { mutableStateOf(false) }
+    val beeper = remember { CodeBeeper() }
+    DisposableEffect(beeper) { onDispose { beeper.release() } }
+    val codeFeedback = {
+        if (qrVibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (qrBeep) beeper.beep()
+    }
+    /** Adds the codes not yet in the batch; true when any was new. */
+    val collect = { codes: List<ScannedCode> ->
+        val fresh = codes.filter { code -> batchCodes.none { it.raw == code.raw } }.distinctBy { it.raw }
+        fresh.forEach { batchCodes.add(it); qrScans.record(it) }
+        if (fresh.isNotEmpty()) codeFeedback()
+        fresh.isNotEmpty()
+    }
+    val barcodeAnalyzer = remember {
+        BarcodeFrameAnalyzer(
+            context = context.applicationContext,
+            onCodes = { frame ->
+                if (qrBatch) {
+                    // Keep reading: a repeat of a collected code is ignored, a new one is added with a beep or buzz.
+                    collect(frame.codes.map { it.code })
+                    false
+                } else if (frame.codes.size >= 2 || outlinedFrame != null) {
+                    // Keep looking: the outlines follow the codes until one is tapped.
+                    outlinedFrame = frame
+                    false
+                } else if (shouldIgnoreRepeatedCode(frame.codes.first().code.raw, lastClosedRaw, lastClosedAt, SystemClock.elapsedRealtime())) {
+                    // The code just closed is still in view: not again for a moment (audit F3).
+                    false
+                } else {
+                    // A single code opens straight away, as it always has; returning true pauses the reader meanwhile.
+                    val only = frame.codes.first().code
+                    codeFeedback()
+                    foundCode = only
+                    qrScans.record(only)
+                    true
+                }
+            },
+            onUnavailable = { barcodeUnavailable = true }
+        )
+    }
+    val frameAnalyzer = remember { SwitchingAnalyzer(analyzer, barcodeAnalyzer) }
+    // QR mode's gallery button: read a code from a screenshot or photo, like Lens.
+    val codePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) barcodeAnalyzer.scanImage(uri) { codes ->
+            if (qrBatch && codes.isNotEmpty()) {
+                collect(codes)
+                barcodeAnalyzer.resume()
+                showBatch = true
+            } else if (codes.size == 1) {
+                foundCode = codes.first()
+                qrScans.record(codes.first())
+            } else if (codes.size > 1) {
+                pictureCodes = codes
+            } else {
+                barcodeAnalyzer.resume()
+                status = resources.getString(R.string.scan_qr_none_in_image)
+            }
+        }
+    }
+    // Outlines go away once no code has been seen for about half a second.
+    LaunchedEffect(outlinedFrame) {
+        if (outlinedFrame != null) {
+            delay(500)
+            outlinedFrame = null
+        }
+    }
+    SideEffect {
+        frameAnalyzer.barcodeMode = scanState.barcodeMode
+        // Nothing reads the result in No-detect mode or during review, so the frames are not analysed at all.
+        analyzer.enabled = scanState.detectMode != DetectMode.NO_DETECT && !scanState.reviewing && !scanState.barcodeMode
+        analyzer.autoCaptureEnabled = autoCaptureActive
+        analyzer.mode = scanState.scanMode
+    }
+
+    /** Opens the review step on the newest page. */
+    /** Applies each page's confirmed crop, then hands the finished images to the importer. */
+    fun saveReviewed() {
+        // Ignore a second tap during the exit animation; it would import twice.
+        if (scanState.completed || scanState.processing || pages.isEmpty()) return
+        scanState.processing = true
+        val inputs = pages.toList().map { it to quads[it.toString()] }
+        val chosen = pages.map { filters[it.toString()] ?: sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter }
+        scope.launch {
+            // The untouched originals are kept and the confirmed crop travels beside them, so the border can
+            // still be widened later; nothing here cuts pixels out of the photo.
+            val crops = withContext(Dispatchers.Default) {
+                inputs.map { (uri, quad) ->
+                    quad ?: inspector.of(File(uri.path.orEmpty()))?.first ?: CropQuad.DEFAULT
+                }
+            }
+            // The navigation host accepts the scan only while this screen is resumed. If the user left the app
+            // while the outlines were being found, wait for their return instead of marking the scan done and
+            // having it ignored (it then could be neither saved nor imported).
+            lifecycleOwner.lifecycle.withResumed {
+                scanState.completed = true
+                scanState.processing = false
+                onComplete(
+                    inputs.map { it.first }, scanState.scanMode, crops, chosen, inputs.map { (uri, _) -> adjustments[uri.toString()] ?: newPageAdjustments },
+                    scanState.documentName.trim().ifBlank { null },
+                    scanState.documentFolder.trim().ifBlank { null }
+                )
+            }
+        }
+    }
+
+    /**
+     * Fast save (R26): with "Check pages before saving" on Always, or when a saved page is being shot again, Done opens
+     * the review as always. Otherwise every page is checked (outline found? sharp, no glare, not dark?) and the scan is
+     * saved straight away unless the setting says to review the pages that need a look, and some do.
+     */
+    fun reviewOrSave() {
+        if (FastSave.reviewWithoutChecking(reviewMode, retaking = retakeOfPage != null, returnToReview = scanState.returnToReview)) {
+            scanState.returnToReview = false
+            scanState.openReviewAt(pages.lastIndex)
+            return
+        }
+        scanState.processing = true
+        status = resources.getString(R.string.scan_status_checking_pages)
+        val snapshot = pages.toList()
+        val trusted = snapshot.indices.filter { snapshot[it].toString() == scanState.idComposite || snapshot[it].toString() in scanState.bookHalves }.toSet()
+        scope.launch {
+            // Whatever is still missing (Done tapped before the background work landed) is worked out once here, from
+            // a single decode and detection per page, and kept, so saving does not do it again.
+            val (crops, issues) = withContext(Dispatchers.Default) {
+                val crops = ArrayList<CropQuad>(snapshot.size)
+                val issues = ArrayList<Set<PageIssue>>(snapshot.size)
+                snapshot.forEachIndexed { i, uri ->
+                    val key = uri.toString()
+                    var crop = quads[key]
+                    var issue = quality[key]
+                    if (i in trusted) issue = issue ?: emptySet()
+                    if (crop == null || issue == null) {
+                        // Joins the background run already under way for this photo instead of starting another.
+                        val found = inspector.of(File(uri.path.orEmpty()))
+                        crop = crop ?: found?.first
+                        issue = issue ?: found?.second
+                    }
+                    crops += crop ?: CropQuad.DEFAULT
+                    issues += issue ?: setOf(PageIssue.NOT_CHECKED)
+                }
+                crops to issues
+            }
+            snapshot.forEachIndexed { i, uri ->
+                val key = uri.toString()
+                if (pages.contains(uri)) {
+                    if (quads[key] == null) quads[key] = crops[i]
+                    if (quality[key] == null) quality[key] = issues[i]
+                }
+            }
+            val needing = FastSave.pagesNeedingReview(crops, issues, trusted)
+            scanState.processing = false
+            if (snapshot != pages.toList()) {
+                // Pages changed while checking (a retake landed): just show the review.
+                scanState.openReviewAt(pages.lastIndex)
+            } else if (FastSave.shouldReview(reviewMode, needing)) {
+                scanState.reviewIndex = needing.firstOrNull() ?: pages.lastIndex
+                if (needing.isNotEmpty()) status = resources.getQuantityString(R.plurals.scan_status_pages_need_look, needing.size, needing.size)
+                scanState.reviewing = true
+            } else {
+                saveReviewed()
+            }
+        }
+    }
+
+    // A removed page's file goes after six seconds without Undo; Done settles it at once.
+    LaunchedEffect(pendingDelete) {
+        val deleted = pendingDelete ?: return@LaunchedEffect
+        delay(6_000)
+        if (pendingDelete === deleted) {
+            pendingDelete = null
+            (earlierDeletes.drain() + deleted).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
+        }
+    }
+
+    // Each ID card side's crop as it is worked out after the shot, by page; Done waits for both before composing.
+    val idCropJobs = remember { HashMap<String, Job>() }
+
+    fun finishScan() {
+        (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
+        pendingDelete = null
+        if (scanState.completed || pages.isEmpty() || scanState.processing) return
+        // Both sides of an ID card go onto one page before the review, so what is reviewed is what gets saved.
+        if (scanState.scanMode == ScanMode.ID_CARD && scanBothSides && scanState.idComposite == null && pages.size == 2 && retakeOfPage == null) {
+            scanState.processing = true
+            status = resources.getString(R.string.scan_status_id_composing)
+            val (front, back) = pages.toList()
+            val composed = File(sessionDir, "id_${UUID.randomUUID()}.jpg")
+            scope.launch {
+                // A side shot a moment ago may still be finding its crop (up to a second with edge detection on);
+                // without it that side would go onto the page as the whole photo, desk and all.
+                idCropJobs.remove(front.toString())?.join()
+                idCropJobs.remove(back.toString())?.join()
+                val frontQuad = quads[front.toString()]
+                val backQuad = quads[back.toString()]
+                val ok = withContext(Dispatchers.Default) {
+                    runCatching {
+                        IdCardComposer.compose(File(front.path.orEmpty()), frontQuad, File(back.path.orEmpty()), backQuad, composed)
+                    }.isSuccess
+                }
+                scanState.processing = false
+                if (ok) {
+                    val uri = Uri.fromFile(composed)
+                    pages.clear()
+                    pages.add(uri)
+                    quads[uri.toString()] = CropQuad.DEFAULT
+                    scanState.idComposite = uri.toString()
+                    reviewOrSave()
+                } else {
+                    // The two sides stay as two pages rather than losing the capture, and are shown for a look.
+                    status = resources.getString(R.string.scan_status_id_compose_failed)
+                    scanState.openReviewAt(pages.lastIndex)
+                }
+            }
+            return
+        }
+        // R102: a single-side ID card (or passport) shot a moment ago may still be finding its crop; review or saving
+        // before it lands would take the whole photo, desk and all, as the page (the race Both sides already waited out).
+        if (scanState.scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }) {
+            scanState.processing = true
+            status = resources.getString(R.string.scan_status_checking_pages)
+            val waiting = pages.toList().map { it.toString() }
+            scope.launch {
+                awaitCropJobs(idCropJobs, waiting)
+                scanState.processing = false
+                reviewOrSave()
+            }
+            return
+        }
+        reviewOrSave()
+    }
+
+
+    // Capture feedback: a quick white flash, then the photo shrinks into the page counter, which gives a bounce.
+    val flash = remember { Animatable(0f) }
+    val flight = remember { Animatable(0f) }
+    val counterPulse = remember { Animatable(1f) }
+    var flyingPage by remember { mutableStateOf<Bitmap?>(null) }
+    var screenOrigin by remember { mutableStateOf(Offset.Zero) }
+    var screenSize by remember { mutableStateOf(IntSize.Zero) }
+    /** Height of the bottom control panel (portrait), so the viewfinder can stay clear of it. */
+    var panelHeightPx by remember { mutableIntStateOf(0) }
+    var counterCenter by remember { mutableStateOf<Offset?>(null) }
+
+    fun flyIntoCounter(photo: File) {
+        scope.launch {
+            val thumb = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeOrientedScaled(photo.absolutePath, 480) }.getOrNull() }
+                ?: return@launch
+            flyingPage = thumb
+            flight.snapTo(0f)
+            flight.animateTo(1f, tween(durationMillis = 480, delayMillis = 120, easing = FastOutSlowInEasing))
+            flyingPage = null
+            counterPulse.snapTo(1.25f)
+            counterPulse.animateTo(1f, spring(dampingRatio = 0.4f))
+        }
+    }
+
+    fun capturePage(auto: Boolean = false) {
+        val capture = imageCapture ?: return
+        // A retake replaces a page, so it is allowed at the page limit. Not while Done is saving or once the scan is
+        // finished: such a shot was never imported and silently lost (F293). A two-page book shot needs room for both
+        // halves, or 99 pages plus a spread made 101.
+        val roomNeeded = if (scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0) 2 else 1
+        if (scanState.capturing || scanState.processing || scanState.completed || (!retaking && pages.size + roomNeeded > pageLimit)) return
+        // The page this shot replaces, fixed now: a retake cancelled with Back while the shutter ran used to be added
+        // as an extra page, and the index alone can point at another page by the time the photo arrives.
+        val retakeTarget: Uri? = if (retaking) pages[scanState.retakeIndex] else null
+        scanState.capturing = true
+        // A shutter shot counts as captured for auto-capture too, or it took the same page again a moment later (F602).
+        if (!auto) analyzer.noteCaptured()
+        ShutterTrace.begin(ShutterTrace.TO_REVIEW)
+        ShutterTrace.begin(ShutterTrace.TO_PAGE)
+        status = resources.getString(R.string.scan_status_capturing)
+        val previewQuadAtCapture = shownQuad?.copy()
+        scope.launch {
+            flash.snapTo(0.8f)
+            flash.animateTo(0f, tween(MotionTokens.MEDIUM_MS))
+        }
+
+        val id = UUID.randomUUID().toString()
+        val raw = File(sessionDir, "raw_$id.jpg")
+        // Made here, before the shutter: queued behind analysis frames it could come too late for CameraX to write the
+        // photo, or be refused outright once the screen's executor was shut down. An existing folder costs nothing.
+        sessionDir.mkdirs()
+        // The photo in raw is final (the sharpest of a burst, T71): the page is added as before.
+        fun onPhotoSaved() {
+                    ShutterTrace.end(ShutterTrace.TO_PAGE)
+                    // The screen was closed while the shutter was running; launching on its cancelled
+                    // scope would skip the cleanup below, so drop the raw file here.
+                    if (disposed.get()) {
+                        // A rotation recreated the screen while the shutter ran: hand the photo to the new
+                        // composition (same session folder) instead of losing the page.
+                        val rotating = (context as? Activity)?.isChangingConfigurations == true
+                        if (rotating && raw.exists()) {
+                            lateCaptures.update { it + (sessionId to (it[sessionId].orEmpty() + Uri.fromFile(raw).toString())) }
+                        } else {
+                            raw.delete()
+                        }
+                        return
+                    }
+                    // Keep the raw photo: cropping happens in the review step, from the full-size original.
+                    val captured = Uri.fromFile(raw)
+                    // The page this retake replaces, where it is now; gone (retake cancelled, page deleted) drops the shot.
+                    val retakeAt = retakeTarget?.let { target -> pages.indexOf(target).takeIf { scanState.retakeIndex >= 0 } ?: -1 } ?: -1
+                    if (scanState.completed || (retakeTarget != null && retakeAt < 0)) {
+                        scanState.capturing = false
+                        deleteInBackground(raw)
+                        return
+                    }
+                    val replacing = retakeAt >= 0
+                    if (replacing) {
+                        val old = pages[retakeAt]
+                        pages[retakeAt] = captured
+                        quads.remove(old.toString())
+                        filters.remove(old.toString())
+                        adjustments.remove(old.toString())
+                        if (old.scheme == "file") deleteInBackground(File(old.path.orEmpty()))
+                    } else {
+                        pages.add(captured)
+                    }
+                    scanState.capturing = false
+                    // ID cards keep only what was inside the guide; other pages are outlined in the background so the
+                    // review screen opens ready.
+                    val viewW = previewView.width.toFloat()
+                    val viewH = previewView.height.toFloat()
+                    val density = previewView.resources.displayMetrics.density
+                    val idMode = scanState.scanMode == ScanMode.ID_CARD
+                    val idRatio = scanState.idKind.heightRatio
+                    val detectsEdges = scanState.detectMode != DetectMode.NO_DETECT
+                    val cropJob = scope.launch {
+                        val guideCrop = if (!idMode) null else withContext(Dispatchers.Default) {
+                            runCatching {
+                                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                                BitmapFactory.decodeFile(raw.absolutePath, bounds)
+                                val turned = ExifInterface(raw.absolutePath).rotationDegrees % 180 != 0
+                                val (w, h) = if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
+                                idCardCrop(viewW, viewH, w, h, density, idRatio)
+                            }.getOrNull()
+                        }
+                        // With edge detection off an ID card's crop is the guide, so it does not wait for the detector.
+                        val detected = if (guideCrop != null && !detectsEdges) null else inspector.of(raw)?.first
+                        // Prefer the capture's own detection if confident, else the outline the user saw when pressing the shutter.
+                        val effectiveDetected = if (detected != null && !detected.isDefault) {
+                            detected
+                        } else if (previewQuadAtCapture != null && !previewQuadAtCapture.isDefault) {
+                            previewQuadAtCapture
+                        } else {
+                            detected
+                        }
+                        // ID cards: the card's own outline when it lies inside the guide (a tight, straightened crop),
+                        // else everything inside the guide as before. With edge detection off, always the guide.
+                        val quad = when {
+                            guideCrop == null -> effectiveDetected
+                            detectsEdges -> IdCardOutline.choose(guideCrop, effectiveDetected)
+                            else -> guideCrop
+                        }
+                        // T78: a curved page (a book page, a bent receipt) gets its bend from its text lines; a flat page or one
+                        // without readable lines stays as it is. Not for ID cards, nor a two-page spread (its halves get it below).
+                        val splitsSpread = scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0 && !replacing
+                        val shown = if (quad != null && !idMode && detectsEdges && !splitsSpread) proposedCurve(raw, quad) else quad
+                        if (shown != null && quads[captured.toString()] == null && pages.contains(captured)) quads[captured.toString()] = shown
+                        // Book mode, two pages: the spread is cut out and split at the spine into two pages (R29). S6: the cut
+                        // goes down the gutter's shadow when a clear one lies within 10 % of the middle, else at the middle.
+                        if (scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0 && !replacing && quad != null && pages.contains(captured)) {
+                            val leftFile = File(sessionDir, "raw_${id}_left.jpg")
+                            val rightFile = File(sessionDir, "raw_${id}_right.jpg")
+                            val cutAt = withContext(Dispatchers.Default) {
+                                runCatching { BookGutter.splitAtSpine(raw, quad, leftFile, rightFile) }.getOrNull()
+                            }
+                            val ok = cutAt != null
+                            val at = pages.indexOf(captured)
+                            // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
+                            if (ok && at >= 0 && !scanState.processing && !scanState.completed) {
+                                val halves = BookSpread.ordered(Uri.fromFile(leftFile), Uri.fromFile(rightFile), leftFirst = BookSpread.leftFirst(scanState.bookLayout))
+                                pages.removeAt(at)
+                                pages.addAll(at, halves)
+                                quads.remove(captured.toString())
+                                halves.forEach { quads[it.toString()] = CropQuad.DEFAULT }
+                                // T78: each half's bend from its own text lines (near the spine the lines curve most).
+                                halves.forEach { half ->
+                                    val proposed = proposedCurve(File(half.path.orEmpty()), CropQuad.DEFAULT)
+                                    if (proposed.isCurved && quads[half.toString()] == CropQuad.DEFAULT) quads[half.toString()] = proposed
+                                }
+                                scanState.bookHalves = scanState.bookHalves + halves.map { it.toString() }
+                                // The live split line follows the cuts made so far (no gutter search on camera frames).
+                                scanState.bookSplitPreview = BookGutter.previewFraction(scanState.bookSplitPreview, cutAt ?: 0.5f)
+                                status = resources.getString(R.string.scan_status_spread_split, at + 1, at + 2)
+                                // The spread photo is kept in the session's spreads folder until the scan is saved or
+                                // discarded (it goes with the session folder), with a record of which half each page is,
+                                // so a bad cut can be made again later. Not moved, it is deleted as before. Runs even if the
+                                // screen closes meanwhile, so the spread never stays beside the pages as a loose photo.
+                                withContext(NonCancellable + Dispatchers.IO) {
+                                    val kept = runCatching { BookSpreadStore.keep(sessionDir, raw, leftFile, rightFile, cutAt ?: 0.5f, quad) }.getOrDefault(false)
+                                    if (!kept) raw.delete()
+                                }
+                            } else {
+                                leftFile.delete(); rightFile.delete()
+                            }
+                        }
+                    }
+                    if (idMode) idCropJobs[captured.toString()] = cropJob
+                    status = when {
+                        replacing -> resources.getString(R.string.scan_status_page_retaken, retakeAt + 1)
+                        scanState.scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_saved)
+                        scanState.scanMode == ScanMode.ID_CARD && pages.size == pageLimit -> resources.getString(R.string.scan_status_id_ready)
+                        else -> resources.getString(R.string.scan_status_page_captured, pages.size)
+                    }
+                    if (replacing) {
+                        // Straight back to the page that was retaken, so it can be checked at once.
+                        scanState.reviewIndex = retakeAt
+                        scanState.retakeIndex = -1
+                        scanState.reviewing = true
+                    } else if (retakeOfPage != null) finishScan() else flyIntoCounter(raw)
+                }
+
+        fun onPhotoFailed(exception: ImageCaptureException) {
+                    scanState.capturing = false
+                    // The shot failed, so the page was not captured: let auto-capture try it again.
+                    analyzer.rearm()
+                    // A half-written file must not be mistaken for a page later.
+                    deleteInBackground(raw)
+                    status = when (exception.imageCaptureError) {
+                        ImageCapture.ERROR_FILE_IO -> resources.getString(R.string.scan_error_save_photo)
+                        ImageCapture.ERROR_CAMERA_CLOSED -> resources.getString(R.string.scan_error_camera_closed)
+                        else -> resources.getString(R.string.scan_error_capture_retry)
+                    }
+        }
+
+        // T71: focus and meter on the page first (a short wait at most), then the photo; a blurred photo gets up to two
+        // more within the burst budget and the sharpest is kept. Not cancelled with the screen: a photo that was taken
+        // is always handed on (onPhotoSaved keeps it across a rotation or deletes it).
+        val focusPage = previewQuadAtCapture?.takeIf { !it.isDefault }
+        val frame = detection
+        val flashMayFire = FlashSupport.captureFlashMode(scanState.flashMode, scanState.hasFlash) != ImageCapture.FLASH_MODE_OFF
+        scope.launch(NonCancellable) {
+            val camera = boundCamera
+            val now = SystemClock.uptimeMillis()
+            val tappedRecently = now - lastTapFocusAt[0] < PreShutterFocus.HOLD_SECONDS * 1000
+            if (camera != null && focusPage != null && frame != null && !tappedRecently && !disposed.get()) {
+                val centre = PreShutterFocus.pageCentre(focusPage)
+                val onView = PreShutterFocus.toView(centre, frame.frameWidth, frame.frameHeight, previewView.width.toFloat(), previewView.height.toFloat())
+                if (onView != null && PreShutterFocus.needed(lastShutterFocus[0], centre, now)) {
+                    val focused = camera.cameraControl.focusBeforeShutter(previewView, onView.first, onView.second, mainExecutor)
+                    lastShutterFocus[0] = PreShutterFocus.Done(centre.first, centre.second, SystemClock.uptimeMillis(), focused == true)
+                }
+            }
+            // R149: a manual shutter waits at most ShutterSteadyWait.MAX_WAIT_MS for a steadier frame, then fires anyway.
+            if (!auto) {
+                val pressedAt = SystemClock.uptimeMillis()
+                while (!disposed.get()) {
+                    val t = SystemClock.uptimeMillis()
+                    if (!shutterWait.shouldWait(t, t - pressedAt)) break
+                    delay(20)
+                }
+            }
+            val shotStart = SystemClock.uptimeMillis()
+            shutterSound.play()
+            capture.shootInto(raw, mainExecutor)?.let { onPhotoFailed(it); return@launch }
+            var lastShotMs = SystemClock.uptimeMillis() - shotStart
+            val savedAt = SystemClock.uptimeMillis()
+            val shots = mutableListOf(raw)
+            val scores = mutableListOf<Double?>()
+            // Only scored when a burst could follow: with the flash on, no time is spent reading the photo.
+            val firstBlurry = !flashMayFire && !shutterSound.required && !disposed.get() &&
+                SharpestOfBurst.needsSharper(photoSharpness(raw, previewQuadAtCapture).also { scores += it })
+            if (firstBlurry) status = resources.getString(R.string.scan_status_sharper_photo)
+            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire, shutterSound.required)) {
+                val extra = File(sessionDir, "raw_${id}_burst${shots.size}.jpg")
+                val started = SystemClock.uptimeMillis()
+                if (capture.shootInto(extra, mainExecutor) != null) { deleteInBackground(extra); break }
+                lastShotMs = SystemClock.uptimeMillis() - started
+                shots += extra
+                val score = photoSharpness(extra, previewQuadAtCapture)
+                scores += score
+                if ((score ?: 0.0) >= PageQuality.BLUR_LIMIT) break
+            }
+            if (shots.size > 1) {
+                val best = SharpestOfBurst.sharpest(scores)
+                // A rename replaces the first photo in one step; if it fails, the first photo simply stays.
+                if (best != 0) withContext(Dispatchers.IO) { shots[best].renameTo(raw) }
+                shots.drop(1).forEach { if (it.exists()) deleteInBackground(it) }
+            }
+            onPhotoSaved()
+        }
+    }
+
+    LaunchedEffect(scanState.trySample) {
+        if (!scanState.trySample) return@LaunchedEffect
+        scanState.trySample = false
+        if (pages.size >= pageLimit) return@LaunchedEffect
+        val sample = File(sessionDir, "raw_sample_${UUID.randomUUID()}.jpg")
+        val quad = withContext(Dispatchers.IO) {
+            runCatching {
+                sessionDir.mkdirs()
+                val bitmap = renderSampleScanBitmap()
+                try {
+                    sample.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                } finally {
+                    bitmap.recycle()
+                }
+                runCatching { OpenCvScanProcessor.detectCrop(sample) }.getOrNull()
+            }
+        }
+        if (quad.isFailure || !sample.exists()) {
+            deleteInBackground(sample)
+            status = resources.getString(R.string.intro_doc_sample_failed)
+            return@LaunchedEffect
+        }
+        val uri = Uri.fromFile(sample)
+        pages.add(uri)
+        quad.getOrNull()?.let { quads[uri.toString()] = it }
+        status = resources.getString(R.string.intro_doc_sample_ready)
+        scanState.openReviewAt(pages.lastIndex)
+    }
+
+    LaunchedEffect(scanState.focusPoint) {
+        if (scanState.focusPoint != null) {
+            delay(1.seconds)
+            scanState.focusPoint = null
+        }
+    }
+
+    LaunchedEffect(status) {
+        if (status != null) {
+            // A removal message stays as long as its Undo works (six seconds, see pendingDelete).
+            delay(if (pendingDelete != null && status == undoStatus) 6.seconds else 3.seconds)
+            status = null
+        }
+    }
+
+    LaunchedEffect(autoCaptureSignal) {
+        if (autoCaptureSignal > 0 && autoCapture && !scanState.capturing && !scanState.reviewing && (retaking || pages.size < pageLimit)) {
+            scanState.markAutoHintSeen()
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            // auto = true (F602): an automatic shot already waited for a steady, sharp frame; it used to take the
+            // manual shutter's extra steady wait as well.
+            capturePage(auto = true)
+        }
+    }
+
+    // Re-keyed on `reviewing`: the camera is released while the review step is up, so the preview and
+    // OpenCV analysis stop costing battery behind a screen that doesn't show them, and bound again after.
+    // Saved, so a rotation (no transition) does not wait again.
+    var enterSettled by rememberSaveable { mutableStateOf(false) }
+    val motionEnabled = rememberMotionEnabled()
+    // Counts binding requests. CameraX answers each one later on the main thread, and an answer to an out-of-date request
+    // (the review step opened, HD toggled, a retry) must not bind the camera behind the screen that replaced it.
+    val bindGeneration = remember { AtomicInteger() }
+    // The one observer of the camera's state, so a rebind replaces it instead of piling up another.
+    val cameraStateWatch = remember { CameraStateWatch() }
+    // With two streams only, QR mode and page mode bind different streams, so a mode change binds again then.
+    LaunchedEffect(permissionGranted, lifecycleOwner, scanState.reviewing, retryTrigger, scanState.hdCapture, cameraSetup, if (cameraSetup.allStreams) null else scanState.barcodeMode) {
+        val generation = bindGeneration.incrementAndGet()
+        val setup = cameraSetup
+        val hdNow = scanState.hdCapture && setup.highResolution
+        val qrOnly = scanState.barcodeMode
+        if (!permissionGranted) return@LaunchedEffect
+        if (scanState.reviewing) {
+            cameraStateWatch.stop()
+            cameraProvider?.unbindAll()
+            imageCapture = null
+            boundCamera = null
+            boundUseCases = emptyList()
+            return@LaunchedEffect
+        }
+        val future = ProcessCameraProvider.getInstance(context.applicationContext)
+        // Binding the camera holds the main thread for several frames. Done while the screen was still animating in,
+        // it made the opening stutter (owner, 2026-11-16), so the first bind waits for the transition to finish.
+        if (!enterSettled) {
+            if (motionEnabled) delay(CameraEnterDuration + 20L)
+            enterSettled = true
+        }
+        future.addListener({
+            // The screen may have been left, or this request replaced by a newer one, before the provider became ready.
+            if (disposed.get() || generation != bindGeneration.get()) return@addListener
+            runCatching {
+                val provider = future.get()
+                if (disposed.get()) {
+                    provider.unbindAll()
+                    return@addListener
+                }
+                if (generation != bindGeneration.get()) return@addListener
+                cameraProvider = provider
+                // The same 4:3 field of view for preview, capture and analysis, so what the overlay outlines is what is saved.
+                val selector = ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .build()
+                val preview = Preview.Builder().setResolutionSelector(selector).build().also { it.surfaceProvider = previewView.surfaceProvider }
+                // Standard: about 12 MP, enough for the 3400 px the pipeline keeps, with no extra shutter lag, disk or
+                // decode time. HD: up to about 48 MP where the sensor offers it (a closest-lower rule, so a 12 MP phone
+                // stays at 12 MP), preferring resolution over capture rate, with the quality capture mode and quality 98.
+                // The extra pixels are kept: the page is cut out of a larger photo, so small print stays sharp.
+                val captureSelector = ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .setResolutionStrategy(
+                        ResolutionStrategy(
+                            // 4096x3072, not 4000x3000: the closest-lower rule skipped a 4096x3072 camera's full size and
+                            // took 3456x2592, a third fewer pixels (measured on the owner's phone, see CaptureSizes).
+                            if (hdNow) android.util.Size(CaptureSizes.HD_WIDTH, CaptureSizes.HD_HEIGHT)
+                            else android.util.Size(CaptureSizes.STANDARD_WIDTH, CaptureSizes.STANDARD_HEIGHT),
+                            ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
+                        )
+                    )
+                    .apply { if (hdNow) setAllowedResolutionMode(ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE) }
+                    .build()
+                val capture = ImageCapture.Builder()
+                    .setResolutionSelector(captureSelector)
+                    // Quality mode for every capture (2026-11-18; standard used the low-latency mode). In low-latency mode
+                    // CameraX takes the frame without the focus and exposure pre-capture sequence and may skip the
+                    // camera's multi-frame noise reduction, so a page caught while focus was still settling came out soft.
+                    // Auto-capture already waits for a steady, sharp page, so the extra few hundred milliseconds cost
+                    // little. Quality 97: at 95 the strokes of small print showed JPEG ringing after the filters.
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                    .setJpegQuality(if (hdNow) 98 else 97)
+                    .build()
+                // Live detection stays bounded at 4:3 1280x960 (or the nearest lower size the camera offers): the detector
+                // scales every frame down to 900 px anyway, so a larger stream only costs conversion time and memory.
+                // Capture keeps its own high-resolution selector, so this does not shrink saved pages.
+                val analysisSelector = ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .setResolutionStrategy(
+                        ResolutionStrategy(android.util.Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)
+                    )
+                    .build()
+                val analysis = ImageAnalysis.Builder()
+                    .setResolutionSelector(analysisSelector)
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                    .build()
+                    .also { it.setAnalyzer(analysisExecutor, frameAnalyzer) }
+
+                provider.unbindAll()
+                if (disposed.get() || generation != bindGeneration.get()) return@addListener
+
+                // Tablets and Chromebooks may only have a front or external camera; any camera beats none.
+                val cameraSelector = when {
+                    provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.DEFAULT_BACK_CAMERA
+                    provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
+                    else -> CameraSelector.Builder().build()
+                }
+                // Two streams only (CameraSetup): the photo when scanning pages, the detection frames in QR mode.
+                val useCases = when {
+                    setup.allStreams -> listOf(preview, capture, analysis)
+                    qrOnly -> listOf(preview, analysis)
+                    else -> listOf(preview, capture)
+                }
+                val camera = provider.bindToLifecycle(lifecycleOwner, cameraSelector, *useCases.toTypedArray())
+                scanState.frontCamera = camera.cameraInfo.lensFacing == CameraSelector.LENS_FACING_FRONT
+                // R176: the outline is laid over the preview in the analysed frame's shape; if the two streams came out
+                // in different shapes (both ask for 4:3, with fallback) the outline is offset. Said once in the log.
+                if (analysis in useCases) {
+                    val p = preview.resolutionInfo?.resolution
+                    val a = analysis.resolutionInfo?.resolution
+                    if (p != null && a != null && !OverlayMapping.sameShape(p.width, p.height, a.width, a.height)) {
+                        Log.w("ScanProCamera", "Preview ${p.width}x${p.height} and analysis ${a.width}x${a.height} differ in shape; the outline may be offset")
+                    }
+                }
+                // STANDARD_PHOTO exists only because HD was refused with three streams: not kept, so the next open tries HD again.
+                CameraSetup.working = if (setup == CameraSetup.STANDARD_PHOTO) CameraSetup.FULL else setup
+                // On a 12 MP camera HD asks for nothing more than standard: the switch would do nothing, so it goes.
+                // An empty list means the camera could not be asked: keep the switch then. Gone too once this camera
+                // has refused high-resolution photos (CameraSetup).
+                val sizes = CaptureSizes.jpegSizes(provider, cameraSelector)
+                scanState.hdOffered = CaptureSizes.hdOffer(sizes)
+                Log.d(
+                    "ScanProAnalyzer",
+                    "Camera setup $setup, HD on=$hdNow offered=${scanState.hdOffered}; JPEG sizes (incl. high-res): ${CaptureSizes.describe(sizes)}; " +
+                        "max-resolution mode: ${CaptureSizes.describe(CaptureSizes.maxResolutionSizes(provider, cameraSelector))}"
+                )
+                imageCapture = capture.takeIf { it in useCases }
+                scanState.hasFlash = camera.cameraInfo.hasFlashUnit()
+                boundCamera = camera
+                boundUseCases = useCases
+                cameraError = null
+                // No detection frames, so nothing updates the guidance: say what to do instead of "point at a document".
+                if (!setup.allStreams && !qrOnly) liveGuidance = resources.getString(R.string.scan_guidance_no_live_outline)
+                // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
+                val openTracker = CameraOpenTracker()
+                cameraStateWatch.watch(camera.cameraInfo.cameraState, lifecycleOwner) { state ->
+                    if (openTracker.onState(state.type == CameraState.Type.OPEN)) cameraOpenTick++
+                    val error = state.error
+                    // The camera's driver refused these streams although CameraX accepted them: try the same setup once
+                    // more (a passing stream error), then bind a smaller one (R109, CameraErrorRecovery).
+                    val step = error?.let { errorRecovery.onStateError(setup, hdNow && (setup.allStreams || !qrOnly), it.code) }
+                    if (step != null && step != CameraErrorRecovery.Step.ShowError && generation == bindGeneration.get() && !disposed.get()) {
+                        Log.w("ScanProCamera", "Camera error ${error?.code} on setup $setup: $step")
+                        cameraStateWatch.stop()
+                        when (step) {
+                            CameraErrorRecovery.Step.RetrySame -> retryTrigger++
+                            is CameraErrorRecovery.Step.StepDown -> cameraSetup = step.setup
+                            CameraErrorRecovery.Step.DropHd -> scanState.hdCapture = false
+                            else -> Unit
+                        }
+                        return@watch
+                    }
+                    cameraError = if (error == null) null else when (error.code) {
+                        CameraState.ERROR_CAMERA_IN_USE,
+                        CameraState.ERROR_MAX_CAMERAS_IN_USE -> resources.getString(R.string.scan_error_camera_in_use)
+                        CameraState.ERROR_CAMERA_DISABLED -> resources.getString(R.string.scan_error_camera_disabled)
+                        CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> resources.getString(R.string.scan_error_camera_dnd)
+                        CameraState.ERROR_STREAM_CONFIG -> resources.getString(R.string.scan_error_camera_stream)
+                        else -> if (error.type == CameraState.ErrorType.CRITICAL) resources.getString(cameraErrorText(R.string.scan_error_camera_stopped, showCompatScanner)) else null
+                    }
+                }
+                camera.cameraInfo.zoomState.value?.let { scanState.maxZoomRatio = it.maxZoomRatio }
+                val exposureState = camera.cameraInfo.exposureState
+                if (exposureState.isExposureCompensationSupported) {
+                    scanState.exposureMin = exposureState.exposureCompensationRange.lower
+                    scanState.exposureMax = exposureState.exposureCompensationRange.upper
+                    scanState.exposureIndex = exposureState.exposureCompensationIndex.coerceIn(scanState.exposureMin, scanState.exposureMax)
+                    val step = exposureState.exposureCompensationStep
+                    darkRoom = DarkRoomExposure(DarkRoomExposure.stepsPerEv(step.numerator, step.denominator), scanState.exposureMin, scanState.exposureMax)
+                } else {
+                    darkRoom = null
+                    scanState.exposureMin = 0
+                    scanState.exposureMax = 0
+                    scanState.exposureIndex = 0
+                }
+            }.onFailure { failure ->
+                // No stream combination this camera supports (CameraSetup): try a smaller setup before giving up.
+                val smaller = if (CameraSetup.canStepDownFrom(failure)) setup.next(hdNow) else null
+                if (smaller == null && hdNow && !qrOnly && CameraSetup.canStepDownFrom(failure) && generation == bindGeneration.get() && !disposed.get()) {
+                    // The smallest setup refused HD's size: HD off (the switch stays, R191) and bind again.
+                    Log.w("ScanProCamera", "Camera refused HD on setup $setup, HD off", failure)
+                    scanState.hdCapture = false
+                } else if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
+                    Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
+                    cameraSetup = smaller
+                } else {
+                    cameraError = resources.getString(cameraErrorText(R.string.scan_error_camera_open, showCompatScanner))
+                }
+            }
+        }, mainExecutor)
+    }
+
+    // Volume keys take a photo while this screen can; presses arrive from the activity.
+    // The screen is not restarted on rotation, so the camera must be told the new rotation (see followDisplayRotation).
+    DisposableEffect(boundUseCases) {
+        val stop = if (boundUseCases.isEmpty()) ({}) else followDisplayRotation(context, previewView, boundUseCases)
+        onDispose(stop)
+    }
+    DisposableEffect(scanState.reviewing, scanState.barcodeMode, permissionGranted) {
+        HardwareShutter.active = permissionGranted && !scanState.reviewing && !scanState.barcodeMode
+        onDispose { HardwareShutter.active = false }
+    }
+    val shutterPresses by HardwareShutter.presses.collectAsState()
+    LaunchedEffect(shutterPresses) {
+        if (shutterPresses > 0 && HardwareShutter.active && !scanState.capturing && (retaking || pages.size < pageLimit)) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            capturePage()
+        }
+    }
+
+    // 17: a level bubble from the accelerometer, so an oblique angle shows before the capture.
+    var tilt by remember { mutableStateOf(Offset.Zero) }
+    val levelShowing = scanState.showLevel && permissionGranted && !scanState.barcodeMode && !scanState.reviewing && scanState.scanMode != ScanMode.ID_CARD
+    DisposableEffect(levelShowing) {
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val accelerometer = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val listener = object : SensorEventListener {
+            private var sx = 0f
+            private var sy = 0f
+            override fun onSensorChanged(event: SensorEvent) {
+                // Degrees of lean along each axis; smoothed so the bubble glides.
+                val x = Math.toDegrees(atan2(event.values[0].toDouble(), event.values[2].toDouble().coerceAtLeast(0.01))).toFloat()
+                val y = Math.toDegrees(atan2(event.values[1].toDouble(), event.values[2].toDouble().coerceAtLeast(0.01))).toFloat()
+                sx += (x - sx) * 0.2f
+                sy += (y - sy) * 0.2f
+                tilt = Offset(sx, sy)
+            }
+            // Only the readings matter for the bubble level; a change in the sensor's accuracy needs no reaction.
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) { /* the level only needs the readings */ }
+        }
+        // Registered only while the bubble is on screen: at SENSOR_DELAY_UI the callback runs dozens of
+        // times a second, which is pure waste while nothing shows the readings.
+        if (levelShowing && accelerometer != null) sensors.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+        onDispose { sensors?.unregisterListener(listener) }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            scanState.overflowOpen = false
+            disposed.set(true)
+            bindGeneration.incrementAndGet()
+            cameraStateWatch.stop()
+            cameraProvider?.unbindAll()
+            analysisExecutor.shutdownNow()
+            barcodeAnalyzer.close()
+            // Leaving without Done discards the session's captures. A rotation recreates the screen
+            // with the same saved pages, so keep the files then.
+            val changingConfigurations = (context as? Activity)?.isChangingConfigurations == true
+            // Up to a hundred large JPEGs: not on the main thread during the exit animation.
+            if (shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
+                Thread { sessionDir.deleteRecursively() }.start()
+            }
+            analyzer.close()
+        }
+    }
+
+    // Photos finished by the previous incarnation of this screen while it was being rotated.
+    LaunchedEffect(sessionId) {
+        lateCaptures.collect { waiting ->
+            val late = waiting[sessionId] ?: return@collect
+            lateCaptures.update { it - sessionId }
+            late.map(Uri::parse).forEach { uri ->
+                when {
+                    pages.contains(uri) -> Unit
+                    pages.size < pageLimit -> pages.add(uri)
+                    // No room for it any more: a photo nobody will see must not stay in the session folder.
+                    else -> uri.path?.let { deleteInBackground(File(it)) }
+                }
+            }
+        }
+    }
+
+    // Clear out sessions abandoned by a crash or process death more than a day ago (once per app process).
+    LaunchedEffect(Unit) {
+        if (!oldSessionsCleaned) {
+            oldSessionsCleaned = true
+            withContext(Dispatchers.IO) {
+                val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+                scannerSessionRoot(context).listFiles()
+                    ?.filter { it.name != sessionId && it.lastModified() < cutoff && !File(it, SESSION_PENDING_IMPORT).exists() }
+                    ?.forEach { it.deleteRecursively() }
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                // Granted in Settings and came back: the panel must go without a tap.
+                permissionGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(scanState.flashMode, boundCamera, scanState.hasFlash, cameraOpenTick) {
+        // torchEnabled follows flashMode and hasFlash, this effect's keys, so Torch applies the moment it is picked.
+        // cameraOpenTick re-applies it when the same camera opens again (flash-2); enableTorch is idempotent.
+        if (scanState.hasFlash) boundCamera?.cameraControl?.enableTorch(torchEnabled)
+        imageCapture?.flashMode = FlashSupport.captureFlashMode(scanState.flashMode, scanState.hasFlash)
+    }
+
+    // snapshotFlow, not effect keys: a pinch changes the zoom every frame, and re-keying the effect on it
+    // cancelled and restarted a coroutine per frame. One effect per camera now watches the values instead.
+    LaunchedEffect(boundCamera) {
+        val camera = boundCamera ?: return@LaunchedEffect
+        snapshotFlow { scanState.zoomRatio.coerceIn(1f, scanState.maxZoomRatio) }.collectLatest { camera.cameraControl.setZoomRatio(it) }
+    }
+
+    LaunchedEffect(boundCamera) {
+        val camera = boundCamera ?: return@LaunchedEffect
+        snapshotFlow { Triple(scanState.exposureIndex, scanState.exposureMin, scanState.exposureMax) }.collectLatest { (index, min, max) ->
+            if (min < max) camera.cameraControl.setExposureCompensationIndex(index.coerceIn(min, max))
+        }
+    }
+
+    // The page strip's thumbnails are kept here, above the review's early return, not in the strip: the strip leaves
+    // the screen whenever the review opens and moves to the side panel when the phone turns, and each time it rendered
+    // every thumbnail again from the full photos while the camera was starting up.
+    val stripThumbnails = remember { capturedStripCache() }
+
+    // "Discard these pages?" when leaving with pages not saved; shown over the camera and over the review.
+    val quitDialog: @Composable () -> Unit = {
+        if (scanState.confirmQuit) {
+            AlertDialog(
+                onDismissRequest = { scanState.confirmQuit = false },
+                title = { Text(stringResource(R.string.scan_quit_title)) },
+                text = {
+                    Column(
+                        Modifier.verticalScroll(
+                        rememberScrollState()
+                    )) { Text(stringResource(R.string.scan_quit_body)) }
+                },
+                confirmButton = { TextButton(onClick = { scanState.confirmQuit = false; closeScreen() }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { TextButton(onClick = { scanState.confirmQuit = false }) { Text(stringResource(R.string.common_cancel)) } }
+            )
+        }
+    }
+
+    // Photos from another app being copied in: a plain progress screen, not the camera or its permission panel.
+    if (importingIncoming) {
+        IncomingImportProgress()
+        return
+    }
+
+    // Pages already taken (restored after the system closed the app, which also takes back a one-time camera
+    // permission) go to the review, which needs no camera: the permission panel used to hide them, Back did nothing
+    // and its Cancel deleted every page without asking.
+    if (!permissionGranted && pages.isEmpty()) {
+        val activity = context.findActivity()
+        val askable = activity == null || cameraPermissionAskable(
+            askedBefore = permissionRefused,
+            rationale = ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+        )
+        PermissionPanel(
+            askable = askable,
+            onRequest = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+            onFallback = if (showCompatScanner) onFallbackScanner else null,
+            onClose = onClose
+        )
+        return
+    }
+
+    if ((scanState.reviewing || !permissionGranted) && pages.isNotEmpty()) {
+        // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
+        LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
+        ScanReviewScreen(
+            pages = pages,
+            quads = quads,
+            filters = filters,
+            adjustments = adjustments,
+            newPageAdjustments = newPageAdjustments,
+            quality = quality,
+            onCropEdited = { key -> quality[key]?.let { if (PageIssue.CHECK_EDGES in it) quality[key] = it - PageIssue.CHECK_EDGES } },
+            defaultFilter = sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter,
+            onDefaultFilterChange = { sessionFilter = it },
+            index = scanState.reviewIndex,
+            processing = scanState.processing,
+            onIndexChange = { scanState.reviewIndex = it },
+            onAdd = { scanState.leaveReviewForCamera() },
+            // Without the camera there is nothing to go back to (Back did nothing here): it asks to discard instead, as
+            // closing the camera does. Photos from another app are often reviewed this way, with the camera never allowed.
+            onBack = { if (!permissionGranted) requestClose() else { scanState.leaveReviewForCamera() } },
+            onDone = ::saveReviewed,
+            onRetake = {
+                if (scanState.idComposite != null && pages.getOrNull(scanState.reviewIndex)?.toString() == scanState.idComposite) {
+                    // The composed ID page can only be shot again as a whole: both sides, front first.
+                    val composed = pages[scanState.reviewIndex]
+                    pages.clear()
+                    quads.remove(composed.toString())
+                    deleteInBackground(File(composed.path.orEmpty()))
+                    scanState.idComposite = null
+                    scanState.retakeIndex = -1
+                    status = resources.getString(R.string.scan_status_id_retake)
+                } else {
+                    scanState.retakeIndex = scanState.reviewIndex.coerceIn(0, pages.lastIndex)
+                    status = resources.getString(R.string.scan_status_retaking_page, scanState.retakeIndex + 1)
+                }
+                scanState.reviewing = false
+            },
+            name = scanState.documentName,
+            // A page shot again for a saved document keeps that document's name.
+            onNameChange = if (retakeOfPage == null && !appending) ({ scanState.documentName = it }) else null,
+            folder = scanState.documentFolder,
+            folders = folders,
+            onFolderChange = if (retakeOfPage == null && !appending) ({ scanState.documentFolder = it }) else null,
+            onRotated = { turned ->
+                // The inspector keeps one result per file, found on the photo the way up it was then, and Save falls
+                // back to its outline for a page that has none yet (a gallery pick not shown in the review): drop it
+                // for the turned photos, and find it again now on the turned photo so Save need not wait for it.
+                val stale = turned.mapTo(HashSet()) { File(it.path.orEmpty()).absolutePath }
+                inspector.retain(pages.mapTo(HashSet()) { File(it.path.orEmpty()).absolutePath } - stale)
+                scope.launch {
+                    turned.forEach { page ->
+                        if (pages.contains(page) && quads[page.toString()] == null) inspector.of(File(page.path.orEmpty()))
+                    }
+                }
+                // Their strip thumbnails go too: a page with no outline yet, or uncropped, keeps its key when turned.
+                val turnedKeys = turned.map { "$it#" }
+                stripThumbnails.snapshot().keys
+                    .filter { k -> turnedKeys.any { k.startsWith(it) } }
+                    .forEach { stripThumbnails.remove(it) }
+            }
+        )
+        quitDialog()
+        return
+    }
+
+    // The scanner's chrome uses the dark theme's surfaces whatever the app theme, so the preview reads as the content.
+    val scanLine = ScanProTheme.colors.scanLine
+        // The hint / Undo chip. Portrait: in the dark band above the viewfinder, where the live guidance pill sits (that
+        // pill is hidden while a hint shows), so it neither covers the outline nor resizes the frame. Landscape: in the panel.
+        val statusChip: @Composable (Modifier) -> Unit = { modifier ->
+        Surface(
+            shape = RoundedCornerShape(50),
+            // Dark like the guidance pill: it can sit over the camera image on shorter screens.
+            color = Color.Black.copy(alpha = 0.6f),
+            modifier = modifier
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    status.orEmpty(),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp).semantics { liveRegion = LiveRegionMode.Polite }
+                )
+                pendingDelete?.takeIf { status == undoStatus }?.let { deleted ->
+                    // Undo puts the page back where it was, with its outline, filter and sliders.
+                    TextButton(onClick = {
+                        val at = deleted.index.coerceAtMost(pages.size)
+                        pages.add(at, deleted.uri)
+                        scanState.shiftRetakeAfterInsert(at)
+                        val key = deleted.uri.toString()
+                        deleted.quad?.let { quads[key] = it }
+                        deleted.filter?.let { filters[key] = it }
+                        deleted.adjustments?.let { adjustments[key] = it }
+                        if (deleted.wasComposite) scanState.idComposite = key
+                        // The removal before this one (D04) can be undone next, with its own message.
+                        pendingDelete = earlierDeletes.pop()
+                        status = pendingDelete?.let { resources.getString(R.string.scan_status_page_removed, it.index + 1) }
+                            ?: resources.getString(R.string.scan_status_page_restored, at + 1)
+                        if (pendingDelete != null) undoStatus = status
+                    }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                        Text(stringResource(R.string.common_undo), color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(CameraBackdrop)
+            .onGloballyPositioned { screenOrigin = it.positionInRoot(); screenSize = it.size }
+    ) {
+        // Pinch to zoom. A touch that ever had two fingers down is a pinch, not a tap to focus.
+        val twoFingers = remember { BooleanArray(1) }
+        val pinchDetector = remember(context) {
+            ScaleGestureDetector(
+                context,
+                object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    override fun onScale(detector: ScaleGestureDetector): Boolean {
+                        scanState.zoomRatio = (scanState.zoomRatio * detector.scaleFactor).coerceIn(1f, scanState.maxZoomRatio.coerceAtLeast(1f))
+                        return true
+                    }
+                }
+            )
+        }
+        // The viewfinder shows the whole 4:3 frame, and the page outline is drawn over that same frame, so both live in
+        // one box that stops above the control panel. Before, the panel was drawn over the bottom of the frame and hid
+        // the bottom edge and corners of the outline. The top of the frame stays where it was and the frame shrinks a
+        // little to end above the panel (FIT_CENTER keeps the whole frame, so nothing is cropped).
+        // Landscape: the panel is on the right, and the box ends where it starts.
+        val density = LocalDensity.current
+        val previewInsets: Pair<Dp, Dp> =
+            if (landscape || screenSize.width == 0 || panelHeightPx == 0) 0.dp to 0.dp else {
+                // The hint chip is not in the portrait panel (it sits above the viewfinder), so the panel's height is steady.
+                val reserved = panelHeightPx
+                val frameHeight = screenSize.width * 4f / 3f
+                val limit = screenSize.height - reserved
+                val naturalTop = (screenSize.height - frameHeight) / 2f
+                if (naturalTop + frameHeight <= limit) 0.dp to 0.dp else {
+                    with(density) { naturalTop.coerceAtLeast(0f).toDp() to reserved.toDp() }
+                }
+            }
+        val previewTop by androidx.compose.animation.core.animateDpAsState(previewInsets.first, tween(MotionTokens.SMALL_MS), label = "previewTop")
+        val previewBottom by androidx.compose.animation.core.animateDpAsState(previewInsets.second, tween(MotionTokens.SMALL_MS), label = "previewBottom")
+        Box(Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance)) {
+            AndroidView(
+                factory = { previewView },
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = previewAlpha },
+                update = { view ->
+                    view.setOnTouchListener { _, event ->
+                        if (event.actionMasked == MotionEvent.ACTION_DOWN) twoFingers[0] = false
+                        if (event.pointerCount > 1) twoFingers[0] = true
+                        pinchDetector.onTouchEvent(event)
+                        if (event.action == MotionEvent.ACTION_UP && !twoFingers[0]) {
+                            // Report the tap as a click for accessibility services.
+                            view.performClick()
+                            scanState.focusPoint = Offset(event.x, event.y)
+                            lastTapFocusAt[0] = SystemClock.uptimeMillis()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            boundCamera?.let { camera ->
+                                val point = view.meteringPointFactory.createPoint(event.x, event.y)
+                                val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+                                    .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                                    .build()
+                                camera.cameraControl.startFocusAndMetering(action)
+                            }
+                        }
+                        true
+                    }
+                }
+            )
+
+            if (scanState.showGrid && !scanState.reviewing) ThirdsGrid()
+            if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
+                // ID card mode (2026-11-19, it had no outline): the card is outlined once it is seen inside the guide,
+                // and that outline is what the capture keeps. Anything else found in the frame is not drawn.
+                val idMode = scanState.scanMode == ScanMode.ID_CARD
+                val idRatio = scanState.idKind.heightRatio
+                DocumentBoundaryOverlay(
+                    // Lambdas read while drawing: a new detection redraws the overlay, not the whole screen (PLAN-perf-2).
+                    detection = { detection },
+                    quad = {
+                        val outline = shownQuad
+                        val frame = detection
+                        if (!idMode || outline == null || frame == null) outline else {
+                            val guide = idCardCrop(
+                                previewView.width.toFloat(), previewView.height.toFloat(), frame.frameWidth, frame.frameHeight,
+                                previewView.resources.displayMetrics.density, idRatio
+                            )
+                            outline.takeIf { guide != null && IdCardOutline.fits(guide, it) }
+                        }
+                    },
+                    stable = stable,
+                    mirrored = scanState.frontCamera
+                )
+            }
+            if (scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0 && !scanState.barcodeMode && !scanState.reviewing) {
+                val tracking = scanState.detectMode != DetectMode.NO_DETECT
+                BookSplitGuide(
+                    detection = { if (tracking) detection else null },
+                    quad = { if (tracking) shownQuad else null },
+                    accent = scanLine,
+                    leftFirst = BookSpread.leftFirst(scanState.bookLayout),
+                    mirrored = scanState.frontCamera,
+                    splitAt = { scanState.bookSplitPreview ?: 0.5f }
+                )
+            }
+            if (scanState.scanMode == ScanMode.ID_CARD) {
+                // Which side is next, and how many there are: "Front · 1 of 2", then "Back · 2 of 2".
+                val idLabel = when {
+                    scanState.idKind == IdCardKind.PASSPORT -> stringResource(R.string.scan_id_passport_page)
+                    scanBothSides -> {
+                        val back = pages.isNotEmpty()
+                        stringResource(
+                            R.string.scan_id_side_step,
+                            stringResource(if (back) R.string.scan_id_side_back else R.string.scan_id_side_front),
+                            if (back) 2 else 1,
+                            2
+                        )
+                    }
+                    else -> stringResource(R.string.scan_id_side_front)
+                }
+                IdCardFrame(label = idLabel, heightRatio = scanState.idKind.heightRatio)
+            }
+            scanState.focusPoint?.let { point ->
+                Box(
+                    Modifier
+                        .offset { IntOffset((point.x - 32.dp.toPx()).toInt(), (point.y - 32.dp.toPx()).toInt()) }
+                        .size(64.dp)
+                        .border(2.dp, Color(0xFF22D3EE), RoundedCornerShape(4.dp))
+                )
+            }
+        }
+
+        // QR viewfinder and tappable code outlines (2026-11-18): in the same padded box as the camera image, so the
+        // outlines land on the codes when the preview is inset (landscape panel, short phones), and before the zoom pill
+        // and status chip so the dimming layer is no longer drawn over them.
+        Box(Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance)) {
+            if (scanState.barcodeMode && foundCode == null) {
+                QrViewfinder(
+                    hint = stringResource(
+                        when {
+                            qrNeedsPlayServices -> R.string.scan_qr_needs_play_services
+                            barcodeUnavailable -> R.string.scan_qr_downloading
+                            qrBatch -> R.string.qrscan_batch_on
+                            outlinedFrame != null -> R.string.qr_pick_one_hint
+                            else -> R.string.scan_qr_point
+                        }
+                    ),
+                    motion = rememberMotionEnabled()
+                )
+            }
+            outlinedFrame?.let { frame ->
+                if (scanState.barcodeMode && foundCode == null && !qrBatch) {
+                    QrCodeOutlines(frame, mirrored = scanState.frontCamera) { picked ->
+                        barcodeAnalyzer.pause()
+                        codeFeedback()
+                        outlinedFrame = null
+                        foundCode = picked
+                        qrScans.record(picked)
+                    }
+                }
+            }
+        }
+        if (!scanState.reviewing && scanState.maxZoomRatio > 1.05f) {
+            ZoomPill(
+                zoomRatio = { scanState.zoomRatio },
+                maxZoomRatio = scanState.maxZoomRatio,
+                onZoomChange = { scanState.zoomRatio = it },
+                // F511: portrait puts the pill bottom-centre just above the panel (and above the page thumbnails once
+                // there are any), as camera apps do; at the right edge it sat on the ID card guide's corner and the
+                // book frame. Landscape keeps it at the edge beside the side panel.
+                modifier = if (landscape) Modifier.align(Alignment.CenterEnd).padding(end = 12.dp + panelClearance) else
+                    Modifier.align(Alignment.BottomCenter).padding(
+                        bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 12.dp + (if (pages.isNotEmpty()) 84.dp else 0.dp)
+                    )
+            )
+        }
+        if (status != null && !landscape) {
+            statusChip(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 62.dp, start = 16.dp, end = 16.dp))
+        }
+        if (levelShowing) {
+            // The lean is handed over as a lambda and read while drawing, so a sensor reading never
+            // recomposes this screen, only redraws the bubble.
+            LevelBubble(tilt = { tilt }, accent = scanLine, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 16.dp + panelClearance))
+        }
+
+        foundCode?.let { code ->
+            val scanAgain = {
+                lastClosedRaw = code.raw
+                lastClosedAt = SystemClock.elapsedRealtime()
+                foundCode = null
+                outlinedFrame = null
+                barcodeAnalyzer.resume()
+            }
+            BarcodeResultSheet(code, onScanAgain = scanAgain, onDismiss = scanAgain)
+        }
+        if (showBatch && scanState.barcodeMode && foundCode == null) {
+            QrBatchSheet(
+                codes = batchCodes,
+                onPick = { picked ->
+                    showBatch = false
+                    barcodeAnalyzer.pause()
+                    foundCode = picked
+                },
+                onClear = {
+                    batchCodes.clear()
+                    showBatch = false
+                },
+                onDismiss = { showBatch = false }
+            )
+        }
+        if (pictureCodes.isNotEmpty()) {
+            QrCodeChooserSheet(
+                codes = pictureCodes,
+                onPick = { picked ->
+                    pictureCodes = emptyList()
+                    foundCode = picked
+                    qrScans.record(picked)
+                },
+                onDismiss = {
+                    pictureCodes = emptyList()
+                    barcodeAnalyzer.resume()
+                }
+            )
+        }
+
+        // Hint pill with the retake label under it, clear of the level bubble (R61; see CameraHintStack).
+        CameraHintStack(
+            showPill = !scanState.barcodeMode && status == null && scanState.detectMode != DetectMode.NO_DETECT && scanState.scanMode != ScanMode.ID_CARD,
+            levelShowing = levelShowing,
+            panelClearance = panelClearance,
+            retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
+        ) {
+            // In low light the hint is the button: one tap turns the torch on (only on a camera with a flash unit).
+            val dark = detection?.isDark == true && FlashSupport.darkHint(torchEnabled, scanState.hasFlash)
+            // A tilted page remains capturable: the geometric hint is advice, not an auto-capture veto.
+            val found = stable && detection?.isReady == true
+            CameraHintPill(tapTurnsOnTorch = dark, found = found, onTurnOnTorch = { scanState.setFlash(FlashMode.TORCH) }) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
+                    val state = detection
+                    // In manual mode, do not announce auto-capture; a tilted page gets an advisory rather than "ready".
+                    // flash-3: with the torch already on (or no flash unit) "tap for flash" would offer a tap that does nothing.
+                    val guidance = autoGuidanceRes(found, autoCaptureActive, scanState.autoHintDue)?.let { stringResource(it) }
+                        ?: FlashSupport.shownGuidance(
+                            liveGuidance, stringResource(R.string.scan_guidance_more_light),
+                            stringResource(R.string.scan_guidance_more_light_no_flash), torchEnabled, scanState.hasFlash
+                        )
+                    val ready = found
+                    val hintIcon = when {
+                        ready -> Icons.Default.TaskAlt
+                        state?.isDark == true -> Icons.Default.Bolt
+                        state?.quad != null && state.isBlurry -> Icons.Default.PanTool
+                        state?.quad != null && PageQuality.isGlare(state.glareShare) -> Icons.Default.WbSunny
+                        state?.isSkewed == true -> Icons.Default.Rotate90DegreesCw
+                        state?.quad != null -> Icons.Default.CenterFocusWeak
+                        else -> Icons.Default.DocumentScanner
+                    }
+                    GuidancePillRow(hintIcon, guidance)
+                    state?.takeIf { it.quad != null }?.let { page ->
+                        Spacer(Modifier.height(6.dp))
+                        ScannerQualityIndicators(page)
+                    }
+                }
+            }
+        }
+        cameraError?.let { problem ->
+            Surface(
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp).widthIn(max = 420.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = CameraGlass
+            ) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(problem, color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { cameraError = null; retryTrigger++ }) { Text(stringResource(R.string.common_retry), color = Color.White) }
+                        if (showCompatScanner) TextButton(onClick = onFallbackScanner) { Text(stringResource(R.string.scan_compat_scanner), color = scanLine) }
+                    }
+                }
+            }
+        }
+        quitDialog()
+
+        Row(
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp, start = 12.dp, end = 12.dp + panelClearance),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Surface(shape = CircleShape, color = CameraGlass) {
+                IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = Color.White) }
+            }
+            // The page count is on the Done button and on the page strip; it is not repeated here.
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                // HD capture switch: lit mint while on. A scanner has no use for it on a barcode.
+                if (!scanState.barcodeMode && scanState.hdOffered) {
+                    val hdLabel = stringResource(R.string.scan_hd_capture)
+                    val hdOnMessage = stringResource(R.string.scan_hd_on)
+                    val hdOffMessage = stringResource(R.string.scan_hd_off)
+                    Surface(
+                        shape = CircleShape,
+                        color = if (scanState.hdCapture) scanLine else CameraGlass,
+                        contentColor = if (scanState.hdCapture) Color(0xFF062B1F) else Color.White
+                    ) {
+                        IconButton(
+                            onClick = {
+                                if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@IconButton
+                                scanState.hdCapture = !scanState.hdCapture
+                                if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
+                                prefs.edit { putBoolean("hd", scanState.hdCapture) }
+                                status = if (scanState.hdCapture) hdOnMessage else hdOffMessage
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = hdLabel
+                                stateDescription = if (scanState.hdCapture) onLabel else offLabel
+                            }
+                        ) {
+                            Text(
+                                "HD",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.clearAndSetSemantics {}
+                            )
+                        }
+                    }
+                }
+                // Google AI ML Kit Scanner quick-access switch
+                if (!scanState.barcodeMode && showCompatScanner) {
+                    val aiScannerLabel = stringResource(R.string.scan_google_ai_button)
+                    Surface(
+                        shape = CircleShape,
+                        color = CameraGlass,
+                        contentColor = Color.White
+                    ) {
+                        IconButton(onClick = onFallbackScanner) {
+                            Icon(
+                                Icons.Rounded.AutoAwesome,
+                                contentDescription = aiScannerLabel,
+                                tint = Color.White
+                            )
+                        }
+                    }
+                }
+                if (scanState.barcodeMode) {
+                    onOpenQrGenerator?.let { open ->
+                        Surface(shape = CircleShape, color = CameraGlass) {
+                            IconButton(onClick = open) {
+                                Icon(Icons.Default.QrCode, contentDescription = stringResource(R.string.qr_create_code), tint = Color.White)
+                            }
+                        }
+                    }
+                    onOpenQrHistory?.let { open ->
+                        Surface(shape = CircleShape, color = CameraGlass) {
+                            IconButton(onClick = open) {
+                                Icon(Icons.Default.History, contentDescription = stringResource(R.string.qr_history_title), tint = Color.White)
+                            }
+                        }
+                    }
+                }
+                FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = scanState.barcodeMode)) }, qrOnly = scanState.barcodeMode)
+                Box {
+                    Surface(shape = CircleShape, color = CameraGlass) {
+                        IconButton(onClick = { scanState.overflowOpen = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.scan_more_options), tint = Color.White)
+                        }
+                    }
+                    DropdownMenu(expanded = scanState.overflowOpen, onDismissRequest = { scanState.overflowOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (scanState.showAdjustments) R.string.scan_hide_zoom_exposure else R.string.scan_zoom_exposure)) },
+                            onClick = { scanState.showAdjustments = !scanState.showAdjustments; scanState.overflowOpen = false }
+                        )
+                        @Composable
+                        fun SwitchItem(@StringRes label: Int, on: Boolean, onToggle: () -> Unit) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(label)) },
+                                trailingIcon = { if (on) Icon(Icons.Default.Check, contentDescription = null) },
+                                modifier = Modifier.semantics { stateDescription = if (on) onLabel else offLabel },
+                                onClick = onToggle
+                            )
+                        }
+                        if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD) {
+                            SwitchItem(R.string.scan_detect_edges, scanState.detectMode != DetectMode.NO_DETECT) {
+                                scanState.toggleDetectEdges()
+                            }
+                        }
+                        // Also here, not only on the pill that the page count replaces: so it can be changed mid-batch.
+                        if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD && scanState.detectMode != DetectMode.NO_DETECT) {
+                            SwitchItem(R.string.scan_detection_mode, autoCapture) {
+                                scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
+                            }
+                        }
+                        if (!scanState.barcodeMode && scanState.hdOffered) {
+                            SwitchItem(R.string.scan_hd_capture, scanState.hdCapture) { if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@SwitchItem; scanState.hdCapture = !scanState.hdCapture; if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", scanState.hdCapture) } }
+                        }
+                        if (scanState.barcodeMode) {
+                            SwitchItem(R.string.qrscan_batch, qrBatch) { qrBatch = !qrBatch; outlinedFrame = null; prefs.edit { putBoolean("qr_batch", qrBatch) } }
+                            SwitchItem(R.string.qrscan_beep, qrBeep) {
+                                qrBeep = !qrBeep
+                                prefs.edit { putBoolean("qr_beep", qrBeep) }
+                                if (qrBeep) beeper.beep() // a sample, so the person hears what they turned on
+                            }
+                            SwitchItem(R.string.qrscan_vibrate, qrVibrate) { qrVibrate = !qrVibrate; prefs.edit { putBoolean("qr_vibrate", qrVibrate) } }
+                        }
+                        SwitchItem(R.string.scan_show_grid, scanState.showGrid) { scanState.toggleGrid() }
+                        SwitchItem(R.string.scan_show_level, scanState.showLevel) { scanState.toggleLevel() }
+                        if (showCompatScanner) DropdownMenuItem(
+                            text = { Text(stringResource(R.string.scan_compat_scanner)) },
+                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
+                            onClick = { scanState.overflowOpen = false; onFallbackScanner() }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Floating thumbnail strip in portrait: floats above the bottom panel so it never expands the panel
+        // or shrinks the 4:3 camera viewfinder.
+        if (!landscape && pages.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 8.dp
+                    )
+            ) {
+                CapturedStrip(
+                    pages = pages,
+                    quads = quads,
+                    filters = filters,
+                    adjustments = adjustments,
+                    newPageAdjustments = newPageAdjustments,
+                    quality = quality,
+                    // The same fallback the save uses, so a thumbnail shows the look the page will get.
+                    sessionFilter = sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter,
+                    cache = stripThumbnails,
+                    onOpen = { index ->
+                        // Not while a shot is in flight: the review unbinds the camera and that page would be lost (audit A2).
+                        if (canOpenReview(scanState.capturing)) {
+                            scanState.openReviewAt(index)
+                        }
+                    },
+                    onDelete = { index ->
+                        val uri = pages.getOrNull(index) ?: return@CapturedStrip
+                        val key = uri.toString()
+                        pendingDelete?.let { earlierDeletes.push(it) }
+                        pendingDelete = PendingDelete(uri, index, quads[key], filters[key], adjustments[key], scanState.idComposite == key)
+                        quads.remove(key); filters.remove(key); adjustments.remove(key)
+                        scanState.forgetCompositeIfRemoved(key)
+                        pages.removeAt(index)
+                        // The page being retaken keeps its place: deleting one before it used to make the next shot
+                        // overwrite (and delete) the page after it (F293).
+                        scanState.shiftRetakeAfterRemoval(index)
+                        status = resources.getString(R.string.scan_status_page_removed, index + 1)
+                        undoStatus = status
+                    }
+                )
+            }
+        }
+
+        Column(
+            modifier = (
+                if (landscape) {
+                    // A tall panel on the right edge; the mode list in it scrolls when the screen is short.
+                    Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(232.dp)
+                        .background(CameraPanel, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
+                        .statusBarsPadding()
+                } else {
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .onSizeChanged { panelHeightPx = it.height }
+                        .background(CameraPanel, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                }
+                )
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // In landscape, captured pages stay inside the side panel where vertical height is unconstrained.
+            if (landscape && pages.isNotEmpty()) {
+                CapturedStrip(
+                    pages = pages,
+                    quads = quads,
+                    filters = filters,
+                    adjustments = adjustments,
+                    newPageAdjustments = newPageAdjustments,
+                    quality = quality,
+                    // The same fallback the save uses, so a thumbnail shows the look the page will get.
+                    sessionFilter = sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter,
+                    cache = stripThumbnails,
+                    onOpen = { index ->
+                        // Not while a shot is in flight: the review unbinds the camera and that page would be lost (audit A2).
+                        if (canOpenReview(scanState.capturing)) {
+                            scanState.openReviewAt(index)
+                        }
+                    },
+                    onDelete = { index ->
+                        val uri = pages.getOrNull(index) ?: return@CapturedStrip
+                        val key = uri.toString()
+                        pendingDelete?.let { earlierDeletes.push(it) }
+                        pendingDelete = PendingDelete(uri, index, quads[key], filters[key], adjustments[key], scanState.idComposite == key)
+                        quads.remove(key); filters.remove(key); adjustments.remove(key)
+                        scanState.forgetCompositeIfRemoved(key)
+                        pages.removeAt(index)
+                        // The page being retaken keeps its place: deleting one before it used to make the next shot
+                        // overwrite (and delete) the page after it (F293).
+                        scanState.shiftRetakeAfterRemoval(index)
+                        status = resources.getString(R.string.scan_status_page_removed, index + 1)
+                        undoStatus = status
+                    }
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            if (status != null && landscape) {
+                statusChip(Modifier)
+                Spacer(Modifier.height(8.dp))
+            }
+
+            if (scanState.showAdjustments) {
+                if (scanState.maxZoomRatio > 1.05f) {
+                    ZoomSliderRow(zoomRatio = { scanState.zoomRatio }, maxZoomRatio = scanState.maxZoomRatio, onZoomChange = { scanState.zoomRatio = it })
+                }
+                if (scanState.exposureMin < scanState.exposureMax) {
+                    ExposureSliderRow(
+                        index = { scanState.exposureIndex }, min = scanState.exposureMin, max = scanState.exposureMax,
+                        onChange = { scanState.setExposureByUser(it) }
+                    )
+                }
+            }
+
+            // Mode tabs. Receipt, Whiteboard and Book live in the overflow menu under "Docs".
+            // Book mode adds One page / Two pages (left first) / Two pages, right first (R29).
+            if (scanState.scanMode == ScanMode.BOOK) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    val canChange = pages.isEmpty() && retakeOfPage == null
+                    ModeTab(stringResource(R.string.scan_book_one_page), selected = scanState.bookLayout == 0, enabled = canChange) {
+                        if (canChange) scanState.chooseBookOnePage()
+                    }
+                    ModeTab(stringResource(R.string.intro_book_two_pages), selected = scanState.bookLayout != 0, enabled = canChange) {
+                        if (canChange) scanState.chooseBookTwoPages()
+                    }
+                    if (scanState.bookLayout != 0) {
+                        // A | B or B | A: which half is saved first. The letters in the viewfinder swap with it.
+                        val leftFirst = BookSpread.leftFirst(scanState.bookLayout)
+                        val orderText = stringResource(if (leftFirst) R.string.intro_book_order_left_first else R.string.intro_book_order_right_first)
+                        val (a, b) = bookHalfLetters(leftFirst)
+                        BookOrderSwapButton(
+                            letters = "$a | $b",
+                            orderText = orderText,
+                            enabled = retakeOfPage == null,
+                            onClick = {
+                                scanState.swapBookOrder()
+                                status = resources.getString(
+                                    if (BookSpread.leftFirst(scanState.bookLayout)) R.string.intro_book_order_left_first
+                                    else R.string.intro_book_order_right_first
+                                )
+                            },
+                        )
+                    }
+                    CameraGridToggle(
+                        showGrid = scanState.showGrid, gridLabel = gridLabel, onLabel = onLabel, offLabel = offLabel,
+                        onClick = { scanState.toggleGrid() },
+                    )
+                }
+            }
+            // ID cards add a Front only / Both sides / Passport row; the mode tabs stay, so a wrong tap is undone with another tap.
+            if (scanState.scanMode == ScanMode.ID_CARD) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    IdCardKind.entries.forEach { kind ->
+                        ModeTab(stringResource(kind.labelRes), selected = scanState.idKind == kind, enabled = pages.isEmpty() && retakeOfPage == null) {
+                            if (pages.isEmpty() && retakeOfPage == null) {
+                                scanState.selectIdKind(kind)
+                            }
+                        }
+                    }
+                }
+            }
+            // Every mode in one strip that scrolls sideways; the chosen one is underlined.
+            val modesEnabled = pages.isEmpty() && retakeOfPage == null
+            // Tapping a mode says what it does. Once a page is taken the modes stay put, and a tap says why.
+            val modeLockedMessage = stringResource(R.string.scan_mode_locked)
+            val modeTabs: @Composable () -> Unit = {
+                CAMERA_SCAN_MODES.forEach { mode ->
+                    val hint = stringResource(modeHint(mode))
+                    ModeTab(stringResource(mode.labelRes), selected = !scanState.barcodeMode && scanState.scanMode == mode, enabled = modesEnabled) {
+                        if (modesEnabled) {
+                            scanState.selectScanMode(mode)
+                            status = hint
+                        } else {
+                            status = modeLockedMessage
+                        }
+                    }
+                }
+                val qrHint = stringResource(R.string.scan_hint_qr)
+                ModeTab(stringResource(R.string.scan_qr_code), selected = scanState.barcodeMode, enabled = modesEnabled) {
+                    if (modesEnabled) {
+                        scanState.selectQrMode()
+                        status = qrHint
+                    } else {
+                        status = modeLockedMessage
+                    }
+                }
+            }
+            if (landscape) {
+                // Down the side panel, filling what the controls below leave free.
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).selectableGroup().padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) { modeTabs() }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .selectableGroup()
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) { modeTabs() }
+            }
+
+            val takePhotoDescription = stringResource(R.string.scan_take_photo)
+            // A FlowRow, not a Row: in the narrow landscape panel the gallery button, the shutter and the
+            // Auto/Manual pill do not fit side by side, and the pill used to be squeezed to "Ma" (R44). It now
+            // moves to a second line, centred, when there is not room.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (landscape) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(if (landscape) Modifier.fillMaxWidth() else Modifier.width(104.dp), contentAlignment = if (landscape) Alignment.Center else Alignment.CenterStart) {
+                    val importLabel = stringResource(if (scanState.barcodeMode) R.string.scan_qr_from_image else R.string.scan_import_photos)
+                    BottomPill(
+                        onClick = {
+                            val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            // A phone without a photo picker says so instead of closing the scanner (R108).
+                            if (scanState.barcodeMode) codePicker.launchOrExplain(context, request) else photoPicker.launchOrExplain(context, request)
+                        },
+                        modifier = Modifier.semantics { contentDescription = importLabel }
+                    ) { Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color.White) }
+                }
+
+                // Outer ring fills clockwise as the page settles and turns solid mint once it is steady; the
+                // inner disc is the button.
+                // Driven from a coroutine and read only while drawing: `steadiness` changes with every camera frame, and
+                // reading it here during composition recomposed the whole camera screen about 25 times a second.
+                val ringProgress = remember { Animatable(0f) }
+                LaunchedEffect(Unit) {
+                    snapshotFlow { (if (stable) 1f else steadiness) to (steadiness == 0f) }.collectLatest { (target, resetting) ->
+                        ringProgress.animateTo(target, if (resetting) tween(MotionTokens.MEDIUM_MS) else spring(stiffness = 700f))
+                    }
+                }
+                // QR codes are read live, so there is no shutter in QR mode: just the viewfinder, like Lens.
+                if (scanState.barcodeMode) {
+                    // Batch scan on or off, where the shutter sits in the other modes (codes are read live, no shutter).
+                    val batchLabel = stringResource(R.string.qrscan_batch)
+                    Surface(
+                        onClick = {
+                            qrBatch = !qrBatch
+                            outlinedFrame = null
+                            prefs.edit { putBoolean("qr_batch", qrBatch) }
+                        },
+                        shape = CircleShape,
+                        color = if (qrBatch) TorchOn else Color.White.copy(alpha = 0.12f),
+                        contentColor = if (qrBatch) Color(0xFF2B2000) else Color.White,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .semantics {
+                                contentDescription = batchLabel
+                                stateDescription = if (qrBatch) onLabel else offLabel
+                                role = Role.Switch
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.DynamicFeed, contentDescription = null, modifier = Modifier.size(30.dp))
+                        }
+                    }
+                } else {
+                val shutterScale by androidx.compose.animation.core.animateFloatAsState(if (scanState.capturing) 0.86f else 1f, spring(stiffness = 900f), label = "shutter")
+                Box(
+                    Modifier
+                        .size(72.dp)
+                        .graphicsLayer { scaleX = shutterScale; scaleY = shutterScale }
+                        .drawBehind {
+                            val strokeWidth = 4.dp.toPx()
+                            val inset = strokeWidth / 2
+                            drawCircle(Color.White.copy(alpha = 0.35f), radius = size.minDimension / 2 - inset, style = Stroke(strokeWidth))
+                            if (ringProgress.value > 0f) {
+                                drawArc(
+                                    color = scanLine,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * ringProgress.value,
+                                    useCenter = false,
+                                    topLeft = Offset(inset, inset),
+                                    size = Size(size.width - strokeWidth, size.height - strokeWidth),
+                                    style = Stroke(strokeWidth, cap = StrokeCap.Round)
+                                )
+                            }
+                        }
+                        .padding(7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        onClick = {
+                            if (imageCapture != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                capturePage()
+                            }
+                        },
+                        enabled = shutterEnabled(scanState.barcodeMode, scanState.capturing, retaking, pages.size, pageLimit, imageCapture != null),
+                        shape = CircleShape,
+                        // Dimmed in QR mode: codes are read live, there is nothing to capture.
+                        // Also dimmed when it can't take a page (both ID card sides taken, or the page limit): it used to
+                        // look live and do nothing.
+                        color = if (scanState.barcodeMode) Color.White.copy(alpha = 0.25f)
+                            else if (!scanState.capturing && !retaking && pages.size >= pageLimit) Color.White.copy(alpha = 0.35f)
+                            else if (imageCapture == null) Color.White.copy(alpha = 0.35f)
+                            else Color.White,
+                        // The shutter has no visible label, so screen readers need one.
+                        modifier = Modifier.fillMaxSize().semantics { contentDescription = takePhotoDescription }
+                    ) {}
+                }
+                }
+
+                Box(if (landscape) Modifier.fillMaxWidth() else Modifier.width(104.dp), contentAlignment = if (landscape) Alignment.Center else Alignment.CenterEnd) {
+                    if (pages.isNotEmpty()) {
+                        // The page count; tapping it finishes the scan.
+                        val doneLabel = stringResource(R.string.common_done)
+                        BottomPill(
+                            onClick = { finishScan() },
+                            enabled = !scanState.capturing && (scanState.scanMode != ScanMode.ID_CARD || pages.size == pageLimit),
+                            color = scanLine,
+                            contentColor = Color(0xFF04281E),
+                            modifier = Modifier
+                                .onGloballyPositioned { counterCenter = it.boundsInRoot().center }
+                                .graphicsLayer { scaleX = counterPulse.value; scaleY = counterPulse.value }
+                                .semantics { contentDescription = doneLabel }
+                        ) {
+                            // A tick beside the count says this is the way to finish, not just a counter.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("${pages.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD && scanState.detectMode != DetectMode.NO_DETECT) {
+                        // Auto capture on or off (off is Manual: the page is outlined, the shutter is yours).
+                        val modeDescription = stringResource(R.string.scan_detection_mode)
+                        BottomPill(
+                            onClick = {
+                                scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
+                            },
+                            color = if (autoCapture) TorchOn else Color.White.copy(alpha = 0.1f),
+                            contentColor = if (autoCapture) Color(0xFF222222) else Color.White,
+                            modifier = Modifier.semantics { contentDescription = modeDescription; stateDescription = if (autoCapture) onLabel else offLabel }
+                        ) {
+                            // Names the current state (Auto or Manual) instead of "Auto" in both.
+                            Text(
+                                stringResource(if (autoCapture) R.string.scan_detect_auto else R.string.scan_detect_manual),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    } else if (scanState.barcodeMode && qrBatch && batchCodes.isNotEmpty()) {
+                        // The collected codes; tapping the count opens the list.
+                        val countLabel = stringResource(R.string.qrscan_batch_count, batchCodes.size)
+                        BottomPill(
+                            onClick = { showBatch = true },
+                            color = TorchOn,
+                            contentColor = Color(0xFF2B2000),
+                            modifier = Modifier.semantics { contentDescription = countLabel }
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.QrCode, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("${batchCodes.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Drawn last so it sits above the controls; neither layer takes touches.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = flash.value }.background(Color.White))
+        flyingPage?.let { photo ->
+            val start = Offset(screenSize.width / 2f, screenSize.height / 2f)
+            val end = counterCenter?.minus(screenOrigin) ?: Offset(screenSize.width * 0.85f, screenSize.height * 0.9f)
+            Image(
+                photo.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth(0.6f)
+                    .aspectRatio(photo.width.toFloat() / photo.height.toFloat())
+                    .graphicsLayer {
+                        val t = flight.value
+                        translationX = (end.x - start.x) * t
+                        translationY = (end.y - start.y) * t
+                        val scale = 1f - 0.88f * t
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = 1f - 0.3f * t
+                    }
+                    .border(3.dp, Color.White)
+            )
+        }
+    }
+}
+
+/**
+ * Photos shared from another app being copied in: the shared loading state with a label on black, so the first
+ * screen after sharing says what is happening instead of showing a bare spinner (e2e-ux-4).
+ */
+@Composable
+internal fun IncomingImportProgress() {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
+        contentAlignment = Alignment.Center
+    ) {
+        ScanProLoading(
+            loading = true,
+            kind = LoadingKind.Task,
+            modifier = Modifier.testTag("incoming_import_loading"),
+            label = stringResource(R.string.scan_importing_photos),
+            onDark = true
+        )
+    }
+}
+
+/** Whether the shutter can take a page: false while the camera is rebinding (no ImageCapture yet), so a tap is not silent. */
+internal fun shutterEnabled(
+    barcodeMode: Boolean,
+    capturing: Boolean,
+    retaking: Boolean,
+    pageCount: Int,
+    pageLimit: Int,
+    imageCaptureBound: Boolean
+): Boolean = imageCaptureBound && !barcodeMode && !capturing && (retaking || pageCount < pageLimit)

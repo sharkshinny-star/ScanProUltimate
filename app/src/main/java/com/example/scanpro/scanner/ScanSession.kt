@@ -1,0 +1,112 @@
+package com.example.scanpro.scanner
+
+import java.io.File
+import android.content.Context
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+
+/** Sub-folder holding one folder per scanner session; cleaned after import or when abandoned. */
+internal const val SESSION_ROOT = "pro_scanner_session"
+
+/** Marker in a session folder whose photos are queued for import: cleanup must leave the folder alone. */
+internal const val SESSION_PENDING_IMPORT = ".pending_import"
+/** The import request as WorkManager data, so a kept scan can be saved again with the user's edits. */
+internal const val SESSION_IMPORT_REQUEST = ".import_request"
+/** Written when every automatic import attempt failed; holds the last error message. */
+internal const val SESSION_IMPORT_FAILED = ".import_failed"
+
+/**
+ * Where scanner sessions live: in the app's files, not its cache. Android may clear the cache whenever storage
+ * runs low, and a finished scan waiting for its import exists nowhere else.
+ */
+internal fun scannerSessionRoot(context: Context) = File(context.filesDir, SESSION_ROOT)
+
+/**
+ * Book mode, two pages: the folder inside a session folder where each spread photo is kept once it was split into two
+ * pages, so a bad cut could be made again from the same photo (S6 follow-up). A sub-folder rather than a photo beside
+ * the pages: a kept scan without an import record saves every `.jpg` directly in its session folder
+ * (`KeptScans.photosOf`), and a spread there would come back as an extra page. It goes with the session folder: deleted
+ * with it after the import, on discard, by `KeptScans.discard` and by `CacheCleaner`'s sweep of old sessions.
+ */
+internal const val SESSION_BOOK_SPREADS = "book_spreads"
+
+/**
+ * Where one page made by a two-page Book split came from: [spread] (a file name in [SESSION_BOOK_SPREADS]), the left
+ * or right half of it once straightened ([left], in the photo's own left and right, whatever order the pages were
+ * saved in), the cut as a share of the straightened width ([fraction]) and the outline the spread was cut out along
+ * ([quad], corners only: a spread is cut out straight).
+ */
+internal data class BookHalfSource(
+    val half: String,
+    val spread: String,
+    val left: Boolean,
+    val fraction: Float,
+    val quad: CropQuad,
+)
+
+/**
+ * The record of [BookHalfSource]s for a session: a small text file in [SESSION_BOOK_SPREADS], one tab-separated line
+ * per half, appended as spreads are split. Nothing reads it yet (a future "re-split" control will); a session without
+ * it (made before it existed) imports exactly as before, and a broken line is skipped. Lines are keyed by the half's
+ * file name: a half that was retaken or deleted is no longer a page, so its line is simply never asked for.
+ */
+internal object BookSpreadStore {
+    const val RECORD = "halves.tsv"
+
+    /**
+     * Moves the spread photo [spread] into the session's [SESSION_BOOK_SPREADS] folder and records where [leftHalf]
+     * and [rightHalf] came from. False when the photo could not be moved (the caller then deletes it, as before);
+     * a record that cannot be written leaves the moved photo to be cleaned with the session.
+     */
+    fun keep(sessionDir: File, spread: File, leftHalf: File, rightHalf: File, fraction: Float, quad: CropQuad): Boolean {
+        val folder = File(sessionDir, SESSION_BOOK_SPREADS)
+        if (!folder.isDirectory && !folder.mkdirs()) return false
+        val kept = File(folder, spread.name)
+        if (!spread.renameTo(kept)) return false
+        runCatching {
+            File(folder, RECORD).appendText(
+                encode(BookHalfSource(leftHalf.name, kept.name, true, fraction, quad)) + "\n" +
+                    encode(BookHalfSource(rightHalf.name, kept.name, false, fraction, quad)) + "\n"
+            )
+        }
+        return true
+    }
+
+    /** Where the page photo named [halfName] came from, or null when it was not made by a split (or the record is gone). */
+    fun sourceOf(sessionDir: File, halfName: String): BookHalfSource? {
+        val record = File(File(sessionDir, SESSION_BOOK_SPREADS), RECORD).takeIf { it.isFile } ?: return null
+        return runCatching { record.readLines() }.getOrDefault(emptyList())
+            .mapNotNull(::decode)
+            .lastOrNull { it.half == halfName }
+    }
+
+    /** The kept spread photo for [source], only ever inside the session's spreads folder; null when it is gone. */
+    fun spreadOf(sessionDir: File, source: BookHalfSource): File? {
+        val folder = File(sessionDir, SESSION_BOOK_SPREADS)
+        val file = File(folder, source.spread)
+        return file.takeIf { it.isFile && it.parentFile?.canonicalPath == folder.canonicalPath }
+    }
+
+    internal fun encode(source: BookHalfSource): String {
+        val q = source.quad
+        val corners = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).joinToString(",") { "${it.x},${it.y}" }
+        return listOf(source.half, source.spread, if (source.left) "L" else "R", source.fraction.toString(), corners).joinToString("\t")
+    }
+
+    internal fun decode(line: String): BookHalfSource? {
+        val parts = line.split('\t')
+        if (parts.size < 5) return null
+        val (half, spread, side, fraction) = parts
+        if (!plainName(half) || !plainName(spread)) return null
+        val left = when (side) { "L" -> true; "R" -> false; else -> return null }
+        val at = fraction.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f && it < 1f } ?: return null
+        val c = parts[4].split(',').map { it.toFloatOrNull()?.takeIf(Float::isFinite) ?: return null }
+        if (c.size != 8) return null
+        val quad = CropQuad(NormalizedPoint(c[0], c[1]), NormalizedPoint(c[2], c[3]), NormalizedPoint(c[4], c[5]), NormalizedPoint(c[6], c[7]))
+        return BookHalfSource(half, spread, left, at, quad)
+    }
+
+    /** A bare file name: a record must never lead outside the session folder. */
+    private fun plainName(name: String): Boolean =
+        name.isNotEmpty() && name != "." && name != ".." && '/' !in name && '\\' !in name
+}

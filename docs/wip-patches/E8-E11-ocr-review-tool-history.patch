@@ -1,0 +1,447 @@
+diff --git a/app/src/main/java/com/example/scanpro/data/JsonCodec.kt b/app/src/main/java/com/example/scanpro/data/JsonCodec.kt
+index ca96aa7..09d8727 100644
+--- a/app/src/main/java/com/example/scanpro/data/JsonCodec.kt
++++ b/app/src/main/java/com/example/scanpro/data/JsonCodec.kt
+@@ -6,7 +6,10 @@ import org.json.JSONObject
+ object JsonCodec {
+     fun encodeWords(words: List<OcrWord>): String = JSONArray().apply {
+         words.forEach { w ->
+-            put(JSONArray().put(w.text).put(w.left.toDouble()).put(w.top.toDouble()).put(w.right.toDouble()).put(w.bottom.toDouble()))
++            val item = JSONArray().put(w.text).put(w.left.toDouble()).put(w.top.toDouble()).put(w.right.toDouble()).put(w.bottom.toDouble())
++            // Confidence, block and line (E8) only when known, so older readers and older rows stay as they were.
++            if (w.confidence >= 0f || w.block >= 0 || w.line >= 0) item.put(w.confidence.toDouble()).put(w.block).put(w.line)
++            put(item)
+         }
+     }.toString()
+ 
+@@ -16,7 +19,14 @@ object JsonCodec {
+         buildList {
+             for (index in 0 until array.length()) {
+                 val item = array.getJSONArray(index)
+-                add(OcrWord(item.getString(0), item.getDouble(1).toFloat(), item.getDouble(2).toFloat(), item.getDouble(3).toFloat(), item.getDouble(4).toFloat()))
++                add(
++                    OcrWord(
++                        item.getString(0), item.getDouble(1).toFloat(), item.getDouble(2).toFloat(), item.getDouble(3).toFloat(), item.getDouble(4).toFloat(),
++                        confidence = item.optDouble(5, OcrWord.UNKNOWN.toDouble()).toFloat(),
++                        block = item.optInt(6, OcrWord.UNKNOWN_INDEX),
++                        line = item.optInt(7, OcrWord.UNKNOWN_INDEX)
++                    )
++                )
+             }
+         }
+     }.getOrDefault(emptyList())
+diff --git a/app/src/main/java/com/example/scanpro/data/Models.kt b/app/src/main/java/com/example/scanpro/data/Models.kt
+index 960467a..0612737 100644
+--- a/app/src/main/java/com/example/scanpro/data/Models.kt
++++ b/app/src/main/java/com/example/scanpro/data/Models.kt
+@@ -246,8 +246,27 @@ data class WatermarkStyle(
+     val opacity: Float = 0.35f
+ )
+ 
+-/** A recognised word and where it sits on the rendered page, as fractions of the page width and height. */
+-data class OcrWord(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float)
++/**
++ * A recognised word and where it sits on the rendered page, as fractions of the page width and height.
++ * [confidence] is the recogniser's own score (0..1) when it gives one (ML Kit does for Latin text), and [UNKNOWN]
++ * otherwise. [block] and [line] say which text block and line the recogniser put the word in ([UNKNOWN_INDEX] for
++ * words read before these were kept); the text layer uses them to keep lines and columns together (E8).
++ */
++data class OcrWord(
++    val text: String,
++    val left: Float,
++    val top: Float,
++    val right: Float,
++    val bottom: Float,
++    val confidence: Float = UNKNOWN,
++    val block: Int = UNKNOWN_INDEX,
++    val line: Int = UNKNOWN_INDEX
++) {
++    companion object {
++        const val UNKNOWN = -1f
++        const val UNKNOWN_INDEX = -1
++    }
++}
+ 
+ data class ScanPage(
+     val id: String,
+diff --git a/app/src/main/java/com/example/scanpro/imaging/OcrEngine.kt b/app/src/main/java/com/example/scanpro/imaging/OcrEngine.kt
+index b831165..c846666 100644
+--- a/app/src/main/java/com/example/scanpro/imaging/OcrEngine.kt
++++ b/app/src/main/java/com/example/scanpro/imaging/OcrEngine.kt
+@@ -135,9 +135,11 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
+         // size every word was dropped, and Make searchable counted a page with text as "no text found".
+         val width = (decodedWidth ?: image.width).toFloat()
+         val height = (decodedHeight ?: image.height).toFloat()
++        var lineIndex = 0
+         val words = if (width <= 0f || height <= 0f) emptyList() else buildList {
+-            result.textBlocks.forEach { block ->
++            result.textBlocks.forEachIndexed { blockIndex, block ->
+                 block.lines.forEach { line ->
++                    val thisLine = lineIndex++
+                     line.elements.forEach { element ->
+                         val box = element.boundingBox ?: return@forEach
+                         if (element.text.isBlank()) return@forEach
+@@ -147,7 +149,10 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
+                                 (box.left / width).coerceIn(0f, 1f),
+                                 (box.top / height).coerceIn(0f, 1f),
+                                 (box.right / width).coerceIn(0f, 1f),
+-                                (box.bottom / height).coerceIn(0f, 1f)
++                                (box.bottom / height).coerceIn(0f, 1f),
++                                confidence = confidenceOf(element),
++                                block = blockIndex,
++                                line = thisLine
+                             )
+                         )
+                     }
+@@ -158,6 +163,13 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
+     }
+ 
+     private companion object {
++        /**
++         * ML Kit's own score for a word (E8). It gives one for Latin text only and reports 0 for the other scripts,
++         * so 0 (or anything out of range) is kept as unknown, never as "very unsure".
++         */
++        fun confidenceOf(element: com.google.mlkit.vision.text.Text.Element): Float =
++            runCatching { element.confidence }.getOrNull()?.takeIf { it > 0f && it <= 1f } ?: OcrWord.UNKNOWN
++
+         const val TAG = "ScanProOcr"
+         const val OCR_MAX_DIMENSION = 2400
+         const val MODEL_WAIT_MS = 60_000L
+diff --git a/app/src/main/java/com/example/scanpro/imaging/PdfExporter.kt b/app/src/main/java/com/example/scanpro/imaging/PdfExporter.kt
+index dbf41fa..ee09a7b 100644
+--- a/app/src/main/java/com/example/scanpro/imaging/PdfExporter.kt
++++ b/app/src/main/java/com/example/scanpro/imaging/PdfExporter.kt
+@@ -175,15 +175,26 @@ object PdfExporter {
+                     val words = pageModel.ocrWords
+                     if (words.isNotEmpty() && !pageModel.ocrEdited) {
+                         // Each recognised word is placed under the printed word, so selection and highlights line up.
++                        // In reading order, a line at a time on one baseline, with a space drawn across each gap
++                        // between words, so copying from the PDF reads as the page does (E8).
+                         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = hiddenColor }
+-                        words.asSequence().take(MAX_WORDS_PER_PAGE).forEach { word ->
+-                            val placed = WordPlacementMath.place(word, left, top, drawWidth, drawHeight) ?: return@forEach
+-                            val text = word.text.replace('\u0000', ' ')
+-                            paint.textSize = placed.textSize
++                        fun draw(text: String, x: Float, baseline: Float, width: Float, size: Float, minScale: Float, maxScale: Float) {
++                            paint.textSize = size
+                             paint.textScaleX = 1f
+                             val natural = paint.measureText(text)
+-                            if (natural > 0f) paint.textScaleX = (placed.width / natural).coerceIn(0.2f, 5f)
+-                            canvas.drawText(text, placed.x, placed.baseline, paint)
++                            if (natural > 0f) paint.textScaleX = (width / natural).coerceIn(minScale, maxScale)
++                            canvas.drawText(text, x, baseline, paint)
++                        }
++                        com.example.scanpro.intelligence.OcrReadingOrder.lines(words.take(MAX_WORDS_PER_PAGE)).forEach { line ->
++                            val lineBox = com.example.scanpro.data.OcrWord(line.text, line.left, line.top, line.right, line.bottom)
++                            val placedLine = WordPlacementMath.place(lineBox, left, top, drawWidth, drawHeight) ?: return@forEach
++                            line.words.forEachIndexed { index, word ->
++                                val placed = WordPlacementMath.place(word, left, top, drawWidth, drawHeight) ?: return@forEachIndexed
++                                draw(word.text.replace('\u0000', ' '), placed.x, placedLine.baseline, placed.width, placedLine.textSize, 0.2f, 5f)
++                                val next = line.words.getOrNull(index + 1) ?: return@forEachIndexed
++                                val gap = ((next.left - word.right) * drawWidth).coerceAtLeast(0.5f)
++                                draw(" ", placed.x + placed.width, placedLine.baseline, gap, placedLine.textSize, 0.01f, 50f)
++                            }
+                         }
+                     } else {
+                         // No word positions (older scans) or hand-corrected text: a small text strip along the page edge.
+diff --git a/app/src/main/java/com/example/scanpro/imaging/PdfTextLayer.kt b/app/src/main/java/com/example/scanpro/imaging/PdfTextLayer.kt
+index 8a6753a..43fc43d 100644
+--- a/app/src/main/java/com/example/scanpro/imaging/PdfTextLayer.kt
++++ b/app/src/main/java/com/example/scanpro/imaging/PdfTextLayer.kt
+@@ -1,6 +1,7 @@
+ package com.example.scanpro.imaging
+ 
+ import com.example.scanpro.data.OcrWord
++import com.example.scanpro.intelligence.OcrReadingOrder
+ import com.tom_roush.pdfbox.cos.COSArray
+ import com.tom_roush.pdfbox.cos.COSDictionary
+ import com.tom_roush.pdfbox.cos.COSName
+@@ -182,7 +183,16 @@ internal object PdfTextLayer {
+         return PDType1Font.HELVETICA
+     }
+ 
+-    /** Returns how many words were written. */
++    /** The marked-content tag around the text layer this app writes, so a correction can find and replace it (E8). */
++    const val LAYER_TAG = "ScanProOcr"
++    private const val LAYER_START = "/$LAYER_TAG BMC"
++
++    /**
++     * Writes [words] as one text line per recognised line, in reading order (columns read one after another, see
++     * [OcrReadingOrder]), every word of a line on the line's own baseline. The gap between two words gets a real space
++     * stretched to fill it, so copying from the PDF gives "word word" and never "wordword" or a line break mid-line.
++     * Returns how many words were written.
++     */
+     fun addInvisibleWords(document: PDDocument, page: PDPage, words: List<OcrWord>, font: PDFont): Int {
+         if (words.isEmpty()) return 0
+         val box = page.cropBox
+@@ -195,41 +205,87 @@ internal object PdfTextLayer {
+         // Words the main font cannot write are kept, as characters, in a font of their own (see UnicodeTextFont).
+         val unicodeFont = UnicodeTextFont()
+         var unicodeName: COSName? = null
++        val lines = OcrReadingOrder.lines(words.take(MAX_WORDS_PER_PAGE))
++
++        /** Shows [text] with its left end at [x] on [baseline] (shown-page points), stretched to [width]. */
++        fun PDPageContentStream.show(text: String, x: Float, baseline: Float, width: Float, size: Float, minStretch: Float, maxStretch: Float): Boolean {
++            val origin = PdfTextLayerMath.toPageSpace(x / shownWidth, baseline / shownHeight, rotation, box.lowerLeftX, box.lowerLeftY, box.width, box.height)
++            if (runCatching { font.encode(text) }.isSuccess) {
++                val natural = runCatching { font.getStringWidth(text) / 1000f * size }.getOrNull() ?: return false
++                if (natural <= 0f) return false
++                val stretch = (width / natural).coerceIn(minStretch, maxStretch)
++                setFont(font, size)
++                // Rotated with the page so the text runs along the printed line, and stretched to the word's width.
++                setTextMatrix(Matrix(cosA * stretch, sinA * stretch, -sinA, cosA, origin.x, origin.y))
++                showText(text)
++            } else {
++                // Every character takes the same advance (the font's default width, 1000), so the word is
++                // stretched to its box evenly.
++                val natural = unicodeFont.length(text) * size
++                if (natural <= 0f) return false
++                val stretch = (width / natural).coerceIn(minOf(minStretch, 0.05f), maxStretch)
++                val name = unicodeName ?: UnicodeTextFont.freeName(page).also { unicodeName = it }
++                appendRawCommands("/${name.name} $size Tf\n")
++                setTextMatrix(Matrix(cosA * stretch, sinA * stretch, -sinA, cosA, origin.x, origin.y))
++                appendRawCommands("${unicodeFont.hex(text)} Tj\n")
++            }
++            return true
++        }
++
+         // Append after the existing content, wrapped so the page's own graphics state can't affect the text.
+         PDPageContentStream(document, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
++            stream.appendRawCommands("$LAYER_START\n")
+             stream.beginText()
+             stream.setRenderingMode(RenderingMode.NEITHER)
+-            words.asSequence().take(MAX_WORDS_PER_PAGE).forEach { word ->
+-                val placed = WordPlacementMath.place(word, 0f, 0f, shownWidth, shownHeight) ?: return@forEach
+-                val text = word.text.replace('\u0000', ' ').trim()
+-                if (text.isEmpty()) return@forEach
+-                val origin = PdfTextLayerMath.toPageSpace(
+-                    placed.x / shownWidth, placed.baseline / shownHeight, rotation, box.lowerLeftX, box.lowerLeftY, box.width, box.height
+-                )
+-                if (runCatching { font.encode(text) }.isSuccess) {
+-                    val natural = runCatching { font.getStringWidth(text) / 1000f * placed.textSize }.getOrNull() ?: return@forEach
+-                    if (natural <= 0f) return@forEach
+-                    val stretch = (placed.width / natural).coerceIn(0.2f, 5f)
+-                    stream.setFont(font, placed.textSize)
+-                    // Rotated with the page so the text runs along the printed line, and stretched to the word's width.
+-                    stream.setTextMatrix(Matrix(cosA * stretch, sinA * stretch, -sinA, cosA, origin.x, origin.y))
+-                    stream.showText(text)
+-                } else {
+-                    // Every character takes the same advance (the font's default width, 1000), so the word is
+-                    // stretched to its box evenly.
+-                    val natural = unicodeFont.length(text) * placed.textSize
+-                    if (natural <= 0f) return@forEach
+-                    val stretch = (placed.width / natural).coerceIn(0.05f, 5f)
+-                    val name = unicodeName ?: UnicodeTextFont.freeName(page).also { unicodeName = it }
+-                    stream.appendRawCommands("/${name.name} ${placed.textSize} Tf\n")
+-                    stream.setTextMatrix(Matrix(cosA * stretch, sinA * stretch, -sinA, cosA, origin.x, origin.y))
+-                    stream.appendRawCommands("${unicodeFont.hex(text)} Tj\n")
++            lines.forEach { line ->
++                // One baseline and size for the whole line, from the line's box.
++                val lineBox = OcrWord(line.text, line.left, line.top, line.right, line.bottom)
++                val placedLine = WordPlacementMath.place(lineBox, 0f, 0f, shownWidth, shownHeight) ?: return@forEach
++                val shown = line.words.filter { cleaned(it.text).isNotEmpty() && (it.right - it.left) * shownWidth > 0.5f }
++                shown.forEachIndexed { index, word ->
++                    val x = word.left * shownWidth
++                    val width = (word.right - word.left) * shownWidth
++                    if (!stream.show(cleaned(word.text), x, placedLine.baseline, width, placedLine.textSize, 0.2f, 5f)) return@forEachIndexed
++                    written++
++                    val next = shown.getOrNull(index + 1) ?: return@forEachIndexed
++                    // The space fills the gap exactly, so a viewer neither adds a second space nor runs the words together.
++                    val gap = ((next.left - word.right) * shownWidth).coerceAtLeast(0.5f)
++                    stream.show(" ", word.right * shownWidth, placedLine.baseline, gap, placedLine.textSize, 0.01f, 50f)
+                 }
+-                written++
+             }
+             stream.endText()
++            stream.appendRawCommands("EMC\n")
+         }
+         unicodeName?.let { unicodeFont.install(document, page, it) }
+         return written
+     }
++
++    private fun cleaned(text: String) = text.replace('\u0000', ' ').trim()
++
++    /**
++     * Replaces the text layer [addInvisibleWords] wrote on [page] earlier with [words] (after a correction, E8); adds
++     * one when the page has none. The page's own content is left as it is. Returns how many words were written.
++     */
++    fun replaceInvisibleWords(document: PDDocument, page: PDPage, words: List<OcrWord>, font: PDFont): Int {
++        val ours = page.contentStreams.asSequence().toList().lastOrNull { streamText(it).contains(LAYER_START) }
++            ?: return addInvisibleWords(document, page, words, font)
++        // Written on a blank page that shares this page's box, turn and resources (where the fonts go), then spliced in.
++        val resources = page.resources ?: PDResources().also { page.resources = it }
++        val scratch = PDPage(page.mediaBox).apply {
++            cropBox = page.cropBox
++            rotation = page.rotation
++            setResources(resources)
++        }
++        val written = addInvisibleWords(document, scratch, words, font)
++        val fresh = scratch.contentStreams.asSequence().joinToString("") { streamText(it) }
++        val old = streamText(ours)
++        // Whatever came before the layer in that stream (the "Q" that ends the page's own wrapped content) stays.
++        val kept = old.substring(0, old.indexOf(LAYER_START))
++        ours.createOutputStream(COSName.FLATE_DECODE).use { it.write((kept + fresh).toByteArray(Charsets.ISO_8859_1)) }
++        return written
++    }
++
++    /** A content stream's operators as text; ISO-8859-1 keeps every byte, binary strings included. */
++    private fun streamText(stream: PDStream): String =
++        stream.createInputStream().use { it.readBytes().toString(Charsets.ISO_8859_1) }
+ }
+diff --git a/app/src/main/java/com/example/scanpro/intelligence/OcrReadingOrder.kt b/app/src/main/java/com/example/scanpro/intelligence/OcrReadingOrder.kt
+new file mode 100644
+index 0000000..8774918
+--- /dev/null
++++ b/app/src/main/java/com/example/scanpro/intelligence/OcrReadingOrder.kt
+@@ -0,0 +1,151 @@
++package com.example.scanpro.intelligence
++
++import com.example.scanpro.data.OcrWord
++import kotlin.math.max
++import kotlin.math.min
++
++/** A block of recognised text (a paragraph, a heading, a column cell): its lines, top to bottom. */
++data class OcrBlock(val lines: List<OcrLine>) {
++    val left: Float get() = lines.minOf { it.left }
++    val top: Float get() = lines.minOf { it.top }
++    val right: Float get() = lines.maxOf { it.right }
++    val bottom: Float get() = lines.maxOf { it.bottom }
++}
++
++/**
++ * Puts recognised text in reading order (E8), so a PDF's text layer copies and reads as the page does:
++ * columns are found from where the lines sit across the page, each column is read top to bottom, and a block that
++ * runs across several columns (a heading, a full-width paragraph, a footer) ends the columns above it and starts a
++ * new set below it. A page without columns is read row by row, left to right, so a receipt's price stays on its
++ * item's line.
++ *
++ * Words keep the recogniser's lines and blocks when it gave them ([OcrWord.line], [OcrWord.block]); words read before
++ * those were kept are grouped into lines by position, and a line is cut where a gap is far wider than a space.
++ */
++object OcrReadingOrder {
++    /** Bins across the page used to find the gaps between columns. */
++    private const val BINS = 200
++
++    /** A column must be at least this share of the text's width; narrower "columns" are a table's cells. */
++    private const val MIN_COLUMN_SHARE = 0.22f
++
++    fun lines(words: List<OcrWord>): List<OcrLine> = blocks(words).flatMap { it.lines }
++
++    /** The page's text in reading order, one recognised line per line. */
++    fun text(words: List<OcrWord>): String = lines(words).joinToString("\n") { it.text }
++
++    fun blocks(words: List<OcrWord>): List<OcrBlock> {
++        val usable = words.filter { it.text.isNotBlank() && it.bottom > it.top && it.right > it.left }
++        if (usable.isEmpty()) return emptyList()
++        return order(rawBlocks(usable))
++    }
++
++    /** Blocks as the recogniser gave them; words without line numbers become one block per line segment. */
++    internal fun rawBlocks(words: List<OcrWord>): List<OcrBlock> {
++        val known = words.filter { it.line >= 0 }
++        val unknown = words.filter { it.line < 0 }
++        val blocks = mutableListOf<OcrBlock>()
++        if (known.isNotEmpty()) {
++            // Lines in the order first met, words left to right; lines grouped by their block (one each when unknown).
++            val lines = LinkedHashMap<Int, MutableList<OcrWord>>()
++            known.forEach { lines.getOrPut(it.line) { mutableListOf() } += it }
++            val byBlock = LinkedHashMap<Int, MutableList<OcrLine>>()
++            lines.forEach { (lineId, lineWords) ->
++                val blockId = lineWords.first().block.takeIf { it >= 0 } ?: (-2 - lineId)
++                byBlock.getOrPut(blockId) { mutableListOf() } += OcrLine(lineWords.sortedBy { it.left })
++            }
++            byBlock.values.forEach { blockLines -> blocks += OcrBlock(blockLines.sortedBy { it.top }) }
++        }
++        if (unknown.isNotEmpty()) {
++            OcrLayout.lines(unknown).forEach { line -> splitAtWideGaps(line).forEach { blocks += OcrBlock(listOf(it)) } }
++        }
++        return blocks
++    }
++
++    /** Cuts a line found by position where the gap between two words is wider than about two letters' height. */
++    private fun splitAtWideGaps(line: OcrLine): List<OcrLine> {
++        val height = line.words.map { it.bottom - it.top }.sorted().let { it[it.size / 2] }
++        val parts = mutableListOf(mutableListOf(line.words.first()))
++        line.words.zipWithNext { a, b -> if (b.left - a.right > height * 2f) parts += mutableListOf(b) else parts.last() += b }
++        return parts.map { OcrLine(it) }
++    }
++
++    internal fun order(blocks: List<OcrBlock>): List<OcrBlock> {
++        if (blocks.size < 2) return blocks
++        val columns = columns(blocks)
++        if (columns.size < 2) return rows(blocks)
++        val spanning = blocks.filter { block -> columns.count { overlaps(block, it) } >= 2 }.sortedBy { it.top }
++        val inColumns = blocks.filter { it !in spanning }.toMutableList()
++        val result = mutableListOf<OcrBlock>()
++        fun flushAbove(limit: Float) {
++            val section = inColumns.filter { (it.top + it.bottom) / 2f < limit }
++            inColumns.removeAll(section.toSet())
++            result += section.sortedWith(compareBy<OcrBlock>({ columnOf(it, columns) }, { it.top }, { it.left }))
++        }
++        spanning.forEach { wide ->
++            flushAbove((wide.top + wide.bottom) / 2f)
++            result += wide
++        }
++        flushAbove(Float.MAX_VALUE)
++        return result
++    }
++
++    /**
++     * The page's columns as spans across it: where lines pile up, separated by gutters that few lines cross. Each must
++     * be wide enough to be a column of text rather than a table's cells.
++     */
++    internal fun columns(blocks: List<OcrBlock>): List<Pair<Float, Float>> {
++        val lines = blocks.flatMap { it.lines }
++        val extentLeft = lines.minOf { it.left }
++        val extentRight = lines.maxOf { it.right }
++        val extent = extentRight - extentLeft
++        if (extent <= 0f) return emptyList()
++        val coverage = IntArray(BINS)
++        fun bin(x: Float) = ((x - extentLeft) / extent * BINS).toInt().coerceIn(0, BINS - 1)
++        lines.forEach { line -> for (b in bin(line.left)..bin(line.right)) coverage[b]++ }
++        val filled = coverage.filter { it > 0 }.sorted()
++        if (filled.isEmpty()) return emptyList()
++        val median = filled[filled.size / 2]
++        val gutter = BooleanArray(BINS) { coverage[it] * 10 <= median * 4 }
++        val spans = mutableListOf<Pair<Float, Float>>()
++        var start = -1
++        for (b in 0..BINS) {
++            val text = b < BINS && !gutter[b]
++            if (text && start < 0) start = b
++            if (!text && start >= 0) {
++                spans += (extentLeft + start * extent / BINS) to (extentLeft + b * extent / BINS)
++                start = -1
++            }
++        }
++        // Slivers (a ragged edge, a stray mark) are not columns.
++        spans.removeAll { (it.second - it.first) < extent * 0.05f }
++        if (spans.size < 2 || spans.any { (it.second - it.first) < extent * MIN_COLUMN_SHARE }) return emptyList()
++        return spans
++    }
++
++    private fun overlap(block: OcrBlock, column: Pair<Float, Float>): Float =
++        min(block.right, column.second) - max(block.left, column.first)
++
++    /** A block lies in a column when a fair share of the narrower of the two overlaps. */
++    private fun overlaps(block: OcrBlock, column: Pair<Float, Float>): Boolean =
++        overlap(block, column) > 0.25f * min(block.right - block.left, column.second - column.first)
++
++    private fun columnOf(block: OcrBlock, columns: List<Pair<Float, Float>>): Int =
++        columns.indices.maxByOrNull { overlap(block, columns[it]) } ?: 0
++
++    /** No columns: lines read row by row, top to bottom, and lines side by side on one row left to right. */
++    private fun rows(blocks: List<OcrBlock>): List<OcrBlock> {
++        val lines = blocks.flatMap { it.lines }.sortedBy { (it.top + it.bottom) / 2f }
++        val rows = mutableListOf<MutableList<OcrLine>>()
++        lines.forEach { line ->
++            val row = rows.lastOrNull()?.takeIf { row ->
++                val top = row.minOf { it.top }
++                val bottom = row.maxOf { it.bottom }
++                min(bottom, line.bottom) - max(top, line.top) >= 0.5f * min(bottom - top, line.bottom - line.top)
++            }
++            if (row != null) row += line else rows += mutableListOf(line)
++        }
++        // A block per row keeps the recogniser's lines; a row of several pieces becomes one line, left to right.
++        return rows.map { row -> OcrBlock(listOf(if (row.size == 1) row.first() else OcrLine(row.sortedBy { it.left }.flatMap { it.words }))) }
++    }
++}

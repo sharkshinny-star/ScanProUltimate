@@ -1,5 +1,12 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.hasCurrentPdf
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.WatermarkStyle
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -8,6 +15,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+
+private const val FRESH_TEXT = "fresh text"
+private const val TEXT_0 = "text 0"
 
 /**
  * Edits that redraw pages, with the native image pipeline and text recognition replaced by recorders (see
@@ -18,6 +28,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
 
     private val tilted = CropQuad(topLeft = NormalizedPoint(0.1f, 0.1f), topRight = NormalizedPoint(0.9f, 0.05f))
 
+    /** Applying a filter to one page redraws only that page, reads its text again, leaves the other pages as they were, and marks the saved PDF out of date. */
     @Test fun applyFilterRedrawsOnlyThatPageAndReadsItsTextAgain() = runBlocking {
         val doc = newDocument(3)
         val target = doc.page(1)
@@ -29,8 +40,8 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         assertEquals(PageFilter.BW, renders.single().filter)
         val saved = load(doc.id)!!
         assertEquals(PageFilter.BW, saved.page(1).filter)
-        assertEquals("fresh text", saved.page(1).ocrText)
-        assertEquals("text 0", saved.page(0).ocrText)
+        assertEquals(FRESH_TEXT, saved.page(1).ocrText)
+        assertEquals(TEXT_0, saved.page(0).ocrText)
         assertEquals(PageFilter.ORIGINAL, saved.page(2).filter)
         assertFalse(saved.hasCurrentPdf())
     }
@@ -65,6 +76,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         assertEquals(wild.normalized(), renders.single().adjustments)
     }
 
+    /** Applying one page's adjustments to all pages copies only the shadow and finger clean-up switches; brightness and the other settings stay each page's own. */
     @Test fun adjustmentsForAllPagesShareOnlyTheCleanUpSwitches() = runBlocking {
         val doc = newDocument(3)
         val chosen = PageAdjustments(brightness = 0.3f, removeShadows = true, removeFingers = true)
@@ -92,7 +104,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         repository.addHighlight(doc.id, doc.pages.single().id)
         val page = load(doc.id)!!.pages.single()
         assertEquals(listOf(AnnotationType.HIGHLIGHT), page.annotations.map { it.type })
-        assertEquals("text 0", page.ocrText)
+        assertEquals(TEXT_0, page.ocrText)
         assertEquals(0, ocr.calls)
         assertEquals(1, renders.single().annotations.size)
     }
@@ -100,7 +112,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
     @Test fun aRedactionReadsThePageAgain() = runBlocking {
         val doc = newDocument(1)
         repository.addRedaction(doc.id, doc.pages.single().id)
-        assertEquals("fresh text", load(doc.id)!!.pages.single().ocrText)
+        assertEquals(FRESH_TEXT, load(doc.id)!!.pages.single().ocrText)
         assertEquals(1, ocr.calls)
     }
 
@@ -117,9 +129,10 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         val doc = newDocument(1)
         ocr.failing = true
         repository.applyFilter(doc.id, doc.pages.single().id, PageFilter.BW)
-        assertEquals("text 0", load(doc.id)!!.pages.single().ocrText)
+        assertEquals(TEXT_0, load(doc.id)!!.pages.single().ocrText)
     }
 
+    /** Text corrected by hand is kept when a filter redraws the page, but adding a redaction reads the page again and drops the correction, so redacted words cannot survive in it. */
     @Test fun handCorrectedTextSurvivesFiltersButNotRedactions() = runBlocking {
         val doc = newDocument(1)
         val id = doc.pages.single().id
@@ -133,11 +146,12 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
 
         repository.addRedaction(doc.id, id)
         load(doc.id)!!.pages.single().let {
-            assertEquals("fresh text", it.ocrText)
+            assertEquals(FRESH_TEXT, it.ocrText)
             assertFalse(it.ocrEdited)
         }
     }
 
+    /** Removing the last annotation reads the page's text again only when it was a redaction; removing a highlight does not change the text. */
     @Test fun removingARedactionReadsThePageAgainButRemovingAHighlightDoesNot() = runBlocking {
         val doc = newDocument(1)
         val id = doc.pages.single().id
@@ -152,6 +166,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         assertTrue(load(doc.id)!!.pages.single().annotations.isEmpty())
     }
 
+    /** A watermark adds one trimmed text mark to every page, redraws each page, and keeps the pages' text without reading it again. */
     @Test fun watermarkStampsEveryPageAndKeepsItsText() = runBlocking {
         val doc = newDocument(3)
         repository.addWatermark(doc.id, WatermarkStyle(text = "  DRAFT  "))
@@ -161,7 +176,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
             assertEquals(AnnotationType.TEXT, mark.type)
             assertEquals("DRAFT", mark.text)
         }
-        assertEquals(listOf("text 0", "text 1", "text 2"), saved.pages.sortedBy { it.position }.map { it.ocrText })
+        assertEquals(listOf(TEXT_0, "text 1", "text 2"), saved.pages.sortedBy { it.position }.map { it.ocrText })
         assertEquals(3, renders.size)
         assertEquals(0, ocr.calls)
     }
@@ -174,6 +189,30 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
         } catch (expected: IllegalArgumentException) {
         }
         assertTrue(renders.isEmpty())
+    }
+
+    /** The app is closed after an edit and opened again: the second session can still undo and redo it (saved to undo.json). */
+    @Test fun undoAndRedoSurviveARestart() = runBlocking {
+        val doc = newDocument(2)
+        repository.applyFilter(doc.id, doc.page(0).id, PageFilter.BW)
+        val file = File(File(doc.pdfPath).parentFile, UndoStore.FILE_NAME)
+        // The write runs on its own thread; wait for it.
+        for (i in 0 until 100) { if (file.isFile) break; Thread.sleep(50) }
+        assertTrue("undo.json was written", file.isFile)
+
+        val second = DocumentRepository(context, db, ocr, SettingsStore(context)).also { repo ->
+            repo.pageRenderer = PageRenderer { _, destination, filter, rotation, _, _, annotations ->
+                destination.parentFile?.mkdirs(); destination.writeText("drawn $filter $rotation ${annotations.size}")
+            }
+            repo.pdfWriter = { _, destination, _ -> destination.writeText("%PDF fake") }
+        }
+        assertNull("a fresh session starts with nothing in memory", second.undoState.value[doc.id])
+        second.restoreUndoHistory(doc.id)
+        assertEquals(1, second.undoState.value[doc.id]?.undoSteps)
+        assertTrue(second.undo(doc.id))
+        assertEquals(PageFilter.ORIGINAL, load(doc.id)!!.page(0).filter)
+        assertTrue(second.redo(doc.id))
+        assertEquals(PageFilter.BW, load(doc.id)!!.page(0).filter)
     }
 
     @Test fun undoRedrawsOnlyThePagesThatDiffer() = runBlocking {

@@ -19,6 +19,13 @@
         <item quantity="one">%1$d പേജ് എടുത്തു</item>
         <item quantity="other">%1$d പേജുകൾ എടുത്തു</item>
     </plurals>
+    <string name="msg_document_gone">ആ രേഖ ഇപ്പോൾ നിങ്ങളുടെ ലൈബ്രറിയിൽ ഇല്ല.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">തിരഞ്ഞെടുത്ത %1$d പേജ് ഈ ഫയലിൽ ഇല്ലായിരുന്നു, ഒഴിവാക്കി.</item>
+        <item quantity="other">തിരഞ്ഞെടുത്ത %1$d പേജുകൾ ഈ ഫയലിൽ ഇല്ലായിരുന്നു, ഒഴിവാക്കി.</item>
+    </plurals>
+    <string name="msg_library_restored_from_copy">നിങ്ങളുടെ ലൈബ്രറി ഫയൽ കേടായിരുന്നു. സമീപകാല സ്വയമേവയുള്ള പകർപ്പിൽ നിന്ന് പുനഃസ്ഥാപിച്ചു; കഴിഞ്ഞ ദിവസത്തെ മാറ്റങ്ങൾ കാണാതായേക്കാം.</string>
+    <string name="msg_library_started_empty">നിങ്ങളുടെ ലൈബ്രറി ഫയൽ കേടായി, ഉപയോഗിക്കാവുന്ന പകർപ്പ് കിട്ടിയില്ല, അതിനാൽ ലൈബ്രറി ശൂന്യമായി തുടങ്ങി. നിങ്ങളുടെ രേഖകളുടെ ഫയലുകൾ ഈ ഫോണിലുണ്ട്: ക്രമീകരണം > കാണാതായ ഡോക്യുമെന്റുകൾ വീണ്ടെടുക്കുക.</string>
     <string name="tools_result_rotated">പേജുകൾ തിരിച്ചു</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d പേജ് ക്രമം മാറ്റി സേവ് ചെയ്തു</item>
@@ -36,6 +43,7 @@
     <string name="tools_err_file_unreadable">ഫയൽ %1$d PDF ആയി വായിക്കാനായില്ല (കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം)</string>
     <string name="tools_err_merge_no_pages">തിരഞ്ഞെടുത്ത PDF-കളിൽ പേജുകളൊന്നുമില്ല</string>
     <string name="tools_err_no_pages">PDF-ൽ പേജുകളൊന്നുമില്ല</string>
+    <string name="tools_err_rotate_quarter_turns">പേജുകൾ 90, 180 അല്ലെങ്കിൽ 270 ഡിഗ്രി മാത്രമേ തിരിക്കാൻ കഴിയൂ</string>
     <string name="tools_err_no_ranges">സാധുവായ പേജ് റേഞ്ചുകളൊന്നും നൽകിയിട്ടില്ല</string>
     <string name="tools_err_extract_none">എടുക്കാൻ കുറഞ്ഞത് ഒരു പേജ് തിരഞ്ഞെടുക്കുക</string>
     <string name="tools_err_keep_one_page">PDF-ൽ കുറഞ്ഞത് ഒരു പേജെങ്കിലും വേണം</string>

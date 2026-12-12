@@ -1,0 +1,6 @@
+
+== time per 12 MP page, ms (median of 11; off / on interleaved)
+clean        | enhance    82 /    96 | AUTO  336 /  341 (+2%) | COLOR  342 /  354 (+3%) | GRAY  350 /  362 (+3%) | BW  271 /  285 (+5%) | WHITE  344 /  338 (-1%)
+hard_shadow  | enhance    60 /    70 | AUTO  283 /  284 (+0%) | COLOR  287 /  295 (+3%) | GRAY  286 /  286 (-0%) | BW  226 /  232 (+3%) | WHITE  346 /  346 (-0%)
+glare_band   | enhance    89 /   116 | AUTO  309 /  332 (+7%) | COLOR  326 /  345 (+6%) | GRAY  334 /  363 (+9%) | BW  265 /  298 (+12%) | WHITE  377 /  413 (+9%)
+show_through | enhance    58 /    77 | AUTO  268 /  289 (+8%) | COLOR  279 /  298 (+7%) | GRAY  258 /  280 (+8%) | BW  187 /  205 (+9%) | WHITE  292 /  321 (+10%)

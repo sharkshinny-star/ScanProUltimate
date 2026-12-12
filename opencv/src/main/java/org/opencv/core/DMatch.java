@@ -6,6 +6,7 @@ package org.opencv.core;
  * Structure for matching: query descriptor index, train descriptor index, train
  * image index and distance between descriptors.
  */
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class DMatch {
 
     /**

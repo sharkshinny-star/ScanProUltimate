@@ -47,7 +47,7 @@ class DocxExporterTest {
 
     @Test
     fun controlCharactersAreDroppedSoTheXmlStaysValid() {
-        val escaped = DocxExporter.escape("ok\u0001\u0008\tdone￿")
+        val escaped = DocxExporter.escape("ok\u0001\u0008\tdone\uFFFD\uFFFE\uFFFF")
         assertEquals("ok done", escaped)
         assertTrue(DocxExporter.escape("<&>").contains("&lt;&amp;&gt;"))
     }

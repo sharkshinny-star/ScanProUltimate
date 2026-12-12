@@ -16,7 +16,8 @@ class OfficeToHtmlTest {
         "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" " +
         "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
         "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " +
-        "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\""
+        "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" " +
+        "xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\""
     private val pngBytes = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 13, 10, 26, 10, 1, 2, 3)
 
     private fun zip(vararg parts: Pair<String, Any>): ByteArray {
@@ -108,8 +109,68 @@ class OfficeToHtmlTest {
         assertTrue(html.contains("<td colspan=\"2\"><p>wide</p>\n</td>"))
         assertTrue(html.contains("<td><p>x</p>\n</td><td><p>y</p>\n</td>"))
         val b64 = OfficeToHtml.base64(pngBytes)
-        assertTrue(html.contains("<img alt=\"\" src=\"data:image/png;base64,$b64\" style=\"width:100px;max-width:100%;height:auto\">"))
+        // R94: the picture's data sits once in a style rule; the <img> names it.
+        assertTrue(html, html.contains("<img alt=\"\" class=\"m0\" style=\"width:100px;max-width:100%;height:auto\">"))
+        assertTrue(html.contains("img.m0{content:url(data:image/png;base64,$b64)}"))
         assertEquals(pngBytes.toList(), OfficeToHtml.unbase64(b64).toList())
+    }
+
+    @Test fun docxTextBoxesAndRepeatedPicturesStoredOnce() {
+        val drawing = "<w:p><w:r><w:drawing><wp:inline><wp:extent cx=\"952500\" cy=\"476250\"/>" +
+            "<a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed=\"rId5\"/></pic:blipFill></pic:pic>" +
+            "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+        val box = "<w:p><w:r><w:drawing><wp:anchor><a:graphic><a:graphicData><wps:wsp><wps:txbx><w:txbxContent>" +
+            p("Inside the box") + "</w:txbxContent></wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>"
+        val html = docx(drawing + drawing + box)
+        assertTrue(html, html.contains("<div class=\"textbox\"><p>Inside the box</p>"))
+        val b64 = OfficeToHtml.base64(pngBytes)
+        assertEquals(1, Regex(Regex.escape("base64,$b64")).findAll(html).count())
+        assertEquals(2, Regex("class=\"m0\"").findAll(html).count())
+    }
+
+    @Test fun pptxSlideTablesAreKept() {
+        val ns = "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" " +
+            "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\""
+        fun tc(t: String) = "<a:tc><a:txBody><a:p><a:r><a:t>$t</a:t></a:r></a:p></a:txBody></a:tc>"
+        val html = convert(
+            Kind.PPTX,
+            zip(
+                "ppt/presentation.xml" to "<p:presentation $ns/>",
+                "ppt/slides/slide1.xml" to "<p:sld $ns><p:cSld><p:spTree><p:graphicFrame><p:xfrm><a:off x=\"0\" y=\"0\"/></p:xfrm>" +
+                    "<a:graphic><a:graphicData><a:tbl><a:tr>${tc("Quarter")}${tc("Sales")}</a:tr><a:tr>${tc("Q1")}${tc("10 &amp; up")}</a:tr>" +
+                    "</a:tbl></a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>",
+            ),
+        )
+        assertTrue(html, html.contains("<tr><td>Quarter</td><td>Sales</td></tr>"))
+        assertTrue(html, html.contains("<tr><td>Q1</td><td>10 &amp; up</td></tr>"))
+    }
+
+    @Test fun xlsxDatesAndRoundedNumbers() {
+        val ns = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" " +
+            "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
+        fun book(pr: String) = zip(
+            "xl/workbook.xml" to "<workbook $ns>$pr<sheets><sheet name=\"S\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+            "xl/_rels/workbook.xml.rels" to "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                "<Relationship Id=\"rId1\" Target=\"worksheets/sheet1.xml\"/></Relationships>",
+            "xl/styles.xml" to "<styleSheet $ns><numFmts><numFmt numFmtId=\"164\" formatCode=\"&quot;Day&quot; dd/mm/yyyy\"/>" +
+                "<numFmt numFmtId=\"165\" formatCode=\"0.00&quot; days&quot;\"/></numFmts>" +
+                "<cellStyleXfs><xf numFmtId=\"14\"/></cellStyleXfs>" +
+                "<cellXfs><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"164\"/><xf numFmtId=\"165\"/></cellXfs></styleSheet>",
+            "xl/worksheets/sheet1.xml" to "<worksheet $ns><sheetData><row r=\"1\">" +
+                "<c r=\"A1\" s=\"1\"><v>45292</v></c><c r=\"B1\" s=\"2\"><v>45292</v></c>" +
+                "<c r=\"C1\" s=\"3\"><v>45292</v></c><c r=\"D1\"><v>2.9999999999999996</v></c>" +
+                "</row></sheetData></worksheet>",
+        )
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val day = java.util.Calendar.getInstance(utc).apply { clear(); set(2024, java.util.Calendar.JANUARY, 1) }.time
+        val shown = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).apply { timeZone = utc }.format(day)
+        val html = convert(Kind.XLSX, book(""))
+        // Built-in date style and a custom one with quoted text both read as the date; a "days" number stays a number.
+        assertTrue(html, html.contains("<tr><td>$shown</td><td>$shown</td><td>45292</td><td>3</td></tr>"))
+        // The 1904 system counts from 1 January 1904: the same day number is four years and a day later.
+        val day1904 = java.util.Calendar.getInstance(utc).apply { clear(); set(2028, java.util.Calendar.JANUARY, 2) }.time
+        val shown1904 = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).apply { timeZone = utc }.format(day1904)
+        assertTrue(convert(Kind.XLSX, book("<workbookPr date1904=\"1\"/>")).contains("<td>$shown1904</td>"))
     }
 
     @Test fun xlsxSharedStringsNumbersAndWideColumns() {

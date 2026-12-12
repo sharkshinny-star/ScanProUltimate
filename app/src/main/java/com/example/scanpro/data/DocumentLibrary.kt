@@ -1,12 +1,16 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.core.di.ApplicationScope
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -63,7 +67,40 @@ class DocumentLibrary @Inject constructor(
         val next = repository.loadOverview(RECENT_LIMIT)
         _overview.value = next.copy(revision = _overview.value.revision + 1)
         _trash.value = repository.loadTrashSummaries()
-        _storageBytes.value = repository.storageBytes()
+        refreshStorageLater()
+    }
+
+    private val storageLock = Any()
+    private var storageJob: Job? = null
+
+    /**
+     * Totals the size of every file in the library off the caller's path. [refresh] runs after each edit while the
+     * edit queue is held, and walking tens of thousands of page files there held up the next edit; a newer request
+     * replaces one still walking, so only the latest total is published.
+     */
+    private fun refreshStorageLater() = synchronized(storageLock) {
+        storageJob?.cancel()
+        // Only while someone is showing the total (the Settings page): it walks every file of the library, and it used
+        // to run after every change and twice at start although nothing was reading it (audit 2026-12-11, P3).
+        if (_storageBytes.subscriptionCount.value == 0) {
+            storageStale = true
+            storageJob = null
+        } else {
+            storageStale = false
+            storageJob = scope.launch { _storageBytes.value = repository.storageBytes() }
+        }
+    }
+
+    /** True when the library changed while nobody was showing the total: the next reader gets a fresh one. */
+    @Volatile
+    private var storageStale = true
+
+    init {
+        scope.launch {
+            _storageBytes.subscriptionCount.map { it > 0 }.distinctUntilChanged().collect { watched ->
+                if (watched && storageStale) refreshStorageLater()
+            }
+        }
     }
 
     suspend fun search(query: String): List<DocumentSummary> = repository.search(query)

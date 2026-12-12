@@ -1,5 +1,15 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScannerEngine
+import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.model.defaultFilter
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -8,32 +18,45 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.scanpro.core.notifications.HydrationSchedule
 import kotlinx.coroutines.flow.Flow
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.scanpro.model.ocrScriptForLanguage
 
-// A corrupt preferences file is replaced with defaults instead of failing every read (and crashing
-// the app at launch).
+private const val APP_LOCK_KEY_NAME = "app_lock"
+
+/**
+ * What a corrupt preferences file is replaced with, instead of failing every read (and crashing the app at launch):
+ * defaults, except that app lock stays ON. Empty preferences would read as "no lock", and a damaged file would then
+ * open the library with no warning, which the lock's own read-error rule ("stay locked") is there to prevent. Anyone
+ * whose phone has no screen lock is let in and the lock switched off by the unlock screen, so this cannot shut a
+ * person out. (The list of locked folders cannot be recovered from a damaged file.)
+ */
+internal fun settingsAfterCorruption(): Preferences = preferencesOf(booleanPreferencesKey(APP_LOCK_KEY_NAME) to true)
+
 private val Context.scanProSettings by preferencesDataStore(
     name = "scanpro_settings",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+    corruptionHandler = ReplaceFileCorruptionHandler { settingsAfterCorruption() }
 )
 
 @Singleton
 class SettingsStore @Inject constructor(@ApplicationContext private val context: Context) {
     private val keyQuality = stringPreferencesKey("pdf_quality")
     private val keyAutoTitle = booleanPreferencesKey("auto_title")
-    private val keyAppLock = booleanPreferencesKey("app_lock")
+    private val keyAppLock = booleanPreferencesKey(APP_LOCK_KEY_NAME)
 
     /** Preferences that fall back to defaults when the file can't be read, instead of throwing. */
     private val preferences: Flow<Preferences> = context.scanProSettings.data.catch { error ->
@@ -42,12 +65,23 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     val pdfQuality: Flow<PdfQuality> = preferences.map { preferences ->
         runCatching {
-            PdfQuality.valueOf(preferences[keyQuality] ?: PdfQuality.BALANCED.name)
-        }.getOrDefault(PdfQuality.BALANCED)
+            PdfQuality.valueOf(preferences[keyQuality] ?: PdfQuality.HIGH.name)
+        }.getOrDefault(PdfQuality.HIGH)
     }
 
     private val keyDefaultScanMode = stringPreferencesKey("default_scan_mode")
     private val keyDefaultFilter = stringPreferencesKey("default_filter")
+    private val keyScannerEngine = stringPreferencesKey("scanner_engine")
+
+    /** Primary scanning engine: Google ML Kit AI or ScanPro Native. */
+    val scannerEngine: Flow<ScannerEngine> = preferences.map { p ->
+        p[keyScannerEngine]?.let { name -> runCatching { ScannerEngine.valueOf(name) }.getOrNull() }
+            ?: ScannerEngine.SCANPRO_NATIVE
+    }
+
+    suspend fun setScannerEngine(value: ScannerEngine) {
+        context.scanProSettings.edit { it[keyScannerEngine] = value.name }
+    }
 
     /** Mode the camera opens in when nothing asked for a particular one: a ScanMode name, or "QR". */
     val defaultScanMode: Flow<String> = preferences.map { it[keyDefaultScanMode] ?: ScanMode.DOCUMENT.name }
@@ -64,6 +98,18 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     suspend fun setDefaultFilter(value: PageFilter?) {
         context.scanProSettings.edit { if (value == null) it.remove(keyDefaultFilter) else it[keyDefaultFilter] = value.name }
     }
+
+    private val keyEnhanceNewPages = booleanPreferencesKey("enhance_new_pages")
+
+    /** "Enhance photos automatically" (T50): whether new pages start with auto-enhance on. On by default. */
+    val enhanceNewPages: Flow<Boolean> = preferences.map { it[keyEnhanceNewPages] ?: true }
+
+    suspend fun setEnhanceNewPages(value: Boolean) {
+        context.scanProSettings.edit { it[keyEnhanceNewPages] = value }
+    }
+
+    /** The adjustments a new page starts with: untouched, with auto-enhance as Settings › Scanning says. */
+    suspend fun newPageAdjustments(): PageAdjustments = PageAdjustments(enhance = enhanceNewPages.first())
 
     val autoTitle: Flow<Boolean> = preferences.map { preferences ->
         preferences[keyAutoTitle] ?: true
@@ -104,6 +150,11 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** False until the first-run welcome has been shown and closed. */
     val welcomeSeen: Flow<Boolean> = preferences.map { it[keyWelcomeSeen] ?: false }
 
+    /** The intro pages were walked through again (a phone that had already seen the welcome): end with it once more. */
+    suspend fun setWelcomeUnseen() {
+        context.scanProSettings.edit { it[keyWelcomeSeen] = false }
+    }
+
     suspend fun setWelcomeSeen() {
         context.scanProSettings.edit { it[keyWelcomeSeen] = true }
     }
@@ -131,8 +182,9 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val themeMode: Flow<ThemeMode> = combine(
         preferences.map { preferences ->
             runCatching {
-                ThemeMode.valueOf(preferences[keyThemeMode] ?: ThemeMode.LIGHT.name)
-            }.getOrDefault(ThemeMode.LIGHT)
+                // Follows Light mode by default until the user picks one.
+                ThemeMode.valueOf(preferences[keyThemeMode] ?: DEFAULT_THEME_MODE.name)
+            }.getOrDefault(DEFAULT_THEME_MODE)
         },
         pendingThemeMode
     ) { stored, pending -> pending ?: stored }.distinctUntilChanged()
@@ -163,6 +215,18 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
             it[keyAccentPalette] = value.name
             it[keyDynamicColor] = false
         }
+    }
+
+    private val keyFreeSpaceDismissed = longPreferencesKey("free_space_dismissed_bytes")
+
+    /**
+     * What the "Free up space" card said it could free when the user closed it, or -1 if it was never closed. The card
+     * stays away until a clearly larger amount can be freed (for example after restoring a backup of old scans).
+     */
+    val freeSpaceDismissedBytes: Flow<Long> = preferences.map { it[keyFreeSpaceDismissed] ?: -1L }.distinctUntilChanged()
+
+    suspend fun setFreeSpaceDismissedBytes(value: Long) {
+        context.scanProSettings.edit { it[keyFreeSpaceDismissed] = value }
     }
 
     private val keyHomeTips = booleanPreferencesKey("home_tips")
@@ -203,7 +267,13 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** Days a deleted document waits in the recycle bin before it is removed for good. */
     val trashRetentionDays: Flow<Int> = preferences.map { it[keyTrashRetentionDays] ?: DEFAULT_TRASH_RETENTION_DAYS }
     /** The OCR script new documents are read with. */
-    val defaultOcrScript: Flow<OcrScript> = preferences.map { runCatching { OcrScript.valueOf(it[keyDefaultOcrScript].orEmpty()) }.getOrDefault(OcrScript.LATIN) }
+    // Never chosen: the script of the app's language (F602), as the tools already start with. It was always Latin, so
+    // a Hindi, Chinese, Japanese or Korean phone got unreadable text in every new scan until Settings was changed.
+    val defaultOcrScript: Flow<OcrScript> = preferences.map {
+        runCatching { OcrScript.valueOf(it[keyDefaultOcrScript].orEmpty()) }.getOrElse {
+            ocrScriptForLanguage(context.resources.configuration.locales[0]?.language.orEmpty())
+        }
+    }
 
     suspend fun setLibrarySort(value: String) { context.scanProSettings.edit { it[keyLibrarySort] = value } }
 
@@ -239,26 +309,16 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         }
     }
 
-    private val keyCompletedScans = intPreferencesKey("completed_scans")
-    private val keyFeedbackPromptShown = booleanPreferencesKey("feedback_prompt_shown")
-
-    /** Camera scans saved as documents, for deciding when to ask about the experience. */
-    val completedScans: Flow<Int> = preferences.map { it[keyCompletedScans] ?: 0 }
-    /** True once the rating sheet has been shown; it is shown only once. */
-    val feedbackPromptShown: Flow<Boolean> = preferences.map { it[keyFeedbackPromptShown] ?: false }
-
-    suspend fun recordCompletedScan() {
-        context.scanProSettings.edit { it[keyCompletedScans] = (it[keyCompletedScans] ?: 0) + 1 }
-    }
-
-    suspend fun setFeedbackPromptShown() {
-        context.scanProSettings.edit { it[keyFeedbackPromptShown] = true }
-    }
+    // "completed_scans" and "feedback_prompt_shown" were the one-time rating sheet's; FeedbackPrompts replaced them.
 
     private val keyNotifyFinished = booleanPreferencesKey("notify_finished")
     private val keyNotifyFailures = booleanPreferencesKey("notify_failures")
     private val keyNotifyTrash = booleanPreferencesKey("notify_trash")
     private val keyNotifyBackup = booleanPreferencesKey("notify_backup")
+    private val keyHydrationReminders = booleanPreferencesKey("notify_drink_water")
+    private val keyHydrationFirstMinute = intPreferencesKey("drink_water_first_minute")
+    private val keyHydrationLastMinute = intPreferencesKey("drink_water_last_minute")
+    private val keyHydrationEveryMinutes = intPreferencesKey("drink_water_every_minutes")
     private val keyLastBackupAt = longPreferencesKey("last_backup_at")
     private val keyLastBackupReminderAt = longPreferencesKey("last_backup_reminder_at")
 
@@ -267,9 +327,32 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** A job that failed while the app was out of sight. On by default, for the same reason. */
     val notifyFailures: Flow<Boolean> = preferences.map { it[keyNotifyFailures] ?: true }
     /** A day before documents leave the recycle bin for good. Off until the user asks for it. */
-    val notifyTrash: Flow<Boolean> = preferences.map { it[keyNotifyTrash] ?: false }
+    // On by default: documents are never removed for good without a word (E03, CLAUDE.md).
+    val notifyTrash: Flow<Boolean> = preferences.map { it[keyNotifyTrash] ?: true }
     /** A reminder when no backup was made for a month. Off until the user asks for it. */
     val notifyBackup: Flow<Boolean> = preferences.map { it[keyNotifyBackup] ?: false }
+    /**
+     * Drink-water reminders through the day ([com.example.scanpro.core.notifications.HydrationSchedule]). On by
+     * default (owner request, 2026-11-16); the switch and the timings are in Settings > Notifications.
+     */
+    // Off until the user turns them on: an unrelated reminder from a scanner is a surprise (E02).
+    val hydrationReminders: Flow<Boolean> = preferences.map { it[keyHydrationReminders] ?: false }
+    suspend fun setHydrationReminders(value: Boolean) { context.scanProSettings.edit { it[keyHydrationReminders] = value } }
+    /** When the reminders fall: the first of the day, the time after which there are none, and the gap between them. */
+    val hydrationTiming: Flow<HydrationSchedule.Timing> = preferences.map {
+        HydrationSchedule.Timing(
+            firstMinute = it[keyHydrationFirstMinute] ?: HydrationSchedule.DEFAULT_FIRST_MINUTE,
+            lastMinute = it[keyHydrationLastMinute] ?: HydrationSchedule.DEFAULT_LAST_MINUTE,
+            everyMinutes = it[keyHydrationEveryMinutes] ?: HydrationSchedule.DEFAULT_EVERY_MINUTES
+        )
+    }.distinctUntilChanged()
+    suspend fun setHydrationTiming(value: HydrationSchedule.Timing) {
+        context.scanProSettings.edit {
+            it[keyHydrationFirstMinute] = value.firstMinute
+            it[keyHydrationLastMinute] = value.lastMinute
+            it[keyHydrationEveryMinutes] = value.everyMinutes
+        }
+    }
     /** When the last backup was written (0 when never), and when the last reminder about it was shown. */
     val lastBackupAt: Flow<Long> = preferences.map { it[keyLastBackupAt] ?: 0L }
     val lastBackupReminderAt: Flow<Long> = preferences.map { it[keyLastBackupReminderAt] ?: 0L }
@@ -288,7 +371,11 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     suspend fun recordBackupReminder(now: Long = System.currentTimeMillis()) { context.scanProSettings.edit { it[keyLastBackupReminderAt] = now } }
 }
 
-const val DEFAULT_TRASH_RETENTION_DAYS = 7
+/** 30 days, as in most phones' Files and Photos apps: 7 left too little time to notice a mistake (E03). */
+const val DEFAULT_TRASH_RETENTION_DAYS = 30
+
+/** The theme until the user picks one: Light mode by default. */
+val DEFAULT_THEME_MODE = ThemeMode.LIGHT
 /** The recycle-bin retention choices offered in Settings. */
 val TRASH_RETENTION_CHOICES = listOf(7, 14, 30)
 

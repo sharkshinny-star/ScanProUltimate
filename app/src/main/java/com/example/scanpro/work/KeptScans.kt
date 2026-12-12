@@ -3,7 +3,7 @@ package com.example.scanpro.work
 import com.example.scanpro.core.text.AppStrings
 import android.content.Context
 import androidx.work.WorkManager
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_ROOT
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST

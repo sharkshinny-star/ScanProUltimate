@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -34,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
@@ -62,7 +65,8 @@ fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
             Text(
                 stringResource(R.string.language_picker_title),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
             if (stringResource(R.string.language_picker_title) != "Choose your language") {
                 Text("Choose your language", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -74,7 +78,7 @@ fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = 480.dp).verticalScroll(rememberScrollState())
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { onChosen(selected) }, modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).height(52.dp)) {
+            Button(onClick = { onChosen(selected) }, modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.common_continue), fontWeight = FontWeight.Bold)
             }
         }

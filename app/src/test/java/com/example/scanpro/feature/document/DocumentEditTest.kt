@@ -1,18 +1,18 @@
 package com.example.scanpro.feature.document
 
-import com.example.scanpro.data.AnnotationType
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanMode
-import com.example.scanpro.data.WatermarkPosition
-import com.example.scanpro.data.WatermarkSize
-import com.example.scanpro.data.WatermarkStyle
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.WatermarkPosition
+import com.example.scanpro.model.WatermarkSize
+import com.example.scanpro.model.WatermarkStyle
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -30,6 +30,7 @@ class DocumentEditTest {
         DocumentEdit.SetPageNumbers(true),
         DocumentEdit.SetScanMode(ScanMode.RECEIPT),
         DocumentEdit.ApplyFilter("p1", PageFilter.BW),
+        DocumentEdit.ApplyFilterToAll(PageFilter.COLOR),
         DocumentEdit.RotatePage("p1"),
         DocumentEdit.ApplyCrop("p1", CropQuad(topLeft = NormalizedPoint(0.1f, 0.05f), bottomRight = NormalizedPoint(0.9f, 0.95f))),
         DocumentEdit.ApplyAdjustments("p1", PageAdjustments(brightness = 0.2f, contrast = 1.3f, removeShadows = true), allPages = true),

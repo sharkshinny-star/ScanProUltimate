@@ -10,9 +10,10 @@
     <string name="doc_details">വിശദാംശങ്ങൾ</string>
     <string name="doc_move_to_recycle_bin">റീസൈക്കിൾ ബിന്നിലേക്ക് നീക്കുക</string>
     <string name="doc_crop">ക്രോപ്പ്</string>
-    <string name="doc_clean_up">വൃത്തിയാക്കുക</string>
+    <string name="doc_clean_up">ക്രമീകരിക്കുക</string>
     <string name="doc_sign">ഒപ്പിടുക</string>
     <string name="doc_share_pdf">PDF പങ്കിടുക</string>
+    <string name="doc_share_pdf_options">പേജുകളും ഗുണനിലവാരവും തിരഞ്ഞെടുക്കുക…</string>
     <string name="doc_share_pdf_pages_all">എല്ലാ പേജുകളും</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d ൽ %1$d പേജുകൾ</string>
     <string name="doc_share_pdf_select_all">എല്ലാം</string>
@@ -46,6 +47,10 @@
     <string name="doc_suggested_tags">നിർദ്ദേശിച്ച ടാഗുകൾ</string>
     <string name="doc_apply_suggested_tags">നിർദ്ദേശിച്ച ടാഗുകൾ ചേർക്കുക</string>
     <string name="doc_ask_about_scan">ഈ ഡോക്യുമെന്റിനോട് ചോദിക്കുക</string>
+    <string name="doc_ask_chip_summary">സംഗ്രഹം</string>
+    <string name="doc_ask_chip_total">ആകെയും അടയ്ക്കേണ്ടതും</string>
+    <string name="doc_ask_chip_dates">തീയതികൾ</string>
+    <string name="doc_ask_chip_actions">ചെയ്യേണ്ട കാര്യങ്ങൾ</string>
     <string name="doc_ask_placeholder">ഉദാ. എപ്പോഴാണ് അവസാന തീയതി?</string>
     <string name="doc_ask_supporting">ഉത്തരങ്ങളിൽ യോജിക്കുന്ന ടെക്സ്റ്റ് ഉദ്ധരിക്കും. ഒന്നും പുതുതായി ഉണ്ടാക്കുകയോ എവിടേക്കും അയയ്ക്കുകയോ ചെയ്യുന്നില്ല.</string>
     <string name="doc_find_answer">ഉത്തരം കണ്ടെത്തുക</string>
@@ -108,9 +113,9 @@
     <string name="doc_details_folder">ഫോൾഡർ: %1$s</string>
     <string name="doc_details_tags">ടാഗുകൾ: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">റീസൈക്കിൾ ബിന്നിലേക്ക് നീക്കണോ?</string>
-    <string name="doc_move_to_recycle_bin_message">ഡോക്യുമെന്റ് പിന്നീട് പുനഃസ്ഥാപിക്കാം, അല്ലെങ്കിൽ റീസൈക്കിൾ ബിന്നിൽ നിന്ന് എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്യാം.</string>
+    <string name="doc_move_to_recycle_bin_message">സെറ്റിംഗ്സിൽ തിരഞ്ഞെടുത്ത ദിവസങ്ങൾ വരെ റീസൈക്കിൾ ബിന്നിൽ നിന്ന് ഇത് പുനഃസ്ഥാപിക്കാം; അതിനുശേഷം ഇത് എന്നേക്കുമായി ഡിലീറ്റ് ആകും.</string>
     <string name="doc_move">നീക്കുക</string>
-    <string name="doc_adjustments_title">വൃത്തിയാക്കലും ക്രമീകരണവും</string>
+    <string name="doc_adjustments_title">പേജ് ക്രമീകരിക്കുക</string>
     <string name="doc_adjustment_preview">ക്രമീകരണ പ്രിവ്യൂ</string>
     <string name="doc_remove_shadows">നിഴലുകൾ നീക്കുക</string>
     <string name="doc_remove_shadows_hint">പേപ്പറിലെ നിഴലുകളും അസമമായ വെളിച്ചവും ശരിയാക്കുന്നു</string>
@@ -215,11 +220,12 @@
     <string name="doc_translate_to_language">%1$s-ലേക്ക് വിവർത്തനം ചെയ്യുക</string>
     <string name="doc_opening_document">ഡോക്യുമെന്റ് തുറക്കുന്നു</string>
     <string name="doc_tab_pages">പേജുകൾ</string>
-    <string name="doc_edit_page">പേജ് %1$d എഡിറ്റ് ചെയ്യുക</string>
+    <string name="doc_view_page">പേജ് %1$d കാണുക</string>
     <string name="doc_page_options">പേജ് ഓപ്ഷനുകൾ</string>
     <string name="doc_move_earlier">മുന്നോട്ട് നീക്കുക</string>
     <string name="doc_move_later">പിന്നോട്ട് നീക്കുക</string>
     <string name="doc_add_page">പേജ് ചേർക്കുക</string>
+    <string name="doc_more_tools">കൂടുതൽ ടൂളുകൾ</string>
     <string name="doc_copy">കോപ്പി ചെയ്യുക</string>
     <string name="doc_export_txt">TXT എക്സ്പോർട്ട് ചെയ്യുക</string>
     <string name="doc_text_editable_hint">ടെക്സ്റ്റ് എഡിറ്റ് ചെയ്യാം. മാറ്റങ്ങൾ തിരയലിലും വരും.</string>
@@ -267,4 +273,18 @@
     <string name="doc_saved_more">സേവ് ചെയ്യാൻ കൂടുതൽ വഴികൾ</string>
     <string name="doc_saved_total">ആകെ %1$s</string>
     <string name="doc_saved_copy_total">ആകെ പകർത്തുക</string>
+    <string name="doc_share_as_word">Word ആയി പങ്കിടുക</string>
+    <string name="doc_share_as_word_hint">ScanPro കണ്ടെത്തിയ വാക്കുകളിൽ നിന്നുള്ള എഡിറ്റ് ചെയ്യാവുന്ന ടെക്സ്റ്റ്</string>
+    <string name="doc_colour_hex">ഹെക്സ് കോഡ്</string>
+    <string name="doc_colour_palette">നിറങ്ങളുടെ പാലറ്റ്</string>
+    <string name="doc_colour_chosen">തിരഞ്ഞെടുത്ത നിറം %1$s</string>
+    <string name="doc_colour_next">അടുത്ത നിറം</string>
+    <string name="doc_colour_previous">മുമ്പത്തെ നിറം</string>
+    <string name="doc_colour_picker_title">ഒരു നിറം തിരഞ്ഞെടുക്കുക</string>
+    <string name="doc_colour_use">ഈ നിറം ഉപയോഗിക്കുക</string>
+    <string name="doc_ink_custom">ഇഷ്ടമുള്ള നിറം</string>
+    <string name="doc_save_for_next_time_hint">അടുത്ത തവണ സേവ് ചെയ്ത ഒപ്പുകളിൽ നിന്ന് ഇത് തിരഞ്ഞെടുക്കാം</string>
+    <string name="doc_translate_download_title">ഭാഷാ പായ്ക്ക് ഡൗൺലോഡ് ചെയ്യണോ?</string>
+    <string name="doc_translate_download_body">%1$s ലേക്ക് ആദ്യമായി വിവർത്തനം ചെയ്യുമ്പോൾ അതിന്റെ ഭാഷാ പായ്ക്ക് Google-ൽ നിന്ന് ഡൗൺലോഡ് ആകും (ഓരോ ഭാഷയ്ക്കും ഏകദേശം 30 MB), നിങ്ങളുടെ ഫോൺ ഇപ്പോൾ ഉപയോഗിക്കുന്ന കണക്ഷനിലൂടെ, മൊബൈൽ ഡാറ്റ ഉൾപ്പെടെ. അതിനുശേഷം %1$s ലേക്കുള്ള വിവർത്തനം ഓഫ്‌ലൈനായി പ്രവർത്തിക്കും.</string>
+    <string name="doc_translate_download_confirm">ഡൗൺലോഡ് ചെയ്ത് വിവർത്തനം ചെയ്യുക</string>
 </resources>

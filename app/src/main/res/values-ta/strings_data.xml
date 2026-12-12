@@ -44,4 +44,8 @@
     <string name="data_kind_letter">கடிதம்</string>
     <string name="data_kind_notes">குறிப்புகள்</string>
     <string name="data_kind_general">ஆவணம்</string>
+    <string name="ocr_tier_fully_supported">முழு ஆதரவு</string>
+    <string name="ocr_tier_experimental">சோதனை நிலை</string>
+    <string name="ocr_tier_unsupported">இன்னும் ஆதரவு இல்லை</string>
+    <string name="ocr_script_with_tier">%1$s · %2$s</string>
 </resources>

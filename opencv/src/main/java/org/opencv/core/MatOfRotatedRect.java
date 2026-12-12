@@ -20,7 +20,6 @@ public class MatOfRotatedRect extends Mat {
         super(addr);
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public static MatOfRotatedRect fromNativeAddr(long addr) {
@@ -31,7 +30,6 @@ public class MatOfRotatedRect extends Mat {
         super(m, Range.all());
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public MatOfRotatedRect(RotatedRect...a) {

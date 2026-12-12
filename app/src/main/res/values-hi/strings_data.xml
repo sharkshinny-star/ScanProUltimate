@@ -44,4 +44,8 @@
     <string name="data_kind_letter">पत्र</string>
     <string name="data_kind_notes">नोट्स</string>
     <string name="data_kind_general">डॉक्यूमेंट</string>
+    <string name="ocr_tier_fully_supported">पूर्ण समर्थन</string>
+    <string name="ocr_tier_experimental">प्रायोगिक</string>
+    <string name="ocr_tier_unsupported">अभी समर्थित नहीं</string>
+    <string name="ocr_script_with_tier">%1$s · %2$s</string>
 </resources>

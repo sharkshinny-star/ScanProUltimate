@@ -1,0 +1,79 @@
+package com.example.scanpro.work
+
+import android.content.Context
+import android.provider.DocumentsContract
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.example.scanpro.backup.ScheduledBackupFolders
+import com.example.scanpro.backup.ScheduledBackupStatus
+import com.example.scanpro.backup.ScheduledBackupStore
+import com.example.scanpro.data.DocumentRepository
+import com.example.scanpro.data.SettingsStore
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import kotlin.coroutines.cancellation.CancellationException
+import android.net.Uri
+
+/**
+ * R152: the encrypted backup on a schedule, into the folder the user chose with the system picker. On-device only:
+ * no network, no account. Each run goes into a new dated folder; the oldest of this app's own folders are removed
+ * beyond [ScheduledBackupFolders.KEEP] (after a partial run the last complete run's folder is kept too). Not measured on a phone (PHONE_PASS).
+ */
+@HiltWorker
+class ScheduledBackupWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: DocumentRepository,
+    private val settings: SettingsStore
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val store = ScheduledBackupStore(applicationContext)
+        val state = store.state()
+        val folder = state.folder
+        if (!state.enabled || folder == null) return Result.success()
+        val granted = applicationContext.contentResolver.persistedUriPermissions.any { it.uri == folder && it.isWritePermission }
+        if (!granted) { store.record(ScheduledBackupStatus.FOLDER_LOST); return Result.success() }
+        val password = store.password()
+        if (password == null) { store.record(ScheduledBackupStatus.PASSWORD_LOST); return Result.success() }
+        if (repository.activeDocumentCount() == 0) return Result.success()
+        return try {
+            val now = System.currentTimeMillis()
+            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now))
+            if (ScheduledBackupFolders.shouldPrune(outcome)) {
+                runCatching { prune(folder, protect = null) }
+                store.record(ScheduledBackupStatus.OK, now)
+            } else {
+                // Skipped documents: keep the last complete run's folder, it may hold the only good copy (BUG-data-1),
+                // but still prune the rest so a document that never reads does not grow the folder without limit.
+                val lastComplete = state.lastRunAt.takeIf { it > 0L }?.let(ScheduledBackupFolders::nameFor)
+                runCatching { prune(folder, protect = lastComplete) }
+                store.record(ScheduledBackupStatus.PARTIAL, now)
+            }
+            if (outcome.written > 0) settings.recordBackup(now)
+            Result.success()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            store.record(ScheduledBackupStatus.FAILED)
+            // A full folder or a revoked grant will not fix itself within minutes: wait for the next period.
+            Result.success()
+        }
+    }
+
+    private fun prune(tree: Uri, protect: String?) {
+        val resolver = applicationContext.contentResolver
+        val parentId = DocumentsContract.getTreeDocumentId(tree)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+        val found = mutableMapOf<String, String>()
+        resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) found[c.getString(1)] = c.getString(0)
+            }
+        }
+        ScheduledBackupFolders.toPrune(found.keys.toList(), protect = protect).forEach { name ->
+            runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, found.getValue(name))) }
+        }
+    }
+}

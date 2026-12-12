@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.ui.FolderPickerDialog
+import androidx.compose.foundation.layout.requiredHeightIn
+import com.example.scanpro.core.text.takeWhole
+
+
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.TextButton
@@ -7,55 +12,39 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.AssistChip
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.FolderDelete
-import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.rounded.Badge
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Handyman
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
@@ -63,24 +52,18 @@ import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import com.example.scanpro.navigation.ScanButtonRaise
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -93,39 +76,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.core.designsystem.BrandLockup
 import com.example.scanpro.core.designsystem.ConfirmDialog
-import com.example.scanpro.core.designsystem.Eyebrow
-import com.example.scanpro.core.designsystem.IconTile
-import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.core.designsystem.SectionHeader
 import com.example.scanpro.core.designsystem.TextInputDialog
-import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.designsystem.TitleWithStatus
 import com.example.scanpro.core.designsystem.TopBarWithProgress
-import com.example.scanpro.core.designsystem.drawScanGlyph
 import com.example.scanpro.core.ui.sharePdfs
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -135,9 +106,34 @@ import com.example.scanpro.R
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.data.LibrarySort
-import com.example.scanpro.data.ScanMode
 import com.example.scanpro.navigation.ScanProBottomBar
 import com.example.scanpro.navigation.ScanProDestinations
+import com.example.scanpro.core.designsystem.cappedFontScale
+import android.net.Uri
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.scanpro.core.designsystem.greetingRes
+import com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.core.security.LocalDeviceUnlock
+import com.example.scanpro.core.ui.shareFile
+import com.example.scanpro.data.FilesAccessPrompts
+import com.example.scanpro.data.RecentPdf
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.feature.phonepdfs.PhoneFileActions
+import com.example.scanpro.feature.phonepdfs.PhoneFilesHomeSection
+import com.example.scanpro.feature.phonepdfs.PhoneFilesPane
+import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
+import com.example.scanpro.feature.phonepdfs.PhonePdfSource
+
+/** Test tag of the page loader shown while the Files and Home list waits for its first page. */
+internal const val LIBRARY_FIRST_LOAD_TAG = "library_first_load"
 
 @Composable
 fun LibraryRoute(
@@ -153,10 +149,26 @@ fun LibraryRoute(
     onBack: () -> Unit,
     onTab: (String) -> Unit,
     onQuickScan: (String) -> Unit = {},
+    /** Home's secondary "Scan with Google" button: shown only when Google Play services can run the ML Kit scanner. */
+    showGoogleScanner: Boolean = false,
+    onScanWithGoogle: () -> Unit = {},
     onOpenTools: () -> Unit = {},
     onKeptScans: () -> Unit = {},
+    onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
+    /** The full "Files on this phone" list (Home's See all, the Files menu). */
+    onPhonePdfs: () -> Unit = {},
+    /** Copies a PDF from the phone into the library. */
+    onImportPdfUri: (Uri) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
+    val promptContext = LocalContext.current
+    var phonePdfsCardDismissed by remember { mutableStateOf(FilesAccessPrompts.phonePdfsCardDismissed(promptContext)) }
+    var homeFilesCardDismissed by remember { mutableStateOf(FilesAccessPrompts.homeFilesCardDismissed(promptContext)) }
+    val phoneFileActions = remember(onOpenPdfViewer, onImportPdfUri, onOpenTools) {
+        PhoneFileActions(onOpenPdf = onOpenPdfViewer, onAddToScanPro = onImportPdfUri, onOpenTools = onOpenTools)
+    }
+    val homeRecentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
+    val homeToolResults by viewModel.toolResults.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val overview by viewModel.overview.collectAsStateWithLifecycle()
     val folder by viewModel.folder.collectAsStateWithLifecycle()
@@ -178,7 +190,7 @@ fun LibraryRoute(
     val homeTips by viewModel.homeTips.collectAsStateWithLifecycle()
     val movedAside by viewModel.movedAsideLibrary.collectAsStateWithLifecycle()
     if (movedAside != null) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = viewModel::deferMovedAsideRestore,
             title = { Text(stringResource(R.string.lib_restore_aside_title)) },
             text = {
@@ -194,6 +206,9 @@ fun LibraryRoute(
     LibraryScreen(
         mode = mode,
         overview = overview,
+        recentPdfs = homeRecentPdfs,
+        toolResults = homeToolResults,
+        onOpenPdfViewer = onOpenPdfViewer,
         items = items,
         folder = folder,
         favoritesOnly = favoritesOnly,
@@ -215,10 +230,12 @@ fun LibraryRoute(
         onClearRecentSearches = viewModel::clearRecentSearches,
         onGridChange = viewModel::setLibraryGrid,
         onStop = viewModel::stopCurrent,
+        canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         onMoveToFolder = viewModel::moveToFolder,
         onSetFavorite = viewModel::setFavorite,
         onDeleteFolder = viewModel::deleteFolder,
         folderExists = viewModel::folderExists,
+        existingIds = viewModel::existingIds,
         trashCount = trashCount,
         keptScanCount = keptScanCount,
         onKeptScans = onKeptScans,
@@ -230,6 +247,8 @@ fun LibraryRoute(
         // Opening a result from Search keeps the term for next time (R35).
         onOpenDocument = { id -> if (mode == ScanProDestinations.SEARCH && query.isNotBlank()) viewModel.recordSearch(query); onOpenDocument(id) },
         onStartScan = { onStartScan(if (mode == ScanProDestinations.FILES) folder else "") },
+        showGoogleScanner = showGoogleScanner,
+        onScanWithGoogle = onScanWithGoogle,
         onImportImages = onImportImages,
         onImportPdf = onImportPdf,
         onTrash = onTrash,
@@ -238,9 +257,10 @@ fun LibraryRoute(
         onBulkDelete = viewModel::moveManyToTrash,
         onShareSelected = { ids -> viewModel.withFreshPdfs(ids) { docs -> sharePdfs(context, docs) } },
         onShareCombined = { ids ->
-            viewModel.combinePdfs(ids) { file -> com.example.scanpro.core.ui.shareFile(context, file.absolutePath, "application/pdf", file.name) }
+            viewModel.combinePdfs(ids) { file -> shareFile(context, file.absolutePath, "application/pdf", file.name) }
         },
         onRenameFolder = viewModel::renameFolder,
+        onRenameDocument = viewModel::renameDocument,
         onTab = onTab,
         onQuickScan = onQuickScan,
         onOpenTools = onOpenTools,
@@ -253,11 +273,46 @@ fun LibraryRoute(
                 TipAction.Search -> onSearch()
                 TipAction.Settings -> onTab(ScanProDestinations.SETTINGS)
             }
+        },
+        onPhonePdfs = onPhonePdfs,
+        // Files on this phone (F168): Home's section, the card above My documents and the On this phone pane.
+        homePhoneFiles = if (mode != ScanProDestinations.HOME || !PhonePdfSource.available) null else {
+            {
+                PhoneFilesHomeSection(
+                    actions = phoneFileActions,
+                    onSeeAll = onPhonePdfs,
+                    cardDismissed = homeFilesCardDismissed,
+                    onDismissCard = {
+                        FilesAccessPrompts.dismissHomeFilesCard(context)
+                        homeFilesCardDismissed = true
+                    }
+                )
+            }
+        },
+        filesAccessCard = if (mode != ScanProDestinations.FILES || phonePdfsCardDismissed || !PhonePdfSource.available) null else {
+            {
+                PhoneFilesHomeSection(
+                    actions = phoneFileActions,
+                    onSeeAll = onPhonePdfs,
+                    cardDismissed = false,
+                    onDismissCard = {
+                        FilesAccessPrompts.dismissPhonePdfsCard(context)
+                        phonePdfsCardDismissed = true
+                    },
+                    showFiles = false,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
+            }
+        },
+        phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
+            { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false) }
+        },
+        phoneFilesSearch = if (mode != ScanProDestinations.FILES) null else {
+            { modifier -> PhoneFilesSearchField(modifier) }
         }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryScreen(
     mode: String,
@@ -280,6 +335,8 @@ internal fun LibraryScreen(
     onQueryChange: (String) -> Unit,
     onOpenDocument: (String) -> Unit,
     onStartScan: () -> Unit,
+    showGoogleScanner: Boolean = false,
+    onScanWithGoogle: () -> Unit = {},
     onImportImages: () -> Unit,
     onImportPdf: () -> Unit,
     onTrash: () -> Unit,
@@ -299,14 +356,19 @@ internal fun LibraryScreen(
     onClearRecentSearches: () -> Unit = {},
     onGridChange: (Boolean) -> Unit = {},
     onStop: () -> Unit = {},
+    /** False while the running work cannot be stopped (a scan being saved): the banner shows without Stop. */
+    canStop: Boolean = true,
     onMoveToFolder: (Set<String>, String) -> Unit = { _, _ -> },
     onSetFavorite: (Set<String>, Boolean) -> Unit = { _, _ -> },
     onDeleteFolder: (String) -> Unit = {},
     folderExists: suspend (String) -> Boolean = { false },
+    /** The ids among those given that are still in the library; the default keeps every one (previews). */
+    existingIds: suspend (Set<String>) -> Set<String> = { it },
     onShareSelected: (Set<String>) -> Unit,
     /** Shares the selection as one combined PDF, in selection order. */
     onShareCombined: (List<String>) -> Unit = {},
     onRenameFolder: (String, String) -> Unit,
+    onRenameDocument: (id: String, title: String) -> Unit = { _, _ -> },
     onTab: (String) -> Unit,
     onQuickScan: (String) -> Unit = {},
     onOpenTools: () -> Unit = {},
@@ -314,16 +376,37 @@ internal fun LibraryScreen(
     onKeptScans: () -> Unit = {},
     showTips: Boolean = false,
     onHideTips: () -> Unit = {},
-    onTipAction: (TipAction) -> Unit = {}
+    onTipAction: (TipAction) -> Unit = {},
+    recentPdfs: List<RecentPdf> = emptyList(),
+    toolResults: List<ToolResultFile> = emptyList(),
+    onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
+    /** Files > Files on this phone: the full list, from the Files menu and Home's See all. */
+    onPhonePdfs: () -> Unit = {},
+    /** Home: Files on this phone (access card or newest files). */
+    homePhoneFiles: (@Composable () -> Unit)? = null,
+    /** Files, On this phone tab: its search field, shown in the top bar beside the title. */
+    phoneFilesSearch: (@Composable (Modifier) -> Unit)? = null,
+    /** Files > My documents: the access card, until granted or closed. */
+    filesAccessCard: (@Composable () -> Unit)? = null,
+    /** Files > On this phone. Null hides the My documents / On this phone switch. */
+    phoneFilesPane: (@Composable () -> Unit)? = null
 ) {
     val isHome = mode == ScanProDestinations.HOME
     val isSearch = mode == ScanProDestinations.SEARCH
+    var phoneFilesTab by rememberSaveable { mutableStateOf(false) }
+    // On this phone has its own search, sort and grid switch, and lists other files than the documents the top bar
+    // counts: while it shows, the bar keeps only its title and menu (two searches and two sorts on one screen read
+    // as clutter, and the bar's ones acted on the tab that was not showing).
+    val onPhoneTab = phoneFilesPane != null && phoneFilesTab
     // Files keeps the saved layout; Search is always a list. The saved sort orders both.
     val gridMode = mode == ScanProDestinations.FILES && savedGrid
     var moveToFolderOpen by rememberSaveable { mutableStateOf(false) }
     // The document whose card ⋮ asked to move it; null when no such dialog is open.
     var movingDocument by rememberSaveable { mutableStateOf<String?>(null) }
+    // The document whose card ⋮ asked to rename it (id to current title); null when the dialog is closed.
+    var renamingDocument by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     fun cardMenu(doc: DocumentSummary) = DocumentCardMenu(
+        onRename = { renamingDocument = doc.id to doc.title },
         onShare = { onShareSelected(setOf(doc.id)) },
         onMoveToFolder = { movingDocument = doc.id },
         onToggleFavourite = { onSetFavorite(setOf(doc.id), !doc.isFavorite) },
@@ -334,10 +417,10 @@ internal fun LibraryScreen(
     val scope = rememberCoroutineScope()
     var renameFolderSource by rememberSaveable { mutableStateOf<String?>(null) }
     var lockFolderOpen by rememberSaveable { mutableStateOf<String?>(null) }
-    val deviceUnlock = com.example.scanpro.core.security.LocalDeviceUnlock.current
+    val deviceUnlock = LocalDeviceUnlock.current
     var sortMenuOpen by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
-    val selected = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
+    val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
     // One chip per folder whatever the case of its name.
     val folders = overview.folders
 
@@ -360,10 +443,28 @@ internal fun LibraryScreen(
     LaunchedEffect(homeIds) {
         if (isHome) selected.removeAll { it !in homeIds }
     }
+    // A selected document deleted elsewhere (the recycle bin emptied, a delete from its own screen) must not stay selected:
+    // the title would count it and the bulk actions would hit a document that is gone. Home is pruned above; here the
+    // library is asked, because the loaded pages can leave a far-off document out without it being gone. Only ids that
+    // were selected when asked are removed, so a document selected meanwhile is not.
+    LaunchedEffect(overview.revision) {
+        if (selected.isNotEmpty()) {
+            val asked = selected.toSet()
+            val alive = existingIds(asked)
+            selected.removeAll { it in asked && it !in alive }
+        }
+    }
+    // A locked folder closing again (the app was left past the timeout) hides its documents, but a selection made
+    // while it was open kept them: the title counted them and Share or Move to folder acted on them with no unlock.
+    var lastHidden by remember { mutableStateOf(hiddenFolders) }
+    LaunchedEffect(hiddenFolders) {
+        if (!lastHidden.containsAll(hiddenFolders)) selected.clear()
+        lastHidden = hiddenFolders
+    }
     // A new folder, favourites filter or search shows different documents, so a selection made before it would
     // act on items no longer on screen. The last filters are saved with the selection, so a rotation keeps it.
     // (A new sort only reorders the same documents, and the saved sort loads asynchronously.)
-    val filterKey = "$folder|$favoritesOnly|$query"
+    val filterKey = "$folder|$favoritesOnly|$tag|$query"
     var selectionFilterKey by rememberSaveable { mutableStateOf(filterKey) }
     LaunchedEffect(filterKey) {
         if (selectionFilterKey != filterKey) {
@@ -372,9 +473,9 @@ internal fun LibraryScreen(
         }
     }
 
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     fun toggleSelection(id: String) {
-        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (id in selected) selected.remove(id) else selected.add(id)
     }
 
@@ -402,23 +503,43 @@ internal fun LibraryScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopBarWithProgress(busy, onStop = onStop) {
+          // Focus order (R277): the bar is read before the list and the bottom bar, as it is drawn.
+          Box(Modifier.semantics { isTraversalGroup = true; traversalIndex = -1f }) {
+            // Home's title is the greeting, so the banner carries the task's words there; the other titles show them.
+            TopBarWithProgress(busy, onStop = onStop, status = if (isHome) busyLabel else null, canStop = canStop) {
                 TopAppBar(
                     colors = topBarColors,
                     scrollBehavior = scrollBehavior,
+                    // Files and Search: a lower bar, so the list starts higher (owner, 2026-11-19: "a lot of gap").
+                    expandedHeight = if (isHome) TopAppBarDefaults.TopAppBarExpandedHeight else 56.dp,
                     title = {
                         when {
                             selecting -> TitleWithStatus(pluralStringResource(R.plurals.lib_title_selected_count, selected.size, selected.size), if (busy) busyLabel else null)
-                            isHome -> BrandLockup(subtitle = stringResource(com.example.scanpro.core.designsystem.greetingRes()))
-                            isSearch -> Text(stringResource(R.string.common_search))
-                            else -> TitleWithStatus(
-                                stringResource(R.string.lib_title_files),
-                                when {
-                                    busy -> busyLabel
-                                    overview.documentCount == 0 -> null
-                                    else -> pluralStringResource(R.plurals.lib_document_count, overview.documentCount, overview.documentCount)
-                                }
-                            )
+                            isHome -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                // The mark's scan line sweeps once per launch and after each new document; the count is
+                                // only passed once the library has loaded, so the first load is not taken for a new scan.
+                                BrandLockup(
+                                    subtitle = stringResource(greetingRes()),
+                                    sweep = true,
+                                    documentCount = overview.documentCount.takeIf { overview.revision > 0L }
+                                )
+                                HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
+                            }
+                            isSearch -> Text(stringResource(R.string.common_search), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() })
+                            // Never taller than the bar (F294): the On this phone search beside the title once stretched it to
+                            // the whole screen on a phone.
+                            else -> Row(Modifier.requiredHeightIn(max = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TitleWithStatus(
+                                    stringResource(R.string.lib_title_files),
+                                    when {
+                                        busy -> busyLabel
+                                        overview.documentCount == 0 || onPhoneTab -> null
+                                        else -> pluralStringResource(R.plurals.lib_document_count, overview.documentCount, overview.documentCount)
+                                    }
+                                )
+                                // On this phone: the search sits here, in the free space beside the title.
+                                if (onPhoneTab) phoneFilesSearch?.invoke(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp))
+                            }
                         }
                     },
                     navigationIcon = {
@@ -436,16 +557,16 @@ internal fun LibraryScreen(
                         if (selecting) {
                             // Several documents: separate PDFs, or one combined PDF in the order they were picked.
                             var shareChoice by remember { mutableStateOf(false) }
-                            androidx.compose.foundation.layout.Box {
+                            Box {
                                 IconButton(onClick = { if (selected.size > 1) shareChoice = true else onShareSelected(selected.toSet()) }) {
                                     Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.lib_cd_share_selected))
                                 }
-                                androidx.compose.material3.DropdownMenu(expanded = shareChoice, onDismissRequest = { shareChoice = false }) {
-                                    androidx.compose.material3.DropdownMenuItem(
+                                DropdownMenu(expanded = shareChoice, onDismissRequest = { shareChoice = false }) {
+                                    DropdownMenuItem(
                                         text = { Text(stringResource(R.string.lib_share_separate, selected.size)) },
                                         onClick = { shareChoice = false; onShareSelected(selected.toSet()) }
                                     )
-                                    androidx.compose.material3.DropdownMenuItem(
+                                    DropdownMenuItem(
                                         text = { Text(stringResource(R.string.lib_share_one_pdf)) },
                                         onClick = { shareChoice = false; onShareCombined(selected.toList()) }
                                     )
@@ -493,12 +614,12 @@ internal fun LibraryScreen(
                                 }
                             }
                         } else {
-                            if (!isSearch && !isHome) {
+                            if (!isSearch && !isHome && !onPhoneTab) {
                                 IconButton(onClick = onSearch) {
                                     Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.common_search))
                                 }
                             }
-                            if (!isHome) Box {
+                            if (!isHome && !onPhoneTab) Box {
                                 IconButton(onClick = { sortMenuOpen = true }) {
                                     Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = stringResource(R.string.lib_cd_sort))
                                 }
@@ -527,7 +648,7 @@ internal fun LibraryScreen(
                                     }
                                 }
                             }
-                            if (mode == ScanProDestinations.FILES) IconButton(onClick = { onGridChange(!gridMode) }) {
+                            if (mode == ScanProDestinations.FILES && !onPhoneTab) IconButton(onClick = { onGridChange(!gridMode) }) {
                                 Icon(
                                     if (gridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
                                     contentDescription = stringResource(if (gridMode) R.string.lib_cd_show_as_list else R.string.lib_cd_show_as_grid)
@@ -550,8 +671,13 @@ internal fun LibraryScreen(
                                         enabled = !busy,
                                         onClick = { moreMenuOpen = false; onImportPdf() }
                                     )
+                                    if (mode == ScanProDestinations.FILES) DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.phone_pdfs_title)) },
+                                        leadingIcon = { Icon(Icons.Rounded.TravelExplore, contentDescription = null) },
+                                        onClick = { moreMenuOpen = false; onPhonePdfs() }
+                                    )
                                     if (mode == ScanProDestinations.FILES && folder.isNotBlank()) {
-                                        val folderLocked = com.example.scanpro.core.security.FolderLock.key(folder) in lockedFolders
+                                        val folderLocked = FolderLock.key(folder) in lockedFolders
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.lib_menu_rename_folder)) },
                                             leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
@@ -586,8 +712,9 @@ internal fun LibraryScreen(
                     }
                 )
             }
+          }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = if (!isSearch) ScanButtonRaise else 0.dp)) },
         bottomBar = { if (!isSearch) ScanProBottomBar(selectedRoute = mode, onTab = onTab, onScan = onStartScan) }
     ) { padding ->
         Box(
@@ -605,6 +732,8 @@ internal fun LibraryScreen(
                     busy = busy,
                     selected = selected,
                     onStartScan = onStartScan,
+                    showGoogleScanner = showGoogleScanner,
+                    onScanWithGoogle = onScanWithGoogle,
                     onImportImages = onImportImages,
                     onImportPdf = onImportPdf,
                     onQuickScan = onQuickScan,
@@ -615,10 +744,36 @@ internal fun LibraryScreen(
                     onToggleSelection = ::toggleSelection,
                     showTips = showTips,
                     onHideTips = onHideTips,
-                    onTipAction = onTipAction
+                    onTipAction = onTipAction,
+                    recentPdfs = recentPdfs,
+                    toolResults = toolResults,
+                    onOpenPdfViewer = onOpenPdfViewer,
+                    phoneFiles = homePhoneFiles
                 )
             } else {
                 Column(Modifier.fillMaxSize().widthIn(max = 1100.dp)) {
+                    // Files: ScanPro's own documents, or every file on the phone (F168).
+                    // Kept while selecting, only disabled (2026-11-18): hiding it moved the list 48dp up under the finger
+                    // that had just long-pressed a document.
+                    if (phoneFilesPane != null) {
+                        SingleChoiceSegmentedButtonRow(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                        ) {
+                            listOf(R.string.phone_files_tab_mine, R.string.phone_files_tab_phone).forEachIndexed { index, label ->
+                                SegmentedButton(
+                                    selected = phoneFilesTab == (index == 1),
+                                    enabled = !selecting,
+                                    onClick = { phoneFilesTab = index == 1 },
+                                    shape = SegmentedButtonDefaults.itemShape(index, 2),
+                                    label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                )
+                            }
+                        }
+                    }
+                    if (onPhoneTab && !selecting) {
+                        phoneFilesPane()
+                        return@Column
+                    }
                     if (isSearch) {
                         SearchField(
                             query = query,
@@ -640,6 +795,8 @@ internal fun LibraryScreen(
                             }
                         }
                     }
+
+                    if (filesAccessCard != null && !isSearch && folder.isBlank() && !selecting) filesAccessCard()
 
                     // Folder/favourite filters only earn their space once there is something to filter.
                     var tagSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -668,7 +825,7 @@ internal fun LibraryScreen(
                             }
                             folders.forEach { name ->
                                 item(key = "folder_$name") {
-                                    val key = com.example.scanpro.core.security.FolderLock.key(name)
+                                    val key = FolderLock.key(name)
                                     val locked = key in lockedFolders
                                     LibraryChip(
                                         selected = folder.equals(name, ignoreCase = true),
@@ -678,7 +835,7 @@ internal fun LibraryScreen(
                                         when {
                                             folder.equals(name, ignoreCase = true) -> onFolderChange("")
                                             // A closed locked folder opens only after the phone's own unlock.
-                                            com.example.scanpro.core.security.FolderLock.hides(hiddenFolders, name) -> deviceUnlock { onUnlockFolder(name); onFolderChange(name) }
+                                            FolderLock.hides(hiddenFolders, name) -> deviceUnlock { onUnlockFolder(name); onFolderChange(name) }
                                             else -> onFolderChange(name)
                                         }
                                     }
@@ -699,16 +856,25 @@ internal fun LibraryScreen(
                     val list = items
                     val loading = list == null || list.loadState.refresh is LoadState.Loading
                     when {
-                        // First page on its way: nothing to say yet, and no "empty" message that would flash.
-                        list == null || (list.itemCount == 0 && loading) -> Box(Modifier.fillMaxSize())
+                        // First page on its way: no "empty" message that would flash, and the page loader after
+                        // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
+                        list == null || (list.itemCount == 0 && loading) -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            ScanProLoading(
+                                loading = true,
+                                kind = LoadingKind.Page,
+                                modifier = Modifier.testTag(LIBRARY_FIRST_LOAD_TAG)
+                            )
+                        }
                         list.itemCount == 0 -> EmptyLibrary(
                             query = query,
                             favoritesOnly = favoritesOnly,
                             folder = folder,
+                            tag = tag,
                             busy = busy,
                             onStartScan = onStartScan,
                             onImportImages = onImportImages,
-                            onImportPdf = onImportPdf
+                            onImportPdf = onImportPdf,
+                            onClearFilters = { onQueryChange(""); onFavoritesOnlyChange(false); onTagChange("") }
                         )
                         gridMode -> LazyVerticalGrid(
                             columns = GridCells.Adaptive(156.dp),
@@ -719,13 +885,16 @@ internal fun LibraryScreen(
                         ) {
                             items(count = list.itemCount, key = list.itemKey { it.id }, contentType = { "document_grid_card" }) { index ->
                                 val doc = list[index] ?: return@items
-                                DocumentGridCard(
-                                    document = doc,
-                                    selected = doc.id in selected,
-                                    onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                    onLongClick = { toggleSelection(doc.id) },
-                                    menu = if (selecting) null else cardMenu(doc)
-                                )
+                                // New, deleted and re-sorted documents fade and glide into place (F146).
+                                Box(Modifier.animateItem()) {
+                                    DocumentGridCard(
+                                        document = doc,
+                                        selected = doc.id in selected,
+                                        onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
+                                        onLongClick = { toggleSelection(doc.id) },
+                                        menu = if (selecting) null else cardMenu(doc)
+                                    )
+                                }
                             }
                         }
                         else -> LazyColumn(
@@ -735,13 +904,15 @@ internal fun LibraryScreen(
                         ) {
                             items(count = list.itemCount, key = list.itemKey { it.id }, contentType = { "document_list_card" }) { index ->
                                 val doc = list[index] ?: return@items
-                                DocumentListCard(
-                                    document = doc,
-                                    selected = doc.id in selected,
-                                    onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                    onLongClick = { toggleSelection(doc.id) },
-                                    menu = if (selecting) null else cardMenu(doc)
-                                )
+                                Box(Modifier.animateItem()) {
+                                    DocumentListCard(
+                                        document = doc,
+                                        selected = doc.id in selected,
+                                        onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
+                                        onLongClick = { toggleSelection(doc.id) },
+                                        menu = if (selecting) null else cardMenu(doc)
+                                    )
+                                }
                             }
                         }
                     }
@@ -762,6 +933,19 @@ internal fun LibraryScreen(
                 onSetFolderLocked(name, true)
             }
         )
+    }
+    renamingDocument?.let { (id, title) ->
+        TextInputDialog(
+            title = stringResource(R.string.doc_rename_document),
+            initial = title,
+            label = stringResource(R.string.doc_name),
+            confirmLabel = stringResource(R.string.common_rename),
+            onDismiss = { renamingDocument = null },
+        ) { name ->
+            val clean = name.trim().takeWhole(120)
+            if (clean.isNotEmpty() && clean != title) onRenameDocument(id, clean)
+            renamingDocument = null
+        }
     }
     renameFolderSource?.let { source ->
         TextInputDialog(
@@ -802,6 +986,7 @@ internal fun LibraryScreen(
             title = stringResource(R.string.lib_remove_folder_title, folder),
             message = stringResource(R.string.lib_remove_folder_message),
             confirmLabel = stringResource(R.string.lib_menu_remove_folder),
+            destructive = true,
             onDismiss = { deleteFolderOpen = false },
             onConfirm = {
                 deleteFolderOpen = false
@@ -831,544 +1016,4 @@ internal fun LibraryScreen(
             }
         )
     }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Files and search pieces
-// ---------------------------------------------------------------------------------------------
-
-/** The tags in use as chips, one selectable, plus All tags to clear the filter (R35). */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun TagFilterSheet(tags: List<String>, selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            Text(stringResource(R.string.lib_filter_tags), style = MaterialTheme.typography.titleLarge)
-            FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = selected.isBlank(), onClick = { onSelect("") }, label = { Text(stringResource(R.string.lib_filter_all_tags)) })
-                tags.forEach { t ->
-                    FilterChip(selected = t.equals(selected, ignoreCase = true), onClick = { onSelect(t) }, label = { Text(t, maxLines = 1, overflow = TextOverflow.Ellipsis) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LibraryChip(selected: Boolean, label: String, icon: ImageVector? = null, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } },
-        shape = CircleShape,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-            selectedBorderColor = Color.Transparent
-        )
-    )
-}
-
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSubmit: (String) -> Unit, focusRequester: FocusRequester, modifier: Modifier = Modifier) {
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth().focusRequester(focusRequester),
-        singleLine = true,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { if (query.isNotBlank()) onSubmit(query) }),
-        placeholder = { Text(stringResource(R.string.lib_search_field_placeholder)) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.lib_cd_clear_search))
-                }
-            }
-        },
-        shape = CircleShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent
-        )
-    )
-}
-
-@Composable
-private fun EmptyLibrary(
-    query: String,
-    favoritesOnly: Boolean,
-    folder: String,
-    busy: Boolean,
-    onStartScan: () -> Unit,
-    onImportImages: () -> Unit,
-    onImportPdf: () -> Unit
-) {
-    val fresh = query.isBlank() && !favoritesOnly && folder.isBlank()
-    Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 360.dp)) {
-            IconTile(
-                icon = when {
-                    query.isNotBlank() -> Icons.Rounded.Search
-                    favoritesOnly -> Icons.Rounded.Star
-                    folder.isNotBlank() -> Icons.Rounded.Folder
-                    else -> Icons.Rounded.Description
-                },
-                tone = TileTone.Indigo,
-                size = 84.dp,
-                corner = 28.dp,
-                iconSize = 40.dp
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(
-                when {
-                    query.isNotBlank() -> stringResource(R.string.lib_empty_no_matching)
-                    favoritesOnly -> stringResource(R.string.lib_empty_no_favorites_yet)
-                    folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_is_empty)
-                    else -> stringResource(R.string.lib_empty_library_is_empty)
-                },
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                when {
-                    query.isNotBlank() -> stringResource(R.string.lib_search_hint)
-                    favoritesOnly -> stringResource(R.string.lib_empty_favorites_hint)
-                    folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_hint)
-                    else -> stringResource(R.string.lib_empty_hint)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            if (fresh) {
-                Spacer(Modifier.height(20.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = onStartScan, enabled = !busy) {
-                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.lib_scan))
-                    }
-                    FilledTonalButton(onClick = onImportImages, enabled = !busy) { Text(stringResource(R.string.lib_photos)) }
-                    FilledTonalButton(onClick = onImportPdf, enabled = !busy) { Text(stringResource(R.string.lib_pdf)) }
-                }
-                PrivacyLine(Modifier.padding(top = 20.dp))
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Home
-// ---------------------------------------------------------------------------------------------
-
-
-/** Home tab: search, four shortcuts and a grid of the most recent documents; the scan card only while the library is empty. */
-@Composable
-private fun HomeDashboard(
-    overview: LibraryOverview,
-    trashCount: Int,
-    busy: Boolean,
-    selected: List<String>,
-    onStartScan: () -> Unit,
-    onImportImages: () -> Unit,
-    onImportPdf: () -> Unit,
-    onQuickScan: (String) -> Unit,
-    onOpenTools: () -> Unit,
-    onSearch: () -> Unit,
-    onSeeAll: () -> Unit,
-    onOpenDocument: (String) -> Unit,
-    onToggleSelection: (String) -> Unit,
-    keptScanCount: Int = 0,
-    onKeptScans: () -> Unit = {},
-    showTips: Boolean = false,
-    onHideTips: () -> Unit = {},
-    onTipAction: (TipAction) -> Unit = {}
-) {
-    val recent = overview.recent
-    val documentCount = overview.documentCount
-    val wide = com.example.scanpro.navigation.isWideWindow()
-    // R42: a plain `remember`, not the saved state LazyColumn creates by default. Coming back to Home from another
-    // tab restored a scroll offset of about 14 dp that hid the search pill's top; Home now always opens at the top.
-    val listState = remember { androidx.compose.foundation.lazy.LazyListState() }
-
-    // Keep the search launcher unclipped at the top unless the user has actively scrolled.
-    // An item entering at the bottom (e.g. tips card) must never pull the list down.
-    // Not saved, like the list state: Home opens at the top on each visit, so the safety net below is armed again too.
-    var userScrolled by remember { mutableStateOf(false) }
-    LaunchedEffect(listState.isScrollInProgress) {
-        if (listState.isScrollInProgress) userScrolled = true
-    }
-    LaunchedEffect(showTips, documentCount, recent.size) {
-        if (!userScrolled && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset > 0) {
-            listState.scrollToItem(0, 0)
-        }
-    }
-    val selectedSet = remember(selected) { selected.toSet() }
-    val columns = if (wide) 4 else 2
-    val chunkedRecent = remember(recent, columns) { recent.chunked(columns) }
-
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().widthIn(max = if (wide) 1100.dp else 720.dp),
-        contentPadding = PaddingValues(top = 8.dp, bottom = if (wide) 32.dp else 48.dp),
-        verticalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 12.dp)
-    ) {
-        item(key = "search", contentType = "search") {
-            SearchLauncher(onClick = onSearch, modifier = Modifier.padding(horizontal = 16.dp))
-        }
-        if (keptScanCount > 0) {
-            item(key = "kept_scans", contentType = "kept_scans") {
-                KeptScansBanner(count = keptScanCount, onClick = onKeptScans, modifier = Modifier.padding(horizontal = 16.dp))
-            }
-        }
-        // The promo card is the empty state only: once there are documents, the camera button is the call to action.
-        if (documentCount == 0) {
-            item(key = "hero", contentType = "hero") {
-                ScanHeroCard(onStartScan = onStartScan, enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp))
-            }
-        }
-        item(key = "quick_actions", contentType = "quick_actions") {
-            // Four shortcuts, one row. Text, QR, Receipt and Photos live in the camera's mode strip and the Files menu.
-            QuickActions(
-                enabled = !busy,
-                actions = listOf(
-                    QuickAction(Icons.Rounded.Badge, stringResource(R.string.lib_quick_id_card), TileTone.Indigo) { onQuickScan(ScanMode.ID_CARD.name) },
-                    QuickAction(Icons.AutoMirrored.Rounded.MenuBook, stringResource(R.string.lib_quick_book), TileTone.Amber) { onQuickScan(ScanMode.BOOK.name) },
-                    QuickAction(Icons.Rounded.PictureAsPdf, stringResource(R.string.lib_menu_import_pdf), TileTone.Coral) { onImportPdf() },
-                    QuickAction(Icons.Rounded.Handyman, stringResource(R.string.lib_quick_pdf_tools), TileTone.Slate) { onOpenTools() }
-                ),
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-        }
-        if (recent.isNotEmpty()) {
-            item(key = "recent_header", contentType = "recent_header") {
-                SectionHeader(
-                    stringResource(R.string.lib_sort_recent),
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    actionLabel = if (documentCount > recent.size) stringResource(R.string.lib_see_all) else null,
-                    onAction = onSeeAll
-                )
-            }
-            // A grid of large thumbnails, like the leading scanner apps' home screens: two columns on phones.
-            items(chunkedRecent, key = { row -> row.first().id }, contentType = { "recent_row" }) { row ->
-                Row(
-                    Modifier.padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    row.forEach { doc ->
-                        DocumentRecentCard(
-                            document = doc,
-                            selected = doc.id in selectedSet,
-                            onClick = { if (selected.isNotEmpty()) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
-                            onLongClick = { onToggleSelection(doc.id) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-        if (showTips) {
-            item(key = "tips", contentType = "tips") {
-                HomeTipCard(
-                    onAction = onTipAction,
-                    onHide = onHideTips,
-                    modifier = Modifier.padding(horizontal = 16.dp).animateItem(placementSpec = null)
-                )
-            }
-        }
-    }
-}
-
-/** Shown on Home while a camera scan could not be saved; its photos wait under "Unsaved scans". */
-@Composable
-private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.errorContainer,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    pluralStringResource(R.plurals.kept_banner_title, count, count),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Text(
-                    stringResource(R.string.kept_banner_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-        }
-    }
-}
-
-
-/** A search pill that opens the search screen. Looks like a field; acts like a button. */
-@Composable
-private fun SearchLauncher(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        // At least 52dp, taller if the font needs it; one line, so at a large font size the hint ends in … instead
-        // of wrapping and having its second line cut off by a fixed height.
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp)
-    ) {
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(R.string.lib_home_search_launcher),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-/** The app's promise, kept visible: everything is done and kept on this phone. */
-@Composable
-private fun PrivacyLine(modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            stringResource(R.string.lib_privacy_line),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-
-/** The hero: primary entry point on the home screen, on the brand gradient with the mark as a motif. */
-@Composable
-private fun ScanHeroCard(onStartScan: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
-    val brand = ScanProTheme.colors
-    // A scan beam sweeps down the page glyph and back, like the scanner finding a page. Read while drawing,
-    // so it never recomposes the card; still when animations are off.
-    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
-    val beam = androidx.compose.animation.core.rememberInfiniteTransition(label = "hero").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(2_400, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse
-        ),
-        label = "beam"
-    )
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .drawWithCache {
-                val gradient = Brush.linearGradient(
-                    listOf(brand.gradientStart, brand.gradientEnd),
-                    start = Offset.Zero,
-                    end = Offset(size.width, size.height)
-                )
-                onDrawBehind {
-                    drawRect(gradient)
-                    // Soft highlight in the top-left corner.
-                    drawCircle(
-                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.1f, 0f), radius = size.width * 0.5f),
-                        radius = size.width * 0.5f,
-                        center = Offset(size.width * 0.1f, 0f)
-                    )
-                    // The brand glyph, large and faint, running off the right edge.
-                    // Kept to the right third so the faint glyph (and its scan line) never runs behind the text.
-                    // Capped by the width too: a large font makes the card taller, and a glyph sized by height alone
-                    // then grew leftwards behind the text and the button.
-                    val glyph = minOf(size.height * 1.05f, size.width * 0.75f)
-                    val left = size.width - glyph * 0.62f
-                    val top = (size.height - glyph) / 2f
-                    translate(left = left, top = top) {
-                        drawScanGlyph(
-                            glyph,
-                            paper = Color.White.copy(alpha = 0.16f),
-                            ink = Color.White.copy(alpha = 0.22f),
-                            // With motion the moving beam below replaces the glyph's fixed line.
-                            line = if (motion) Color.Transparent else brand.scanLine.copy(alpha = 0.85f),
-                            bracket = Color.White.copy(alpha = 0.28f)
-                        )
-                    }
-                    if (motion) {
-                        val u = glyph / 108f
-                        val y = top + (30f + 48f * beam.value) * u
-                        // A soft wake behind the beam, then the beam itself across the page.
-                        drawRect(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, brand.scanLine.copy(alpha = 0.28f)),
-                                startY = y - 14f * u,
-                                endY = y
-                            ),
-                            topLeft = Offset(left + 30f * u, y - 14f * u),
-                            size = androidx.compose.ui.geometry.Size(48f * u, 14f * u)
-                        )
-                        drawLine(
-                            brand.scanLine.copy(alpha = 0.9f),
-                            Offset(left + 24f * u, y),
-                            Offset(left + 84f * u, y),
-                            strokeWidth = 5f * u,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round
-                        )
-                    }
-                }
-            }
-            .padding(horizontal = 18.dp, vertical = 14.dp)
-    ) {
-        Column(Modifier.fillMaxWidth(0.68f)) {
-            Eyebrow(stringResource(R.string.lib_hero_eyebrow), color = brand.onGradientMuted)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.lib_hero_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = brand.onGradient
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.lib_hero_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = brand.onGradientMuted
-            )
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = onStartScan,
-                enabled = enabled,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = brand.gradientStart,
-                    disabledContainerColor = Color.White.copy(alpha = 0.6f),
-                    disabledContentColor = brand.gradientStart.copy(alpha = 0.6f)
-                ),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                // One line: at a large font size the label shrinks to fit rather than breaking onto two lines.
-                val labelStyle = MaterialTheme.typography.labelLarge
-                Text(
-                    stringResource(R.string.lib_hero_start_scanning),
-                    style = labelStyle,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = labelStyle.fontSize)
-                )
-            }
-        }
-    }
-}
-
-private class QuickAction(val icon: ImageVector, val label: String, val tone: TileTone, val onClick: () -> Unit)
-
-/** One-tap shortcuts for the jobs people do most, each opening the right mode or tool directly. */
-@Composable
-private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier: Modifier = Modifier) {
-    // All on screen in rows of four (eight on wide windows): a sideways-scrolling row hid shortcuts with no hint.
-    val perRow = if (com.example.scanpro.navigation.isWideWindow()) 8 else 4
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        actions.chunked(perRow).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { action ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
-                            .graphicsLayer { alpha = if (enabled) 1f else 0.55f }
-                            .padding(vertical = 10.dp, horizontal = 4.dp)
-                    ) {
-                        IconTile(action.icon, action.tone, size = 40.dp, corner = 12.dp)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            action.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            minLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
-                            lineHeight = MaterialTheme.typography.labelMedium.lineHeight
-                        )
-                    }
-                }
-                // A short last row keeps its cells the same width as the rows above.
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/** Picks an existing folder, types a new one, or takes the documents out of any folder. */
-@Composable
-private fun MoveToFolderDialog(folders: List<String>, count: Int, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(pluralStringResource(R.plurals.lib_move_documents_title, count, count)) },
-        text = {
-            Column {
-                androidx.compose.material3.OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(80) },
-                    label = { Text(stringResource(R.string.lib_rename_folder_label)) },
-                    placeholder = { Text(stringResource(R.string.lib_folder_name_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (folders.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 240.dp)) {
-                        items(folders, key = { it }) { existing ->
-                            androidx.compose.material3.TextButton(onClick = { name = existing }, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Rounded.Folder, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(existing, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            androidx.compose.material3.Button(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.lib_move)) }
-        },
-        dismissButton = {
-            Row {
-                androidx.compose.material3.TextButton(onClick = { onConfirm("") }) { Text(stringResource(R.string.lib_no_folder)) }
-                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-            }
-        }
-    )
 }

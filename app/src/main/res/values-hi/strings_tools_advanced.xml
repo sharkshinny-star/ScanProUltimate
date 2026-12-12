@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_merge_interleave_title">पेज बारी-बारी से</string>
+    <string name="tools_merge_interleave_sub">आगे और पीछे के स्कैन के लिए: हर फ़ाइल का पेज 1, फिर पेज 2, और इसी तरह आगे</string>
+    <string name="tools_merge_reverse_title">पीछे वाले पेज उल्टे क्रम में</string>
+    <string name="tools_merge_reverse_sub">दूसरी फ़ाइल आख़िरी पीछे वाले पेज से शुरू होती है, जैसे गड्डी पलटकर स्कैन करने पर होता है</string>
+    <string name="tools_merge_interleave_uneven">फ़ाइलों में %1$d और %2$d पेज हैं: बचे हुए पेज आख़िर में जाएँगे।</string>
+    <string name="tools_split_mode_bookmarks">अध्याय के अनुसार</string>
+    <string name="tools_split_mode_bookmarks_desc">बुकमार्क के हर अध्याय के लिए एक PDF</string>
+    <string name="tools_split_mode_size">फ़ाइल साइज़ के अनुसार</string>
+    <string name="tools_split_mode_size_desc">ईमेल में जोड़ने लायक छोटे हिस्से</string>
+    <string name="tools_split_no_bookmarks">इस PDF में बाँटने के लिए कोई बुकमार्क नहीं है। कोई दूसरा तरीका चुनें।</string>
+    <string name="tools_split_reading_bookmarks">बुकमार्क पढ़े जा रहे हैं…</string>
+    <string name="tools_split_enter_size">एक फ़ाइल का अधिकतम साइज़ MB में डालें</string>
+    <string name="tools_split_size_already_under">PDF पहले से %1$s से छोटी है: बाँटने को कुछ नहीं है।</string>
+    <string name="tools_split_size_chip">%1$d MB</string>
+    <string name="tools_split_size_label">फ़ाइल का अधिकतम साइज़ (MB)</string>
+    <string name="tools_split_size_hint">इससे बड़ा कोई अकेला पेज पूरा ही रहता है</string>
+    <string name="tools_split_size_email_hint">ईमेल के लिए सीमा का लगभग तीन-चौथाई चुनें: ईमेल फ़ाइल को लगभग एक-तिहाई बड़ा कर देता है (25 MB की सीमा के लिए 18 MB, 20 MB के लिए 15 MB)।</string>
+    <string name="tools_split_name_page">%1$s पेज %2$s</string>
+    <string name="tools_split_name_part">%1$s भाग %2$d पेज %3$d से %4$d</string>
+    <string name="tools_split_name_range">%1$s रेंज %2$d पेज %3$d से %4$d</string>
+    <string name="tools_split_name_chapter">%1$s %2$s पेज %3$d से %4$d</string>
+    <string name="tools_split_before_first_chapter">पहले अध्याय से पहले</string>
+    <plurals name="tools_split_chapter_pages">
+        <item quantity="one">पेज %1$s</item>
+        <item quantity="other">पेज %1$s · %2$d पेज</item>
+    </plurals>
+    <plurals name="tools_split_size_estimate">
+        <item quantity="one">लगभग %1$d फ़ाइल, अधिकतम %2$s</item>
+        <item quantity="other">लगभग %1$d फ़ाइलें, हर एक अधिकतम %2$s, एक साथ ZIP में सहेजी जाएँगी</item>
+    </plurals>
+    <plurals name="tools_split_size_oversize">
+        <item quantity="one">%1$d फ़ाइल अब भी %2$s से बड़ी है: इतना बड़ा अकेला पेज बाँटा नहीं जा सकता।</item>
+        <item quantity="other">%1$d फ़ाइलें अब भी %2$s से बड़ी हैं: इतने बड़े अकेले पेज बाँटे नहीं जा सकते।</item>
+    </plurals>
+    <string name="tools_redact_find_title">निजी जानकारी खोजें</string>
+    <string name="tools_redact_find_sub">इस PDF में ईमेल पते, फ़ोन नंबर, कार्ड और ID नंबर</string>
+    <string name="tools_redact_find_busy">निजी जानकारी खोजी जा रही है…</string>
+    <string name="tools_redact_find_none">कोई ईमेल पता, फ़ोन नंबर, कार्ड या ID नंबर नहीं मिला।</string>
+    <string name="tools_redact_find_review">जो छिपाना है उस पर टिक करें। फिर हर एक पूरी PDF में खोजा जाता है।</string>
+    <string name="tools_redact_find_kind_email">ईमेल पते</string>
+    <string name="tools_redact_find_kind_phone">फ़ोन नंबर</string>
+    <string name="tools_redact_find_kind_card">कार्ड नंबर</string>
+    <string name="tools_redact_find_kind_id">ID और खाता नंबर</string>
+    <plurals name="tools_redact_find_add">
+        <item quantity="one">%1$d सूची में जोड़ें</item>
+        <item quantity="other">%1$d सूची में जोड़ें</item>
+    </plurals>
+    <plurals name="tools_redact_find_times">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s · %2$d बार</item>
+    </plurals>
+    <string name="pn_bates_title">बेट्स नंबर</string>
+    <string name="pn_bates_sub">कानूनी कागज़ों के लिए: हर पेज पर एक प्रीफ़िक्स और क्रमवार नंबर</string>
+    <string name="pn_bates_prefix">प्रीफ़िक्स</string>
+    <string name="pn_bates_start">शुरुआती नंबर</string>
+    <string name="pn_bates_digits">अंक</string>
+    <string name="pn_bates_run">पेजों पर %1$s से %2$s तक</string>
+    <string name="pn_bates_need_start">शुरुआती नंबर डालें</string>
+    <string name="pn_bates_success">बेट्स नंबर %1$s से %2$s तक जोड़े गए</string>
+    <string name="pdfa_unprotected_note">PDF/A में पासवर्ड की अनुमति नहीं है: यह कॉपी बिना पासवर्ड के खुलती है।</string>
+    <string name="bookmarks_discard_title">बुकमार्क में किए बदलाव हटाएँ?</string>
+    <string name="bookmarks_discard_body">आपके जोड़े, नाम बदले या खिसकाए गए बुकमार्क अभी सहेजे नहीं गए हैं।</string>
+    <string name="tools_batch_chain_delete_title">चेन “%1$s” हटाएँ?</string>
+    <string name="tools_batch_chain_delete_body">इसके चरण आपकी सहेजी गई चेन से हट जाएँगे। इससे बनी फ़ाइलें बनी रहेंगी।</string>
+    <string name="bookmarks_keeps_link">यह बुकमार्क कोई वेब पेज या दूसरी फ़ाइल खोलता है। उसे रखने के लिए पेज खाली छोड़ें, या पेज नंबर लिखें ताकि यह उस पेज पर जाए।</string>
+    <string name="tools_result_repeat">दूसरी PDF पर यही सेटिंग</string>
+    <string name="tools_result_copy_text">टेक्स्ट कॉपी करें</string>
+</resources>

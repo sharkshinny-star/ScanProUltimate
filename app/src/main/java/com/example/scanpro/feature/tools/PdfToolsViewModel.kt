@@ -1,5 +1,12 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.edit.PasswordPurpose
+import com.example.scanpro.feature.tools.edit.SourcePasswordRequest
+import com.example.scanpro.feature.tools.edit.kind
+import com.example.scanpro.feature.tools.edit.target
+import com.example.scanpro.feature.tools.image.ImageCropEditor
+import com.example.scanpro.core.text.outOfSpaceMessageRes
+import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.imaging.HtmlToPdf
@@ -14,12 +21,16 @@ import java.io.File
 import com.example.scanpro.core.ui.copyFileToUri
 import android.provider.DocumentsContract
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.imaging.CompressPdfEngine
 import com.example.scanpro.imaging.CompressionPreset
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldRules
+import com.example.scanpro.imaging.ImageCompressConfig
 import com.example.scanpro.imaging.ImageExportFormat
+import com.example.scanpro.imaging.ImageMetadata
+import com.example.scanpro.imaging.ImageResizeConfig
+import com.example.scanpro.imaging.ImageToolsEngine
 import com.example.scanpro.imaging.MergePasswordNeededException
 import com.example.scanpro.imaging.InsertPagesEngine
 import com.example.scanpro.imaging.PageInsertion
@@ -29,16 +40,20 @@ import com.example.scanpro.imaging.TextExportFormat
 import com.example.scanpro.imaging.OcrEngine
 import com.example.scanpro.imaging.PdfFormEngine
 import com.example.scanpro.imaging.PdfOcrEngine
-import com.example.scanpro.data.OcrScript
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.imaging.PageNumbersConfig
+import com.example.scanpro.imaging.WatermarkConfig
+import com.example.scanpro.model.OcrScript
 import com.example.scanpro.imaging.PageSpec
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfToolResult
+import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.SignPlacement
 import com.example.scanpro.imaging.SplitMode
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.RecentPdfStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -47,7 +62,15 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import com.example.scanpro.work.ImportScanWorker
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -55,26 +78,63 @@ import kotlinx.coroutines.launch
 import androidx.annotation.PluralsRes
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.notifications.AppNotifications
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.provider.OpenableColumns
+import android.provider.Settings
+import android.text.format.Formatter
+import com.example.scanpro.core.di.ApplicationScope
+import com.example.scanpro.core.diagnostics.SafeLog
+import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.data.PendingResultDelete
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.core.util.fileSafeName
+import com.example.scanpro.feature.tools.edit.PendingEdits
+import com.example.scanpro.imaging.AddScanEngine
+import com.example.scanpro.imaging.BatchOutcome
+import com.example.scanpro.imaging.BatchSkip
+import com.example.scanpro.imaging.BatchStep
+import com.example.scanpro.imaging.BatchTools
+import com.example.scanpro.imaging.CropPlan
+import com.example.scanpro.imaging.ImageCropSpec
+import com.example.scanpro.imaging.ImageEnhanceConfig
+import com.example.scanpro.imaging.ImageMargin
+import com.example.scanpro.imaging.ImageProcessor
+import com.example.scanpro.imaging.MergeOptions
+import com.example.scanpro.imaging.OriginalPdfReplace
+import com.example.scanpro.imaging.PdfAExportTools
+import com.example.scanpro.imaging.PdfBookmarkTools
+import com.example.scanpro.imaging.PdfCleanupTools
+import com.example.scanpro.imaging.PdfCompareTools
+import com.example.scanpro.imaging.PdfCropTools
+import com.example.scanpro.imaging.PdfFillScanTools
+import com.example.scanpro.imaging.PdfHeaderFooterTools
+import com.example.scanpro.imaging.PdfNupTools
+import com.example.scanpro.imaging.PdfRedactTools
+import com.example.scanpro.imaging.PdfRepairEngine
+import com.example.scanpro.imaging.PdfSanitiseTools
+import com.example.scanpro.imaging.PdfSignatureCheck
+import com.example.scanpro.imaging.PdfStampTools
+import com.example.scanpro.imaging.PdfStraightenTools
+import com.example.scanpro.imaging.canWriteOriginal
+import com.example.scanpro.imaging.isEncryptedOrUnreadable
+import com.example.scanpro.imaging.metadata.FileFamily
+import com.example.scanpro.imaging.metadata.FileMetadataEngine
+import com.example.scanpro.imaging.metadata.MetadataEdit
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.scanner.SESSION_ROOT
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 
-/** A form being filled in: its fields as read from the file, and what the user has typed or picked so far. */
-data class FormSession(val uri: Uri, val fields: List<FormField>, val values: Map<String, String>) {
-    val changes: Map<String, String> get() = FormFieldRules.changes(fields, values)
-}
-
-/** What the Tools screen shows while and after a tool runs. */
-data class ToolProgress(val label: String, val current: Int = 0, val total: Int = 0)
-
-/**
- * A PDF in a merge that needs its password: file [index] of [uris], shown as [fileName]. [wrongPassword] is true when
- * the last password typed for it did not work. [attempt] numbers the questions, so each one opens a fresh dialog.
- */
-data class MergePasswordRequest(
-    val uris: List<Uri>,
-    val index: Int,
-    val fileName: String,
-    val wrongPassword: Boolean,
-    val attempt: Int
-)
+private const val REPORT_INTERVAL_MS = 66L
 
 /**
  * Runs the PDF tools outside the screen, so rotating the device, resizing a split-screen window or unfolding a
@@ -84,16 +144,30 @@ data class MergePasswordRequest(
 class PdfToolsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val recents: RecentPdfStore,
+    private val results: ToolResultsStore,
     private val ocr: OcrEngine,
     private val operations: OperationRunner,
-    private val notifications: AppNotifications
+    private val notifications: AppNotifications,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
     /** PDFs picked from the device or a cloud app, newest first, to reopen with one tap. */
     val recentPdfs: StateFlow<List<RecentPdf>> = recents.items
 
+    /** Everything the tools have made, newest first, kept until the user deletes it. */
+    val toolResults: StateFlow<List<ToolResultFile>> = results.items
+
+    /** Deleting a result with Undo (F433, R214); see [com.example.scanpro.data.PendingResultDelete]. */
+    private val resultDelete = PendingResultDelete(results, appScope, Dispatchers.IO.limitedParallelism(1))
+    val pendingResultDelete: StateFlow<File?> = resultDelete.pending
+    fun deleteResultWithUndo(file: File) = resultDelete.start(file)
+    fun undoResultDelete(file: File) = resultDelete.undo(file)
+    fun settleResultDelete(file: File? = null) = resultDelete.settle(file)
+
     init {
         // A recent file may have been deleted, or its access revoked, since it was opened.
         viewModelScope.launch(Dispatchers.IO) { recents.prune() }
+        // An unlocked working copy left behind when the app was closed while a tool was open.
+        viewModelScope.launch(Dispatchers.IO) { File(context.cacheDir, WORKING_COPY_DIR).deleteRecursively() }
     }
 
     fun rememberPdfs(uris: List<Uri>) {
@@ -123,12 +197,22 @@ class PdfToolsViewModel @Inject constructor(
 
     private val _progress = MutableStateFlow<ToolProgress?>(null)
     val progress: StateFlow<ToolProgress?> = _progress.asStateFlow()
+    /** Only whether a tool is running: changes on start and stop, not on every progress tick. */
+    val toolRunning: StateFlow<Boolean> = _progress
+        .map { it != null }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _result = MutableStateFlow<PdfToolResult?>(null)
     val result: StateFlow<PdfToolResult?> = _result.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    /** Why the last tool run could not finish. Held until the user answers it (try again, another file, close). */
+    private val _failure = MutableStateFlow<String?>(null)
+    val failure: StateFlow<String?> = _failure.asStateFlow()
+    fun clearFailure() { _failure.value = null }
 
     /** Set when Unlock PDF is given a file with no open password: there is nothing to unlock. */
     private val _unlockNotice = MutableStateFlow<Pair<Uri, PdfProtection>?>(null)
@@ -150,10 +234,20 @@ class PdfToolsViewModel @Inject constructor(
 
     fun clearResult() { _result.value = null }
     fun clearMessage() { _message.value = null }
+
+    /** Shows [text] the way the tools' own messages are shown. */
+    fun showMessage(text: String) { _message.value = text }
     fun clearUnlockNotice() { _unlockNotice.value = null }
     fun clearPasswordNeeded() { _passwordNeeded.value = null }
 
+    @Volatile private var batchRunning = false
+    @Volatile private var batchStopRequested = false
+
     fun cancel() {
+        // Once the work is done and the card is playing its finish, there is nothing left to stop.
+        if (_progress.value?.let { it.finishMillis > 0 } == true) return
+        // A batch run stops after the step it is on and keeps the files it finished (C07); every other tool is cancelled.
+        if (batchRunning) { batchStopRequested = true; return }
         job?.cancel()
     }
 
@@ -166,31 +260,108 @@ class PdfToolsViewModel @Inject constructor(
             val ok = copyFileToUri(context, file.absolutePath, destination)
             // The picker already created the destination; don't leave an empty file behind.
             if (!ok) runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) }
-            _message.value = context.getString(if (ok) R.string.tools_saved_to_location else R.string.tools_could_not_save_file)
+            // Names the copy (E08): "Saved to requested location" left people asking which location.
+            val name = if (!ok) null else runCatching {
+                context.contentResolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull()
+            _message.value = if (ok) savedCopyMessage(name, { context.getString(R.string.msg_copy_saved_as, it) }, context.getString(R.string.tools_saved_to_location))
+            else context.getString(R.string.tools_could_not_save_file)
         }
     }
 
-    private fun report(current: Int, total: Int, label: String) {
-        _progress.update { ToolProgress(label, current, total) }
+    /**
+     * What a failed tool says (E01): the out-of-space message, the app's own message when the engine stopped with one,
+     * or else the tool's [fallback]. A library's own text (PdfBox's "Missing root object specification in trailer.")
+     * is English, means nothing to the user and is only logged.
+     */
+    private fun failureText(error: Throwable, fallback: String): String {
+        val outOfSpace = outOfSpaceMessageRes(error)?.let { context.getString(it) }
+        if (outOfSpace == null && !isAppMessage(error)) SafeLog.w("ScanProTools", "Tool failed", error)
+        return toolFailureText(error, fallback, outOfSpace)
+    }
+
+    private var lastReportAt = 0L
+
+    /**
+     * A tool reports every page (some, every few kilobytes). The overlay cannot show more than about fifteen changes a
+     * second, so in between the report is dropped; the last one (current reaches total) always goes through.
+     */
+    private fun report(current: Int, total: Int, subtitle: String) {
+        val now = SystemClock.uptimeMillis()
+        if (current < total && now - lastReportAt < REPORT_INTERVAL_MS) return
+        lastReportAt = now
+        _progress.update { it?.copy(subtitle = subtitle, current = current, total = total) }
+    }
+
+    /**
+     * A run that "Same settings on another PDF" can repeat (E11): the tool's id and the same call with another file.
+     * Held in memory only, like the merge passwords: never saved, gone with this view model.
+     */
+    private class Repeat(val tool: String, val run: (Uri) -> Unit)
+
+    private var repeat: Repeat? = null
+    private val _repeatTool = MutableStateFlow<String?>(null)
+
+    /** The tool whose last run [repeatOn] can repeat with the same choices, or null. */
+    val repeatTool: StateFlow<String?> = _repeatTool.asStateFlow()
+
+    /** Runs the last repeatable tool again on [uri], with the same choices; false when there is nothing to repeat. */
+    fun repeatOn(uri: Uri): Boolean {
+        val last = repeat ?: return false
+        last.run(uri)
+        return true
     }
 
     /** One job at a time; a second request while one runs is refused with a message rather than queued silently. */
-    private fun launchTool(@StringRes label: Int, @StringRes failure: Int, work: suspend () -> PdfToolResult?) =
-        launchTool(context.getString(label), context.getString(failure), work)
+    private fun launchTool(
+        @StringRes label: Int, @StringRes failure: Int, repeatWith: Repeat? = null,
+        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
+        onNotKept: (() -> Unit)? = null, work: suspend () -> PdfToolResult?
+    ) = launchTool(context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept, work)
 
-    private fun launchTool(label: String, failure: String, work: suspend () -> PdfToolResult?) {
+    /**
+     * [afterProtection] runs on the finished result once it is locked again (if it had to be), before it is kept.
+     * [onNotKept] belongs to this run only: it runs once if the run ends without a kept result (it failed at any step,
+     * locking again and keeping included, was cancelled, or had no output), and never after a result was kept.
+     */
+    private fun launchTool(
+        label: String, failure: String, repeatWith: Repeat? = null,
+        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
+        onNotKept: (() -> Unit)? = null, work: suspend () -> PdfToolResult?
+    ) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
             return
         }
+        // The run that started last is the one offered again (a tool that cannot be repeated clears it).
+        repeat = repeatWith
+        _repeatTool.value = repeatWith?.tool
         _result.value = null
-        _progress.value = ToolProgress(label)
+        _failure.value = null
+        _progress.value = ToolProgress(title = label)
+        val shownAt = SystemClock.uptimeMillis()
         endedWithQuestion = false
         job = viewModelScope.launch {
+            var kept = false
             try {
                 // Held alive by the foreground service: a long merge or compression must survive the user switching apps.
-                val result = operations.keepAlive(label) { work() }
+                // Off the main thread: tools resolve file names and touch disk before their engines switch dispatchers.
+                // The result moves out of the one-day cache into Your results inside keepAlive: a large output is still
+                // being copied after the progress reaches 100%, and that copy must survive the user switching apps too.
+                val result = operations.keepAlive(label) {
+                    withContext(BackgroundWork.tools) {
+                        work()?.let { restoreProtection(it) }
+                            ?.let { afterProtection?.invoke(it) ?: it }
+                            ?.let { it.copy(outputFile = results.keep(it.outputFile)) }
+                    }
+                }
+                kept = result != null
+                // The result is already kept; the card now plays its finish before the result screen takes over.
+                if (result != null) playFinish(shownAt)
                 _result.value = result
+                // The unlocked copy a tool read from has served its purpose once the result is kept.
+                if (result != null) releaseWorkingCopy()
                 if (!endedWithQuestion) notifications.taskFinished(result?.message)
             } catch (cancelled: CancellationException) {
                 _message.value = context.getString(R.string.msg_tools_operation_cancelled)
@@ -198,70 +369,112 @@ class PdfToolsViewModel @Inject constructor(
             } catch (error: Exception) {
                 // The engines stop with an InterruptedException when cancelled mid-way; report that as a cancel.
                 val cancelledMidWay = error is InterruptedException
-                val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else error.localizedMessage ?: failure
-                _message.value = text
-                if (!cancelledMidWay) notifications.taskFailed(text)
+                val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else failureText(error, failure)
+                if (cancelledMidWay) _message.value = text
+                else {
+                    _failure.value = text
+                    notifications.taskFailed(text)
+                }
             } catch (_: OutOfMemoryError) {
                 // A huge page image is a failed tool run, not a reason to lose the app.
-                _message.value = context.getString(R.string.msg_tools_out_of_memory)
-                notifications.taskFailed(_message.value)
+                val text = context.getString(R.string.msg_tools_out_of_memory)
+                _failure.value = text
+                notifications.taskFailed(text)
             } finally {
+                if (!kept) onNotKept?.invoke()
                 _progress.value = null
             }
         }
     }
 
+    /** Keeps the progress card on screen for [ToolFinish.holdMillis], telling it to play its finish meanwhile. */
+    private suspend fun playFinish(shownAt: Long) {
+        val animationsOn = runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+            ) > 0f
+        }.getOrDefault(true)
+        val hold = ToolFinish.holdMillis(SystemClock.uptimeMillis() - shownAt, animationsOn)
+        if (hold <= 0L) return
+        _progress.update { it?.copy(finishMillis = hold.toInt()) }
+        delay(hold)
+    }
+
     private fun bundled(files: List<File>, prefix: String, @PluralsRes message: Int): suspend () -> PdfToolResult? = {
         if (files.isEmpty()) null
         else PdfToolResult(
-            outputFile = PdfToolsEngine.bundleOutputs(context, files, "${prefix}_${System.currentTimeMillis()}"),
+            outputFile = PdfToolsEngine.bundleOutputs(context, files, "$prefix ${nameStamp()}"),
             pageCount = files.size,
             originalSizeBytes = 0,
             outputSizeBytes = files.sumOf { it.length() },
-            message = context.resources.getQuantityString(message, files.size, files.size)
+            message = context.resources.getQuantityString(message, files.size, files.size),
         )
     }
 
-    private fun named(uri: Uri, suffix: String, extension: String = "pdf"): java.io.File =
+    /** A readable, file-safe time for output names (the zip title used to show a raw millisecond count). */
+    private fun nameStamp(): String = SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(java.util.Date())
+
+    private fun named(uri: Uri, suffix: String, extension: String = "pdf"): File =
         PdfToolsEngine.outputLocation(context, "${PdfToolsEngine.sourceBaseName(context, uri)} $suffix.$extension")
 
-    /** Runs [work] in a fresh folder that is removed again if the tool fails or is cancelled part-way. */
-    private suspend fun <T> inScratchDir(name: String, work: suspend (java.io.File) -> T): T {
+    /** Runs [work] in a fresh folder that is always removed afterwards (once outputs have been moved or zipped). */
+    private suspend fun <T> inScratchDir(name: String, work: suspend (File) -> T): T {
         val dir = PdfToolsEngine.outputLocation(context, name).apply { mkdirs() }
-        try {
-            return work(dir)
-        } catch (error: Throwable) {
+        return try {
+            work(dir)
+        } finally {
             dir.deleteRecursively()
-            throw error
         }
     }
 
-    fun compress(uri: Uri, preset: CompressionPreset, customTargetBytes: Long? = null) = launchTool(R.string.msg_tools_compressing, R.string.msg_tools_compression_failed) {
+    fun compress(uri: Uri, preset: CompressionPreset, customTargetBytes: Long? = null): Unit = launchTool(R.string.msg_tools_compressing, R.string.msg_tools_compression_failed, Repeat("compress") { compress(it, preset, customTargetBytes) }) {
         val res = CompressPdfEngine.compressPdf(context, uri, preset, named(uri, "compressed"), ::report, customTargetBytes)
         PdfToolResult(
             outputFile = res.outputFile,
             pageCount = res.pageCount,
             originalSizeBytes = res.originalSizeBytes,
             outputSizeBytes = res.compressedSizeBytes,
-            message = context.getString(R.string.msg_tools_compressed_by, res.savingsPercentage, formatBytes(context, res.originalSizeBytes), formatBytes(context, res.compressedSizeBytes)) +
-                if (res.isSearchablePreserved) "" else context.getString(R.string.msg_tools_compressed_not_searchable)
+            message = (if (res.compressedSizeBytes >= res.originalSizeBytes) context.getString(R.string.msg_tools_compress_no_gain, formatBytes(context, res.originalSizeBytes))
+                else context.getString(R.string.msg_tools_compressed_by, res.savingsPercentage, formatBytes(context, res.originalSizeBytes), formatBytes(context, res.compressedSizeBytes))) +
+                (if (res.isSearchablePreserved) "" else context.getString(R.string.msg_tools_compressed_not_searchable)) +
+                if (res.missedTarget && customTargetBytes != null) context.getString(R.string.msg_tools_compress_missed_target, formatBytes(context, customTargetBytes)) else "",
+            comparesSize = true
         )
     }
 
-    fun pdfToImages(uri: Uri, format: ImageExportFormat, pages: List<Int>? = null, scale: Float = 2.5f) =
-        launchTool(R.string.msg_tools_exporting_pages, R.string.msg_tools_export_failed) {
+    fun pdfToImages(uri: Uri, format: ImageExportFormat, pages: List<Int>? = null, scale: Float = 2.5f): Unit =
+        launchTool(R.string.msg_tools_exporting_pages, R.string.msg_tools_export_failed, Repeat("pdf2img") { pdfToImages(it, format, null, scale) }.takeIf { pages == null }) {
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             inScratchDir("$base pages") { dir ->
                 val files = PdfToolsEngine.pdfToImages(context, uri, format, dir, ::report, pages, scale)
-                bundled(files, "$base pages", R.plurals.msg_tools_exported_page_images)()
+                bundled(files, "$base pages", R.plurals.msg_tools_exported_page_images)()?.let { result ->
+                    // Pictures cannot carry a password: say that they open without one, as PDF to text does (F601).
+                    if (reprotectPassword != null && workingCopy != null) {
+                        result.copy(message = result.message + " " + context.getString(R.string.msg_pdf_text_unprotected))
+                    } else result
+                }
             }
     }
 
-    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int) = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed) {
+    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes) }) {
         val base = PdfToolsEngine.sourceBaseName(context, uri)
         inScratchDir("$base split") { dir ->
-            val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report)
-            bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()
+            val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
+            // A single page larger than the limit cannot be cut further; say so rather than let it pass unnoticed.
+            val oversize = if (mode == SplitMode.BY_SIZE) files.count { it.length() > maxPartBytes } else 0
+            // Parts of a protected PDF are locked again one by one (F601): two or more parts leave as a zip, which the
+            // lock-again step after a tool skips, so they used to come out open with no word about it.
+            val relocked = protectParts(files)
+            bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()?.let { result ->
+                val notes = listOfNotNull(
+                    result.message,
+                    context.getString(R.string.msg_tools_reprotected).takeIf { relocked },
+                    context.resources.getQuantityString(
+                        R.plurals.tools_split_size_oversize, oversize, oversize, Formatter.formatShortFileSize(context, maxPartBytes)
+                    ).takeIf { oversize > 0 }
+                )
+                result.copy(message = notes.joinToString(" "))
+            }
         }
     }
 
@@ -269,13 +482,19 @@ class PdfToolsViewModel @Inject constructor(
         PdfToolsEngine.protectPdf(context, uri, password, named(uri, "protected"))
     }
 
+    fun repair(uri: Uri) = launchTool(R.string.msg_tools_repairing, R.string.msg_tools_repair_failed) {
+        PdfRepairEngine.repairPdf(context, uri, named(uri, "repaired"), ::report)
+    }
+
     fun unlock(uri: Uri, password: String) = launchTool(R.string.msg_tools_unlocking, R.string.msg_tools_unlock_failed) {
         try {
             PdfToolsEngine.unlockPdf(context, uri, password, named(uri, "unlocked"))
-        } catch (_: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+        } catch (_: InvalidPasswordException) {
             // Ask again for the same file, with the error in the dialog (a snackbar would sit behind it).
             _wrongPassword.value = true
             _passwordNeeded.value = uri
+            endedWithQuestion = true
+            notifications.taskFailed(context.getString(R.string.tools_wrong_password_try_again))
             null
         }
     }
@@ -283,8 +502,15 @@ class PdfToolsViewModel @Inject constructor(
     /** Checks how a PDF is protected before asking for a password it may not have. */
     fun inspectForUnlock(uri: Uri) = launchTool(R.string.msg_tools_checking_protection, R.string.msg_tools_read_failed) {
         when (val protection = PdfToolsEngine.inspectProtection(context, uri)) {
-            PdfProtection.PASSWORD_REQUIRED -> _passwordNeeded.value = uri
-            else -> _unlockNotice.value = uri to protection
+            PdfProtection.PASSWORD_REQUIRED -> {
+                _passwordNeeded.value = uri
+                endedWithQuestion = true
+                notifications.taskFailed(context.getString(R.string.tools_password_unlock_prompt))
+            }
+            else -> {
+                _unlockNotice.value = uri to protection
+                endedWithQuestion = true
+            }
         }
         null
     }
@@ -301,9 +527,9 @@ class PdfToolsViewModel @Inject constructor(
 
     fun organize(tool: String, uri: Uri, specs: List<PageSpec>, extracted: List<Int>, rotations: Map<Int, Int>) =
         launchTool(R.string.msg_tools_saving_pages, R.string.msg_tools_page_operation_failed) {
-            val out = named(uri, when (tool) { "extract" -> "extracted"; "rotate" -> "rotated"; else -> "organised" })
+            val out = named(uri, when (tool) { "extract" -> "extracted"; "rotate" -> "rotated"; "delete" -> "pages deleted"; else -> "organised" })
             when (tool) {
-                "extract" -> PdfToolsEngine.extractPages(context, uri, extracted, out, ::report)
+                "extract" -> PdfToolsEngine.extractPages(context, uri, extracted, out, ::report, rotations)
                 "rotate" -> PdfToolsEngine.rotatePages(context, uri, rotations, out, ::report)
                 else -> PdfToolsEngine.organizePages(context, uri, specs, out, ::report)
             }
@@ -319,17 +545,18 @@ class PdfToolsViewModel @Inject constructor(
     private var mergePasswords: Map<Uri, String> = emptyMap()
     private var mergeQuestions = 0
 
-    fun merge(uris: List<Uri>) {
+    fun merge(uris: List<Uri>, options: MergeOptions = MergeOptions()) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
             return
         }
         mergePasswords = emptyMap()
         _mergePassword.value = null
-        runMerge(uris)
+        releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
+        runMerge(uris, options)
     }
 
-    private fun runMerge(uris: List<Uri>) {
+    private fun runMerge(uris: List<Uri>, options: MergeOptions) {
         if (job?.isActive == true) {
             mergePasswords = emptyMap()
             _message.value = context.getString(R.string.msg_tools_still_working)
@@ -339,10 +566,10 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_merging, uris.size, uris.size), context.getString(R.string.msg_tools_merge_failed)) {
             var asking = false
             try {
-                PdfToolsEngine.mergePdfs(context, uris, named(uris.first(), "merged"), ::report, passwords)
+                PdfToolsEngine.mergePdfs(context, uris, named(uris.first(), if (options.interleave) "interleaved" else "merged"), ::report, passwords, options)
             } catch (locked: MergePasswordNeededException) {
                 val name = withContext(Dispatchers.IO) { displayName(locked.uri) }
-                _mergePassword.value = MergePasswordRequest(uris, locked.index, name, locked.wrongPassword, ++mergeQuestions)
+                _mergePassword.value = MergePasswordRequest(uris, locked.index, name, locked.wrongPassword, ++mergeQuestions, options)
                 asking = true
                 endedWithQuestion = true
                 // Instead of "Done", for a user who switched to another app while the files were read.
@@ -358,12 +585,12 @@ class PdfToolsViewModel @Inject constructor(
     fun submitMergePassword(password: String) {
         val request = _mergePassword.value ?: return
         _mergePassword.value = null
-        mergePasswords = mergePasswords + (request.uris[request.index] to password)
+        mergePasswords += (request.uris[request.index] to password)
         // The run that asked ends right after asking; let it finish before the next one starts.
         val previous = job
         viewModelScope.launch {
             previous?.join()
-            runMerge(request.uris)
+            runMerge(request.uris, request.options)
         }
     }
 
@@ -379,9 +606,10 @@ class PdfToolsViewModel @Inject constructor(
     fun openForm(uri: Uri) = launchTool(R.string.msg_tools_reading_form_fields, R.string.msg_tools_read_form_failed) {
         val fields = PdfFormEngine.readFields(context, uri)
         if (fields.isEmpty()) {
-            _message.value = context.getString(R.string.msg_tools_no_fillable_fields)
+            // Not a dead end: the screen offers to type on the same PDF with Sign (F146).
+            _formWithoutFields.value = uri
         } else {
-            _form.value = FormSession(uri, fields, fields.associateBy({ it.name }, { it.value }))
+            _form.value = FormSession(uri, fields, fields.associateBy({ it.name }) { it.value })
         }
         null
     }
@@ -390,7 +618,19 @@ class PdfToolsViewModel @Inject constructor(
         _form.update { session -> session?.copy(values = session.values + (name to value)) }
     }
 
-    fun closeForm() { _form.value = null }
+    fun closeForm() {
+        _form.value = null
+        releaseWorkingCopy()
+    }
+
+    private val _formWithoutFields = MutableStateFlow<Uri?>(null)
+    /** A PDF picked for Fill that has no form fields; the screen offers to type on it instead. */
+    val formWithoutFields: StateFlow<Uri?> = _formWithoutFields.asStateFlow()
+
+    fun dismissFormWithoutFields(keepWorkingCopy: Boolean = false) {
+        _formWithoutFields.value = null
+        if (!keepWorkingCopy) releaseWorkingCopy()
+    }
 
     fun saveForm(flatten: Boolean) {
         val session = _form.value ?: return
@@ -402,34 +642,35 @@ class PdfToolsViewModel @Inject constructor(
             _message.value = context.getString(R.string.msg_tools_form_nothing_changed)
             return
         }
-        // The form window would hide the progress, Cancel and any error, so it closes first; a failure
-        // brings it back with the entries intact.
+        // The form window would hide the progress, Cancel and any error, so it closes first. Any run that ends
+        // without a kept result brings it back with the entries intact: a failed or cancelled fill, running out of
+        // memory (F601), and also locking the result again or keeping it failing after the fill itself worked (B5).
+        // The hook belongs to this run only, so a later tool can never bring back an old form.
         _form.value = null
-        launchTool(R.string.msg_tools_filling_form, R.string.msg_tools_save_form_failed) {
-            try {
-                PdfFormEngine.fill(context, session.uri, session.changes, flatten, named(session.uri, "filled"))
-            } catch (cancelled: CancellationException) {
-                _form.value = session
-                throw cancelled
-            } catch (error: Exception) {
-                _form.value = session
-                throw error
-            }
+        launchTool(
+            R.string.msg_tools_filling_form, R.string.msg_tools_save_form_failed,
+            onNotKept = { if (_form.value == null) _form.value = session }
+        ) {
+            PdfFormEngine.fill(context, session.uri, session.changes, flatten, named(session.uri, "filled"))
         }
     }
 
-    fun makeSearchable(uri: Uri, script: OcrScript) = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed) {
+    fun makeSearchable(uri: Uri, script: OcrScript): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script) }) {
         val outcome = PdfOcrEngine.makeSearchable(
             context, uri, script, ocr,
             named(uri, "searchable"), ::report
         )
         val output = outcome.outputFile
         if (output == null) {
-            _message.value = if (outcome.alreadyHadText == outcome.pageCount) {
+            val text = if (outcome.alreadyHadText == outcome.pageCount) {
                 context.getString(R.string.msg_tools_already_searchable)
             } else {
                 context.getString(R.string.msg_tools_no_readable_text)
             }
+            _message.value = text
+            // Say what happened, not a bare "Done", to someone who switched apps during a long OCR run.
+            endedWithQuestion = true
+            notifications.taskFinished(text)
             null
         } else {
             val made = context.resources.getQuantityString(R.plurals.msg_tools_made_pages_searchable, outcome.madeSearchable, outcome.madeSearchable)
@@ -453,15 +694,13 @@ class PdfToolsViewModel @Inject constructor(
     private var sourcePasswordRetry: ((String) -> Unit)? = null
     private var sourcePasswordQuestions = 0
 
-    private suspend fun askSourcePassword(locked: PdfPasswordNeededException, forInsert: Boolean, retry: (String) -> Unit) {
+    private suspend fun askSourcePassword(locked: PdfPasswordNeededException, purpose: PasswordPurpose, retry: (String) -> Unit) {
         val name = withContext(Dispatchers.IO) { displayName(locked.uri) }
         sourcePasswordRetry = retry
-        _sourcePassword.value = SourcePasswordRequest(name, locked.wrongPassword, ++sourcePasswordQuestions, forInsert)
+        _sourcePassword.value = SourcePasswordRequest(name, locked.wrongPassword, ++sourcePasswordQuestions, purpose)
         endedWithQuestion = true
         // Instead of "Done", for a user who switched to another app while the file was read.
-        notifications.taskFailed(
-            context.getString(if (forInsert) R.string.tools_source_password_prompt_insert else R.string.tools_source_password_prompt_text, name)
-        )
+        notifications.taskFailed(context.getString(purpose.prompt, name))
     }
 
     /** The password for the file [sourcePassword] asked about: the tool runs again with it. It is kept in memory only. */
@@ -481,15 +720,220 @@ class PdfToolsViewModel @Inject constructor(
     fun cancelSourcePassword() {
         _sourcePassword.value = null
         sourcePasswordRetry = null
+        releaseWorkingCopy()
     }
 
-    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null) {
-        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed) {
+    private val _toolReady = MutableStateFlow<ToolTarget?>(null)
+    /** Set when a single-file tool may open its options: on the picked file, or on an unlocked copy of it. */
+    val toolReady: StateFlow<ToolTarget?> = _toolReady.asStateFlow()
+    fun clearToolReady() { _toolReady.value = null }
+
+    /**
+     * The decrypted copy of a protected PDF that the current tool works on, in the app's private cache. It is deleted
+     * when the tool's result is kept, when another file is picked, when the form is closed, when the Tools screen goes
+     * away, and at the next start if the app was closed in between. The password itself is never kept.
+     */
+    private var workingCopy: File? = null
+
+    private fun workingCopyDir() = File(context.cacheDir, WORKING_COPY_DIR)
+
+    /**
+     * The password typed to open the protected PDF behind [workingCopy], kept in memory only until that copy is released
+     * (result kept, another file picked, tool closed), so a PDF made from the copy can be locked again with it.
+     */
+    private var reprotectPassword: String? = null
+
+    /** The protected PDF [workingCopy] was unlocked from, so Edit PDF can save over it (locked again) (PLAN-edit-3). */
+    private var workingCopyOrigin: Uri? = null
+
+    private fun releaseWorkingCopy() {
+        workingCopy?.delete()
+        workingCopy = null
+        reprotectPassword = null
+        workingCopyOrigin = null
+    }
+
+    /**
+     * The PDF an Edit PDF session on [source] may save over, or null when only Save a copy is offered: the opened file
+     * itself, or for the unlocked copy of a protected PDF ([locked]) the protected file it came from, and only when
+     * ScanPro may write to it ([canWriteOriginal]). Never an open file that carries an owner password. Queries the provider: call it off the main thread.
+     */
+    internal fun originalToOverwrite(source: Uri, locked: Boolean): Uri? {
+        // An unlocked source with only an owner password (restrictions, no open password) would lose its restrictions:
+        // the edit is saved without encryption and nothing can lock it again, so only Save a copy is offered for it.
+        val original = if (!locked) source.takeUnless { isEncryptedOrUnreadable(context, it) }
+        else workingCopyOrigin?.takeIf { canLockAgain(true) && workingCopy?.let(Uri::fromFile) == source }
+        return original?.takeIf { canWriteOriginal(context, it) }
+    }
+
+    /** Forgets the unlocked copy when a tool that does not use it starts, so its password is never applied to other files. */
+    fun forgetUnlockedSource() = releaseWorkingCopy()
+
+    /** True when [uri] is the unlocked copy of a protected PDF whose password is held here, so a result made from it is locked again. */
+    fun isUnlockedCopy(uri: Uri): Boolean = reprotectPassword != null && workingCopy?.let(Uri::fromFile) == uri
+
+    /**
+     * Whether a copy saved from an Edit PDF session may be written. A session on the unlocked copy of a protected PDF
+     * ([locked]) needs that copy's password still held here: without it (the app was ended and restarted, or the copy was
+     * released) the result could not be locked again and would be an open copy of a protected file, so it is refused.
+     */
+    internal fun canLockAgain(locked: Boolean): Boolean = !locked || (reprotectPassword != null && workingCopy != null)
+
+    /**
+     * A PDF made from an unlocked working copy is locked again with the password the user typed, so a protected file does
+     * not quietly turn into an open one. If that fails the result is discarded rather than saved without protection.
+     * (A file with only an owner password, which opens freely, has none typed: its restrictions cannot be rebuilt.)
+     */
+    private fun restoreProtection(result: PdfToolResult): PdfToolResult {
+        val password = reprotectPassword ?: return result
+        if (workingCopy == null) return result
+        return protectResult(result, password)
+    }
+
+    /**
+     * Locks each of [files] with the password of the protected PDF they were made from; false when the source was not
+     * a protected one. If one cannot be locked, all are deleted and the tool fails: none is ever saved open.
+     */
+    private fun protectParts(files: List<File>): Boolean {
+        val password = reprotectPassword ?: return false
+        if (workingCopy == null) return false
+        try {
+            files.filter { it.name.endsWith(".pdf", ignoreCase = true) }.forEach { file ->
+                val staged = File(file.parentFile, file.name + ".protecting")
+                try {
+                    PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+                    if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
+                } finally {
+                    staged.delete()
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            files.forEach { it.delete() }
+            throw cancelled
+        } catch (error: Exception) {
+            files.forEach { it.delete() }
+            userError(R.string.msg_tools_reprotect_failed, cause = error)
+        }
+        return true
+    }
+
+    /** [result] locked with [password]; discarded, with a message, if that fails, never saved open. */
+    private fun protectResult(result: PdfToolResult, password: String): PdfToolResult {
+        val file = result.outputFile
+        if (!file.name.endsWith(".pdf", ignoreCase = true)) return result
+        val staged = File(file.parentFile, file.name + ".protecting")
+        return try {
+            PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+            // A rename in the same folder replaces the output without writing the whole file a second time; a copy
+            // only where the rename is refused. The finally below removes the staged file either way.
+            if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
+            result.copy(
+                outputSizeBytes = file.length(),
+                message = listOf(result.message, context.getString(R.string.msg_tools_reprotected)).filter { it.isNotBlank() }.joinToString(" ")
+            )
+        } catch (cancelled: CancellationException) {
+            file.delete()
+            throw cancelled
+        } catch (error: Exception) {
+            file.delete()
+            userError(R.string.msg_tools_reprotect_failed, cause = error)
+        } finally {
+            staged.delete()
+        }
+    }
+
+    override fun onCleared() {
+        settleResultDelete()
+        releaseWorkingCopy()
+    }
+
+    /**
+     * First step of every tool that reads one PDF's pages. A file that opens freely goes straight to its options; one
+     * that needs a password is asked about once, here, so Compress, Split, Organise, Fill form, Watermark and the rest
+     * work on protected files instead of each failing with "unlock it first".
+     */
+    fun prepareTool(tool: String, uri: Uri) {
+        if (job?.isActive == true) {
+            _message.value = context.getString(R.string.msg_tools_still_working)
+            return
+        }
+        // "Try again" after a failure runs the tool on the working copy itself: keep it then.
+        if (workingCopy?.let(Uri::fromFile) != uri) releaseWorkingCopy()
+        // Only the password prompt is cleared here (F601): cancelSourcePassword() also deleted the working copy and forgot
+        // its password, which undid the line above, so Try again on a protected PDF ran on a file that was gone.
+        _sourcePassword.value = null
+        sourcePasswordRetry = null
+        _failure.value = null
+        val label = context.getString(R.string.msg_tools_checking_protection)
+        job = viewModelScope.launch {
+            // Most files are answered in milliseconds: the progress card only appears for a slow one.
+            val reveal = launch { delay(400); _progress.value = ToolProgress(title = label) }
+            try {
+                if (PdfToolsEngine.needsOpenPassword(context, uri)) askToolPassword(tool, uri, wrongPassword = false)
+                else _toolReady.value = ToolTarget(tool, uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _failure.value = failureText(error, context.getString(R.string.msg_tools_read_failed))
+            } catch (_: OutOfMemoryError) {
+                _failure.value = context.getString(R.string.msg_tools_out_of_memory)
+            } finally {
+                reveal.cancel()
+                _progress.value = null
+            }
+        }
+    }
+
+    private suspend fun askToolPassword(tool: String, uri: Uri, wrongPassword: Boolean) =
+        askSourcePassword(PdfPasswordNeededException(uri, wrongPassword), PasswordPurpose.OPEN) { typed -> unlockForTool(tool, uri, typed) }
+
+    /** Writes an unlocked working copy of [uri] with [password] and opens [tool] on it; a wrong password asks again. */
+    private fun unlockForTool(tool: String, uri: Uri, password: String) {
+        if (job?.isActive == true) {
+            _message.value = context.getString(R.string.msg_tools_still_working)
+            return
+        }
+        _progress.value = ToolProgress(title = context.getString(R.string.msg_tools_unlocking))
+        job = viewModelScope.launch {
+            var copy: File? = null
+            try {
+                val dest = withContext(Dispatchers.IO) {
+                    val dir = workingCopyDir().apply { mkdirs() }
+                    // Named after the original, so the tool's results are too ("Invoice compressed.pdf").
+                    PdfToolsEngine.uniqueFile(dir, PdfToolsEngine.sourceBaseName(context, uri) + ".pdf")
+                }
+                copy = dest
+                if (PdfToolsEngine.decryptCopy(context, uri, password, dest)) {
+                    workingCopy = dest
+                    reprotectPassword = password
+                    workingCopyOrigin = uri
+                    _toolReady.value = ToolTarget(tool, Uri.fromFile(dest))
+                } else {
+                    dest.delete()
+                    askToolPassword(tool, uri, wrongPassword = true)
+                }
+            } catch (cancelled: CancellationException) {
+                copy?.delete()
+                throw cancelled
+            } catch (error: Exception) {
+                copy?.delete()
+                _failure.value = failureText(error, context.getString(R.string.msg_tools_unlock_failed))
+            } catch (_: OutOfMemoryError) {
+                copy?.delete()
+                _failure.value = context.getString(R.string.msg_tools_out_of_memory)
+            } finally {
+                _progress.value = null
+            }
+        }
+    }
+
+    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null, oneSheet: Boolean = false) {
+        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed, Repeat("pdf2text") { pdfToText(it, format, script, oneSheet = oneSheet) }) {
             try {
                 val base = PdfToolsEngine.sourceBaseName(context, uri)
                 val outcome = PdfToTextEngine.convert(
                     context, uri, format, script, ocr, base,
-                    PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), password, ::report
+                    PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), password, ::report, oneSheet
                 )
                 val parts = listOfNotNull(
                     context.getString(R.string.msg_pdf_text_done, outcome.pageCount - outcome.emptyPages.size, outcome.pageCount),
@@ -509,7 +953,7 @@ class PdfToolsViewModel @Inject constructor(
                     message = parts.joinToString(" ")
                 )
             } catch (locked: PdfPasswordNeededException) {
-                askSourcePassword(locked, forInsert = false) { typed -> pdfToText(uri, format, script, typed) }
+                askSourcePassword(locked, PasswordPurpose.TEXT) { typed -> pdfToText(uri, format, script, typed, oneSheet) }
                 null
             }
         }
@@ -521,23 +965,88 @@ class PdfToolsViewModel @Inject constructor(
             try {
                 InsertPagesEngine.insertPages(context, baseUri, specs, insertion, named(baseUri, "inserted"), password, ::report)
             } catch (locked: PdfPasswordNeededException) {
-                askSourcePassword(locked, forInsert = true) { typed -> insertPages(baseUri, specs, insertion, typed) }
+                askSourcePassword(locked, PasswordPurpose.INSERT) { typed -> insertPages(baseUri, specs, insertion, typed) }
                 null
             }
         }
     }
 
-    fun imagesToPdf(uris: List<Uri>, pageSize: PdfPageSize = PdfPageSize.AUTO, quality: PdfQuality = PdfQuality.BALANCED) =
+    /**
+     * Add scan to PDF: the pages scanned for this tool are drawn with the outline, filter and sliders chosen on the
+     * camera's review screen, as a scan saved to the library is, then added after the last page of [baseUri]. The photos
+     * exist nowhere else, so the session is marked as an unsaved scan before the run starts (the saved-state copy is
+     * gone by then, and a killed process never reaches the catch below); only once the PDF is written is it removed.
+     */
+    fun addScanToPdf(baseUri: Uri, scan: ToolScanPages) {
+        if (job?.isActive == true) {
+            keepScanUnsaved(scan)
+            return
+        }
+        launchTool(R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed) {
+            withContext(NonCancellable + Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
+            val dir = File(context.cacheDir, "add_scan_pages_${UUID.randomUUID()}").apply { mkdirs() }
+            try {
+                val pages = scan.uris.mapIndexed { index, uri ->
+                    currentCoroutineContext().ensureActive()
+                    report(index + 1, scan.uris.size, context.getString(R.string.msg_tools_adding_scan))
+                    val source = uri.takeIf { it.scheme == "file" }?.path?.let(::File)?.takeIf { it.isFile }
+                        ?: PdfToolsEngine.copyUriToTemp(context, uri, "page_$index.jpg").let { temp -> File(dir, temp.name).takeIf { temp.renameTo(it) } ?: temp }
+                    val drawn = File(dir, "scan_${index.toString().padStart(3, '0')}.jpg")
+                    ImageProcessor.renderPage(
+                        source, drawn,
+                        scan.filters.getOrNull(index) ?: PageFilter.ORIGINAL,
+                        0,
+                        scan.crops.getOrNull(index) ?: CropQuad.DEFAULT,
+                        scan.adjustments.getOrNull(index)?.normalized() ?: PageAdjustments.DEFAULT
+                    )
+                    Uri.fromFile(drawn)
+                }
+                AddScanEngine.appendImages(context, baseUri, pages, named(baseUri, "with scan"), ::report)
+                    .also { withContext(NonCancellable + Dispatchers.IO) { deleteScanSession(scan) } }
+            } catch (error: Throwable) {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    ImportScanWorker.keepUnsaved(scan.toImportRequest(), error.takeUnless { it is CancellationException || it is InterruptedException })
+                }
+                throw error
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
+            }
+        }
+    }
+
+    /** Pages scanned for Add scan to PDF that have no PDF to go to: kept under "Unsaved scans", and the user is told. */
+    fun keepScanUnsaved(scan: ToolScanPages) {
+        viewModelScope.launch(Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
+        _message.value = context.getString(R.string.msg_tools_scan_kept)
+    }
+
+    private fun deleteScanSession(scan: ToolScanPages) {
+        val photo = scan.uris.firstOrNull()?.takeIf { it.scheme == "file" } ?: return
+        photo.path?.let { File(it).parentFile }
+            ?.takeIf { it.parentFile?.name == SESSION_ROOT }
+            ?.deleteRecursively()
+    }
+
+    fun imagesToPdf(
+        uris: List<Uri>,
+        pageSize: PdfPageSize = PdfPageSize.AUTO,
+        quality: PdfQuality = PdfQuality.BALANCED,
+        margin: ImageMargin = ImageMargin.SMALL
+    ) =
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_converting_images, uris.size, uris.size), context.getString(R.string.msg_tools_convert_images_failed)) {
-            val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH-mm", java.util.Locale.getDefault()).format(java.util.Date())
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(java.util.Date())
             try {
                 PdfToolsEngine.imagesToPdf(
                     context, uris, pageSize, quality,
-                    PdfToolsEngine.outputLocation(context, context.getString(R.string.tools_images_pdf_name, stamp) + ".pdf"), ::report
-                )
+                    PdfToolsEngine.outputLocation(context, context.getString(R.string.tools_images_pdf_name, stamp) + ".pdf"), ::report,
+                    margin.points
+                ).also { deleteOwnedPrecrop(*uris.toTypedArray()) }
             } finally {
-                withContext(Dispatchers.IO) {
-                    uris.mapNotNull { it.path?.let(::File)?.parentFile }
+                // NonCancellable: after Cancel, withContext would throw on entry and leave the ordered copies behind.
+                withContext(NonCancellable + Dispatchers.IO) {
+                    uris.asSequence()
+                        .mapNotNull { it.path?.let(::File)?.parentFile }
                         .filter { it.name.startsWith("img2pdf_order_") }
                         .distinct()
                         .forEach { it.deleteRecursively() }
@@ -555,9 +1064,10 @@ class PdfToolsViewModel @Inject constructor(
      * ([OfficeToHtml], then the print engine via [HtmlToPdf]).
      */
     fun officeToPdf(uri: Uri) = launchTool(R.string.msg_tools_converting_office, R.string.msg_tools_office_failed) {
+        releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
         val resolver = context.contentResolver
         val fileName = runCatching {
-            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         }.getOrNull()
         val kind = OfficeToHtml.kindOf(resolver.getType(uri), fileName) ?: userError(R.string.tools_err_office_unsupported)
         val name = PdfToolsEngine.sourceBaseName(context, uri, context.getString(R.string.tools_file_fallback_name))
@@ -568,7 +1078,8 @@ class PdfToolsViewModel @Inject constructor(
             fileEmpty = context.getString(R.string.tools_office_note_file_empty),
             fileTooLong = context.getString(R.string.tools_office_note_too_long),
             workbookTruncated = { cells -> context.getString(R.string.tools_office_note_workbook_truncated, cells) },
-            fileTruncated = { cells -> context.getString(R.string.tools_office_note_file_truncated, cells) }
+            fileTruncated = { cells -> context.getString(R.string.tools_office_note_file_truncated, cells) },
+            slidesTruncated = { slides -> context.getString(R.string.office_note_slides_truncated, slides) },
         )
         val html = withContext(Dispatchers.IO) {
             try {
@@ -587,17 +1098,572 @@ class PdfToolsViewModel @Inject constructor(
         }
         val pages = withContext(Dispatchers.IO) {
             runCatching {
-                android.os.ParcelFileDescriptor.open(output, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    android.graphics.pdf.PdfRenderer(pfd).use { it.pageCount }
+                ParcelFileDescriptor.open(output, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { it.pageCount }
                 }
             }.getOrDefault(0)
         }
         val sourceSize = runCatching {
-            resolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+            resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         }.getOrNull() ?: 0L
+        // A PDF the phone's own viewer cannot open, or one with no pages, is not a result (F211): it used to be kept
+        // and reported as "Converted: 0 pages".
+        if (pages <= 0) {
+            output.delete()
+            userError(R.string.office_err_empty_result)
+        }
         PdfToolResult(output, pages, sourceSize, output.length(), context.resources.getQuantityString(R.plurals.msg_tools_office_done, pages, pages))
     }
 
-    /** A picked file's name, for the ordering step before Merge and Images to PDF. */
+    /**
+     * A picked file's name, for the ordering step before Merge and Images to PDF. It asks the file's provider, which is
+     * slow for a cloud file, so call it off the main thread.
+     */
     fun displayName(uri: Uri): String = PdfToolsEngine.sourceBaseName(context, uri, context.getString(R.string.tools_file_fallback_name))
+
+    private fun deleteOwnedPrecrop(vararg uris: Uri) {
+        for (uri in uris) {
+            if (uri.scheme != "file") continue
+            val file = uri.path?.let(::File) ?: continue
+            if (file.parentFile == context.cacheDir && file.name.startsWith("precrop_")) file.delete()
+        }
+    }
+
+    fun compressImage(uri: Uri, config: ImageCompressConfig) =
+        launchTool(R.string.tools_progress_compressing_img, R.string.tools_err_compress_img) {
+            val out = named(uri, "compressed", config.outputFormat.extension)
+            ImageToolsEngine.compressImage(context, uri, config, out, ::report).also { deleteOwnedPrecrop(uri) }
+        }
+
+    fun convertImage(uris: List<Uri>, targetFormat: ImageExportFormat, quality: Int = 100) =
+        launchTool(R.string.tools_progress_converting_img, R.string.tools_err_convert_img) {
+            val base = if (uris.size == 1) named(uris.first(), "converted", targetFormat.extension)
+            else PdfToolsEngine.outputLocation(context, "converted ${nameStamp()}.${targetFormat.extension}")
+            ImageToolsEngine.convertImage(context, uris, targetFormat, quality, base, ::report)
+                .also { deleteOwnedPrecrop(*uris.toTypedArray()) }
+        }
+
+    fun resizeImage(uri: Uri, config: ImageResizeConfig) =
+        launchTool(R.string.tools_progress_resizing_img, R.string.tools_err_resize_img) {
+            val out = named(uri, "resized_${config.targetWidth}x${config.targetHeight}", config.outputFormat.extension)
+            ImageToolsEngine.resizeImage(context, uri, config, out, ::report).also { deleteOwnedPrecrop(uri) }
+        }
+
+    /** A picture cropped for the dialog that asked for it ([target], see the screen's crop return); [uri] is null if the crop failed. */
+    data class PrecropOutcome(val target: String, val uri: Uri?, val noSpace: Boolean = false)
+
+    private val _precrop = MutableStateFlow<PrecropOutcome?>(null)
+    val precrop: StateFlow<PrecropOutcome?> = _precrop.asStateFlow()
+    fun consumePrecrop() { _precrop.value = null }
+
+    /**
+     * Crops the staged picture at [stagedPath] for a dialog to carry on with. Run here, not in the screen's own scope:
+     * turning the phone cancels that scope, which dropped the crop, never reopened the dialog and left both files behind.
+     * The staged copy is always removed; the result waits in [precrop] until the screen has taken it.
+     */
+    fun precropImage(stagedPath: String, spec: ImageCropSpec, target: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val staged = File(stagedPath)
+            val format = ImageToolsEngine.formatOf(stagedPath) ?: ImageExportFormat.JPEG
+            val dest = File(context.cacheDir, "precrop_${UUID.randomUUID()}.${format.extension}")
+            var done = false
+            var phoneFull = false
+            try {
+                ImageToolsEngine.cropToFile(staged, dest, spec, format)
+                done = dest.exists() && dest.length() > 0
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // reported below as a failed crop, or as a full phone
+                phoneFull = outOfSpaceMessageRes(error) != null
+            } finally {
+                staged.delete()
+                if (!done) dest.delete()
+            }
+            _precrop.value = PrecropOutcome(target, if (done) Uri.fromFile(dest) else null, noSpace = phoneFull)
+        }
+    }
+
+    /** Staged source picture for [ImageCropEditor]; [stagedPath] is null when staging failed. */
+    data class CropStageOutcome(val sourceUri: Uri, val stagedPath: String?, val returnTo: String?, val noSpace: Boolean = false)
+
+    private val _cropStage = MutableStateFlow<CropStageOutcome?>(null)
+    val cropStage: StateFlow<CropStageOutcome?> = _cropStage.asStateFlow()
+    fun consumeCropStage() { _cropStage.value = null }
+
+    /**
+     * Copies [uri] to a temporary file in [viewModelScope] so rotating the phone mid-copy does not cancel the copy
+     * or leave a `crop_staged_*` file orphaned in cache.
+     */
+    fun stageCrop(uri: Uri, returnTo: String? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            var phoneFull = false
+            var stagedFile: File? = null
+            var ok = false
+            try {
+                stagedFile = PdfToolsEngine.copyUriToTemp(context, uri, "crop_staged_${UUID.randomUUID()}.jpg")
+                ok = stagedFile.length() > 0
+            } catch (cancelled: CancellationException) {
+                stagedFile?.delete()
+                throw cancelled
+            } catch (error: Exception) {
+                phoneFull = outOfSpaceMessageRes(error) != null
+            } finally {
+                if (!ok) stagedFile?.delete()
+            }
+            _cropStage.value = CropStageOutcome(
+                sourceUri = uri,
+                stagedPath = if (ok) stagedFile?.absolutePath else null,
+                returnTo = returnTo,
+                noSpace = phoneFull
+            )
+        }
+    }
+
+    fun cropImageRect(uri: Uri, spec: ImageCropSpec) =
+        launchTool(R.string.tools_progress_cropping_img, R.string.tools_err_crop_img) {
+            ImageToolsEngine.cropImageRect(context, uri, spec, File(context.cacheDir, "exports"), null, ::report)
+        }
+
+    /** Enhance photo (P3-1): a new picture with the scanner's look, shadows removed, turned or mirrored. */
+    fun enhanceImage(uri: Uri, config: ImageEnhanceConfig) =
+        launchTool(R.string.tools_progress_enhancing_img, R.string.tools_err_enhance_img) {
+            ImageToolsEngine.enhanceImage(context, uri, config, File(context.cacheDir, "exports"), ::report)
+        }
+
+    /** Image to text (P3-1): the words in one picture, read on the device, as a .txt file to copy, share or save. */
+    fun imageToText(uri: Uri, script: OcrScript) =
+        launchTool(R.string.tools_progress_img2text, R.string.tools_err_img2text) {
+            ImageToolsEngine.imageToText(context, uri, script, ocr, File(context.cacheDir, "exports"), ::report)
+        }
+
+    fun watermarkPdf(uri: Uri, config: WatermarkConfig): Unit =
+        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat("watermark") { watermarkPdf(it, config) }) {
+            val out = named(uri, "watermarked", "pdf")
+            PdfToolsEngine.watermarkPdf(context, uri, config, out, ::report)
+        }
+
+    /** Takes the watermark out of the PDF (F295). */
+    fun removeWatermark(uri: Uri): Unit =
+        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_remove_watermark, Repeat("watermark") { removeWatermark(it) }) {
+            val out = named(uri, "no_watermark", "pdf")
+            PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
+        }
+
+    /** Takes the page numbers out of the PDF and adds none (F295). */
+    fun removePageNumbers(uri: Uri): Unit =
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { removePageNumbers(it) }) {
+            val out = named(uri, "no_page_numbers", "pdf")
+            PdfStampTools.removePageNumbersFile(context, uri, out, ::report)
+        }
+
+    fun addPageNumbers(uri: Uri, config: PageNumbersConfig): Unit =
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { addPageNumbers(it, config) }) {
+            val out = named(uri, "numbered", "pdf")
+            PdfToolsEngine.addPageNumbers(context, uri, config, out, ::report)
+        }
+
+    fun extractText(uri: Uri) =
+        launchTool(R.string.tools_progress_extracting_text, R.string.tools_err_pdf2text) {
+            val out = named(uri, "extracted_text", "txt")
+            PdfToolsEngine.extractText(context, uri, out, ::report)
+        }
+
+    suspend fun inspectImage(uri: Uri): ImageMetadata? = withContext(Dispatchers.IO) {
+        ImageToolsEngine.inspectImage(context, uri)
+    }
+
+    // ---- Remove blank pages, Greyscale, Flatten, Extract images, PDF info and metadata ----
+
+    private val _blankPages = MutableStateFlow<BlankPagesFound?>(null)
+    /** What the blank-page check found, waiting for the user to confirm the removal. */
+    val blankPages: StateFlow<BlankPagesFound?> = _blankPages.asStateFlow()
+    fun clearBlankPages() {
+        _blankPages.value = null
+        releaseWorkingCopy()
+    }
+
+    fun findBlankPages(uri: Uri) = launchTool(R.string.tools_blank_progress_scanning, R.string.tools_blank_err_failed) {
+        val scan = PdfCleanupTools.findBlankPages(context, uri, ::report)
+        _blankPages.value = BlankPagesFound(uri, scan.pageCount, scan.blankPages)
+        // A question, not a result: the working copy stays for the removal that may follow.
+        endedWithQuestion = true
+        null
+    }
+
+    fun removeBlankPages(found: BlankPagesFound) {
+        _blankPages.value = null
+        launchTool(R.string.tools_blank_progress_removing, R.string.tools_blank_err_failed) {
+            PdfCleanupTools.removePages(
+                context, found.uri, found.blankPages.toSet(), named(found.uri, "no blank pages"), ::report
+            )
+        }
+    }
+
+    fun greyscale(uri: Uri): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it) }) {
+        PdfCleanupTools.greyscale(context, uri, named(uri, "greyscale"), ::report)
+    }
+
+    /**
+     * Batch processing (F298): [steps] on each of [uris] in turn. Skipped files are listed in the result; when none
+     * went through, the run fails with that list. [password] is used by a Protect step and is not kept anywhere.
+     */
+    fun batch(uris: List<Uri>, steps: List<BatchStep>, password: String?) =
+        launchTool(R.string.tools_batch_progress, R.string.tools_batch_err_failed) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
+            val chain = BatchStep.normalise(steps)
+            val stamp = nameStamp()
+            batchStopRequested = false
+            batchRunning = true
+            inScratchDir("Batch $stamp") { dir ->
+                val outcome = try { BatchTools.run(
+                    context, uris, chain, password, dir,
+                    nameOf = { PdfToolsEngine.sourceBaseName(context, it, context.getString(R.string.tools_file_fallback_name)) },
+                    onProgress = { file, files, stepIndex, step ->
+                        report(
+                            (file - 1) * chain.size + stepIndex, files * chain.size,
+                            context.getString(R.string.tools_batch_progress_step, file, files, context.getString(stepTitleRes(step)))
+                        )
+                    },
+                    shouldStop = { batchStopRequested }
+                ) } finally { batchRunning = false }
+                val skipped = batchSkippedReport(outcome.skipped)
+                if (outcome.outputs.isEmpty()) {
+                    // The app's own text, so the failure line keeps the skipped list instead of the generic "Could not" (E01).
+                    throw object : UserFacingException(R.string.tools_batch_err_none) {
+                        override val message: String get() = listOf(super.message, skipped).filter { it.isNotEmpty() }.joinToString("\n")
+                    }
+                }
+                val output = PdfToolsEngine.bundleOutputs(context, outcome.outputs, "Batch $stamp")
+                // The zip holds them now; the loose copies would only double the space used.
+                if (outcome.outputs.size > 1) dir.deleteRecursively()
+                val done = outcome.outputs.size
+                PdfToolResult(
+                    outputFile = output,
+                    pageCount = done,
+                    originalSizeBytes = 0,
+                    outputSizeBytes = output.length(),
+                    message = listOf(batchResultLine(outcome, done), skipped)
+                        .filter { it.isNotEmpty() }.joinToString("\n")
+                )
+            }
+        }
+
+    /** "Processed 3 of 5 files.", or after Cancel "2 of 5 done, the rest cancelled." with the files that were kept (C07). */
+    private fun batchResultLine(outcome: BatchOutcome, done: Int): String {
+        if (!outcome.stopped) return context.resources.getQuantityString(R.plurals.tools_batch_result, outcome.total, done, outcome.total)
+        val kept = outcome.outputs.joinToString("\n") { "• ${it.name}" }
+        return context.getString(R.string.tools_batch_result_cancelled, done, outcome.total) + "\n" + kept
+    }
+
+    /** "Skipped 2 files:" and a line for each: which file, at which step, and why. Empty when none was skipped. */
+    private fun batchSkippedReport(skipped: List<BatchSkip>): String {
+        if (skipped.isEmpty()) return ""
+        val lines = skipped.map { skip ->
+            val step = skip.step
+            if (step == null) context.getString(R.string.tools_batch_skip_line_open, skip.fileName, skip.reason)
+            else context.getString(R.string.tools_batch_skip_line, skip.fileName, context.getString(stepTitleRes(step)), skip.reason)
+        }
+        return (listOf(context.resources.getQuantityString(R.plurals.tools_batch_skipped, skipped.size, skipped.size)) + lines.map { "• $it" })
+            .joinToString("\n")
+    }
+
+    fun nup(uri: Uri, perSheet: Int): Unit = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed, Repeat("nup") { nup(it, perSheet) }) {
+        PdfNupTools.nup(context, uri, perSheet, named(uri, "$perSheet-up"), ::report)
+    }
+
+    /** Compare PDFs (F296): the changed PDF comes back marked, with a summary of the changes in front. */
+    fun compare(
+        original: Uri,
+        changed: Uri,
+        ignoreCase: Boolean,
+        originalPassword: String? = null,
+        changedPassword: String? = null
+    ): Unit =
+        launchTool(R.string.tools_compare_progress, R.string.tools_compare_err_failed) {
+            releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
+            try {
+                val result = PdfCompareTools.compare(
+                    context, original, changed, ignoreCase, named(changed, "compared"),
+                    originalName = displayName(original), changedName = displayName(changed),
+                    originalPassword = originalPassword, changedPassword = changedPassword, onProgress = ::report
+                )
+                // The marked PDF is the changed file with a summary of both: locked again with the password typed for the
+                // changed file, or for the original when only that one was protected. Passwords stay in memory only.
+                val locked = (changedPassword ?: originalPassword)?.let { protectResult(result, it) } ?: result
+                // Two different passwords: a PDF has only one, so say which one this result is locked with.
+                compareLockNoticeRes(originalPassword, changedPassword)?.let { notice ->
+                    locked.copy(message = listOf(locked.message, context.getString(notice)).filter { it.isNotBlank() }.joinToString(" "))
+                } ?: locked
+            } catch (locked: PdfPasswordNeededException) {
+                // One question per protected file: the answer goes to the file that asked (both, when it is the same file).
+                askSourcePassword(locked, PasswordPurpose.OPEN) { typed ->
+                    val (forOriginal, forChanged) = comparePasswordsAfterAnswer(locked.uri, original, changed, typed, originalPassword, changedPassword)
+                    compare(original, changed, ignoreCase, originalPassword = forOriginal, changedPassword = forChanged)
+                }
+                null
+            }
+        }
+
+    fun headerFooter(uri: Uri, config:PdfHeaderFooterTools.HeaderFooterConfig): Unit =
+        launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed, Repeat("header_footer") { headerFooter(it, config) }) {
+            PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, "header footer"), ::report)
+        }
+
+    fun redactBoxes(uri: Uri, boxes: List<PdfRedactTools.DrawnBox>) =
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed) {
+            PdfRedactTools.redactBoxes(context, uri, boxes, named(uri, "redacted"), ::report)
+        }
+
+    /** Bookmarks editor (N5): a copy with the edited bookmarks in place of the file's own. */
+    fun saveBookmarks(uri: Uri, bookmarks: List<PdfBookmarkTools.Bookmark>) =
+        launchTool(R.string.bookmarks_progress, R.string.bookmarks_err_failed) {
+            PdfBookmarkTools.save(context, uri, bookmarks, named(uri, "bookmarks"), ::report)
+        }
+
+    /** PDF/A export (N6): a copy made for PDF/A-2b, with a note of what had to change. */
+    fun exportPdfA(uri: Uri): Unit =
+        launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed, Repeat("pdfa") { exportPdfA(it) }) {
+            val result = PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+            // PDF/A forbids encryption (ISO 19005-2, 6.1.3): a copy made from an unlocked protected PDF is not locked
+            // again, and the result says so, instead of being re-encrypted into a file that is no longer PDF/A.
+            if (reprotectPassword == null) result
+            else {
+                releaseWorkingCopy()
+                result.copy(message = listOf(result.message, context.getString(R.string.pdfa_unprotected_note)).filter { it.isNotBlank() }.joinToString(" "))
+            }
+        }
+
+    /** Straighten pages (N9): turns the chosen pages straight by the tilt measured on each. */
+    fun straightenPages(uri: Uri, angles: Map<Int, Float>) =
+        launchTool(R.string.straighten_progress, R.string.straighten_err_failed) {
+            PdfStraightenTools.straightenPdf(context, uri, angles, named(uri, "straightened"), ::report)
+        }
+
+    /** Remove hidden data (N7): removes the ticked kinds and saves the whole file afresh (earlier versions dropped). */
+    fun sanitise(uri: Uri, chosen: Set<PdfSanitiseTools.Category>): Unit =
+        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed, Repeat("sanitise") { sanitise(it, chosen) }) {
+            PdfSanitiseTools.sanitise(context, uri, chosen, named(uri, "cleaned"), ::report)
+        }
+
+    /** Fill scanned forms (N8): writes the typed text and ticks into the pages. */
+    fun fillScannedForm(uri: Uri, entries: List<PdfFillScanTools.FillEntry>) =
+        launchTool(R.string.fill_scan_progress, R.string.fill_scan_err_failed) {
+            PdfFillScanTools.fillPdf(context, uri, entries, named(uri, "filled"), onProgress = ::report)
+        }
+
+    fun cropPdf(uri: Uri, options: PdfCropTools.CropOptions): Unit =
+        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed, Repeat("crop_pdf") { cropPdf(it, options) }) {
+            PdfCropTools.cropPdf(context, uri, options, named(uri, "cropped"), ::report)
+        }
+
+    /** Crop chosen by hand: one crop for all pages, or a crop of its own on some (F241). */
+    fun cropPdfPlan(uri: Uri, plan: CropPlan) =
+        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed) {
+            PdfCropTools.cropPdfPlan(context, uri, plan, named(uri, "cropped"), ::report)
+        }
+
+    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true): Unit =
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase, wholeWords) }) {
+            // A file name holding a redacted word would give it away: such a copy is named by the time instead.
+            val base = PdfToolsEngine.sourceBaseName(context, uri)
+            val out = if (terms.any { it.isNotBlank() && base.contains(it.trim(), ignoreCase = true) }) {
+                PdfToolsEngine.outputLocation(context, "redacted ${nameStamp()}.pdf")
+            } else {
+                named(uri, "redacted")
+            }
+            PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report, wholeWords = wholeWords)
+        }
+
+    /**
+     * Edit PDF's Save a copy (P2-1): the open mode's [pending] changes written on the session's newest working copy
+     * [base] (or that copy as it is) into a new file in Your results called [name]. The original is not changed. [locked]
+     * says the session started on the unlocked copy of a protected PDF (see [canLockAgain]); [notes] is what the engine
+     * said about the earlier modes' copies, added to the result's own.
+     */
+    internal fun saveEditSession(
+        base: Uri,
+        pending: PendingEdits?,
+        name: String,
+        locked: Boolean,
+        notes: String,
+        write: suspend (PendingEdits, Uri, File) -> PdfToolResult,
+        /** The opened PDF to save over ([originalToOverwrite]), or null for Save a copy. */
+        overwrite: Uri? = null
+    ) = launchTool(
+        R.string.tools_edit_progress, R.string.tools_edit_err_failed,
+        afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, locked) } }
+    ) {
+        if (!canLockAgain(locked)) userError(R.string.msg_tools_reprotect_failed)
+        val trimmed = name.trim()
+        val chosen = (if (trimmed.endsWith(".pdf", ignoreCase = true)) trimmed.dropLast(4) else trimmed).trim()
+        val output = PdfToolsEngine.outputLocation(context, fileSafeName(chosen.ifEmpty { "edited" }) + ".pdf")
+        if (pending != null && !pending.isEmpty) {
+            write(pending, base, output).let { done ->
+                done.copy(message = listOf(notes, done.message).filter { it.isNotBlank() }.joinToString(" "))
+            }
+        } else {
+            withContext(Dispatchers.IO) {
+                val staging = File(output.parentFile, "${output.name}.tmp_${UUID.randomUUID()}")
+                try {
+                    context.contentResolver.openInputStream(base)?.use { input -> staging.outputStream().use { input.copyTo(it) } }
+                        ?: error("cannot read the working copy")
+                    val pages = PDDocument.load(staging).use { it.numberOfPages }
+                    if (!staging.renameTo(output)) { staging.copyTo(output, overwrite = true) }
+                    PdfToolResult(output, pages, output.length(), output.length(), notes)
+                } finally {
+                    staging.delete()
+                }
+            }
+        }
+    }
+
+    /**
+     * Writes the finished edit over [original] (PLAN-edit-3; the owner asked on 2026-12-10 to save the same PDF). The
+     * version before the edits goes to Your results first and stays there; on any failure the original is left as it
+     * was (or put back from that copy) and the edits are still kept as a copy, so nothing is lost either way.
+     */
+    private suspend fun saveOverOriginal(original: Uri, result: PdfToolResult, locked: Boolean): PdfToolResult = withContext(Dispatchers.IO) {
+        val base = PdfToolsEngine.sourceBaseName(context, original)
+        val safety = PdfToolsEngine.outputLocation(context, context.getString(R.string.edit_session_before_edit_name, base) + ".pdf")
+        val outcome = OriginalPdfReplace.replace(
+            edited = result.outputFile,
+            password = if (locked) reprotectPassword else null,
+            expectProtected = locked,
+            safetyCopy = safety,
+            readOriginal = { context.contentResolver.openInputStream(original) },
+            writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
+        )
+        val kept = outcome.safetyCopy?.let { results.keep(it) }
+        val note = when (outcome) {
+            is OriginalPdfReplace.Outcome.Replaced ->
+                context.getString(R.string.msg_edit_saved_original, kept?.name.orEmpty())
+            is OriginalPdfReplace.Outcome.RestoreFailed ->
+                context.getString(R.string.msg_edit_original_damaged, kept?.name.orEmpty())
+            else -> context.getString(R.string.msg_edit_original_unchanged)
+        }
+        result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
+    }
+
+    fun invertColors(uri: Uri): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it) }) {
+        PdfCleanupTools.invertColors(context, uri, named(uri, "inverted"), ::report)
+    }
+
+    fun flatten(uri: Uri): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it) }) {
+        PdfCleanupTools.flatten(context, uri, named(uri, "flattened"), ::report)
+    }
+
+    fun extractImages(uri: Uri) = launchTool(R.string.tools_ximg_progress, R.string.tools_ximg_err_failed) {
+        val base = PdfToolsEngine.sourceBaseName(context, uri)
+        inScratchDir("$base images") { dir ->
+            var skipped = 0
+            val files = PdfCleanupTools.extractImages(context, uri, dir, ::report) { skipped = it }
+            bundled(files, "$base images", R.plurals.tools_ximg_done)()?.let { result ->
+                if (skipped == 0) result
+                else result.copy(message = result.message + " " + context.resources.getQuantityString(R.plurals.ximg_skipped, skipped, skipped))
+            }
+        }
+    }
+
+    /**
+     * Saves only the pictures the person ticked in the picker. They were already extracted to [previewDir] for the
+     * picker, so nothing is read from the PDF again: the chosen ones are copied into a fresh folder (the result
+     * bundle deletes its inputs), then the whole preview folder goes.
+     */
+    fun saveChosenImages(uri: Uri, previewDir: File, chosen: List<File>) = launchTool(R.string.tools_ximg_progress, R.string.tools_ximg_err_failed) {
+        val base = PdfToolsEngine.sourceBaseName(context, uri)
+        try {
+            inScratchDir("$base images") { dir ->
+                val copies = chosen.filter { it.isFile }.map { it.copyTo(File(dir, it.name), overwrite = true) }
+                bundled(copies, "$base images", R.plurals.tools_ximg_done)()
+            }
+        } finally {
+            previewDir.deleteRecursively()
+        }
+    }
+
+    private val _fileInfo = MutableStateFlow<FileInfoSession?>(null)
+    /** The file open in File info and metadata (F243). */
+    val fileInfo: StateFlow<FileInfoSession?> = _fileInfo.asStateFlow()
+    fun closeFileInfo() {
+        _fileInfo.value = null
+        releaseWorkingCopy()
+    }
+
+    fun openFileInfo(uri: Uri) = launchTool(R.string.meta_progress_reading, R.string.meta_err_read) {
+        val meta = FileMetadataEngine.read(context, uri)
+        var signatures: List<PdfSignatureCheck.Result>? = null
+        var locked = false
+        if (meta.format.family == FileFamily.PDF) {
+            // F537: checked on a byte-for-byte copy of the file as it is (never on an unlocked or re-saved copy, which would
+            // no longer match its signatures); a check that fails leaves the section out rather than saying anything.
+            val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "signature_check.pdf") }.getOrNull()
+            try {
+                if (copy != null) signatures = PdfSignatureCheck.check(copy)
+            } catch (_: InvalidPasswordException) {
+                locked = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                signatures = null
+            } finally {
+                copy?.delete()
+            }
+        }
+        _fileInfo.value = FileInfoSession(uri, meta, signatures, locked)
+        endedWithQuestion = true
+        null
+    }
+
+    /**
+     * R258: checks the signatures of the open protected PDF with the password the person typed. Like [openFileInfo] it reads a
+     * byte-for-byte copy of the file, so the check is of the file as it is; the password is used once and not kept.
+     */
+    fun checkSignaturesWithPassword(password: String) = launchTool(R.string.meta_progress_reading, R.string.meta_err_read) {
+        val session = _fileInfo.value ?: return@launchTool null
+        val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, session.uri, "signature_check.pdf") }.getOrNull()
+        try {
+            if (copy != null) {
+                val results = PdfSignatureCheck.check(copy, password)
+                _fileInfo.value = session.copy(signatures = results, signaturesLocked = false, signaturesWrongPassword = false)
+            }
+        } catch (_: InvalidPasswordException) {
+            _fileInfo.value = session.copy(signaturesWrongPassword = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _fileInfo.value = session.copy(signaturesLocked = false, signatures = null)
+        } finally {
+            copy?.delete()
+        }
+        endedWithQuestion = true
+        null
+    }
+
+    /** Saves a copy of the open file with [edit] applied; the original is never changed. */
+    fun saveFileInfo(session: FileInfoSession, edit: MetadataEdit) {
+        _fileInfo.value = null
+        launchTool(R.string.meta_progress_saving, R.string.meta_err_save) {
+            val meta = session.meta
+            // The copy keeps the file's own extension, so it opens in the same apps.
+            // The name comes from another app's provider, so only letters and digits are kept: no "/" can reach the path.
+            val ext = meta.fileName.substringAfterLast('.', "").filter { it.isLetterOrDigit() }.takeIf { it.isNotBlank() && it.length <= 8 }
+                ?: meta.format.extension.filter { it.isLetterOrDigit() }.ifBlank { "bin" }
+            val suffix = when {
+                edit.removeAll -> "no metadata"
+                edit.removeLocation -> "no location"
+                edit.removePersonal -> "no personal details"
+                else -> "edited"
+            }
+            FileMetadataEngine.write(context, session.uri, meta, edit, named(session.uri, suffix, ext))
+        }
+    }
+
+    /** Writes the open file's details as JSON or CSV. */
+    fun exportFileInfo(session: FileInfoSession, json: Boolean) {
+        _fileInfo.value = null
+        launchTool(R.string.meta_progress_exporting, R.string.meta_err_export) {
+            FileMetadataEngine.export(session.meta, json, named(session.uri, "details", if (json) "json" else "csv"))
+        }
+    }
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_licences_title">Open-source licences</string>
+    <string name="settings_licences_summary">The libraries and fonts ScanPro uses, with their full licences. Works offline.</string>
+    <string name="settings_licences_intro">Licences and notices for the libraries, fonts and native code in this app. Everything is stored in the app; nothing is loaded from the internet.</string>
+    <string name="settings_licences_loading">Loading licences…</string>
+    <string name="settings_licences_error">The licence list could not be loaded.</string>
+    <string name="settings_licences_retry">Try again</string>
+    <string name="settings_licences_show">Show licence</string>
+    <string name="settings_licences_hide">Hide licence</string>
+</resources>

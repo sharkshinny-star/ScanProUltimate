@@ -1,0 +1,444 @@
+package com.example.scanpro.scanner.ui
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.mapSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import com.example.scanpro.data.prefs.ScannerPrefs
+import com.example.scanpro.imaging.BookSpread
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.cameraMode
+
+/**
+ * C3 (2026-12-12): the camera screen's UI state, moved out of [CameraScannerScreen] into a plain state holder
+ * (Android's "plain state holder class" pattern), so the screen reads as wiring and the state rules can be tested
+ * without a camera. Side effects (camera binding, the analyser, coroutines, haptics, navigation) stay in the screen.
+ *
+ * What [CameraScannerScreen] kept in `rememberSaveable` is written by [saver] and nothing else: the other fields start
+ * again from their first values after a rotation or process death, exactly as their `remember` did.
+ */
+@Stable
+internal class CameraScannerState(
+    /** scanner_prefs: the camera choices that are remembered between scans are written here as they change. */
+    private val prefs: ScannerPrefs,
+    initialFolder: String = "",
+    /** Mode to open in: a [ScanMode] name, "QR", or empty for the usual document mode. */
+    initialMode: String = "",
+    /** The detect mode a new screen opens in ([firstDetectMode]); a restored one gets its saved mode instead. */
+    startDetectMode: DetectMode = DetectMode.MANUAL,
+) {
+
+    // Capture and review flow.
+
+    /** A shot is in flight (shutter pressed, photo not yet in [pages]). Not saved. */
+    var capturing by mutableStateOf(false)
+
+    /** Saving or preparing the pages (Done, fast save, the ID card composite). Not saved. */
+    var processing by mutableStateOf(false)
+
+    /** The pages were handed over; the session folder is no longer this screen's to delete. Not saved. */
+    var completed by mutableStateOf(false)
+
+    /** The review step after capture: crop, rotate, reorder and add pages before saving. Saved. */
+    var reviewing by mutableStateOf(false)
+
+    /** The page the review shows. Saved. */
+    var reviewIndex by mutableIntStateOf(0)
+
+    /** Page the next capture replaces, when the review step asked to retake one; -1 otherwise. Saved. */
+    var retakeIndex by mutableIntStateOf(-1)
+
+    /**
+     * Set when the review was left to add a page or to go back to the camera: the next Done returns to it rather
+     * than saving at once, whatever "Check pages before saving" says. Saved.
+     */
+    var returnToReview by mutableStateOf(false)
+
+    /** Closing with captured pages would discard them, so the screen asks first. Saved. */
+    var confirmQuit by mutableStateOf(false)
+
+    /** The name typed on the review screen; blank leaves it to the automatic title. Saved. */
+    var documentName by mutableStateOf("")
+
+    /** The folder chosen on the review screen; starts as the folder Files was showing. Saved. */
+    var documentFolder by mutableStateOf(initialFolder)
+
+    // Camera controls: flash, detect mode, grid and level, HD, zoom, exposure, the overflow menu.
+
+    /**
+     * One flash control for the photo flash and the torch together, in the top bar where CamScanner, Adobe Scan and
+     * Lens keep theirs (R31): Off, Auto and On fire with the shutter; Torch is a steady light for dark rooms.
+     * Remembered between scans, like the detect mode. (A separate torch switch used to write a flag this screen's
+     * flash effect never watched, so the torch button often did nothing until the camera restarted.) Saved.
+     */
+    var flashMode by mutableStateOf(
+        runCatching { FlashMode.valueOf(prefs.getString("flash", null).orEmpty()) }.getOrDefault(FlashMode.OFF)
+    )
+
+    /** flash-1: false on a camera with no flash unit (front-only tablets); set when the camera binds. Not saved. */
+    var hasFlash by mutableStateOf(true)
+
+    /** How the live preview helps: Auto captures by itself, Manual only outlines the page, No detect does neither. Saved. */
+    var detectMode by mutableStateOf(startDetectMode)
+
+    /**
+     * The first time Auto locks on to a page, the guidance says what is happening (once, until the first auto
+     * capture). Not saved.
+     */
+    var autoHintDue by mutableStateOf(!prefs.getBoolean(AUTO_HINT_SEEN, false))
+
+    /** Grid and spirit level are off unless switched on in the menu: the live outline is guidance enough. Not saved. */
+    var showGrid by mutableStateOf(prefs.getBoolean("grid", false))
+    var showLevel by mutableStateOf(prefs.getBoolean("level", false))
+
+    /**
+     * HD capture: the sensor's high-resolution mode and higher-quality capture. Enabled by default for crisp scans,
+     * and one tap away in the top bar. Not saved.
+     */
+    var hdCapture by mutableStateOf(initialHdCapture(if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null))
+
+    /**
+     * Whether this camera has photos clearly larger than the standard 12 MP (CaptureSizes.offersHd); the HD switch is
+     * offered only then. Unknown (true) until the camera is bound. Not saved.
+     */
+    var hdOffered by mutableStateOf(true)
+
+    /** The bound camera faces the front (a tablet or Chromebook with no back camera): its preview is mirrored (R176). */
+    var frontCamera by mutableStateOf(false)
+
+    /** The top bar's overflow menu is open. Saved. */
+    var overflowOpen by mutableStateOf(false)
+
+    /** The zoom and exposure sliders are shown. Saved. */
+    var showAdjustments by mutableStateOf(false)
+
+    /** Where the user tapped to focus, until the focus ring has been shown. Not saved. */
+    var focusPoint by mutableStateOf<Offset?>(null)
+    var zoomRatio by mutableFloatStateOf(1f)
+    var maxZoomRatio by mutableFloatStateOf(1f)
+    var exposureIndex by mutableIntStateOf(0)
+    var exposureMin by mutableIntStateOf(0)
+    var exposureMax by mutableIntStateOf(0)
+
+    /** T71: the user moved the exposure slider, so the dark-room exposure leaves it alone from then on. Not saved. */
+    var exposureByUser by mutableStateOf(false)
+
+    // Modes: Document, ID card, Book, Text or QR, and what each mode keeps.
+
+    /** The scan mode (Document while QR is on). Saved, so captured pages keep their mode after a rotation. */
+    var scanMode by mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode }?.cameraMode ?: ScanMode.DOCUMENT)
+
+    /** QR mode reads codes from the same camera frames instead of looking for a page. Saved. */
+    var barcodeMode by mutableStateOf(initialMode == "QR")
+
+    /**
+     * Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
+     * last choice (one side, both sides or passport) is remembered, and picking the ID card mode no longer resets it.
+     * Saved.
+     */
+    var idKind by mutableStateOf(
+        IdCardKind.entries.firstOrNull { it.name == prefs.getString("id_kind", null) } ?: IdCardKind.BOTH_SIDES
+    )
+
+    /** The one page both sides were put on (IdCardComposer), once Done was tapped after the second side. Saved. */
+    var idComposite by mutableStateOf<String?>(null)
+
+    /**
+     * Book mode (R29): 0 one page per shot, 1 two pages left first, 2 two pages right first; and the halves made so far,
+     * which fast save trusts like the ID composite (they are cut out already). Both saved.
+     */
+    var bookLayout by mutableIntStateOf(1)
+    var bookHalves by mutableStateOf(listOf<String>())
+
+    /**
+     * Where the live two-page split line is drawn, as a share of the spread's width: predicted from the cuts made so far
+     * (BookGutter.previewFraction), null (the middle) until the first spread is split. Not saved: after a rotation or
+     * a restart the line starts at the middle again.
+     */
+    var bookSplitPreview by mutableStateOf<Float?>(null)
+
+    /**
+     * First-use explainer for Document, ID Card and Book modes: shown once per mode, ever. It used to come back in
+     * every camera session until a "Don't remind me again" box was ticked (owner, 2026-11-16: "should show only first
+     * time"). Settings > Show introductions again brings them back. Both saved.
+     */
+    var introShownFor by mutableStateOf(listOf<String>())
+    var introMode by mutableStateOf<String?>(null)
+
+    /** "Try now" on the Document explainer: the built-in sample page goes through the normal review. Not saved. */
+    var trySample by mutableStateOf(false)
+
+    /** How many pages this session takes: one for a retake of a saved page, two for both sides of an ID card. */
+    fun pageLimit(retakeOfPage: Int?): Int = when {
+        retakeOfPage != null -> 1
+        scanMode == ScanMode.ID_CARD -> if (idKind == IdCardKind.BOTH_SIDES && idComposite == null) 2 else 1
+        else -> 100
+    }
+
+    /** A mode tab: leaves QR for [mode]. */
+    fun selectScanMode(mode: ScanMode) {
+        barcodeMode = false
+        scanMode = mode
+    }
+
+    /** The QR tab: codes are read from Document's camera frames. */
+    fun selectQrMode() {
+        barcodeMode = true
+        scanMode = ScanMode.DOCUMENT
+    }
+
+    /** One side, both sides or passport; remembered between scans. */
+    fun selectIdKind(kind: IdCardKind) {
+        idKind = kind
+        prefs.edit { putString("id_kind", kind.name) }
+    }
+
+    fun chooseBookOnePage() {
+        bookLayout = 0
+    }
+
+    /** Two pages per shot; the order (left or right first) is kept if one was already chosen. */
+    fun chooseBookTwoPages() {
+        if (bookLayout == 0) bookLayout = 1
+    }
+
+    /** A | B becomes B | A and back; one page per shot stays as it is. */
+    fun swapBookOrder() {
+        bookLayout = BookSpread.swapped(bookLayout)
+    }
+
+    /** The page with this key was removed: if it was the ID composite, the next Done composes again. */
+    fun forgetCompositeIfRemoved(key: String) {
+        if (idComposite == key) idComposite = null
+    }
+
+    /**
+     * Shows the current mode's first-use explainer if it has not been shown before (here or in an earlier session).
+     * F512: Passport has its own explainer (the photo page); the ID card one shows the card's two sides.
+     */
+    fun offerIntro() {
+        val passport = scanMode == ScanMode.ID_CARD && idKind == IdCardKind.PASSPORT
+        val key = if (passport) PASSPORT_INTRO_KEY else scanMode.introPrefKey()
+        val name = if (passport) PASSPORT_INTRO else scanMode.name
+        if (key != null && name !in introShownFor && !prefs.getBoolean(key, false)) {
+            introShownFor = introShownFor + name
+            introMode = name
+            // Remembered as soon as it is shown, so leaving the app or the camera with it open does not bring it back.
+            prefs.edit { putBoolean(key, true) }
+        }
+    }
+
+    /** "Try now" on the explainer: it closes and the sample page is scanned. */
+    fun tryIntroSample() {
+        introMode = null
+        trySample = true
+    }
+
+    /** Picks a flash setting and remembers it between scans. */
+    fun setFlash(mode: FlashMode) {
+        flashMode = mode
+        prefs.edit { putString("flash", mode.name) }
+    }
+
+    /** Picks a detect mode and remembers it between scans. */
+    fun changeDetectMode(mode: DetectMode) {
+        detectMode = mode
+        prefs.edit { putString("detect", detectMode.name) }
+    }
+
+    /** The menu's "Detect edges" switch: No detect, or back to Manual. Remembered between scans. */
+    fun toggleDetectEdges() {
+        detectMode = if (detectMode == DetectMode.NO_DETECT) DetectMode.MANUAL else DetectMode.NO_DETECT
+        prefs.edit { putString("detect", detectMode.name) }
+    }
+
+    fun toggleGrid() {
+        showGrid = !showGrid
+        prefs.edit { putBoolean("grid", showGrid) }
+    }
+
+    fun toggleLevel() {
+        showLevel = !showLevel
+        prefs.edit { putBoolean("level", showLevel) }
+    }
+
+    /** The first automatic capture: the one-time Auto explanation is not shown again. */
+    fun markAutoHintSeen() {
+        if (autoHintDue) {
+            autoHintDue = false
+            prefs.edit { putBoolean(AUTO_HINT_SEEN, true) }
+        }
+    }
+
+    /** The exposure slider moved: the dark-room exposure leaves it alone from then on (T71). */
+    fun setExposureByUser(index: Int) {
+        exposureByUser = true
+        exposureIndex = index
+    }
+
+    /** Whether the next capture replaces a page of the [pageCount] taken so far. */
+    fun isRetaking(pageCount: Int): Boolean = retakeIndex in 0 until pageCount
+
+    /** Opens the review on page [index]. */
+    fun openReviewAt(index: Int) {
+        reviewIndex = index
+        reviewing = true
+    }
+
+    /** "Add page" or Back on the review: to the camera, and the next Done comes back to the review. */
+    fun leaveReviewForCamera() {
+        retakeIndex = -1
+        returnToReview = true
+        reviewing = false
+    }
+
+    /** Back while retaking a page: the retake is dropped and the review shows again. */
+    fun backToReviewFromRetake() {
+        retakeIndex = -1
+        reviewing = true
+    }
+
+    /**
+     * The page at [index] was removed from the strip. The page being retaken keeps its place: deleting one before it
+     * used to make the next shot overwrite (and delete) the page after it (F293).
+     */
+    fun shiftRetakeAfterRemoval(index: Int) {
+        retakeIndex = when {
+            retakeIndex == index -> -1
+            retakeIndex > index -> retakeIndex - 1
+            else -> retakeIndex
+        }
+    }
+
+    /** A removed page came back (Undo) at [index]: the page being retaken moves along with the pages after it. */
+    fun shiftRetakeAfterInsert(index: Int) {
+        if (retakeIndex >= index) retakeIndex++
+    }
+
+    companion object {
+        private const val REVIEWING = "reviewing"
+        private const val REVIEW_INDEX = "reviewIndex"
+        private const val RETAKE_INDEX = "retakeIndex"
+        private const val RETURN_TO_REVIEW = "returnToReview"
+        private const val CONFIRM_QUIT = "confirmQuit"
+        private const val DOCUMENT_NAME = "documentName"
+        private const val DOCUMENT_FOLDER = "documentFolder"
+        private const val FLASH_MODE = "flashMode"
+        private const val DETECT_MODE = "detectMode"
+        private const val OVERFLOW_OPEN = "overflowOpen"
+        private const val SHOW_ADJUSTMENTS = "showAdjustments"
+        private const val SCAN_MODE = "scanMode"
+        private const val BARCODE_MODE = "barcodeMode"
+        private const val ID_KIND = "idKind"
+        private const val ID_COMPOSITE = "idComposite"
+        private const val BOOK_LAYOUT = "bookLayout"
+        private const val BOOK_HALVES = "bookHalves"
+        private const val INTRO_SHOWN_FOR = "introShownFor"
+        private const val INTRO_MODE = "introMode"
+
+        /** The keys [saver] writes: exactly the fields the screen kept in `rememberSaveable` before C3. */
+        internal val SAVED_KEYS: Set<String> = setOf(
+            REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, DOCUMENT_FOLDER,
+            FLASH_MODE, DETECT_MODE, OVERFLOW_OPEN, SHOW_ADJUSTMENTS,
+            SCAN_MODE, BARCODE_MODE, ID_KIND, ID_COMPOSITE, BOOK_LAYOUT, BOOK_HALVES, INTRO_SHOWN_FOR, INTRO_MODE,
+        )
+
+        /**
+         * Saves what survives rotation and process death. [fresh] makes the holder the restored values are put into,
+         * so the unsaved fields start from their first values, as they did with `remember`.
+         */
+        fun saver(fresh: () -> CameraScannerState): Saver<CameraScannerState, Any> = mapSaver(
+            save = { state ->
+                mapOf(
+                    REVIEWING to state.reviewing,
+                    REVIEW_INDEX to state.reviewIndex,
+                    RETAKE_INDEX to state.retakeIndex,
+                    RETURN_TO_REVIEW to state.returnToReview,
+                    CONFIRM_QUIT to state.confirmQuit,
+                    DOCUMENT_NAME to state.documentName,
+                    DOCUMENT_FOLDER to state.documentFolder,
+                    FLASH_MODE to state.flashMode.name,
+                    DETECT_MODE to state.detectMode.name,
+                    OVERFLOW_OPEN to state.overflowOpen,
+                    SHOW_ADJUSTMENTS to state.showAdjustments,
+                    SCAN_MODE to state.scanMode.name,
+                    BARCODE_MODE to state.barcodeMode,
+                    ID_KIND to state.idKind.name,
+                    ID_COMPOSITE to state.idComposite,
+                    BOOK_LAYOUT to state.bookLayout,
+                    BOOK_HALVES to ArrayList(state.bookHalves),
+                    INTRO_SHOWN_FOR to ArrayList(state.introShownFor),
+                    INTRO_MODE to state.introMode,
+                )
+            },
+            restore = { saved ->
+                fresh().apply {
+                    reviewing = saved[REVIEWING] as Boolean
+                    reviewIndex = saved[REVIEW_INDEX] as Int
+                    retakeIndex = saved[RETAKE_INDEX] as Int
+                    returnToReview = saved[RETURN_TO_REVIEW] as Boolean
+                    confirmQuit = saved[CONFIRM_QUIT] as Boolean
+                    documentName = saved[DOCUMENT_NAME] as String
+                    documentFolder = saved[DOCUMENT_FOLDER] as String
+                    flashMode = FlashMode.valueOf(saved[FLASH_MODE] as String)
+                    detectMode = DetectMode.valueOf(saved[DETECT_MODE] as String)
+                    overflowOpen = saved[OVERFLOW_OPEN] as Boolean
+                    showAdjustments = saved[SHOW_ADJUSTMENTS] as Boolean
+                    scanMode = ScanMode.valueOf(saved[SCAN_MODE] as String)
+                    barcodeMode = saved[BARCODE_MODE] as Boolean
+                    idKind = IdCardKind.valueOf(saved[ID_KIND] as String)
+                    idComposite = saved[ID_COMPOSITE] as String?
+                    bookLayout = saved[BOOK_LAYOUT] as Int
+                    bookHalves = (saved[BOOK_HALVES] as List<*>).map { it as String }
+                    introShownFor = (saved[INTRO_SHOWN_FOR] as List<*>).map { it as String }
+                    introMode = saved[INTRO_MODE] as String?
+                }
+            }
+        )
+    }
+}
+
+/**
+ * U2 (F395): the detect mode a new camera screen opens in. Anyone updating keeps their saved choice, or Manual (the
+ * earlier default) if they never chose ([initialDetectMode]). The default is saved the first time, so a later update
+ * cannot flip it.
+ */
+internal fun firstDetectMode(prefs: ScannerPrefs, freshInstall: Boolean): DetectMode {
+    val saved = prefs.getString("detect", null)
+    val name = initialDetectMode(saved, freshInstall = freshInstall, known = DetectMode.entries.map { it.name })
+    if (saved != name) prefs.edit { putString("detect", name) }
+    return DetectMode.valueOf(name)
+}
+
+/**
+ * The camera screen's state holder, kept across rotation and process death for the fields [CameraScannerState.saver]
+ * saves. [prefs] is the screen's scanner_prefs. [initialMode] and [initialFolder] are only first values: as with the
+ * `rememberSaveable` calls they replace, a later change is ignored.
+ */
+@Composable
+internal fun rememberCameraScannerState(
+    prefs: ScannerPrefs,
+    context: Context,
+    initialMode: String,
+    initialFolder: String,
+): CameraScannerState {
+    val saver = remember(prefs) { CameraScannerState.saver(fresh = { CameraScannerState(prefs) }) }
+    return rememberSaveable(saver = saver) {
+        // Only for a new screen: a restored one keeps its saved mode and never reads or writes the default.
+        CameraScannerState(
+            prefs,
+            initialFolder = initialFolder,
+            initialMode = initialMode,
+            startDetectMode = firstDetectMode(prefs, isFreshInstall(context)),
+        )
+    }
+}

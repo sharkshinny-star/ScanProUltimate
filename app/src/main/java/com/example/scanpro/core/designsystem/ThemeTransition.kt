@@ -40,7 +40,7 @@ fun <T> ThemeTransition(target: T, content: @Composable (theme: T) -> Unit) {
             current = target
             if (frozenFrame != null) {
                 withFrameNanos { } // let the new theme draw once under the overlay
-                fade.animateTo(0f, tween(durationMillis = 380, easing = FastOutSlowInEasing))
+                fade.animateTo(0f, tween(durationMillis = MotionTokens.LARGE_MS, easing = FastOutSlowInEasing))
             }
         } finally {
             // Also on cancellation (a second quick toggle), so a frozen frame is never left on screen.

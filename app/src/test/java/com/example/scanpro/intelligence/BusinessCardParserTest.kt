@@ -70,4 +70,27 @@ class BusinessCardParserTest {
     fun `text with no contact details is not useful`() {
         assertFalse(BusinessCardParser.parse("meeting notes\nbuy milk").isUseful)
     }
+
+    @Test
+    fun `a product name that reads like a person's name is not a card`() {
+        // "MacBook Air" is two capitalised words, so it parses as a name; with no phone or email it must not offer Add to contacts.
+        assertFalse(BusinessCardParser.parse("MacBook Air").isUseful)
+        assertFalse(BusinessCardParser.parse("Magic Keyboard\nSpace Grey").isUseful)
+    }
+
+    @Test
+    fun `dates and prices are not phone numbers`() {
+        val receipt = "BLUE BOTTLE COFFEE\nLatte 4.50\nTotal $8.37 03/10/2026\n10.00 20.00 30.00\nPaid 2026-10-08"
+        assertEquals(emptyList<String>(), BusinessCardParser.parse(receipt).phones)
+        assertFalse(BusinessCardParser.parse(receipt).isUseful)
+        // Phone numbers written with dots or slashes still count.
+        assertEquals(listOf("555.123.4567"), BusinessCardParser.parse("Call 555.123.4567").phones)
+        assertEquals(listOf("089/1234567"), BusinessCardParser.parse("Tel 089/1234567").phones)
+    }
+
+    @Test
+    fun `the document engine does not list dates as phone numbers`() {
+        val insights = DocumentIntelligenceEngine.analyze("Invoice 12\nDate 12-03-2024\nDue 2026-10-08\nCall +91 98450 12345")
+        assertEquals(listOf("+91 98450 12345"), insights.phoneNumbers)
+    }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_session_mode_edit_text">టెక్స్ట్ మార్చండి</string>
+    <string name="edit_session_mode_add_text">టెక్స్ట్ జోడించండి</string>
+    <string name="edit_session_mode_mark_up">గుర్తు పెట్టండి</string>
+    <string name="edit_session_mode_image">చిత్రం లేదా ముద్ర</string>
+    <string name="edit_session_applying">మీ మార్పులు వర్తింపజేస్తున్నాం…</string>
+    <string name="edit_session_err_apply">ఈ మార్పులను వర్తింపజేయలేకపోయాం. అవి ఇంకా ఇక్కడే ఉన్నాయి: మళ్లీ ప్రయత్నించండి, లేదా ఉన్నదాన్ని సేవ్ చేయండి.</string>
+    <string name="edit_session_close_title">మీ మార్పులను సేవ్ చేయాలా?</string>
+    <string name="edit_session_save_title">మార్చిన PDFని సేవ్ చేయండి</string>
+    <string name="edit_session_save_name">ఫైల్ పేరు</string>
+    <string name="edit_session_save_copy">కాపీని సేవ్ చేయండి</string>
+    <string name="edit_session_save_copy_note">కొత్త PDF మీ ఫలితాల్లో సేవ్ అవుతుంది. అసలు ఫైల్ మారదు.</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_err_restore">యాప్ మూసివేసిన తర్వాత ఈ PDFలో సేవ్ చేయని మార్పులను ఉంచలేకపోయాం. PDFని మళ్లీ తెరిచి మొదటి నుండి ప్రారంభించండి (రక్షిత PDF మళ్లీ పాస్‌వర్డ్ అడుగుతుంది).</string>
+    <!-- PLAN-edit-3: Save to the original. -->
+    <string name="edit_session_save_original">అసలు ఫైల్‌లో సేవ్ చేయండి</string>
+    <string name="edit_session_save_original_note">అసలు ఫైల్‌లో సేవ్ చేస్తే మీరు తెరిచిన PDF మారుతుంది. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో ఉంచబడుతుంది.</string>
+    <string name="edit_session_before_edit_name">%1$s మార్పులకు ముందు</string>
+    <string name="edit_session_signed_title">సంతకం చెల్లదు</string>
+    <string name="edit_session_signed_body">ఈ PDFకి డిజిటల్ సంతకం ఉంది. దానిపై మార్పులు సేవ్ చేస్తే సంతకం చెల్లదు. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో ఉంచబడుతుంది.</string>
+    <string name="edit_session_signed_confirm">అయినా సేవ్ చేయండి</string>
+    <string name="msg_edit_saved_original">అసలు ఫైల్‌లో సేవ్ అయింది. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో %1$s పేరుతో ఉంది.</string>
+    <string name="msg_edit_original_unchanged">అసలు ఫైల్‌ను మార్చలేకపోయాం, కాబట్టి అది అలాగే ఉంది. మీ మార్పులు మీ ఫలితాల్లో కాపీగా సేవ్ అయ్యాయి.</string>
+    <string name="msg_edit_original_damaged">అసలు ఫైల్‌ను సేవ్ చేయలేకపోయాం, అది పాడై ఉండవచ్చు. మార్పులకు ముందు ఉన్న వెర్షన్ మీ ఫలితాల్లో %1$s పేరుతో ఉంది.</string>
+</resources>

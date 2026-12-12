@@ -1,11 +1,23 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.data.copyStreamCapped
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
+import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.compose.ui.layout.onSizeChanged
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +30,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,7 +44,12 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
@@ -40,14 +59,18 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +83,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -100,6 +124,34 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import android.util.LruCache
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.PasswordEye
+import com.example.scanpro.core.memory.MemoryTrim
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import java.io.FileNotFoundException
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,8 +160,18 @@ fun PdfViewerScreen(
     pdfUri: Uri,
     onBack: () -> Unit,
     onShare: () -> Unit,
-    onProtect: (() -> Unit)? = null,
-    onCompress: (() -> Unit)? = null
+    /**
+     * Opens this PDF in a tool (its id: "sign", "fill", "edit_pdf", "compress", "protect"), so a form or contract
+     * opened from another app can be signed or filled without finding it again in the picker. Null hides those items.
+     */
+    onOpenTool: ((toolId: String) -> Unit)? = null,
+    /** Set only for a PDF opened from another app: copies it into the library. Null hides the action. */
+    onAddToLibrary: (() -> Unit)? = null,
+    /**
+     * Like [onAddToLibrary], with the password this viewer was unlocked with (null when the PDF had none), so a
+     * protected PDF is not asked for twice. Takes precedence when both are set.
+     */
+    onAddToLibraryWithPassword: ((password: String?) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -117,6 +179,17 @@ fun PdfViewerScreen(
     var pageCount by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    // One tap only: the copy takes a moment, and a second tap would make a second copy.
+    var addedToLibrary by remember { mutableStateOf(false) }
+    // The password that opened this PDF, kept only in memory for "Add to library".
+    var acceptedPassword by remember { mutableStateOf<String?>(null) }
+    val showAddToLibrary = onAddToLibrary != null || onAddToLibraryWithPassword != null
+    val canAddToLibrary = showAddToLibrary && !isLoading && errorMessage == null && !addedToLibrary
+    val addToLibrary = {
+        addedToLibrary = true
+        onAddToLibraryWithPassword?.invoke(acceptedPassword) ?: onAddToLibrary?.invoke()
+        Unit
+    }
     var pfd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
     var pdfRenderer by remember { mutableStateOf<PdfRenderer?>(null) }
     var imageBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -130,45 +203,71 @@ fun PdfViewerScreen(
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var matchingPageIndices by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var currentMatchIdx by rememberSaveable { mutableStateOf(0) }
+    var currentMatchIdx by rememberSaveable { mutableIntStateOf(0) }
     // True until the search effect has run once: after a recreation it must redo the search without jumping.
     var searchRestoring by remember { mutableStateOf(searchQuery.isNotBlank()) }
     var isSearchingText by remember { mutableStateOf(false) }
+    // The last search could not read the file, so "0 matches" would be wrong.
+    var searchFailed by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
-    var scale by rememberSaveable { mutableStateOf(1f) }
-    var offsetX by rememberSaveable { mutableStateOf(0f) }
-    var offsetY by rememberSaveable { mutableStateOf(0f) }
+    var scale by rememberSaveable { mutableFloatStateOf(1f) }
+    var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
+    var offsetY by rememberSaveable { mutableFloatStateOf(0f) }
     // The zoom once the fingers have stopped: pages are redrawn sharp at this level (not on every frame of a pinch).
     var settledScale by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(scale) {
-        kotlinx.coroutines.delay(250.milliseconds)
-        settledScale = scale
+    // Read in a snapshot flow, not as an effect key: keyed on scale, every frame of a pinch recomposed the whole
+    // screen and cancelled and restarted a coroutine.
+    LaunchedEffect(Unit) {
+        snapshotFlow { scale }.collectLatest { value ->
+            delay(250.milliseconds)
+            settledScale = value
+        }
+    }
+    val zoomedOut by remember { derivedStateOf { scale <= 1.01f } }
+    // Only the page under the middle of the zoomed view is redrawn sharp: each sharp page can be up to 40 MB, and every
+    // page laid out on screen used to get one (two or three A4 pages at once, on top of the page cache).
+    val sharpPageIndex by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f - offsetY / scale
+            info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - middle) }?.index
+        }
     }
 
     val currentPage by remember {
         derivedStateOf {
-            if (pageCount == 0) 1
-            else (listState.firstVisibleItemIndex + 1).coerceIn(1, pageCount)
+            when {
+                pageCount == 0 -> 1
+                // Scrolled to the end, the last page cannot reach the top, so it would never count as current.
+                !listState.canScrollForward && listState.firstVisibleItemIndex > 0 -> pageCount
+                else -> (listState.firstVisibleItemIndex + 1).coerceIn(1, pageCount)
+            }
         }
     }
 
     // PdfRenderer can have only one page open at a time, so every page render and the final close share this lock.
     val renderLock = remember { Mutex() }
     val closeScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
-    // Rendered pages, about 24 MB of them, kept so scrolling back doesn't render again. Evicted pages are not
-    // recycled: a page on screen can be evicted while it is still drawn, and the garbage collector frees it once
-    // nothing shows it.
+    // Rendered pages, kept so scrolling back doesn't render again. A page is drawn up to 2400 px wide, 13 to 33 MB, so
+    // a fixed 24 MB held only one of them; the budget is a share of the app's memory limit instead (24 to 96 MB, a few
+    // pages). Evicted pages are not recycled: a page on screen can be evicted while it is still drawn, and the garbage
+    // collector frees it once nothing shows it.
+    // Trimmed when memory runs short or the app goes to the background (F308): pages on screen stay, being held by
+    // their own items, and the rest are drawn again when scrolled back to.
     val pageCache = remember {
-        object : android.util.LruCache<Int, Bitmap>(24 * 1024 * 1024) {
+        val budget = (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L * 1024 * 1024, 96L * 1024 * 1024).toInt()
+        MemoryTrim.track(object : LruCache<Int, Bitmap>(budget) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        }
+        })
     }
     DisposableEffect(Unit) { onDispose { pageCache.evictAll() } }
     // The text of every page, read once per file; each search then scans these strings.
     var pageTexts by remember { mutableStateOf<List<String>?>(null) }
     // Copies made for viewing (including decrypted ones) are removed when the viewer closes.
-    val tempFiles = remember { mutableListOf<File>() }
+    // Added to from the loading and unlock coroutines and read on the main thread when the viewer closes, so it must
+    // tolerate both at once.
+    val tempFiles = remember { CopyOnWriteArrayList<File>() }
     var needsPassword by remember { mutableStateOf(false) }
     // The file actually on screen: an unlocked or unrestricted copy when the original is protected.
     var openedFile by remember { mutableStateOf<File?>(null) }
@@ -176,14 +275,42 @@ fun PdfViewerScreen(
     var lockedFile by remember { mutableStateOf<File?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
+    // Each page's width / height, read in the background once the file is open, so every page has its real height
+    // before it is drawn: with mixed page sizes the list no longer jumps as pages render, and "go to page" and search
+    // jumps land where they should. A page not read yet (or one that cannot be read) keeps the A4 default.
+    val pageAspects = remember { mutableStateMapOf<Int, Float>() }
+    LaunchedEffect(pdfRenderer) {
+        pageAspects.clear()
+        val renderer = pdfRenderer ?: return@LaunchedEffect
+        val batch = HashMap<Int, Float>()
+        for (index in 0 until renderer.pageCount) {
+            ensureActive()
+            val aspect = withContext(Dispatchers.IO) {
+                // The lock is taken per page, so page renders on screen are never kept waiting for the whole document.
+                runCatching { renderLock.withLock { renderer.openPage(index).use { it.width.toFloat() / it.height } } }.getOrNull()
+            }
+            // A renderer that has been closed throws for every page: stop instead of trying them all.
+            if (aspect == null) break
+            if (aspect.isFinite() && aspect > 0f) batch[index] = aspect
+            // Published in batches: each publish redraws the pages on screen.
+            if (batch.size >= 25) { pageAspects.putAll(batch); batch.clear() }
+        }
+        pageAspects.putAll(batch)
+    }
+
     // Set when the viewer closes; a renderer that finishes opening after that is closed at once instead of leaking.
-    val viewerClosed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val viewerClosed = remember { AtomicBoolean(false) }
     var unlocking by remember { mutableStateOf(false) }
 
-    suspend fun openRenderer(file: File) {
-        val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    /** Shows the PDF read through [descriptor]; [file] is the local copy it came from, null when read in place. */
+    suspend fun openRendererFrom(descriptor: ParcelFileDescriptor, file: File?) {
         try {
             val renderer = PdfRenderer(descriptor)
+            // Nothing to show: say so as a failed load rather than leave a blank screen.
+            if (renderer.pageCount == 0) {
+                renderer.close()
+                throw IllegalStateException("The PDF has no pages")
+            }
             val stale = renderLock.withLock {
                 if (viewerClosed.get()) true else {
                     // Replace (and close) any renderer already open, e.g. after a second password attempt.
@@ -209,6 +336,22 @@ fun PdfViewerScreen(
         }
     }
 
+    suspend fun openRenderer(file: File): Unit = openRendererFrom(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY), file)
+
+    /** Opens [uri] without copying it; false (with nothing left open) when that is not possible. */
+    suspend fun openInPlace(uri: Uri): Boolean {
+        val descriptor = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return false
+        return try {
+            openRendererFrom(descriptor, null)
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (notInPlace: Exception) {
+            // openRenderer closed the descriptor; the caller copies the file and tries again (and asks for a password).
+            false
+        }
+    }
+
     DisposableEffect(pdfUri) {
         val job = scope.launch(Dispatchers.IO) {
             try {
@@ -226,9 +369,9 @@ fun PdfViewerScreen(
                     val bmp = if (pdfUri.scheme == "file" && pdfUri.path != null) {
                         ImageProcessor.decodeOrientedScaled(pdfUri.path.orEmpty(), 2400)
                     } else {
-                        val copy = File(context.cacheDir, "view_${java.util.UUID.randomUUID()}.img")
+                        val copy = File(context.cacheDir, "view_${UUID.randomUUID()}.img")
                         try {
-                            context.contentResolver.openInputStream(pdfUri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
+                            copyStreamCapped(context.contentResolver.openInputStream(pdfUri), copy)
                             ImageProcessor.decodeOrientedScaled(copy.absolutePath, 2400)
                         } finally {
                             copy.delete()
@@ -243,11 +386,13 @@ fun PdfViewerScreen(
 
                 isImageMode = false
                 val local = pdfUri.path?.let { File(it) }?.takeIf { pdfUri.scheme == "file" && it.exists() }
+                // Another app's PDF (a file manager, a download, an attachment) is read in place when its provider allows
+                // it, as other PDF viewers do: copying the whole file first kept a large PDF on a spinner for seconds.
+                // A provider that streams through a pipe, or a protected file, falls back to the copy below.
+                if (local == null && pdfUri.scheme == "content" && openInPlace(pdfUri)) return@launch
                 val file = local ?: File(context.cacheDir, "view_temp_${System.currentTimeMillis()}.pdf").also { temp ->
                     tempFiles += temp
-                    context.contentResolver.openInputStream(pdfUri)?.use { input ->
-                        FileOutputStream(temp).use { output -> input.copyTo(output) }
-                    } ?: throw IllegalStateException(resources.getString(R.string.viewer_could_not_open_file))
+                    copyStreamCapped(context.contentResolver.openInputStream(pdfUri), temp)
                 }
                 try {
                     openRenderer(file)
@@ -270,10 +415,11 @@ fun PdfViewerScreen(
                     }
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // Fixed messages: the exception's own text is English and can contain file paths. A refused or
                 // missing link is told apart, because the fix is different (pick the file again).
                 errorMessage = resources.getString(
-                    if (e is SecurityException || e is java.io.FileNotFoundException) R.string.viewer_access_lost else R.string.viewer_load_failed
+                    if (e is SecurityException || e is FileNotFoundException) R.string.viewer_access_lost else R.string.viewer_load_failed
                 )
             } finally {
                 isLoading = false
@@ -299,7 +445,7 @@ fun PdfViewerScreen(
         }
     }
 
-    androidx.activity.compose.BackHandler(enabled = isSearchActive) {
+    BackHandler(enabled = isSearchActive) {
         isSearchActive = false
         searchQuery = ""
     }
@@ -309,12 +455,14 @@ fun PdfViewerScreen(
             matchingPageIndices = emptyList()
             if (!searchRestoring) currentMatchIdx = 0
             isSearchingText = false
+            searchFailed = false
             return@LaunchedEffect
         }
 
         // Wait until typing pauses; a new keystroke cancels this effect before any work starts.
-        kotlinx.coroutines.delay(350.milliseconds)
+        delay(350.milliseconds)
         isSearchingText = true
+        searchFailed = false
         try {
             val query = searchQuery
             val texts = pageTexts ?: withContext(Dispatchers.IO) {
@@ -325,20 +473,19 @@ fun PdfViewerScreen(
                     val stream = openedFile ?: if (pdfUri.scheme == "file" && pdfUri.path != null) {
                         File(pdfUri.path.orEmpty())
                     } else {
-                        context.contentResolver.openInputStream(pdfUri)?.use { input ->
-                            FileOutputStream(tempPdf).use { output -> input.copyTo(output) }
-                        }
+                        copyStreamCapped(context.contentResolver.openInputStream(pdfUri), tempPdf)
                         tempPdf
                     }
                     if (!stream.exists()) emptyList()
-                    else PDDocument.load(stream, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { pdDoc ->
+                    else PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly()).use { pdDoc ->
                         val stripper = PDFTextStripper()
                         (0 until pdDoc.numberOfPages).map { i ->
                             // Stop as soon as a newer query replaces this one.
                             ensureActive()
                             stripper.startPage = i + 1
                             stripper.endPage = i + 1
-                            runCatching { stripper.getText(pdDoc) }.getOrDefault("")
+                            // A line break or a run of spaces is one space, so a phrase that wraps onto the next line is still found.
+                            runCatching { stripper.getText(pdDoc) }.getOrDefault("").replace(SEARCH_WHITESPACE, " ")
                         }
                     }
                 } finally {
@@ -346,174 +493,248 @@ fun PdfViewerScreen(
                     tempPdf.delete()
                 }
             }.also { pageTexts = it }
-            val matches = texts.withIndex().filter { (_, text) -> text.contains(query, ignoreCase = true) }.map { it.index }
+            val needle = query.trim().replace(SEARCH_WHITESPACE, " ")
+            val matches = texts.withIndex().filter { (_, text) -> text.contains(needle, ignoreCase = true) }.map { it.index }
             matchingPageIndices = matches
             if (searchRestoring) {
                 searchRestoring = false
                 currentMatchIdx = currentMatchIdx.coerceIn(0, (matches.size - 1).coerceAtLeast(0))
             } else {
-                currentMatchIdx = 0
-                if (matches.isNotEmpty()) listState.scrollToItem(matches.first())
+                // Start from the page being read, not page 1: a search started on page 30 goes to the next match from there.
+                currentMatchIdx = firstMatchFrom(matches, currentPage - 1)
+                if (matches.isNotEmpty()) listState.scrollToItem(matches[currentMatchIdx])
             }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             matchingPageIndices = emptyList()
+            searchFailed = true
         } finally {
             isSearchingText = false
         }
     }
 
+    // Why nothing was found: a scan with no text layer or an unreadable file is not the same as a word that is missing.
+    val searchNotice = if (isSearchActive && searchQuery.isNotBlank() && !isSearchingText) {
+        searchNotice(pageTexts, searchFailed, matchingPageIndices)
+    } else null
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = {
-                    if (isSearchActive) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text(stringResource(R.string.viewer_search_placeholder)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            trailingIcon = {
-                                if (isSearchingText) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                                } else if (searchQuery.isNotBlank()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.viewer_clear))
+            Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    title = {
+                        if (isSearchActive) {
+                            // Focused when it opens, so the keyboard comes up (2026-11-18): a second tap was needed before.
+                            val searchFocus = remember { FocusRequester() }
+                            LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
+                            val searchKeyboard = LocalSoftwareKeyboardController.current
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text(stringResource(R.string.viewer_search_placeholder)) },
+                                singleLine = true,
+                                // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { searchKeyboard?.hide() }),
+                                // No fixed height: an outlined field needs 56 dp, and 52 dp clipped the bottom of the typed text.
+                                modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag(SEARCH_FIELD_TAG),
+                                trailingIcon = {
+                                    if (isSearchingText) {
+                                        ProcessingDots(MaterialTheme.colorScheme.primary)
+                                    } else if (searchQuery.isNotBlank()) {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.viewer_clear))
+                                        }
                                     }
                                 }
-                            }
-                        )
-                    } else {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
                             )
-                            if (pageCount > 0) {
+                        } else {
+                            Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = if (isImageMode) stringResource(R.string.viewer_image_preview) else stringResource(R.string.viewer_page_of, currentPage, pageCount),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
+                                    text = title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-                    }
-                },
-                actions = {
-                    if (isSearchActive) {
-                        if (matchingPageIndices.isNotEmpty()) {
-                            Text(
-                                stringResource(R.string.viewer_match_position, currentMatchIdx + 1, matchingPageIndices.size),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            IconButton(
-                                onClick = {
-                                    if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = (currentMatchIdx - 1 + matchingPageIndices.size) % matchingPageIndices.size
-                                        scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.viewer_previous_match))
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (matchingPageIndices.isNotEmpty()) {
-                                        currentMatchIdx = (currentMatchIdx + 1) % matchingPageIndices.size
-                                        scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.viewer_next_match))
-                            }
-                        } else if (searchQuery.isNotBlank() && !isSearchingText) {
-                            Text(
-                                stringResource(R.string.viewer_no_matches),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                        IconButton(onClick = { isSearchActive = false; searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_search))
-                        }
-                    } else {
-                        if (!isImageMode) {
-                            IconButton(onClick = { isSearchActive = true }) {
-                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.viewer_search_pdf))
-                            }
-                        }
-                        IconButton(onClick = onShare) {
-                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.common_share))
-                        }
-                        if (!isImageMode) {
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more))
-                            }
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false }
-                            ) {
-                                if (pageCount > 1) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_go_to_page)) },
-                                        onClick = { showMenu = false; showJumpDialog = true },
-                                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
+                                if (pageCount > 0) {
+                                    Text(
+                                        text = if (isImageMode) stringResource(R.string.viewer_image_preview) else stringResource(R.string.viewer_page_of, currentPage, pageCount),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
                                     )
                                 }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(if (scale > 1f) R.string.viewer_reset_zoom else R.string.viewer_zoom_in)) },
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        }
+                    },
+                    actions = {
+                        if (isSearchActive) {
+                            if (matchingPageIndices.isNotEmpty()) {
+                                Text(
+                                    stringResource(R.string.viewer_match_position, currentMatchIdx + 1, matchingPageIndices.size),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+                                IconButton(
                                     onClick = {
-                                        showMenu = false
-                                        scale = if (scale > 1f) 1f else 1.8f
-                                        offsetX = 0f
-                                        offsetY = 0f
-                                    },
-                                    leadingIcon = {
-                                        Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
+                                        if (matchingPageIndices.isNotEmpty()) {
+                                            currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, -1, listState)
+                                                ?: previousMatchIndex(matchingPageIndices, currentPage - 1)
+                                            scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
+                                        }
                                     }
+                                ) {
+                                    Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.viewer_previous_match))
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (matchingPageIndices.isNotEmpty()) {
+                                            currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, 1, listState)
+                                                ?: nextMatchIndex(matchingPageIndices, currentPage - 1)
+                                            scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
+                                        }
+                                    }
+                                ) {
+                                    Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.viewer_next_match))
+                                }
+                            } else if (searchNotice == R.string.viewer_no_matches) {
+                                Text(
+                                    stringResource(R.string.viewer_no_matches),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
                                 )
-                                if (onCompress != null) {
+                            }
+                            IconButton(onClick = { isSearchActive = false; searchQuery = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_search))
+                            }
+                        } else {
+                            if (showAddToLibrary) {
+                                IconButton(
+                                    enabled = canAddToLibrary,
+                                    // 48 dp, the touch-target minimum (IconButton alone is 40).
+                                    modifier = Modifier.size(48.dp),
+                                    onClick = addToLibrary
+                                ) {
+                                    Icon(Icons.Default.LibraryAdd, contentDescription = stringResource(R.string.viewer_add_to_library))
+                                }
+                            }
+                            if (!isImageMode) {
+                                IconButton(onClick = { isSearchActive = true }) {
+                                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.viewer_search_pdf))
+                                }
+                            }
+                            IconButton(onClick = onShare) {
+                                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.common_share))
+                            }
+                            if (!isImageMode) {
+                                IconButton(onClick = { showMenu = true }) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more))
+                                }
+                                DropdownMenu(
+                                    expanded = showMenu,
+                                    onDismissRequest = { showMenu = false }
+                                ) {
+                                    // Audit row 21: the same order as the document screen's menu: the file itself first,
+                                    // then moving around it, then what to make of it (compress, protect, print).
+                                    if (showAddToLibrary) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.viewer_add_to_library)) },
+                                            enabled = canAddToLibrary,
+                                            onClick = { showMenu = false; addToLibrary() },
+                                            leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
+                                        )
+                                    }
+                                    if (showAddToLibrary) HorizontalDivider()
+                                    if (pageCount > 1) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.viewer_go_to_page)) },
+                                            onClick = { showMenu = false; showJumpDialog = true },
+                                            // A numbered-list icon, not the magnifier the top bar's Search already uses.
+                                            leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) }
+                                        )
+                                    }
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_compress_pdf)) },
-                                        onClick = { showMenu = false; onCompress() },
-                                        leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) }
+                                        text = { Text(stringResource(if (scale > 1f) R.string.viewer_reset_zoom else R.string.viewer_zoom_in)) },
+                                        onClick = {
+                                            showMenu = false
+                                            scale = if (scale > 1f) 1f else 1.8f
+                                            offsetX = 0f
+                                            offsetY = 0f
+                                        },
+                                        leadingIcon = {
+                                            Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
+                                        }
+                                    )
+                                    HorizontalDivider()
+                                    if (onOpenTool != null) {
+                                        VIEWER_TOOLS.forEach { item ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(item.label)) },
+                                                onClick = { showMenu = false; onOpenTool(item.id) },
+                                                leadingIcon = { Icon(item.icon, contentDescription = null) }
+                                            )
+                                        }
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
+                                        // The file on screen: a picked (content://) PDF has no path of its own, and a
+                                        // protected one is shown from its unlocked copy. Before it is open, share instead.
+                                        onClick = {
+                                            showMenu = false
+                                            val shown = openedFile
+                                            if (shown != null) printPdfFile(context, shown, title)
+                                            else if (pdfRenderer == null) onShare()
+                                            else scope.launch {
+                                                // Read in place: printing needs a file, so it is copied only now, when asked for.
+                                                val copy = withContext(Dispatchers.IO) {
+                                                    runCatching {
+                                                        File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
+                                                            tempFiles += temp
+                                                            copyStreamCapped(context.contentResolver.openInputStream(pdfUri), temp)
+                                                        }
+                                                    }.getOrNull()
+                                                }
+                                                if (copy != null) printPdfFile(context, copy, title) else onShare()
+                                            }
+                                        },
+                                        leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) }
                                     )
                                 }
-                                if (onProtect != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_protect_with_password)) },
-                                        onClick = { showMenu = false; onProtect() },
-                                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
-                                    // The file on screen: a picked (content://) PDF has no path of its own, and a
-                                    // protected one is shown from its unlocked copy. Before it is open, share instead.
-                                    onClick = { showMenu = false; openedFile?.let { printPdfFile(context, it, title) } ?: onShare() },
-                                    leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) }
-                                )
                             }
                         }
                     }
+                )
+                if (searchNotice != null && searchNotice != R.string.viewer_no_matches) {
+                    // Under the bar, not in it: the bar is a fixed 64 dp and a sentence there would squeeze the search field.
+                    Text(
+                        text = if (searchNotice == R.string.viewer_search_no_text) {
+                            stringResource(searchNotice, stringResource(R.string.tools_ocr_title))
+                        } else {
+                            stringResource(searchNotice)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .testTag(SEARCH_NOTICE_TAG)
+                    )
                 }
-            )
+            }
         }
     ) { padding ->
         Box(
@@ -529,7 +750,7 @@ fun PdfViewerScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(40.dp), strokeWidth = 3.dp)
+                        FileLoadingAnimation(size = 96.dp)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(stringResource(R.string.viewer_loading_document), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -543,7 +764,7 @@ fun PdfViewerScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         IconTile(
-                            androidx.compose.material.icons.Icons.Rounded.ErrorOutline,
+                            Icons.Rounded.ErrorOutline,
                             TileTone.Rose,
                             size = 72.dp, corner = 24.dp, iconSize = 36.dp
                         )
@@ -551,15 +772,27 @@ fun PdfViewerScreen(
                         Text(
                             text = stringResource(R.string.viewer_file_couldnt_open),
                             style = MaterialTheme.typography.titleLarge,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = errorMessage ?: stringResource(R.string.viewer_unknown_error),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
+                        // A way out in the content area: a damaged file opened from another app otherwise ends here
+                        // with only the small top-bar arrow to tap.
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .widthIn(max = 360.dp)
+                                .fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.common_back))
+                        }
                     }
                 }
                 isImageMode && imageBitmap != null -> {
@@ -570,8 +803,11 @@ fun PdfViewerScreen(
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     scale = (scale * zoom).coerceIn(1f, 3.5f)
                                     if (scale > 1f) {
-                                        offsetX += pan.x
-                                        offsetY += pan.y
+                                        // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
+                                        val maxX = size.width * (scale - 1f) / 2f
+                                        val maxY = size.height * (scale - 1f) / 2f
+                                        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
                                     } else {
                                         offsetX = 0f
                                         offsetY = 0f
@@ -601,8 +837,11 @@ fun PdfViewerScreen(
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     scale = (scale * zoom).coerceIn(1f, 3.5f)
                                     if (scale > 1f) {
-                                        offsetX += pan.x
-                                        offsetY += pan.y
+                                        // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
+                                        val maxX = size.width * (scale - 1f) / 2f
+                                        val maxY = size.height * (scale - 1f) / 2f
+                                        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
                                     } else {
                                         offsetX = 0f
                                         offsetY = 0f
@@ -622,39 +861,58 @@ fun PdfViewerScreen(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             // Pages sit as sheets on the tonal backdrop, with room for the page counter at the end.
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 56.dp),
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = if (pageCount > 1) 150.dp else 56.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(count = pageCount, key = { it }, contentType = { "pdf_page" }) { index ->
                                 val renderer = activeRenderer ?: return@items
                                 PdfPageItem(
-                                    zoom = settledScale,
+                                    zoom = if (index == sharpPageIndex) settledScale else 1f,
                                     renderer = renderer,
                                     renderLock = renderLock,
                                     pageCache = pageCache,
                                     pageIndex = index,
-                                    pageCount = pageCount
+                                    pageCount = pageCount,
+                                    knownAspect = pageAspects[index]
                                 )
                             }
                         }
                     }
 
                     if (pageCount > 1) {
-                        Surface(
+                        // Page thumbnails under the counter (as iLovePDF's viewer has): see where you are, tap to jump.
+                        Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 16.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f),
-                            shadowElevation = 6.dp
+                                .padding(bottom = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(
-                                text = stringResource(R.string.viewer_page_counter, currentPage, pageCount),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.inverseOnSurface
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f),
+                                shadowElevation = 6.dp
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.viewer_page_counter, currentPage, pageCount),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.inverseOnSurface
+                                )
+                            }
+                            if (zoomedOut) {
+                                val renderer = pdfRenderer
+                                if (renderer != null) {
+                                    Spacer(Modifier.height(8.dp))
+                                    PageThumbStrip(
+                                        renderer = renderer,
+                                        renderLock = renderLock,
+                                        pageCount = pageCount,
+                                        currentPage = currentPage,
+                                        onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -676,6 +934,7 @@ fun PdfViewerScreen(
                             tempFiles += unlocked
                             PdfSecurity.unlock(source, unlocked, password)
                             openRenderer(unlocked)
+                            acceptedPassword = password
                             passwordError = null
                             needsPassword = false
                         } catch (_: Exception) {
@@ -704,19 +963,100 @@ fun PdfViewerScreen(
     }
 }
 
+/** Small first renders of every page in a floating strip; the current page is outlined and kept in view. */
+@Composable
+internal fun PageThumbStrip(
+    renderer: PdfRenderer,
+    renderLock: Mutex,
+    pageCount: Int,
+    currentPage: Int,
+    onJump: (Int) -> Unit
+) {
+    val thumbs = remember(renderer) {
+        MemoryTrim.track(object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
+            override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+        })
+    }
+    val stripState = rememberLazyListState()
+    LaunchedEffect(currentPage) {
+        val visible = stripState.layoutInfo.visibleItemsInfo.map { it.index }
+        if ((currentPage - 1) !in visible) stripState.animateScrollToItem((currentPage - 2).coerceAtLeast(0))
+    }
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        shadowElevation = 6.dp,
+        modifier = Modifier.widthIn(max = 360.dp)
+    ) {
+        LazyRow(
+            state = stripState,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            items(count = pageCount, key = { it }) { index ->
+                val selected = index == currentPage - 1
+                var thumb by remember(renderer, index) { mutableStateOf(thumbs[index]) }
+                LaunchedEffect(renderer, index) {
+                    if (thumb != null) return@LaunchedEffect
+                    thumb = withContext(Dispatchers.IO) {
+                        runCatching { renderPage(renderer, renderLock, index, 96) {} }.getOrNull()?.also { thumbs.put(index, it) }
+                    }
+                }
+                val label = stringResource(R.string.viewer_page_of, index + 1, pageCount)
+                PageThumbCell(label, selected, thumb) { onJump(index) }
+            }
+        }
+    }
+}
+
+/** One thumbnail in the page strip: a 48 dp touch target around a 34 x 46 dp page, so the strip layout is unchanged in width. */
+@Composable
+internal fun PageThumbCell(label: String, selected: Boolean, thumb: Bitmap?, onJump: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .requiredSize(48.dp)
+            .clickable(role = Role.Button, onClickLabel = label) { onJump() }
+            .semantics { contentDescription = label; this.selected = selected },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 34.dp, height = 46.dp)
+                .background(Color.White, RoundedCornerShape(4.dp))
+                .border(
+                    width = if (selected) 2.dp else 0.5.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(4.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            thumb?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(1.dp)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun PdfPageItem(
     zoom: Float,
     renderer: PdfRenderer,
     renderLock: Mutex,
-    pageCache: android.util.LruCache<Int, Bitmap>,
+    pageCache: LruCache<Int, Bitmap>,
     pageIndex: Int,
-    pageCount: Int
+    pageCount: Int,
+    knownAspect: Float? = null
 ) {
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var sharp by remember { mutableStateOf<Bitmap?>(null) }
     var isPageLoading by remember { mutableStateOf(true) }
-    var aspectRatio by remember { mutableFloatStateOf(0.707f) }
+    var aspectRatio by remember { mutableFloatStateOf(knownAspect ?: 0.707f) }
+    LaunchedEffect(knownAspect) { if (knownAspect != null) aspectRatio = knownAspect }
     var widthPx by remember { mutableIntStateOf(0) }
 
     // Keyed on the renderer too: after a password unlock the same page index belongs to a different file.
@@ -724,13 +1064,16 @@ private fun PdfPageItem(
     LaunchedEffect(renderer, pageIndex, widthPx) {
         if (widthPx == 0) return@LaunchedEffect
         val targetW = (widthPx * 1.5f).toInt().coerceIn(720, 2400)
-        pageCache[pageIndex]?.takeIf { it.width >= targetW }?.let { cached ->
+        // A cached page counts as sharp enough when it is as wide as renderPage would make it now: that width is capped
+        // by the pixel budget, so on a tablet or in landscape (and for receipts) comparing with targetW alone never
+        // matched, and every page scrolled back into view was rendered again.
+        pageCache[pageIndex]?.takeIf { it.width >= minOf(targetW, cappedPageWidth(it.width.toFloat() / it.height.toFloat())) - 1 }?.let { cached ->
             bitmap = cached
             aspectRatio = cached.width.toFloat() / cached.height.toFloat()
             isPageLoading = false
             return@LaunchedEffect
         }
-        withContext(Dispatchers.IO) {
+        withContext(BackgroundWork.thumbnails) {
             try {
                 isPageLoading = bitmap == null
                 // One page at a time: PdfRenderer throws if a second page is opened before the first is closed,
@@ -738,7 +1081,10 @@ private fun PdfPageItem(
                 val bmp = renderPage(renderer, renderLock, pageIndex, targetW) { aspectRatio = it }
                 pageCache.put(pageIndex, bmp)
                 bitmap = bmp
-            } catch (e: Exception) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                // Out of memory too: one page that cannot be drawn shows blank instead of closing the app.
                 bitmap = null
             } finally {
                 isPageLoading = false
@@ -754,23 +1100,25 @@ private fun PdfPageItem(
             return@LaunchedEffect
         }
         val wanted = (widthPx * zoom * 1.25f).toInt()
-        val maxW = kotlin.math.sqrt(ZOOM_PIXEL_BUDGET * aspectRatio).toInt()
+        val maxW = cappedPageWidth(aspectRatio, ZOOM_PIXEL_BUDGET)
         val targetW = minOf(wanted, maxW)
         if (targetW <= (bitmap?.width ?: 0)) {
             sharp = null
             return@LaunchedEffect
         }
-        sharp = withContext(Dispatchers.IO) {
-            runCatching { renderPage(renderer, renderLock, pageIndex, targetW) {} }.getOrNull()
+        // Rendered within the zoom budget: renderPage used to cap it at the normal page budget, so a page already
+        // drawn at that cap was rendered again at the same size, gaining nothing.
+        sharp = withContext(BackgroundWork.thumbnails) {
+            runCatching { renderPage(renderer, renderLock, pageIndex, targetW, ZOOM_PIXEL_BUDGET) {} }.getOrNull()
         }
     }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(10.dp),
         color = Color.White,
         shadowElevation = 3.dp,
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Box(
             modifier = Modifier
@@ -789,31 +1137,147 @@ private fun PdfPageItem(
                     filterQuality = FilterQuality.High
                 )
             } else if (isPageLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+                // The page being read while it renders; drawn on the white page, so it reads in both themes.
+                FileLoadingAnimation(size = 64.dp)
             }
         }
     }
 }
 
+/**
+ * The match to go to for "next": the first page after the one on screen ([currentPage], 0-based), wrapping to the first
+ * match past the end. [matches] are page indices, ascending. Going by the page on screen (not by the last match visited)
+ * keeps Next sensible after the reader has scrolled away from the match.
+ */
+internal fun nextMatchIndex(matches: List<Int>, currentPage: Int): Int =
+    matches.indexOfFirst { it > currentPage }.takeIf { it >= 0 } ?: 0
+
+/**
+ * One match on from [current] (wrapping), when that match's page is still on screen: near the end of the file the
+ * last pages can never reach the top, so going by the page on screen kept returning to the same match (F293). Null
+ * when the reader has scrolled away, so the page on screen decides as before.
+ */
+private fun steppedMatchIndex(matches: List<Int>, current: Int, step: Int, listState: LazyListState): Int? {
+    val page = matches.getOrNull(current) ?: return null
+    if (listState.layoutInfo.visibleItemsInfo.none { it.index == page }) return null
+    return Math.floorMod(current + step, matches.size)
+}
+
+/**
+ * The match a new search starts at: the first on or after the page being read ([currentPage], 0-based), wrapping to
+ * the first match when none is left after it. 0 when there are no matches.
+ */
+internal fun firstMatchFrom(matches: List<Int>, currentPage: Int): Int =
+    matches.indexOfFirst { it >= currentPage }.takeIf { it >= 0 } ?: 0
+
+/**
+ * Why a search found nothing, as a string resource, or null when it found something. [texts] are the page texts read
+ * (null when none were read). A PDF whose pages are all blank has no text layer (a scan), which is not the same as the
+ * word being missing; [failed] means the file could not be read at all.
+ */
+internal fun searchNotice(texts: List<String>?, failed: Boolean, matches: List<Int>): Int? = when {
+    matches.isNotEmpty() -> null
+    failed -> R.string.viewer_search_failed
+    !texts.isNullOrEmpty() && texts.all { it.isBlank() } -> R.string.viewer_search_no_text
+    else -> R.string.viewer_no_matches
+}
+
+/** The match to go to for "previous": the last page before the one on screen, wrapping to the last match. */
+internal fun previousMatchIndex(matches: List<Int>, currentPage: Int): Int =
+    matches.indexOfLast { it < currentPage }.takeIf { it >= 0 } ?: matches.lastIndex
+
+/** Any run of white space (spaces, tabs, line breaks) in page text or in a search, compared as one space. */
+private val SEARCH_WHITESPACE = Regex("\\s+")
+
+/** Largest page bitmap at normal size, in pixels (about 24 MB as ARGB). */
+private const val PAGE_PIXEL_BUDGET = 6_000_000f
+
 /** Largest zoomed page bitmap, in pixels (about 40 MB as ARGB). */
 private const val ZOOM_PIXEL_BUDGET = 10_000_000f
 
-/** Renders one page [targetW] px wide on white; reports the page's aspect ratio. */
-private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, onAspect: (Float) -> Unit): Bitmap =
+/** The widest a page of [aspect] (width / height) is rendered within [budget] pixels. */
+private fun cappedPageWidth(aspect: Float, budget: Float = PAGE_PIXEL_BUDGET): Int = sqrt(budget * aspect).toInt()
+
+/** Renders one page [targetW] px wide on white, within [pixelBudget]; reports the page's aspect ratio. */
+private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, pixelBudget: Float = PAGE_PIXEL_BUDGET, onAspect: (Float) -> Unit): Bitmap =
     renderLock.withLock {
         renderer.openPage(pageIndex).use { page ->
             val aspect = page.width.toFloat() / page.height.toFloat()
             onAspect(aspect)
-            val targetH = (targetW / aspect).toInt().coerceAtLeast(1)
-            val bmp = createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+            // Capped by pixels as well as width: a receipt or long strip (1:10) asked for 2400 x 24000, about 230 MB,
+            // and the viewer crashed out of memory (F293).
+            val width = minOf(targetW, cappedPageWidth(aspect, pixelBudget)).coerceAtLeast(1)
+            val targetH = (width / aspect).toInt().coerceAtLeast(1)
+            val bmp = createBitmap(width, targetH, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(android.graphics.Color.WHITE)
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bmp
         }
     }
 
+/** The page a typed number leads to, or null when it is not a page of this file. */
+internal fun jumpTarget(text: String, pageCount: Int): Int? = text.trim().toIntOrNull()?.takeIf { it in 1..pageCount }
+
+/** The body of [JumpToPageDialog], apart from its window, so a layout test can render the real field. */
 @Composable
-private fun JumpToPageDialog(
+internal fun JumpToPageFields(textValue: String, onTextChange: (String) -> Unit, isError: Boolean, pageCount: Int, onDone: () -> Unit) {
+    Column {
+        Text(stringResource(R.string.viewer_enter_page_number, pageCount), style = MaterialTheme.typography.bodyMedium)
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedTextField(
+            value = textValue,
+            onValueChange = onTextChange,
+            isError = isError,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier.testTag(JUMP_PAGE_FIELD_TAG),
+            label = { Text(stringResource(R.string.viewer_page_number_label)) }
+        )
+        if (isError) {
+            Text(
+                stringResource(R.string.viewer_page_number_error, pageCount),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+/** The body of [PdfPasswordDialog], apart from its window, so a layout test can render the real field. */
+@Composable
+internal fun PdfPasswordFields(password: String, onPasswordChange: (String) -> Unit, error: String?, onDone: () -> Unit) {
+    var passwordVisible by remember { mutableStateOf(false) }
+    Column {
+        Text(stringResource(R.string.viewer_password_body), style = MaterialTheme.typography.bodyMedium)
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = onPasswordChange,
+            singleLine = true,
+            isError = error != null,
+            label = { Text(stringResource(R.string.viewer_password_label)) },
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            // A password type (even while shown) keeps the keyboard from learning the password or suggesting it later.
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            trailingIcon = { PasswordEye(passwordVisible) { passwordVisible = !passwordVisible } },
+            modifier = Modifier.testTag(VIEWER_PASSWORD_FIELD_TAG)
+        )
+        if (error != null) {
+            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+internal const val JUMP_PAGE_FIELD_TAG = "viewer-jump-page-field"
+internal const val SEARCH_FIELD_TAG = "viewer-search-field"
+internal const val SEARCH_NOTICE_TAG = "viewer-search-notice"
+internal const val VIEWER_PASSWORD_FIELD_TAG = "viewer-password-field"
+
+@Composable
+internal fun JumpToPageDialog(
     pageCount: Int,
     currentPage: Int,
     onDismiss: () -> Unit,
@@ -821,45 +1285,17 @@ private fun JumpToPageDialog(
 ) {
     var textValue by remember { mutableStateOf(currentPage.toString()) }
     var isError by remember { mutableStateOf(false) }
+    // One check for the Jump button and the keyboard's Done key (F427).
+    val submit: () -> Unit = { jumpTarget(textValue, pageCount)?.let(onJump) ?: run { isError = true } }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.viewer_go_to_page)) },
         text = {
-            Column {
-                Text(stringResource(R.string.viewer_enter_page_number, pageCount), style = MaterialTheme.typography.bodyMedium)
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = textValue,
-                    onValueChange = {
-                        textValue = it
-                        isError = false
-                    },
-                    isError = isError,
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.viewer_page_number_label)) }
-                )
-                if (isError) {
-                    Text(
-                        stringResource(R.string.viewer_page_number_error, pageCount),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
+            JumpToPageFields(textValue, { textValue = it; isError = false }, isError, pageCount, onDone = submit)
         },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    val num = textValue.toIntOrNull()
-                    if (num != null && num in 1..pageCount) {
-                        onJump(num)
-                    } else {
-                        isError = true
-                    }
-                }
-            ) {
+            TextButton(onClick = submit) {
                 Text(stringResource(R.string.viewer_jump))
             }
         },
@@ -872,32 +1308,27 @@ private fun JumpToPageDialog(
 }
 
 @Composable
-private fun PdfPasswordDialog(error: String?, onCancel: () -> Unit, onSubmit: (String) -> Unit) {
+internal fun PdfPasswordDialog(error: String?, onCancel: () -> Unit, onSubmit: (String) -> Unit) {
     var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.viewer_password_required)) },
         text = {
-            Column {
-                Text(stringResource(R.string.viewer_password_body), style = MaterialTheme.typography.bodyMedium)
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    singleLine = true,
-                    isError = error != null,
-                    label = { Text(stringResource(R.string.viewer_password_label)) },
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    // A password type keeps the keyboard from learning the password or suggesting it later.
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                )
-                if (error != null) {
-                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
+            PdfPasswordFields(password, { password = it }, error, onDone = { if (password.isNotEmpty()) onSubmit(password) })
         },
         confirmButton = { TextButton(enabled = password.isNotEmpty(), onClick = { onSubmit(password) }) { Text(stringResource(R.string.viewer_open)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
+/** A tool the viewer's menu opens on the PDF on screen, labelled with the name its Tools card or the viewer already uses. */
+private class ViewerTool(val id: String, val label: Int, val icon: ImageVector)
+
+/** Signing and filling first: they are why a form or contract from another app is opened. */
+private val VIEWER_TOOLS = listOf(
+    ViewerTool("sign", R.string.tools_card_sign, Icons.Default.Draw),
+    ViewerTool("fill", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck),
+    ViewerTool("edit_pdf", R.string.tools_card_edit_pdf, Icons.Default.EditNote),
+    ViewerTool("compress", R.string.viewer_compress_pdf, Icons.Default.Compress),
+    ViewerTool("protect", R.string.viewer_protect_with_password, Icons.Default.Lock)
+)

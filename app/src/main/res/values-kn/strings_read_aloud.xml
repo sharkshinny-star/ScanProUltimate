@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_read_aloud">ಗಟ್ಟಿಯಾಗಿ ಓದಿ</string>
+    <string name="doc_read_aloud_stop">ಓದುವುದನ್ನು ನಿಲ್ಲಿಸಿ</string>
+    <string name="doc_read_aloud_unavailable">ಈ ಫೋನ್‌ನಲ್ಲಿ ಗಟ್ಟಿಯಾಗಿ ಓದುವುದು ಲಭ್ಯವಿಲ್ಲ. ಫೋನ್‌ನ ಟೆಕ್ಸ್ಟ್-ಟು-ಸ್ಪೀಚ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="doc_read_aloud_language">ಈ ಫೋನ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಭಾಷೆಯ ಧ್ವನಿ ಇಲ್ಲ. ಫೋನ್‌ನ ಟೆಕ್ಸ್ಟ್-ಟು-ಸ್ಪೀಚ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಒಂದನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ.</string>
+</resources>

@@ -19,6 +19,13 @@
         <item quantity="one">%1$d पेज निकाला गया</item>
         <item quantity="other">%1$d पेज निकाले गए</item>
     </plurals>
+    <string name="msg_document_gone">वह दस्तावेज़ अब आपकी लाइब्रेरी में नहीं है।</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">चुना गया %1$d पेज इस फ़ाइल में नहीं था और छोड़ दिया गया।</item>
+        <item quantity="other">चुने गए %1$d पेज इस फ़ाइल में नहीं थे और छोड़ दिए गए।</item>
+    </plurals>
+    <string name="msg_library_restored_from_copy">आपकी लाइब्रेरी फ़ाइल खराब हो गई थी। उसे हाल की स्वचालित कॉपी से बहाल किया गया; पिछले दिन के बदलाव शायद न दिखें।</string>
+    <string name="msg_library_started_empty">आपकी लाइब्रेरी फ़ाइल खराब हो गई थी और कोई कॉपी काम की नहीं मिली, इसलिए लाइब्रेरी खाली शुरू हुई। आपके दस्तावेज़ों की फ़ाइलें फ़ोन में हैं: सेटिंग्स > गायब डॉक्यूमेंट रिकवर करें।</string>
     <string name="tools_result_rotated">पेज घुमा दिए गए</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d पेज का क्रम बदलकर सेव किया गया</item>
@@ -36,6 +43,7 @@
     <string name="tools_err_file_unreadable">फ़ाइल %1$d को PDF के रूप में पढ़ा नहीं जा सका (यह खराब हो सकती है या पासवर्ड से सुरक्षित हो सकती है)</string>
     <string name="tools_err_merge_no_pages">चुनी गई PDF में कोई पेज नहीं है</string>
     <string name="tools_err_no_pages">PDF में कोई पेज नहीं है</string>
+    <string name="tools_err_rotate_quarter_turns">पेज केवल 90, 180 या 270 डिग्री घुमाए जा सकते हैं</string>
     <string name="tools_err_no_ranges">कोई सही पेज रेंज नहीं दी गई</string>
     <string name="tools_err_extract_none">निकालने के लिए कम से कम एक पेज चुनें</string>
     <string name="tools_err_keep_one_page">PDF में कम से कम एक पेज रहना चाहिए</string>

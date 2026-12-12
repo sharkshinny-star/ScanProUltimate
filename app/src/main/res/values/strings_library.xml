@@ -7,10 +7,11 @@
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
+    <string name="greeting_night">Good night</string>
     <string name="lib_title_files">My files</string>
     <string name="lib_cd_clear_selection">Clear selection</string>
     <string name="lib_cd_share_selected">Share selected</string>
-    <string name="lib_cd_move_selected_to_trash">Move selected to trash</string>
+    <string name="lib_cd_move_selected_to_trash">Move selected to recycle bin</string>
     <string name="lib_cd_sort">Sort</string>
     <string name="lib_cd_selected">Selected</string>
     <string name="lib_cd_more_options">More options</string>
@@ -39,6 +40,7 @@
     <string name="lib_filter_all_tags">All tags</string>
     <string name="lib_filter_favorites">Favourites</string>
     <string name="lib_empty_no_matching">No matching documents</string>
+    <string name="lib_empty_clear_filters">Clear filters</string>
     <string name="lib_empty_hint">Scan a page, or bring in photos or a PDF you already have.</string>
     <string name="lib_photos">Photos</string>
     <string name="lib_pdf">PDF</string>
@@ -46,14 +48,13 @@
     <string name="lib_rename_folder_label">Folder name</string>
 
     <string name="lib_quick_id_card">ID card</string>
-    <string name="lib_quick_book">Book</string>
     <string name="lib_quick_pdf_tools">PDF tools</string>
     <string name="lib_see_all">See all</string>
-    <string name="lib_privacy_line">Private by design: no account, nothing uploaded</string>
+    <string name="lib_privacy_line">Private by design: no account, your documents stay on your phone</string>
     <string name="lib_hero_eyebrow">SMART SCAN</string>
     <string name="lib_hero_title">Every detail.\nPerfectly captured.</string>
-    <string name="lib_hero_body">Auto-crop. Clean up. Make it searchable.</string>
     <string name="lib_hero_start_scanning">Start scanning</string>
+    <string name="lib_scan_with_google">Scan with Google</string>
 
     <!-- Library: document cards -->
     <string name="lib_card_open">Open</string>
@@ -64,8 +65,8 @@
     <string name="lib_card_meta_two">%1$s · %2$s</string>
 
     <!-- Trash (Recycle Bin) screen -->
-    <string name="trash_title">Recycle Bin</string>
-    <string name="trash_empty_action">Empty</string>
+    <string name="trash_title">Recycle bin</string>
+    <string name="trash_empty_action">Empty bin</string>
     <string name="trash_sort_expiry">Soonest to expire</string>
     <string name="trash_sort_date">Deletion date</string>
     <string name="trash_sort_name">File name</string>
@@ -77,11 +78,15 @@
     <string name="trash_doc_meta">%1$s • %2$s</string>
     <string name="trash_cd_more_actions">More actions</string>
     <string name="trash_restore">Restore</string>
-    <string name="trash_delete_permanently">Delete Permanently</string>
+    <string name="trash_delete_permanently">Delete permanently</string>
     <string name="trash_delete_dialog_title">Delete permanently?</string>
-    <string name="trash_delete_dialog_message">This file will be permanently deleted and cannot be recovered. Are you sure?</string>
-    <string name="trash_empty_dialog_title">Empty Recycle Bin?</string>
-    <string name="trash_empty_dialog_message">This will permanently delete all files in the Recycle Bin. This action cannot be undone.</string>
+    <string name="trash_delete_dialog_message">This document will be deleted for good. This can\'t be undone.</string>
+    <string name="trash_delete_dialog_named">“%1$s” will be deleted for good. This can\'t be undone.</string>
+    <string name="trash_empty_dialog_title">Empty the recycle bin?</string>
+    <plurals name="trash_empty_dialog_message">
+        <item quantity="one">%d document in the recycle bin will be deleted for good. This can\'t be undone.</item>
+        <item quantity="other">%d documents in the recycle bin will be deleted for good. This can\'t be undone.</item>
+    </plurals>
 
     <!-- Settings screen -->
     <string name="settings_feedback">Give feedback</string>
@@ -94,8 +99,18 @@
     <string name="settings_smart_titles_title">Smart titles</string>
     <string name="settings_smart_titles_body">Name new scans from the text they contain</string>
     <string name="settings_name_pattern_title">Name pattern</string>
-    <string name="settings_name_pattern_body">Automatic, or your own with {text}, {mode}, {date} and {time}, e.g. \"{mode} {date}\"</string>
+    <string name="settings_name_pattern_body">Leave it automatic, pick a suggestion, or write your own: type any words and add tags where the details go.</string>
     <string name="settings_name_pattern_label">Pattern</string>
+    <string name="name_pattern_example">Next scan: %1$s</string>
+    <string name="name_pattern_unknown">Not a tag, kept as typed: %1$s</string>
+    <string name="name_pattern_add_tag">Add a tag</string>
+    <string name="name_pattern_tag_text">Page text</string>
+    <string name="name_pattern_tag_mode">Scan type</string>
+    <string name="name_pattern_tag_date">Date</string>
+    <string name="name_pattern_tag_time">Time</string>
+    <string name="name_pattern_suggestions">Suggestions</string>
+    <!-- A made-up first line of a page, used only to show what a name pattern would give. -->
+    <string name="name_pattern_sample_text">Invoice Acme</string>
     <string name="settings_app_lock_title">App lock</string>
     <string name="settings_app_lock_body">Unlock with fingerprint, face or your screen lock</string>
     <string name="settings_share_with_friends">Share ScanPro</string>
@@ -116,6 +131,10 @@
     <plurals name="settings_backup_done">
         <item quantity="one">Backed up %1$d document</item>
         <item quantity="other">Backed up %1$d documents</item>
+    </plurals>
+    <plurals name="settings_backup_skipped">
+        <item quantity="one">%1$d document could not be backed up: its pages are missing or damaged.</item>
+        <item quantity="other">%1$d documents could not be backed up: their pages are missing or damaged.</item>
     </plurals>
     <string name="settings_restore_backup">Restore from backup</string>
     <string name="settings_restore_backup_subtitle">Add a document back from a .scanpro backup file</string>
@@ -155,7 +174,7 @@
     <string name="lib_search_field_placeholder">Titles, tags, folders and text</string>
     <string name="lib_empty_no_favorites_yet">No favourites yet</string>
     <string name="lib_empty_folder_is_empty">This folder is empty</string>
-    <string name="lib_empty_library_is_empty">Your library is empty</string>
+    <string name="lib_empty_library_is_empty">No documents yet</string>
     <string name="lib_empty_favorites_hint">Star a document to keep it one tap away.</string>
     <string name="lib_empty_folder_hint">Select documents on Files and choose Move to folder, or set the folder on a document\'s page.</string>
     <string name="lib_home_search_launcher">Search titles, tags and text</string>
@@ -191,7 +210,6 @@
     <string name="trash_msg_restoring_all">Restoring everything…</string>
     <string name="trash_msg_all_restored">All documents restored</string>
     <string name="lock_message">Your documents stay private on this device. Unlock with your fingerprint, face or screen lock.</string>
-    <string name="lock_private_by_design">Private by design</string>
     <string name="settings_section_backup">Backup</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_scanning">Scanning</string>
@@ -216,7 +234,7 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_subtitle">No account, nothing uploaded</string>
+    <string name="settings_privacy_subtitle">No account, documents stay on your phone</string>
     <string name="settings_rate_title">Rate ScanPro</string>
     <string name="settings_rate_subtitle">Leave a rating on Google Play</string>
     <string name="settings_feedback_subtitle">Tell us what works and what doesn\'t</string>
@@ -224,19 +242,17 @@
     <string name="settings_report_issue_subtitle">App logs and device details are filled in for you</string>
     <string name="settings_share_subtitle">Send the Play Store link to a friend</string>
     <string name="settings_library_title">Your library</string>
-    <string name="settings_library_subtitle">Stored on this device only</string>
-    <plurals name="settings_stat_documents">
-        <item quantity="one">document</item>
-        <item quantity="other">documents</item>
-    </plurals>
-    <string name="settings_stat_in_recycle_bin">in recycle bin</string>
-    <string name="settings_stat_used">used</string>
-    <string name="settings_footer_privacy">Private by design. No account, nothing uploaded.</string>
+    <string name="settings_free_space_title">Free up space</string>
+    <string name="settings_free_space_subtitle">Older scans are saved in larger PDFs than needed. Rebuilding them frees up to %1$s and keeps every page and the searchable text.</string>
+    <string name="settings_free_space_action">Free up</string>
+    <string name="settings_free_space_running">Freeing up space…</string>
+    <string name="settings_free_space_done">Freed %1$s</string>
+    <string name="settings_footer_privacy">Private by design. No account, and your documents stay on your phone. Google\'s ML Kit may send diagnostic data, including a device identifier, but never your images or text.</string>
     <string name="settings_privacy_dialog_title">Your scans stay on this phone</string>
-    <string name="settings_privacy_dialog_account">ScanPro needs no account and sends nothing to a server. Documents, text recognition and PDF tools all run on the device.</string>
-    <string name="settings_privacy_dialog_storage">Files are kept in the app\'s private storage. Other apps only see a document when you share, print or save it yourself.</string>
-    <string name="settings_privacy_dialog_translation">Translation needs language packs; they are downloaded from Google only when you choose a language and are the one thing that uses the network.</string>
-    <string name="settings_privacy_dialog_camera">Camera access is used for scanning only. No photo library permission is requested; pictures you import come through the system picker.</string>
+    <string name="settings_privacy_dialog_account">ScanPro needs no account, has no ads or analytics, and sends nothing to its developer. Your documents and recognised text stay on this phone; text recognition and the PDF tools run on the device. Google\'s ML Kit (text recognition, QR and barcode reading, translation and Google ML Kit AI Scanner) sends Google diagnostic data, including a device identifier, but never your images or text, and the app has no switch for it.</string>
+    <string name="settings_privacy_dialog_storage">Files are kept in the app\'s private storage and leave the phone only when you share, print, export or back them up yourself. Deleted documents stay in the Recycle bin until it expires or you empty it. To erase everything, uninstall the app or use Android\'s Clear data.</string>
+    <string name="settings_privacy_dialog_translation">The internet permission is used only so Google can download text-recognition models, the scanner component and translation language packs, and for Google Play\'s rating card. Translation itself runs on the phone.</string>
+    <string name="settings_privacy_dialog_camera">Camera access is used for scanning only. Imported pictures and files come through the system picker. The full privacy policy, with every permission and your rights, is under Legal.</string>
     <string name="settings_privacy_dialog_ok">Got it</string>
     <!-- Locked folders (Files tab ⋮ menu) -->
     <string name="lib_menu_lock_folder">Lock folder</string>
@@ -247,6 +263,8 @@
     <string name="settings_default_mode_title">Camera opens in</string>
     <string name="settings_default_mode_subtitle">The mode the scanner starts in</string>
     <string name="settings_default_filter_title">Starting filter</string>
+    <string name="settings_enhance_title">Enhance photos automatically</string>
+    <string name="settings_enhance_body">Evens out light and shadows and takes out colour casts under every filter except Original. Each page has its own switch.</string>
     <string name="settings_default_filter_subtitle">The look new scans start with; you can change it per page</string>
     <string name="settings_default_filter_automatic">Automatic</string>
     <string name="settings_review_mode_title">Check pages before saving</string>
@@ -282,6 +300,16 @@
     <string name="tip_theme_action">Pick colours</string>
     <string name="lib_share_separate">Separate PDFs (%1$d)</string>
     <string name="lib_share_one_pdf">One PDF</string>
+    <string name="settings_search_placeholder">Search settings</string>
+    <string name="settings_search_clear">Clear search</string>
+    <string name="settings_search_no_match">No setting matches “%1$s”</string>
+    <string name="settings_search_no_match_hint">Try a word like backup, dark, PDF or lock.</string>
+    <string name="settings_backup_last">Last backup: %1$s</string>
+    <string name="settings_backup_never">No backup yet. Back up before you change phone.</string>
+    <string name="settings_backup_intro_title">Back up your library</string>
+    <string name="settings_backup_intro_body">Every document is saved as its own encrypted file in a folder you choose; a cloud-drive folder works too.\n\nYou set a password in the next step. It cannot be recovered, so keep it safe.</string>
+    <string name="settings_backup_choose_folder">Choose folder</string>
+    <string name="settings_backup_nothing">There are no documents to back up yet.</string>
     <string name="lib_restore_aside_title">Restore your earlier library?</string>
     <string name="lib_restore_aside_body">Your library was set aside when an older version of the app was installed. This version can read it again. Restore its documents? Anything you have scanned since stays as it is.</string>
     <string name="lib_restore_aside_confirm">Restore</string>
@@ -293,4 +321,16 @@
         <item quantity="one">Restored %1$d document</item>
         <item quantity="other">Restored %1$d documents</item>
     </plurals>
+    <string name="home_recent_opened">Opened</string>
+    <string name="home_recent_scans">Scans</string>
+    <string name="settings_section_about">About ScanPro</string>
+    <string name="settings_group_more">More</string>
+    <string name="settings_about_tagline">A document scanner and PDF toolkit that works offline, on your phone.</string>
+    <string name="settings_group_general">General</string>
+    <string name="settings_group_data">Data &amp; privacy</string>
+    <string name="settings_stat_documents">Documents</string>
+    <string name="settings_stat_storage">Storage used</string>
+    <string name="settings_stat_recycle_bin">In recycle bin</string>
+    <string name="phone_file_gone">This file is no longer there. It may have been moved or deleted.</string>
+    <string name="files_pane_empty">Choose a document to see it here.</string>
 </resources>

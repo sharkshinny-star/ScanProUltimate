@@ -1,0 +1,411 @@
+package com.example.scanpro.feature.tools
+
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.mapSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.example.scanpro.imaging.MergeOptions
+import com.example.scanpro.imaging.TextExportFormat
+
+/**
+ * The UI state of [PdfToolsScreen] (C3): which tool is chosen, for which file, and which of its pages or dialogs is open;
+ * the files picked for the tools that take several (Merge, Images to PDF, Compare, Batch, Insert pages); a picture being
+ * cropped, an editor whose Save runs, and the file a result is being saved from.
+ * Plain state with small transitions and no side effects: view-model calls, pickers and launchers stay in the screen.
+ *
+ * Everything here was a `rememberSaveable` in the screen before and is saved by [Saver] the same way (rotation and the
+ * app being ended by the system), field for field; nothing that was not saved before is saved now.
+ */
+internal class PdfToolsUiState {
+    // Which tool, for which file.
+    var selectedTool by mutableStateOf<String?>(null)
+    var pendingUri by mutableStateOf<Uri?>(null)
+    /** Convert image: the pictures picked (or the one sent from a result). */
+    var pendingImageUris by mutableStateOf<List<Uri>?>(null)
+    /** Office to PDF, Extract images and Repair open their own pages first (F211), so the result is known before running. */
+    var officeUri by mutableStateOf<Uri?>(null)
+    /** Straighten pages (N9): the PDF being measured; the choices live in the editor. */
+    var straightenUri by mutableStateOf<Uri?>(null)
+    /**
+     * E11: "Same settings on another PDF" was chosen for this tool: the next file picked for it runs straight away with
+     * the remembered choices instead of opening the options page.
+     */
+    var repeatPending by mutableStateOf<String?>(null)
+    /** The first time a tile is tapped (F146) its introduction comes before the picker; marked as seen on every way out. */
+    var introToolId by mutableStateOf<String?>(null)
+    /** A tile that stands for several tools: its chooser is open. */
+    var chooserTileId by mutableStateOf<String?>(null)
+
+    // The options page or dialog of the chosen tool.
+    var showOcrDialog by mutableStateOf(false)
+    var showCompressDialog by mutableStateOf(false)
+    var showCompressImageDialog by mutableStateOf(false)
+    var showConvertImageDialog by mutableStateOf(false)
+    var showResizeImageDialog by mutableStateOf(false)
+    var showEnhanceImagePage by mutableStateOf(false)
+    var showImageToTextPage by mutableStateOf(false)
+    var showPdfToImagesDialog by mutableStateOf(false)
+    var showExtractImagesPage by mutableStateOf(false)
+    var showRepairPage by mutableStateOf(false)
+    var showPasswordDialog by mutableStateOf(false)
+    var showSplitDialog by mutableStateOf(false)
+    var showOrganizerSheet by mutableStateOf(false)
+    /** Arrange, Rotate or Extract: one Organise screen, switched at its top. */
+    var organizerMode by mutableStateOf("organize")
+    var showWatermarkDialog by mutableStateOf(false)
+    var showPageNumbersDialog by mutableStateOf(false)
+    var showGreyscaleDialog by mutableStateOf(false)
+    var showInvertDialog by mutableStateOf(false)
+    var showFlattenDialog by mutableStateOf(false)
+    var showCropPdfDialog by mutableStateOf(false)
+    var showRedactDialog by mutableStateOf(false)
+    var showNupDialog by mutableStateOf(false)
+    var showPdfADialog by mutableStateOf(false)
+    var showRedactBoxesEditor by mutableStateOf(false)
+    var showHeaderFooterDialog by mutableStateOf(false)
+    /** Remove hidden data (N7). */
+    var showSanitisePage by mutableStateOf(false)
+    var showPdfToTextDialog by mutableStateOf(false)
+    /** The PDF to Excel tile opens the same dialog with Excel already chosen. */
+    var pdfTextFormat by mutableStateOf(TextExportFormat.WORD)
+
+    // Tools that take several files.
+    /** Merge: the files being arranged in the editor. */
+    var ordering by mutableStateOf<List<Uri>?>(null)
+    /**
+     * The files in the order they were merged, until the merge finishes: a cancelled password prompt or a failure brings
+     * the arranged list back instead of starting again from the picker (F290).
+     */
+    var lastMergeOrder by mutableStateOf<List<Uri>?>(null)
+    /** The page order chosen with it (N10), so the editor that comes back keeps "Alternate pages". */
+    var lastMergeInterleave by mutableStateOf(false)
+    var lastMergeReverse by mutableStateOf(true)
+    /** Images to PDF: the pictures being arranged, then the arranged pictures on the options page. */
+    var imagesToOrder by mutableStateOf<List<Uri>?>(null)
+    var imagesToConvert by mutableStateOf<List<Uri>?>(null)
+    /**
+     * Compare PDFs (F296): the original and the changed file (either still missing while picked one at a time), the slot
+     * the single picker fills, and the pair last compared, which a failure brings back instead of the picker.
+     */
+    var compareFiles by mutableStateOf<List<Uri?>?>(null)
+    var compareSlot by mutableIntStateOf(0)
+    var lastCompare by mutableStateOf<List<Uri?>?>(null)
+    /** Batch processing (F298): the picked files, at most BatchTools.MAX_FILES, and whether more were left out. */
+    var batchFiles by mutableStateOf<List<Uri>?>(null)
+    var batchTrimmed by mutableStateOf(false)
+    /** The pages kept in Organise when "Insert pages" was chosen, as index and rotation pairs. */
+    var insertBase by mutableStateOf<List<Int>?>(null)
+
+    // Crops, saves and the options pages' memory.
+    /** The picture copy being cropped (in the cache), the picture it came from, and where the crop goes back to. */
+    var activeCropSourcePath by mutableStateOf<String?>(null)
+    var activeCropUri by mutableStateOf<Uri?>(null)
+    /**
+     * Where a finished crop goes back to (a dialog, or a picture in the Images to PDF list), as saved state rather than a
+     * lambda: a rotation during the crop used to lose the lambda, so the crop could not reach its page (R48).
+     */
+    var cropReturn by mutableStateOf<String?>(null)
+    /**
+     * An editor whose Save is running (Edit PDF, Fill scanned form, Bookmarks): hidden meanwhile, its work kept in its
+     * view model until the result arrives. A save that fails, is refused or is cancelled shows the editor again with
+     * everything still drawn or typed; only a finished result closes it (review of F297-F306).
+     */
+    var savingEditor by mutableStateOf<String?>(null)
+    /** The result file that "Save" copies once the system's save dialog answers. */
+    var saveSourcePath by mutableStateOf<String?>(null)
+    /** The file the options pages' kept settings (R94) belong to. */
+    var optionsFor by mutableStateOf<Uri?>(null)
+
+    /** The page order of the last merge, for the editor that opens next. */
+    val lastMergeOptions: MergeOptions get() = MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
+
+    /** The organiser is drawn in the tab itself, so the landing's title and bottom bar make way while it is open. */
+    val organiserOpen: Boolean get() = showOrganizerSheet && pendingUri != null && selectedTool != null
+
+    /** [tool] is chosen for [uri]; its page is opened by [showOptionsFor] or by the screen. */
+    fun select(tool: String, uri: Uri) {
+        selectedTool = tool
+        pendingUri = uri
+    }
+
+    /**
+     * Opens [tool]'s own options page or dialog on [uri], for the tools that only need one. False for a tool whose
+     * opening goes through a view model or a launcher (Sign, Fill form, Edit PDF ...): the screen opens those.
+     */
+    fun showOptionsFor(tool: String, uri: Uri): Boolean {
+        when (tool) {
+            "compress" -> showCompressDialog = true
+            "pdf2img" -> showPdfToImagesDialog = true
+            "protect" -> showPasswordDialog = true
+            "repair" -> showRepairPage = true
+            "split" -> showSplitDialog = true
+            "organize", "extract", "rotate", DELETE_PAGES_ID -> { organizerMode = organiserModeFor(tool) ?: tool; showOrganizerSheet = true }
+            "ocr" -> showOcrDialog = true
+            "page_numbers" -> showPageNumbersDialog = true
+            "watermark" -> showWatermarkDialog = true
+            "compress_img" -> showCompressImageDialog = true
+            "convert_img" -> {
+                pendingImageUris = listOf(uri)
+                showConvertImageDialog = true
+            }
+            "resize_img" -> showResizeImageDialog = true
+            "enhance_img" -> showEnhanceImagePage = true
+            "img2text" -> showImageToTextPage = true
+            "pdf2text" -> { pdfTextFormat = TextExportFormat.WORD; showPdfToTextDialog = true }
+            "pdf2excel" -> { pdfTextFormat = TextExportFormat.EXCEL; showPdfToTextDialog = true }
+            "greyscale" -> showGreyscaleDialog = true
+            "invert_pdf" -> showInvertDialog = true
+            "flatten" -> showFlattenDialog = true
+            "crop_pdf" -> showCropPdfDialog = true
+            "redact" -> showRedactDialog = true
+            "redact_box" -> showRedactBoxesEditor = true
+            "straighten" -> straightenUri = uri
+            "nup" -> showNupDialog = true
+            "pdfa" -> showPdfADialog = true
+            "header_footer" -> showHeaderFooterDialog = true
+            "sanitise" -> showSanitisePage = true
+            "extract_images" -> showExtractImagesPage = true
+            // From "Use with a tool": this file is the original; the changed one is picked on the page.
+            "compare" -> compareFiles = listOf(uri, null)
+            // One PDF sent here from a recent file or a result: a batch of one.
+            "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
+            else -> return false
+        }
+        return true
+    }
+
+    /** The password dialog for [tool] ("unlock" or "protect") on [uri]. */
+    fun askPassword(uri: Uri, tool: String) {
+        pendingUri = uri
+        selectedTool = tool
+        showPasswordDialog = true
+    }
+
+    /** Merge: a new set of files to arrange; it starts file after file. */
+    fun arrangeMerge(uris: List<Uri>) {
+        lastMergeInterleave = false
+        ordering = uris
+    }
+
+    /** Merge started on [inOrder]: kept, with its page order, until the merge finishes (see [lastMergeOrder]). */
+    fun mergeConfirmed(inOrder: List<Uri>, options: MergeOptions) {
+        ordering = null
+        lastMergeOrder = inOrder
+        lastMergeInterleave = options.interleave
+        if (options.interleave) lastMergeReverse = options.reverseSecond
+    }
+
+    /** Images to PDF: the arranged pictures go on to the options page. */
+    fun imagesArranged(inOrder: List<Uri>) {
+        imagesToOrder = null
+        imagesToConvert = inOrder
+    }
+
+    /** Back from the Images to PDF options goes back one step, to the editor with the pictures as arranged. */
+    fun backToImageOrder(images: List<Uri>) {
+        imagesToConvert = null
+        imagesToOrder = images
+    }
+
+    /** Compare PDFs: [uri] fills the slot the single picker was opened for, while the page is open. */
+    fun fillCompareSlot(uri: Uri) {
+        val files = compareFiles ?: return
+        compareFiles = files.toMutableList().also { while (it.size < 2) it += null }.also { it[compareSlot.coerceIn(0, 1)] = uri }
+    }
+
+    /** Compare PDFs started: the pair is kept so a failure can bring it back. */
+    fun compareConfirmed(original: Uri, changed: Uri) {
+        compareFiles = null
+        lastCompare = listOf(original, changed)
+        selectedTool = "compare"
+    }
+
+    /**
+     * "Choose another file" after [failedTool] failed: Merge and Compare bring back the files as arranged. False when
+     * there is nothing to bring back, and the tool starts again from its picker.
+     */
+    fun bringBackLastRun(failedTool: String?): Boolean {
+        val arranged = lastMergeOrder
+        val compared = lastCompare
+        if (failedTool == "merge" && arranged != null) ordering = arranged
+        else if (failedTool == "compare" && compared != null) compareFiles = compared
+        else return false
+        return true
+    }
+
+    /** A tool finished: the next run of Merge or Compare starts afresh. */
+    fun forgetLastRun() {
+        lastMergeOrder = null
+        lastMergeInterleave = false
+        lastCompare = null
+    }
+
+    /** A copy of [source] is ready to crop at [stagedPath]; the crop goes back to [returnTo] (null: saved as a result). */
+    fun cropStaged(source: Uri, returnTo: String?, stagedPath: String) {
+        activeCropUri = source
+        cropReturn = returnTo
+        activeCropSourcePath = stagedPath
+    }
+
+    /** The crop editor closed, with or without a crop. */
+    fun cropClosed() {
+        activeCropSourcePath = null
+        activeCropUri = null
+        cropReturn = null
+    }
+
+    /**
+     * The options pages are now for [uri]. True when they were for another file before, so the settings kept for it
+     * (page ranges, crops) must be forgotten; null or the same file changes nothing.
+     */
+    fun optionsNowFor(uri: Uri?): Boolean {
+        if (uri == null || uri == optionsFor) return false
+        val hadOther = optionsFor != null
+        optionsFor = uri
+        return hadOther
+    }
+
+    companion object {
+        /** Saves the same fields the screen's `rememberSaveable`s did; lists of files as strings, as before. */
+        val Saver: Saver<PdfToolsUiState, Any> = mapSaver(
+            save = { s ->
+                mapOf(
+                    "selectedTool" to s.selectedTool,
+                    "pendingUri" to s.pendingUri,
+                    "pendingImageUris" to saveUris(s.pendingImageUris),
+                    "officeUri" to s.officeUri,
+                    "straightenUri" to s.straightenUri,
+                    "repeatPending" to s.repeatPending,
+                    "introToolId" to s.introToolId,
+                    "chooserTileId" to s.chooserTileId,
+                    "showOcrDialog" to s.showOcrDialog,
+                    "showCompressDialog" to s.showCompressDialog,
+                    "showCompressImageDialog" to s.showCompressImageDialog,
+                    "showConvertImageDialog" to s.showConvertImageDialog,
+                    "showResizeImageDialog" to s.showResizeImageDialog,
+                    "showEnhanceImagePage" to s.showEnhanceImagePage,
+                    "showImageToTextPage" to s.showImageToTextPage,
+                    "showPdfToImagesDialog" to s.showPdfToImagesDialog,
+                    "showExtractImagesPage" to s.showExtractImagesPage,
+                    "showRepairPage" to s.showRepairPage,
+                    "showPasswordDialog" to s.showPasswordDialog,
+                    "showSplitDialog" to s.showSplitDialog,
+                    "showOrganizerSheet" to s.showOrganizerSheet,
+                    "organizerMode" to s.organizerMode,
+                    "showWatermarkDialog" to s.showWatermarkDialog,
+                    "showPageNumbersDialog" to s.showPageNumbersDialog,
+                    "showGreyscaleDialog" to s.showGreyscaleDialog,
+                    "showInvertDialog" to s.showInvertDialog,
+                    "showFlattenDialog" to s.showFlattenDialog,
+                    "showCropPdfDialog" to s.showCropPdfDialog,
+                    "showRedactDialog" to s.showRedactDialog,
+                    "showNupDialog" to s.showNupDialog,
+                    "showPdfADialog" to s.showPdfADialog,
+                    "showRedactBoxesEditor" to s.showRedactBoxesEditor,
+                    "showHeaderFooterDialog" to s.showHeaderFooterDialog,
+                    "showSanitisePage" to s.showSanitisePage,
+                    "showPdfToTextDialog" to s.showPdfToTextDialog,
+                    "pdfTextFormat" to s.pdfTextFormat,
+                    "ordering" to saveUris(s.ordering),
+                    "lastMergeOrder" to saveUris(s.lastMergeOrder),
+                    "lastMergeInterleave" to s.lastMergeInterleave,
+                    "lastMergeReverse" to s.lastMergeReverse,
+                    "imagesToOrder" to saveUris(s.imagesToOrder),
+                    "imagesToConvert" to saveUris(s.imagesToConvert),
+                    "compareFiles" to saveSlots(s.compareFiles),
+                    "compareSlot" to s.compareSlot,
+                    "lastCompare" to saveSlots(s.lastCompare),
+                    "batchFiles" to saveUris(s.batchFiles),
+                    "batchTrimmed" to s.batchTrimmed,
+                    "insertBase" to s.insertBase?.let { ArrayList(it) },
+                    "activeCropSourcePath" to s.activeCropSourcePath,
+                    "activeCropUri" to s.activeCropUri,
+                    "cropReturn" to s.cropReturn,
+                    "savingEditor" to s.savingEditor,
+                    "saveSourcePath" to s.saveSourcePath,
+                    "optionsFor" to s.optionsFor,
+                )
+            },
+            restore = { m ->
+                PdfToolsUiState().apply {
+                    selectedTool = m["selectedTool"] as String?
+                    pendingUri = m["pendingUri"] as Uri?
+                    pendingImageUris = restoreUris(m["pendingImageUris"])
+                    officeUri = m["officeUri"] as Uri?
+                    straightenUri = m["straightenUri"] as Uri?
+                    repeatPending = m["repeatPending"] as String?
+                    introToolId = m["introToolId"] as String?
+                    chooserTileId = m["chooserTileId"] as String?
+                    showOcrDialog = m.flag("showOcrDialog")
+                    showCompressDialog = m.flag("showCompressDialog")
+                    showCompressImageDialog = m.flag("showCompressImageDialog")
+                    showConvertImageDialog = m.flag("showConvertImageDialog")
+                    showResizeImageDialog = m.flag("showResizeImageDialog")
+                    showEnhanceImagePage = m.flag("showEnhanceImagePage")
+                    showImageToTextPage = m.flag("showImageToTextPage")
+                    showPdfToImagesDialog = m.flag("showPdfToImagesDialog")
+                    showExtractImagesPage = m.flag("showExtractImagesPage")
+                    showRepairPage = m.flag("showRepairPage")
+                    showPasswordDialog = m.flag("showPasswordDialog")
+                    showSplitDialog = m.flag("showSplitDialog")
+                    showOrganizerSheet = m.flag("showOrganizerSheet")
+                    organizerMode = m["organizerMode"] as String? ?: "organize"
+                    showWatermarkDialog = m.flag("showWatermarkDialog")
+                    showPageNumbersDialog = m.flag("showPageNumbersDialog")
+                    showGreyscaleDialog = m.flag("showGreyscaleDialog")
+                    showInvertDialog = m.flag("showInvertDialog")
+                    showFlattenDialog = m.flag("showFlattenDialog")
+                    showCropPdfDialog = m.flag("showCropPdfDialog")
+                    showRedactDialog = m.flag("showRedactDialog")
+                    showNupDialog = m.flag("showNupDialog")
+                    showPdfADialog = m.flag("showPdfADialog")
+                    showRedactBoxesEditor = m.flag("showRedactBoxesEditor")
+                    showHeaderFooterDialog = m.flag("showHeaderFooterDialog")
+                    showSanitisePage = m.flag("showSanitisePage")
+                    showPdfToTextDialog = m.flag("showPdfToTextDialog")
+                    pdfTextFormat = m["pdfTextFormat"] as TextExportFormat? ?: TextExportFormat.WORD
+                    ordering = restoreUris(m["ordering"])
+                    lastMergeOrder = restoreUris(m["lastMergeOrder"])
+                    lastMergeInterleave = m.flag("lastMergeInterleave")
+                    lastMergeReverse = m["lastMergeReverse"] as Boolean? ?: true
+                    imagesToOrder = restoreUris(m["imagesToOrder"])
+                    imagesToConvert = restoreUris(m["imagesToConvert"])
+                    compareFiles = restoreSlots(m["compareFiles"])
+                    compareSlot = m["compareSlot"] as Int? ?: 0
+                    lastCompare = restoreSlots(m["lastCompare"])
+                    batchFiles = restoreUris(m["batchFiles"])
+                    batchTrimmed = m.flag("batchTrimmed")
+                    insertBase = (m["insertBase"] as List<*>?)?.map { it as Int }
+                    activeCropSourcePath = m["activeCropSourcePath"] as String?
+                    activeCropUri = m["activeCropUri"] as Uri?
+                    cropReturn = m["cropReturn"] as String?
+                    savingEditor = m["savingEditor"] as String?
+                    saveSourcePath = m["saveSourcePath"] as String?
+                    optionsFor = m["optionsFor"] as Uri?
+                }
+            }
+        )
+    }
+}
+
+/** The screen's [PdfToolsUiState], kept through a rotation and after the app was ended by the system. */
+@Composable
+internal fun rememberPdfToolsUiState(): PdfToolsUiState = rememberSaveable(saver = PdfToolsUiState.Saver) { PdfToolsUiState() }
+
+private fun Map<String, Any?>.flag(key: String): Boolean = this[key] as Boolean? ?: false
+
+/** Files picked for a tool, saved as strings (null when nothing is picked), as the screen's list saver did. */
+private fun saveUris(list: List<Uri>?): ArrayList<String>? = list?.let { ArrayList(it.map(Uri::toString)) }
+
+private fun restoreUris(saved: Any?): List<Uri>? = (saved as List<*>?)?.map { Uri.parse(it as String) }
+
+/** The two Compare PDFs slots; an empty slot is saved as an empty string, as the screen's slot saver did. */
+private fun saveSlots(list: List<Uri?>?): ArrayList<String>? = list?.let { ArrayList(it.map { uri -> uri?.toString().orEmpty() }) }
+
+private fun restoreSlots(saved: Any?): List<Uri?>? =
+    (saved as List<*>?)?.map { s -> (s as String).takeIf { it.isNotEmpty() }?.let(Uri::parse) }

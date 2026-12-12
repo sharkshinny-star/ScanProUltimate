@@ -1,0 +1,157 @@
+package com.example.scanpro.backup
+
+import android.content.Context
+import android.net.Uri
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.example.scanpro.work.ScheduledBackupWorker
+import java.security.KeyStore
+import java.util.concurrent.TimeUnit
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import com.example.scanpro.data.BackupOutcome
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+/**
+ * Seals the backup password so the scheduled run can use it without asking (R152). The sealing key lives in the
+ * Android Keystore and never leaves the device; the sealed text is useless anywhere else.
+ */
+interface SecretBox {
+    fun seal(plain: String): String
+    /** The original text, or null when it cannot be opened (key lost after a restore to another phone, or reset). */
+    fun open(sealed: String): String?
+}
+
+class KeystoreSecretBox(private val alias: String = "scanpro_scheduled_backup") : SecretBox {
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(alias, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    override fun seal(plain: String): String {
+        val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, key()) }
+        val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(encrypted, Base64.NO_WRAP)
+    }
+
+    override fun open(sealed: String): String? = runCatching {
+        val (iv, data) = sealed.split(":", limit = 2).map { Base64.decode(it, Base64.NO_WRAP) }
+        val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv)) }
+        String(cipher.doFinal(data), Charsets.UTF_8)
+    }.getOrNull()
+
+    fun forget() {
+        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias) }
+    }
+
+    private companion object { const val TRANSFORM = "AES/GCM/NoPadding" }
+}
+
+enum class ScheduledBackupStatus { NEVER, OK, FOLDER_LOST, PASSWORD_LOST, FAILED, PARTIAL }
+
+data class ScheduledBackupState(
+    val enabled: Boolean = false,
+    val folder: Uri? = null,
+    val everyDays: Int = DEFAULT_DAYS,
+    val lastRunAt: Long = 0L,
+    val status: ScheduledBackupStatus = ScheduledBackupStatus.NEVER
+) {
+    companion object {
+        const val DEFAULT_DAYS = 7
+        val CHOICES = listOf(1, 7, 30)
+    }
+}
+
+/** Settings of the scheduled backup. Plain preferences: the password is only ever stored sealed by [SecretBox]. */
+class ScheduledBackupStore(context: Context, private val box: SecretBox = KeystoreSecretBox()) {
+    private val prefs = context.applicationContext.getSharedPreferences("scheduled_backup", Context.MODE_PRIVATE)
+
+    fun state(): ScheduledBackupState = ScheduledBackupState(
+        enabled = prefs.getBoolean(KEY_ENABLED, false),
+        folder = prefs.getString(KEY_FOLDER, null)?.let(Uri::parse),
+        everyDays = prefs.getInt(KEY_DAYS, ScheduledBackupState.DEFAULT_DAYS),
+        lastRunAt = prefs.getLong(KEY_LAST_AT, 0L),
+        status = runCatching { ScheduledBackupStatus.valueOf(prefs.getString(KEY_STATUS, null) ?: "NEVER") }
+            .getOrDefault(ScheduledBackupStatus.NEVER)
+    )
+
+    fun enable(folder: Uri, password: String, everyDays: Int = state().everyDays) {
+        prefs.edit()
+            .putBoolean(KEY_ENABLED, true).putString(KEY_FOLDER, folder.toString()).putString(KEY_PASSWORD, box.seal(password))
+            .putInt(KEY_DAYS, everyDays).putString(KEY_STATUS, ScheduledBackupStatus.NEVER.name).apply()
+    }
+
+    fun disable() {
+        prefs.edit().putBoolean(KEY_ENABLED, false).remove(KEY_PASSWORD).apply()
+        (box as? KeystoreSecretBox)?.forget()
+    }
+
+    fun setEveryDays(days: Int) { prefs.edit().putInt(KEY_DAYS, days).apply() }
+
+    fun password(): String? = prefs.getString(KEY_PASSWORD, null)?.let(box::open)
+
+    fun record(status: ScheduledBackupStatus, now: Long = System.currentTimeMillis()) {
+        prefs.edit().putString(KEY_STATUS, status.name).apply { if (status == ScheduledBackupStatus.OK) putLong(KEY_LAST_AT, now) }.apply()
+    }
+
+    private companion object {
+        const val KEY_ENABLED = "enabled"; const val KEY_FOLDER = "folder"; const val KEY_PASSWORD = "sealed_password"
+        const val KEY_DAYS = "every_days"; const val KEY_LAST_AT = "last_at"; const val KEY_STATUS = "status"
+    }
+}
+
+/** Naming and tidy-up of the dated folders the scheduled backup creates. Only folders matching this name are ever pruned. */
+object ScheduledBackupFolders {
+    const val KEEP = 3
+    private val pattern = Regex("""^ScanPro backup \d{4}-\d{2}-\d{2}( \(\d+\))?$""")
+
+    fun nameFor(now: Long): String =
+        "ScanPro backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+
+    /**
+     * BUG-data-1: a complete run prunes freely. If a document was skipped (unreadable pages) or nothing was written, the
+     * folder of the last complete run may hold the last good copy of it, so that folder is kept as well. PARTIAL is not
+     * stored as a last successful time (KEY_LAST_AT stays OK-only on purpose).
+     */
+    fun shouldPrune(outcome: BackupOutcome): Boolean = outcome.skipped == 0 && outcome.written > 0
+
+    /**
+     * Names to delete so only the newest [keep] of this app's own backup folders remain, plus the folders named [protect]
+     * (the last complete run, with any " (n)" copy the picker made the same day). The user's other folders are untouched.
+     * Keeping [protect] after partial runs bounds the folder count at [keep] + 1 instead of letting it grow without limit.
+     */
+    fun toPrune(names: List<String>, keep: Int = KEEP, protect: String? = null): List<String> =
+        names.filter(pattern::matches).sortedDescending().drop(keep)
+            .filterNot { protect != null && (it == protect || it.startsWith("$protect (")) }
+}
+
+object ScheduledBackupScheduler {
+    const val UNIQUE_NAME = "scanpro-scheduled-backup"
+
+    fun schedule(context: Context, everyDays: Int) {
+        val request = PeriodicWorkRequestBuilder<ScheduledBackupWorker>(everyDays.toLong(), TimeUnit.DAYS)
+            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).setRequiresStorageNotLow(true).build())
+            .setInitialDelay(1, TimeUnit.HOURS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    fun cancel(context: Context) { WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_NAME) }
+}

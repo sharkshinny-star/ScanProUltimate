@@ -1,6 +1,7 @@
 package com.example.scanpro.data
 
 import org.junit.Assert.assertEquals
+import com.example.scanpro.core.util.fileSafeName
 import org.junit.Test
 
 class FileSafeNameTest {
@@ -14,5 +15,12 @@ class FileSafeNameTest {
     fun `replaces only file-system-unsafe characters`() {
         assertEquals("Invoice_ 12_03_2024", fileSafeName("Invoice: 12/03/2024"))
         assertEquals("Document", fileSafeName("   "))
+    }
+
+    @Test
+    fun `a name cut to 80 characters does not end in a space or dot (F555)`() {
+        val cut = fileSafeName("a".repeat(79) + " . tail")
+        assertEquals("a".repeat(79), cut)
+        assertEquals(80, fileSafeName("b".repeat(200)).length)
     }
 }

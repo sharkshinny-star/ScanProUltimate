@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.designsystem.MotionTokens
+
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -57,7 +59,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.Eyebrow
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.navigation.ScanProDestinations
 import java.util.Calendar
 
@@ -112,15 +114,15 @@ internal fun HomeTipCard(onAction: (TipAction) -> Unit, onHide: () -> Unit, modi
                 Icon(Icons.Rounded.TipsAndUpdates, contentDescription = null, tint = TileTone.Amber.content(), modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Eyebrow(stringResource(R.string.tip_eyebrow), color = TileTone.Amber.content(), modifier = Modifier.weight(1f))
-                IconButton(onClick = onHide, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onHide, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.tip_cd_hide), modifier = Modifier.size(18.dp))
                 }
             }
             AnimatedContent(
                 targetState = index,
                 transitionSpec = {
-                    (slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260))) togetherWith
-                        (slideOutHorizontally(tween(200)) { -it / 6 } + fadeOut(tween(160)))
+                    (slideInHorizontally(tween(MotionTokens.MEDIUM_MS)) { it / 6 } + fadeIn(tween(MotionTokens.MEDIUM_MS))) togetherWith
+                        (slideOutHorizontally(tween(MotionTokens.MEDIUM_MS)) { -it / 6 } + fadeOut(tween(MotionTokens.SMALL_MS)))
                 },
                 label = "tip"
             ) { shown ->
@@ -150,7 +152,7 @@ internal fun HomeTipCard(onAction: (TipAction) -> Unit, onHide: () -> Unit, modi
                             FilledTonalButton(
                                 onClick = { onAction(tip.target) },
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                modifier = Modifier.defaultMinSize(minHeight = 36.dp)
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
                                 Text(
                                     stringResource(tip.action),
@@ -162,7 +164,7 @@ internal fun HomeTipCard(onAction: (TipAction) -> Unit, onHide: () -> Unit, modi
                             TextButton(
                                 onClick = { index = (index + 1) % homeTips.size },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.defaultMinSize(minHeight = 36.dp)
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
                                 Text(
                                     stringResource(R.string.tip_next),

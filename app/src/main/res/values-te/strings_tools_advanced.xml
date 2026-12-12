@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_merge_interleave_title">పేజీలు ఒకదాని తర్వాత ఒకటి</string>
+    <string name="tools_merge_interleave_sub">ముందు, వెనుక స్కాన్‌ల కోసం: ప్రతి ఫైల్‌లోని పేజీ 1, ఆపై పేజీ 2, అలా కొనసాగుతుంది</string>
+    <string name="tools_merge_reverse_title">వెనుక పేజీలు వ్యతిరేక క్రమంలో</string>
+    <string name="tools_merge_reverse_sub">కట్టను తిప్పి స్కాన్ చేసినప్పటిలా, రెండో ఫైల్ చివరి వెనుక పేజీతో మొదలవుతుంది</string>
+    <string name="tools_merge_interleave_uneven">ఫైళ్లలో %1$d, %2$d పేజీలు ఉన్నాయి: అదనపు పేజీలు చివరలో వస్తాయి.</string>
+    <string name="tools_split_mode_bookmarks">అధ్యాయం ప్రకారం</string>
+    <string name="tools_split_mode_bookmarks_desc">బుక్‌మార్క్‌లలోని ప్రతి అధ్యాయానికి ఒక PDF</string>
+    <string name="tools_split_mode_size">ఫైల్ పరిమాణం ప్రకారం</string>
+    <string name="tools_split_mode_size_desc">ఈమెయిల్‌కు జత చేయగలిగేంత చిన్న భాగాలు</string>
+    <string name="tools_split_no_bookmarks">ఈ PDFలో విభజించడానికి బుక్‌మార్క్‌లు లేవు. వేరే పద్ధతిని ఎంచుకోండి.</string>
+    <string name="tools_split_reading_bookmarks">బుక్‌మార్క్‌లను చదువుతోంది…</string>
+    <string name="tools_split_enter_size">ఒక ఫైల్ గరిష్ఠ పరిమాణాన్ని MBలో నమోదు చేయండి</string>
+    <string name="tools_split_size_already_under">PDF ఇప్పటికే %1$s కంటే తక్కువగా ఉంది: విభజించడానికి ఏమీ లేదు.</string>
+    <string name="tools_split_size_chip">%1$d MB</string>
+    <string name="tools_split_size_label">గరిష్ఠ ఫైల్ పరిమాణం (MB)</string>
+    <string name="tools_split_size_hint">దీని కంటే పెద్ద ఒక్క పేజీ పూర్తిగానే ఉంటుంది</string>
+    <string name="tools_split_size_email_hint">ఇమెయిల్ కోసం పరిమితిలో సుమారు మూడు వంతులు ఎంచుకోండి: ఇమెయిల్ ఫైల్‌ను సుమారు మూడో వంతు పెద్దదిగా చేస్తుంది (25 MB పరిమితికి 18 MB, 20 MB కి 15 MB).</string>
+    <string name="tools_split_name_page">%1$s పేజీ %2$s</string>
+    <string name="tools_split_name_part">%1$s భాగం %2$d పేజీలు %3$d నుండి %4$d</string>
+    <string name="tools_split_name_range">%1$s పరిధి %2$d పేజీలు %3$d నుండి %4$d</string>
+    <string name="tools_split_name_chapter">%1$s %2$s పేజీలు %3$d నుండి %4$d</string>
+    <string name="tools_split_before_first_chapter">మొదటి అధ్యాయానికి ముందు</string>
+    <plurals name="tools_split_chapter_pages">
+        <item quantity="one">పేజీ %1$s</item>
+        <item quantity="other">పేజీలు %1$s · %2$d పేజీలు</item>
+    </plurals>
+    <plurals name="tools_split_size_estimate">
+        <item quantity="one">సుమారు %1$d ఫైల్, గరిష్ఠంగా %2$s</item>
+        <item quantity="other">సుమారు %1$d ఫైళ్లు, ఒక్కొక్కటి గరిష్ఠంగా %2$s, కలిపి ZIPగా సేవ్ అవుతాయి</item>
+    </plurals>
+    <plurals name="tools_split_size_oversize">
+        <item quantity="one">%1$d ఫైల్ ఇంకా %2$s కంటే పెద్దదిగా ఉంది: అంత పెద్ద ఒక్క పేజీని విభజించలేము.</item>
+        <item quantity="other">%1$d ఫైళ్లు ఇంకా %2$s కంటే పెద్దవిగా ఉన్నాయి: అంత పెద్ద ఒంటరి పేజీలను విభజించలేము.</item>
+    </plurals>
+    <string name="tools_redact_find_title">వ్యక్తిగత వివరాలను కనుగొనండి</string>
+    <string name="tools_redact_find_sub">ఈ PDFలోని ఈమెయిల్ చిరునామాలు, ఫోన్ నంబర్లు, కార్డ్, ID నంబర్లు</string>
+    <string name="tools_redact_find_busy">వ్యక్తిగత వివరాల కోసం వెతుకుతోంది…</string>
+    <string name="tools_redact_find_none">ఈమెయిల్ చిరునామాలు, ఫోన్ నంబర్లు, కార్డ్ లేదా ID నంబర్లు ఏవీ కనబడలేదు.</string>
+    <string name="tools_redact_find_review">నల్లగా దాచాల్సిన వాటిని టిక్ చేయండి. ఆపై ప్రతిదీ PDF అంతటా వెతకబడుతుంది.</string>
+    <string name="tools_redact_find_kind_email">ఈమెయిల్ చిరునామాలు</string>
+    <string name="tools_redact_find_kind_phone">ఫోన్ నంబర్లు</string>
+    <string name="tools_redact_find_kind_card">కార్డ్ నంబర్లు</string>
+    <string name="tools_redact_find_kind_id">ID, ఖాతా నంబర్లు</string>
+    <plurals name="tools_redact_find_add">
+        <item quantity="one">%1$dని జాబితాకు జోడించండి</item>
+        <item quantity="other">%1$dని జాబితాకు జోడించండి</item>
+    </plurals>
+    <plurals name="tools_redact_find_times">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s · %2$d సార్లు</item>
+    </plurals>
+    <string name="pn_bates_title">బేట్స్ నంబర్</string>
+    <string name="pn_bates_sub">న్యాయ పత్రాల కోసం: ప్రతి పేజీపై ఒక ప్రిఫిక్స్, వరుస సంఖ్య</string>
+    <string name="pn_bates_prefix">ప్రిఫిక్స్</string>
+    <string name="pn_bates_start">మొదటి సంఖ్య</string>
+    <string name="pn_bates_digits">అంకెలు</string>
+    <string name="pn_bates_run">పేజీలకు %1$s నుండి %2$s వరకు</string>
+    <string name="pn_bates_need_start">మొదటి సంఖ్యను నమోదు చేయండి</string>
+    <string name="pn_bates_success">బేట్స్ నంబర్లు %1$s నుండి %2$s వరకు జోడించబడ్డాయి</string>
+    <string name="pdfa_unprotected_note">PDF/A పాస్‌వర్డ్‌లను అనుమతించదు: ఈ కాపీ పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది.</string>
+    <string name="bookmarks_discard_title">బుక్‌మార్క్ మార్పులను వదిలేయాలా?</string>
+    <string name="bookmarks_discard_body">మీరు జోడించిన, పేరు మార్చిన లేదా జరిపిన బుక్‌మార్క్‌లు ఇంకా సేవ్ కాలేదు.</string>
+    <string name="tools_batch_chain_delete_title">“%1$s” చైన్‌ను తొలగించాలా?</string>
+    <string name="tools_batch_chain_delete_body">దీని దశలు మీరు సేవ్ చేసిన చైన్‌ల నుండి తీసివేయబడతాయి. దీనితో చేసిన ఫైళ్లు అలాగే ఉంటాయి.</string>
+    <string name="bookmarks_keeps_link">ఈ బుక్‌మార్క్ ఒక వెబ్ పేజీని లేదా వేరే ఫైల్‌ను తెరుస్తుంది. దాన్ని ఉంచడానికి పేజీని ఖాళీగా వదలండి, లేదా అక్కడికి వెళ్లేలా పేజీ సంఖ్య ఇవ్వండి.</string>
+    <string name="tools_result_repeat">మరో PDFపై ఇవే సెట్టింగ్‌లు</string>
+    <string name="tools_result_copy_text">టెక్స్ట్ కాపీ చేయండి</string>
+</resources>

@@ -1,7 +1,13 @@
 package com.example.scanpro.core.designsystem
 
+import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import com.example.scanpro.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalInspectionMode
+import kotlin.math.PI
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +24,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -54,6 +64,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberUpdatedState
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import java.util.Calendar
+import kotlin.math.sin
 
 /*
  * Brand building blocks shared by the welcome, lock, home and settings screens: the mark, the wordmark,
@@ -70,10 +99,24 @@ fun BrandMark(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     /** Draw the mark on a transparent background (for use on the gradient itself). */
-    bare: Boolean = false
+    bare: Boolean = false,
+    /** Home's mark: the scan line sweeps the page once per launch, and again when [documentCount] goes up. */
+    sweep: Boolean = false,
+    /** Documents in the library, or null while not known yet. A rise means a scan (or import) was just saved. */
+    documentCount: Int? = null
 ) {
     val brand = ScanProTheme.colors
     val name = stringResource(R.string.brand_wordmark)
+    // 1 is at rest; 0 to 1 is one sweep. Read in the draw phase, so a sweep only redraws this canvas.
+    val sweepProgress = remember { Animatable(1f) }
+    if (sweep && rememberMotionEnabled() && !LocalInspectionMode.current) {
+        LaunchedEffect(documentCount) {
+            if (BrandSweep.shouldPlay(documentCount)) {
+                sweepProgress.snapTo(0f)
+                sweepProgress.animateTo(1f, tween(SWEEP_MILLIS, easing = LinearEasing))
+            }
+        }
+    }
     Canvas(
         modifier
             .size(size)
@@ -90,12 +133,61 @@ fun BrandMark(
                 cornerRadius = CornerRadius(s * 0.26f)
             )
         }
-        drawScanGlyph(s, paper = Color.White, ink = brand.gradientStart.copy(alpha = 0.55f), line = brand.scanLine, bracket = Color.White.copy(alpha = 0.9f))
+        drawScanGlyph(
+            s, paper = Color.White, ink = brand.gradientStart.copy(alpha = 0.55f), line = brand.scanLine,
+            bracket = Color.White.copy(alpha = 0.9f), sweep = sweepProgress.value
+        )
     }
 }
 
+private const val SWEEP_MILLIS = 1100
+
+/**
+ * When Home's mark sweeps: the first time it is shown after the app starts, then each time the library's document
+ * count goes up (kept for the whole process, so coming back to Home from the camera still sees the rise).
+ */
+internal object BrandSweep {
+    private var launched = false
+    private var lastCount = -1
+
+    fun shouldPlay(count: Int?): Boolean {
+        val rose = count != null && lastCount >= 0 && count > lastCount
+        if (count != null) lastCount = count
+        if (!launched) {
+            launched = true
+            return true
+        }
+        return rose
+    }
+
+    /** For tests. */
+    internal fun reset() {
+        launched = false
+        lastCount = -1
+    }
+}
+
+/**
+ * Where the scan line is (in the glyph's 108-unit square) [t] of the way through a sweep: down the page from the top
+ * to the bottom, then back up to rest in the middle. 1 and above is at rest.
+ */
+internal fun scanLineY(t: Float): Float {
+    if (t >= 1f) return SCAN_REST_Y
+    fun ease(x: Float) = x * x * (3f - 2f * x)
+    return if (t < SWEEP_DOWN) {
+        SCAN_TOP_Y + (SCAN_BOTTOM_Y - SCAN_TOP_Y) * ease((t / SWEEP_DOWN).coerceIn(0f, 1f))
+    } else {
+        SCAN_BOTTOM_Y + (SCAN_REST_Y - SCAN_BOTTOM_Y) * ease(((t - SWEEP_DOWN) / (1f - SWEEP_DOWN)).coerceIn(0f, 1f))
+    }
+}
+
+private const val SCAN_REST_Y = 55.5f
+private const val SCAN_TOP_Y = 28f
+private const val SCAN_BOTTOM_Y = 80f
+private const val SWEEP_DOWN = 0.65f
+
 /** The paper-and-brackets glyph on its own, sized to a square of [s] px. Shared by the mark and illustrations. */
-internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: Color, bracket: Color) {
+internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: Color, bracket: Color, sweep: Float = 1f) {
     val u = s / 108f
     // Sheet with a folded corner.
     val sheet = Path().apply {
@@ -122,8 +214,23 @@ internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: C
     val lineStroke = Stroke(width = 4f * u, cap = StrokeCap.Round)
     drawLine(ink, Offset(43f * u, 46f * u), Offset(58f * u, 46f * u), lineStroke.width, StrokeCap.Round)
     drawLine(ink, Offset(43f * u, 65f * u), Offset(63f * u, 65f * u), lineStroke.width, StrokeCap.Round)
-    // Scan line, running past the sheet on both sides.
-    drawLine(line, Offset(24f * u, 55.5f * u), Offset(84f * u, 55.5f * u), 5f * u, StrokeCap.Round)
+    // Scan line, running past the sheet on both sides; during a sweep it moves, with a soft glow on the part just read.
+    val y = scanLineY(sweep)
+    if (sweep < 1f) {
+        val glow = sin(sweep * PI.toFloat()) * 0.45f
+        val down = sweep < SWEEP_DOWN
+        val from = if (down) y - 14f else y
+        val to = if (down) y else y + 14f
+        drawRect(
+            Brush.verticalGradient(
+                if (down) listOf(Color.Transparent, line.copy(alpha = glow)) else listOf(line.copy(alpha = glow), Color.Transparent),
+                startY = from * u, endY = to * u
+            ),
+            topLeft = Offset(30f * u, from * u),
+            size = androidx.compose.ui.geometry.Size(48f * u, (to - from) * u)
+        )
+    }
+    drawLine(line, Offset(24f * u, y * u), Offset(84f * u, y * u), 5f * u, StrokeCap.Round)
     // Brackets.
     val bw = 4.5f * u
     fun bracket(x: Float, y: Float, dx: Float, dy: Float) {
@@ -157,16 +264,18 @@ fun BrandWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.co
 }
 
 /** Time-based greeting string resource (Good morning / afternoon / evening). */
-@androidx.annotation.StringRes
+@StringRes
 fun greetingRes(hour: Int): Int =
     when (hour) {
-        in 4..11 -> R.string.greeting_morning
+        // F140: everything outside 4-16 used to be evening, so Home said "Good evening" at 2 am.
+        in 5..11 -> R.string.greeting_morning
         in 12..16 -> R.string.greeting_afternoon
-        else -> R.string.greeting_evening
+        in 17..23 -> R.string.greeting_evening
+        else -> R.string.greeting_night
     }
 
-@androidx.annotation.StringRes
-fun greetingRes(): Int = greetingRes(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+@StringRes
+fun greetingRes(): Int = greetingRes(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
 
 /** Mark and wordmark side by side, with an optional uppercase wishing message/subtitle underneath. */
 @Composable
@@ -174,11 +283,15 @@ fun BrandLockup(
     modifier: Modifier = Modifier,
     markSize: Dp = 28.dp,
     color: Color = MaterialTheme.colorScheme.onSurface,
-    subtitle: String? = null
+    subtitle: String? = null,
+    /** Home: the mark's scan line sweeps (see [BrandMark]). */
+    sweep: Boolean = false,
+    documentCount: Int? = null
 ) {
-    Column(modifier = modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BrandMark(size = markSize)
+    Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
+        // The app's name is the heading of Home (R132): with no recent documents there is no other one.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
+            BrandMark(size = markSize, sweep = sweep, documentCount = documentCount)
             Spacer(Modifier.width(10.dp))
             BrandWordmark(color = color)
         }
@@ -196,18 +309,55 @@ fun BrandLockup(
     }
 }
 
+/** Whether the system animator scale is above 0 (animations on); true when it cannot be read. */
+fun readMotionEnabled(context: Context): Boolean = runCatching {
+    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+}.getOrDefault(true)
+
+/**
+ * Whether animations are on, provided once at the root (MainActivity) by [rememberLiveMotionEnabled] so every
+ * reader follows a change in the system settings while the app is open. Null where nothing provides it.
+ */
+val LocalMotionEnabled = compositionLocalOf<Boolean?> { null }
+
+/**
+ * Reads the animator scale and keeps it current: a settings observer updates it when the person turns
+ * animations off or on while the app is open, instead of the first value being kept until the app restarts.
+ */
+@Composable
+fun rememberLiveMotionEnabled(): Boolean {
+    val context = LocalContext.current
+    val enabled = remember(context) { mutableStateOf(readMotionEnabled(context)) }
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                enabled.value = readMotionEnabled(context)
+            }
+        }
+        val registered = runCatching {
+            resolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer
+            )
+        }.isSuccess
+        // Catch a change made while the observer was not registered (for example while the screen was rebuilt).
+        enabled.value = readMotionEnabled(context)
+        onDispose { if (registered) resolver.unregisterContentObserver(observer) }
+    }
+    return enabled.value
+}
+
 /**
  * False when the person has turned animations off in developer or accessibility settings (animator
  * scale 0), so decorative loops can stay still instead of fighting that choice and burning battery.
+ * Follows [LocalMotionEnabled] (kept current at the root); a one-off read only where nothing provides it.
  */
 @Composable
 fun rememberMotionEnabled(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember(context) {
-        runCatching {
-            android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-        }.getOrDefault(true)
-    }
+    val provided = LocalMotionEnabled.current
+    val context = LocalContext.current
+    val fallback = remember(context) { readMotionEnabled(context) }
+    return provided ?: fallback
 }
 
 /**
@@ -221,13 +371,15 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
     val dark = MaterialTheme.colorScheme.onBackground.luminanceApprox() > 0.5f
     val strength = if (dark) 0.34f else 0.22f
     val transition = rememberInfiniteTransition(label = "aurora")
-    val animatedDrift by transition.animateFloat(
+    // Not read here (no `by`): read while drawing, so the drift redraws the backdrop without recomposing it and its content
+    // sixty times a second.
+    val animatedDrift = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
         label = "drift"
     )
-    val drift by rememberUpdatedState(if (animated) animatedDrift else 0.5f)
+    val stillAnimated by rememberUpdatedState(animated)
     Box(
         modifier
             .fillMaxSize()
@@ -236,7 +388,7 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
                 val w = size.width
                 val h = size.height
                 onDrawBehind {
-                    val d = drift
+                    val d = if (stillAnimated) animatedDrift.value else 0.5f
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(brand.gradientEnd.copy(alpha = strength), Color.Transparent),
@@ -271,7 +423,11 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
 
 private fun Color.luminanceApprox(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
-/** The primary call-to-action: full-width, on the brand gradient. */
+/**
+ * The primary call-to-action: full-width, on the brand gradient. At least 56 dp tall; a label that wraps at large text
+ * makes it taller instead of being clipped (R230). The gradient is drawn on the button itself, so it covers whatever
+ * height a caller gives it (a row of two buttons stretches both to the taller one).
+ */
 @Composable
 fun GradientButton(
     text: String,
@@ -286,34 +442,32 @@ fun GradientButton(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
             contentColor = brand.onGradient,
             disabledContainerColor = Color.Transparent,
             disabledContentColor = brand.onGradient.copy(alpha = 0.6f)
         ),
-        modifier = modifier.height(56.dp)
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(
+                Brush.horizontalGradient(
+                    if (enabled) listOf(brand.gradientStart, brand.gradientEnd)
+                    else listOf(brand.gradientStart.copy(alpha = 0.5f), brand.gradientEnd.copy(alpha = 0.5f))
+                )
+            )
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .background(
-                    Brush.horizontalGradient(
-                        if (enabled) listOf(brand.gradientStart, brand.gradientEnd)
-                        else listOf(brand.gradientStart.copy(alpha = 0.5f), brand.gradientEnd.copy(alpha = 0.5f))
-                    )
-                ),
-            contentAlignment = Alignment.Center
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
             }
+            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }
@@ -329,13 +483,18 @@ fun SectionHeader(
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
+            )
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Text(actionLabel, style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -381,6 +540,23 @@ class TileTone(val lightContainer: Color, val lightContent: Color, val darkConta
 
 @Composable
 fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminanceApprox() < 0.5f
+
+/**
+ * D6: the one amber of the favourite star, wherever it is shown (the Document screen's top bar, the list row and the
+ * grid badge), so a favourite looks the same everywhere and in every colour theme. These are the default theme's own
+ * ambers, the ones its list stars already used, so that theme's Home is unchanged; the Document screen's star used a
+ * third amber (0xFFC47A00) in both light and dark. Both stay at least 3:1 on every card colour, a selected one included.
+ */
+object FavouriteStar {
+    val Light = Color(0xFF8F5300)
+    val Dark = Color(0xFFFFB95C)
+
+    fun colour(dark: Boolean): Color = if (dark) Dark else Light
+}
+
+/** [FavouriteStar]'s amber for the current theme. */
+@Composable
+fun favouriteStarColour(): Color = FavouriteStar.colour(isDarkTheme())
 
 /** A rounded square holding an icon on a toned background; the building block of tiles and settings rows. */
 @Composable
@@ -446,7 +622,7 @@ fun DarkToolAction(
         modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (highlighted) DarkChrome.highlight.copy(alpha = 0.16f) else Color.Transparent)
-            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (highlighted) stateDescription = "On" }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -474,7 +650,7 @@ fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         )
     ) {
         if (loading) {
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF04281E))
+            ProcessingDots(Color(0xFF04281E))
         } else {
             Text(text, fontWeight = FontWeight.Bold, maxLines = 1)
         }
@@ -492,19 +668,19 @@ fun DarkTextButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
 /** An outlined button that reads on the dark editor chrome. */
 @Composable
 fun DarkOutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    androidx.compose.material3.OutlinedButton(
+    OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = DarkChrome.text, disabledContentColor = DarkChrome.disabledText),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (enabled) 0.35f else 0.15f))
+        border = BorderStroke(1.dp, Color.White.copy(alpha = if (enabled) 0.35f else 0.15f))
     ) { Text(text) }
 }
 
 /** Round glass button for icons floating over an image, such as back or close. */
 @Composable
 fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = DarkChrome.glass, modifier = modifier) {
-        androidx.compose.material3.IconButton(onClick = onClick) { Icon(icon, contentDescription = contentDescription, tint = DarkChrome.text) }
+    Surface(shape = CircleShape, color = DarkChrome.glass, modifier = modifier) {
+        IconButton(onClick = onClick) { Icon(icon, contentDescription = contentDescription, tint = DarkChrome.text) }
     }
 }

@@ -1,5 +1,6 @@
 package com.example.scanpro.core.security
 
+import com.example.scanpro.core.launchPreferenceWrite
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.scanpro.core.di.ApplicationScope
 import com.example.scanpro.data.SettingsStore
@@ -49,7 +50,7 @@ class FolderLock @Inject constructor(
         if (folder.isBlank()) return
         // A folder locked while it is open stays open until the app is next left; the user is looking at it.
         if (lock) unlocked.value = unlocked.value + key(folder)
-        scope.launch { settings.setFolderLocked(key(folder), lock) }
+        scope.launchPreferenceWrite { settings.setFolderLocked(key(folder), lock) }
     }
 
     /** Opens [folder] for this session, after the phone's unlock succeeded. */
@@ -62,8 +63,9 @@ class FolderLock @Inject constructor(
     fun rename(oldName: String, newName: String) {
         if (!isLocked(oldName)) return
         scope.launch {
-            settings.setFolderLocked(key(oldName), false)
+            // The new name first: stopped between the two writes, the folder stays locked instead of coming out open (F293).
             settings.setFolderLocked(key(newName), true)
+            if (key(newName) != key(oldName)) settings.setFolderLocked(key(oldName), false)
         }
         if (key(oldName) in unlocked.value) unlocked.value = unlocked.value - key(oldName) + key(newName)
     }
