@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.phonepdfs
 
 import android.net.Uri
+import java.util.Objects
 
 /** The kinds of file "Files on this phone" lists. */
 enum class PhoneFileKind { PDF, IMAGE, WORD, EXCEL, POWERPOINT, TEXT }
@@ -134,7 +135,7 @@ object PhoneFiles {
     ) {
         override fun equals(other: Any?) = other is MemoKey && other.all === all && other.kind == kind && other.path == path &&
             other.filter == filter && other.query == query && other.sort == sort && other.ascending == ascending
-        override fun hashCode() = java.util.Objects.hash(System.identityHashCode(all), kind, path, filter, query, sort, ascending)
+        override fun hashCode() = Objects.hash(System.identityHashCode(all), kind, path, filter, query, sort, ascending)
     }
 
     private val memo = object : LinkedHashMap<MemoKey, Any>(16, 0.75f, true) {

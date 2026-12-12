@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
+import com.example.scanpro.core.memory.MemoryTrim
 
 /**
  * Small thumbnails for "Files on this phone": the picture itself for images, the first page for PDFs. Made off the main
@@ -31,7 +34,7 @@ import kotlinx.coroutines.withContext
  */
 object PhoneThumbnails {
     /** About 8 MB of thumbnails; a 96 px square is about 36 KB. */
-    private val cache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+    private val cache = MemoryTrim.track(object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     })
     private val failed = HashSet<String>()
@@ -79,23 +82,23 @@ object PhoneThumbnails {
      * stored on its side (many camera apps do this) was shown sideways and a mirrored selfie reversed. The system's own
      * thumbnails (Android 10 and later, MediaStore files) are already upright.
      */
-    fun upright(context: Context, uri: android.net.Uri, bitmap: Bitmap): Bitmap {
+    fun upright(context: Context, uri: Uri, bitmap: Bitmap): Bitmap {
         val orientation = runCatching {
             context.contentResolver.openInputStream(uri)?.use { stream ->
-                androidx.exifinterface.media.ExifInterface(stream).getAttributeInt(
-                    androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION, androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
                 )
             }
         }.getOrNull() ?: return bitmap
         val matrix = android.graphics.Matrix()
         when (orientation) {
-            androidx.exifinterface.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
-            androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
-            androidx.exifinterface.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> { matrix.setRotate(180f); matrix.postScale(-1f, 1f) }
-            androidx.exifinterface.media.ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.setRotate(90f); matrix.postScale(-1f, 1f) }
-            androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
-            androidx.exifinterface.media.ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.setRotate(-90f); matrix.postScale(-1f, 1f) }
-            androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> { matrix.setRotate(180f); matrix.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.setRotate(90f); matrix.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.setRotate(-90f); matrix.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
             else -> return bitmap
         }
         val turned = runCatching { Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true) }.getOrNull() ?: return bitmap

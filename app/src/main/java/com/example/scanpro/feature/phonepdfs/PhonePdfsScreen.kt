@@ -135,6 +135,19 @@ import com.example.scanpro.core.designsystem.TileTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.content.Intent
+import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import com.example.scanpro.feature.tools.ToolsFocus
+import com.example.scanpro.feature.tools.ToolsFocusRequest
 
 /** What the screens around "Files on this phone" do with a file; all of them start from a user's tap. */
 class PhoneFileActions(
@@ -239,12 +252,12 @@ fun PhoneFilesPane(
     var previewing by remember { mutableStateOf<PhoneFile?>(null) }
     val processed by viewModel.processed.collectAsStateWithLifecycle()
     // A file from Google Drive, Dropbox, OneDrive or any other storage app, through the phone's own picker.
-    val pickScope = androidx.compose.runtime.rememberCoroutineScope()
+    val pickScope = rememberCoroutineScope()
     val cloudPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) pickScope.launch { openPicked(context, uri, actions, openWithTitle) }
     }
     val openProcessed = {
-        com.example.scanpro.feature.tools.ToolsFocusRequest.pending.value = com.example.scanpro.feature.tools.ToolsFocus.RESULTS
+        ToolsFocusRequest.pending.value = ToolsFocus.RESULTS
         actions.onOpenTools()
     }
     val openCloud = {
@@ -253,7 +266,7 @@ fun PhoneFilesPane(
         Unit
     }
     // Back steps out of the open folder before it leaves the screen.
-    androidx.activity.compose.BackHandler(enabled = state.hasAccess == true && state.folderPath != null, onBack = viewModel::folderUp)
+    BackHandler(enabled = state.hasAccess == true && state.folderPath != null, onBack = viewModel::folderUp)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         when (state.hasAccess) {
             null -> Unit
@@ -274,7 +287,7 @@ fun PhoneFilesPane(
                 onOpen = { file ->
                     // A file deleted in another app since the list was read: say so and refresh, instead of nothing (F293).
                     val gone = {
-                        android.widget.Toast.makeText(context, goneText, android.widget.Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, goneText, Toast.LENGTH_SHORT).show()
                         viewModel.refresh()
                     }
                     when (file.kind) {
@@ -285,7 +298,7 @@ fun PhoneFilesPane(
                 },
                 onFileAction = { file, action ->
                     val gone = {
-                        android.widget.Toast.makeText(context, goneText, android.widget.Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, goneText, Toast.LENGTH_SHORT).show()
                         viewModel.refresh()
                     }
                     when (action) {
@@ -308,7 +321,7 @@ fun PhoneFilesPane(
                         SelectionAction.IMAGES_TO_PDF -> handOff(context, files, PhoneFilesToTools.IMAGES_TO_PDF, actions)
                         SelectionAction.SHARE -> PhonePdfSource.shareableUris(context, files) { uris ->
                             if (uris.isEmpty()) {
-                                android.widget.Toast.makeText(context, goneText, android.widget.Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, goneText, Toast.LENGTH_SHORT).show()
                                 viewModel.refresh()
                             } else shareUris(context, uris, commonMimeType(files), shareTitle)
                         }
@@ -340,15 +353,15 @@ fun PhoneFilesPane(
  * A file picked from a cloud drive or another app: a PDF opens in the viewer, a picture goes to Images to PDF and an
  * Office file to Office to PDF (as from the list), anything else opens in an app the user chooses.
  */
-private suspend fun openPicked(context: android.content.Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
+private suspend fun openPicked(context: Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
     val resolver = context.contentResolver
     // Off the main thread: for a cloud file these are calls into another app's provider, which can be slow or still
     // starting, and they ran while the screen came back from the picker.
     val (name, mime) = withContext(Dispatchers.IO) {
         // Kept, so the file still opens from Recent after the app restarts (the picker's grant would end with it).
-        runCatching { resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val name = runCatching {
-            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
         }.getOrNull() ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
@@ -366,7 +379,7 @@ private suspend fun openPicked(context: android.content.Context, uri: Uri, actio
     }
 }
 
-private fun handOff(context: android.content.Context, files: List<PhoneFile>, tool: String, actions: PhoneFileActions) {
+private fun handOff(context: Context, files: List<PhoneFile>, tool: String, actions: PhoneFileActions) {
     PhonePdfSource.shareableUris(context, files) { uris ->
         if (uris.isNotEmpty()) {
             PhoneFilesToTools.pending.value = PhoneFilesToTools.Request(tool, uris)
@@ -429,16 +442,16 @@ fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsVie
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.hasAccess != true || state.selected.isNotEmpty()) return
     val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
-    val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    androidx.compose.foundation.text.BasicTextField(
+    val searchKeyboard = LocalSoftwareKeyboardController.current
+    BasicTextField(
         value = state.query,
         onValueChange = viewModel::setQuery,
         singleLine = true,
         // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { searchKeyboard?.hide() }),
         textStyle = style,
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         // Exactly 44 dp, whatever the top bar asks of it (F294): with height() and a fillMaxSize() decoration the pill
         // took any larger height it was given, and on a phone it filled the whole screen, title centred halfway down.
         modifier = modifier.wrapContentHeight(Alignment.CenterVertically).requiredHeight(44.dp),
@@ -493,14 +506,14 @@ internal fun PhoneFilesList(
             SelectionBar(state.selection, onClear = onClearSelection, onAction = onSelectionAction)
         } else if (showSearch) {
             // The same filled pill as the Settings search (2026-11-19), so the two tabs read as one app.
-            val paneKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+            val paneKeyboard = LocalSoftwareKeyboardController.current
             TextField(
                 value = state.query,
                 onValueChange = onQueryChange,
                 singleLine = true,
                 // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { paneKeyboard?.hide() }),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { paneKeyboard?.hide() }),
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
@@ -560,7 +573,7 @@ internal fun PhoneFilesList(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val wide: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
+                    val wide: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
                     if (overview && processedCount != null) {
                         item(key = "storage", span = wide, contentType = "storage") {
                             StorageOverview(

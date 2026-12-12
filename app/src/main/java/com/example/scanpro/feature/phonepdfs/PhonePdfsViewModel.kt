@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import android.os.SystemClock
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.data.ToolResultsStore
+import kotlinx.coroutines.sync.Mutex
 
 data class PhoneFilesState(
     /** Null until checked. */
@@ -88,20 +92,20 @@ data class PhoneFilesState(
 @HiltViewModel
 class PhonePdfsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    results: com.example.scanpro.data.ToolResultsStore
+    results: ToolResultsStore
 ) : ViewModel() {
     private val prefs = PhoneFilesPrefs(context)
     private val _state = MutableStateFlow(PhoneFilesState(all = lastFound, grid = prefs.grid))
     val state: StateFlow<PhoneFilesState> = _state.asStateFlow()
 
     /** The files the PDF and image tools made, for the "Processed files" entry. */
-    val processed: StateFlow<List<com.example.scanpro.data.ToolResultFile>> = results.items
+    val processed: StateFlow<List<ToolResultFile>> = results.items
     private var loadJob: Job? = null
     private var changeJob: Job? = null
 
     // MediaStore reports every new photo or download; wait for a quiet second, then look again.
     private val stopObserving = PhonePdfSource.observe(context) {
-        lastChangeAt = android.os.SystemClock.elapsedRealtime()
+        lastChangeAt = SystemClock.elapsedRealtime()
         if (_state.value.hasAccess != true) return@observe
         changeJob?.cancel()
         changeJob = viewModelScope.launch {
@@ -190,7 +194,7 @@ class PhonePdfsViewModel @Inject constructor(
      * take turns, and one that started after the latest change and is less than [SHARE_FOR_MS] old is shared.
      */
     private suspend fun sharedLoad(force: Boolean): List<PhoneFile> = loadLock.withLock {
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         val found = lastFound
         if (!force && found != null && lastFoundAt >= lastChangeAt && now - lastFoundAt < SHARE_FOR_MS) return@withLock found
         PhonePdfSource.load(context).also {
@@ -216,7 +220,7 @@ class PhonePdfsViewModel @Inject constructor(
         var lastChangeAt = 0L
 
         /** One search at a time for all the view models; see sharedLoad. */
-        val loadLock = kotlinx.coroutines.sync.Mutex()
+        val loadLock = Mutex()
 
         /** How long a search is shared with another screen's view model when nothing changed meanwhile. */
         const val SHARE_FOR_MS = 15_000L
