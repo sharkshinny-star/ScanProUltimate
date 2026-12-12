@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
@@ -145,6 +146,9 @@ class DocumentScreenCharacterisationTest {
 
     @Test fun splitAndMergeAreOffForOnePageAndNoOtherDocuments() {
         show(pageCount = 1)
+        // A single page is drawn large, so Split and Merge sit below the fold and are not composed until scrolled to.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToNode(androidx.compose.ui.test.hasText(app.getString(R.string.doc_split)))
         compose.onNodeWithText(app.getString(R.string.doc_split)).assertIsNotEnabled()
         compose.onNodeWithText(app.getString(R.string.doc_merge)).assertIsNotEnabled()
     }
