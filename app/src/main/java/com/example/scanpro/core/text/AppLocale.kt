@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.core.content.edit
 import java.util.Locale
+import android.view.ContextThemeWrapper
 
 /**
  * The app's own language, chosen in the app (first launch, or Settings > App language), on every Android version.
@@ -113,6 +114,6 @@ object AppLocale {
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration).apply { setLocale(locale) }
-        return android.view.ContextThemeWrapper(base, 0).apply { applyOverrideConfiguration(config) }
+        return ContextThemeWrapper(base, 0).apply { applyOverrideConfiguration(config) }
     }
 }
