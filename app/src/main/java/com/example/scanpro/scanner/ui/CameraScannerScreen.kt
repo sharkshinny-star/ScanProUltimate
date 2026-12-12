@@ -242,6 +242,7 @@ import com.example.scanpro.imaging.BookSpread
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.navigation.CameraEnterDuration
 import com.example.scanpro.scanner.BookGutter
+import com.example.scanpro.scanner.BookSpreadStore
 import com.example.scanpro.scanner.ShutterSteadyWait
 import java.util.Collections
 import java.util.concurrent.TimeUnit
@@ -1100,8 +1101,15 @@ fun CameraScannerScreen(
                                 scanState.bookHalves = scanState.bookHalves + halves.map { it.toString() }
                                 // The live split line follows the cuts made so far (no gutter search on camera frames).
                                 scanState.bookSplitPreview = BookGutter.previewFraction(scanState.bookSplitPreview, cutAt ?: 0.5f)
-                                deleteInBackground(raw)
                                 status = resources.getString(R.string.scan_status_spread_split, at + 1, at + 2)
+                                // The spread photo is kept in the session's spreads folder until the scan is saved or
+                                // discarded (it goes with the session folder), with a record of which half each page is,
+                                // so a bad cut can be made again later. Not moved, it is deleted as before. Runs even if the
+                                // screen closes meanwhile, so the spread never stays beside the pages as a loose photo.
+                                withContext(NonCancellable + Dispatchers.IO) {
+                                    val kept = runCatching { BookSpreadStore.keep(sessionDir, raw, leftFile, rightFile, cutAt ?: 0.5f, quad) }.getOrDefault(false)
+                                    if (!kept) raw.delete()
+                                }
                             } else {
                                 leftFile.delete(); rightFile.delete()
                             }
