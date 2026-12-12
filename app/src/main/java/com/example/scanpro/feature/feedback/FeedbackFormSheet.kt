@@ -75,6 +75,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.compose.runtime.LaunchedEffect
 
 /** A screenshot copied into the app's share cache, so the email app can be granted it: its shareable URI and a thumbnail. */
 class FeedbackAttachment(val uri: Uri, val thumbnail: ImageBitmap?)
@@ -152,7 +153,7 @@ internal fun FeedbackFormHost(
     var attachments by remember { mutableStateOf(emptyList<FeedbackAttachment>()) }
     var attachFailed by remember { mutableStateOf(false) }
     // Screenshots from earlier reports are left for a day, so an email app still sending one can read it.
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
             attachmentDir(context).listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }

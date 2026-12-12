@@ -74,6 +74,7 @@ import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.openPlayStoreListing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.sin
 
 private const val STAGE_ASK = 0
 private const val STAGE_PROBLEM = 1
@@ -243,7 +244,7 @@ private fun StarRow(rating: Int, onRate: (Int) -> Unit) {
                         .size(40.dp)
                         .graphicsLayer {
                             // A small swell while it fills, back to its own size once full.
-                            val swell = 1f + 0.2f * kotlin.math.sin(fill * Math.PI).toFloat()
+                            val swell = 1f + 0.2f * sin(fill * Math.PI).toFloat()
                             scaleX = swell
                             scaleY = swell
                         }
