@@ -1,5 +1,6 @@
 package com.example.scanpro
 
+import com.example.scanpro.core.util.queryDisplayName
 import com.example.scanpro.core.launchPreferenceWrite
 import com.example.scanpro.model.defaultFilter
 import android.content.Context
@@ -228,13 +229,7 @@ class AppViewModel @Inject constructor(
     }
 
     /** The sender's name for [uri], read off the main thread: a provider can be slow. */
-    private suspend fun displayName(uri: Uri): String? = withContext(kotlinx.coroutines.Dispatchers.IO) {
-        runCatching {
-            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            }
-        }.getOrNull()
-    }
+    private suspend fun displayName(uri: Uri): String? = withContext(kotlinx.coroutines.Dispatchers.IO) { queryDisplayName(context, uri) }
 
     /**
      * A PDF that started the app by itself (another app's "Open with" or share, F481): only the viewer is shown, as in

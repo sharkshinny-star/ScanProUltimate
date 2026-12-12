@@ -3,7 +3,6 @@ package com.example.scanpro.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.core.content.edit
 import java.io.File
 import java.security.MessageDigest
@@ -19,6 +18,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.core.net.toUri
+import com.example.scanpro.core.util.queryDisplayName
 
 /** A PDF from the device or a cloud app that the user opened in ScanPro. */
 data class RecentPdf(val uri: Uri, val name: String, val openedAt: Long)
@@ -153,11 +153,7 @@ class RecentPdfStore @Inject constructor(@ApplicationContext private val context
         runCatching { context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 
-    private fun displayName(uri: Uri): String? = runCatching {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-    }.getOrNull()?.takeIf { it.isNotBlank() }
+    private fun displayName(uri: Uri): String? = queryDisplayName(context, uri)
 
     private fun save(items: List<RecentPdf>) {
         _items.value = items
