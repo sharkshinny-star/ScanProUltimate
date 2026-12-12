@@ -107,7 +107,7 @@ data class DocumentDetection(
          * frame and was found exactly, then refused by [MIN_PAGE_AREA].
          */
         const val MIN_FAR_PAGE_AREA = 0.05f
-        const val MIN_OUTLINE_CONFIDENCE = 0.30f
+        const val MIN_OUTLINE_CONFIDENCE = 0.34f
         /** F5xx: a far page with a clean edge on every side (see [clearPageOutline]) is usable from a slightly lower confidence. */
         const val MIN_CLEAR_PAGE_CONFIDENCE = 0.30f
         /** F510: the live outline is drawn from the confidence at which the hint stops asking to move closer. */

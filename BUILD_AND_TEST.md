@@ -47,7 +47,31 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
 
-## Latest results (2026-12-11, after F592)
+## Latest results (2026-12-12, confidence gate 0.35, dev only, no code change)
+
+- Scan-bench (desktop JVM): gate 0.35 on SmartDoc dev: 585 found (0.34: 587), 555 within 2 % (555); synthetic and DocScanner dev unchanged; reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-11, confidence gate 0.33, dev only, no code change)
+
+- Scan-bench (desktop JVM): gate 0.33 identical to 0.34 on SmartDoc dev (587 found / 555 within 2 %), the synthetic scenes (no-page 0/12, small objects 0/7, extra 21/21) and DocScanner dev (111 / 101); reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-11, F599 reverted: gate back to 0.34)
+
+- Scan-bench (desktop JVM, dev only, after the revert): SmartDoc dev 587 found / 555 within 2 %; `extra noml smallobj` no-page cropped 0/12, small light objects 0/7, extra 21/21; DocScanner val 111 / 101. Identical to F591. Held-out not run again (the gate runs below already used it to choose a value; their held-out numbers are contaminated). Not run: `:app` unit tests (Android plugin unavailable offline), lint, release build, phone.
+
+## Latest results (2026-12-11, confidence gate 0.32 experiment, no code change)
+
+- Scan-bench (desktop JVM): gate 0.32: SmartDoc dev found 589, within 2 % 555; held-out 380 / 359 (0.30: 384 / 362); DocScanner unchanged; no-page cropped 0/12; reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-11, confidence gate 0.28 experiment, no code change)
+
+- Scan-bench (desktop JVM): gate 0.28 gave the same as 0.26: SmartDoc dev found 591, within 2 % 555; held-out 385 / 363 (0.30: 384 / 362); DocScanner unchanged; no-page cropped 0/12; reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-11, confidence gate 0.26 experiment, no code change)
+
+- Scan-bench (desktop JVM): gate 0.26 against 0.30: SmartDoc dev found 591 (590), within 2 % 555 (555); held-out 385 / 363 (384 / 362); DocScanner unchanged; no-page scenes passing on confidence alone 11/12 (7/12); reverted (see R206). Code is as in F592. App unit tests, lint, release build and phone not run.
+
+## Latest results (2026-12-11, after F599, pushed as "F592"; reverted the same day, see below)
 
 - Scan-bench (desktop JVM, not a phone): SmartDoc dev 590 found / 555 within 2 % (was 587 / 555); held-out 384 / 362 (was 379 / 359, run once each way); DocScanner val 111 / 101 and test 46 / 37 unchanged; no-page scenes cropped 0/12, small light objects 0/7, extra 21/21. Not run: `:app` unit tests (Android plugin unavailable offline), lint, release build, phone.
 
