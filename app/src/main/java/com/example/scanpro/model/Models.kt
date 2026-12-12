@@ -96,6 +96,19 @@ val ScanMode.defaultFilter: PageFilter
         else -> PageFilter.AUTO
     }
 
+/**
+ * The text-recognition script to start with for a language code ("hi", "zh-CN"): Hindi, Marathi, Nepali and Sanskrit are
+ * written in Devanagari. ML Kit has no model for Tamil, Telugu, Kannada or Malayalam script, so those, like English,
+ * start on Latin.
+ */
+fun ocrScriptForLanguage(language: String): OcrScript = when (language.lowercase().substringBefore('-').substringBefore('_')) {
+    "hi", "mr", "ne", "sa" -> OcrScript.DEVANAGARI
+    "zh" -> OcrScript.CHINESE
+    "ja" -> OcrScript.JAPANESE
+    "ko" -> OcrScript.KOREAN
+    else -> OcrScript.LATIN
+}
+
 enum class OcrScript(@StringRes val labelRes: Int) {
     LATIN(R.string.data_ocr_script_latin),
     DEVANAGARI(R.string.data_ocr_script_devanagari),

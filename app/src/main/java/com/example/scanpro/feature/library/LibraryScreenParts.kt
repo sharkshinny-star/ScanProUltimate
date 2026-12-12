@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -141,7 +142,9 @@ internal fun LibraryChip(selected: Boolean, label: String, icon: ImageVector? = 
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,
-            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+            // In dark the soft outline was about 1.6:1 against the page, nearly invisible (audit 2026-12-11, D4).
+            borderColor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) MaterialTheme.colorScheme.outline
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
             selectedBorderColor = Color.Transparent
         )
     )
@@ -483,8 +486,13 @@ private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier 
     val body = stringResource(R.string.kept_banner_body)
     Surface(
         onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.errorContainer,
+        // Rounded, not a full pill: at a 200 % font size the title takes two lines (WCAG 1.4.4, 200 % renders 2026-12-11).
+        shape = RoundedCornerShape(24.dp),
+        // In dark the error container is a saturated red slab, louder than the scan card below it (audit D1): it is
+        // toned down over the page colour there; the light pink of the light theme stays.
+        color = MaterialTheme.colorScheme.errorContainer.let { red ->
+            if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) red.copy(alpha = HERO_NOTICE_DARK_ALPHA).compositeOver(MaterialTheme.colorScheme.surface) else red
+        },
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -498,7 +506,7 @@ private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier 
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onErrorContainer,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
@@ -551,6 +559,13 @@ private fun PrivacyLine(modifier: Modifier = Modifier) {
 /** How dark the scan-mode pills on the light hero card are, so their white text passes WCAG AA ([ContrastTest]). */
 internal const val HERO_PILL_SCRIM_ALPHA = 0.14f
 
+/** How much of the error red the unsaved-scan notice keeps in dark themes ([ContrastTest] checks its text). */
+internal const val HERO_NOTICE_DARK_ALPHA = 0.45f
+
+/** The dark scan card: how strongly the brand gradient shows over the card colour, at its start and end (audit D3). */
+internal const val HERO_DARK_START_ALPHA = 0.55f
+internal const val HERO_DARK_END_ALPHA = 0.38f
+
 /** The hero: primary entry point on the home screen, on the brand gradient with the mark as a motif. */
 @Composable
 private fun ScanHeroCard(
@@ -593,7 +608,8 @@ private fun ScanHeroCard(
             .drawWithCache {
                 val gradient = if (isDark) {
                     Brush.linearGradient(
-                        listOf(brand.gradientStart.copy(alpha = 0.38f), brand.gradientEnd.copy(alpha = 0.22f)),
+                        // Stronger than the first 0.38 and 0.22, which left the card a flat grey-indigo in dark (audit D3).
+                        listOf(brand.gradientStart.copy(alpha = HERO_DARK_START_ALPHA), brand.gradientEnd.copy(alpha = HERO_DARK_END_ALPHA)),
                         start = Offset.Zero,
                         end = Offset(size.width, size.height)
                     )
@@ -635,7 +651,8 @@ private fun ScanHeroCard(
                     translate(left = left, top = top) {
                         drawScanGlyph(
                             glyph,
-                            paper = if (isDark) surface.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.16f),
+                            // A light page in dark too: drawn in the dark page colour it nearly disappeared (audit D3).
+                            paper = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.16f),
                             ink = if (isDark) brand.scanLine.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.22f),
                             // With motion the moving beam below replaces the glyph's fixed line.
                             line = if (motion) Color.Transparent else brand.scanLine.copy(alpha = 0.85f),

@@ -3,6 +3,9 @@ package com.example.scanpro.core.designsystem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import com.example.scanpro.feature.library.HERO_DARK_END_ALPHA
+import com.example.scanpro.feature.library.HERO_DARK_START_ALPHA
+import com.example.scanpro.feature.library.HERO_NOTICE_DARK_ALPHA
 import com.example.scanpro.feature.library.HERO_PILL_SCRIM_ALPHA
 import com.example.scanpro.model.AccentPalette
 import org.junit.Assert.assertTrue
@@ -50,12 +53,16 @@ class ContrastTest {
             }
         } else {
             // Dark hero: surfaceContainerHigh under a faint gradient; pills on surfaceContainerHighest at 65 %.
-            listOf("start" to b.gradientStart.copy(alpha = 0.38f), "end" to b.gradientEnd.copy(alpha = 0.22f)).forEach { (end, g) ->
+            listOf("start" to b.gradientStart.copy(alpha = HERO_DARK_START_ALPHA), "end" to b.gradientEnd.copy(alpha = HERO_DARK_END_ALPHA)).forEach { (end, g) ->
                 val card = g.compositeOver(s.surfaceContainerHigh)
                 out += Pair("hero text/card $end", s.onSurface, card, 4.5)
                 out += Pair("hero pill text/pill on $end", s.onSurface, s.surfaceContainerHighest.copy(alpha = 0.65f).compositeOver(card), 4.5)
             }
             out += Pair("Start scanning label/primary", s.onPrimary, s.primary, 4.5)
+            // The unsaved-scan notice in dark: the error red toned down over the page colour (audit D1).
+            out += Pair("unsaved notice text/toned container", s.onErrorContainer, s.errorContainer.copy(alpha = HERO_NOTICE_DARK_ALPHA).compositeOver(s.surface), 4.5)
+            // Unselected filter chips in dark use the full outline colour (audit D4).
+            out += Pair("chip outline/surfaceContainerLow", s.outline, s.surfaceContainerLow, 3.0)
         }
         return out
     }

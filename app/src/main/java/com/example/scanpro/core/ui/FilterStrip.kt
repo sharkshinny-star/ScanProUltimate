@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -180,16 +181,19 @@ fun FilterStrip(
                     }
                 }
                 Spacer(Modifier.height(5.dp))
+                // A fixed-width tile: its name grows to 130 % at most (cappedFontScale), or a 200 % font size cut every
+                // name to "Origi…", "Auto …" (200 % renders 2026-12-11).
+                val labelStyle = MaterialTheme.typography.labelSmall.cappedFontScale()
                 Text(
                     text = stringResource(filter.labelRes),
                     color = if (isSelected) accent else text,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = labelStyle,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     // A longer name such as "Magic Colour" shrinks a little to fit instead of being cut off.
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize)
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = labelStyle.fontSize * 0.8f, maxFontSize = labelStyle.fontSize)
                 )
             }
         }

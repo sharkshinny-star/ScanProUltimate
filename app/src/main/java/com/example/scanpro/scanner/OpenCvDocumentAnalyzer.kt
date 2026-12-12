@@ -52,6 +52,12 @@ class OpenCvDocumentAnalyzer(
      */
     fun rearm() { rearmRequested = true }
 
+    @Volatile
+    private var manualCaptureNoted = false
+
+    /** A page was taken with the shutter: auto-capture treats it as captured, like one of its own (F600). */
+    fun noteCaptured() { manualCaptureNoted = true }
+
     /** Stops callbacks after the screen is gone; a frame finishing late must not touch disposed state. */
     fun close() { closed = true }
 
@@ -171,6 +177,11 @@ class OpenCvDocumentAnalyzer(
                 // Sharpness of the steady frames so far, so the shutter can wait for a sharp one.
                 if (stable) { recentBlur.addLast(result.blurScore); while (recentBlur.size > SharpnessGate.WINDOW) recentBlur.removeFirst() } else recentBlur.clear()
 
+                if (manualCaptureNoted) {
+                    manualCaptureNoted = false
+                    gate.noteManualCapture(now)
+                }
+                // After the manual note: a shot that failed asks for a re-arm, which must win.
                 if (rearmRequested) {
                     rearmRequested = false
                     gate.rearm()

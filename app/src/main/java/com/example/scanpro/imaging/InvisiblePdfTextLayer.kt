@@ -135,7 +135,9 @@ internal object InvisiblePdfTextLayer {
         runs += flow(loose, image)
         if (runs.isEmpty()) return 0
         val book = OcrCidBook()
-        val shown = runs.map { it to (it.text + " ") } // the space after a word keeps neighbouring words apart in extraction
+        // The space after a word keeps neighbouring words apart in extraction. Not after Chinese or Japanese text (F600):
+        // those are written without spaces, and a space after every recognised piece broke phrases for copy and search.
+        val shown = runs.map { it to (if (endsUnspaced(it.text)) it.text else it.text + " ") }
         shown.forEach { (_, withSpace) -> book.register(withSpace) }
         val font = installFont(doc, page, book)
         val cos = when (rotation) { 90, 270 -> "0"; 180 -> "-1"; else -> "1" }
@@ -159,5 +161,14 @@ internal object InvisiblePdfTextLayer {
             out.appendRawCommands("ET\n")
         }
         return runs.size
+    }
+}
+
+/** True when [text] ends in a Chinese character or Japanese kana: scripts written without spaces between words. */
+internal fun endsUnspaced(text: String): Boolean {
+    val last = text.trimEnd().lastOrNull() ?: return false
+    return when (Character.UnicodeScript.of(last.code)) {
+        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> true
+        else -> last in '\u3000'..'\u303F' || last in '\uFF00'..'\uFFEF' // CJK and full-width punctuation
     }
 }

@@ -383,7 +383,12 @@ class PdfToolsViewModel @Inject constructor(
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             inScratchDir("$base pages") { dir ->
                 val files = PdfToolsEngine.pdfToImages(context, uri, format, dir, ::report, pages, scale)
-                bundled(files, "$base pages", R.plurals.msg_tools_exported_page_images)()
+                bundled(files, "$base pages", R.plurals.msg_tools_exported_page_images)()?.let { result ->
+                    // Pictures cannot carry a password: say that they open without one, as PDF to text does (F599).
+                    if (reprotectPassword != null && workingCopy != null) {
+                        result.copy(message = result.message + " " + context.getString(R.string.msg_pdf_text_unprotected))
+                    } else result
+                }
             }
     }
 
@@ -393,11 +398,18 @@ class PdfToolsViewModel @Inject constructor(
             val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
             // A single page larger than the limit cannot be cut further; say so rather than let it pass unnoticed.
             val oversize = if (mode == SplitMode.BY_SIZE) files.count { it.length() > maxPartBytes } else 0
+            // Parts of a protected PDF are locked again one by one (F599): two or more parts leave as a zip, which the
+            // lock-again step after a tool skips, so they used to come out open with no word about it.
+            val relocked = protectParts(files)
             bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()?.let { result ->
-                if (oversize == 0) result
-                else result.copy(message = result.message + " " + context.resources.getQuantityString(
-                    R.plurals.tools_split_size_oversize, oversize, oversize, android.text.format.Formatter.formatShortFileSize(context, maxPartBytes)
-                ))
+                val notes = listOfNotNull(
+                    result.message,
+                    context.getString(R.string.msg_tools_reprotected).takeIf { relocked },
+                    context.resources.getQuantityString(
+                        R.plurals.tools_split_size_oversize, oversize, oversize, android.text.format.Formatter.formatShortFileSize(context, maxPartBytes)
+                    ).takeIf { oversize > 0 }
+                )
+                result.copy(message = notes.joinToString(" "))
             }
         }
     }
@@ -575,7 +587,8 @@ class PdfToolsViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 _form.value = session
                 throw cancelled
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
+                // Throwable, not Exception (F599): running out of memory while filling also brings the entries back.
                 _form.value = session
                 throw error
             }
@@ -717,6 +730,33 @@ class PdfToolsViewModel @Inject constructor(
         return protectResult(result, password)
     }
 
+    /**
+     * Locks each of [files] with the password of the protected PDF they were made from; false when the source was not
+     * a protected one. If one cannot be locked, all are deleted and the tool fails: none is ever saved open.
+     */
+    private fun protectParts(files: List<File>): Boolean {
+        val password = reprotectPassword ?: return false
+        if (workingCopy == null) return false
+        try {
+            files.filter { it.name.endsWith(".pdf", ignoreCase = true) }.forEach { file ->
+                val staged = File(file.parentFile, file.name + ".protecting")
+                try {
+                    PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+                    if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
+                } finally {
+                    staged.delete()
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            files.forEach { it.delete() }
+            throw cancelled
+        } catch (error: Exception) {
+            files.forEach { it.delete() }
+            userError(R.string.msg_tools_reprotect_failed, cause = error)
+        }
+        return true
+    }
+
     /** [result] locked with [password]; discarded, with a message, if that fails, never saved open. */
     private fun protectResult(result: PdfToolResult, password: String): PdfToolResult {
         val file = result.outputFile
@@ -759,7 +799,10 @@ class PdfToolsViewModel @Inject constructor(
         }
         // "Try again" after a failure runs the tool on the working copy itself: keep it then.
         if (workingCopy?.let(Uri::fromFile) != uri) releaseWorkingCopy()
-        cancelSourcePassword()
+        // Only the password prompt is cleared here (F599): cancelSourcePassword() also deleted the working copy and forgot
+        // its password, which undid the line above, so Try again on a protected PDF ran on a file that was gone.
+        _sourcePassword.value = null
+        sourcePasswordRetry = null
         _failure.value = null
         val label = context.getString(R.string.msg_tools_checking_protection)
         job = viewModelScope.launch {

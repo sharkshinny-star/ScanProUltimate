@@ -535,7 +535,9 @@ internal fun EditPdfTextEditor(
                     }.getOrDefault(emptyList())
                 }
                 searching = false
-                val (next, count) = PdfTextEditor.replaceAll(edits, lines, query, replacement, matchCase)
+                // The edits as they are now, not as they were when the search began (F599): the page stays usable while
+                // a long PDF is searched, and a change made meanwhile was overwritten by the list captured before it.
+                val (next, count) = PdfTextEditor.replaceAll(changes.edits, lines, query, replacement, matchCase)
                 commit(next)
                 dropLostSelection()
                 val message = if (count == 0) resources.getString(R.string.tools_edit_no_matches, query)

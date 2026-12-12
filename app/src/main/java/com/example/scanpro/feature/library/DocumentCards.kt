@@ -163,8 +163,15 @@ private fun cardColors(selected: Boolean): Pair<Color, Color> {
         if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "container"
     )
+    // In dark the card colour is about 1.08:1 against the page, so an unselected card gets a hairline edge there, like
+    // Home's tiles (audit 2026-12-11, D2). Light themes keep the borderless card.
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val border by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondary else Color.Transparent,
+        when {
+            selected -> MaterialTheme.colorScheme.secondary
+            dark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            else -> Color.Transparent
+        },
         label = "border"
     )
     return container to border
@@ -389,7 +396,8 @@ internal fun DocumentGridCard(
                 stringResource(R.string.lib_card_meta_two, pagesLabel(LocalContext.current, document.pageCount), formatBytes(LocalContext.current, document.sizeBytes)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                // Two lines: at a 200 % font size one line showed only "2 pag…" beside the ⋮ button.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )

@@ -108,21 +108,51 @@ class ScanReviewDuplicateNoticeLayoutTest {
         assertTrue("notice $b", b.right - b.left <= 360.dp && b.bottom - b.top <= 300.dp)
     }
 
+    // UI standards pass 2026-12-11: Remove takes the page out at once and offers Undo (no confirmation while other
+    // pages are left); Undo puts it back where it was, and its photo is still there.
     @Test
-    fun keepDismissesTheNoticeAndRemoveOnlyAsksFirst() {
+    fun removeOffersUndoWhichPutsThePageBack() {
         show(1, 2, 1)
         waitForNotice()
+        val third = pages[2]
         compose.onNode(hasText(app.getString(R.string.scan_duplicate_remove)) and hasClickAction()).performClick()
         compose.waitForIdle()
+        compose.onAllNodesWithText(app.getString(R.string.scan_review_delete_confirm)).assertCountEquals(0)
+        assertEquals(2, pages.size)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.common_undo)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(app.getString(R.string.msg_page_removed)).assertExists()
+        compose.onNode(hasText(app.getString(R.string.common_undo)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(3, pages.size)
+        assertEquals(third, pages[2])
+        assertTrue("the photo is kept until the Undo time is over", java.io.File(third.path!!).exists())
+    }
+
+    // Without Undo the message goes after its time and only then is the photo deleted.
+    @Test
+    fun removeWithoutUndoDeletesThePhotoWhenTheMessageGoes() {
+        show(1, 2, 1)
+        waitForNotice()
+        val third = pages[2]
+        compose.onNode(hasText(app.getString(R.string.scan_duplicate_remove)) and hasClickAction()).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.common_undo)).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(java.io.File(third.path!!).exists())
+        compose.mainClock.advanceTimeBy(15_000)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.common_undo)).fetchSemanticsNodes().isEmpty() }
+        val deadline = System.currentTimeMillis() + 5_000
+        while (java.io.File(third.path!!).exists() && System.currentTimeMillis() < deadline) Thread.sleep(50)
+        assertTrue("photo deleted after the message went", !java.io.File(third.path!!).exists())
+        assertEquals(2, pages.size)
+    }
+
+    // The last page still asks first: removing it closes the review, which cannot be undone.
+    @Test
+    fun theLastPageStillAsksFirst() {
+        show(1)
+        compose.onNode(androidx.compose.ui.test.hasContentDescription(app.getString(R.string.scan_review_delete_page)) and hasClickAction()).performClick()
+        compose.waitForIdle()
         compose.onNodeWithText(app.getString(R.string.scan_review_delete_confirm)).assertExists()
-        assertEquals(3, pages.size)
-        compose.onNodeWithText(app.getString(R.string.common_cancel)).performClick()
-        compose.waitForIdle()
-        assertEquals(3, pages.size)
-        compose.onNode(hasText(app.getString(R.string.scan_duplicate_keep)) and hasClickAction()).performClick()
-        compose.waitForIdle()
-        compose.onAllNodesWithText(notice).assertCountEquals(0)
-        assertEquals(3, pages.size)
+        assertEquals(1, pages.size)
     }
 
     @Test

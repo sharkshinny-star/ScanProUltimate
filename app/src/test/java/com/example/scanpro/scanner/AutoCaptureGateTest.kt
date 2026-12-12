@@ -48,6 +48,32 @@ class AutoCaptureGateTest {
         assertEquals(listOf(1, 2), r.captured)
     }
 
+    // F600: a page taken with the shutter counts as captured. The gate used to hear only of its own captures, so the
+    // same page, still steady in view, was taken again by auto-capture a moment after a manual shot.
+    @Test fun aPageTakenWithTheShutterIsNotTakenAgainByAutoCapture() {
+        val r = Run()
+        r.hold(1, 1)                                 // page 1 captured automatically
+        r.hold(null, AutoCaptureGate.LOST_FRAMES)    // swapped for page 2: armed again
+        r.gate.noteManualCapture(r.t)                // the user taps the shutter on page 2 before the cooldown is over
+        r.hold(2, 60)                                // page 2 stays in view, steady, for six seconds
+        assertEquals("page 2 must not be captured a second time", listOf(1), r.captured)
+        r.hold(null, AutoCaptureGate.LOST_FRAMES)    // page 2 leaves...
+        r.hold(2, 30)                                // ...and comes back: still the same page
+        assertEquals(listOf(1), r.captured)
+        r.hold(null, AutoCaptureGate.LOST_FRAMES)
+        r.hold(3, 30)                                // a new page is captured as before
+        assertEquals(listOf(1, 3), r.captured)
+    }
+
+    // A manual shot that failed asks for a re-arm: the same page may then be captured.
+    @Test fun aFailedManualShotLetsThePageBeCaptured() {
+        val r = Run()
+        r.gate.noteManualCapture(r.t)
+        r.gate.rearm()
+        r.hold(1, 40)
+        assertEquals(listOf(1), r.captured)
+    }
+
     @Test fun theCooldownHoldsBetweenTwoCaptures() {
         val r = Run()
         r.hold(1, 1)

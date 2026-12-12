@@ -705,14 +705,22 @@ internal fun ReviewEnhanceRow(enhance: Boolean, original: Boolean, enabled: Bool
                 stringResource(R.string.scan_review_enhance_original),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                // Four lines: at a 200 % font size two cut it to "Original always sh…".
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
         } else {
             Spacer(Modifier.weight(1f))
         }
-        Switch(checked = enhance, onCheckedChange = null, enabled = enabled && !original)
+        // The disabled switch drew its thumb in the page colour in dark, so it read as a hole (audit 2026-12-11, D5).
+        Switch(
+            checked = enhance, onCheckedChange = null, enabled = enabled && !original,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                disabledUncheckedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+            )
+        )
     }
 }
 

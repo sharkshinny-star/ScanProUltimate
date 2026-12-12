@@ -15,13 +15,7 @@ private const val LAST_OCR_SCRIPT = "last_ocr_script"
  * (and Marathi, Nepali) are written in Devanagari. ML Kit has no model for Tamil, Telugu, Kannada or Malayalam script,
  * so those, like English, start on Latin.
  */
-internal fun defaultOcrScript(language: String): OcrScript = when (language.lowercase().substringBefore('-').substringBefore('_')) {
-    "hi", "mr", "ne", "sa" -> OcrScript.DEVANAGARI
-    "zh" -> OcrScript.CHINESE
-    "ja" -> OcrScript.JAPANESE
-    "ko" -> OcrScript.KOREAN
-    else -> OcrScript.LATIN
-}
+internal fun defaultOcrScript(language: String): OcrScript = com.example.scanpro.model.ocrScriptForLanguage(language)
 
 /** The script chosen last time in Make searchable or PDF to text, or the app language's default. */
 internal fun initialOcrScript(context: Context): OcrScript {

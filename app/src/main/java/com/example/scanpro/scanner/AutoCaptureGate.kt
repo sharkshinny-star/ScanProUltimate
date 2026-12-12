@@ -20,12 +20,30 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
     private var previousSignature: FloatArray? = null
     private var lastCaptureAt = Long.MIN_VALUE
     private var lastMode: ScanMode? = null
+    private var adoptNextFrame = false
 
     /** What one frame decided. [duplicate]: a candidate that shows the page just captured (the guidance says so). */
     data class Decision(val candidate: Boolean, val duplicate: Boolean, val capture: Boolean)
 
+    /**
+     * The user took the page with the shutter (F600). The gate used to hear only of its own captures, so after a manual
+     * shot it stayed armed with an old cooldown and no memory of this page, and fired at the same page a moment later.
+     * It is now disarmed as after an automatic capture; the page's outline and signature are taken from the next
+     * frame that shows one.
+     */
+    fun noteManualCapture(now: Long) {
+        armed = false
+        capturedQuad = null
+        capturedSignature = null
+        previousSignature = null
+        adoptNextFrame = true
+        lastCaptureAt = now
+        pageTurn.reset()
+    }
+
     /** A shot failed or was retaken: the same page may trigger again, and no turn is being watched. */
     fun rearm() {
+        adoptNextFrame = false
         armed = true
         capturedQuad = null
         capturedSignature = null
@@ -63,6 +81,13 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
         }
 
         lostFrames = if (quad != null) 0 else lostFrames + 1
+        if (adoptNextFrame && quad != null) {
+            adoptNextFrame = false
+            capturedQuad = quad
+            capturedSignature = sig()
+            previousSignature = capturedSignature
+            if (PageTurnDetector.watchesMode(mode)) pageTurn.onCaptured(now)
+        }
         if (!armed) {
             val captured = capturedQuad
             val differentPage = captured != null && quad != null && isReady && averageCornerMovement(captured, quad) > MOVED

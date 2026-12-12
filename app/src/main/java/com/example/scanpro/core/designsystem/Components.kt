@@ -441,12 +441,14 @@ internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier 
 /** App bar title with an optional one-line status underneath, used to show what a running task is doing. */
 @Composable
 fun TitleWithStatus(title: String, status: String?) {
+    // A top bar is a fixed height: at a 200 % font size the title filled it and the status line under it was cut off
+    // (200 % renders 2026-12-11). Both grow to 130 % at most, like the bottom bar's labels.
     androidx.compose.foundation.layout.Column {
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        Text(title, style = androidx.compose.material3.LocalTextStyle.current.cappedFontScale(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
         if (!status.isNullOrBlank()) {
             Text(
                 status,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.cappedFontScale(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

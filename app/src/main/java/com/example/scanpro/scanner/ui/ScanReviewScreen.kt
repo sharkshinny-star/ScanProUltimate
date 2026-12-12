@@ -135,6 +135,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.model.CropQuad
@@ -241,6 +242,42 @@ fun ScanReviewScreen(
     LaunchedEffect(key) { curveMode = quads[key]?.isCurved == true }
     var message by remember { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    // Undo instead of a confirmation (UI standards pass 2026-12-11, Material's undo pattern): with other pages left, Delete
+    // removes the page at once and offers Undo; the photo file is deleted only when the message goes without Undo, or
+    // when the review closes. The last page still asks first, because removing it closes the review.
+    val reviewSnackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val removedLabel = stringResource(R.string.msg_page_removed)
+    val undoLabel = stringResource(R.string.common_undo)
+    fun removePage() {
+        if (pages.size <= 1) { confirmDelete = true; return }
+        val at = current
+        val gone = uri
+        val goneKey = key
+        val quad = quads.remove(goneKey)
+        val filter = filters.remove(goneKey)
+        val adjusted = adjustments.remove(goneKey)
+        pages.remove(gone)
+        onIndexChange(at.coerceAtMost(pages.lastIndex))
+        // One pending removal at a time: a second Delete settles the first (its file goes) before offering its own Undo.
+        reviewSnackbar.currentSnackbarData?.dismiss()
+        scope.launch {
+            var restored = false
+            try {
+                val answer = reviewSnackbar.showSnackbar(removedLabel, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long)
+                if (answer == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                    val to = at.coerceAtMost(pages.size)
+                    pages.add(to, gone)
+                    quad?.let { quads[goneKey] = it }
+                    filter?.let { filters[goneKey] = it }
+                    adjusted?.let { adjustments[goneKey] = it }
+                    restored = true
+                    onIndexChange(to)
+                }
+            } finally {
+                if (!restored) Thread { File(gone.path.orEmpty()).delete() }.start()
+            }
+        }
+    }
     var naming by rememberSaveable { mutableStateOf(false) }
     var choosingFolder by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableIntStateOf(PANEL_FILTERS) }
@@ -512,6 +549,7 @@ fun ScanReviewScreen(
         )
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()) {
         // Top bar: Back · title · Undo · overflow. Retake and Delete sit in the bottom row beside Rotate and Save (U6,
         // F396), within reach of a thumb; Save is the large button there.
@@ -610,7 +648,7 @@ fun ScanReviewScreen(
                 page = current + 1,
                 earlier = earlierNumber,
                 onKeep = { keptDuplicates += key },
-                onRemove = { confirmDelete = true }.takeIf { !blocked },
+                onRemove = { removePage() }.takeIf { !blocked },
                 modifier = Modifier.padding(bottom = 6.dp)
             )
         }
@@ -1121,7 +1159,7 @@ fun ScanReviewScreen(
             if (onRetake != null) RoundOutlineButton(Icons.Default.CameraAlt, stringResource(R.string.scan_review_retake_page), !blocked, primary, onRetake)
         }
         val deleteButton: @Composable () -> Unit = {
-            RoundOutlineButton(Icons.Default.Delete, stringResource(R.string.scan_review_delete_page), !blocked, MaterialTheme.colorScheme.error) { confirmDelete = true }
+            RoundOutlineButton(Icons.Default.Delete, stringResource(R.string.scan_review_delete_page), !blocked, MaterialTheme.colorScheme.error) { removePage() }
         }
         val saveButton: @Composable (Modifier) -> Unit = { buttonModifier ->
             Button(
@@ -1137,11 +1175,14 @@ fun ScanReviewScreen(
                 } else {
                     Icon(Icons.Default.Check, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
+                    // Grows to 130 % at most: at a 200 % font size "Save all (3)" lost its page count to an ellipsis.
+                    val saveStyle = MaterialTheme.typography.labelLarge.cappedFontScale()
                     Text(
                         if (pages.size > 1) stringResource(R.string.scan_review_save_all, pages.size) else stringResource(R.string.scan_review_save_page),
+                        style = saveStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = saveStyle.fontSize * 0.7f, maxFontSize = saveStyle.fontSize)
                     )
                 }
             }
@@ -1187,6 +1228,12 @@ fun ScanReviewScreen(
                 }
             }
         }
+    }
+    // Above the save area, clear of Save, so Undo is in reach of the same thumb.
+    androidx.compose.material3.SnackbarHost(
+        reviewSnackbar,
+        Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 132.dp)
+    )
     }
 }
 

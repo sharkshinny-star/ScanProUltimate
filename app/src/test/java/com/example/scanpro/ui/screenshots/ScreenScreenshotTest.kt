@@ -122,7 +122,10 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     }
 
     @Test
-    fun document() = shoot("06-document") {
+    fun document() = shoot("06-document") { Document() }
+
+    @Composable
+    private fun Document() {
         val doc = samples.document
         DocumentDetailScreen(
             document = doc, otherDocuments = samples.summaries.drop(1), busy = false, busyLabel = null,
@@ -162,7 +165,10 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     }
 
     @Test
-    fun settings() = shoot("08-settings") {
+    fun settings() = shoot("08-settings") { Settings() }
+
+    @Composable
+    private fun Settings() {
         SettingsScreen(
             pdfQuality = PdfQuality.BALANCED, autoTitle = true, appLock = true,
             themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false,
@@ -197,7 +203,10 @@ class ScreenScreenshotTest(private val dark: Boolean) {
 
     // The Tools landing through its stateless overload (no view model): search, categories and the tool tiles.
     @Test
-    fun tools() = shoot("12-tools") {
+    fun tools() = shoot("12-tools") { Tools() }
+
+    @Composable
+    private fun Tools() {
         com.example.scanpro.feature.tools.PdfToolsScreen(
             recentPdfs = emptyList(),
             bottomBar = { com.example.scanpro.navigation.ScanProBottomBar(ScanProDestinations.TOOLS, onTab = {}) }
@@ -211,6 +220,27 @@ class ScreenScreenshotTest(private val dark: Boolean) {
 
     @Test
     fun scanReviewLargeText() = shoot("07c-scan-review-text150") { LargeText { ScanReview() } }
+
+    // WCAG 2.2 SC 1.4.4: text resized to 200 % without loss of content or function (UI standards pass 2026-12-11).
+    // Android allows 200 % since version 14. One render per main screen; fixed chrome caps its labels at 130 %
+    // (cappedFontScale), body text grows the whole way.
+    @Test
+    fun homeText200() = shoot("13a-home-text200") { LargeText(2f) { Library(ScanProDestinations.HOME) } }
+
+    @Test
+    fun filesText200() = shoot("13b-files-text200") { LargeText(2f) { Library(ScanProDestinations.FILES) } }
+
+    @Test
+    fun documentText200() = shoot("13c-document-text200") { LargeText(2f) { Document() } }
+
+    @Test
+    fun scanReviewText200() = shoot("13d-scan-review-text200") { LargeText(2f) { ScanReview() } }
+
+    @Test
+    fun settingsText200() = shoot("13e-settings-text200") { LargeText(2f) { Settings() } }
+
+    @Test
+    fun toolsText200() = shoot("13f-tools-text200") { LargeText(2f) { Tools() } }
 
     @Test
     @Config(qualifiers = "w320dp-h568dp-xhdpi")
@@ -229,10 +259,10 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     fun scanReviewTamil() = shoot("07e-scan-review-tamil") { ScanReview() }
 
     @Composable
-    private fun LargeText(content: @Composable () -> Unit) {
+    private fun LargeText(scale: Float = 1.5f, content: @Composable () -> Unit) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1.5f),
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, scale),
             content = content
         )
     }

@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-154 open items: 1 P0, 23 P1, 77 P2, 53 P3.
+156 open items: 1 P0, 23 P1, 79 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R302** (Device check (F600: auto-capture after a manual shot, OCR script, CJK text layer, dark mode); `scanner/AutoCaptureGate.kt`, `scanner/OpenCvDocumentAnalyzer.kt`, …). Unit tests and dark renders only; nothing seen on a phone.
+  - Next: On the phone: (a) auto-capture on, tap the shutter on a page and keep it in view 5 s: it is not taken a second time; swap the page: the next one is taken; (b) auto shots feel no slower (they no longer take the manual steady wait; unmeasured); (c) a fresh install with the app in Hindi (or a Chinese, Japanese, Korean phone): a new scan's text is read in that script, Settings shows it, and a script chosen in Settings still wins; (d) a Chinese or Japanese page saved as a searchable PDF: copy a phrase in a PDF viewer, no spaces inside it; (e) dark theme: Home's unsaved-scan notice is a muted red and readable, the scan card shows its gradient and page drawing, Files cards and Settings groups have a fine edge, unselected chips have a visible outline, the disabled Enhance switch shows its thumb.
+- **R301** (Device check (F599: 200 % text, review Undo, protected-PDF tool fixes); `scanner/ui/ScanReviewScreen.kt`, `feature/tools/PdfToolsViewModel.kt`, …). Robolectric tests and renders only; nothing seen on a phone.
+  - Next: On the phone: (a) font size at its largest: Home notice wraps to two lines, Files shows the document count under the title and each card's pages and size, review filter names and Save all (n) are whole; (b) review with 3 pages: Delete removes the page at once with "Page removed" and Undo, Undo puts it back in place with its crop and filter; without Undo it stays gone; with one page left Delete asks first; (c) a password-protected PDF: Split into single pages gives a zip whose parts all ask for the password; PDF to images says the pictures open without a password; make Compress fail (e.g. no space) and tap Try again: it runs; Fill form on a protected PDF without fields, then "Sign / type on it": it opens; (d) Edit PDF Replace all on a long PDF while changing another line: that change is kept.
 - **R300** (Device check (F598 contrast fix and scan review save area); `feature/library/LibraryScreenParts.kt`, `scanner/ui/ScanReviewScreen.kt`). Unit test (ratios computed from the theme colours) and Robolectric render only; nothing seen on a phone.
   - Next: On the phone, all five colour themes light and dark: (a) Home ID card/Book/QR pills now dark-tinted, white text easy to read in sunlight; (b) scan review: name, folder, Retake/Delete/Rotate and Save on one tinted panel at the bottom, edit controls above it; at 200 % font and in landscape Save stays on screen.
 - **R299** (Device check (F597 Home polish); `feature/library/LibraryScreenParts.kt`). Robolectric render and tests only; nothing seen on a phone.
