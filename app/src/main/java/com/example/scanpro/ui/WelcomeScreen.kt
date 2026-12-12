@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PhoneScanArt
+import android.app.Activity
 
 /**
  * Shown once on first launch (U1 in UX_PLAN.md, camera first): one page, a large picture over a bold headline and a
@@ -58,7 +59,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onScanFirst: () -> Unit = onGetStart
     // The picture sits under the status bar on a dark desk: light status-bar icons while the welcome is up.
     val view = LocalView.current
     DisposableEffect(view) {
-        val window = (view.context as? android.app.Activity)?.window
+        val window = (view.context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val before = controller?.isAppearanceLightStatusBars
         controller?.isAppearanceLightStatusBars = false

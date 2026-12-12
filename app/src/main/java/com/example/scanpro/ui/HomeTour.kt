@@ -41,6 +41,8 @@ import com.example.scanpro.core.designsystem.IllustratedDialogFrame
 import com.example.scanpro.core.designsystem.IllustrationPanel
 import com.example.scanpro.core.designsystem.ToolsGridIllustration
 import kotlinx.coroutines.launch
+import com.example.scanpro.core.designsystem.firstSentence
+import com.example.scanpro.core.designsystem.isDarkTheme
 
 /** One page of the tour: its title, its text (which names a tab, [tab]) and its picture. */
 private enum class TourPage(@StringRes val title: Int, @StringRes val body: Int, @StringRes val tab: Int) {
@@ -67,7 +69,7 @@ internal fun HomeTourDialog(onDone: () -> Unit) {
             Column {
                 IllustrationPanel {
                     when (page) {
-                        TourPage.Scan -> SampleDocumentArt(Modifier.fillMaxSize(), dark = com.example.scanpro.core.designsystem.isDarkTheme())
+                        TourPage.Scan -> SampleDocumentArt(Modifier.fillMaxSize(), dark = isDarkTheme())
                         TourPage.Files -> FilesIllustration(current, Modifier.fillMaxSize())
                         TourPage.Tools -> ToolsGridIllustration(current, Modifier.fillMaxSize())
                     }
@@ -82,7 +84,7 @@ internal fun HomeTourDialog(onDone: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     // Room for three lines on every page, so the card doesn't change height as the pages are swiped.
                     Text(
-                        com.example.scanpro.core.designsystem.firstSentence(stringResource(page.body, stringResource(page.tab))),
+                        firstSentence(stringResource(page.body, stringResource(page.tab))),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         minLines = 2

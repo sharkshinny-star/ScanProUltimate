@@ -62,6 +62,32 @@ import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.navigation.ScanProNavHost
 import com.example.scanpro.navigation.ScanProNavigationRail
 import com.example.scanpro.navigation.navigateToTopLevel
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.platform.LocalResources
+import androidx.core.content.ContextCompat
+import com.example.scanpro.core.text.AppLocale
+import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.data.FeedbackSchedule
+import com.example.scanpro.feature.feedback.requestPlayReview
+import com.example.scanpro.feature.phonepdfs.PhonePdfSource
+import com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest
+import com.example.scanpro.feature.settings.HomeScreenPins
+import com.example.scanpro.navigation.isWideWindow
+import com.example.scanpro.scanner.googlePlayServicesAvailable
+import com.example.scanpro.scanner.startScan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** App shell: app lock gate, app-wide snackbar and share effects, and the navigation graph. */
 @Composable
@@ -140,7 +166,7 @@ fun ScanProApp(
     // Holds the app's saved screen state while the lock screen below replaces it: locking after the timeout used to
     // drop every screen's unsaved work (an open dialog, pen strokes, a crop outline, text being typed), because the
     // whole app left composition. The back stack itself was already kept (the nav controller is above the gate).
-    val unlockedState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val unlockedState = rememberSaveableStateHolder()
     when {
         // Draw nothing until the lock setting is known, so a locked library never flashes on screen.
         appLock == null -> {
@@ -174,7 +200,7 @@ fun ScanProApp(
         // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
         // up (a "Scan" shortcut or notification opened before a language was chosen crashed the app).
         // First-run steps (2026-12-11): 0 intro pages, 1 language, 2 "Allow access", 3 the app (whose own welcome follows).
-        var introStep by rememberSaveable { mutableIntStateOf(if (com.example.scanpro.core.text.AppLocale.needsPicker(context)) 0 else 3) }
+        var introStep by rememberSaveable { mutableIntStateOf(if (AppLocale.needsPicker(context)) 0 else 3) }
         Crossfade(
             targetState = introStep,
             animationSpec = tween(durationMillis = MotionTokens.MEDIUM_MS),
@@ -186,11 +212,11 @@ fun ScanProApp(
                 PermissionsIntroScreen(onDone = { introStep = 3 })
             } else if (step == 1) {
                 LanguagePickerScreen(
-                    initial = com.example.scanpro.core.text.AppLocale.current(context)
-                        ?: com.example.scanpro.core.text.AppLocale.suggested()
+                    initial = AppLocale.current(context)
+                        ?: AppLocale.suggested()
                 ) { tag ->
                     introStep = 2
-                    context.findActivity()?.let { com.example.scanpro.core.text.AppLocale.apply(it, tag) }
+                    context.findActivity()?.let { AppLocale.apply(it, tag) }
                 }
             } else {
                 // Launcher "Scan" shortcut: open the camera once the library is unlocked.
@@ -216,7 +242,7 @@ fun ScanProApp(
 
                 // A finished camera scan opens its new document once the library has picked it up. This sits
                 // below the lock gate: navigating before the NavHost has set its graph would crash.
-                val documentGoneText = androidx.compose.ui.res.stringResource(R.string.msg_document_gone)
+                val documentGoneText = stringResource(R.string.msg_document_gone)
                 LaunchedEffect(openDocumentRequest, libraryRevision) {
                     val id = openDocumentRequest ?: return@LaunchedEffect
                     var action = openRequestAction(viewModel.documentExists(id), 0)
@@ -281,15 +307,15 @@ fun ScanProApp(
 
                 // Wide windows keep navigation at the side of the content instead of along the bottom.
                 val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-                val showRail = com.example.scanpro.navigation.isWideWindow() && currentRoute in ScanProDestinations.topLevel
+                val showRail = isWideWindow() && currentRoute in ScanProDestinations.topLevel
                 val welcomeShowing = welcomeSeen == false
                 Box(Modifier.fillMaxSize()) {
                     // While the welcome covers the app, screen readers must not reach the controls underneath.
                     val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
                     // One "native camera is used" notice per run, whichever Scan button (rail or screens) triggers it.
                     val railNoPlayNotice = com.example.scanpro.scanner.sharedNoPlayNotice
-                    val appResources = androidx.compose.ui.platform.LocalResources.current
-                    androidx.compose.foundation.layout.Row(
+                    val appResources = LocalResources.current
+                    Row(
                         Modifier
                             .fillMaxSize()
                             .then(if (welcomeShowing) Modifier.clearAndSetSemantics { } else Modifier)
@@ -300,9 +326,9 @@ fun ScanProApp(
                                 onTab = { route -> navController.navigateToTopLevel(route) },
                                 // The rail's scan button respects the chosen scanner engine.
                                 onScan = {
-                                    com.example.scanpro.scanner.startScan(
+                                    startScan(
                                         engine = scannerEngine,
-                                        playServicesAvailable = com.example.scanpro.scanner.googlePlayServicesAvailable(context),
+                                        playServicesAvailable = googlePlayServicesAvailable(context),
                                         notice = railNoPlayNotice,
                                         explainNativeUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
                                         openCamera = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
@@ -329,7 +355,7 @@ fun ScanProApp(
                                 defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
                                 reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
                                 scannerEngine = scannerEngine,
-                                playServicesAvailable = { com.example.scanpro.scanner.googlePlayServicesAvailable(context) },
+                                playServicesAvailable = { googlePlayServicesAvailable(context) },
                                 onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
                                 takeIncomingPhotos = viewModel::takePhotosToReview
                             )
@@ -340,26 +366,26 @@ fun ScanProApp(
                     // what they are for (U1, camera first; the welcome no longer asks). Only for someone new (FirstRunHints
                     // is armed by the welcome), and no other ask follows in the same session.
                     var sawScanSaved by remember { mutableStateOf(false) }
-                    var scanSavedClosedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                    var scanSavedClosedAt by remember { mutableLongStateOf(0L) }
                     LaunchedEffect(scanSavedPending) {
                         if (scanSavedPending != null) sawScanSaved = true
-                        else if (sawScanSaved) scanSavedClosedAt = android.os.SystemClock.elapsedRealtime()
+                        else if (sawScanSaved) scanSavedClosedAt = SystemClock.elapsedRealtime()
                     }
                     // The prompt budget (U3, F391): at most one non-essential ask per session (notifications, the rating,
                     // the "All files access" ask, What's new, the default-viewer sheet). Each sets it when it shows.
                     var askedThisSession by rememberSaveable { mutableStateOf(false) }
                     val notificationsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                     val notificationsAskDue = sawScanSaved && scanSavedPending == null && !askedThisSession &&
-                        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                         FirstRunHints.isDue(context, FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE) &&
-                        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
                     LaunchedEffect(notificationsAskDue) {
                         if (notificationsAskDue) {
                             askedThisSession = true
                             FirstRunHints.markSeen(context, FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE)
                             // A beat after the sheet has slid away, so Android's dialog doesn't cover it mid-animation.
-                            kotlinx.coroutines.delay(400)
+                            delay(400)
                             notificationsLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         }
                     }
@@ -372,13 +398,13 @@ fun ScanProApp(
                         currentRoute in ScanProDestinations.topLevel
                     LaunchedEffect(feedbackCalm) {
                         if (feedbackCalm) {
-                            val sinceSaved = android.os.SystemClock.elapsedRealtime() - scanSavedClosedAt
-                            kotlinx.coroutines.delay(maxOf(400L, com.example.scanpro.data.FeedbackSchedule.AFTER_SCAN_SAVED_MS - sinceSaved))
+                            val sinceSaved = SystemClock.elapsedRealtime() - scanSavedClosedAt
+                            delay(maxOf(400L, FeedbackSchedule.AFTER_SCAN_SAVED_MS - sinceSaved))
                             askedThisSession = true
                             viewModel.onFeedbackPromptShown()
                             feedbackOpen = true
                             try {
-                                context.findActivity()?.let { com.example.scanpro.feature.feedback.requestPlayReview(it) }
+                                context.findActivity()?.let { requestPlayReview(it) }
                             } finally {
                                 feedbackOpen = false
                             }
@@ -393,7 +419,7 @@ fun ScanProApp(
                         mutableStateOf(
                             com.example.scanpro.BuildConfig.ALL_FILES_ACCESS &&
                                 !FilesAccessPrompts.startFilesAsked(context) &&
-                                !com.example.scanpro.feature.phonepdfs.PhonePdfSource.hasAccess(context)
+                                !PhonePdfSource.hasAccess(context)
                         )
                     }
                     // Only on a main tab: after "Scan your first page" the camera opens first and is not interrupted.
@@ -416,7 +442,7 @@ fun ScanProApp(
                         }
                     }
                     if (filesAskShowing) {
-                        val requestFilesAccess = com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest()
+                        val requestFilesAccess = rememberPhoneFilesAccessRequest()
                         FilesAccessStartDialog(
                             onAllow = {
                                 FilesAccessPrompts.markStartFilesAsked(context)
@@ -457,7 +483,7 @@ fun ScanProApp(
                     LaunchedEffect(tourAllowed) {
                         tourReady = false
                         if (tourAllowed) {
-                            kotlinx.coroutines.delay(450)
+                            delay(450)
                             tourReady = true
                         }
                     }
@@ -491,13 +517,13 @@ fun ScanProApp(
                     // in the viewer, on a later visit than the scan, and only in a session that has asked nothing else.
                     var defaultViewerShown by remember { mutableStateOf(FilesAccessPrompts.defaultViewerShown(context)) }
                     // The feedback schedule counts saved scans (data/FeedbackSchedule.kt); read again when the screen changes.
-                    val completedScans = remember(currentRoute) { com.example.scanpro.data.FeedbackPrompts.load(context).completedScans }
+                    val completedScans = remember(currentRoute) { FeedbackPrompts.load(context).completedScans }
                     // Looked up again whenever the screen changes: a PDF may just have been opened, or ScanPro made the default.
                     val pdfOpened = remember(currentRoute) { FilesAccessPrompts.pdfOpened(context) }
                     // Off the main thread: a package manager lookup in composition on every screen change (F293). Until it
                     // answers, counted as default, so the sheet never appears before the answer.
                     val alreadyDefault by androidx.compose.runtime.produceState(true, currentRoute, defaultViewerShown) {
-                        value = !defaultViewerShown && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { isDefaultPdfViewer(context) }
+                        value = !defaultViewerShown && withContext(Dispatchers.IO) { isDefaultPdfViewer(context) }
                     }
                     val defaultViewerAllowed = DefaultViewerPrompt.isDue(
                         DefaultViewerPromptState(
@@ -515,7 +541,7 @@ fun ScanProApp(
                     LaunchedEffect(defaultViewerAllowed) {
                         defaultViewerReady = false
                         if (defaultViewerAllowed) {
-                            kotlinx.coroutines.delay(600)
+                            delay(600)
                             defaultViewerReady = true
                         }
                     }
@@ -526,8 +552,8 @@ fun ScanProApp(
                                 FilesAccessPrompts.markDefaultViewerShown(context)
                                 defaultViewerShown = true
                                 askedThisSession = true
-                                if (!com.example.scanpro.feature.settings.HomeScreenPins.openDefaultAppSettings(context)) {
-                                    android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show()
+                                if (!HomeScreenPins.openDefaultAppSettings(context)) {
+                                    Toast.makeText(context, failed, Toast.LENGTH_LONG).show()
                                 }
                             },
                             onNotNow = {
@@ -540,13 +566,13 @@ fun ScanProApp(
 
                     // First launch only, drawn over the app so the library is already there underneath when it
                     // closes; it fades and grows away rather than cutting to the home screen.
-                    androidx.compose.animation.AnimatedVisibility(
+                    AnimatedVisibility(
                         visible = welcomeShowing,
-                        enter = androidx.compose.animation.EnterTransition.None,
-                        exit = androidx.compose.animation.fadeOut(tween(MotionTokens.LARGE_MS)) +
-                            androidx.compose.animation.scaleOut(tween(MotionTokens.LARGE_MS), targetScale = 1.06f)
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(MotionTokens.LARGE_MS)) +
+                            scaleOut(tween(MotionTokens.LARGE_MS), targetScale = 1.06f)
                     ) {
-                        androidx.activity.compose.BackHandler { viewModel.markWelcomeSeen() }
+                        BackHandler { viewModel.markWelcomeSeen() }
                         WelcomeScreen(
                             onGetStarted = viewModel::markWelcomeSeen,
                             // Camera first (U1): one tap from the welcome to the camera, which asks for its permission.

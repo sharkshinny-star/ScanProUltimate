@@ -55,6 +55,12 @@ import com.example.scanpro.core.designsystem.PrivateToolsIntroArt
 import com.example.scanpro.core.designsystem.ScanIntroArt
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import kotlinx.coroutines.delay
 
 /**
  * The first screens a new user sees, before the language picker (owner's request 2026-12-11, bringing back the three
@@ -75,16 +81,16 @@ fun IntroPagerScreen(onDone: () -> Unit) {
                 // The picture slides a little slower than the text: a light parallax.
                 val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
                 // The title and then the line glide up when the page settles (still with animations off).
-                val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
-                val titleIn = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
-                val bodyIn = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
+                val motion = rememberMotionEnabled()
+                val titleIn = remember { Animatable(if (motion) 0f else 1f) }
+                val bodyIn = remember { Animatable(if (motion) 0f else 1f) }
                 val settled = pager.currentPage == page
-                androidx.compose.runtime.LaunchedEffect(settled, motion) {
+                LaunchedEffect(settled, motion) {
                     if (motion && settled) {
                         titleIn.snapTo(0f); bodyIn.snapTo(0f)
-                        launch { titleIn.animateTo(1f, androidx.compose.animation.core.spring(0.8f, 260f)) }
-                        kotlinx.coroutines.delay(110)
-                        bodyIn.animateTo(1f, androidx.compose.animation.core.spring(0.85f, 240f))
+                        launch { titleIn.animateTo(1f, spring(0.8f, 260f)) }
+                        delay(110)
+                        bodyIn.animateTo(1f, spring(0.85f, 240f))
                     }
                 }
                 Column(Modifier.fillMaxSize()) {

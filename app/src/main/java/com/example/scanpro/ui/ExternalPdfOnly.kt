@@ -10,6 +10,7 @@ import com.example.scanpro.AppViewModel
 import com.example.scanpro.R
 import com.example.scanpro.feature.viewer.PdfViewerScreen
 import com.example.scanpro.navigation.sharePdf
+import com.example.scanpro.data.FilesAccessPrompts
 
 /**
  * The whole app while ScanPro was started just to show another app's PDF (F481): the viewer on its own, as other PDF
@@ -26,7 +27,7 @@ internal fun ExternalPdfOnly(
     val context = LocalContext.current
     val title = request.title.ifEmpty { stringResource(R.string.nav_pdf_document) }
     // One of the moments after which the "default PDF viewer" sheet may be offered on Home, as from the viewer route.
-    LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
+    LaunchedEffect(Unit) { FilesAccessPrompts.markPdfOpened(context) }
     // The viewer's own Back handlers (search) are composed later and so come first.
     BackHandler { onClose() }
     // A new PDF sent meanwhile starts a fresh viewer: page, zoom and search belong to the old file.

@@ -55,6 +55,12 @@ import androidx.compose.ui.draw.clip
 import androidx.core.content.ContextCompat
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PermissionsIntroArt
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import kotlinx.coroutines.delay
 
 /**
  * "Allow access", after the language picker on a first launch (owner's request 2026-12-11). Asks for the camera and,
@@ -117,12 +123,12 @@ fun PermissionsIntroScreen(onDone: () -> Unit) {
 @Composable
 private fun PermissionRow(index: Int, icon: ImageVector, tint: Color, title: Int, body: Int) {
     // The rows glide up and fade in one after the other (still when animations are off).
-    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
-    val shown = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    val motion = rememberMotionEnabled()
+    val shown = remember { Animatable(if (motion) 0f else 1f) }
+    LaunchedEffect(Unit) {
         if (motion) {
-            kotlinx.coroutines.delay(180L + index * 120L)
-            shown.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 220f))
+            delay(180L + index * 120L)
+            shown.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 220f))
         }
     }
     Surface(
