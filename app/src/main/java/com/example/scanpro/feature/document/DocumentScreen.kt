@@ -325,77 +325,79 @@ fun DocumentRoute(
         busy = busy,
         busyLabel = busyLabel,
         snackbarHostState = snackbarHostState,
-        onBack = onBack,
-        onRename = viewModel::rename,
-        onTags = viewModel::setTags,
+        actions = DocumentActions(
+            onBack = onBack,
+            onRename = viewModel::rename,
+            onTags = viewModel::setTags,
+            onFolder = viewModel::setFolder,
+            onToggleFavorite = viewModel::toggleFavorite,
+            onPdfQuality = viewModel::setPdfQuality,
+            onEstimatePdfSizes = viewModel::estimatePdfSizes,
+            onSharePdfSelection = viewModel::sharePdfSelection,
+            onPdfPageSize = viewModel::setPdfPageSize,
+            onSearchablePdf = viewModel::setSearchablePdf,
+            onPageNumbers = viewModel::setPageNumbers,
+            onScanMode = viewModel::setScanMode,
+            onApplyFilter = viewModel::applyFilter,
+            onApplyFilterToAll = viewModel::applyFilterToAll,
+            onRotate = viewModel::rotatePage,
+            onCrop = viewModel::applyCrop,
+            onAdjustments = viewModel::applyAdjustments,
+            onResetPage = viewModel::resetPage,
+            onMove = viewModel::movePage,
+            onDuplicatePage = viewModel::duplicatePage,
+            onExtractPage = viewModel::extractPage,
+            onSplitBook = viewModel::splitBookSpread,
+            onDeletePage = viewModel::deletePage,
+            onSign = viewModel::stampSignature,
+            onSignSaved = viewModel::stampSavedSignature,
+            onDeleteSignature = viewModel::deleteSavedSignature,
+            onTextAnnotation = viewModel::addTextAnnotation,
+            onHighlight = viewModel::addHighlight,
+            onRedact = viewModel::addRedaction,
+            onUndoAnnotation = viewModel::undoLastAnnotation,
+            onWatermark = viewModel::addWatermark,
+            onLoadMarkupBase = viewModel::markupBase,
+            onApplyMarkup = viewModel::applyMarkup,
+            onAppendImages = viewModel::appendImages,
+            onMergeWith = viewModel::mergeWith,
+            onReOcr = { viewModel.reOcr() },
+            onStop = viewModel::stopCurrent,
+            onUpdateOcrText = viewModel::updatePageOcrText,
+            onOcrScript = { script -> viewModel.reOcr(script) },
+            onExportIdCopy = viewModel::exportIdCopy,
+            onExportLongImage = viewModel::exportLongImage,
+            onExportPng = viewModel::exportPng,
+            onDuplicateDocument = viewModel::duplicateDocument,
+            onRetakePage = { pageId, position -> onRetakePage(current.id, pageId, position) },
+            onAddPagesWithCamera = { onAddPagesWithCamera(current.id) },
+            onScanAnother = onScanAnother,
+            onExportOcrTextFile = viewModel::exportOcrTextFile,
+            onExportWord = viewModel::exportWordFile,
+            onExportExcel = viewModel::exportExcelFile,
+            onReplaceText = viewModel::replaceText,
+            onErase = viewModel::erase,
+            onSplitDocument = viewModel::splitDocument,
+            onExportProtectedPdf = viewModel::exportPasswordProtectedPdf,
+            onExportEncryptedBackup = viewModel::exportEncryptedBackup,
+            onWithFreshPdf = { onFailed, onReady -> viewModel.withFreshPdf(hostContext, onFailed, onReady) },
+            onSavePdfTo = viewModel::savePdfTo,
+            onUndo = viewModel::undo,
+            onRedo = viewModel::redo,
+            onDismissScanSaved = viewModel::dismissScanSaved,
+            onOpenTools = onOpenTools,
+            onDeleteDocument = {
+                // The move is queued, never dropped, so the screen can close straight away.
+                viewModel.moveToTrash(); onBack()
+            }
+        ),
         libraryTags = viewModel.libraryTags.collectAsStateWithLifecycle().value,
-        onFolder = viewModel::setFolder,
-        onToggleFavorite = viewModel::toggleFavorite,
-        onPdfQuality = viewModel::setPdfQuality,
         pdfSizeEstimates = viewModel.pdfSizeEstimates.collectAsStateWithLifecycle().value,
-        onEstimatePdfSizes = viewModel::estimatePdfSizes,
-        onSharePdfSelection = viewModel::sharePdfSelection,
-        onPdfPageSize = viewModel::setPdfPageSize,
-        onSearchablePdf = viewModel::setSearchablePdf,
-        onPageNumbers = viewModel::setPageNumbers,
-        onScanMode = viewModel::setScanMode,
-        onApplyFilter = viewModel::applyFilter,
-        onApplyFilterToAll = viewModel::applyFilterToAll,
-        onRotate = viewModel::rotatePage,
-        onCrop = viewModel::applyCrop,
-        onAdjustments = viewModel::applyAdjustments,
-        onResetPage = viewModel::resetPage,
-        onMove = viewModel::movePage,
-        onDuplicatePage = viewModel::duplicatePage,
-        onExtractPage = viewModel::extractPage,
-        onSplitBook = viewModel::splitBookSpread,
-        onDeletePage = viewModel::deletePage,
-        onSign = viewModel::stampSignature,
         savedSignatures = savedSignatures,
-        onSignSaved = viewModel::stampSavedSignature,
-        onDeleteSignature = viewModel::deleteSavedSignature,
-        onTextAnnotation = viewModel::addTextAnnotation,
-        onHighlight = viewModel::addHighlight,
-        onRedact = viewModel::addRedaction,
-        onUndoAnnotation = viewModel::undoLastAnnotation,
-        onWatermark = viewModel::addWatermark,
-        onLoadMarkupBase = viewModel::markupBase,
-        onApplyMarkup = viewModel::applyMarkup,
-        onAppendImages = viewModel::appendImages,
-        onMergeWith = viewModel::mergeWith,
-        onReOcr = { viewModel.reOcr() },
-        onStop = viewModel::stopCurrent,
         canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
-        onUpdateOcrText = viewModel::updatePageOcrText,
-        onOcrScript = { script -> viewModel.reOcr(script) },
-        onExportIdCopy = viewModel::exportIdCopy,
-        onExportLongImage = viewModel::exportLongImage,
-        onExportPng = viewModel::exportPng,
-        onDuplicateDocument = viewModel::duplicateDocument,
-        onRetakePage = { pageId, position -> onRetakePage(current.id, pageId, position) },
-        onAddPagesWithCamera = { onAddPagesWithCamera(current.id) },
-        onScanAnother = onScanAnother,
-        onExportOcrTextFile = viewModel::exportOcrTextFile,
-        onExportWord = viewModel::exportWordFile,
-        onExportExcel = viewModel::exportExcelFile,
-        onReplaceText = viewModel::replaceText,
-        onErase = viewModel::erase,
-        onSplitDocument = viewModel::splitDocument,
-        onExportProtectedPdf = viewModel::exportPasswordProtectedPdf,
-        onExportEncryptedBackup = viewModel::exportEncryptedBackup,
-        onWithFreshPdf = { onFailed, onReady -> viewModel.withFreshPdf(hostContext, onFailed, onReady) },
-        onSavePdfTo = viewModel::savePdfTo,
         scanSaved = scanSaved,
         undoState = undoState,
-        onUndo = viewModel::undo,
-        onRedo = viewModel::redo,
-        onDismissScanSaved = viewModel::dismissScanSaved,
-        duplicatePages = duplicatePages,
-        onOpenTools = onOpenTools,
-        onDeleteDocument = {
-            // The move is queued, never dropped, so the screen can close straight away.
-            viewModel.moveToTrash(); onBack()
-        }
+        duplicatePages = duplicatePages
     )
     }
 }
@@ -408,87 +410,80 @@ internal fun DocumentDetailScreen(
     busy: Boolean,
     busyLabel: String?,
     snackbarHostState: SnackbarHostState,
-    onBack: () -> Unit,
-    onRename: (String) -> Unit,
-    onTags: (String) -> Unit,
     /** Tags in use across the library, offered as chips in the Tags sheet (R35). */
     libraryTags: List<String> = emptyList(),
-    onFolder: (String) -> Unit,
-    onToggleFavorite: () -> Unit,
-    onPdfQuality: (PdfQuality) -> Unit,
     /** Share PDF card (R28): estimates for a page choice, how to ask for them, and the share itself. */
     pdfSizeEstimates: Pair<Set<String>, Map<PdfQuality, Long>>? = null,
-    onEstimatePdfSizes: (Set<String>) -> Unit = {},
-    onSharePdfSelection: (Set<String>, PdfQuality, Long?) -> Unit = { _, _, _ -> },
-    onPdfPageSize: (PdfPageSize) -> Unit,
-    onSearchablePdf: (Boolean) -> Unit,
-    onPageNumbers: (Boolean) -> Unit,
-    onScanMode: (ScanMode) -> Unit,
-    onApplyFilter: (String, PageFilter) -> Unit,
-    onApplyFilterToAll: (PageFilter) -> Unit = {},
-    onRotate: (String) -> Unit,
-    onCrop: (String, CropQuad) -> Unit,
-    onAdjustments: (String, PageAdjustments, Boolean) -> Unit,
-    onResetPage: (String) -> Unit,
-    onMove: (String, Int) -> Unit,
-    onDuplicatePage: (String) -> Unit,
-    onExtractPage: (String) -> Unit,
-    onSplitBook: (String, Float) -> Unit,
-    onDeletePage: (String) -> Unit,
-    onExportPng: () -> Unit = {},
-    onDuplicateDocument: () -> Unit = {},
-    onRetakePage: (String, Int) -> Unit = { _, _ -> },
-    /** Add page › Scan with camera; null offers photos only. */
-    onAddPagesWithCamera: (() -> Unit)? = null,
-    onScanAnother: (() -> Unit)? = null,
-    onSign: (String, Bitmap, Boolean, SignaturePlacement?) -> Unit,
     savedSignatures: List<java.io.File> = emptyList(),
-    onSignSaved: (String, java.io.File, SignaturePlacement?) -> Unit = { _, _, _ -> },
-    onDeleteSignature: (java.io.File) -> Unit = {},
-    onTextAnnotation: (String, String) -> Unit,
-    onHighlight: (String) -> Unit,
-    onRedact: (String) -> Unit,
-    onUndoAnnotation: (String) -> Unit,
-    onWatermark: (WatermarkStyle) -> Unit,
-    onLoadMarkupBase: suspend (String) -> java.io.File,
     duplicatePages: List<List<Int>> = emptyList(),
-    onApplyMarkup: (String, List<PageAnnotation>) -> Unit,
-    onAppendImages: (List<Uri>) -> Unit,
-    onMergeWith: (String) -> Unit,
-    onReOcr: () -> Unit,
-    onStop: () -> Unit = {},
     /** False while the running work cannot be stopped (a scan being saved): the banner shows without Stop. */
     canStop: Boolean = true,
-    onUpdateOcrText: (String, String) -> Unit,
-    onOcrScript: (OcrScript) -> Unit,
-    onExportIdCopy: () -> Unit,
-    onExportLongImage: () -> Unit,
-    onExportOcrTextFile: () -> Unit,
-    onExportWord: () -> Unit = {},
-    onExportExcel: () -> Unit = {},
-    onReplaceText: (String, TextEdit) -> Unit = { _, _ -> },
-    onErase: (String, Map<Float, List<List<NormalizedPoint>>>) -> Unit = { _, _ -> },
-    onSplitDocument: () -> Unit,
-    onExportProtectedPdf: (String) -> Unit,
-    onExportEncryptedBackup: (String) -> Unit,
-    /**
-     * Runs onReady with a current PDF (page edits rebuild it lazily), or onFailed if that isn't possible. onReady gets
-     * the context of the screen showing when the PDF is ready, which after a turn of the phone is not the one that
-     * asked (R95); print, share and open use it rather than a context captured at the tap.
-     */
-    onWithFreshPdf: (onFailed: () -> Unit, onReady: (ScanDocument, Context) -> Unit) -> Unit,
-    /** Saves the current PDF to a destination the picker created; deletes it again if saving fails. */
-    onSavePdfTo: (Uri) -> Unit,
     /** True right after this document was scanned: offer share, save and rename straight away. */
     scanSaved: Boolean = false,
     undoState: UndoState = UndoState(),
-    onUndo: () -> Unit = {},
-    onRedo: () -> Unit = {},
-    onDismissScanSaved: () -> Unit = {},
-    /** Audit row 24: the Tools tab with every PDF tool; null hides "More tools". */
-    onOpenTools: (() -> Unit)? = null,
-    onDeleteDocument: () -> Unit
+    actions: DocumentActions
 ) {
+    val onBack = actions.onBack
+    val onRename = actions.onRename
+    val onTags = actions.onTags
+    val onFolder = actions.onFolder
+    val onToggleFavorite = actions.onToggleFavorite
+    val onPdfQuality = actions.onPdfQuality
+    val onEstimatePdfSizes = actions.onEstimatePdfSizes
+    val onSharePdfSelection = actions.onSharePdfSelection
+    val onPdfPageSize = actions.onPdfPageSize
+    val onSearchablePdf = actions.onSearchablePdf
+    val onPageNumbers = actions.onPageNumbers
+    val onScanMode = actions.onScanMode
+    val onApplyFilter = actions.onApplyFilter
+    val onApplyFilterToAll = actions.onApplyFilterToAll
+    val onRotate = actions.onRotate
+    val onCrop = actions.onCrop
+    val onAdjustments = actions.onAdjustments
+    val onResetPage = actions.onResetPage
+    val onMove = actions.onMove
+    val onDuplicatePage = actions.onDuplicatePage
+    val onExtractPage = actions.onExtractPage
+    val onSplitBook = actions.onSplitBook
+    val onDeletePage = actions.onDeletePage
+    val onExportPng = actions.onExportPng
+    val onDuplicateDocument = actions.onDuplicateDocument
+    val onRetakePage = actions.onRetakePage
+    val onAddPagesWithCamera = actions.onAddPagesWithCamera
+    val onScanAnother = actions.onScanAnother
+    val onSign = actions.onSign
+    val onSignSaved = actions.onSignSaved
+    val onDeleteSignature = actions.onDeleteSignature
+    val onTextAnnotation = actions.onTextAnnotation
+    val onHighlight = actions.onHighlight
+    val onRedact = actions.onRedact
+    val onUndoAnnotation = actions.onUndoAnnotation
+    val onWatermark = actions.onWatermark
+    val onLoadMarkupBase = actions.onLoadMarkupBase
+    val onApplyMarkup = actions.onApplyMarkup
+    val onAppendImages = actions.onAppendImages
+    val onMergeWith = actions.onMergeWith
+    val onReOcr = actions.onReOcr
+    val onStop = actions.onStop
+    val onUpdateOcrText = actions.onUpdateOcrText
+    val onOcrScript = actions.onOcrScript
+    val onExportIdCopy = actions.onExportIdCopy
+    val onExportLongImage = actions.onExportLongImage
+    val onExportOcrTextFile = actions.onExportOcrTextFile
+    val onExportWord = actions.onExportWord
+    val onExportExcel = actions.onExportExcel
+    val onReplaceText = actions.onReplaceText
+    val onErase = actions.onErase
+    val onSplitDocument = actions.onSplitDocument
+    val onExportProtectedPdf = actions.onExportProtectedPdf
+    val onExportEncryptedBackup = actions.onExportEncryptedBackup
+    val onWithFreshPdf = actions.onWithFreshPdf
+    val onSavePdfTo = actions.onSavePdfTo
+    val onUndo = actions.onUndo
+    val onRedo = actions.onRedo
+    val onDismissScanSaved = actions.onDismissScanSaved
+    val onOpenTools = actions.onOpenTools
+    val onDeleteDocument = actions.onDeleteDocument
     val context = LocalContext.current
     val resources = LocalResources.current
     val pages = remember(document.pages) { document.pages.sortedBy { it.position } }

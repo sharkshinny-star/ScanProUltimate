@@ -27,6 +27,7 @@ import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanPage
 import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.feature.document.DocumentActions
 import com.example.scanpro.feature.document.DocumentDetailScreen
 import com.example.scanpro.feature.kept.KeptScansScreen
 import com.example.scanpro.feature.library.LibraryScreen
@@ -128,18 +129,55 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     private fun Document() {
         val doc = samples.document
         DocumentDetailScreen(
-            document = doc, otherDocuments = samples.summaries.drop(1), busy = false, busyLabel = null,
-            snackbarHostState = SnackbarHostState(), onBack = {}, onRename = {}, onTags = {}, onFolder = {},
-            onToggleFavorite = {}, onPdfQuality = {}, onPdfPageSize = {}, onSearchablePdf = {}, onPageNumbers = {},
-            onScanMode = {}, onApplyFilter = { _, _ -> }, onRotate = {}, onCrop = { _, _ -> },
-            onAdjustments = { _, _, _ -> }, onResetPage = {}, onMove = { _, _ -> }, onDuplicatePage = {},
-            onExtractPage = {}, onSplitBook = { _, _ -> }, onDeletePage = {}, onSign = { _, _, _, _ -> },
-            onTextAnnotation = { _, _ -> }, onHighlight = {}, onRedact = {}, onUndoAnnotation = {}, onWatermark = {},
-            onLoadMarkupBase = { File(doc.pages.first().imagePath) }, onApplyMarkup = { _, _ -> },
-            onAppendImages = {}, onMergeWith = {}, onReOcr = {}, onUpdateOcrText = { _, _ -> }, onOcrScript = {},
-            onExportIdCopy = {}, onExportLongImage = {}, onExportOcrTextFile = {}, onSplitDocument = {},
-            onExportProtectedPdf = {}, onExportEncryptedBackup = {}, onWithFreshPdf = { _, _ -> }, onSavePdfTo = {},
-            onDeleteDocument = {}
+            document = doc,
+            otherDocuments = samples.summaries.drop(1),
+            busy = false,
+            busyLabel = null,
+            snackbarHostState = SnackbarHostState(),
+            actions = DocumentActions(
+                onBack = {},
+                onRename = {},
+                onTags = {},
+                onFolder = {},
+                onToggleFavorite = {},
+                onPdfQuality = {},
+                onPdfPageSize = {},
+                onSearchablePdf = {},
+                onPageNumbers = {},
+                onScanMode = {},
+                onApplyFilter = { _, _ -> },
+                onRotate = {},
+                onCrop = { _, _ -> },
+                onAdjustments = { _, _, _ -> },
+                onResetPage = {},
+                onMove = { _, _ -> },
+                onDuplicatePage = {},
+                onExtractPage = {},
+                onSplitBook = { _, _ -> },
+                onDeletePage = {},
+                onSign = { _, _, _, _ -> },
+                onTextAnnotation = { _, _ -> },
+                onHighlight = {},
+                onRedact = {},
+                onUndoAnnotation = {},
+                onWatermark = {},
+                onLoadMarkupBase = { File(doc.pages.first().imagePath) },
+                onApplyMarkup = { _, _ -> },
+                onAppendImages = {},
+                onMergeWith = {},
+                onReOcr = {},
+                onUpdateOcrText = { _, _ -> },
+                onOcrScript = {},
+                onExportIdCopy = {},
+                onExportLongImage = {},
+                onExportOcrTextFile = {},
+                onSplitDocument = {},
+                onExportProtectedPdf = {},
+                onExportEncryptedBackup = {},
+                onWithFreshPdf = { _, _ -> },
+                onSavePdfTo = {},
+                onDeleteDocument = {}
+            )
         )
     }
 
