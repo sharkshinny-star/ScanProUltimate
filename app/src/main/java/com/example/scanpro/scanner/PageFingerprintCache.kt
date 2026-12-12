@@ -2,7 +2,8 @@ package com.example.scanpro.scanner
 
 import android.net.Uri
 import com.example.scanpro.imaging.PageFingerprint
-import kotlinx.coroutines.Dispatchers
+import com.example.scanpro.core.concurrent.BackgroundWork
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -12,13 +13,19 @@ import java.util.concurrent.ConcurrentHashMap
  * The key holds the file's size and modification time, so a page that was rotated or shot again is fingerprinted afresh.
  * A null fingerprint (unreadable file) is remembered too.
  */
-class PageFingerprintCache {
+class PageFingerprintCache(
+    /**
+     * Where pages are fingerprinted: the low-priority tools pool (audit P6), not `Dispatchers.Default`. Nobody waits on
+     * the duplicate notice, and the review screen is animating while new pages arrive.
+     */
+    private val dispatcher: CoroutineDispatcher = BackgroundWork.tools,
+) {
     private val cache = ConcurrentHashMap<String, Print>()
 
     private class Print(val print: PageFingerprint?)
 
     /** Fingerprints of [pages], in order, computed off the main thread; only pages not seen before are decoded. */
-    suspend fun fingerprints(pages: List<Uri>): List<PageFingerprint?> = withContext(Dispatchers.Default) {
+    suspend fun fingerprints(pages: List<Uri>): List<PageFingerprint?> = withContext(dispatcher) {
         pages.map { uri ->
             val path = uri.path.orEmpty()
             val file = File(path)
