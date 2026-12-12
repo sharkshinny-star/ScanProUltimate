@@ -252,7 +252,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 
 /** How the live preview helps: Auto captures by itself, Manual only outlines the page, No detect does neither. */
-private const val AUTO_HINT_SEEN = "auto_hint_seen"
+internal const val AUTO_HINT_SEEN = "auto_hint_seen"
 
 /**
  * The detect mode the camera opens in: a valid [saved] choice wins; with none, Manual is the default for
@@ -280,7 +280,7 @@ internal fun isFreshInstall(context: Context): Boolean = runCatching {
     info.firstInstallTime == info.lastUpdateTime
 }.getOrDefault(false)
 
-private enum class DetectMode(@StringRes val label: Int) { AUTO(R.string.scan_detect_auto), MANUAL(R.string.scan_detect_manual), NO_DETECT(R.string.scan_detect_no_detect) }
+internal enum class DetectMode(@StringRes val label: Int) { AUTO(R.string.scan_detect_auto), MANUAL(R.string.scan_detect_manual), NO_DETECT(R.string.scan_detect_no_detect) }
 
 private var oldSessionsCleaned = false
 
@@ -400,64 +400,17 @@ fun CameraScannerScreen(
     // A camera problem the user has to act on (camera busy, disabled, failed to open); shown in every mode.
     var cameraError by remember { mutableStateOf<String?>(null) }
     val prefs = remember { ScannerPrefs(context) }
-    // C3: the screen's UI state (capture and review flow so far) lives in a plain state holder; see CameraScannerState.
-    val scanState = rememberCameraScannerState(initialFolder = initialFolder)
-    // One flash control for the photo flash and the torch together, in the top bar where CamScanner, Adobe Scan and
-    // Lens keep theirs (R31): Off, Auto and On fire with the shutter; Torch is a steady light for dark rooms.
-    // Remembered between scans, like the detect mode. (A separate torch switch used to write a flag this screen's
-    // flash effect never watched, so the torch button often did nothing until the camera restarted.)
-    var flashMode by rememberSaveable {
-        mutableStateOf(runCatching { FlashMode.valueOf(prefs.getString("flash", null).orEmpty()) }.getOrDefault(FlashMode.OFF))
-    }
-    // flash-1: false on a camera with no flash unit (front-only tablets); set when the camera binds.
-    var hasFlash by remember { mutableStateOf(true) }
+    // C3: the screen's UI state (capture and review flow, camera controls) lives in a plain state holder; see CameraScannerState.
+    val scanState = rememberCameraScannerState(prefs, context, initialFolder = initialFolder)
     // flash-2: bumped each time the bound camera opens again (back from Home or the lock screen, or after another app
     // or the flashlight tile let go of it). CameraX turns the torch off when the camera closes, so the flash effect
     // below keys on this to light it again.
     var cameraOpenTick by remember { mutableIntStateOf(0) }
-    val torchEnabled = FlashSupport.effectiveTorch(flashMode, hasFlash)
-    fun setFlash(mode: FlashMode) {
-        flashMode = mode
-        prefs.edit { putString("flash", mode.name) }
-    }
-    var detectMode by rememberSaveable {
-        // U2 (F395): a new install starts in Auto, named on the shutter row's Auto / Manual pill (one tap to switch);
-        // anyone updating keeps their saved choice, or Manual (the earlier default) if they never chose. The default
-        // is saved the first time, so a later update cannot flip it.
-        val saved = prefs.getString("detect", null)
-        val name = initialDetectMode(saved, freshInstall = isFreshInstall(context), known = DetectMode.entries.map { it.name })
-        if (saved != name) prefs.edit { putString("detect", name) }
-        mutableStateOf(DetectMode.valueOf(name))
-    }
-    // The first time Auto locks on to a page, the guidance says what is happening (once, until the first auto capture).
-    var autoHintDue by remember { mutableStateOf(!prefs.getBoolean(AUTO_HINT_SEEN, false)) }
-    // Grid and spirit level are off unless switched on in the menu: the live outline is guidance enough.
-    var showGrid by remember { mutableStateOf(prefs.getBoolean("grid", false)) }
-    var showLevel by remember { mutableStateOf(prefs.getBoolean("level", false)) }
-    // HD capture: the sensor's high-resolution mode and higher-quality capture. Enabled by default for crisp scans,
-    // and one tap away in the top bar.
-    var hdCapture by remember {
-        mutableStateOf(initialHdCapture(if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null))
-    }
-    // Whether this camera has photos clearly larger than the standard 12 MP (CaptureSizes.offersHd); the HD switch is
-    // offered only then. Unknown (true) until the camera is bound.
-    var hdOffered by remember { mutableStateOf(true) }
-    // The bound camera faces the front (a tablet or Chromebook with no back camera): its preview is mirrored (R176).
-    var frontCamera by remember { mutableStateOf(false) }
-    var overflowOpen by rememberSaveable { mutableStateOf(false) }
+    val torchEnabled = FlashSupport.effectiveTorch(scanState.flashMode, scanState.hasFlash)
     val onLabel = stringResource(R.string.common_on)
     val offLabel = stringResource(R.string.common_off)
     val gridLabel = stringResource(R.string.scan_show_grid)
-    var showAdjustments by rememberSaveable { mutableStateOf(false) }
-    val autoCapture = detectMode == DetectMode.AUTO
-    var focusPoint by remember { mutableStateOf<Offset?>(null) }
-    var zoomRatio by remember { mutableFloatStateOf(1f) }
-    var maxZoomRatio by remember { mutableFloatStateOf(1f) }
-    var exposureIndex by remember { mutableIntStateOf(0) }
-    var exposureMin by remember { mutableIntStateOf(0) }
-    var exposureMax by remember { mutableIntStateOf(0) }
-    // T71: the user moved the exposure slider, so the dark-room exposure leaves it alone from then on.
-    var exposureByUser by remember { mutableStateOf(false) }
+    val autoCapture = scanState.detectMode == DetectMode.AUTO
     var darkRoom by remember { mutableStateOf<DarkRoomExposure?>(null) }
     // T71: the last focus on the page before a shutter, and when the user last tapped to focus (that choice is kept).
     val lastShutterFocus = remember { arrayOfNulls<PreShutterFocus.Done>(1) }
@@ -627,7 +580,7 @@ fun CameraScannerScreen(
     val discardRequested = remember { AtomicBoolean(false) }
     val closeScreen = {
         discardRequested.set(true)
-        overflowOpen = false
+        scanState.overflowOpen = false
         (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
         onClose()
     }
@@ -741,7 +694,7 @@ fun CameraScannerScreen(
             onDetection = detect@{ result, isStable, progress ->
                 // A frame that finished just before the camera stopped (review step, QR mode, detection off) arrives after
                 // the outline was cleared: drop it, or it is drawn again and nothing ever replaces it.
-                if (scanState.reviewing || barcodeMode || detectMode == DetectMode.NO_DETECT) return@detect
+                if (scanState.reviewing || barcodeMode || scanState.detectMode == DetectMode.NO_DETECT) return@detect
                 // The screen recomposes on this object; it is replaced only when something it shows changed, not every frame.
                 val previousResult = detection
                 if (previousResult == null || (previousResult.quad == null) != (result.quad == null) || previousResult.isDark != result.isDark ||
@@ -757,8 +710,8 @@ fun CameraScannerScreen(
                 shutterWait.record(SystemClock.uptimeMillis(), result.blurScore, result.quad != null)
                 steadiness = if (result.quad == null) 0f else progress
                 // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
-                darkRoom?.update(result.brightness, SystemClock.uptimeMillis(), exposureIndex, exposureByUser, torchEnabled)
-                    ?.let { exposureIndex = it }
+                darkRoom?.update(result.brightness, SystemClock.uptimeMillis(), scanState.exposureIndex, scanState.exposureByUser, torchEnabled)
+                    ?.let { scanState.exposureIndex = it }
                 // F510: only an outline that looks like a page is drawn; clutter, a dark frame or a weak guess draws nothing.
                 val pageMinArea = if (scanMode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
                 shownQuad = outlineTracker.update(
@@ -766,7 +719,7 @@ fun CameraScannerScreen(
                 )
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
                 guidanceHold.update(result.guidance.labelRes, SystemClock.uptimeMillis())?.let { label ->
-                    liveGuidance = resources.getString(FlashSupport.guidanceRes(label, hasFlash))
+                    liveGuidance = resources.getString(FlashSupport.guidanceRes(label, scanState.hasFlash))
                 }
             },
             onAutoCapture = { autoCaptureSignal++ },
@@ -776,7 +729,7 @@ fun CameraScannerScreen(
     // The outline, the lock-on state and the ring belong to the page last seen. When the camera stops looking for one
     // (the review step, QR mode, detection switched off) they are cleared, so a retake or a return to the camera does
     // not start with the previous page's outline and tick until the first new frame arrives (or for good, with detection off).
-    LaunchedEffect(scanState.reviewing, barcodeMode, detectMode) {
+    LaunchedEffect(scanState.reviewing, barcodeMode, scanState.detectMode) {
         outlineTracker.reset()
         shownQuad = null
         detection = null
@@ -870,7 +823,7 @@ fun CameraScannerScreen(
     SideEffect {
         frameAnalyzer.barcodeMode = barcodeMode
         // Nothing reads the result in No-detect mode or during review, so the frames are not analysed at all.
-        analyzer.enabled = detectMode != DetectMode.NO_DETECT && !scanState.reviewing && !barcodeMode
+        analyzer.enabled = scanState.detectMode != DetectMode.NO_DETECT && !scanState.reviewing && !barcodeMode
         analyzer.autoCaptureEnabled = autoCaptureActive
         analyzer.mode = scanMode
     }
@@ -1128,7 +1081,7 @@ fun CameraScannerScreen(
                     val density = previewView.resources.displayMetrics.density
                     val idMode = scanMode == ScanMode.ID_CARD
                     val idRatio = idKind.heightRatio
-                    val detectsEdges = detectMode != DetectMode.NO_DETECT
+                    val detectsEdges = scanState.detectMode != DetectMode.NO_DETECT
                     val cropJob = scope.launch {
                         val guideCrop = if (!idMode) null else withContext(Dispatchers.Default) {
                             runCatching {
@@ -1223,7 +1176,7 @@ fun CameraScannerScreen(
         // is always handed on (onPhotoSaved keeps it across a rotation or deletes it).
         val focusPage = previewQuadAtCapture?.takeIf { !it.isDefault }
         val frame = detection
-        val flashMayFire = FlashSupport.captureFlashMode(flashMode, hasFlash) != ImageCapture.FLASH_MODE_OFF
+        val flashMayFire = FlashSupport.captureFlashMode(scanState.flashMode, scanState.hasFlash) != ImageCapture.FLASH_MODE_OFF
         scope.launch(NonCancellable) {
             val camera = boundCamera
             val now = SystemClock.uptimeMillis()
@@ -1305,10 +1258,10 @@ fun CameraScannerScreen(
         scanState.openReviewAt(pages.lastIndex)
     }
 
-    LaunchedEffect(focusPoint) {
-        if (focusPoint != null) {
+    LaunchedEffect(scanState.focusPoint) {
+        if (scanState.focusPoint != null) {
             delay(1.seconds)
-            focusPoint = null
+            scanState.focusPoint = null
         }
     }
 
@@ -1322,10 +1275,7 @@ fun CameraScannerScreen(
 
     LaunchedEffect(autoCaptureSignal) {
         if (autoCaptureSignal > 0 && autoCapture && !scanState.capturing && !scanState.reviewing && (retaking || pages.size < pageLimit)) {
-            if (autoHintDue) {
-                autoHintDue = false
-                prefs.edit { putBoolean(AUTO_HINT_SEEN, true) }
-            }
+            scanState.markAutoHintSeen()
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             // auto = true (F602): an automatic shot already waited for a steady, sharp frame; it used to take the
             // manual shutter's extra steady wait as well.
@@ -1344,10 +1294,10 @@ fun CameraScannerScreen(
     // The one observer of the camera's state, so a rebind replaces it instead of piling up another.
     val cameraStateWatch = remember { CameraStateWatch() }
     // With two streams only, QR mode and page mode bind different streams, so a mode change binds again then.
-    LaunchedEffect(permissionGranted, lifecycleOwner, scanState.reviewing, retryTrigger, hdCapture, cameraSetup, if (cameraSetup.allStreams) null else barcodeMode) {
+    LaunchedEffect(permissionGranted, lifecycleOwner, scanState.reviewing, retryTrigger, scanState.hdCapture, cameraSetup, if (cameraSetup.allStreams) null else barcodeMode) {
         val generation = bindGeneration.incrementAndGet()
         val setup = cameraSetup
-        val hdNow = hdCapture && setup.highResolution
+        val hdNow = scanState.hdCapture && setup.highResolution
         val qrOnly = barcodeMode
         if (!permissionGranted) return@LaunchedEffect
         if (scanState.reviewing) {
@@ -1440,7 +1390,7 @@ fun CameraScannerScreen(
                     else -> listOf(preview, capture)
                 }
                 val camera = provider.bindToLifecycle(lifecycleOwner, cameraSelector, *useCases.toTypedArray())
-                frontCamera = camera.cameraInfo.lensFacing == CameraSelector.LENS_FACING_FRONT
+                scanState.frontCamera = camera.cameraInfo.lensFacing == CameraSelector.LENS_FACING_FRONT
                 // R176: the outline is laid over the preview in the analysed frame's shape; if the two streams came out
                 // in different shapes (both ask for 4:3, with fallback) the outline is offset. Said once in the log.
                 if (analysis in useCases) {
@@ -1456,14 +1406,14 @@ fun CameraScannerScreen(
                 // An empty list means the camera could not be asked: keep the switch then. Gone too once this camera
                 // has refused high-resolution photos (CameraSetup).
                 val sizes = CaptureSizes.jpegSizes(provider, cameraSelector)
-                hdOffered = CaptureSizes.hdOffer(sizes)
+                scanState.hdOffered = CaptureSizes.hdOffer(sizes)
                 Log.d(
                     "ScanProAnalyzer",
-                    "Camera setup $setup, HD on=$hdNow offered=$hdOffered; JPEG sizes (incl. high-res): ${CaptureSizes.describe(sizes)}; " +
+                    "Camera setup $setup, HD on=$hdNow offered=${scanState.hdOffered}; JPEG sizes (incl. high-res): ${CaptureSizes.describe(sizes)}; " +
                         "max-resolution mode: ${CaptureSizes.describe(CaptureSizes.maxResolutionSizes(provider, cameraSelector))}"
                 )
                 imageCapture = capture.takeIf { it in useCases }
-                hasFlash = camera.cameraInfo.hasFlashUnit()
+                scanState.hasFlash = camera.cameraInfo.hasFlashUnit()
                 boundCamera = camera
                 boundUseCases = useCases
                 cameraError = null
@@ -1483,7 +1433,7 @@ fun CameraScannerScreen(
                         when (step) {
                             CameraErrorRecovery.Step.RetrySame -> retryTrigger++
                             is CameraErrorRecovery.Step.StepDown -> cameraSetup = step.setup
-                            CameraErrorRecovery.Step.DropHd -> hdCapture = false
+                            CameraErrorRecovery.Step.DropHd -> scanState.hdCapture = false
                             else -> Unit
                         }
                         return@watch
@@ -1497,19 +1447,19 @@ fun CameraScannerScreen(
                         else -> if (error.type == CameraState.ErrorType.CRITICAL) resources.getString(cameraErrorText(R.string.scan_error_camera_stopped, showCompatScanner)) else null
                     }
                 }
-                camera.cameraInfo.zoomState.value?.let { maxZoomRatio = it.maxZoomRatio }
+                camera.cameraInfo.zoomState.value?.let { scanState.maxZoomRatio = it.maxZoomRatio }
                 val exposureState = camera.cameraInfo.exposureState
                 if (exposureState.isExposureCompensationSupported) {
-                    exposureMin = exposureState.exposureCompensationRange.lower
-                    exposureMax = exposureState.exposureCompensationRange.upper
-                    exposureIndex = exposureState.exposureCompensationIndex.coerceIn(exposureMin, exposureMax)
+                    scanState.exposureMin = exposureState.exposureCompensationRange.lower
+                    scanState.exposureMax = exposureState.exposureCompensationRange.upper
+                    scanState.exposureIndex = exposureState.exposureCompensationIndex.coerceIn(scanState.exposureMin, scanState.exposureMax)
                     val step = exposureState.exposureCompensationStep
-                    darkRoom = DarkRoomExposure(DarkRoomExposure.stepsPerEv(step.numerator, step.denominator), exposureMin, exposureMax)
+                    darkRoom = DarkRoomExposure(DarkRoomExposure.stepsPerEv(step.numerator, step.denominator), scanState.exposureMin, scanState.exposureMax)
                 } else {
                     darkRoom = null
-                    exposureMin = 0
-                    exposureMax = 0
-                    exposureIndex = 0
+                    scanState.exposureMin = 0
+                    scanState.exposureMax = 0
+                    scanState.exposureIndex = 0
                 }
             }.onFailure { failure ->
                 // No stream combination this camera supports (CameraSetup): try a smaller setup before giving up.
@@ -1517,7 +1467,7 @@ fun CameraScannerScreen(
                 if (smaller == null && hdNow && !qrOnly && CameraSetup.canStepDownFrom(failure) && generation == bindGeneration.get() && !disposed.get()) {
                     // The smallest setup refused HD's size: HD off (the switch stays, R191) and bind again.
                     Log.w("ScanProCamera", "Camera refused HD on setup $setup, HD off", failure)
-                    hdCapture = false
+                    scanState.hdCapture = false
                 } else if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
                     Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
                     cameraSetup = smaller
@@ -1548,7 +1498,7 @@ fun CameraScannerScreen(
 
     // 17: a level bubble from the accelerometer, so an oblique angle shows before the capture.
     var tilt by remember { mutableStateOf(Offset.Zero) }
-    val levelShowing = showLevel && permissionGranted && !barcodeMode && !scanState.reviewing && scanMode != ScanMode.ID_CARD
+    val levelShowing = scanState.showLevel && permissionGranted && !barcodeMode && !scanState.reviewing && scanMode != ScanMode.ID_CARD
     DisposableEffect(levelShowing) {
         val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         val accelerometer = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -1574,7 +1524,7 @@ fun CameraScannerScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            overflowOpen = false
+            scanState.overflowOpen = false
             disposed.set(true)
             bindGeneration.incrementAndGet()
             cameraStateWatch.stop()
@@ -1632,23 +1582,23 @@ fun CameraScannerScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(flashMode, boundCamera, hasFlash, cameraOpenTick) {
+    LaunchedEffect(scanState.flashMode, boundCamera, scanState.hasFlash, cameraOpenTick) {
         // torchEnabled follows flashMode and hasFlash, this effect's keys, so Torch applies the moment it is picked.
         // cameraOpenTick re-applies it when the same camera opens again (flash-2); enableTorch is idempotent.
-        if (hasFlash) boundCamera?.cameraControl?.enableTorch(torchEnabled)
-        imageCapture?.flashMode = FlashSupport.captureFlashMode(flashMode, hasFlash)
+        if (scanState.hasFlash) boundCamera?.cameraControl?.enableTorch(torchEnabled)
+        imageCapture?.flashMode = FlashSupport.captureFlashMode(scanState.flashMode, scanState.hasFlash)
     }
 
     // snapshotFlow, not effect keys: a pinch changes the zoom every frame, and re-keying the effect on it
     // cancelled and restarted a coroutine per frame. One effect per camera now watches the values instead.
     LaunchedEffect(boundCamera) {
         val camera = boundCamera ?: return@LaunchedEffect
-        snapshotFlow { zoomRatio.coerceIn(1f, maxZoomRatio) }.collectLatest { camera.cameraControl.setZoomRatio(it) }
+        snapshotFlow { scanState.zoomRatio.coerceIn(1f, scanState.maxZoomRatio) }.collectLatest { camera.cameraControl.setZoomRatio(it) }
     }
 
     LaunchedEffect(boundCamera) {
         val camera = boundCamera ?: return@LaunchedEffect
-        snapshotFlow { Triple(exposureIndex, exposureMin, exposureMax) }.collectLatest { (index, min, max) ->
+        snapshotFlow { Triple(scanState.exposureIndex, scanState.exposureMin, scanState.exposureMax) }.collectLatest { (index, min, max) ->
             if (min < max) camera.cameraControl.setExposureCompensationIndex(index.coerceIn(min, max))
         }
     }
@@ -1819,7 +1769,7 @@ fun CameraScannerScreen(
                 context,
                 object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                     override fun onScale(detector: ScaleGestureDetector): Boolean {
-                        zoomRatio = (zoomRatio * detector.scaleFactor).coerceIn(1f, maxZoomRatio.coerceAtLeast(1f))
+                        scanState.zoomRatio = (scanState.zoomRatio * detector.scaleFactor).coerceIn(1f, scanState.maxZoomRatio.coerceAtLeast(1f))
                         return true
                     }
                 }
@@ -1856,7 +1806,7 @@ fun CameraScannerScreen(
                         if (event.action == MotionEvent.ACTION_UP && !twoFingers[0]) {
                             // Report the tap as a click for accessibility services.
                             view.performClick()
-                            focusPoint = Offset(event.x, event.y)
+                            scanState.focusPoint = Offset(event.x, event.y)
                             lastTapFocusAt[0] = SystemClock.uptimeMillis()
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             boundCamera?.let { camera ->
@@ -1872,8 +1822,8 @@ fun CameraScannerScreen(
                 }
             )
 
-            if (showGrid && !scanState.reviewing) ThirdsGrid()
-            if (!barcodeMode && detectMode != DetectMode.NO_DETECT) {
+            if (scanState.showGrid && !scanState.reviewing) ThirdsGrid()
+            if (!barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
                 // ID card mode (2026-11-19, it had no outline): the card is outlined once it is seen inside the guide,
                 // and that outline is what the capture keeps. Anything else found in the frame is not drawn.
                 val idMode = scanMode == ScanMode.ID_CARD
@@ -1893,17 +1843,17 @@ fun CameraScannerScreen(
                         }
                     },
                     stable = stable,
-                    mirrored = frontCamera
+                    mirrored = scanState.frontCamera
                 )
             }
             if (scanMode == ScanMode.BOOK && bookLayout != 0 && !barcodeMode && !scanState.reviewing) {
-                val tracking = detectMode != DetectMode.NO_DETECT
+                val tracking = scanState.detectMode != DetectMode.NO_DETECT
                 BookSplitGuide(
                     detection = { if (tracking) detection else null },
                     quad = { if (tracking) shownQuad else null },
                     accent = scanLine,
                     leftFirst = BookSpread.leftFirst(bookLayout),
-                    mirrored = frontCamera
+                    mirrored = scanState.frontCamera
                 )
             }
             if (scanMode == ScanMode.ID_CARD) {
@@ -1923,7 +1873,7 @@ fun CameraScannerScreen(
                 }
                 IdCardFrame(label = idLabel, heightRatio = idKind.heightRatio)
             }
-            focusPoint?.let { point ->
+            scanState.focusPoint?.let { point ->
                 Box(
                     Modifier
                         .offset { IntOffset((point.x - 32.dp.toPx()).toInt(), (point.y - 32.dp.toPx()).toInt()) }
@@ -1953,7 +1903,7 @@ fun CameraScannerScreen(
             }
             outlinedFrame?.let { frame ->
                 if (barcodeMode && foundCode == null && !qrBatch) {
-                    QrCodeOutlines(frame, mirrored = frontCamera) { picked ->
+                    QrCodeOutlines(frame, mirrored = scanState.frontCamera) { picked ->
                         barcodeAnalyzer.pause()
                         codeFeedback()
                         outlinedFrame = null
@@ -1963,11 +1913,11 @@ fun CameraScannerScreen(
                 }
             }
         }
-        if (!scanState.reviewing && maxZoomRatio > 1.05f) {
+        if (!scanState.reviewing && scanState.maxZoomRatio > 1.05f) {
             ZoomPill(
-                zoomRatio = { zoomRatio },
-                maxZoomRatio = maxZoomRatio,
-                onZoomChange = { zoomRatio = it },
+                zoomRatio = { scanState.zoomRatio },
+                maxZoomRatio = scanState.maxZoomRatio,
+                onZoomChange = { scanState.zoomRatio = it },
                 // F511: portrait puts the pill bottom-centre just above the panel (and above the page thumbnails once
                 // there are any), as camera apps do; at the right edge it sat on the ID card guide's corner and the
                 // book frame. Landscape keeps it at the edge beside the side panel.
@@ -2028,25 +1978,25 @@ fun CameraScannerScreen(
 
         // Hint pill with the retake label under it, clear of the level bubble (R61; see CameraHintStack).
         CameraHintStack(
-            showPill = !barcodeMode && status == null && detectMode != DetectMode.NO_DETECT && scanMode != ScanMode.ID_CARD,
+            showPill = !barcodeMode && status == null && scanState.detectMode != DetectMode.NO_DETECT && scanMode != ScanMode.ID_CARD,
             levelShowing = levelShowing,
             panelClearance = panelClearance,
             retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
         ) {
             // In low light the hint is the button: one tap turns the torch on (only on a camera with a flash unit).
-            val dark = detection?.isDark == true && FlashSupport.darkHint(torchEnabled, hasFlash)
+            val dark = detection?.isDark == true && FlashSupport.darkHint(torchEnabled, scanState.hasFlash)
             // A tilted page remains capturable: the geometric hint is advice, not an auto-capture veto.
             val found = stable && detection?.isReady == true
-            CameraHintPill(tapTurnsOnTorch = dark, found = found, onTurnOnTorch = { setFlash(FlashMode.TORCH) }) {
+            CameraHintPill(tapTurnsOnTorch = dark, found = found, onTurnOnTorch = { scanState.setFlash(FlashMode.TORCH) }) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
                     val state = detection
                     // In manual mode, do not announce auto-capture; a tilted page gets an advisory rather than "ready".
                     // flash-3: with the torch already on (or no flash unit) "tap for flash" would offer a tap that does nothing.
-                    val guidance = autoGuidanceRes(found, autoCaptureActive, autoHintDue)?.let { stringResource(it) }
+                    val guidance = autoGuidanceRes(found, autoCaptureActive, scanState.autoHintDue)?.let { stringResource(it) }
                         ?: FlashSupport.shownGuidance(
                             liveGuidance, stringResource(R.string.scan_guidance_more_light),
-                            stringResource(R.string.scan_guidance_more_light_no_flash), torchEnabled, hasFlash
+                            stringResource(R.string.scan_guidance_more_light_no_flash), torchEnabled, scanState.hasFlash
                         )
                     val ready = found
                     val hintIcon = when {
@@ -2096,26 +2046,26 @@ fun CameraScannerScreen(
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // HD capture switch: lit mint while on. A scanner has no use for it on a barcode.
-                if (!barcodeMode && hdOffered) {
+                if (!barcodeMode && scanState.hdOffered) {
                     val hdLabel = stringResource(R.string.scan_hd_capture)
                     val hdOnMessage = stringResource(R.string.scan_hd_on)
                     val hdOffMessage = stringResource(R.string.scan_hd_off)
                     Surface(
                         shape = CircleShape,
-                        color = if (hdCapture) scanLine else CameraGlass,
-                        contentColor = if (hdCapture) Color(0xFF062B1F) else Color.White
+                        color = if (scanState.hdCapture) scanLine else CameraGlass,
+                        contentColor = if (scanState.hdCapture) Color(0xFF062B1F) else Color.White
                     ) {
                         IconButton(
                             onClick = {
                                 if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@IconButton
-                                hdCapture = !hdCapture
-                                if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
-                                prefs.edit { putBoolean("hd", hdCapture) }
-                                status = if (hdCapture) hdOnMessage else hdOffMessage
+                                scanState.hdCapture = !scanState.hdCapture
+                                if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
+                                prefs.edit { putBoolean("hd", scanState.hdCapture) }
+                                status = if (scanState.hdCapture) hdOnMessage else hdOffMessage
                             },
                             modifier = Modifier.semantics {
                                 contentDescription = hdLabel
-                                stateDescription = if (hdCapture) onLabel else offLabel
+                                stateDescription = if (scanState.hdCapture) onLabel else offLabel
                             }
                         ) {
                             Text(
@@ -2160,17 +2110,17 @@ fun CameraScannerScreen(
                         }
                     }
                 }
-                FlashCycleButton(flashMode, hasFlash, onClick = { setFlash(FlashSupport.next(flashMode, hasFlash, qrOnly = barcodeMode)) }, qrOnly = barcodeMode)
+                FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = barcodeMode)) }, qrOnly = barcodeMode)
                 Box {
                     Surface(shape = CircleShape, color = CameraGlass) {
-                        IconButton(onClick = { overflowOpen = true }) {
+                        IconButton(onClick = { scanState.overflowOpen = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.scan_more_options), tint = Color.White)
                         }
                     }
-                    DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    DropdownMenu(expanded = scanState.overflowOpen, onDismissRequest = { scanState.overflowOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(if (showAdjustments) R.string.scan_hide_zoom_exposure else R.string.scan_zoom_exposure)) },
-                            onClick = { showAdjustments = !showAdjustments; overflowOpen = false }
+                            text = { Text(stringResource(if (scanState.showAdjustments) R.string.scan_hide_zoom_exposure else R.string.scan_zoom_exposure)) },
+                            onClick = { scanState.showAdjustments = !scanState.showAdjustments; scanState.overflowOpen = false }
                         )
                         @Composable
                         fun SwitchItem(@StringRes label: Int, on: Boolean, onToggle: () -> Unit) {
@@ -2182,20 +2132,18 @@ fun CameraScannerScreen(
                             )
                         }
                         if (!barcodeMode && scanMode != ScanMode.ID_CARD) {
-                            SwitchItem(R.string.scan_detect_edges, detectMode != DetectMode.NO_DETECT) {
-                                detectMode = if (detectMode == DetectMode.NO_DETECT) DetectMode.MANUAL else DetectMode.NO_DETECT
-                                prefs.edit { putString("detect", detectMode.name) }
+                            SwitchItem(R.string.scan_detect_edges, scanState.detectMode != DetectMode.NO_DETECT) {
+                                scanState.toggleDetectEdges()
                             }
                         }
                         // Also here, not only on the pill that the page count replaces: so it can be changed mid-batch.
-                        if (!barcodeMode && scanMode != ScanMode.ID_CARD && detectMode != DetectMode.NO_DETECT) {
+                        if (!barcodeMode && scanMode != ScanMode.ID_CARD && scanState.detectMode != DetectMode.NO_DETECT) {
                             SwitchItem(R.string.scan_detection_mode, autoCapture) {
-                                detectMode = if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO
-                                prefs.edit { putString("detect", detectMode.name) }
+                                scanState.setDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
                             }
                         }
-                        if (!barcodeMode && hdOffered) {
-                            SwitchItem(R.string.scan_hd_capture, hdCapture) { if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@SwitchItem; hdCapture = !hdCapture; if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", hdCapture) } }
+                        if (!barcodeMode && scanState.hdOffered) {
+                            SwitchItem(R.string.scan_hd_capture, scanState.hdCapture) { if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@SwitchItem; scanState.hdCapture = !scanState.hdCapture; if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", scanState.hdCapture) } }
                         }
                         if (barcodeMode) {
                             SwitchItem(R.string.qrscan_batch, qrBatch) { qrBatch = !qrBatch; outlinedFrame = null; prefs.edit { putBoolean("qr_batch", qrBatch) } }
@@ -2206,12 +2154,12 @@ fun CameraScannerScreen(
                             }
                             SwitchItem(R.string.qrscan_vibrate, qrVibrate) { qrVibrate = !qrVibrate; prefs.edit { putBoolean("qr_vibrate", qrVibrate) } }
                         }
-                        SwitchItem(R.string.scan_show_grid, showGrid) { showGrid = !showGrid; prefs.edit { putBoolean("grid", showGrid) } }
-                        SwitchItem(R.string.scan_show_level, showLevel) { showLevel = !showLevel; prefs.edit { putBoolean("level", showLevel) } }
+                        SwitchItem(R.string.scan_show_grid, scanState.showGrid) { scanState.toggleGrid() }
+                        SwitchItem(R.string.scan_show_level, scanState.showLevel) { scanState.toggleLevel() }
                         if (showCompatScanner) DropdownMenuItem(
                             text = { Text(stringResource(R.string.scan_compat_scanner)) },
                             leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
-                            onClick = { overflowOpen = false; onFallbackScanner() }
+                            onClick = { scanState.overflowOpen = false; onFallbackScanner() }
                         )
                     }
                 }
@@ -2321,14 +2269,14 @@ fun CameraScannerScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            if (showAdjustments) {
-                if (maxZoomRatio > 1.05f) {
-                    ZoomSliderRow(zoomRatio = { zoomRatio }, maxZoomRatio = maxZoomRatio, onZoomChange = { zoomRatio = it })
+            if (scanState.showAdjustments) {
+                if (scanState.maxZoomRatio > 1.05f) {
+                    ZoomSliderRow(zoomRatio = { scanState.zoomRatio }, maxZoomRatio = scanState.maxZoomRatio, onZoomChange = { scanState.zoomRatio = it })
                 }
-                if (exposureMin < exposureMax) {
+                if (scanState.exposureMin < scanState.exposureMax) {
                     ExposureSliderRow(
-                        index = { exposureIndex }, min = exposureMin, max = exposureMax,
-                        onChange = { exposureByUser = true; exposureIndex = it }
+                        index = { scanState.exposureIndex }, min = scanState.exposureMin, max = scanState.exposureMax,
+                        onChange = { scanState.setExposureByUser(it) }
                     )
                 }
             }
@@ -2366,8 +2314,8 @@ fun CameraScannerScreen(
                         )
                     }
                     CameraGridToggle(
-                        showGrid = showGrid, gridLabel = gridLabel, onLabel = onLabel, offLabel = offLabel,
-                        onClick = { showGrid = !showGrid; prefs.edit { putBoolean("grid", showGrid) } },
+                        showGrid = scanState.showGrid, gridLabel = gridLabel, onLabel = onLabel, offLabel = offLabel,
+                        onClick = { scanState.toggleGrid() },
                     )
                 }
             }
@@ -2558,13 +2506,12 @@ fun CameraScannerScreen(
                                 Text("${pages.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
                         }
-                    } else if (!barcodeMode && scanMode != ScanMode.ID_CARD && detectMode != DetectMode.NO_DETECT) {
+                    } else if (!barcodeMode && scanMode != ScanMode.ID_CARD && scanState.detectMode != DetectMode.NO_DETECT) {
                         // Auto capture on or off (off is Manual: the page is outlined, the shutter is yours).
                         val modeDescription = stringResource(R.string.scan_detection_mode)
                         BottomPill(
                             onClick = {
-                                detectMode = if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO
-                                prefs.edit { putString("detect", detectMode.name) }
+                                scanState.setDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
                             },
                             color = if (autoCapture) TorchOn else Color.White.copy(alpha = 0.1f),
                             contentColor = if (autoCapture) Color(0xFF222222) else Color.White,

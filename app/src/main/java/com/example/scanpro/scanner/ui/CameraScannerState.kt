@@ -1,8 +1,10 @@
 package com.example.scanpro.scanner.ui
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,6 +12,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import com.example.scanpro.data.prefs.ScannerPrefs
 
 /**
  * C3 (2026-12-12): the camera screen's UI state, moved out of [CameraScannerScreen] into a plain state holder
@@ -20,7 +24,13 @@ import androidx.compose.runtime.setValue
  * again from their first values after a rotation or process death, exactly as their `remember` did.
  */
 @Stable
-internal class CameraScannerState(initialFolder: String = "") {
+internal class CameraScannerState(
+    /** scanner_prefs: the camera choices that are remembered between scans are written here as they change. */
+    private val prefs: ScannerPrefs,
+    initialFolder: String = "",
+    /** The detect mode a new screen opens in ([firstDetectMode]); a restored one gets its saved mode instead. */
+    startDetectMode: DetectMode = DetectMode.MANUAL,
+) {
 
     // Capture and review flow.
 
@@ -56,6 +66,108 @@ internal class CameraScannerState(initialFolder: String = "") {
 
     /** The folder chosen on the review screen; starts as the folder Files was showing. Saved. */
     var documentFolder by mutableStateOf(initialFolder)
+
+    // Camera controls: flash, detect mode, grid and level, HD, zoom, exposure, the overflow menu.
+
+    /**
+     * One flash control for the photo flash and the torch together, in the top bar where CamScanner, Adobe Scan and
+     * Lens keep theirs (R31): Off, Auto and On fire with the shutter; Torch is a steady light for dark rooms.
+     * Remembered between scans, like the detect mode. (A separate torch switch used to write a flag this screen's
+     * flash effect never watched, so the torch button often did nothing until the camera restarted.) Saved.
+     */
+    var flashMode by mutableStateOf(
+        runCatching { FlashMode.valueOf(prefs.getString("flash", null).orEmpty()) }.getOrDefault(FlashMode.OFF)
+    )
+
+    /** flash-1: false on a camera with no flash unit (front-only tablets); set when the camera binds. Not saved. */
+    var hasFlash by mutableStateOf(true)
+
+    /** How the live preview helps: Auto captures by itself, Manual only outlines the page, No detect does neither. Saved. */
+    var detectMode by mutableStateOf(startDetectMode)
+
+    /**
+     * The first time Auto locks on to a page, the guidance says what is happening (once, until the first auto
+     * capture). Not saved.
+     */
+    var autoHintDue by mutableStateOf(!prefs.getBoolean(AUTO_HINT_SEEN, false))
+
+    /** Grid and spirit level are off unless switched on in the menu: the live outline is guidance enough. Not saved. */
+    var showGrid by mutableStateOf(prefs.getBoolean("grid", false))
+    var showLevel by mutableStateOf(prefs.getBoolean("level", false))
+
+    /**
+     * HD capture: the sensor's high-resolution mode and higher-quality capture. Enabled by default for crisp scans,
+     * and one tap away in the top bar. Not saved.
+     */
+    var hdCapture by mutableStateOf(initialHdCapture(if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null))
+
+    /**
+     * Whether this camera has photos clearly larger than the standard 12 MP (CaptureSizes.offersHd); the HD switch is
+     * offered only then. Unknown (true) until the camera is bound. Not saved.
+     */
+    var hdOffered by mutableStateOf(true)
+
+    /** The bound camera faces the front (a tablet or Chromebook with no back camera): its preview is mirrored (R176). */
+    var frontCamera by mutableStateOf(false)
+
+    /** The top bar's overflow menu is open. Saved. */
+    var overflowOpen by mutableStateOf(false)
+
+    /** The zoom and exposure sliders are shown. Saved. */
+    var showAdjustments by mutableStateOf(false)
+
+    /** Where the user tapped to focus, until the focus ring has been shown. Not saved. */
+    var focusPoint by mutableStateOf<Offset?>(null)
+    var zoomRatio by mutableFloatStateOf(1f)
+    var maxZoomRatio by mutableFloatStateOf(1f)
+    var exposureIndex by mutableIntStateOf(0)
+    var exposureMin by mutableIntStateOf(0)
+    var exposureMax by mutableIntStateOf(0)
+
+    /** T71: the user moved the exposure slider, so the dark-room exposure leaves it alone from then on. Not saved. */
+    var exposureByUser by mutableStateOf(false)
+
+    /** Picks a flash setting and remembers it between scans. */
+    fun setFlash(mode: FlashMode) {
+        flashMode = mode
+        prefs.edit { putString("flash", mode.name) }
+    }
+
+    /** Picks a detect mode and remembers it between scans. */
+    fun setDetectMode(mode: DetectMode) {
+        detectMode = mode
+        prefs.edit { putString("detect", detectMode.name) }
+    }
+
+    /** The menu's "Detect edges" switch: No detect, or back to Manual. Remembered between scans. */
+    fun toggleDetectEdges() {
+        detectMode = if (detectMode == DetectMode.NO_DETECT) DetectMode.MANUAL else DetectMode.NO_DETECT
+        prefs.edit { putString("detect", detectMode.name) }
+    }
+
+    fun toggleGrid() {
+        showGrid = !showGrid
+        prefs.edit { putBoolean("grid", showGrid) }
+    }
+
+    fun toggleLevel() {
+        showLevel = !showLevel
+        prefs.edit { putBoolean("level", showLevel) }
+    }
+
+    /** The first automatic capture: the one-time Auto explanation is not shown again. */
+    fun markAutoHintSeen() {
+        if (autoHintDue) {
+            autoHintDue = false
+            prefs.edit { putBoolean(AUTO_HINT_SEEN, true) }
+        }
+    }
+
+    /** The exposure slider moved: the dark-room exposure leaves it alone from then on (T71). */
+    fun setExposureByUser(index: Int) {
+        exposureByUser = true
+        exposureIndex = index
+    }
 
     /** Whether the next capture replaces a page of the [pageCount] taken so far. */
     fun isRetaking(pageCount: Int): Boolean = retakeIndex in 0 until pageCount
@@ -104,10 +216,15 @@ internal class CameraScannerState(initialFolder: String = "") {
         private const val CONFIRM_QUIT = "confirmQuit"
         private const val DOCUMENT_NAME = "documentName"
         private const val DOCUMENT_FOLDER = "documentFolder"
+        private const val FLASH_MODE = "flashMode"
+        private const val DETECT_MODE = "detectMode"
+        private const val OVERFLOW_OPEN = "overflowOpen"
+        private const val SHOW_ADJUSTMENTS = "showAdjustments"
 
         /** The keys [saver] writes: exactly the fields the screen kept in `rememberSaveable` before C3. */
         internal val SAVED_KEYS: Set<String> = setOf(
-            REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, DOCUMENT_FOLDER
+            REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, DOCUMENT_FOLDER,
+            FLASH_MODE, DETECT_MODE, OVERFLOW_OPEN, SHOW_ADJUSTMENTS,
         )
 
         /**
@@ -124,6 +241,10 @@ internal class CameraScannerState(initialFolder: String = "") {
                     CONFIRM_QUIT to state.confirmQuit,
                     DOCUMENT_NAME to state.documentName,
                     DOCUMENT_FOLDER to state.documentFolder,
+                    FLASH_MODE to state.flashMode.name,
+                    DETECT_MODE to state.detectMode.name,
+                    OVERFLOW_OPEN to state.overflowOpen,
+                    SHOW_ADJUSTMENTS to state.showAdjustments,
                 )
             },
             restore = { saved ->
@@ -135,6 +256,10 @@ internal class CameraScannerState(initialFolder: String = "") {
                     confirmQuit = saved[CONFIRM_QUIT] as Boolean
                     documentName = saved[DOCUMENT_NAME] as String
                     documentFolder = saved[DOCUMENT_FOLDER] as String
+                    flashMode = FlashMode.valueOf(saved[FLASH_MODE] as String)
+                    detectMode = DetectMode.valueOf(saved[DETECT_MODE] as String)
+                    overflowOpen = saved[OVERFLOW_OPEN] as Boolean
+                    showAdjustments = saved[SHOW_ADJUSTMENTS] as Boolean
                 }
             }
         )
@@ -142,11 +267,26 @@ internal class CameraScannerState(initialFolder: String = "") {
 }
 
 /**
+ * U2 (F395): the detect mode a new camera screen opens in. Anyone updating keeps their saved choice, or Manual (the
+ * earlier default) if they never chose ([initialDetectMode]). The default is saved the first time, so a later update
+ * cannot flip it.
+ */
+internal fun firstDetectMode(prefs: ScannerPrefs, freshInstall: Boolean): DetectMode {
+    val saved = prefs.getString("detect", null)
+    val name = initialDetectMode(saved, freshInstall = freshInstall, known = DetectMode.entries.map { it.name })
+    if (saved != name) prefs.edit { putString("detect", name) }
+    return DetectMode.valueOf(name)
+}
+
+/**
  * The camera screen's state holder, kept across rotation and process death for the fields [CameraScannerState.saver]
- * saves. [initialFolder] is only the first value: like the `rememberSaveable` it replaces, a later change is ignored.
+ * saves. [prefs] is the screen's scanner_prefs. [initialFolder] is only the first value: like the `rememberSaveable` it replaces, a later change is ignored.
  */
 @Composable
-internal fun rememberCameraScannerState(initialFolder: String): CameraScannerState {
-    val saver = remember { CameraScannerState.saver(fresh = { CameraScannerState() }) }
-    return rememberSaveable(saver = saver) { CameraScannerState(initialFolder = initialFolder) }
+internal fun rememberCameraScannerState(prefs: ScannerPrefs, context: Context, initialFolder: String): CameraScannerState {
+    val saver = remember(prefs) { CameraScannerState.saver(fresh = { CameraScannerState(prefs) }) }
+    return rememberSaveable(saver = saver) {
+        // Only for a new screen: a restored one keeps its saved mode and never reads or writes the default.
+        CameraScannerState(prefs, initialFolder = initialFolder, startDetectMode = firstDetectMode(prefs, isFreshInstall(context)))
+    }
 }
