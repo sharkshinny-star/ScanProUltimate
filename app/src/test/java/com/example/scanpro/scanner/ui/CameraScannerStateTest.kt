@@ -5,9 +5,11 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.data.prefs.ScannerPrefs
+import com.example.scanpro.model.ScanMode
 import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -244,5 +246,124 @@ class CameraScannerStateTest {
         assertEquals(1f, restored.zoomRatio, 0f)
         assertEquals(1f, restored.maxZoomRatio, 0f)
         assertFalse(restored.exposureByUser)
+    }
+
+    @Test
+    fun `the screen opens in the mode asked for, QR on Document's frames`() {
+        assertEquals(ScanMode.DOCUMENT, newState().scanMode)
+        assertFalse(newState().barcodeMode)
+        val qr = CameraScannerState(prefs, initialMode = "QR")
+        assertTrue(qr.barcodeMode)
+        assertEquals(ScanMode.DOCUMENT, qr.scanMode)
+        assertEquals(ScanMode.ID_CARD, CameraScannerState(prefs, initialMode = "ID_CARD").scanMode)
+        assertEquals(ScanMode.BOOK, CameraScannerState(prefs, initialMode = "BOOK").scanMode)
+        assertEquals(ScanMode.DOCUMENT, CameraScannerState(prefs, initialMode = "WHITEBOARD").scanMode)
+    }
+
+    @Test
+    fun `mode tabs switch between the scan modes and QR`() {
+        val state = CameraScannerState(prefs, initialMode = "QR")
+        state.selectScanMode(ScanMode.BOOK)
+        assertFalse(state.barcodeMode)
+        assertEquals(ScanMode.BOOK, state.scanMode)
+        state.selectQrMode()
+        assertTrue(state.barcodeMode)
+        assertEquals(ScanMode.DOCUMENT, state.scanMode)
+    }
+
+    @Test
+    fun `page limit is one for a retake, two for both sides of an ID card until composed, else a hundred`() {
+        val state = newState()
+        assertEquals(100, state.pageLimit(retakeOfPage = null))
+        assertEquals(1, state.pageLimit(retakeOfPage = 3))
+        state.selectScanMode(ScanMode.ID_CARD)
+        assertEquals(IdCardKind.BOTH_SIDES, state.idKind)
+        assertEquals(2, state.pageLimit(retakeOfPage = null))
+        state.idComposite = "file:///composite.jpg"
+        assertEquals(1, state.pageLimit(retakeOfPage = null))
+        state.forgetCompositeIfRemoved("file:///other.jpg")
+        assertEquals("file:///composite.jpg", state.idComposite)
+        state.forgetCompositeIfRemoved("file:///composite.jpg")
+        assertNull(state.idComposite)
+        state.selectIdKind(IdCardKind.ONE_SIDE)
+        assertEquals(1, state.pageLimit(retakeOfPage = null))
+    }
+
+    @Test
+    fun `the ID card kind is remembered between scans`() {
+        newState().selectIdKind(IdCardKind.PASSPORT)
+        assertEquals("PASSPORT", prefs.getString("id_kind", null))
+        assertEquals(IdCardKind.PASSPORT, newState().idKind)
+    }
+
+    @Test
+    fun `book layout starts as two pages left first and the order swaps`() {
+        val state = newState()
+        assertEquals(1, state.bookLayout)
+        state.swapBookOrder()
+        assertEquals(2, state.bookLayout)
+        state.chooseBookTwoPages()
+        assertEquals(2, state.bookLayout)
+        state.chooseBookOnePage()
+        assertEquals(0, state.bookLayout)
+        state.swapBookOrder()
+        assertEquals(0, state.bookLayout)
+        state.chooseBookTwoPages()
+        assertEquals(1, state.bookLayout)
+    }
+
+    @Test
+    fun `each mode's explainer shows once, ever`() {
+        val state = newState()
+        state.offerIntro()
+        assertEquals("DOCUMENT", state.introMode)
+        state.tryIntroSample()
+        assertNull(state.introMode)
+        assertTrue(state.trySample)
+        state.offerIntro()
+        assertNull(state.introMode)
+        // A new screen after that does not show it again either.
+        val later = newState()
+        later.offerIntro()
+        assertNull(later.introMode)
+    }
+
+    @Test
+    fun `passport has its own explainer`() {
+        val state = newState()
+        state.selectScanMode(ScanMode.ID_CARD)
+        state.selectIdKind(IdCardKind.PASSPORT)
+        state.offerIntro()
+        assertEquals(PASSPORT_INTRO, state.introMode)
+        assertTrue(prefs.getBoolean(PASSPORT_INTRO_KEY, false))
+    }
+
+    @Test
+    fun `rotation keeps the mode, ID card and book state and the explainer, not the sample request`() {
+        val state = newState().apply {
+            selectScanMode(ScanMode.ID_CARD)
+            idKind = IdCardKind.ONE_SIDE
+            idComposite = "file:///c.jpg"
+            bookLayout = 2
+            bookHalves = listOf("file:///a.jpg", "file:///b.jpg")
+            introShownFor = listOf("ID_CARD")
+            introMode = "ID_CARD"
+            trySample = true
+        }
+        val restored = roundTrip(state)
+        assertEquals(ScanMode.ID_CARD, restored.scanMode)
+        assertFalse(restored.barcodeMode)
+        assertEquals(IdCardKind.ONE_SIDE, restored.idKind)
+        assertEquals("file:///c.jpg", restored.idComposite)
+        assertEquals(2, restored.bookLayout)
+        assertEquals(listOf("file:///a.jpg", "file:///b.jpg"), restored.bookHalves)
+        assertEquals(listOf("ID_CARD"), restored.introShownFor)
+        assertEquals("ID_CARD", restored.introMode)
+        assertFalse(restored.trySample)
+
+        val qr = roundTrip(CameraScannerState(prefs, initialMode = "QR"))
+        assertTrue(qr.barcodeMode)
+        assertNull(qr.idComposite)
+        assertNull(qr.introMode)
     }
 }

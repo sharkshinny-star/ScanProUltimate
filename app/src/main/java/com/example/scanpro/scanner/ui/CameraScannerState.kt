@@ -14,6 +14,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.example.scanpro.data.prefs.ScannerPrefs
+import com.example.scanpro.imaging.BookSpread
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.cameraMode
 
 /**
  * C3 (2026-12-12): the camera screen's UI state, moved out of [CameraScannerScreen] into a plain state holder
@@ -28,6 +31,8 @@ internal class CameraScannerState(
     /** scanner_prefs: the camera choices that are remembered between scans are written here as they change. */
     private val prefs: ScannerPrefs,
     initialFolder: String = "",
+    /** Mode to open in: a [ScanMode] name, "QR", or empty for the usual document mode. */
+    initialMode: String = "",
     /** The detect mode a new screen opens in ([firstDetectMode]); a restored one gets its saved mode instead. */
     startDetectMode: DetectMode = DetectMode.MANUAL,
 ) {
@@ -127,6 +132,110 @@ internal class CameraScannerState(
     /** T71: the user moved the exposure slider, so the dark-room exposure leaves it alone from then on. Not saved. */
     var exposureByUser by mutableStateOf(false)
 
+    // Modes: Document, ID card, Book, Text or QR, and what each mode keeps.
+
+    /** The scan mode (Document while QR is on). Saved, so captured pages keep their mode after a rotation. */
+    var scanMode by mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode }?.cameraMode ?: ScanMode.DOCUMENT)
+
+    /** QR mode reads codes from the same camera frames instead of looking for a page. Saved. */
+    var barcodeMode by mutableStateOf(initialMode == "QR")
+
+    /**
+     * Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
+     * last choice (one side, both sides or passport) is remembered, and picking the ID card mode no longer resets it.
+     * Saved.
+     */
+    var idKind by mutableStateOf(
+        IdCardKind.entries.firstOrNull { it.name == prefs.getString("id_kind", null) } ?: IdCardKind.BOTH_SIDES
+    )
+
+    /** The one page both sides were put on (IdCardComposer), once Done was tapped after the second side. Saved. */
+    var idComposite by mutableStateOf<String?>(null)
+
+    /**
+     * Book mode (R29): 0 one page per shot, 1 two pages left first, 2 two pages right first; and the halves made so far,
+     * which fast save trusts like the ID composite (they are cut out already). Both saved.
+     */
+    var bookLayout by mutableIntStateOf(1)
+    var bookHalves by mutableStateOf(listOf<String>())
+
+    /**
+     * First-use explainer for Document, ID Card and Book modes: shown once per mode, ever. It used to come back in
+     * every camera session until a "Don't remind me again" box was ticked (owner, 2026-11-16: "should show only first
+     * time"). Settings > Show introductions again brings them back. Both saved.
+     */
+    var introShownFor by mutableStateOf(listOf<String>())
+    var introMode by mutableStateOf<String?>(null)
+
+    /** "Try now" on the Document explainer: the built-in sample page goes through the normal review. Not saved. */
+    var trySample by mutableStateOf(false)
+
+    /** How many pages this session takes: one for a retake of a saved page, two for both sides of an ID card. */
+    fun pageLimit(retakeOfPage: Int?): Int = when {
+        retakeOfPage != null -> 1
+        scanMode == ScanMode.ID_CARD -> if (idKind == IdCardKind.BOTH_SIDES && idComposite == null) 2 else 1
+        else -> 100
+    }
+
+    /** A mode tab: leaves QR for [mode]. */
+    fun selectScanMode(mode: ScanMode) {
+        barcodeMode = false
+        scanMode = mode
+    }
+
+    /** The QR tab: codes are read from Document's camera frames. */
+    fun selectQrMode() {
+        barcodeMode = true
+        scanMode = ScanMode.DOCUMENT
+    }
+
+    /** One side, both sides or passport; remembered between scans. */
+    fun selectIdKind(kind: IdCardKind) {
+        idKind = kind
+        prefs.edit { putString("id_kind", kind.name) }
+    }
+
+    fun chooseBookOnePage() {
+        bookLayout = 0
+    }
+
+    /** Two pages per shot; the order (left or right first) is kept if one was already chosen. */
+    fun chooseBookTwoPages() {
+        if (bookLayout == 0) bookLayout = 1
+    }
+
+    /** A | B becomes B | A and back; one page per shot stays as it is. */
+    fun swapBookOrder() {
+        bookLayout = BookSpread.swapped(bookLayout)
+    }
+
+    /** The page with this key was removed: if it was the ID composite, the next Done composes again. */
+    fun forgetCompositeIfRemoved(key: String) {
+        if (idComposite == key) idComposite = null
+    }
+
+    /**
+     * Shows the current mode's first-use explainer if it has not been shown before (here or in an earlier session).
+     * F512: Passport has its own explainer (the photo page); the ID card one shows the card's two sides.
+     */
+    fun offerIntro() {
+        val passport = scanMode == ScanMode.ID_CARD && idKind == IdCardKind.PASSPORT
+        val key = if (passport) PASSPORT_INTRO_KEY else scanMode.introPrefKey()
+        val name = if (passport) PASSPORT_INTRO else scanMode.name
+        if (key != null && name !in introShownFor && !prefs.getBoolean(key, false)) {
+            introShownFor = introShownFor + name
+            introMode = name
+            // Remembered as soon as it is shown, so leaving the app or the camera with it open does not bring it back.
+            prefs.edit { putBoolean(key, true) }
+        }
+    }
+
+    /** "Try now" on the explainer: it closes and the sample page is scanned. */
+    fun tryIntroSample() {
+        introMode = null
+        trySample = true
+    }
+
     /** Picks a flash setting and remembers it between scans. */
     fun setFlash(mode: FlashMode) {
         flashMode = mode
@@ -220,11 +329,20 @@ internal class CameraScannerState(
         private const val DETECT_MODE = "detectMode"
         private const val OVERFLOW_OPEN = "overflowOpen"
         private const val SHOW_ADJUSTMENTS = "showAdjustments"
+        private const val SCAN_MODE = "scanMode"
+        private const val BARCODE_MODE = "barcodeMode"
+        private const val ID_KIND = "idKind"
+        private const val ID_COMPOSITE = "idComposite"
+        private const val BOOK_LAYOUT = "bookLayout"
+        private const val BOOK_HALVES = "bookHalves"
+        private const val INTRO_SHOWN_FOR = "introShownFor"
+        private const val INTRO_MODE = "introMode"
 
         /** The keys [saver] writes: exactly the fields the screen kept in `rememberSaveable` before C3. */
         internal val SAVED_KEYS: Set<String> = setOf(
             REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, DOCUMENT_FOLDER,
             FLASH_MODE, DETECT_MODE, OVERFLOW_OPEN, SHOW_ADJUSTMENTS,
+            SCAN_MODE, BARCODE_MODE, ID_KIND, ID_COMPOSITE, BOOK_LAYOUT, BOOK_HALVES, INTRO_SHOWN_FOR, INTRO_MODE,
         )
 
         /**
@@ -245,6 +363,14 @@ internal class CameraScannerState(
                     DETECT_MODE to state.detectMode.name,
                     OVERFLOW_OPEN to state.overflowOpen,
                     SHOW_ADJUSTMENTS to state.showAdjustments,
+                    SCAN_MODE to state.scanMode.name,
+                    BARCODE_MODE to state.barcodeMode,
+                    ID_KIND to state.idKind.name,
+                    ID_COMPOSITE to state.idComposite,
+                    BOOK_LAYOUT to state.bookLayout,
+                    BOOK_HALVES to ArrayList(state.bookHalves),
+                    INTRO_SHOWN_FOR to ArrayList(state.introShownFor),
+                    INTRO_MODE to state.introMode,
                 )
             },
             restore = { saved ->
@@ -260,6 +386,14 @@ internal class CameraScannerState(
                     detectMode = DetectMode.valueOf(saved[DETECT_MODE] as String)
                     overflowOpen = saved[OVERFLOW_OPEN] as Boolean
                     showAdjustments = saved[SHOW_ADJUSTMENTS] as Boolean
+                    scanMode = ScanMode.valueOf(saved[SCAN_MODE] as String)
+                    barcodeMode = saved[BARCODE_MODE] as Boolean
+                    idKind = IdCardKind.valueOf(saved[ID_KIND] as String)
+                    idComposite = saved[ID_COMPOSITE] as String?
+                    bookLayout = saved[BOOK_LAYOUT] as Int
+                    bookHalves = (saved[BOOK_HALVES] as List<*>).map { it as String }
+                    introShownFor = (saved[INTRO_SHOWN_FOR] as List<*>).map { it as String }
+                    introMode = saved[INTRO_MODE] as String?
                 }
             }
         )
@@ -280,13 +414,24 @@ internal fun firstDetectMode(prefs: ScannerPrefs, freshInstall: Boolean): Detect
 
 /**
  * The camera screen's state holder, kept across rotation and process death for the fields [CameraScannerState.saver]
- * saves. [prefs] is the screen's scanner_prefs. [initialFolder] is only the first value: like the `rememberSaveable` it replaces, a later change is ignored.
+ * saves. [prefs] is the screen's scanner_prefs. [initialMode] and [initialFolder] are only first values: as with the
+ * `rememberSaveable` calls they replace, a later change is ignored.
  */
 @Composable
-internal fun rememberCameraScannerState(prefs: ScannerPrefs, context: Context, initialFolder: String): CameraScannerState {
+internal fun rememberCameraScannerState(
+    prefs: ScannerPrefs,
+    context: Context,
+    initialMode: String,
+    initialFolder: String,
+): CameraScannerState {
     val saver = remember(prefs) { CameraScannerState.saver(fresh = { CameraScannerState(prefs) }) }
     return rememberSaveable(saver = saver) {
         // Only for a new screen: a restored one keeps its saved mode and never reads or writes the default.
-        CameraScannerState(prefs, initialFolder = initialFolder, startDetectMode = firstDetectMode(prefs, isFreshInstall(context)))
+        CameraScannerState(
+            prefs,
+            initialFolder = initialFolder,
+            initialMode = initialMode,
+            startDetectMode = firstDetectMode(prefs, isFreshInstall(context)),
+        )
     }
 }
