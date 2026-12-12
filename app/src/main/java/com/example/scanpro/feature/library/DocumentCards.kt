@@ -24,6 +24,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import com.example.scanpro.core.designsystem.favouriteStarColour
 import com.example.scanpro.core.designsystem.pressTilt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,7 +135,7 @@ private fun SelectionBadge(selected: Boolean, modifier: Modifier = Modifier) {
 private fun FavoriteBadge(modifier: Modifier = Modifier, size: Dp = 24.dp) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f), shadowElevation = 1.dp, modifier = modifier.size(size)) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.lib_cd_favorite), tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(size * 0.62f))
+            Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.lib_cd_favorite), tint = favouriteStarColour(), modifier = Modifier.size(size * 0.62f))
         }
     }
 }
@@ -260,7 +261,7 @@ internal fun DocumentListCard(
         }
         if (document.isFavorite) {
             Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.lib_cd_favorite), tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.lib_cd_favorite), tint = favouriteStarColour(), modifier = Modifier.size(18.dp))
         }
         if (menu != null) DocumentCardMenuButton(document, menu)
     }

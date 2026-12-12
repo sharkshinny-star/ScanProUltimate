@@ -179,6 +179,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
 import com.example.scanpro.backup.EncryptedDocumentPackage
 import com.example.scanpro.core.designsystem.ConfirmDialog
+import com.example.scanpro.core.designsystem.favouriteStarColour
 import com.example.scanpro.core.designsystem.Eyebrow
 import com.example.scanpro.core.designsystem.PasswordInputDialog
 import com.example.scanpro.core.designsystem.TextInputDialog
@@ -228,9 +229,6 @@ import kotlinx.coroutines.withContext
 /** Rotation is a physical direction, so this icon must not flip in right-to-left layouts (the AutoMirrored one would). */
 @Suppress("DEPRECATION")
 private val RotateRightIcon: ImageVector = Icons.Filled.RotateRight
-
-/** The star's fill once the document is a favourite, from the owner's design. */
-private val FavouriteGold = Color(0xFFC47A00)
 
 /** The tabs under the top bar, in order. */
 internal enum class DocumentTab(@StringRes val labelRes: Int) {
@@ -660,7 +658,7 @@ internal fun DocumentDetailScreen(
                             Icon(
                                 if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                 contentDescription = stringResource(R.string.doc_favorite),
-                                tint = if (document.isFavorite) FavouriteGold else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (document.isFavorite) favouriteStarColour() else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         // On a phone Share is in the bottom bar (U6, F396); a wide window keeps it up here.

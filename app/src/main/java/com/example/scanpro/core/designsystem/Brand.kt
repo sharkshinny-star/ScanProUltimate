@@ -522,6 +522,23 @@ class TileTone(val lightContainer: Color, val lightContent: Color, val darkConta
 @Composable
 fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminanceApprox() < 0.5f
 
+/**
+ * D6: the one amber of the favourite star, wherever it is shown (the Document screen's top bar, the list row and the
+ * grid badge), so a favourite looks the same everywhere and in every colour theme. These are the default theme's own
+ * ambers, the ones its list stars already used, so that theme's Home is unchanged; the Document screen's star used a
+ * third amber (0xFFC47A00) in both light and dark. Both stay at least 3:1 on every card colour, a selected one included.
+ */
+object FavouriteStar {
+    val Light = Color(0xFF8F5300)
+    val Dark = Color(0xFFFFB95C)
+
+    fun colour(dark: Boolean): Color = if (dark) Dark else Light
+}
+
+/** [FavouriteStar]'s amber for the current theme. */
+@Composable
+fun favouriteStarColour(): Color = FavouriteStar.colour(isDarkTheme())
+
 /** A rounded square holding an icon on a toned background; the building block of tiles and settings rows. */
 @Composable
 fun IconTile(
