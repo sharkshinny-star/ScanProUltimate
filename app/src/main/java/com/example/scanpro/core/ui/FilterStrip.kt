@@ -54,6 +54,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.model.PageFilter
+import android.util.LruCache
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 
 /**
  * A row of polished previews of the page under each filter; tap one to use it.
@@ -79,8 +84,8 @@ fun FilterStrip(
 
     // The chosen filter must be in view: with six filters the last one (Whiteboard) sits past the edge of a phone, and a
     // page using it showed no highlight at all, as if no filter were chosen.
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    androidx.compose.runtime.LaunchedEffect(selected) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(selected) {
         val index = PageFilter.entries.indexOf(selected)
         val info = listState.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.index == index }
@@ -129,7 +134,7 @@ fun FilterStrip(
                         role = Role.Tab,
                         onClick = {
                             if (!isSelected) {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(filter)
                             }
                         }
@@ -195,7 +200,7 @@ fun FilterStrip(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     // A longer name such as "Magic Colour" shrinks a little to fit instead of being cut off.
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = labelStyle.fontSize * 0.8f, maxFontSize = labelStyle.fontSize)
+                    autoSize = TextAutoSize.StepBased(minFontSize = labelStyle.fontSize * 0.8f, maxFontSize = labelStyle.fontSize)
                 )
             }
         }
@@ -209,7 +214,7 @@ fun FilterStrip(
  */
 object FilterPreviewMemory {
     private const val MAX_BYTES = 12 * 1024 * 1024
-    private val cache = object : android.util.LruCache<Any, Map<PageFilter, Bitmap>>(MAX_BYTES) {
+    private val cache = object : LruCache<Any, Map<PageFilter, Bitmap>>(MAX_BYTES) {
         override fun sizeOf(key: Any, value: Map<PageFilter, Bitmap>): Int = value.values.sumOf { it.allocationByteCount }.coerceAtLeast(1)
     }
 

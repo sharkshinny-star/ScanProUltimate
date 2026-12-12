@@ -28,6 +28,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 
 internal const val FOLDER_NAME_FIELD_TAG = "folder-name-field"
 
@@ -75,8 +78,8 @@ internal fun FolderPickerFields(name: String, onNameChange: (String) -> Unit, fo
             placeholder = { Text(stringResource(R.string.lib_folder_name_placeholder)) },
             singleLine = true,
             // Done on the keyboard confirms, as the button does (F427).
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
             modifier = Modifier.fillMaxWidth().testTag(FOLDER_NAME_FIELD_TAG)
         )
         if (folders.isNotEmpty()) {

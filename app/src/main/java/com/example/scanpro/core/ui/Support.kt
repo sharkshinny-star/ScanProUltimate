@@ -74,7 +74,7 @@ suspend fun contactSupport(context: Context, topic: SupportTopic, message: Suppo
     AppDiagnostics.recordEvent("Support", "Contact support initiated for topic: ${topic.name}")
 
     val isIssue = topic == SupportTopic.ISSUE
-    class IssueParts(val reportUri: android.net.Uri?, val sysSummary: String, val recentCrash: String?)
+    class IssueParts(val reportUri: Uri?, val sysSummary: String, val recentCrash: String?)
     val parts = if (isIssue) {
         withContext(Dispatchers.IO) {
             IssueParts(

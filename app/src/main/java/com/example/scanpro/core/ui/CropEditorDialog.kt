@@ -96,6 +96,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.hypot
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.scanner.ui.PageOutlineBlue
 
 /** Rotation is a physical direction, so these icons must not flip in right-to-left layouts (the AutoMirrored ones would); the 90° icons never flip and aren't deprecated. */
 private val RotateLeftIcon: ImageVector = Icons.Filled.Rotate90DegreesCcw
@@ -104,7 +112,7 @@ private val RotateRightIcon: ImageVector = Icons.Filled.Rotate90DegreesCw
 /** The photo turned for display: [turns] quarter turns clockwise of the photo at [path]. */
 private class TurnedPicture(val bitmap: Bitmap?, val turns: Int, val path: String)
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CropEditorDialog(
     sourcePath: String,
@@ -148,9 +156,9 @@ fun CropEditorDialog(
     ) {
         // This editor is always dark, but a Dialog has its own window that ignores the app's bar style: in the light
         // theme the clock and battery came out dark on dark (seen on a device). Light icons, whatever the theme.
-        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        androidx.compose.runtime.SideEffect {
-            dialogWindow?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = false }
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = false }
         }
         var loadFailed by rememberSaveable(sourcePath, fallbackPath) { mutableStateOf(false) }
         val unturned by produceState<Bitmap?>(initialValue = null, sourcePath, fallbackPath) {
@@ -218,8 +226,8 @@ fun CropEditorDialog(
         val latestCurveMode by rememberUpdatedState(curveMode)
 
         // The outline and its handles use the same mint as the live scanner, so "found page" looks the same everywhere.
-        val handleColor = com.example.scanpro.scanner.ui.PageOutlineBlue
-        val boundaryColor = com.example.scanpro.scanner.ui.PageOutlineBlue
+        val handleColor = PageOutlineBlue
+        val boundaryColor = PageOutlineBlue
         val pagePreview = stringResource(R.string.a11y_page_preview)
 
         Box(
@@ -227,7 +235,7 @@ fun CropEditorDialog(
                 .fillMaxSize()
                 .background(DarkChrome.backdrop)
                 .clickable(
-                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {}
                 )
@@ -456,7 +464,7 @@ fun CropEditorDialog(
                         }
                     }
                 } else {
-                    com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation(onDark = true)
+                    FileLoadingAnimation(onDark = true)
                 }
             }
 

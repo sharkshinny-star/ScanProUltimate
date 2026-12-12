@@ -62,6 +62,8 @@ import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.ui.platform.LocalDensity
 
 /** Ink name resource and colour. */
 val InkColors = listOf(
@@ -183,7 +185,7 @@ fun SignaturePadDialog(
             }
         },
         confirmButton = {
-            val strokePx = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() }
+            val strokePx = with(LocalDensity.current) { 4.dp.toPx() }
             TextButton(
                 enabled = strokes.any { it.size > 1 } && padSize.width > 0,
                 onClick = {
@@ -276,7 +278,7 @@ private fun signatureBitmap(strokes: List<List<Offset>>, size: IntSize, inkColor
 }
 
 /** Strokes as one array: each stroke's point count, then its points' x and y. */
-private val StrokesSaver = androidx.compose.runtime.saveable.Saver<List<List<Offset>>, FloatArray>(
+private val StrokesSaver = Saver<List<List<Offset>>, FloatArray>(
     save = { strokes ->
         val out = ArrayList<Float>()
         strokes.forEach { stroke ->
