@@ -76,6 +76,35 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
+import android.app.UiModeManager
+import android.content.IntentSender
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.os.Looper
+import android.provider.Settings
+import android.util.Log
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.core.os.BundleCompat
+import androidx.core.splashscreen.SplashScreen
+import com.example.scanpro.core.designsystem.LocalMotionEnabled
+import com.example.scanpro.core.designsystem.rememberLiveMotionEnabled
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.core.security.LocalDeviceUnlock
+import com.example.scanpro.core.text.AppLocale
+import com.example.scanpro.core.ui.MAX_SHARED_IMPORTS
+import com.example.scanpro.core.ui.isForeignContentUri
+import com.example.scanpro.core.ui.sharedStream
+import com.example.scanpro.core.ui.sharedStreams
+import com.google.android.gms.common.moduleinstall.InstallStatusListener
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
+import com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withTimeoutOrNull
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -83,7 +112,7 @@ class MainActivity : FragmentActivity() {
     private val viewModel: AppViewModel by viewModels()
     @Inject lateinit var notifications: AppNotifications
     @Inject lateinit var documentEditor: DocumentEditor
-    @Inject lateinit var folderLock: com.example.scanpro.core.security.FolderLock
+    @Inject lateinit var folderLock: FolderLock
     private val interpolator = FastOutSlowInInterpolator()
 
     private val compatibilityScanner by lazy { GmsDocumentScanning.getClient(compatScannerOptions()) }
@@ -113,7 +142,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(com.example.scanpro.core.text.AppLocale.wrapForActivity(newBase))
+        super.attachBaseContext(AppLocale.wrapForActivity(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -145,7 +174,7 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null && !launchedFromHistory(intent)) handleIntent(intent, freshStart = true)
         // A PDF from another app still waiting for unlock when Android closed the process: queue it again.
         if (savedInstanceState != null && viewModel.pendingExternalPdfView == null) {
-            androidx.core.os.BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
+            BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
                 ?.takeIf(::isAllowedExternalUri)?.let { viewModel.queueExternalPdfView(it, closeAppOnBack = true) }
         }
         enableEdgeToEdge()
@@ -160,12 +189,12 @@ class MainActivity : FragmentActivity() {
         preferHighestRefreshRate()
         // Off the main thread at start-up: publishing reads this install's shortcut token from disk on first use and
         // makes a call to the system's shortcut service, neither of which the first frame should wait for.
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { publishShortcuts() }
+        lifecycleScope.launch(Dispatchers.IO) { publishShortcuts() }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // With app lock on, keep documents out of screenshots and the recent-apps preview.
                 // Also while a locked folder is open this session, so its documents stay out of screenshots too.
-                kotlinx.coroutines.flow.combine(viewModel.appLockEnabled, folderLock.locked, folderLock.hidden) { appLocked, locked, hidden ->
+                combine(viewModel.appLockEnabled, folderLock.locked, folderLock.hidden) { appLocked, locked, hidden ->
                     appLocked != false || locked.any { it !in hidden }
                 }.collect { secure ->
                     if (secure && !BuildConfig.DEBUG) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -177,16 +206,16 @@ class MainActivity : FragmentActivity() {
         // camera opens does not pay for it while the screen is sliding in.
         // Once the main thread is first idle, after the first frame (audit 2026-12-11, P5): started before setContent
         // it competed with drawing the first screen on every launch, also when the camera is never opened.
-        if (packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
-            android.os.Looper.myQueue().addIdleHandler {
-                runCatching { androidx.camera.lifecycle.ProcessCameraProvider.getInstance(applicationContext) }
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            Looper.myQueue().addIdleHandler {
+                runCatching { ProcessCameraProvider.getInstance(applicationContext) }
                 false
             }
         }
         setContent {
           androidx.compose.runtime.CompositionLocalProvider(
-            com.example.scanpro.core.security.LocalDeviceUnlock provides { onSuccess -> authenticate(onSuccess = onSuccess) },
-            com.example.scanpro.core.designsystem.LocalMotionEnabled provides com.example.scanpro.core.designsystem.rememberLiveMotionEnabled()
+            LocalDeviceUnlock provides { onSuccess -> authenticate(onSuccess = onSuccess) },
+            LocalMotionEnabled provides rememberLiveMotionEnabled()
           ) {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
@@ -286,11 +315,11 @@ class MainActivity : FragmentActivity() {
     /** The system's per-app dark mode (Android 12+): what it draws the launch screen in. */
     private fun applyAppNightMode(mode: ThemeMode) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val manager = getSystemService(android.app.UiModeManager::class.java) ?: return
+        val manager = getSystemService(UiModeManager::class.java) ?: return
         val night = when (mode) {
-            ThemeMode.LIGHT -> android.app.UiModeManager.MODE_NIGHT_NO
-            ThemeMode.DARK -> android.app.UiModeManager.MODE_NIGHT_YES
-            ThemeMode.SYSTEM -> android.app.UiModeManager.MODE_NIGHT_AUTO
+            ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+            ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+            ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
         }
         runCatching { manager.setApplicationNightMode(night) }
     }
@@ -300,7 +329,7 @@ class MainActivity : FragmentActivity() {
      * re-reads its configuration, so the screen that asked for the change stays up, with no blank frame between an
      * old and a new activity. Only the launcher shortcuts hold strings outside Compose, so they are published again.
      */
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // Only a language change alters the shortcuts' words; rotations and size changes (which also arrive here)
         // used to republish them each time, a call into the system's shortcut service on the main thread.
@@ -316,7 +345,7 @@ class MainActivity : FragmentActivity() {
      * When the launch animation plays, it starts from the same picture, so the launch screen just steps aside;
      * otherwise it fades and grows away instead of cutting to the app.
      */
-    private fun showLaunchScreenUntilReady(splash: androidx.core.splashscreen.SplashScreen) {
+    private fun showLaunchScreenUntilReady(splash: SplashScreen) {
         val startedAt = SystemClock.uptimeMillis()
         var logged = false
         splash.setKeepOnScreenCondition {
@@ -325,7 +354,7 @@ class MainActivity : FragmentActivity() {
             // Debug builds log how long the launch screen waited, and whether the settings or the time cap ended it.
             if (!keep && !logged && BuildConfig.DEBUG) {
                 logged = true
-                android.util.Log.d("ScanProLaunch", "launch screen released after ${SystemClock.uptimeMillis() - startedAt} ms, settings ready=$ready")
+                Log.d("ScanProLaunch", "launch screen released after ${SystemClock.uptimeMillis() - startedAt} ms, settings ready=$ready")
             }
             keep
         }
@@ -336,13 +365,13 @@ class MainActivity : FragmentActivity() {
                 // window, the app drew nothing until the settings came, and the launch animation appeared late or seemed
                 // not to play. Keep the launch screen's picture until the app can draw its first frame, within a second cap.
                 if (!viewModel.launchStateReady) {
-                    kotlinx.coroutines.withTimeoutOrNull(LAUNCH_HANDOFF_MAX_WAIT_MS) {
-                        kotlinx.coroutines.flow.combine(viewModel.themeMode, viewModel.accentPalette, viewModel.appLockEnabled) { theme, palette, lock ->
+                    withTimeoutOrNull(LAUNCH_HANDOFF_MAX_WAIT_MS) {
+                        combine(viewModel.themeMode, viewModel.accentPalette, viewModel.appLockEnabled) { theme, palette, lock ->
                             theme != null && palette != null && lock != null
                         }.first { it }
                     }
                     // Two frames, so Compose has drawn the launch animation (or the app) underneath before the picture goes.
-                    repeat(2) { kotlinx.coroutines.android.awaitFrame() }
+                    repeat(2) { awaitFrame() }
                 }
                 if (introWanted && viewModel.appLockEnabled.value == false) {
                     // When the launch animation plays, it starts from the exact same picture.
@@ -365,8 +394,8 @@ class MainActivity : FragmentActivity() {
     /** Android 11 and older: don't draw until the saved theme, lock and welcome settings are known (or the hold times out). */
     private fun holdFirstFrameUntilReady() {
         val startedAt = SystemClock.uptimeMillis()
-        val content = findViewById<android.view.View>(android.R.id.content)
-        content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 val ready = viewModel.launchStateReady ||
                     SystemClock.uptimeMillis() - startedAt >= LAUNCH_SCREEN_MAX_HOLD_MS
@@ -375,8 +404,8 @@ class MainActivity : FragmentActivity() {
                     val isDark = when (viewModel.themeMode.value) {
                         ThemeMode.DARK -> true
                         ThemeMode.LIGHT -> false
-                        else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                            android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                            Configuration.UI_MODE_NIGHT_YES
                     }
                     val targetBg = if (isDark) {
                         ContextCompat.getColor(this@MainActivity, R.color.scanpro_window_dark)
@@ -398,7 +427,7 @@ class MainActivity : FragmentActivity() {
 
     /** False when animations are off in the system settings; then the launch animation does not play. */
     private fun animationsEnabled(): Boolean = runCatching {
-        android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }.getOrDefault(true)
 
     private fun launchedFromHistory(intent: Intent?): Boolean =
@@ -435,7 +464,7 @@ class MainActivity : FragmentActivity() {
         try {
             dispatchIntent(intent, freshStart)
         } catch (unreadable: RuntimeException) {
-            android.util.Log.w("ScanPro", "Ignored an intent whose extras could not be read", unreadable)
+            Log.w("ScanPro", "Ignored an intent whose extras could not be read", unreadable)
         }
     }
 
@@ -478,7 +507,7 @@ class MainActivity : FragmentActivity() {
             ACTION_SUPPORT -> openPlayStoreListing(this)
             Intent.ACTION_SEND -> {
                 // Another app's extras: unreadable ones are ignored rather than closing ScanPro (T3).
-                val uri = com.example.scanpro.core.ui.sharedStream(intent)
+                val uri = sharedStream(intent)
                 // One shared file is handled as "Open with" is, as other PDF apps do: a PDF opens in the viewer (importing
                 // it drew every page as a picture first, slow for a long file, and added a copy nobody asked for; the
                 // viewer's "Add to library" imports it in one tap); a photo opens in the scan review (F482).
@@ -493,9 +522,9 @@ class MainActivity : FragmentActivity() {
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                val shared = com.example.scanpro.core.ui.sharedStreams(intent).filter(::isAllowedExternalUri)
+                val shared = sharedStreams(intent).filter(::isAllowedExternalUri)
                 // Another app can share any number of files; only the first ones are queued, and the user is told.
-                val uris = shared.take(com.example.scanpro.core.ui.MAX_SHARED_IMPORTS)
+                val uris = shared.take(MAX_SHARED_IMPORTS)
                 if (shared.size > uris.size) {
                     appViewModel.showMessage(
                         resources.getQuantityString(R.plurals.err_share_too_many_files, uris.size, uris.size, shared.size)
@@ -537,7 +566,7 @@ class MainActivity : FragmentActivity() {
      * Only content:// URIs from other apps are imported. file:// URIs and URIs served by ScanPro's own
      * providers are refused, so another app can't point the importer at ScanPro's private files.
      */
-    private fun isAllowedExternalUri(uri: Uri): Boolean = com.example.scanpro.core.ui.isForeignContentUri(uri, packageName)
+    private fun isAllowedExternalUri(uri: Uri): Boolean = isForeignContentUri(uri, packageName)
 
     /**
      * Launcher shortcuts, published at runtime: a static shortcuts.xml cannot name the package, which differs
@@ -588,7 +617,7 @@ class MainActivity : FragmentActivity() {
                 override fun playServicesAvailable() = googlePlayServicesAvailable(this@MainActivity)
 
                 override fun checkModule(onResult: (Boolean?) -> Unit) {
-                    com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(applicationContext)
+                    ModuleInstall.getClient(applicationContext)
                         .areModulesAvailable(compatibilityScanner)
                         .addOnSuccessListener { onResult(it.areModulesAvailable()) }
                         .addOnFailureListener { onResult(null) }
@@ -596,27 +625,27 @@ class MainActivity : FragmentActivity() {
 
                 override fun installModule(onState: (ModuleState) -> Unit) {
                     // The application context, so the install listener does not keep a recreated activity alive (T55-12).
-                    val client = com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(applicationContext)
-                    lateinit var listener: com.google.android.gms.common.moduleinstall.InstallStatusListener
+                    val client = ModuleInstall.getClient(applicationContext)
+                    lateinit var listener: InstallStatusListener
                     fun unregister() { runCatching { client.unregisterListener(listener) } }
                     // The request being accepted is not the component being installed (T54-03): the scanner opens only on
                     // "already installed" or when the listener reports it completed.
-                    listener = com.google.android.gms.common.moduleinstall.InstallStatusListener { update ->
+                    listener = InstallStatusListener { update ->
                         when (update.installState) {
-                            com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState.STATE_COMPLETED -> { unregister(); onState(ModuleState.COMPLETED) }
-                            com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState.STATE_FAILED -> { unregister(); onState(ModuleState.FAILED) }
-                            com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState.STATE_CANCELED -> { unregister(); onState(ModuleState.CANCELED) }
+                            ModuleInstallStatusUpdate.InstallState.STATE_COMPLETED -> { unregister(); onState(ModuleState.COMPLETED) }
+                            ModuleInstallStatusUpdate.InstallState.STATE_FAILED -> { unregister(); onState(ModuleState.FAILED) }
+                            ModuleInstallStatusUpdate.InstallState.STATE_CANCELED -> { unregister(); onState(ModuleState.CANCELED) }
                             else -> onState(ModuleState.DOWNLOADING)
                         }
                     }
-                    val request = com.google.android.gms.common.moduleinstall.ModuleInstallRequest.newBuilder()
+                    val request = ModuleInstallRequest.newBuilder()
                         .addApi(compatibilityScanner).setListener(listener).build()
                     client.installModules(request)
                         .addOnSuccessListener { if (it.areModulesAlreadyInstalled()) { unregister(); onState(ModuleState.ALREADY_INSTALLED) } }
                         .addOnFailureListener { unregister(); onState(ModuleState.FAILED) }
                 }
 
-                override fun startIntent(onResult: (android.content.IntentSender?) -> Unit) {
+                override fun startIntent(onResult: (IntentSender?) -> Unit) {
                     compatibilityScanner.getStartScanIntent(this@MainActivity)
                         .addOnSuccessListener { onResult(it) }
                         .addOnFailureListener { onResult(null) }

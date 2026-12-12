@@ -40,6 +40,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.model.ScannerEngine
+import com.example.scanpro.scanner.DownloadNoticeRunner
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Activity-level state: theme, app lock, app-wide messages and exports, and the import entry
@@ -47,7 +54,7 @@ import kotlinx.coroutines.withContext
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    private val folderLock: com.example.scanpro.core.security.FolderLock,
+    private val folderLock: FolderLock,
     @ApplicationContext private val context: Context,
     private val repository: DocumentRepository,
     private val settings: SettingsStore,
@@ -65,7 +72,7 @@ class AppViewModel @Inject constructor(
 
     /** The rating sheet is on screen: it counts as shown whatever the user does with it. */
     fun onFeedbackPromptShown() {
-        com.example.scanpro.data.FeedbackPrompts.markShown(context)
+        FeedbackPrompts.markShown(context)
         operations.clearFeedbackPrompt()
     }
 
@@ -73,8 +80,8 @@ class AppViewModel @Inject constructor(
     /** Camera defaults from Settings: the mode it opens in and the filter new scans start with. */
     val defaultScanMode: StateFlow<String> = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScanMode.DOCUMENT.name)
     val defaultFilter: StateFlow<PageFilter?> = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val reviewMode: StateFlow<com.example.scanpro.model.ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.model.ReviewMode.WHEN_NEEDED)
-    val scannerEngine: StateFlow<com.example.scanpro.model.ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE)
+    val reviewMode: StateFlow<ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, ReviewMode.WHEN_NEEDED)
+    val scannerEngine: StateFlow<ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, ScannerEngine.SCANPRO_NATIVE)
 
     val dynamicColor: StateFlow<Boolean> = settings.dynamicColor
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -85,7 +92,7 @@ class AppViewModel @Inject constructor(
 
     /** Folders a new scan can be saved into: every folder except locked ones not opened this session. */
     val saveFolders: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { overview, hidden ->
-        overview.folders.filterNot { com.example.scanpro.core.security.FolderLock.hides(hidden, it) }
+        overview.folders.filterNot { FolderLock.hides(hidden, it) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Null until known; false shows the first-run welcome once. */
@@ -110,7 +117,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun markWelcomeSeen() {
-        com.example.scanpro.data.FirstRunHints.arm(context)
+        FirstRunHints.arm(context)
         viewModelScope.launch {
             settings.setWhatsNewSeen(WHATS_NEW_VERSION)
             settings.setWelcomeSeen()
@@ -201,7 +208,7 @@ class AppViewModel @Inject constructor(
      * camera route as it was, so "x&append=<id>" opened the camera adding pages to someone's document (F293).
      */
     fun requestScan(mode: String = "") {
-        val known = mode == "QR" || com.example.scanpro.model.ScanMode.entries.any { it.name == mode }
+        val known = mode == "QR" || ScanMode.entries.any { it.name == mode }
         _scanRequestMode.value = if (known) mode else ""
         _scanRequested.value = true
     }
@@ -229,7 +236,7 @@ class AppViewModel @Inject constructor(
     }
 
     /** The sender's name for [uri], read off the main thread: a provider can be slow. */
-    private suspend fun displayName(uri: Uri): String? = withContext(kotlinx.coroutines.Dispatchers.IO) { queryDisplayName(context, uri) }
+    private suspend fun displayName(uri: Uri): String? = withContext(Dispatchers.IO) { queryDisplayName(context, uri) }
 
     /**
      * A PDF that started the app by itself (another app's "Open with" or share, F481): only the viewer is shown, as in
@@ -250,7 +257,7 @@ class AppViewModel @Inject constructor(
      */
     fun reviewExternalPhotos(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        if (reviewMode.value == com.example.scanpro.model.ReviewMode.NEVER) {
+        if (reviewMode.value == ReviewMode.NEVER) {
             importImages(uris)
             return
         }
@@ -309,20 +316,20 @@ class AppViewModel @Inject constructor(
      * queue, so edits, Undo, imports and saves go on meanwhile (T54-05, T55-02).
      */
     fun beginProgressNotice(label: String, onStopped: () -> Unit, onTimeout: () -> Unit): () -> Unit =
-        com.example.scanpro.scanner.DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
+        DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
             .begin(label, onStopped, onTimeout)
 
     fun importScan(pdfUri: Uri?, imageUris: List<Uri>) {
         operations.enqueue(context.getString(R.string.msg_import_scan_progress), null) {
             // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51).
-            val look = settings.defaultFilter.first() ?: com.example.scanpro.model.ScanMode.DOCUMENT.defaultFilter
+            val look = settings.defaultFilter.first() ?: ScanMode.DOCUMENT.defaultFilter
             val document = repository.importScan(
                 pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
                 filters = List(imageUris.size) { look },
                 // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
                 adjustments = settings.newPageAdjustments().let { start -> List(imageUris.size) { start } }
             )
-            com.example.scanpro.data.FeedbackPrompts.recordCompletedScan(context)
+            FeedbackPrompts.recordCompletedScan(context)
             operations.offerScanSaved(document.id)
             operations.requestOpenDocument(document.id)
         }

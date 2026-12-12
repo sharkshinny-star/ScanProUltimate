@@ -20,13 +20,19 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import dagger.hilt.android.HiltAndroidApp
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import com.example.scanpro.core.memory.MemoryTrim
+import com.example.scanpro.core.text.AppLocale
+import com.example.scanpro.core.util.DeviceMemory
+import com.example.scanpro.scanner.DocumentMlRuntime
+import com.example.scanpro.work.HydrationReminders
+import kotlinx.coroutines.runBlocking
 
 @HiltAndroidApp
 class ScanProApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var notifications: AppNotifications
-    @Inject lateinit var hydrationReminders: com.example.scanpro.work.HydrationReminders
+    @Inject lateinit var hydrationReminders: HydrationReminders
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -35,18 +41,18 @@ class ScanProApplication : Application(), Configuration.Provider {
 
     override fun attachBaseContext(base: Context) {
         // Android 12 and older: the language chosen in the app (13+ applies it through LocaleManager).
-        super.attachBaseContext(com.example.scanpro.core.text.AppLocale.wrap(base))
+        super.attachBaseContext(AppLocale.wrap(base))
         // Makes code from on-demand modules (translation) usable as soon as Play installs them, without a restart.
         SplitCompat.install(this)
     }
 
     override fun onCreate() {
         super.onCreate()
-        com.example.scanpro.core.text.AppLocale.warmUp(this)
+        AppLocale.warmUp(this)
         // Before anything can throw a user-facing error: engines without a Context read their messages through it.
         AppStrings.init(this)
         // Before any image work: decides the smaller limits for phones with little memory (OEM row 8).
-        com.example.scanpro.core.util.DeviceMemory.init(this)
+        DeviceMemory.init(this)
         if (BuildConfig.DEBUG) enableStrictMode()
         PDFBoxResourceLoader.init(this)
         // PDFBox's standard fonts (PdfStandardFonts): the first time Watermark, Header and footer or Add image measured
@@ -78,9 +84,9 @@ class ScanProApplication : Application(), Configuration.Provider {
             // Channels exist from the start, so Android's notification settings list them before the first notice.
             runCatching { notifications.ensureChannels() }
             // Stage & warm up the on-device document segmenter off the UI thread before the camera opens.
-            runCatching { com.example.scanpro.scanner.DocumentMlRuntime.warmUp(this) }
+            runCatching { DocumentMlRuntime.warmUp(this) }
             // The drink-water queue: kept while the reminders are on, emptied while they are off.
-            runCatching { kotlinx.coroutines.runBlocking { hydrationReminders.sync() } }
+            runCatching { runBlocking { hydrationReminders.sync() } }
         }.apply { priority = Thread.MIN_PRIORITY }.start()
     }
 
@@ -90,7 +96,7 @@ class ScanProApplication : Application(), Configuration.Provider {
      */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        com.example.scanpro.core.memory.MemoryTrim.trimAll(level)
+        MemoryTrim.trimAll(level)
     }
 
     /** Debug builds only: see [DebugStrictMode]. */
